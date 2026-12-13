@@ -12,8 +12,8 @@
     s.textContent =
       '[data-sembr="on"] [data-snapper-preline="1"]{white-space:pre-line;}' +
       '[data-sembr="on"] .snapper-br{display:block;height:0;overflow:hidden;}' +
-      '.sembr-toggle{font-family:inherit;font-size:inherit;color:inherit;background:none;border:none;border-bottom:1px dashed currentColor;padding:0 2px;cursor:pointer;opacity:.85;}' +
-      '.sembr-toggle:hover,[data-sembr="on"] .sembr-toggle{opacity:1;}';
+      'button.sembr-toggle,.sembr-toggle{display:inline;width:auto;min-width:0;margin:0;padding:0 2px;border:0;border-bottom:1px dashed currentColor;border-radius:0;background:transparent;box-shadow:none;font:inherit;font-weight:inherit;line-height:inherit;color:inherit;vertical-align:baseline;appearance:none;cursor:pointer;opacity:.85;}' +
+      'button.sembr-toggle:hover,.sembr-toggle:hover,[data-sembr="on"] .sembr-toggle{opacity:1;}';
     document.head.appendChild(s);
   }
 

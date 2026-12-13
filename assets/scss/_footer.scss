@@ -5,6 +5,79 @@
   flex-grow: 0;
   color: var(--fg-secondary);
 
+  &__lines {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0 auto;
+    max-width: 760px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  &__line {
+    margin: 0;
+    text-align: center;
+
+    a {
+      color: inherit;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+  }
+
+  &__rss {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 0.25em;
+    vertical-align: -0.15em;
+    text-decoration: none !important;
+  }
+
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4em;
+  }
+
+  &__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+  }
+
+  &__sembr {
+    font-size: 0.85em;
+    opacity: 0.9;
+  }
+
+  button.sembr-toggle {
+    display: inline;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0 2px;
+    border: 0;
+    border-bottom: 1px dashed currentColor;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    font: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    color: inherit;
+    vertical-align: baseline;
+    cursor: pointer;
+    opacity: 0.9;
+
+    &:hover {
+      opacity: 1;
+    }
+  }
+
   &__inner {
     display: flex;
     align-items: center;
