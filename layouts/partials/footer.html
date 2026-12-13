@@ -42,7 +42,14 @@
                       <a href="https://turtletech.us/" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: underline">TurtleTech ehf</a>
                     </span>
                   </span>
-                </span></br>
+                </span><br>
+{{- end }}
+{{- if .Site.Params.Snapper }}
+                <span class="sembr-credit">
+                  Prose wrapped with
+                  <a href="{{ .Site.Params.Snapper.url | default "https://snapper.turtletech.us" }}" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: underline">Snapper</a>
+                  (<button type="button" class="sembr-toggle" aria-pressed="false" title="Toggle semantic line breaks (one sentence per line)">semantic line breaks: <span class="sembr-state">off</span></button>)
+                </span>
 {{- end }}
     </p>
 </footer>

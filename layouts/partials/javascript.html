@@ -3,7 +3,12 @@
 {{ $theme := resources.Get "js/theme.js" }}
 {{ $codefold := resources.Get "js/codefold.js" | resources.Minify | resources.Fingerprint "sha512" }}
 {{ $copyClipboard := resources.Get "js/copyClipboard.js" | resources.Minify | resources.Fingerprint "sha512" }}
-{{ $secureJS := slice $main $menu $theme | resources.Concat "bundle.js" | resources.Minify | resources.Fingerprint "sha512" }}
+{{- $bundle := slice $main $menu $theme }}
+{{- if .Site.Params.Snapper }}
+  {{- $sembr := resources.Get "js/sembr.js" }}
+  {{- $bundle = $bundle | append $sembr }}
+{{- end }}
+{{ $secureJS := $bundle | resources.Concat "bundle.js" | resources.Minify | resources.Fingerprint "sha512" }}
 <script src="{{ $secureJS.RelPermalink }}" defer></script>
 
 {{- if .Site.Params.littlefoot }}
