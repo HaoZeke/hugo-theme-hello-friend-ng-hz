@@ -8,13 +8,19 @@ function resolveThemeColor() {
   return getComputedStyle(document.documentElement).getPropertyValue("--bg-header").trim();
 }
 
+function syncThemeColor() {
+  if (metaThemeColor) {
+    metaThemeColor.setAttribute("content", resolveThemeColor());
+  }
+}
+
 if (getTheme !== null) {
   const isDark = getTheme === "dark";
   document.body.classList.toggle("dark-theme", isDark);
-  metaThemeColor.setAttribute("content", resolveThemeColor());
+  syncThemeColor();
 } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
   document.body.classList.add("dark-theme");
-  metaThemeColor.setAttribute("content", resolveThemeColor());
+  syncThemeColor();
 }
 
 themeToggle.addEventListener("click", () => {
@@ -22,7 +28,7 @@ themeToggle.addEventListener("click", () => {
   const isDark = document.body.classList.contains("dark-theme");
   window.localStorage &&
     window.localStorage.setItem("theme", isDark ? "dark" : "light");
-  metaThemeColor.setAttribute("content", resolveThemeColor());
+  syncThemeColor();
 });
 
 // TOC Inline style
