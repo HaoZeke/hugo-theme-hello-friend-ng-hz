@@ -212,6 +212,22 @@ By default the theme is using PrismJS to color your code syntax. All you need to
 ```
 </pre>
 
+### Semantic line breaks (Snapper)
+
+Setting `[params.snapper]` adds a footer toggle that shows one sentence per line.
+Sentence boundaries come from Snapper's formatter, compiled to WebAssembly and loaded on the first activation.
+The theme ships no binary.
+Run `scripts/fetch-snapper-wasm.sh DEST` before Hugo to build the pinned release into a static directory, and point the theme at it:
+
+```toml
+[params.snapper]
+  url = "https://snapper.turtletech.us"
+  wasm = "/snapper-wasm/snapper_fmt.js"
+```
+
+The script needs curl, cargo with the wasm32-unknown-unknown target, and wasm-pack.
+Without `wasm`, or when the module fails to load, the toggle still works on paragraphs whose source already has one sentence per line and leaves the rest as written.
+
 ### Favicon
 
 Use [RealFaviconGenerator](https://realfavicongenerator.net/) to generate these files, put them into your site's static folder:

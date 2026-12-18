@@ -1,9 +1,19 @@
-// Snapper semantic line breaks reader toggle
+// Snapper semantic line breaks reader toggle.
+//
+// The toggle shows one sentence per line. Sentence boundaries come from
+// Snapper's formatter, compiled to WebAssembly and loaded on the first
+// activation (see scripts/fetch-snapper-wasm.sh). The module URL is read
+// from the data-snapper-wasm attribute of the bundle script. If it is missing or fails to load,
+// paragraphs that the source already wraps one sentence per line still
+// switch, and the rest stay as written. Nothing throws.
 (function () {
   var STORAGE_KEY = "sembr";
   var STYLE_ID = "snapper-sembr-style";
-  var ABBREV = /^(?:dr|prof|mr|mrs|ms|st|fig|figs|eq|eqs|sec|ch|no|vol|rev|gen|col|lt|sr|jr|vs|etc|al|e\.g|i\.e|cf|ca|ehf|inc|ltd|co|corp|dept|univ|jan|feb|mar|apr|aug|sept|oct|nov|dec|pp|ed|eds|ref|refs|est|approx|viz)$/i;
   var SKIP_TAGS = { CODE: 1, PRE: 1, KBD: 1, SAMP: 1, SCRIPT: 1, STYLE: 1, SVG: 1, MATH: 1, BUTTON: 1 };
+  var SENTENCE_END = /[.!?:。！？؟]["')\]}»›”’]*\s*$/;
+  var root = document.documentElement;
+  var wasmSource = document.currentScript && document.currentScript.getAttribute("data-snapper-wasm");
+  var loading = null;
 
   function injectStyle() {
     if (document.getElementById(STYLE_ID)) return;
@@ -12,6 +22,7 @@
     s.textContent =
       '[data-sembr="on"] [data-snapper-preline="1"]{white-space:pre-line;}' +
       '[data-sembr="on"] .snapper-br{display:block;height:0;overflow:hidden;}' +
+      '[data-sembr="on"] .snapper-br>span{display:none;}' +
       'button.sembr-toggle,.sembr-toggle{display:inline;width:auto;min-width:0;margin:0;padding:0 2px;border:0;border-bottom:1px dashed currentColor;border-radius:0;background:transparent;box-shadow:none;font:inherit;font-weight:inherit;line-height:inherit;color:inherit;vertical-align:baseline;appearance:none;cursor:pointer;opacity:.85;}' +
       'button.sembr-toggle:hover,.sembr-toggle:hover,[data-sembr="on"] .sembr-toggle{opacity:1;}';
     document.head.appendChild(s);
@@ -21,7 +32,7 @@
     var el = node.parentElement;
     while (el) {
       if (SKIP_TAGS[el.tagName]) return true;
-      if (el.classList && (el.classList.contains("katex") || el.classList.contains("MathJax") || el.classList.contains("no-sembr"))) {
+      if (el.classList && (el.classList.contains("katex") || el.classList.contains("MathJax") || el.classList.contains("no-sembr") || el.classList.contains("snapper-br"))) {
         return true;
       }
       if (el.tagName === "P") break;
@@ -30,95 +41,147 @@
     return false;
   }
 
-  function isAbbreviation(before) {
-    var m = before.match(/([A-Za-z.]+)$/);
-    if (!m) return false;
-    var word = m[1];
-    if (ABBREV.test(word)) return true;
-    if (/^[A-Za-z]$/.test(word)) return true;
-    if (/^(?:[A-Za-z]\.){1,3}[A-Za-z]$/.test(word)) return true;
-    return false;
-  }
-
-  function isPreSnapped(raw) {
-    var trimmed = raw.trim();
-    if (trimmed.indexOf("\n") === -1) return false;
-    var lines = trimmed.split("\n");
-    for (var i = 0; i < lines.length - 1; i++) {
-      var line = lines[i].trimEnd();
-      if (!line) continue;
-      if (!/[.!?:"')\]]$/.test(line)) return false;
-    }
-    return true;
-  }
-
-  function splitParagraph(p) {
-    if (p.dataset.snapperDone === "1") return;
-    p.dataset.snapperDone = "1";
-    if (isPreSnapped(p.textContent || "")) {
-      p.dataset.snapperPreline = "1";
-      return;
-    }
-
+  // Text of a paragraph with an object-replacement character standing in
+  // for code, math and other skipped nodes, plus the nodes that carry text.
+  function collect(p) {
     var walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT, null);
     var nodes = [];
-    var n;
-    while ((n = walker.nextNode())) {
-      if (!isSkippedNode(n) && n.nodeValue && /[.!?]/.test(n.nodeValue)) {
-        nodes.push(n);
+    var text = "";
+    var node;
+    while ((node = walker.nextNode())) {
+      if (isSkippedNode(node)) {
+        text += "\ufffc";
+      } else {
+        nodes.push({ node: node, start: text.length });
+        text += node.data;
       }
     }
+    return { nodes: nodes, text: text };
+  }
 
-    for (var i = 0; i < nodes.length; i++) {
-      var node = nodes[i];
-      var text = node.nodeValue;
-      var re = /([.!?]["')\]]*)([ \t]+)(?=[^\s]|$)/g;
-      var match;
-      var lastIdx = 0;
-      var frag = null;
+  // A paragraph whose source already ends every line at a sentence end
+  // keeps those newlines when the toggle is on.
+  function isPreSnapped(text) {
+    var lines = text.trim().split("\n");
+    return lines.length > 1 && lines.slice(0, -1).every(function (line) {
+      return !line.trim() || SENTENCE_END.test(line);
+    });
+  }
 
-      while ((match = re.exec(text)) !== null) {
-        var punct = match[1];
-        var space = match[2];
-        var endOfPunct = match.index + punct.length;
-        var afterSpaceIdx = endOfPunct + space.length;
+  // Positions in text where the formatter put a line break. Only its
+  // whitespace decisions are used: the formatter sees plain text, so its
+  // output is never written back, and a paragraph whose words change is
+  // left alone.
+  function sentenceBreaks(text, format) {
+    var source = text.trim().replace(/\s+/g, " ");
+    var output = format(source).trim();
+    if (output.replace(/\s+/g, " ") !== source) return [];
+    var spaces = output.match(/\s+/g) || [];
+    var gaps = /\s+(?=\S)/g;
+    gaps.lastIndex = text.search(/\S/);
+    var breaks = [];
+    for (var i = 0; i < spaces.length; i++) {
+      var gap = gaps.exec(text);
+      if (!gap) return [];
+      if (spaces[i].indexOf("\n") !== -1) breaks.push(gap.index);
+    }
+    return breaks;
+  }
 
-        if (afterSpaceIdx >= text.length && !node.nextSibling) continue;
-        if (punct.charAt(0) === ".") {
-          var beforeDot = text.slice(0, match.index);
-          if (/\d$/.test(beforeDot) && afterSpaceIdx < text.length && /^\d/.test(text.charAt(afterSpaceIdx))) {
-            continue;
-          }
-          if (isAbbreviation(beforeDot)) continue;
-          if (/\.{2,}$/.test(beforeDot + ".")) continue;
-        }
+  function markPreline(p) {
+    if (p.dataset.snapperPreline === "1" || p.dataset.snapperDone === "1") return;
+    if (isPreSnapped(collect(p).text)) p.dataset.snapperPreline = "1";
+  }
 
-        if (!frag) frag = document.createDocumentFragment();
-        frag.appendChild(document.createTextNode(text.slice(lastIdx, endOfPunct)));
+  function splitParagraph(p, format) {
+    if (p.dataset.snapperDone === "1") return;
+    p.dataset.snapperDone = "1";
+    var parts = collect(p);
+    if (!parts.text.trim()) return;
+    var preline = p.dataset.snapperPreline === "1";
+    var breaks;
+    try {
+      breaks = sentenceBreaks(parts.text, format);
+    } catch (e) {
+      return;
+    }
+    var index = 0;
+    for (var i = 0; i < parts.nodes.length && index < breaks.length; i++) {
+      var part = parts.nodes[i];
+      var value = part.node.data;
+      var last = 0;
+      var fragment = document.createDocumentFragment();
+      while (index < breaks.length && breaks[index] < part.start + value.length) {
+        var offset = breaks[index++] - part.start;
+        var space = value.slice(offset).match(/^\s+/)[0];
+        if (preline && space.indexOf("\n") !== -1) continue;
+        fragment.appendChild(document.createTextNode(value.slice(last, offset)));
         var br = document.createElement("span");
         br.className = "snapper-br";
         br.setAttribute("aria-hidden", "true");
-        br.textContent = space;
-        frag.appendChild(br);
-        lastIdx = afterSpaceIdx;
+        // Keep the exact separator for flowing text, nonbreaking spaces included.
+        var separator = document.createElement("span");
+        separator.textContent = space;
+        br.appendChild(separator);
+        fragment.appendChild(br);
+        last = offset + space.length;
       }
-
-      if (frag) {
-        if (lastIdx < text.length) {
-          frag.appendChild(document.createTextNode(text.slice(lastIdx)));
-        }
-        node.parentNode.replaceChild(frag, node);
+      if (last) {
+        fragment.appendChild(document.createTextNode(value.slice(last)));
+        part.node.parentNode.replaceChild(fragment, part.node);
       }
     }
   }
 
-  function applyParagraphs() {
-    var paras = document.querySelectorAll("main p, article p, .post-content p, .content p");
-    for (var i = 0; i < paras.length; i++) {
-      var p = paras[i];
-      if (p.closest("header, footer, nav, pre, table, figure, .no-sembr")) continue;
-      splitParagraph(p);
+  function paragraphs() {
+    var all = document.querySelectorAll("main p, article p, .post-content p, .content p");
+    var keep = [];
+    for (var i = 0; i < all.length; i++) {
+      if (!all[i].closest("header, footer, nav, pre, table, figure, .no-sembr")) keep.push(all[i]);
     }
+    return keep;
+  }
+
+  function wasmUrl() {
+    if (!wasmSource) return null;
+    try {
+      return new URL(wasmSource, document.baseURI).href;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Resolves to a function that formats plain text, or to null when the
+  // module is not configured or does not load. A failed load can be
+  // retried by the next activation.
+  function loadFormatter() {
+    if (loading) return loading;
+    var url = wasmUrl();
+    if (!url) {
+      loading = Promise.resolve(null);
+      return loading;
+    }
+    loading = import(url).then(function (api) {
+      return Promise.resolve(api.default()).then(function () {
+        var config = new api.WasmConfig();
+        config.set_format(api.WasmFormat.Plaintext);
+        return function (text) { return api.formatText(text, config); };
+      });
+    }).catch(function () {
+      loading = null;
+      return null;
+    });
+    return loading;
+  }
+
+  function applyParagraphs() {
+    var paras = paragraphs();
+    for (var i = 0; i < paras.length; i++) markPreline(paras[i]);
+    loadFormatter().then(function (format) {
+      if (!format || root.getAttribute("data-sembr") !== "on") return;
+      var current = paragraphs();
+      for (var j = 0; j < current.length; j++) splitParagraph(current[j], format);
+    });
   }
 
   function syncButtons(on) {
@@ -132,7 +195,7 @@
 
   function setSembr(on, persist) {
     injectStyle();
-    document.documentElement.setAttribute("data-sembr", on ? "on" : "off");
+    root.setAttribute("data-sembr", on ? "on" : "off");
     if (on) applyParagraphs();
     syncButtons(on);
     if (persist) {
@@ -143,8 +206,7 @@
   }
 
   window.toggleSembr = function () {
-    var current = document.documentElement.getAttribute("data-sembr") === "on";
-    setSembr(!current, true);
+    setSembr(root.getAttribute("data-sembr") !== "on", true);
   };
 
   function init() {
