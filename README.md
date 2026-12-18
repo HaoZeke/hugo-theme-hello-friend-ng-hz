@@ -223,6 +223,7 @@ Run `scripts/fetch-snapper-wasm.sh DEST` before Hugo to build the pinned release
 [params.snapper]
   url = "https://snapper.turtletech.us"
   wasm = "/snapper-wasm/snapper_fmt.js"
+  default = "on"   # optional: start with line breaks on until a reader chooses
 ```
 
 The script needs curl, cargo with the wasm32-unknown-unknown target, and wasm-pack.

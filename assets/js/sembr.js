@@ -3,7 +3,9 @@
 // The toggle shows one sentence per line. Sentence boundaries come from
 // Snapper's formatter, compiled to WebAssembly and loaded on the first
 // activation (see scripts/fetch-snapper-wasm.sh). The module URL is read
-// from the data-snapper-wasm attribute of the bundle script. If it is missing or fails to load,
+// from the data-snapper-wasm attribute of the bundle script, and the
+// data-sembr-default attribute ("on") turns the toggle on until a reader
+// chooses. If it is missing or fails to load,
 // paragraphs that the source already wraps one sentence per line still
 // switch, and the rest stay as written. Nothing throws.
 (function () {
@@ -12,7 +14,9 @@
   var SKIP_TAGS = { CODE: 1, PRE: 1, KBD: 1, SAMP: 1, SCRIPT: 1, STYLE: 1, SVG: 1, MATH: 1, BUTTON: 1 };
   var SENTENCE_END = /[.!?:。！？؟]["')\]}»›”’]*\s*$/;
   var root = document.documentElement;
-  var wasmSource = document.currentScript && document.currentScript.getAttribute("data-snapper-wasm");
+  var script = document.currentScript;
+  var wasmSource = script && script.getAttribute("data-snapper-wasm");
+  var defaultOn = !!script && script.getAttribute("data-sembr-default") === "on";
   var loading = null;
 
   function injectStyle() {
@@ -23,7 +27,7 @@
       '[data-sembr="on"] [data-snapper-preline="1"]{white-space:pre-line;}' +
       '[data-sembr="on"] .snapper-br{display:block;height:0;overflow:hidden;}' +
       '[data-sembr="on"] .snapper-br>span{display:none;}' +
-      'button.sembr-toggle,.sembr-toggle{display:inline;width:auto;min-width:0;margin:0;padding:0 2px;border:0;border-bottom:1px dashed currentColor;border-radius:0;background:transparent;box-shadow:none;font:inherit;font-weight:inherit;line-height:inherit;color:inherit;vertical-align:baseline;appearance:none;cursor:pointer;opacity:.85;}' +
+      'button.sembr-toggle,.sembr-toggle{display:inline;width:auto;min-width:0;margin:0;padding:0 2px;border:0;border-bottom:1px dashed currentColor;border-radius:0;background:transparent;box-shadow:none;font:inherit;font-weight:inherit;line-height:inherit;color:inherit;vertical-align:baseline;appearance:none;cursor:pointer;opacity:1;}' +
       'button.sembr-toggle:hover,.sembr-toggle:hover,[data-sembr="on"] .sembr-toggle{opacity:1;}';
     document.head.appendChild(s);
   }
@@ -134,7 +138,7 @@
   }
 
   function paragraphs() {
-    var all = document.querySelectorAll("main p, article p, .post-content p, .content p");
+    var all = document.querySelectorAll("main p, article p, section p, .post-content p, .content p, .yue p");
     var keep = [];
     for (var i = 0; i < all.length; i++) {
       if (!all[i].closest("header, footer, nav, pre, table, figure, .no-sembr")) keep.push(all[i]);
@@ -189,7 +193,7 @@
     for (var i = 0; i < buttons.length; i++) {
       buttons[i].setAttribute("aria-pressed", on ? "true" : "false");
       var state = buttons[i].querySelector(".sembr-state");
-      if (state) state.textContent = on ? "on" : "off";
+      if (state && state.textContent !== (on ? "on" : "off")) state.textContent = on ? "on" : "off";
     }
   }
 
@@ -210,16 +214,31 @@
   };
 
   function init() {
-    var saved = false;
+    var saved = null;
     try {
-      saved = window.localStorage.getItem(STORAGE_KEY) === "on";
+      saved = window.localStorage.getItem(STORAGE_KEY);
     } catch (e) {}
-    setSembr(saved, false);
+    setSembr(saved === "on" || (saved !== "off" && defaultOn), false);
 
     document.addEventListener("click", function (e) {
       var btn = e.target && e.target.closest ? e.target.closest(".sembr-toggle") : null;
       if (btn) window.toggleSembr();
     });
+
+    // Pages that swap content or the footer in place keep working.
+    if (typeof MutationObserver !== "undefined") {
+      var queued = false;
+      new MutationObserver(function () {
+        if (queued) return;
+        queued = true;
+        setTimeout(function () {
+          queued = false;
+          var on = root.getAttribute("data-sembr") === "on";
+          syncButtons(on);
+          if (on) applyParagraphs();
+        }, 50);
+      }).observe(document.body, { childList: true, subtree: true });
+    }
   }
 
   if (document.readyState === "loading") {

@@ -10,7 +10,7 @@
 {{- end }}
 {{ $secureJS := $bundle | resources.Concat "bundle.js" | resources.Minify | resources.Fingerprint "sha512" }}
 <script src="{{ $secureJS.RelPermalink }}" defer
-  {{- with .Site.Params.Snapper }}{{ if reflect.IsMap . }}{{ with .wasm }} data-snapper-wasm="{{ . | relURL }}"{{ end }}{{ end }}{{ end }}></script>
+  {{- with .Site.Params.Snapper }}{{ if reflect.IsMap . }}{{ with .wasm }} data-snapper-wasm="{{ . | relURL }}"{{ end }}{{ with .default }} data-sembr-default="{{ . }}"{{ end }}{{ end }}{{ end }}></script>
 
 {{- if .Site.Params.littlefoot }}
 <script src="https://unpkg.com/littlefoot/dist/littlefoot.js"></script>
