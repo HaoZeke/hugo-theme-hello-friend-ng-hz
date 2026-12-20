@@ -7,7 +7,7 @@
   height: auto;
 }
 
-.post-content figure.plot a {
+.post-content figure:is(.plot, .drawing) a {
   cursor: zoom-in;
   border: 0;
 }
@@ -17,13 +17,17 @@
     color-scheme: dark;
   }
 
+  .dark-theme .post-content figure.drawing img {
+    filter: invert(92%) hue-rotate(180deg);
+  }
+
   .dark-theme .post-content figure.plot img {
     filter: url("#plot-ink");
   }
 }
 
 @media (forced-colors: active) {
-  .dark-theme .post-content figure.plot img {
+  .dark-theme .post-content figure:is(.plot, .drawing) img {
     filter: none;
   }
 }
