@@ -2,13 +2,16 @@
 
 .post {
   width: 100%;
-  max-width: 60vw;
+  min-width: 0;
+  max-width: min(60vw, 44rem);
+  overflow-wrap: anywhere;
   text-align: left;
   padding: 10px;
-  margin: 5px auto;
+  margin: 1.1rem auto;
 
-  @media #{$media-size-tablet} {
-    max-width: 600px;
+  @media (max-width: 74.999rem) {
+    max-width: 44rem;
+    padding-inline: clamp(1rem, 4vw, 2rem);
   }
 
   &-date {
@@ -18,12 +21,11 @@
   }
 
   &-title {
-    font-size: 2.625rem;
+    font-size: clamp(1.75rem, 1.1rem + 2vw, 2.4rem);
+    line-height: 1.14;
+    text-wrap: balance;
     margin: 0 0 20px;
 
-    @media #{$media-size-phone} {
-      font-size: 2rem;
-    }
 
     a {
       text-decoration: none;
@@ -47,9 +49,9 @@
 
   &-cover {
     border-radius: 8px;
-    margin: 40px -50px;
-    width: 860px;
-    max-width: 860px;
+    margin: 2rem 0;
+    width: 100%;
+    max-width: 100%;
 
     @media #{$media-size-tablet} {
       margin: 20px 0;
@@ -61,7 +63,7 @@
     margin-top: 30px;
     font-size: 0.8rem;
     line-height: normal;
-    @include dimmed;
+    color: var(--fg-secondary);
 
     p {
       margin: 0.8em 0;
@@ -222,12 +224,6 @@
     @include notice(#8ebeeb);
 }
 
-div.post-series-top {
-    a {
-        font-weight: bold;
-    }
-}
-
 .cite-this-page {
   margin: 1.5em 0 0;
   padding: 0;
@@ -292,4 +288,111 @@ div.post-series-top {
       font-size: 0.85em;
     }
   }
+}
+
+.article-contents {
+  border-block: 1px solid var(--border);
+  margin-block: 1.25rem;
+  padding-block: .25rem;
+  font: .88rem/1.5 var(--font-sans);
+  overflow-wrap: anywhere;
+
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding: .55rem .25rem;
+  }
+  ul { margin: 0; padding: 0; list-style: none; }
+  ul ul { border-inline-start: 1px solid var(--border); padding-inline-start: .75rem; }
+  li { margin: 0; padding: 0; }
+  a {
+    display: block;
+    padding-block: .28rem;
+    &:hover, &:focus-visible { text-decoration: underline; }
+  }
+}
+
+.article-body .post-content { min-width: 0; }
+
+// Keep the outline in the outer margin when there is space alongside the text.
+@media (min-width: 75rem) {
+  .article-body:has(.article-contents) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 0;
+
+    .article-contents {
+      grid-column: 2;
+      grid-row: 1;
+      align-self: start;
+      position: sticky;
+      top: 1rem;
+      margin: 1.25rem 0 0 1rem;
+      width: min(16rem, calc(20vw - 2rem));
+      max-height: calc(100vh - 2rem);
+      padding-inline: .35rem;
+      overflow: auto;
+      font-size: .8rem;
+    }
+    .post-content { grid-column: 1; grid-row: 1; }
+  }
+}
+
+.byline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .2rem 1.2rem;
+  margin-block: .7rem 1.1rem;
+  font-size: .87rem;
+  line-height: 1.6;
+
+  a { text-decoration: underline; text-underline-offset: .15em; }
+}
+.article-terms {
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+  margin-top: 1.5rem;
+  font-size: .9rem;
+  line-height: 1.4;
+
+  div { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; }
+  div + div { margin-top: .4rem; }
+  span { flex: 0 0 5rem; color: var(--fg-secondary); }
+  ul {
+    display: flex;
+    flex: 1 1 12rem;
+    flex-wrap: wrap;
+    gap: .15rem .9rem;
+    margin: 0;
+    list-style: none;
+  }
+  a {
+    display: inline-block;
+    padding-block: .3rem;
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+  }
+}
+.word-count { margin-block: .9rem; }
+
+.post .pagination__buttons {
+  align-items: stretch;
+  justify-content: space-between;
+  gap: .5rem;
+  .button {
+    max-width: 49%;
+    margin: 0;
+    text-align: start;
+    a, .button__text { white-space: normal; }
+    a { padding: .5rem .7rem; align-items: center; }
+  }
+  @media (max-width: 42rem) {
+    flex-direction: column;
+    .button { max-width: none; justify-content: flex-start; }
+    .button.next { justify-content: flex-end; }
+  }
+}
+
+@media print {
+  .article-contents, .copy-code-button, .post-code__copy { display: none; }
 }

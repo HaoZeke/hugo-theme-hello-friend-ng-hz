@@ -12,13 +12,13 @@
   margin-block: .75rem;
   color: var(--fg-secondary);
 
-  a { padding-block: .3rem; }
+  a { padding-block: .3rem; color: var(--link); text-decoration: underline; text-underline-offset: .18em; }
   a:first-child { font-weight: 600; }
   > span { margin-inline-end: auto; }
 }
 
 .series-index .series-parts {
-  margin-block: 1.25rem 2rem;
+  margin: 1.25rem 0 2rem;
   padding-inline-start: 2.2rem;
 
   li {
@@ -34,6 +34,7 @@
     gap: .15rem 1.2rem;
     flex-wrap: wrap;
     padding-block: .75rem;
+    border-bottom: 0;
     text-decoration: none;
 
     &[aria-current] { color: var(--fg); }

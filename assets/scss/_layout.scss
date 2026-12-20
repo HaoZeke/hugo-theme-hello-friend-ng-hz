@@ -87,28 +87,6 @@
   text-align: center;
 }
 
-.sidebar {
-  grid-area: sidebar;
-  font-size: smaller;
-  .hideTOC,
-  .author__bio {
-    margin-top: 8.333em;
-    position: sticky;
-    top: 0.833em;
-  }
-
-  .author__img {
-    border-radius: 50%;
-    padding: 0.556em;
-  }
-}
-
-.m-fadeOut {
-  display: none;
-  opacity: 0;
-  transition: visibility 0s linear 300ms, opacity 300ms;
-}
-
 .navPagi {
   grid-area: comment;
   text-align-last: justify;
@@ -142,7 +120,7 @@
 .container > #comments {
   grid-area: comment;
   justify-self: center;
-  max-width: 60vw;
+  max-width: min(100%, 44rem);
 }
 
 #ttech-comments,
