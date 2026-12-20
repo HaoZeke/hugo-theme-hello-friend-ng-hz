@@ -53,7 +53,7 @@
   <p class="cite-this-page__plain">{{ $authorField }} ({{ $year }}). <cite>{{ $title }}</cite>. {{ .Permalink }}</p>
   <div class="cite-this-page__toolbar">
     <span class="cite-this-page__label">BibTeX (<code>@online</code>)</span>
-    <button type="button" class="cite-this-page__copy">Copy</button>
+    <button type="button" class="cite-this-page__copy" hidden>Copy BibTeX</button>
   </div>
   <pre class="cite-this-page__bibtex"><code>@online{ {{- $key -}},
   title = {{ "{" }}{{ $title }}{{ "}" }},

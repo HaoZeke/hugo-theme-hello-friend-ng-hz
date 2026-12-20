@@ -67,8 +67,8 @@
 <script src="{{ $codefold.RelPermalink }}"></script>
 {{- end}}
 
-{{ if (findRE "<pre" .Content 1) }}
-    <script src="{{ $copyClipboard.RelPermalink }}"></script>
+{{ if or (eq .Section "posts") (findRE "<pre" .Content 1) }}
+    <script defer src="{{ $copyClipboard.RelPermalink }}"></script>
 {{ end }}
 
 {{- if .Site.Params.Webmention }}
