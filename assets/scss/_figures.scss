@@ -3,10 +3,6 @@
   color-scheme: light;
 }
 
-.dark-theme .post-content figure.diagram img {
-  color-scheme: dark;
-}
-
 .post-content figure img {
   height: auto;
 }
@@ -17,14 +13,12 @@
 }
 
 @media screen {
+  .dark-theme .post-content figure.diagram img {
+    color-scheme: dark;
+  }
+
   .dark-theme .post-content figure.plot img {
     filter: url("#plot-ink");
-  }
-}
-
-@media print {
-  .post-content figure.diagram img {
-    color-scheme: light;
   }
 }
 

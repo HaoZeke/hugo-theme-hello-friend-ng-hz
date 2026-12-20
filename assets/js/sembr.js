@@ -3,10 +3,12 @@
 (function () {
   var STORAGE_KEY = "sembr";
   var STYLE_ID = "snapper-sembr-style";
-  var SKIP_TAGS = { CODE: 1, PRE: 1, KBD: 1, SAMP: 1, SCRIPT: 1, STYLE: 1, SVG: 1, MATH: 1, BUTTON: 1 };
+  var SKIP_TAGS = { CODE: 1, PRE: 1, KBD: 1, SAMP: 1, SCRIPT: 1, STYLE: 1, SVG: 1, MATH: 1, "MJX-CONTAINER": 1, BUTTON: 1 };
+  // Standalone TeX and its typeset replacement occupy the same single position.
+  var TEX = /\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\\begin\{(align|equation|gather|multline)\*?\}[\s\S]*?\\end\{\1\*?\}/g;
   var SENTENCE_END = /[.!?:。！？؟]["')\]}»›”’]*\s*$/;
   if (typeof document === "undefined") {
-    module.exports = { collect, maySplit, sentenceBreaks, preparedBreaks };
+    module.exports = { collect, rawOffset, maySplit, sentenceBreaks, preparedBreaks };
     return;
   }
   var root = document.documentElement;
@@ -35,8 +37,16 @@
     var text = "";
     function visit(el) {
       if (el.nodeName === "#text") {
-        nodes.push({ node: el, start: text.length });
-        text += el.data === undefined ? el.value : el.data;
+        var raw = el.data === undefined ? el.value : el.data;
+        var spans = [];
+        var removed = 0;
+        var plain = raw.replace(TEX, function (tex, environment, at) {
+          spans.push({ at: at - removed, extra: tex.length - 1 });
+          removed += tex.length - 1;
+          return "\ufffc";
+        });
+        nodes.push({ node: el, start: text.length, length: plain.length, spans: spans });
+        text += plain;
         return;
       }
       if (!el.childNodes) return;
@@ -101,6 +111,14 @@
     return positions;
   }
 
+  function rawOffset(part, index) {
+    var offset = index;
+    for (var i = 0; i < part.spans.length && part.spans[i].at < index; i++) {
+      offset += part.spans[i].extra;
+    }
+    return offset;
+  }
+
   function splitParagraph(p, parts, breaks) {
     p.dataset.snapperDone = "1";
     var preline = p.dataset.snapperPreline === "1";
@@ -110,8 +128,8 @@
       var value = part.node.data;
       var last = 0;
       var fragment = document.createDocumentFragment();
-      while (index < breaks.length && breaks[index] < part.start + value.length) {
-        var offset = breaks[index++] - part.start;
+      while (index < breaks.length && breaks[index] < part.start + part.length) {
+        var offset = rawOffset(part, breaks[index++] - part.start);
         var space = value.slice(offset).match(/^\s+/)[0];
         if (preline && space.indexOf("\n") !== -1) continue;
         fragment.appendChild(document.createTextNode(value.slice(last, offset)));

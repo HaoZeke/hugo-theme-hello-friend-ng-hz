@@ -13,7 +13,7 @@
               {{- $hasMath = true -}}
             {{- else -}}
               {{- with .RawContent -}}
-                {{- if findRE `(?s)\\\(|\\\[|\$\$|(^|[^\\$])\$[^$\n]+\$` . -}}
+                {{- if findRE `(?s)\\\(|\\\[|\\begin\{(align|equation|gather|multline)|\$\$|(^|[^\\$])\$[^$\n]+\$` . -}}
                   {{- $hasMath = true -}}
                 {{- end -}}
               {{- end -}}
