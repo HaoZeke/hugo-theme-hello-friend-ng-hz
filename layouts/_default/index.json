@@ -1,20 +1,25 @@
-{{- $.Scratch.Add "index" slice -}}
-{{- $searchableSections := .Site.Params.search.searchableSections | default (slice "posts") -}}
-
-{{- range where .Site.RegularPages "Section" "in" $searchableSections -}}
-  {{- $snippet := .Summary | plainify | truncate 75 -}}
-
+{{- $items := slice -}}
+{{- $sections := site.Params.search.searchableSections | default (slice "posts") -}}
+{{- range where site.RegularPages "Section" "in" $sections -}}
+  {{- $links := slice -}}
+  {{- $page := . -}}
+  {{- range slice "categories" "tags" -}}
+    {{- $kind := . -}}
+    {{- range $page.GetTerms . -}}
+      {{- $links = $links | append (dict "kind" $kind "title" .LinkTitle "path" .RelPermalink) -}}
+    {{- end -}}
+  {{- end -}}
   {{- $item := dict
-    "title" .Title
+    "title" (.Title | plainify | htmlUnescape)
     "tags" .Params.tags
     "categories" .Params.categories
-    "contents" .Plain
-    "snippet" $snippet
+    "terms" $links
+    "contents" (.Plain | replaceRE "\\s+" " ")
+    "snippet" (.Summary | plainify | truncate 150)
     "link" .Permalink
     "section" .Section
-    "date" (.Date.Format "Jan 2")
+    "date" (.Date.Format "Jan 2, 2006")
     "readingTime" .ReadingTime -}}
-  {{- $.Scratch.Add "index" $item -}}
+  {{- $items = $items | append $item -}}
 {{- end -}}
-
-{{- $.Scratch.Get "index" | jsonify -}}
+{{- $items | jsonify -}}

@@ -1,0 +1,34 @@
+{{- $sections := site.Params.search.searchableSections | default (slice "posts") -}}
+<main class="posts search-page" id="main-content" tabindex="-1">
+  <h1 class="post-title">{{ .Title | default "Search" }}</h1>
+  <p>Browse <a href="{{ "tags/" | relLangURL }}">tags</a>,
+    <a href="{{ "categories/" | relLangURL }}">categories</a> or
+    <a href="{{ "series/" | relLangURL }}">series</a>.</p>
+  <noscript>Searching the full text requires JavaScript.</noscript>
+  <form role="search" class="search-container" hidden data-index="{{ "index.json" | relLangURL }}"
+    {{- if eq site.Params.search.backend "docsearch" }}
+      {{- with site.Params.algolia }} data-app="{{ .appID }}" data-key="{{ .apiKey }}" data-name="{{ .indexName }}"
+      {{- end }}
+    {{- end }}>
+    <label for="search-query">Search titles and text</label>
+    <input type="search" id="search-query" name="q" aria-controls="search-results" autocomplete="off" />
+    <div class="search-filters">
+      <fieldset>
+        <legend>Search in</legend>
+        {{ range $sections }}
+        <label><input type="checkbox" id="search-{{ . }}" name="search-section" value="{{ . }}" checked>
+          {{ . | humanize | title }}</label>
+        {{ end }}
+      </fieldset>
+      <fieldset id="search-taxonomies">
+        <legend>Also match</legend>
+        <label><input type="checkbox" id="search-tags" name="search-include" value="tags" checked> Tags</label>
+        <label><input type="checkbox" id="search-categories" name="search-include" value="categories" checked> Categories</label>
+      </fieldset>
+    </div>
+  </form>
+  <p id="search-status" role="status" aria-atomic="true"></p>
+  <ul id="search-results" role="list"></ul>
+</main>
+{{- $script := resources.Get "js/archive-search.js" | resources.Minify | resources.Fingerprint }}
+<script src="{{ $script.RelPermalink }}" defer></script>
