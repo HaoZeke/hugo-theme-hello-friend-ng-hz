@@ -16,7 +16,7 @@
       <aside class="post-code" aria-label="Code for this article" data-code-commit="{{ .commit }}">
         <div class="post-code__links">
           <a class="post-code__source" href="{{ $source }}">{{ .label | default "Source code" }}</a>
-          <span>{{ .repository }}</span>
+          <span class="post-code__repo">{{ .repository }}</span>
           {{- with .ref }}
             <span>{{ $row.kind | title }} <a href="{{ $root }}/tree/{{ . }}"><code>{{ . }}</code></a></span>
           {{- end }}

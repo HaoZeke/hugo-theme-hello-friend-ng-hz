@@ -11,6 +11,7 @@
 
   @media (max-width: 74.999rem) {
     max-width: 44rem;
+    margin-block: .75rem;
     padding-inline: clamp(1rem, 4vw, 2rem);
   }
 
@@ -44,7 +45,8 @@
   }
 
   &-content {
-    margin-top: 30px;
+    margin-top: 1rem;
+    > :first-child { margin-block-start: 0; }
   }
 
   &-cover {
@@ -292,8 +294,8 @@
 
 .article-contents {
   border-block: 1px solid var(--border);
-  margin-block: 1.25rem;
-  padding-block: .25rem;
+  margin-block: 1rem;
+  padding-block: .15rem;
   font: .88rem/1.5 var(--font-sans);
   overflow-wrap: anywhere;
 
@@ -326,7 +328,7 @@
       align-self: start;
       position: sticky;
       top: 1rem;
-      margin: 1.25rem 0 0 1rem;
+      margin: 1rem 0 0 1rem;
       width: min(16rem, calc(20vw - 2rem));
       max-height: calc(100vh - 2rem);
       padding-inline: .35rem;
@@ -341,7 +343,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: .2rem 1.2rem;
-  margin-block: .7rem 1.1rem;
+  margin-block: .6rem .8rem;
   font-size: .87rem;
   line-height: 1.6;
 
