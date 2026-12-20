@@ -1,0 +1,28 @@
+<main class="posts" id="main-content" tabindex="-1">
+  <h1>{{ .Title }}</h1>
+  {{ with .Content }}<div class="archive-intro">{{ . }}</div>{{ end }}
+  {{- $series := eq .Data.Plural "series" -}}
+  {{- $terms := .Pages.ByTitle -}}
+  {{- if $series }}{{ $terms = .Pages.ByDate.Reverse }}{{ end -}}
+  <ul class="collection-list" role="list">
+    {{- range $terms }}
+      {{- $count := len .Pages -}}
+      {{- if $count }}
+        <li>
+          <a href="{{ .RelPermalink }}">
+            <span class="collection-title">{{ .LinkTitle }}</span>
+            <span class="topic-count">{{ $count }} {{ if eq $count 1 }}entry{{ else }}entries{{ end }}</span>
+          </a>
+          {{- if .Content }}
+            <div class="collection-intro">{{ .Content }}</div>
+          {{- else }}
+            {{- $item := index .Pages.ByDate.Reverse 0 }}
+            {{- if $series }}{{ $item = index .Pages.ByDate 0 }}{{ end }}
+            <p>{{ if $series }}Start with{{ else }}Latest{{ end }}
+              <a href="{{ $item.RelPermalink }}">{{ $item.LinkTitle }}</a></p>
+          {{- end }}
+        </li>
+      {{- end }}
+    {{- end }}
+  </ul>
+</main>
