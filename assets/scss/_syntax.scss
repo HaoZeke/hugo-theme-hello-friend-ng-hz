@@ -1,82 +1,82 @@
-/* Background */ .chroma { color: #8a8a8a; background-color: #1c1c1c }
-/* Other */ .chroma .x { color: #d75f00 }
+/* Background */ .chroma { color: #c0c6d0; background-color: #1c1c1c }
+/* Other */ .chroma .x { color: #ffaf73 }
 /* Error */ .chroma .err {  }
 /* LineTableTD */ .chroma .lntd { vertical-align: top; padding: 0; margin: 0; border: 0; }
 /* LineTable */ .chroma .lntable { border-spacing: 0; padding: 0; margin: 0; border: 0; width: auto; overflow: auto; display: block; }
-/* LineHighlight */ .chroma .hl { display: block; width: 100%;background-color: #ffffcc }
-/* LineNumbersTable */ .chroma .lnt { margin-right: 0.4em; padding: 0 0.4em 0 0.4em;color: #8a8a8a }
-/* LineNumbers */ .chroma .ln { margin-right: 0.4em; padding: 0 0.4em 0 0.4em;color: #8a8a8a }
-/* Keyword */ .chroma .k { color: #5f8700 }
-/* KeywordConstant */ .chroma .kc { color: #d75f00 }
-/* KeywordDeclaration */ .chroma .kd { color: #0087ff }
-/* KeywordNamespace */ .chroma .kn { color: #d75f00 }
-/* KeywordPseudo */ .chroma .kp { color: #5f8700 }
-/* KeywordReserved */ .chroma .kr { color: #0087ff }
-/* KeywordType */ .chroma .kt { color: #af0000 }
+/* LineHighlight */ .chroma .hl { display: block; width: 100%;background-color: #313b43 }
+/* LineNumbersTable */ .chroma .lnt { margin-right: 0.4em; padding: 0 0.4em 0 0.4em;color: #c0c6d0 }
+/* LineNumbers */ .chroma .ln { margin-right: 0.4em; padding: 0 0.4em 0 0.4em;color: #c0c6d0 }
+/* Keyword */ .chroma .k { color: #b2dc7f }
+/* KeywordConstant */ .chroma .kc { color: #ffaf73 }
+/* KeywordDeclaration */ .chroma .kd { color: #8fcfff }
+/* KeywordNamespace */ .chroma .kn { color: #ffaf73 }
+/* KeywordPseudo */ .chroma .kp { color: #b2dc7f }
+/* KeywordReserved */ .chroma .kr { color: #8fcfff }
+/* KeywordType */ .chroma .kt { color: #ff968c }
 /* Name */ .chroma .n {  }
 /* NameAttribute */ .chroma .na {  }
-/* NameBuiltin */ .chroma .nb { color: #0087ff }
-/* NameBuiltinPseudo */ .chroma .bp { color: #0087ff }
-/* NameClass */ .chroma .nc { color: #0087ff }
-/* NameConstant */ .chroma .no { color: #d75f00 }
-/* NameDecorator */ .chroma .nd { color: #0087ff }
-/* NameEntity */ .chroma .ni { color: #d75f00 }
-/* NameException */ .chroma .ne { color: #af8700 }
-/* NameFunction */ .chroma .nf { color: #0087ff }
+/* NameBuiltin */ .chroma .nb { color: #8fcfff }
+/* NameBuiltinPseudo */ .chroma .bp { color: #8fcfff }
+/* NameClass */ .chroma .nc { color: #8fcfff }
+/* NameConstant */ .chroma .no { color: #ffaf73 }
+/* NameDecorator */ .chroma .nd { color: #8fcfff }
+/* NameEntity */ .chroma .ni { color: #ffaf73 }
+/* NameException */ .chroma .ne { color: #ffe08b }
+/* NameFunction */ .chroma .nf { color: #8fcfff }
 /* NameFunctionMagic */ .chroma .fm {  }
 /* NameLabel */ .chroma .nl {  }
 /* NameNamespace */ .chroma .nn {  }
 /* NameOther */ .chroma .nx {  }
 /* NameProperty */ .chroma .py {  }
-/* NameTag */ .chroma .nt { color: #0087ff }
-/* NameVariable */ .chroma .nv { color: #0087ff }
+/* NameTag */ .chroma .nt { color: #8fcfff }
+/* NameVariable */ .chroma .nv { color: #8fcfff }
 /* NameVariableClass */ .chroma .vc {  }
 /* NameVariableGlobal */ .chroma .vg {  }
 /* NameVariableInstance */ .chroma .vi {  }
 /* NameVariableMagic */ .chroma .vm {  }
 /* Literal */ .chroma .l {  }
 /* LiteralDate */ .chroma .ld {  }
-/* LiteralString */ .chroma .s { color: #00afaf }
-/* LiteralStringAffix */ .chroma .sa { color: #00afaf }
-/* LiteralStringBacktick */ .chroma .sb { color: #4e4e4e }
-/* LiteralStringChar */ .chroma .sc { color: #00afaf }
-/* LiteralStringDelimiter */ .chroma .dl { color: #00afaf }
-/* LiteralStringDoc */ .chroma .sd { color: #00afaf }
-/* LiteralStringDouble */ .chroma .s2 { color: #00afaf }
-/* LiteralStringEscape */ .chroma .se { color: #af0000 }
-/* LiteralStringHeredoc */ .chroma .sh { color: #00afaf }
-/* LiteralStringInterpol */ .chroma .si { color: #00afaf }
-/* LiteralStringOther */ .chroma .sx { color: #00afaf }
-/* LiteralStringRegex */ .chroma .sr { color: #af0000 }
-/* LiteralStringSingle */ .chroma .s1 { color: #00afaf }
-/* LiteralStringSymbol */ .chroma .ss { color: #00afaf }
-/* LiteralNumber */ .chroma .m { color: #00afaf }
-/* LiteralNumberBin */ .chroma .mb { color: #00afaf }
-/* LiteralNumberFloat */ .chroma .mf { color: #00afaf }
-/* LiteralNumberHex */ .chroma .mh { color: #00afaf }
-/* LiteralNumberInteger */ .chroma .mi { color: #00afaf }
-/* LiteralNumberIntegerLong */ .chroma .il { color: #00afaf }
-/* LiteralNumberOct */ .chroma .mo { color: #00afaf }
+/* LiteralString */ .chroma .s { color: #68dbcf }
+/* LiteralStringAffix */ .chroma .sa { color: #68dbcf }
+/* LiteralStringBacktick */ .chroma .sb { color: #b7c5d3 }
+/* LiteralStringChar */ .chroma .sc { color: #68dbcf }
+/* LiteralStringDelimiter */ .chroma .dl { color: #68dbcf }
+/* LiteralStringDoc */ .chroma .sd { color: #68dbcf }
+/* LiteralStringDouble */ .chroma .s2 { color: #68dbcf }
+/* LiteralStringEscape */ .chroma .se { color: #ff968c }
+/* LiteralStringHeredoc */ .chroma .sh { color: #68dbcf }
+/* LiteralStringInterpol */ .chroma .si { color: #68dbcf }
+/* LiteralStringOther */ .chroma .sx { color: #68dbcf }
+/* LiteralStringRegex */ .chroma .sr { color: #ff968c }
+/* LiteralStringSingle */ .chroma .s1 { color: #68dbcf }
+/* LiteralStringSymbol */ .chroma .ss { color: #68dbcf }
+/* LiteralNumber */ .chroma .m { color: #68dbcf }
+/* LiteralNumberBin */ .chroma .mb { color: #68dbcf }
+/* LiteralNumberFloat */ .chroma .mf { color: #68dbcf }
+/* LiteralNumberHex */ .chroma .mh { color: #68dbcf }
+/* LiteralNumberInteger */ .chroma .mi { color: #68dbcf }
+/* LiteralNumberIntegerLong */ .chroma .il { color: #68dbcf }
+/* LiteralNumberOct */ .chroma .mo { color: #68dbcf }
 /* Operator */ .chroma .o {  }
-/* OperatorWord */ .chroma .ow { color: #5f8700 }
+/* OperatorWord */ .chroma .ow { color: #b2dc7f }
 /* Punctuation */ .chroma .p {  }
-/* Comment */ .chroma .c { color: #4e4e4e }
-/* CommentHashbang */ .chroma .ch { color: #4e4e4e }
-/* CommentMultiline */ .chroma .cm { color: #4e4e4e }
-/* CommentSingle */ .chroma .c1 { color: #4e4e4e }
-/* CommentSpecial */ .chroma .cs { color: #5f8700 }
-/* CommentPreproc */ .chroma .cp { color: #5f8700 }
-/* CommentPreprocFile */ .chroma .cpf { color: #5f8700 }
+/* Comment */ .chroma .c { color: #b7c5d3 }
+/* CommentHashbang */ .chroma .ch { color: #b7c5d3 }
+/* CommentMultiline */ .chroma .cm { color: #b7c5d3 }
+/* CommentSingle */ .chroma .c1 { color: #b7c5d3 }
+/* CommentSpecial */ .chroma .cs { color: #b2dc7f }
+/* CommentPreproc */ .chroma .cp { color: #b2dc7f }
+/* CommentPreprocFile */ .chroma .cpf { color: #b2dc7f }
 /* Generic */ .chroma .g {  }
-/* GenericDeleted */ .chroma .gd { color: #af0000 }
+/* GenericDeleted */ .chroma .gd { color: #ff968c }
 /* GenericEmph */ .chroma .ge { font-style: italic }
-/* GenericError */ .chroma .gr { color: #af0000; font-weight: bold }
-/* GenericHeading */ .chroma .gh { color: #d75f00 }
-/* GenericInserted */ .chroma .gi { color: #5f8700 }
+/* GenericError */ .chroma .gr { color: #ff968c; font-weight: bold }
+/* GenericHeading */ .chroma .gh { color: #ffaf73 }
+/* GenericInserted */ .chroma .gi { color: #b2dc7f }
 /* GenericOutput */ .chroma .go {  }
 /* GenericPrompt */ .chroma .gp {  }
 /* GenericStrong */ .chroma .gs { font-weight: bold }
-/* GenericSubheading */ .chroma .gu { color: #0087ff }
+/* GenericSubheading */ .chroma .gu { color: #8fcfff }
 /* GenericTraceback */ .chroma .gt {  }
 /* GenericUnderline */ .chroma .gl {  }
 /* TextWhitespace */ .chroma .w {  }

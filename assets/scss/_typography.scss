@@ -157,5 +157,6 @@ blockquote {
 }
 
 #search-query {
-  color: var(--link) !important;
+  color: var(--fg);
+  caret-color: var(--link);
 }

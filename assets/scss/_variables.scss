@@ -2,24 +2,23 @@
 
 /* Common Colors */
 $logo-cursor-color: #002f46;
-// $link-color: #ea215a;
-$link-color: #0380ff;
-$external-link-color: #9b36ff;
+$link-color: #095699;
+$external-link-color: #7434a8;
 $site-url: h.$site_url;
 
 /* light theme color */
 $light-background: #fff;
 $light-background-secondary: #eaeaea;
 $light-color: #222;
-$light-color-secondary: #767676;
+$light-color-secondary: #565760;
 $light-border-color: #dcdcdc;
 $light-highlight: #f3f3f3;
 
 /* dark theme colors */
 $dark-background: #292a2d;
 $dark-background-secondary: #3b3d42;
-$dark-color: #a9a9b3;
-$dark-color-secondary: #9e9fa5;
+$dark-color: #dfe1e8;
+$dark-color-secondary: #c1c3ce;
 $dark-border-color: #4a4b50;
 $dark-highlight: #333538;
 
@@ -53,6 +52,7 @@ $body-line-height: 1.566;
 
 /* Design tokens as CSS custom properties */
 :root {
+  color-scheme: light;
   --bg: #{$light-background};
   --bg-secondary: #{$light-background-secondary};
   --fg: #{$light-color};
@@ -76,6 +76,9 @@ $body-line-height: 1.566;
 }
 
 .dark-theme {
+  color-scheme: dark;
+  --link: #91cdff;
+  --link-external: #d1afff;
   --bg: #{$dark-background};
   --bg-secondary: #{$dark-background-secondary};
   --fg: #{$dark-color};
@@ -85,6 +88,6 @@ $body-line-height: 1.566;
   --bg-header: #252627;
   --bg-blockquote: #{$dark-border-color};
   --border-blockquote: #f0f0f0;
-  --link-border: color-mix(in srgb, #{$link-color} 85%, black);
-  --link-external-border: color-mix(in srgb, #{$external-link-color} 85%, black);
+  --link-border: var(--link);
+  --link-external-border: var(--link-external);
 }

@@ -18,13 +18,13 @@ $copy-code-button-font-weight: 700;
 $copy-code-button-line-height: 14px;
 $copy-code-button-letter-spacing: 0.5px;
 $copy-code-button-width: 65px;
-$copy-code-button-color: #232326;
-$copy-code-button-bg-color: #7f7f7f;
+$copy-code-button-color: #fff;
+$copy-code-button-bg-color: #393b46;
 $copy-code-button-border-color: #232326;
 $copy-code-button-padding: 4px 4px 5px 4px;
 $copy-code-button-margin: 0 0 0 1px;
-$copy-code-button-opacity: 0.6;
-$copy-code-button-hover-opacity: 0.8;
+$copy-code-button-opacity: 1;
+$copy-code-button-hover-opacity: 1;
 $copy-code-button-hover-color: #222225;
 $copy-code-button-hover-bg-color: #b3b3b3;
 
@@ -40,6 +40,10 @@ $copyable-text-area-opacity: 0.01;
   padding: $highlight-padding;
   margin: $highlight-margin;
   border-radius: $highlight-border-radius;
+
+  &:has(> .copy-code-button) > pre {
+    padding-block-start: 40px;
+  }
 
   > .chroma {
     color: $chroma-color;
