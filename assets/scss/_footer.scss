@@ -12,7 +12,7 @@
   &__lines {
     display: grid;
     gap: .45rem;
-    max-width: 44rem;
+    width: min(44rem, 100%);
     margin-inline: auto;
     padding-top: .8rem;
     border-block-start: 1px solid var(--border);
@@ -21,7 +21,7 @@
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: .15rem 1em;
+    gap: .15rem 1.15em;
     margin: 0;
   }
   &__line, &__tools { justify-content: space-between; }
@@ -90,9 +90,10 @@
 
 .site-services {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(4, calc(25% - .75rem));
+  justify-content: space-between;
   align-items: stretch;
-  gap: .3rem .75rem;
+  gap: .3rem .55rem;
   margin-block: .25rem;
   a {
     display: flex;
@@ -112,13 +113,13 @@
   }
   svg { width: 1.7em; height: 1.7em; flex-shrink: 0; }
 
-  @media (max-width: 42rem) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 42rem) { grid-template-columns: repeat(2, calc(50% - .35rem)); }
   @media (max-width: 19rem) { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 36rem) {
   .footer__line, .footer__credits, .footer__meta { justify-content: center; text-align: center; }
-  .footer__tools { justify-content: space-around; }
+  .footer__tools { justify-content: center; }
 }
 
 @media print {

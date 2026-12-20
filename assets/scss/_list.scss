@@ -9,9 +9,9 @@
   text-align: start;
 
   h1 {
-    font-size: clamp(1.9rem, 1rem + 3vw, 2.5rem);
+    font-size: clamp(1.75rem, 1rem + 2.3vw, 2.1rem);
     line-height: 1.18;
-    margin: .3em 0 .65em;
+    margin: .25em 0 .55em;
   }
   .archive-intro {
     max-width: 67ch;
@@ -110,10 +110,10 @@
   }
 
   @media (max-width: 40rem) {
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: 3.1rem minmax(0, 1fr) 2.5rem;
     grid-template-areas: "title title title" "date duration source";
     padding-block: .38rem;
-    column-gap: 1rem;
+    column-gap: .65rem;
     a { padding-block: .3rem; }
     .archive-title { padding-block-end: .15rem; }
     .archive-duration { text-align: start; }
