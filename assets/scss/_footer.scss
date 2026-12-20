@@ -122,3 +122,25 @@
     }
   }
 }
+
+#docsearch-footer {
+  min-height: 44px;
+  margin-bottom: .75rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  a {
+    display: inline-flex;
+    gap: 1em;
+    padding: .5em .9em;
+    color: var(--fg);
+    background: var(--bg-secondary);
+    border-radius: .45em;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+  }
+  kbd { font: inherit; }
+  &[aria-busy] { cursor: progress; }
+}
+.cite-this-page [hidden] { display: none; }
