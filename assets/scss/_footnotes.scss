@@ -18,6 +18,8 @@
 
 /* Force styles on marker buttons to ensure theme persistence */
 .littlefoot__button {
+  min-width: 1.75rem;
+  min-height: 1.75rem;
   border: 1px solid var(--border) !important;
   font-family: $mono !important;
   font-weight: bold !important;

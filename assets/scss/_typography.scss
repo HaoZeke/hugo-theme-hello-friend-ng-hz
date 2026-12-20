@@ -93,6 +93,13 @@ blockquote {
 }
 
 .post-content {
+  // Keep a long display scrollable inside the text column.
+  mjx-container[display="true"] {
+    max-inline-size: 100%;
+    overflow-x: auto;
+    padding-block: .25em;
+  }
+
   .button {
     a {
       text-decoration: none;
