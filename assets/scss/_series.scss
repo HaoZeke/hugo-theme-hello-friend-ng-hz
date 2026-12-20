@@ -27,7 +27,20 @@
     border-top: 1px solid var(--border);
     &::marker { font-variant-numeric: tabular-nums; color: var(--fg-secondary); }
   }
+  .series-entry {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+  }
+  .series-source {
+    color: var(--link);
+    padding: .65rem .3rem;
+    text-decoration: underline;
+    text-underline-offset: .18em;
+  }
   .series-part {
+    flex: 1;
+    min-width: 0;
     display: flex;
     justify-content: space-between;
     align-items: baseline;
@@ -38,12 +51,16 @@
     text-decoration: none;
 
     &[aria-current] { color: var(--fg); }
-    &:hover > span:first-child { text-decoration: underline; }
+    &:is(a) > span:first-child { color: var(--link); }
+    &:is(a):is(:hover, :focus-visible) > span:first-child {
+      text-decoration: underline;
+      text-underline-offset: .18em;
+    }
   }
   .series-meta {
     font-size: .9rem;
     color: var(--fg-secondary);
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+    white-space: normal;
   }
 }

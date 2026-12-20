@@ -2,20 +2,26 @@
 <ol class="series-parts">
   {{- range .term.Pages.ByDate }}
     <li>
-      {{- if eq . $current }}
-        <span class="series-part" aria-current="page">
-          <strong>{{ .LinkTitle }}</strong>
-          <span class="series-meta">You are here</span>
-        </span>
-      {{- else }}
-        <a class="series-part" href="{{ .RelPermalink }}">
-          <span>{{ .LinkTitle }}</span>
-          <span class="series-meta">
-            <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 Jan 2006" }}</time>
-            · {{ .ReadingTime }} min
+      <div class="series-entry">
+        {{- if eq . $current }}
+          <span class="series-part" aria-current="page">
+            <strong>{{ .LinkTitle }}</strong>
+            <span class="series-meta">You are here</span>
           </span>
-        </a>
-      {{- end }}
+        {{- else }}
+          <a class="series-part" href="{{ .RelPermalink }}">
+            <span>{{ .LinkTitle }}</span>
+            <span class="series-meta">
+              <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 Jan 2006" }}</time>
+              · {{ .ReadingTime }} min
+            </span>
+          </a>
+        {{- end }}
+        {{- if partial "post-code-data.html" . -}}
+          <a class="series-source" href="{{ .RelPermalink }}#article-code"
+             aria-label="Code for {{ .LinkTitle | plainify }}">Code</a>
+        {{- end -}}
+      </div>
     </li>
   {{- end }}
 </ol>

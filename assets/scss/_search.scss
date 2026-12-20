@@ -2,6 +2,12 @@
   width: min(100%, 50rem);
   overflow-wrap: anywhere;
 
+  > p a {
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: .18em;
+  }
+
   #search-query {
     display: block;
     width: 100%;

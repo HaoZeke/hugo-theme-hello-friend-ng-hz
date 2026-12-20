@@ -1,4 +1,6 @@
 .post-code {
+  scroll-margin-block-start: 1.5rem;
+  &:target { outline: 2px solid var(--link); outline-offset: 3px; }
   font: .93rem/1.48 var(--font-sans);
   margin-block: 1rem 1.1rem;
   padding: .6rem .85rem;
