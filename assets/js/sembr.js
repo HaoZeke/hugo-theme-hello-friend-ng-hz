@@ -141,7 +141,7 @@
     var all = document.querySelectorAll("main p, article p, section p, .post-content p, .content p, .yue p");
     var keep = [];
     for (var i = 0; i < all.length; i++) {
-      if (!all[i].closest("header, footer, nav, pre, table, figure, .no-sembr")) keep.push(all[i]);
+      if (!all[i].closest("header, footer, nav, pre, table, figure, .no-sembr, .post-code, .byline, .packages-catalog, .search-container, #search-results")) keep.push(all[i]);
     }
     return keep;
   }
@@ -180,11 +180,18 @@
 
   function applyParagraphs() {
     var paras = paragraphs();
-    for (var i = 0; i < paras.length; i++) markPreline(paras[i]);
+    // A menu, a single sentence or an empty list has no prose to split.
+    var pending = paras.filter(function (p) {
+      if (p.dataset.snapperDone === "1") return false;
+      markPreline(p);
+      return /[.!?:。！？؟]["')\]}»›”’]*\s+\S/.test(p.textContent);
+    });
+    if (!pending.length) return;
     loadFormatter().then(function (format) {
       if (!format || root.getAttribute("data-sembr") !== "on") return;
-      var current = paragraphs();
-      for (var j = 0; j < current.length; j++) splitParagraph(current[j], format);
+      pending.forEach(function (p) {
+        if (p.isConnected) splitParagraph(p, format);
+      });
     });
   }
 

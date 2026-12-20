@@ -1,6 +1,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="author" content="{{ if .Params.author }}{{ .Params.author }}{{ else }}{{ range site.Params.Author }}{{ . }} {{ end }}{{ end }}">
+<meta name="author" content="{{ with .Params.author }}{{ if reflect.IsSlice . }}{{ delimit . ", " }}{{ else }}{{ . }}{{ end }}{{ else }}{{ site.Params.author.name | default site.Title }}{{ end }}">
 {{- $metaDesc := "" -}}
 {{- with or .Description .Summary site.Params.description -}}
 {{- $metaDesc = . | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace | truncate 155 -}}
