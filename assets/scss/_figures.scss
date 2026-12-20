@@ -1,0 +1,35 @@
+/* An embedded SVG inherits its colour scheme from the image element. */
+.post-content figure.diagram img {
+  color-scheme: light;
+}
+
+.dark-theme .post-content figure.diagram img {
+  color-scheme: dark;
+}
+
+.post-content figure img {
+  height: auto;
+}
+
+.post-content figure.plot a {
+  cursor: zoom-in;
+  border: 0;
+}
+
+@media screen {
+  .dark-theme .post-content figure.plot img {
+    filter: url("#plot-ink");
+  }
+}
+
+@media print {
+  .post-content figure.diagram img {
+    color-scheme: light;
+  }
+}
+
+@media (forced-colors: active) {
+  .dark-theme .post-content figure.plot img {
+    filter: none;
+  }
+}

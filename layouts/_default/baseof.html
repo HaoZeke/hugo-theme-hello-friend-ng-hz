@@ -31,6 +31,9 @@
             {{ end }}
         </div>
 
+        {{ if and .IsPage (in .Content "class=\"plot\"") }}
+          {{ with resources.Get "figures/plot-ink.svg" }}{{ .Content | safeHTML }}{{ end }}
+        {{ end }}
         {{ partial "javascript.html" . }}
     </body>
 </html>

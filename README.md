@@ -206,6 +206,15 @@ I would like to type `cpp` in an Org heading and have it show up as C++.
 Set `cpp = "C++"` in `data/tag_titles.toml`.
 Both spellings work in the tag filter and the link stays at `/tags/cpp/`.
 
+### Diagrams and plots
+
+An SVG in a figure with `class="diagram"` can use
+[`prefers-color-scheme`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme#inherited_color_scheme_in_embedded_elements)
+to follow the choice of colours on the site.
+For a plot on white paper I use `class="plot"` and link to the original.
+The dark theme changes the neutral background, axes and grid.
+Leave the class off photographs, screenshots and plots where the grey levels carry the data.
+
 ### Code for an article
 
 Quite a few of my posts are about a particular branch of a project.
