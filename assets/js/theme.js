@@ -1,34 +1,28 @@
-// Toggle theme
-
-const getTheme = window.localStorage && window.localStorage.getItem("theme");
-const themeToggle = document.querySelector(".theme-toggle");
+function readPreference() {
+  try { return localStorage.getItem("theme"); }
+  catch { return null; }
+}
+const themeToggle = document.getElementById("toggleTheme");
 const metaThemeColor = document.querySelector("meta[name=theme-color]");
 
-function resolveThemeColor() {
-  return getComputedStyle(document.documentElement).getPropertyValue("--bg-header").trim();
-}
-
-function syncThemeColor() {
+function applyTheme(dark) {
+  document.body.classList.toggle("dark-theme", dark);
+  if (themeToggle) themeToggle.setAttribute("aria-pressed", String(dark));
   if (metaThemeColor) {
-    metaThemeColor.setAttribute("content", resolveThemeColor());
+    const color = getComputedStyle(document.body).getPropertyValue("--bg-header").trim();
+    metaThemeColor.setAttribute("content", color);
   }
 }
 
-if (getTheme !== null) {
-  const isDark = getTheme === "dark";
-  document.body.classList.toggle("dark-theme", isDark);
-  syncThemeColor();
-} else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
-  document.body.classList.add("dark-theme");
-  syncThemeColor();
-}
+const preference = readPreference();
+applyTheme(preference ? preference === "dark" :
+  document.body.classList.contains("dark-theme") || matchMedia("(prefers-color-scheme: dark)").matches);
 
-themeToggle.addEventListener("click", () => {
-  document.body.classList.toggle("dark-theme");
-  const isDark = document.body.classList.contains("dark-theme");
-  window.localStorage &&
-    window.localStorage.setItem("theme", isDark ? "dark" : "light");
-  syncThemeColor();
+if (themeToggle) themeToggle.addEventListener("click", () => {
+  const dark = !document.body.classList.contains("dark-theme");
+  applyTheme(dark);
+  try { localStorage.setItem("theme", dark ? "dark" : "light"); }
+  catch { /* The page still honours the choice with storage disabled. */ }
 });
 
 // TOC Inline style

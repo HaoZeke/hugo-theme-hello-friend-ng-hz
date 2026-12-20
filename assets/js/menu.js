@@ -1,36 +1,34 @@
-// Mobile menu
-
+// Without scripting the links take a full row in the header.
 const menuButton = document.getElementById("toggleMenu");
-const menuTrigger = document.querySelector(".menu-trigger");
-const menu = document.querySelector(".menu");
-const mobileQuery = getComputedStyle(document.body).getPropertyValue("--phoneWidth");
-const isMobile = () => window.matchMedia(mobileQuery).matches;
-const isMobileMenu = () => {
-  menuTrigger && menuTrigger.classList.toggle("hidden", !isMobile());
-  menu && menu.classList.toggle("hidden", isMobile());
-};
+const menu = document.getElementById("menu");
 
-isMobileMenu();
-syncMenuExpanded();
+if (menuButton && menu) {
+  const header = menu.closest(".header");
+  const narrow = matchMedia(getComputedStyle(document.body).getPropertyValue("--tabletWidth").trim());
+  const setMenu = open => {
+    menuButton.hidden = !narrow.matches;
+    menu.hidden = narrow.matches && !open;
+    menuButton.setAttribute("aria-expanded", String(narrow.matches && open));
+  };
 
-function syncMenuExpanded() {
-  if (!menuButton || !menu) return;
-  const open = isMobile() && !menu.classList.contains("hidden");
-  menuButton.setAttribute("aria-expanded", open ? "true" : "false");
+  header.classList.add("has-menu-toggle");
+  setMenu(false);
+  narrow.addEventListener("change", () => {
+    const hadFocus = menu.contains(document.activeElement);
+    setMenu(false);
+    if (hadFocus && menu.hidden) menuButton.focus();
+  });
+  menuButton.addEventListener("click", () => setMenu(menu.hidden));
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && narrow.matches && !menu.hidden) {
+      setMenu(false);
+      menuButton.focus();
+    }
+  });
+  const closeOutside = event => {
+    if (narrow.matches && !menu.hidden && !menu.contains(event.target) &&
+        !menuButton.contains(event.target)) setMenu(false);
+  };
+  document.addEventListener("click", closeOutside);
+  document.addEventListener("focusin", closeOutside);
 }
-
-menuButton.addEventListener("click", function () {
-  if (isMobile()) {
-    menuTrigger.click();
-  }
-});
-
-menuTrigger && menuTrigger.addEventListener("click", () => {
-  menu && menu.classList.toggle("hidden");
-  syncMenuExpanded();
-});
-
-window.addEventListener("resize", () => {
-  isMobileMenu();
-  syncMenuExpanded();
-});

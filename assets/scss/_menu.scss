@@ -1,66 +1,77 @@
 @use "config" as *;
 
-#toggleMenu {
-  background: none;
+.header {
+  position: relative;
+  z-index: 3;
+  padding: 1rem clamp(.5rem, 3vw, 2rem);
+
+  [hidden] { display: none; }
+
+  .button, button {
+    min-height: 44px;
+    min-width: 44px;
+    margin: 0;
+    padding: .5rem .7rem;
+  }
+
+  .logo img { display: block; width: auto; }
+
+  @media #{$media-size-tablet} {
+    &__inner { flex-wrap: wrap; }
+    &__right { flex-direction: row; }
+    &:not(.has-menu-toggle) &__right { flex-wrap: wrap; }
+
+    &.has-menu-toggle .menu {
+      position: absolute;
+      top: 100%;
+      inset-inline-end: .5rem;
+      padding: .5rem;
+      width: min(18rem, calc(100% - 1rem));
+      max-height: calc(100dvh - 5rem);
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: .5rem;
+      box-shadow: 0 .5rem 1rem #0002;
+    }
+
+    &.has-menu-toggle .menu__inner { display: block; }
+  }
+
+  @media (max-width: 360px) {
+    .logo img { height: 36px; }
+    .button { padding-inline: .45rem; }
+  }
 }
+
+#toggleMenu { background: none; }
 
 .menu {
   background: var(--bg-header);
-  border-inline-end: 1px solid;
-
-  @media #{$media-size-phone} {
-    position: absolute;
-    top: 50px;
-    inset-inline-end: 0;
-    border: none;
-    margin: 0;
-    padding: 10px;
-  }
+  border-inline-end: 1px solid var(--border);
+  padding-inline-end: .5rem;
 
   &__inner {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    max-width: 100%;
-    margin: 0 auto;
-    padding: 0 15px;
+    margin: 0;
+    padding: 0;
     font-size: 1rem;
     list-style: none;
-
-    li {
-      margin: 0 12px;
-    }
-
-    @media #{$media-size-phone} {
-      flex-direction: column;
-      align-items: flex-start;
-      padding: 0;
-
-      li {
-        margin: 0;
-        padding: 5px;
-      }
-    }
   }
 
-  &-trigger {
-    width: 24px;
-    height: 24px;
-    fill: currentColor;
-    cursor: pointer;
-  }
+  &-trigger { width: 24px; height: 24px; fill: currentColor; }
 
   a {
-    display: inline-block;
-    margin-inline-end: 15px;
+    display: block;
+    padding: .45rem .8rem;
+    line-height: 1.5;
     text-decoration: none;
+    text-underline-offset: .25em;
 
-    &:hover {
-      text-decoration: underline;
-    }
+    &:hover, &[aria-current] { text-decoration: underline; }
+    &[aria-current] { font-weight: 700; }
 
-    &:last-of-type {
-      margin-inline-end: 0;
-    }
+    @media #{$media-size-tablet} { padding-block: .65rem; }
   }
 }

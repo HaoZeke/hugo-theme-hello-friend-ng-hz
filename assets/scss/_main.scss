@@ -155,3 +155,11 @@ hr {
   text-decoration: none;
   z-index: 100000;
 }
+
+:where(a, summary, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within, html { scroll-behavior: auto; }
+}

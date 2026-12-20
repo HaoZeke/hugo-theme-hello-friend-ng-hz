@@ -1,14 +1,13 @@
-<nav id="menu" class="menu">
-    <ul class="menu__inner">
-        {{- $currentPage := . -}}
-        {{ range .Site.Menus.main -}}
-            <li><a href="{{ .URL | relLangURL }}">{{ .Name }}</a></li>
+<nav id="menu" class="menu" aria-label="Main">
+  {{- $here := strings.TrimSuffix "/" .RelPermalink -}}
+  {{- range slice .Site.Menus.main .Site.Menus.other }}
+    {{- with . }}
+      <ul class="menu__inner">
+        {{- range . }}
+          {{- $url := .URL | relLangURL -}}
+          <li><a href="{{ $url }}"{{ if eq $here (strings.TrimSuffix "/" $url) }} aria-current="page"{{ end }}>{{ .Name }}</a></li>
         {{- end }}
-    </ul>
-    <ul class="menu__inner">
-        {{- $currentPage := . -}}
-        {{ range .Site.Menus.other -}}
-            <li><a href="{{ .URL | relLangURL }}">{{ .Name }}</a></li>
-        {{- end }}
-    </ul>
+      </ul>
+    {{- end }}
+  {{- end }}
 </nav>
