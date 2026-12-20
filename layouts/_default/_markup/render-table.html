@@ -1,0 +1,24 @@
+<div class="table-scroll" role="group" aria-label="Table {{ add .Ordinal 1 }}" tabindex="0">
+  <table{{ with .Attributes.id }} id="{{ . }}"{{ end }}{{ with .Attributes.class }} class="{{ . }}"{{ end }}>
+    {{- with .THead }}
+      <thead>
+        {{- range . }}
+          <tr>
+            {{- range . }}
+              <th scope="col"{{ with .Alignment }} class="cell-{{ . }}"{{ end }}>{{ .Text }}</th>
+            {{- end }}
+          </tr>
+        {{- end }}
+      </thead>
+    {{- end }}
+    <tbody>
+      {{- range .TBody }}
+        <tr>
+          {{- range . }}
+            <td{{ with .Alignment }} class="cell-{{ . }}"{{ end }}>{{ .Text }}</td>
+          {{- end }}
+        </tr>
+      {{- end }}
+    </tbody>
+  </table>
+</div>

@@ -93,11 +93,44 @@ blockquote {
 }
 
 .post-content {
-  // Keep a long display scrollable inside the text column.
-  mjx-container[display="true"] {
+  // MathJax gives numbered equations a minimum width to allow for the tag.
+  // Contain that width at the paragraph, including the number itself.
+  p:has(> mjx-container[display="true"]),
+  mjx-container[display="true"],
+  .table-scroll {
     max-inline-size: 100%;
     overflow-x: auto;
-    padding-block: .25em;
+  }
+
+  mjx-container[display="true"] { padding-block: .25em; }
+
+  li > mjx-container:not([display]):only-child {
+    display: inline-block;
+    max-inline-size: 100%;
+    padding: .2em;
+    margin-block: -.2em;
+    overflow-x: auto;
+    vertical-align: middle;
+  }
+
+  .table-scroll {
+    margin-block: 1em;
+    text-align: start;
+    table {
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: normal;
+      line-height: 1.4;
+    }
+    td, th {
+      border-block-end: 1px solid var(--border);
+      padding: .45em .65em;
+      vertical-align: baseline;
+    }
+    th { background: var(--highlight); text-align: start; }
+    .cell-left { text-align: left; }
+    .cell-center { text-align: center; }
+    .cell-right { text-align: right; }
   }
 
   .button {
