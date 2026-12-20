@@ -1,18 +1,6 @@
-{{- with (.GetTerms "series") -}}
-  {{- range . -}}
-    <h2>Series info</h2>
-    <h3>{{ .Title }} series</h3>
-    {{- $series := .Pages.ByDate -}}
-    <ol>
-      {{- range $series -}}
-      <li>
-        {{- if eq .File.UniqueID $.File.UniqueID -}}
-          <b>{{ .Title }}</b> <-- You are here!
-        {{- else -}}
-          <a href="{{ .Permalink }}">{{ .Title }}</a>
-        {{- end -}}
-      </li>
-      {{- end -}}
-    </ol>
-  {{- end -}}
+{{- range .GetTerms "series" -}}
+  <nav class="series-index" aria-label="All posts in {{ .Title }}">
+    <h2><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
+    {{ partial "series-list.html" (dict "term" . "current" $) }}
+  </nav>
 {{- end -}}

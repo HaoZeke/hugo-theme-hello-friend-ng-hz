@@ -42,6 +42,7 @@
             {{- end }}
         </div>
 
+            {{- partial "series-position.html" . -}}
             {{- partial "post-code.html" . -}}
             {{- if .Params.toc }}
                 <hr />
@@ -57,17 +58,6 @@
             {{ end }}
 
             <div class="post-content e-content">
-
-                {{- with (.GetTerms "series") -}}
-                  {{- $series := slice -}}
-                  {{- range . -}}
-                    {{- $link := printf `<a href="%s">%s</a>` .Permalink .Title | safeHTML -}}
-                    {{- $series = $series | append $link -}}
-                  {{- end -}}
-                  <div class="notice--info post-series-top">
-                    <p>This post is part of the {{ delimit $series ", " " and " | safeHTML }} series.</p>
-                  </div>
-                {{- end -}}
 
                 {{ .Content }}
 

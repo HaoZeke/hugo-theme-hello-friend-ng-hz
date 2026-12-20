@@ -1,0 +1,21 @@
+{{- $current := .current -}}
+<ol class="series-parts">
+  {{- range .term.Pages.ByDate }}
+    <li>
+      {{- if eq . $current }}
+        <span class="series-part" aria-current="page">
+          <strong>{{ .LinkTitle }}</strong>
+          <span class="series-meta">You are here</span>
+        </span>
+      {{- else }}
+        <a class="series-part" href="{{ .RelPermalink }}">
+          <span>{{ .LinkTitle }}</span>
+          <span class="series-meta">
+            <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 Jan 2006" }}</time>
+            · {{ .ReadingTime }} min
+          </span>
+        </a>
+      {{- end }}
+    </li>
+  {{- end }}
+</ol>

@@ -1,0 +1,48 @@
+.series-position,
+.series-parts {
+  font: 1rem/1.5 var(--font-sans);
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.series-position {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .25rem 1rem;
+  margin-block: .75rem;
+  color: var(--fg-secondary);
+
+  a { padding-block: .3rem; }
+  a:first-child { font-weight: 600; }
+  > span { margin-inline-end: auto; }
+}
+
+.series-index .series-parts {
+  margin-block: 1.25rem 2rem;
+  padding-inline-start: 2.2rem;
+
+  li {
+    padding: 0;
+    margin: 0;
+    border-top: 1px solid var(--border);
+    &::marker { font-variant-numeric: tabular-nums; color: var(--fg-secondary); }
+  }
+  .series-part {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: .15rem 1.2rem;
+    flex-wrap: wrap;
+    padding-block: .75rem;
+    text-decoration: none;
+
+    &[aria-current] { color: var(--fg); }
+    &:hover > span:first-child { text-decoration: underline; }
+  }
+  .series-meta {
+    font-size: .9rem;
+    color: var(--fg-secondary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
