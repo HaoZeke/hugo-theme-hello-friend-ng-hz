@@ -118,10 +118,9 @@
     {{- end -}}
 {{- end -}}
 
-{{ if .OutputFormats.Get "json" }}
-<link href="{{ if .OutputFormats.Get "json" }}{{ site.BaseURL }}feed.json{{ end }}" rel="alternate"
-    type="application/json" title="{{ site.Title }}" />
-{{ end }}
+{{- with site.Home.OutputFormats.Get "jsonfeed" }}
+<link href="{{ .Permalink }}" rel="alternate" type="application/feed+json" title="{{ site.Title }}" />
+{{- end }}
 
 {{- if templates.Exists "partials/extra-head.html" -}}
     {{ partial "extra-head.html" . }}
