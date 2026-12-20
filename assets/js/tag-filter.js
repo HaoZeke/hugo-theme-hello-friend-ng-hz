@@ -3,9 +3,10 @@
   if (!field) return;
   const groups = Array.from(document.querySelectorAll("#tag-list section"), section => ({
     section,
-    entries: Array.from(section.querySelectorAll("li"), item => ({
-      item, name: item.querySelector("a > span").textContent.toLowerCase()
-    }))
+    entries: Array.from(section.querySelectorAll("li"), item => {
+      const link = item.querySelector("a");
+      return { item, name: [link.firstElementChild.textContent, link.dataset.tag].join(" ").toLowerCase() };
+    })
   }));
   const browse = document.querySelectorAll("[data-tag-browse]");
   const count = document.querySelector("#tag-count");

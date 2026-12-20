@@ -16,7 +16,7 @@
     {{ if .IsHome }}
     {{ site.Title }} {{ with site.Params.Subtitle }} — {{ . }} {{ end }}
     {{ else }}
-    {{ .Title }} :: {{ site.Title }} {{ with site.Params.Subtitle }} — {{ . }}{{ end }}
+    {{ partial "topic-title.html" . }} :: {{ site.Title }} {{ with site.Params.Subtitle }} — {{ . }}{{ end }}
     {{ end }}
 </title>
 {{ end }}

@@ -17,7 +17,7 @@
         <span>Tags</span>
         <ul role="list">
           {{- range . }}
-            <li><a rel="tag" href="{{ .RelPermalink }}">{{ .Data.Term }}</a></li>
+            <li><a rel="tag" href="{{ .RelPermalink }}">{{ partial "topic-title.html" . }}</a></li>
           {{- end }}
         </ul>
       </div>

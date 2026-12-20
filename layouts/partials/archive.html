@@ -2,7 +2,7 @@
   {{- if eq .Kind "term" }}
     {{ with .Parent }}<a class="archive-back" href="{{ .RelPermalink }}">All {{ lower .Title }}</a>{{ end }}
   {{- end }}
-  <h1>{{ .Title }}</h1>
+  <h1>{{ partial "topic-title.html" . }}</h1>
   {{- with .Content }}<div class="archive-intro">{{ . }}</div>{{ end }}
   {{- if .Pages }}
     {{- $pages := .Pages.ByDate.Reverse -}}

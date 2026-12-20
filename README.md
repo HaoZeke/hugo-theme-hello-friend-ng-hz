@@ -200,6 +200,12 @@ Example:
 {{< figure src="/img/hello.png" alt="Hello Friend" position="center" style="border-radius: 8px;" caption="Hello Friend!" captionPosition="right" captionStyle="color: red;" >}}
 ```
 
+### Tags
+
+I would like to type `cpp` in an Org heading and have it show up as C++.
+Set `cpp = "C++"` in `data/tag_titles.toml`.
+Both spellings work in the tag filter and the link stays at `/tags/cpp/`.
+
 ### Code for an article
 
 Quite a few of my posts are about a particular branch of a project.

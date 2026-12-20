@@ -6,7 +6,7 @@
   {{- range slice "categories" "tags" -}}
     {{- $kind := . -}}
     {{- range $page.GetTerms . -}}
-      {{- $links = $links | append (dict "kind" $kind "title" .LinkTitle "path" .RelPermalink) -}}
+      {{- $links = $links | append (dict "kind" $kind "title" (partial "topic-title.html" .) "path" .RelPermalink) -}}
     {{- end -}}
   {{- end -}}
   {{- $item := dict

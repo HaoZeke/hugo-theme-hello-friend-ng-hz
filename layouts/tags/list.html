@@ -6,15 +6,16 @@
       {{- $groups := newScratch -}}
       {{- $letters := slice -}}
       {{- range .Pages.ByTitle }}
-        {{- $letter := upper (substr .Data.Term 0 1) -}}
+        {{- $name := partial "topic-title.html" . -}}
+        {{- $letter := upper (substr $name 0 1) -}}
         {{- if not ($groups.Get $letter) }}{{ $letters = $letters | append $letter }}{{ end -}}
-        {{- $groups.Add $letter (slice .) -}}
+        {{- $groups.Add $letter (slice (dict "name" $name "term" .)) -}}
       {{- end }}
       {{- with site.Params.featuredTags }}
         <nav class="topic-picks" aria-label="Selected tags" data-tag-browse>
           {{- range . }}
             {{- with site.GetPage (printf "/tags/%s" .) }}
-              <a href="{{ .RelPermalink }}">{{ .Data.Term }}</a>
+              <a href="{{ .RelPermalink }}">{{ partial "topic-title.html" . }}</a>
             {{- end }}
           {{- end }}
         </nav>
@@ -34,11 +35,11 @@
           <section class="posts-group">
             <h2 class="post-year" tabindex="-1" id="letter-{{ . | anchorize }}">{{ . }}</h2>
             <ul role="list">
-              {{- range $groups.Get . }}
+              {{- range sort ($groups.Get .) "name" }}
                 <li>
-                  <a href="{{ .RelPermalink }}">
-                    <span>{{ .Data.Term }}</span>
-                    <span class="topic-count">{{ len .Pages }}<span class="screen-reader-text"> {{ if eq (len .Pages) 1 }}entry{{ else }}entries{{ end }}</span></span>
+                  <a href="{{ .term.RelPermalink }}" data-tag="{{ .term.Data.Term }}">
+                    <span>{{ .name }}</span>
+                    <span class="topic-count">{{ len .term.Pages }}<span class="screen-reader-text"> {{ if eq (len .term.Pages) 1 }}entry{{ else }}entries{{ end }}</span></span>
                   </a>
                 </li>
               {{- end }}
