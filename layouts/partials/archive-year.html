@@ -1,0 +1,16 @@
+<section class="archive-year">
+  <h2>{{ .Key }}</h2>
+  <ul class="archive-list" role="list">
+    {{- range .Pages }}
+      <li class="archive-entry">
+        <a class="archive-title" href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>
+        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 Jan" }}</time>
+        {{- if partial "post-code-data.html" . }}
+          <a class="archive-source" href="{{ .RelPermalink }}#article-code"
+             aria-label="Code for {{ .LinkTitle | plainify }}">Code</a>
+        {{- end }}
+        <span class="archive-duration">{{ .ReadingTime }} min</span>
+      </li>
+    {{- end }}
+  </ul>
+</section>

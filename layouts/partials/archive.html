@@ -8,24 +8,7 @@
     {{- $pages := .Pages.ByDate.Reverse -}}
     {{- $pager := .Paginate ($pages.GroupByDate "2006") -}}
     {{- range $pager.PageGroups }}
-      <section class="posts-group">
-        <h2 class="post-year">{{ .Key }}</h2>
-        <ul class="posts-list" role="list">
-          {{- range .Pages }}
-            <li class="post-item">
-              <a href="{{ .RelPermalink }}">
-                <span class="post-title">{{ .LinkTitle }}
-                  {{- with partial "post-code-data.html" . }} <span class="source-mark">Code</span>{{ end }}
-                </span>
-                <span class="post-day">
-                  <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 Jan" }}</time>
-                  <span>{{ .ReadingTime }} min</span>
-                </span>
-              </a>
-            </li>
-          {{- end }}
-        </ul>
-      </section>
+      {{ partial "archive-year.html" . }}
     {{- end }}
     {{ partial "pagelist.html" . }}
   {{- end }}

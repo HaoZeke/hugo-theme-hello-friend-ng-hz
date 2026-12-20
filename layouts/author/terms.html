@@ -14,20 +14,8 @@
                 {{- $pages = .Paginate $pages -}}
             {{- end -}}
             {{- range $pages.PageGroups -}}
-            <div class="posts-group">
-                <div class="post-year">{{ .Key }}</div>
-                <ul class="posts-list">
-                {{- range .Pages -}}
-                        <li class="post-item">
-                            <a href="{{.Permalink}}">
-                                <span class="post-title">{{.Title}}</span>
-                                <span class="post-day">{{ if .Site.Params.dateformShort }}{{ .Date.Format .Site.Params.dateformShort }}{{ else }}{{ .Date.Format "Jan 2"}}{{ end }} ({{ .ReadingTime }} min.)  </span>
-                            </a>
-                        </li>
-                {{- end -}}
-                </ul>
+                {{ partial "archive-year.html" . }}
             {{- end -}}
-            </div>
         {{- end }}
     </main>
     {{ partial "pagelist.html" . }}
