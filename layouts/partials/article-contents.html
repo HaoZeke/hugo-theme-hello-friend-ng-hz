@@ -1,0 +1,6 @@
+{{- if and .Params.toc (in .TableOfContents "<li>") -}}
+  <details id="toc" class="article-contents">
+    <summary id="tocTitle">{{ i18n "tableOfContents" }}</summary>
+    {{ replace .TableOfContents `id="TableOfContents"` `id="TableOfContents" aria-labelledby="tocTitle"` 1 | safeHTML }}
+  </details>
+{{- end -}}
