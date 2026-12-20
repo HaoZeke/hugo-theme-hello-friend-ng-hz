@@ -1,18 +1,14 @@
-// Snapper semantic line breaks reader toggle.
-//
-// The toggle shows one sentence per line. Sentence boundaries come from
-// Snapper's formatter, compiled to WebAssembly and loaded on the first
-// activation (see scripts/fetch-snapper-wasm.sh). The module URL is read
-// from the data-snapper-wasm attribute of the bundle script, and the
-// data-sembr-default attribute ("on") turns the toggle on until a reader
-// chooses. If it is missing or fails to load,
-// paragraphs that the source already wraps one sentence per line still
-// switch, and the rest stay as written. Nothing throws.
+// The reading toggle consumes sentence boundaries stored on each paragraph.
+// The browser loads Snapper only for prose without usable offsets.
 (function () {
   var STORAGE_KEY = "sembr";
   var STYLE_ID = "snapper-sembr-style";
   var SKIP_TAGS = { CODE: 1, PRE: 1, KBD: 1, SAMP: 1, SCRIPT: 1, STYLE: 1, SVG: 1, MATH: 1, BUTTON: 1 };
   var SENTENCE_END = /[.!?:。！？؟]["')\]}»›”’]*\s*$/;
+  if (typeof document === "undefined") {
+    module.exports = { collect, maySplit, sentenceBreaks, preparedBreaks };
+    return;
+  }
   var root = document.documentElement;
   var script = document.currentScript;
   var wasmSource = script && script.getAttribute("data-snapper-wasm");
@@ -27,39 +23,33 @@
       '[data-sembr="on"] [data-snapper-preline="1"]{white-space:pre-line;}' +
       '[data-sembr="on"] .snapper-br{display:block;height:0;overflow:hidden;}' +
       '[data-sembr="on"] .snapper-br>span{display:none;}' +
-      'button.sembr-toggle,.sembr-toggle{display:inline;width:auto;min-width:0;margin:0;padding:0 2px;border:0;border-bottom:1px dashed currentColor;border-radius:0;background:transparent;box-shadow:none;font:inherit;font-weight:inherit;line-height:inherit;color:inherit;vertical-align:baseline;appearance:none;cursor:pointer;opacity:1;}' +
+      'button.sembr-toggle:not([hidden]),.sembr-toggle:not([hidden]){display:inline;width:auto;min-width:0;margin:0;padding:0 2px;border:0;border-bottom:1px dashed currentColor;border-radius:0;background:transparent;box-shadow:none;font:inherit;font-weight:inherit;line-height:inherit;color:inherit;vertical-align:baseline;appearance:none;cursor:pointer;opacity:1;}' +
       'button.sembr-toggle:hover,.sembr-toggle:hover,[data-sembr="on"] .sembr-toggle{opacity:1;}';
     document.head.appendChild(s);
   }
 
-  function isSkippedNode(node) {
-    var el = node.parentElement;
-    while (el) {
-      if (SKIP_TAGS[el.tagName]) return true;
-      if (el.classList && (el.classList.contains("katex") || el.classList.contains("MathJax") || el.classList.contains("no-sembr") || el.classList.contains("snapper-br"))) {
-        return true;
-      }
-      if (el.tagName === "P") break;
-      el = el.parentElement;
-    }
-    return false;
-  }
-
-  // Text of a paragraph with an object-replacement character standing in
-  // for code, math and other skipped nodes, plus the nodes that carry text.
+  // Build and browser traverse the same paragraph, including inline links.
+  // One placeholder keeps code and math opaque to the sentence formatter.
   function collect(p) {
-    var walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT, null);
     var nodes = [];
     var text = "";
-    var node;
-    while ((node = walker.nextNode())) {
-      if (isSkippedNode(node)) {
-        text += "\ufffc";
-      } else {
-        nodes.push({ node: node, start: text.length });
-        text += node.data;
+    function visit(el) {
+      if (el.nodeName === "#text") {
+        nodes.push({ node: el, start: text.length });
+        text += el.data === undefined ? el.value : el.data;
+        return;
       }
+      if (!el.childNodes) return;
+      var tag = el.nodeName.toUpperCase();
+      var classes = el.getAttribute ? el.getAttribute("class") :
+        (el.attrs || []).find(function (item) { return item.name === "class"; })?.value;
+      if (SKIP_TAGS[tag] || /(?:^|\s)(?:katex|MathJax|no-sembr|snapper-br)(?:\s|$)/.test(classes || "")) {
+        text += "\ufffc";
+        return;
+      }
+      for (var i = 0; i < el.childNodes.length; i++) visit(el.childNodes[i]);
     }
+    visit(p);
     return { nodes: nodes, text: text };
   }
 
@@ -92,23 +82,28 @@
     return breaks;
   }
 
-  function markPreline(p) {
-    if (p.dataset.snapperPreline === "1" || p.dataset.snapperDone === "1") return;
-    if (isPreSnapped(collect(p).text)) p.dataset.snapperPreline = "1";
+  function maySplit(text) {
+    return /[.!?:。！？؟]["')\]}»›”’]*\s+\S/.test(text);
   }
 
-  function splitParagraph(p, format) {
-    if (p.dataset.snapperDone === "1") return;
-    p.dataset.snapperDone = "1";
-    var parts = collect(p);
-    if (!parts.text.trim()) return;
-    var preline = p.dataset.snapperPreline === "1";
-    var breaks;
-    try {
-      breaks = sentenceBreaks(parts.text, format);
-    } catch (e) {
-      return;
+  // A page can supply the formatter's whitespace offsets at publication.
+  // Fall back to live formatting if the text no longer matches its offsets.
+  function preparedBreaks(text, data) {
+    if (!data || !/^\d+(,\d+)*$/.test(data)) return null;
+    var positions = data.split(",").map(Number);
+    if (positions.shift() !== text.length) return null;
+    var previous = 0;
+    for (var i = 0; i < positions.length; i++) {
+      var pos = positions[i];
+      if (pos <= previous || pos >= text.length || !/\S\s/.test(text.slice(pos - 1, pos + 1))) return null;
+      previous = pos;
     }
+    return positions;
+  }
+
+  function splitParagraph(p, parts, breaks) {
+    p.dataset.snapperDone = "1";
+    var preline = p.dataset.snapperPreline === "1";
     var index = 0;
     for (var i = 0; i < parts.nodes.length && index < breaks.length; i++) {
       var part = parts.nodes[i];
@@ -138,10 +133,10 @@
   }
 
   function paragraphs() {
-    var all = document.querySelectorAll("main p, article p, section p, .post-content p, .content p, .yue p");
+    var all = document.querySelectorAll("article p, .post-content p, .content p, .yue p");
     var keep = [];
     for (var i = 0; i < all.length; i++) {
-      if (!all[i].closest("header, footer, nav, pre, table, figure, .no-sembr, .post-code, .byline, .packages-catalog, .search-container, #search-results")) keep.push(all[i]);
+      if (!all[i].closest("header, footer, nav, pre, table, figure, .no-sembr, .post-code, .byline, .packages-catalog, .search-container, #search-results, .webmentions-container")) keep.push(all[i]);
     }
     return keep;
   }
@@ -179,18 +174,27 @@
   }
 
   function applyParagraphs() {
-    var paras = paragraphs();
-    // A menu, a single sentence or an empty list has no prose to split.
-    var pending = paras.filter(function (p) {
-      if (p.dataset.snapperDone === "1") return false;
-      markPreline(p);
-      return /[.!?:。！？؟]["')\]}»›”’]*\s+\S/.test(p.textContent);
+    var pending = [];
+    paragraphs().forEach(function (p) {
+      if (p.dataset.snapperDone === "1") return;
+      var parts = collect(p);
+      if (isPreSnapped(parts.text)) p.dataset.snapperPreline = "1";
+      if (!maySplit(parts.text)) return;
+      var positions = preparedBreaks(parts.text, p.dataset.snapperCuts);
+      if (positions) splitParagraph(p, parts, positions);
+      else pending.push(p);
     });
     if (!pending.length) return;
     loadFormatter().then(function (format) {
       if (!format || root.getAttribute("data-sembr") !== "on") return;
       pending.forEach(function (p) {
-        if (p.isConnected) splitParagraph(p, format);
+        if (!p.isConnected || p.dataset.snapperDone === "1") return;
+        var parts = collect(p);
+        try {
+          splitParagraph(p, parts, sentenceBreaks(parts.text, format));
+        } catch (e) {
+          // Keep the original text when a paragraph cannot be formatted.
+        }
       });
     });
   }
@@ -198,6 +202,7 @@
   function syncButtons(on) {
     var buttons = document.querySelectorAll(".sembr-toggle");
     for (var i = 0; i < buttons.length; i++) {
+      buttons[i].hidden = false;
       buttons[i].setAttribute("aria-pressed", on ? "true" : "false");
       var state = buttons[i].querySelector(".sembr-state");
       if (state && state.textContent !== (on ? "on" : "off")) state.textContent = on ? "on" : "off";
@@ -235,8 +240,16 @@
     // Pages that swap content or the footer in place keep working.
     if (typeof MutationObserver !== "undefined") {
       var queued = false;
-      new MutationObserver(function () {
+      new MutationObserver(function (changes) {
         if (queued) return;
+        var relevant = changes.some(function (change) {
+          return Array.from(change.addedNodes).some(function (node) {
+            if (node.nodeType !== 1) return false;
+            var selectors = "p, .sembr-toggle";
+            return node.matches(selectors) || node.querySelector(selectors);
+          });
+        });
+        if (!relevant) return;
         queued = true;
         setTimeout(function () {
           queued = false;
