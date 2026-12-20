@@ -1,6 +1,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="author" content="{{ with .Params.author }}{{ if reflect.IsSlice . }}{{ delimit . ", " }}{{ else }}{{ . }}{{ end }}{{ else }}{{ site.Params.author.name | default site.Title }}{{ end }}">
+<meta name="author" content="{{ delimit (partial "article-authors.html" .) ", " }}">
 {{- $metaDesc := "" -}}
 {{- with or .Description .Summary site.Params.description -}}
 {{- $metaDesc = . | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace | truncate 155 -}}
@@ -80,7 +80,8 @@
 {{- with $img }}{{ $schema = merge $schema (dict "image" .) }}{{ end }}
 {{ $schema | jsonify | safeJS }}
 </script>
-{{- else if and .IsPage (or (eq .Section "posts") (eq .Type "posts")) }}
+{{- else if and .IsPage (in (slice "posts" "snippets") .Section) }}
+<meta name="prism.genre" content="blogentry">
 <script type="application/ld+json">
 {{- $img := "" -}}
 {{- with .Params.images -}}
@@ -90,7 +91,11 @@
 {{- $img = index . 0 | absURL -}}
 {{- end -}}
 {{- end -}}
-{{- $schema := dict "@context" "https://schema.org" "@type" "BlogPosting" "headline" (.Title | plainify) "description" $metaDesc "url" .Permalink "mainEntityOfPage" (dict "@type" "WebPage" "@id" .Permalink) "datePublished" (.PublishDate.Format "2006-01-02T15:04:05Z07:00") "dateModified" (.Lastmod.Format "2006-01-02T15:04:05Z07:00") "author" (dict "@type" "Person" "name" "Rohit Goswami" "url" "https://rgoswami.me") -}}
+{{- $authors := slice -}}
+{{- range partial "article-authors.html" . -}}
+  {{- $authors = $authors | append (dict "@type" "Person" "name" .) -}}
+{{- end -}}
+{{- $schema := dict "@context" "https://schema.org" "@type" "BlogPosting" "headline" (.Title | plainify) "description" $metaDesc "url" .Permalink "mainEntityOfPage" (dict "@type" "WebPage" "@id" .Permalink) "datePublished" (.PublishDate.Format "2006-01-02T15:04:05Z07:00") "dateModified" (.Lastmod.Format "2006-01-02T15:04:05Z07:00") "author" $authors -}}
 {{- with $img }}{{ $schema = merge $schema (dict "image" .) }}{{ end }}
 {{ $schema | jsonify | safeJS }}
 </script>

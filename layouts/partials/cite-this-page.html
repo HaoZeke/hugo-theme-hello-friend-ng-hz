@@ -5,7 +5,7 @@
 {{- $title := .Title | plainify -}}
 {{- $authors := slice -}}
 {{- $familyKey := "unknown" -}}
-{{- with .Params.author -}}
+{{- with partial "article-authors.html" . -}}
   {{- range $i, $raw := . -}}
     {{- $name := $raw | replaceRE `\s*\([^)]*\)` "" | strings.TrimSpace -}}
     {{- $parts := split $name " " -}}

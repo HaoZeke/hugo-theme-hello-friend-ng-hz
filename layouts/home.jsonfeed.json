@@ -3,7 +3,12 @@
 {{- range first 20 $pages.ByDate.Reverse -}}
   {{- $html := replaceRE `(href|src)="/([^/])` (printf `$1="%s$2` site.BaseURL) .Content -}}
   {{- $html = replace $html `href="#` (printf `href="%s#` .Permalink) -}}
+  {{- $authors := slice -}}
+  {{- range partial "article-authors.html" . -}}
+    {{- $authors = $authors | append (dict "name" .) -}}
+  {{- end -}}
   {{- $item := dict
+        "authors" $authors
         "id" .Permalink
         "url" .Permalink
         "title" .Title

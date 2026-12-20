@@ -1,5 +1,5 @@
 <div class="post-info byline">
-  {{- range .Params.author }}
+  {{- range partial "article-authors.html" . }}
     <span class="p-author h-card">
       {{- if and site.Params.author.page (eq . site.Params.author.byline) -}}
         <a class="u-url p-name" rel="author" href="{{ site.Params.author.page | relLangURL }}">{{ . }}</a>

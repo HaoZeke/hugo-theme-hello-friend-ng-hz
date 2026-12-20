@@ -1,0 +1,3 @@
+{{- $names := .Params.author | default (slice (site.Params.author.byline | default site.Params.author.name | default site.Title)) -}}
+{{- if not (reflect.IsSlice $names) -}}{{- $names = slice $names -}}{{- end -}}
+{{- return $names -}}
