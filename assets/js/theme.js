@@ -18,9 +18,12 @@ const preference = readPreference();
 applyTheme(preference ? preference === "dark" :
   document.body.classList.contains("dark-theme") || matchMedia("(prefers-color-scheme: dark)").matches);
 
-if (themeToggle) themeToggle.addEventListener("click", () => {
-  const dark = !document.body.classList.contains("dark-theme");
-  applyTheme(dark);
-  try { localStorage.setItem("theme", dark ? "dark" : "light"); }
-  catch { /* The page still honours the choice with storage disabled. */ }
-});
+if (themeToggle) {
+  themeToggle.hidden = false;
+  themeToggle.addEventListener("click", () => {
+    const dark = !document.body.classList.contains("dark-theme");
+    applyTheme(dark);
+    try { localStorage.setItem("theme", dark ? "dark" : "light"); }
+    catch { /* The page still honours the choice with storage disabled. */ }
+  });
+}

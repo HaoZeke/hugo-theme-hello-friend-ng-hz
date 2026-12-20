@@ -6,7 +6,7 @@
 
         {{ if (eq .Site.Params.Search.Enable true) }}
         <div class="header__mid">
-        <a class="button" href="{{ "search" | relLangURL }}">
+        <a class="button" href="{{ "search/" | relLangURL }}"{{ if eq .RelPermalink ("search/" | relLangURL) }} aria-current="page"{{ end }}>
             <span class="button__text">Search</span>
         </a>
         </div>
@@ -25,7 +25,7 @@
             {{ partial "menu.html" . }}
             {{ end }}
 
-            <button type="button" class="theme-toggle" id="toggleTheme" aria-label="Dark theme" aria-pressed="{{ ne .Site.Params.defaultTheme "light" }}">{{ partial "theme-icon.html" . }}</button>
+            <button hidden type="button" class="theme-toggle" id="toggleTheme" aria-label="Dark theme" aria-pressed="{{ ne .Site.Params.defaultTheme "light" }}">{{ partial "theme-icon.html" . }}</button>
         </div>
     </div>
 </header>

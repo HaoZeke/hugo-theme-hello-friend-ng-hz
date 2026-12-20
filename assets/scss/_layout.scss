@@ -102,8 +102,39 @@
   text-align-last: center;
   padding-inline: 1rem;
   justify-self: center;
-  margin-top: 18vh;
-  margin-bottom: 18vh;
+  margin-block: clamp(2rem, 8vh, 6rem);
+  max-width: 40rem;
+  min-width: 0;
+
+  h1 { margin-top: 0; }
+
+  .home-latest {
+    max-width: 30rem;
+    margin: clamp(1.75rem, 5vh, 3rem) auto 0;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+    overflow-wrap: anywhere;
+
+    h2 {
+      margin: 0;
+      color: var(--fg-secondary);
+      font: 600 .9rem/1.5 var(--font-sans);
+    }
+    p { margin: .4rem 0; }
+    .home-latest-title {
+      font: 700 1.25rem/1.35 var(--font-serif);
+      text-wrap: balance;
+    }
+    .home-latest-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: .25em 1em;
+      color: var(--fg-secondary);
+      font-size: .9rem;
+    }
+    a { color: var(--link); text-underline-offset: .18em; }
+  }
 }
 
 #comments {

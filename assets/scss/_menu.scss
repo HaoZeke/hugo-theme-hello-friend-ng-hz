@@ -3,7 +3,13 @@
 .header {
   position: relative;
   z-index: 3;
-  padding: 1rem clamp(.5rem, 3vw, 2rem);
+  padding: .6rem clamp(.5rem, 3vw, 2rem);
+  border-block-end: 1px solid var(--border);
+
+  &__inner { max-width: 70rem; column-gap: clamp(.25rem, 1vw, 1rem); }
+  &__mid { justify-content: flex-end; }
+  &__right { min-width: 0; }
+  .button[aria-current] { text-decoration: underline; text-underline-offset: .2em; }
 
   [hidden] { display: none; }
 
@@ -18,8 +24,15 @@
 
   @media #{$media-size-tablet} {
     &__inner { flex-wrap: wrap; }
+    &__mid { justify-content: center; }
     &__right { flex-direction: row; }
-    &:not(.has-menu-toggle) &__right { flex-wrap: wrap; }
+    &:not(.has-menu-toggle) &__right { width: 100%; }
+    &:not(.has-menu-toggle) .menu {
+      width: 100%;
+      border: none;
+      padding: 0;
+    }
+    &:not(.has-menu-toggle) .menu__inner { justify-content: center; }
 
     &.has-menu-toggle .menu {
       position: absolute;
@@ -56,7 +69,8 @@
     align-items: center;
     margin: 0;
     padding: 0;
-    font-size: 1rem;
+    font-size: .94rem;
+    justify-content: flex-end;
     list-style: none;
   }
 
@@ -64,13 +78,12 @@
 
   a {
     display: block;
-    padding: .45rem .8rem;
+    padding: .5rem clamp(.4rem, .88vw, .8rem);
     line-height: 1.5;
     text-decoration: none;
     text-underline-offset: .25em;
 
     &:hover, &[aria-current] { text-decoration: underline; }
-    &[aria-current] { font-weight: 700; }
 
     @media #{$media-size-tablet} { padding-block: .65rem; }
   }
