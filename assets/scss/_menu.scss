@@ -6,9 +6,17 @@
   padding: .6rem clamp(.5rem, 3vw, 2rem);
   border-block-end: 1px solid var(--border);
 
-  &__inner { max-width: 70rem; column-gap: clamp(.25rem, 1vw, 1rem); }
+  &__inner { max-width: 60rem; column-gap: clamp(.25rem, 1vw, 1rem); }
   &__mid { justify-content: flex-end; }
   &__right { min-width: 0; }
+  .button {
+    font-size: .94rem;
+    font-weight: inherit;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    &:hover { text-decoration: underline; text-underline-offset: .25em; }
+  }
   .button[aria-current] { text-decoration: underline; text-underline-offset: .2em; }
 
   [hidden] { display: none; }
