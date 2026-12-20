@@ -1,0 +1,9 @@
+{{- /* For both a bundle and a single file, use the name of the exported article. */ -}}
+{{- $row := dict -}}
+{{- with .File -}}
+  {{- $key := .ContentBaseName -}}
+  {{- with site.Data.post_code -}}
+    {{- with index . $key -}}{{ $row = . }}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $row -}}

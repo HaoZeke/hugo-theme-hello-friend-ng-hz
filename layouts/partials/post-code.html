@@ -1,34 +1,28 @@
-{{- /* The data key is the exported file or bundle name. */ -}}
-{{- with .File -}}
-  {{- $key := .ContentBaseName -}}
-  {{- with site.Data.post_code -}}
-    {{- with index . $key -}}
-      {{- $row := . -}}
-      {{- $host := .host | default "github.com" -}}
-      {{- $repo := printf "https://%s/%s" $host .repository -}}
-      {{- $root := $repo -}}
-      {{- if eq $host "gitlab.com" }}{{ $root = printf "%s/-" $repo }}{{ end -}}
-      {{- $name := index (last 1 (split .repository "/")) 0 -}}
-      {{- $source := printf "%s/tree/%s" $root .commit -}}
-      {{- with .path }}{{ $source = printf "%s/%s" $source . }}{{ end -}}
-      {{- $command := printf "git clone --filter=blob:none %s.git\ncd %s\ngit switch --detach %s" $repo $name .commit -}}
-      {{- if .submodules }}{{ $command = printf "%s\ngit submodule update --init --recursive" $command }}{{ end -}}
-      <aside class="post-code" aria-label="Code for this article" data-code-commit="{{ .commit }}">
-        <div class="post-code__links">
-          <a class="post-code__source" href="{{ $source }}">{{ .label | default "Source code" }}</a>
-          <span class="post-code__repo">{{ .repository }}</span>
-          {{- with .ref }}
-            <span>{{ $row.kind | title }} <a href="{{ $root }}/tree/{{ . }}"><code>{{ . }}</code></a></span>
-          {{- end }}
-        </div>
-        {{- with .note }}<p>{{ . }}</p>{{ end }}
-        <details>
-          <summary>Check out the code</summary>
-          <p>These commands use <a href="{{ $root }}/commit/{{ .commit }}">commit <code>{{ substr .commit 0 12 }}</code></a>{{ if eq .kind "branch" }}, even if the branch moves{{ end }}.</p>
-          <pre tabindex="0" aria-label="Git commands"><code data-code-checkout>{{ $command }}</code></pre>
-          <button type="button" class="post-code__copy" hidden>Copy commands</button>
-        </details>
-      </aside>
-    {{- end -}}
-  {{- end -}}
+{{- with partial "post-code-data.html" . -}}
+  {{- $row := . -}}
+  {{- $host := .host | default "github.com" -}}
+  {{- $repo := printf "https://%s/%s" $host .repository -}}
+  {{- $root := $repo -}}
+  {{- if eq $host "gitlab.com" }}{{ $root = printf "%s/-" $repo }}{{ end -}}
+  {{- $name := index (last 1 (split .repository "/")) 0 -}}
+  {{- $source := printf "%s/tree/%s" $root .commit -}}
+  {{- with .path }}{{ $source = printf "%s/%s" $source . }}{{ end -}}
+  {{- $command := printf "git clone --filter=blob:none %s.git\ncd %s\ngit switch --detach %s" $repo $name .commit -}}
+  {{- if .submodules }}{{ $command = printf "%s\ngit submodule update --init --recursive" $command }}{{ end -}}
+  <aside class="post-code" aria-label="Code for this article" data-code-commit="{{ .commit }}">
+    <div class="post-code__links">
+      <a class="post-code__source" href="{{ $source }}">{{ .label | default "Source code" }}</a>
+      <span class="post-code__repo">{{ .repository }}</span>
+      {{- with .ref }}
+        <span>{{ $row.kind | title }} <a href="{{ $root }}/tree/{{ . }}"><code>{{ . }}</code></a></span>
+      {{- end }}
+    </div>
+    {{- with .note }}<p>{{ . }}</p>{{ end }}
+    <details>
+      <summary>Check out the code</summary>
+      <p>These commands use <a href="{{ $root }}/commit/{{ .commit }}">commit <code>{{ substr .commit 0 12 }}</code></a>{{ if eq .kind "branch" }}, even if the branch moves{{ end }}.</p>
+      <pre tabindex="0" aria-label="Git commands"><code data-code-checkout>{{ $command }}</code></pre>
+      <button type="button" class="post-code__copy" hidden>Copy commands</button>
+    </details>
+  </aside>
 {{- end -}}

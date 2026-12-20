@@ -67,7 +67,7 @@
 <script src="{{ $codefold.RelPermalink }}"></script>
 {{- end}}
 
-{{ if or (eq .Section "posts") (findRE "<pre" .Content 1) }}
+{{ if and .IsPage (or (eq .Section "posts") (partial "post-code-data.html" .) (findRE "<pre" .Content 1)) }}
     <script defer src="{{ $copyClipboard.RelPermalink }}"></script>
 {{ end }}
 

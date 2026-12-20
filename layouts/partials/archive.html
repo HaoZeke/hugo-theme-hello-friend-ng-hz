@@ -15,12 +15,7 @@
             <li class="post-item">
               <a href="{{ .RelPermalink }}">
                 <span class="post-title">{{ .LinkTitle }}
-                  {{- with .File }}
-                    {{- $key := .ContentBaseName }}
-                    {{- with site.Data.post_code }}
-                      {{- with index . $key }} <span class="source-mark">Code</span>{{ end }}
-                    {{- end }}
-                  {{- end }}
+                  {{- with partial "post-code-data.html" . }} <span class="source-mark">Code</span>{{ end }}
                 </span>
                 <span class="post-day">
                   <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 Jan" }}</time>

@@ -27,7 +27,7 @@ This theme was highly inspired by the excellent [hello-friend](https://github.co
 - Copy to clipboard in pure JS
   + From [here](https://aaronluna.dev/blog/add-copy-button-to-code-blocks-hugo-chroma/) and [here](https://www.dannyguo.com/blog/how-to-add-copy-to-clipboard-buttons-to-code-blocks-in-hugo/), [updated to work with line numbers](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/1ba8b9400fd00f17bff489de6bbc77afc2869fcc)
 - Author specific pages to support multiple authors
-- Categories and tags with word-clouds
+- Categories and tags with counts, filtering and links to the archives
 - Nix build system for hermetic builds
 - Webmention support (**TBD**)
 - Various Comment systems
@@ -200,6 +200,31 @@ Example:
 {{< figure src="/img/hello.png" alt="Hello Friend" position="center" style="border-radius: 8px;" caption="Hello Friend!" captionPosition="right" captionStyle="color: red;" >}}
 ```
 
+### Code for an article
+
+Quite a few of my posts are about a particular branch of a project.
+Checking out the branch six months down the line can be rather unhelpful.
+For [the post on polymorphism](https://rgoswami.me/posts/f2py-polymorphic-proc-ptrs/) I have the following in `data/post_code.toml`.
+
+```toml
+["f2py-polymorphic-proc-ptrs"]
+repository = "HaoZeke/numpy"
+kind = "tag"
+ref = "post/f2py-polymorphic-proc-ptrs-202612"
+commit = "94d7321d7dcb94ceba682cae88ae708ffb5e8e8e"
+path = "numpy/f2py/tests/src/derived_types"
+label = "Fortran examples"
+submodules = true
+```
+
+The key is the file name without the extension, or the name of the directory for a page bundle.
+The theme marks the entry in the archive and links to the examples at the specified commit.
+For a branch set `kind = "branch"` and give its name as `ref`.
+For just the commit, use `kind = "commit"` and leave out `ref`.
+Add `host = "gitlab.com"` for a project on GitLab.
+The path, link label, note and submodule instructions are optional.
+I use [this script](https://github.com/HaoZeke/haozeke.github.io/blob/src/scripts/check_post_code.py) to check the entries and the commands in the rendered pages.
+
 ### Code highlighting
 
 Supported languages: [Take a look here](https://prismjs.com/download.html#themes=prism-tomorrow&languages=markup+css+clike+javascript+abap+actionscript+ada+apacheconf+apl+applescript+c+arff+asciidoc+asm6502+csharp+autohotkey+autoit+bash+basic+batch+bison+brainfuck+bro+cpp+aspnet+arduino+cil+coffeescript+clojure+ruby+csp+css-extras+d+dart+diff+markup-templating+docker+eiffel+elixir+elm+lua+erb+erlang+fsharp+flow+fortran+gcode+gedcom+gherkin+git+glsl+gml+go+graphql+groovy+less+handlebars+haskell+haxe+hcl+http+hpkp+hsts+ichigojam+icon+inform7+ini+io+j+java+scala+php+javastacktrace+jolie+n4js+markdown+json+julia+keyman+kotlin+latex+crystal+scheme+liquid+lisp+livescript+lolcode+makefile+django+matlab+mel+mizar+monkey+n1ql+typescript+nand2tetris-hdl+nasm+nginx+nim+nix+nsis+objectivec+ocaml+opencl+oz+parigp+parser+pascal+perl+php-extras+sql+powershell+processing+prolog+properties+protobuf+scss+puppet+pure+python+q+qore+r+jsx+renpy+reason+vala+rest+rip+roboconf+textile+rust+plsql+sass+stylus+smalltalk+smarty+soy+sas+twig+swift+yaml+tcl+haml+toml+tt2+pug+tsx+visual-basic+vbnet+velocity+verilog+vhdl+vim+wasm+wiki+xeora+xojo+xquery+tap)
@@ -215,7 +240,10 @@ By default the theme is using PrismJS to color your code syntax. All you need to
 ### Semantic line breaks (Snapper)
 
 Setting `[params.snapper]` adds a footer toggle that shows one sentence per line.
-Sentence boundaries come from Snapper's formatter, compiled to WebAssembly and loaded on the first activation.
+I use [a small script](https://github.com/HaoZeke/haozeke.github.io/blob/src/scripts/prepare-reading.mjs) to run Snapper on the output of Hugo.
+It records where to break each paragraph in `data-snapper-cuts`.
+That saves downloading the formatter to read a post.
+The browser can also run the same formatter on paragraphs without usable offsets, e.g. with `hugo server`.
 The theme ships no binary.
 Run `scripts/fetch-snapper-wasm.sh DEST` before Hugo to build the pinned release into a static directory, and point the theme at it:
 
