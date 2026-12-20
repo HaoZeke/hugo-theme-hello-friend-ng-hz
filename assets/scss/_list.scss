@@ -2,72 +2,115 @@
 
 .posts {
   width: 100%;
-  max-width: 1000px;
+  min-width: 0;
+  max-width: 48rem;
+  padding: 1.5rem clamp(.9rem, 4vw, 2rem) 2rem;
+  overflow-wrap: anywhere;
+  text-align: start;
 
-  @media #{$media-size-tablet} {
-    max-width: 660px;
+  h1 {
+    font-size: clamp(1.9rem, 1rem + 3vw, 2.5rem);
+    line-height: 1.18;
+    margin: .3em 0 .65em;
   }
-
-  &:not(:last-of-type) {
-    border-bottom: 1px solid var(--border);
+  .archive-intro {
+    max-width: 67ch;
+    margin-bottom: 1.5rem;
+    a { text-decoration: underline; text-underline-offset: .17em; }
   }
+  .archive-back {
+    display: inline-block;
+    padding-block: .3rem;
+    color: var(--link);
+    text-underline-offset: .2em;
+    text-decoration: underline;
+  }
+  &__404 { text-align: center; }
 
   &-group {
-    display: flex;
-    margin-bottom: 1.9em;
-    margin-inline-start: 1.9em;
-    line-height: normal;
-
-    @media #{$media-size-tablet} {
-      display: block;
+    display: grid;
+    gap: .4rem 1.35rem;
+    grid-template-columns: 4rem minmax(0, 1fr);
+    margin-bottom: 1.6rem;
+    @media (max-width: 42rem) {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
-
-  &__404 {
-    width: revert;
-    text-align: center;
-  }
-
-  &-list {
-    flex-grow: 1;
+  .post-year {
+    font: 600 1.25rem/1.4 var(--font-serif);
     margin: 0;
-    padding: 0;
-    list-style: none;
+    padding-top: .55rem;
+    color: var(--fg-secondary);
+    font-variant-numeric: tabular-nums;
   }
-
-  .post {
-    &-title {
-      font-size: 1rem;
-      margin: 5px 0 5px 0;
-    }
-
-    &-year {
-      padding-top: 6px;
-      margin-inline-end: 1.8em;
-      font-size: 1.6em;
-      @include dimmed;
-
-      @media #{$media-size-tablet} {
-        margin: -6px 0 4px;
+  &-list {
+    margin: 0;
+    list-style: none;
+    border-block-start: 1px solid var(--border);
+  }
+  .post-item {
+    border-block-end: 1px solid var(--border);
+    a {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: baseline;
+      gap: .25rem 1rem;
+      padding-block: .75rem;
+      line-height: 1.4;
+      text-decoration: none;
+      &:hover .post-title, &:focus-visible .post-title {
+        text-decoration: underline;
+        text-underline-offset: .18em;
       }
+      @media (max-width: 34rem) { grid-template-columns: minmax(0, 1fr); }
     }
-
-    &-item {
-      border-bottom: 1px grey dashed;
-
-      a {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        padding: 12px 0;
-        text-decoration: none;
-      }
+  }
+  .post-title { font-weight: 500; }
+  .post-day {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .3rem .85rem;
+    font-size: .86rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--fg-secondary);
+    @media (min-width: 34.01rem) {
+      text-align: end;
+      span { min-width: 3rem; }
     }
+  }
+  .source-mark {
+    display: inline-block;
+    margin-inline-start: .4em;
+    color: var(--fg-secondary);
+    font: 500 .72rem/1.4 var(--font-mono);
+    padding-inline: .35em;
+    border-radius: .25rem;
+    background: var(--highlight);
+  }
+}
+.navPagi {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .25rem;
+  line-height: 1;
+  text-align-last: auto;
 
-    &-day {
-      flex-shrink: 0;
-      margin-inline-start: 1em;
-      @include dimmed;
-    }
+  a, [aria-current], [aria-hidden] {
+    display: grid;
+    place-items: center;
+  }
+  a, [aria-current] {
+    min-width: 2.1rem;
+    min-height: 2.4rem;
+    padding-inline: .25em;
+    border-radius: .25em;
+  }
+  [aria-current] { background: var(--bg-secondary); font-weight: 700; }
+  a { color: var(--link); }
+  a:hover { text-decoration: underline; }
+  @media (max-width: 26rem) {
+    gap: .12rem;
+    a, [aria-current] { min-width: 1.8rem; }
   }
 }

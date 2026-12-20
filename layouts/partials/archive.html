@@ -1,0 +1,37 @@
+<main class="posts" id="main-content" tabindex="-1">
+  {{- if eq .Kind "term" }}
+    {{ with .Parent }}<a class="archive-back" href="{{ .RelPermalink }}">All {{ lower .Title }}</a>{{ end }}
+  {{- end }}
+  <h1>{{ .Title }}</h1>
+  {{- with .Content }}<div class="archive-intro">{{ . }}</div>{{ end }}
+  {{- if .Pages }}
+    {{- $pages := .Pages.ByDate.Reverse -}}
+    {{- $pager := .Paginate ($pages.GroupByDate "2006") -}}
+    {{- range $pager.PageGroups }}
+      <section class="posts-group">
+        <h2 class="post-year">{{ .Key }}</h2>
+        <ul class="posts-list" role="list">
+          {{- range .Pages }}
+            <li class="post-item">
+              <a href="{{ .RelPermalink }}">
+                <span class="post-title">{{ .LinkTitle }}
+                  {{- with .File }}
+                    {{- $key := .ContentBaseName }}
+                    {{- with site.Data.post_code }}
+                      {{- with index . $key }} <span class="source-mark">Code</span>{{ end }}
+                    {{- end }}
+                  {{- end }}
+                </span>
+                <span class="post-day">
+                  <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 Jan" }}</time>
+                  <span>{{ .ReadingTime }} min</span>
+                </span>
+              </a>
+            </li>
+          {{- end }}
+        </ul>
+      </section>
+    {{- end }}
+    {{ partial "pagelist.html" . }}
+  {{- end }}
+</main>
