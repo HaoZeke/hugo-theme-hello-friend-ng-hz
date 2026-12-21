@@ -95,8 +95,8 @@
 <link href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" integrity="sha384-wFjoQjtV1y5jVHbt0p35Ui8aV8GVpEZkyF99OXWqP/eNJDU93D3Ugxkoyh6Y2I4A" crossorigin="anonymous" />
 {{- end }}
 
-{{- with site.Params.Webmention }}
-  {{- if reflect.IsMap . }}
+{{- with partial "webmention-config.html" . }}
+  {{- if .enabled }}
     {{- with .webmention }}<link rel="webmention" href="{{ . }}" />{{ end }}
     {{- with .pingback }}<link rel="pingback" href="{{ . }}" />{{ end }}
   {{- end }}

@@ -1,0 +1,170 @@
+[
+  {
+    "type": "entry",
+    "author": {
+      "type": "card",
+      "name": "Ada Lovelace",
+      "url": "https://ada.example.org/"
+    },
+    "url": "https://ada.example.org/likes/1",
+    "wm-received": "2026-11-16T08:15:00Z",
+    "wm-id": 1001,
+    "wm-source": "https://ada.example.org/likes/1",
+    "wm-target": "https://example.com/posts/2026/11/ecosystem-integrations-demo/",
+    "wm-property": "like-of"
+  },
+  {
+    "type": "entry",
+    "author": {
+      "type": "card",
+      "name": "Grace Hopper",
+      "url": "https://grace.example.org/"
+    },
+    "url": "https://grace.example.org/reposts/1",
+    "wm-received": "2026-11-16T09:00:00Z",
+    "wm-id": 1002,
+    "wm-source": "https://grace.example.org/reposts/1",
+    "wm-target": "https://example.com/posts/2026/11/ecosystem-integrations-demo/",
+    "wm-property": "repost-of"
+  },
+  {
+    "type": "entry",
+    "author": {
+      "type": "card",
+      "name": "Emmy Noether",
+      "url": "https://emmy.example.org/"
+    },
+    "url": "https://emmy.example.org/bookmarks/1",
+    "wm-received": "2026-11-16T10:30:00Z",
+    "wm-id": 1003,
+    "wm-source": "https://emmy.example.org/bookmarks/1",
+    "wm-target": "https://example.com/posts/2026/11/ecosystem-integrations-demo/",
+    "wm-property": "bookmark-of"
+  },
+  {
+    "type": "entry",
+    "author": {
+      "type": "card",
+      "name": "Alan Turing",
+      "url": "https://alan.example.org/"
+    },
+    "url": "https://alan.example.org/notes/reply-1",
+    "published": "2026-11-16T12:00:00Z",
+    "wm-received": "2026-11-16T12:05:00Z",
+    "wm-id": 1004,
+    "wm-source": "https://alan.example.org/notes/reply-1",
+    "wm-target": "https://example.com/posts/2026/11/ecosystem-integrations-demo/",
+    "wm-property": "in-reply-to",
+    "content": {
+      "text": "Having offline fixtures for every integration makes testing theme changes fast and reproducible."
+    }
+  },
+  {
+    "type": "entry",
+    "author": {
+      "type": "card",
+      "name": "Katherine Johnson",
+      "url": "https://katherine.example.org/"
+    },
+    "url": "https://katherine.example.org/notes/reply-2",
+    "published": "2026-11-17T09:20:00Z",
+    "wm-received": "2026-11-17T09:25:00Z",
+    "wm-id": 1005,
+    "wm-source": "https://katherine.example.org/notes/reply-2",
+    "wm-target": "https://example.com/posts/2026/11/ecosystem-integrations-demo/",
+    "wm-property": "in-reply-to",
+    "content": {
+      "text": "The semantic line breaks toggle keeps inline equations intact while making diffs and reading easier."
+    }
+  },
+  {
+    "type": "entry",
+    "author": {
+      "type": "card",
+      "name": "Donald Knuth",
+      "url": "https://don.example.org/"
+    },
+    "url": "https://don.example.org/mentions/1",
+    "wm-received": "2026-11-18T14:00:00Z",
+    "wm-id": 1006,
+    "wm-source": "https://don.example.org/mentions/1",
+    "wm-target": "https://example.com/posts/2026/11/ecosystem-integrations-demo/",
+    "wm-property": "mention-of",
+    "content": {
+      "text": "Referenced this static BibTeX download pattern in my literate programming notes."
+    }
+  },
+  {
+    "type": "entry",
+    "author": {
+      "type": "card",
+      "name": "Barbara Liskov",
+      "url": "https://barbara.example.org/"
+    },
+    "url": "https://barbara.example.org/notes/reply-3",
+    "published": "2026-11-19T11:10:00Z",
+    "wm-received": "2026-11-19T11:12:00Z",
+    "wm-id": 1007,
+    "wm-source": "https://barbara.example.org/notes/reply-3",
+    "wm-target": "https://example.com/posts/2026/11/ecosystem-integrations-demo/",
+    "wm-property": "in-reply-to",
+    "content": {
+      "text": "Subpath-safe data lookup fixes a subtle Hugo Modules gotcha."
+    }
+  },
+  {
+    "type": "entry",
+    "author": {
+      "type": "card",
+      "name": "Margaret Hamilton",
+      "url": "https://margaret.example.org/"
+    },
+    "url": "https://margaret.example.org/notes/reply-4",
+    "published": "2026-11-20T16:40:00Z",
+    "wm-received": "2026-11-20T16:42:00Z",
+    "wm-id": 1008,
+    "wm-source": "https://margaret.example.org/notes/reply-4",
+    "wm-target": "https://example.com/posts/2026/11/ecosystem-integrations-demo/",
+    "wm-property": "in-reply-to",
+    "content": {
+      "text": "Zero-JS reading shelves with progressive enhancement work nicely across readers."
+    }
+  },
+  {
+    "type": "entry",
+    "author": {
+      "type": "card",
+      "name": "Leslie Lamport",
+      "url": "https://leslie.example.org/"
+    },
+    "url": "https://leslie.example.org/mentions/2",
+    "published": "2026-11-21T07:30:00Z",
+    "wm-received": "2026-11-21T07:35:00Z",
+    "wm-id": 1009,
+    "wm-source": "https://leslie.example.org/mentions/2",
+    "wm-target": "https://example.com/posts/2026/11/ecosystem-integrations-demo/",
+    "wm-property": "mention-of",
+    "content": {
+      "text": "Clean separation between build-time data fetching and static rendering."
+    }
+  },
+  {
+    "type": "entry",
+    "author": {
+      "type": "card",
+      "name": "Private Sender",
+      "url": "https://private.example.org/"
+    },
+    "url": "https://private.example.org/secret",
+    "published": "2026-11-22T07:30:00Z",
+    "wm-received": "2026-11-22T07:35:00Z",
+    "wm-id": 1010,
+    "wm-source": "https://private.example.org/secret",
+    "wm-target": "https://example.com/posts/2026/11/ecosystem-integrations-demo/",
+    "wm-property": "in-reply-to",
+    "wm-private": true,
+    "content": {
+      "text": "PRIVATE_SENTINEL_MUST_NOT_RENDER"
+    }
+  }
+]

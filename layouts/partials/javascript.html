@@ -149,7 +149,7 @@
 <script defer src="{{ $ookciteJS.RelPermalink }}" integrity="{{ $ookciteJS.Data.Integrity }}"></script>
 {{- end }}
 
-{{- if and .Site.Params.Webmention .IsPage }}
+{{- if .Scratch.Get "webmentionsNeedsPagination" }}
 {{- $webmentionJS := resources.Get "js/webmention-pagination.js" | resources.Minify | resources.Fingerprint "sha512" }}
 <script defer src="{{ $webmentionJS.RelPermalink }}" integrity="{{ $webmentionJS.Data.Integrity }}"></script>
 {{- end }}

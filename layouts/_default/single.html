@@ -12,7 +12,7 @@
 
         <article class="h-entry">
             <div class="post-title-with-pdf">
-                <h1 class="post-title"><a href="{{ .Permalink }}">{{ .Title | markdownify }}</a></h1>
+                <h1 class="post-title p-name"><a class="u-url" href="{{ .Permalink }}">{{ .Title | markdownify }}</a></h1>
                 {{- if not (.HasShortcode "packages-catalog") }}{{- partial "pdf-export.html" . -}}{{ end }}
             </div>
             {{- if in (partial "content-sections.html" .) .Section }}{{ partial "article-byline.html" . }}{{ end }}
@@ -24,7 +24,7 @@
 
             <div class="article-body">
                 {{- partial "article-contents.html" . -}}
-                <div class="post-content">
+                <div class="post-content e-content">
                     {{ partial "ookcite-bibliography.html" . }}
                 </div>
             </div>
@@ -34,6 +34,10 @@
         {{- partial "sharing-icons.html" . -}}
         {{- if or (in (partial "content-sections.html" .) .Section) (isset .Params "humanauthorbadge") (isset .Params "showhumanauthorbadge") }}
           {{- partial "human-author-badge.html" . -}}
+        {{- end }}
+        {{- $wmCfg := partial "webmention-config.html" . -}}
+        {{- if and $wmCfg.enabled .IsPage (in $wmCfg.sections .Section) }}
+          {{ partial "webmention.html" . }}
         {{- end }}
         {{ if .Params.comments }}
           {{- $commentsHTML := partial "comments.html" . -}}

@@ -66,40 +66,7 @@
         {{ end }}
 
         {{ if .IsPage }}
-            {{ if site.Params.Webmention }}
-                {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
-                {{- $wmAction := "" -}}
-                {{- with try (urls.Parse site.BaseURL) -}}
-                    {{- if and (not .Err) (ne .Value.Hostname "") -}}
-                        {{- $wmAction = printf "https://webmention.io/%s/webmention" .Value.Host -}}
-                    {{- end -}}
-                {{- end -}}
-                {{- if reflect.IsMap site.Params.Webmention -}}
-                    {{- with site.Params.Webmention.webmention -}}
-                        {{- $cand := strings.TrimSpace (printf "%v" .) -}}
-                        {{- if and (hasPrefix $cand "https://") (not (findRE $badURLChars $cand 1)) -}}
-                            {{- with try (urls.Parse $cand) -}}
-                                {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
-                                    {{- $wmAction = $cand -}}
-                                {{- end -}}
-                            {{- end -}}
-                        {{- end -}}
-                    {{- end -}}
-                {{- end -}}
-                {{- if $wmAction }}
-                <div class="webmention-form">
-                    <form action="{{ $wmAction }}" method="post">
-                        <label for="webmention-source">Did you mention this article on your website? Put the URL of your post here:</label><br/>
-                        <input id="webmention-source" name="source" type="url" required />
-                        <input name="target" value="{{ .Permalink }}" type="hidden"/>
-                        <input value="Send Webmention" type="submit"/>
-                    </form>
-                </div>
-                {{- end }}
-                <div id="webmention-container"></div>
-                {{- .Scratch.Set "webmentionsRendered" true -}}
-                {{ partial "webmention.html" . }}
-            {{ end }}
+            {{ partial "webmention.html" . }}
 
             {{ if .Params.comments }}
                 {{- $commentsHTML := partial "comments.html" . -}}

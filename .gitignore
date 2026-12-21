@@ -1,5 +1,7 @@
 node_modules
-.vscode### https://raw.github.com/github/gitignore/cb0c6ef7ac68f2300409ee85501d9ad432cb4c7e/Node.gitignore
+.vscode
+
+### https://raw.github.com/github/gitignore/cb0c6ef7ac68f2300409ee85501d9ad432cb4c7e/Node.gitignore
 
 # Logs
 logs
@@ -109,6 +111,7 @@ dist
 # More generated files
 exampleSite/resources/_gen/
 exampleSite/public/
+exampleSite/public-subpath/
 
 
 ### https://raw.github.com/github/gitignore/218a941be92679ce67d0484547e3e142b2f5f6f0/Global/macOS.gitignore
@@ -119,7 +122,7 @@ exampleSite/public/
 .LSOverride
 
 # Icon must end with two \r
-Icon
+Icon
 
 # Thumbnails
 ._*

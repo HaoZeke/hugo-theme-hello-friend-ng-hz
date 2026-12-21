@@ -83,10 +83,18 @@ All theme styles must participate in the canonical cascade layer order declared 
 
 ---
 
+## Branching, Commits & Releases
+
+- Develop on topic branches branched from `develop` and merge back to `develop`.
+- Write [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `security:`, `perf:`, `refactor:`, `docs:`, `test:`, `build:`, `ci:`, `chore:`) verified via [Cocogitto](https://docs.cocogitto.io/) (`cog.toml`).
+- Releases merge `develop` into `main` (`--no-ff`) and tag with `v`-prefixed semver tags (`cog bump --auto`).
+
 ## Pull Request Checklist
 
+- [ ] Conventional Commits pass (`cog check --from-latest-tag --ignore-merge-commits`).
+- [ ] `node --test scripts/*.test.mjs` passes with zero failures.
 - [ ] `hugo --gc --minify -s exampleSite --themesDir=../.. -t "$(basename "$PWD")"` completes with zero errors or warnings.
 - [ ] Tested in both light and dark modes across mobile, tablet, and desktop viewports.
 - [ ] New SCSS lives in the appropriate `@layer` and introduces zero `!important` rules.
 - [ ] Contrast, touch targets (`44px`), and keyboard focus meet WCAG 2.2 AA.
-- [ ] Documentation (`README.md`, `docs/features.md`, `docs/customization.md`) is updated for any new or changed parameters, tokens, or features.
+- [ ] Documentation (`README.md`, `docs/features.md`, `docs/customization.md`, `CHANGELOG.md`) is updated for any new or changed parameters, tokens, or features.

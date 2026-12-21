@@ -1161,22 +1161,34 @@ Posts (`layouts/posts/single.html` and `article-byline.html`) emit semantic micr
 
 ### Webmentions
 
-Configure discovery endpoints in `hugo.toml`:
+Configure discovery endpoints and static display in `hugo.toml`:
 
 ```toml
 [params.webmention]
+  enabled = true
+  # domain = "example.com" # optional; defaults to site.BaseURL hostname
   webmention = "https://webmention.io/example.com/webmention"
   pingback = "https://webmention.io/example.com/xmlrpc"
+  form = true              # render the Webmention submission form (default: true)
+  perPage = 5              # replies/mentions per page before pagination (default: 5)
+  # sections = ["posts", "snippets"] # defaults to configured content sections
 ```
 
 What this enables:
 
-- `<link rel="webmention">` and `<link rel="pingback">` tags in `<head>`
-- A Webmention submission form at the bottom of posts
-- Static rendering of fetched webmentions stored at `data/webmentions/<slug>.json`, where `<slug>` is the post's `.RelPermalink` with trailing `/` removed and `/` replaced by `--` (for example, `/posts/hello-world/` -> `data/webmentions/--posts--hello-world.json`)
-- Grouped avatar grid for reactions (`like-of`, `repost-of`) and client-side paginated conversation (`in-reply-to`, `mention-of`, 5 replies per page via `assets/js/webmention-pagination.js`)
+- Validated `https://` `<link rel="webmention">` and `<link rel="pingback">` discovery tags in `<head>` (setting only `domain` or `enabled = true` auto-derives the `webmention.io` endpoints)
+- A Webmention submission form on single pages in configured content sections (disable per page with `webmentions: false` in frontmatter, or globally with `form = false`)
+- Hugo Modules and subpath-safe static rendering via `site.Data.webmentions` (`data/webmentions/<slug>.json`, where `<slug>` is the site-relative path with trailing `/` removed and `/` replaced by `--`, or `index` for the homepage; single-file `data/webmentions.json` is also supported)
+- Automatic filtering of `wm-private` entries, strict `http(s)://` URL validation, reaction counts and avatar grid for `like-of`, `repost-of`, `bookmark-of`, and `rsvp` with accessible fallback initials, and deterministically sorted conversation (`in-reply-to`, `mention-of`) with client-side pagination (`assets/js/webmention-pagination.js`, loaded only on pages exceeding `perPage`)
 
-The repository also includes [`getwms/`](../getwms/README.md), a small Rust utility for fetching webmention.io JSON files at build time.
+Fetch and incrementally merge webmentions from `webmention.io` at build time with the bundled zero-dependency Node.js script (`scripts/fetch-webmentions.mjs`):
+
+```bash
+WEBMENTIONS_DOMAIN=example.com WEBMENTIONS_TOKEN="$WEBMENTIONS_TOKEN" \
+  node themes/hello-friend-ng-hz/scripts/fetch-webmentions.mjs --out data/webmentions
+```
+
+Pass `--all` for an initial full backfill, `--since-days 30` (default) or `--since <iso>` for incremental CI builds, `--base-path /blog` for subpath deployments, and `--strict` to fail if credentials are unset. Run `node scripts/fetch-webmentions.mjs --help` for all options.
 
 ### JSON Feed 1.1 & Configurable RSS (`[params.rss]`)
 
