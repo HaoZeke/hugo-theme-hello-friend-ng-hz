@@ -4,7 +4,14 @@
 */ -}}
 <figure{{ with .Get "class" }} class="{{ . }}"{{ end }}>
   {{- if .Get "link" -}}
-    <a href="{{ .Get "link" }}"{{ with .Get "target" }} target="{{ . }}"{{ end }}{{ with .Get "rel" }} rel="{{ . }}"{{ end }}>
+    {{- $target := .Get "target" | default "" -}}
+    {{- $relTokens := findRE `\S+` (lower (strings.TrimSpace (.Get "rel" | default ""))) -}}
+    {{- if eq $target "_blank" -}}
+      {{- if not (in $relTokens "noopener") -}}{{- $relTokens = $relTokens | append "noopener" -}}{{- end -}}
+      {{- if not (in $relTokens "noreferrer") -}}{{- $relTokens = $relTokens | append "noreferrer" -}}{{- end -}}
+    {{- end -}}
+    {{- $rel := delimit $relTokens " " -}}
+    <a href="{{ .Get "link" }}"{{ with $target }} target="{{ . }}"{{ end }}{{ with $rel }} rel="{{ . }}"{{ end }}>
   {{- end -}}
   {{- $alt := "" -}}
   {{- with .Get "alt" -}}
@@ -30,12 +37,13 @@
   {{- if or (or (.Get "title") (.Get "caption")) (.Get "attr") -}}
     <figcaption>
       {{- with (.Get "title") -}}
-        <h4>{{ . }}</h4>
+        <p class="figure__title"><strong>{{ . }}</strong></p>
       {{- end -}}
       {{- if or (.Get "caption") (.Get "attr") -}}<p>
         {{- .Get "caption" | markdownify -}}
         {{- with .Get "attrlink" }}
-          <a href="{{ . }}">
+          {{- $isExtAttr := or (hasPrefix . "http://") (hasPrefix . "https://") }}
+          <a href="{{ . }}"{{ if $isExtAttr }} target="_blank" rel="noopener noreferrer"{{ end }}>
         {{- end -}}
         {{- .Get "attr" | markdownify -}}
         {{- if .Get "attrlink" }}</a>{{ end }}</p>

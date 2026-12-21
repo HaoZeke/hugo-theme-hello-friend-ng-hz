@@ -253,7 +253,7 @@
     var all = document.querySelectorAll("article p, .post-content p, .content p, .yue p");
     var keep = [];
     for (var i = 0; i < all.length; i++) {
-      if (!all[i].closest("header, footer, nav, pre, table, figure, .no-sembr, .post-code, .byline, .packages-catalog, .search-container, #search-results, .webmentions-container, .footnote-popover, .littlefoot-footnote, .littlefoot__popover, .meerkat-rollup, .meerkat-filter-empty, .ook-shelf, .collections-controls, .collections-empty, .command-palette, .post-freshness, .cite-this-page")) keep.push(all[i]);
+      if (!all[i].closest("header, footer, nav, pre, table, figure, dialog, template, noscript, .no-sembr, .post-code, .byline, .packages-catalog, .search-container, #search-results, .webmentions-container, .footnote-popover, .littlefoot-footnote, .littlefoot__popover, .meerkat-rollup, .meerkat-contributions, .meerkat-filter-empty, .ook-shelf, .collections-controls, .collections-empty, .command-palette, .post-freshness, .cite-this-page, .ttech-comments, .babbler-comments, .babbler-exports, .site-services, .syndication, .article-terms, .series-summary, .series-index, .series-position, .archive-filter")) keep.push(all[i]);
     }
     return keep;
   }

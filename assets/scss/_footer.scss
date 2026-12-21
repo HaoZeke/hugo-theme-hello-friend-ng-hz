@@ -201,6 +201,22 @@
 }
 
 @layer utilities {
+  @media (prefers-reduced-motion: reduce) {
+    .site-services a {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .site-services a {
+      border-color: LinkText;
+    }
+
+    #docsearch-footer kbd {
+      border-color: CanvasText;
+    }
+  }
+
   @media print {
     .footer__tools,
     .site-services {
