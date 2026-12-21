@@ -212,6 +212,13 @@ Native `<details>` disclosures work out of the box for supplementary derivations
   <p>Pin your Hugo Extended release, commit <code>data/post_code.toml</code> with full 40-character commit hashes, and keep <code>[markup.goldmark.renderer] unsafe = true</code> enabled for accessible HTML callouts and disclosures.</p>
 </details>
 
+<figure class="plot">
+
+![Sample residual convergence curve](images/sample-plot.svg)
+
+<figcaption>Sample plot figure demonstrating dark-mode ink inversion and the native lightbox original-colors toggle.</figcaption>
+</figure>
+
 ## Reproducibility, Search, and Citations
 
 Every post can bind directly to a pinned repository state and produce ready-to-use academic metadata:

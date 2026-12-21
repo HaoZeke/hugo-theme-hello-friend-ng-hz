@@ -190,6 +190,20 @@
   {{- end -}}
 {{- end -}}
 
+{{- $lightboxEnabled := true -}}
+{{- if isset site.Params "lightbox" -}}
+  {{- $lightboxEnabled = partial "integration-enabled.html" (index site.Params "lightbox") -}}
+{{- end -}}
+{{- if isset .Params "lightbox" -}}
+  {{- $lightboxEnabled = partial "integration-enabled.html" (index .Params "lightbox") -}}
+{{- end -}}
+{{- if and $lightboxEnabled .IsPage (or (in .Content "<img") (in .Content "<figure") (in .Content "<picture")) -}}
+  {{- with resources.Get "js/lightbox.js" -}}
+    {{- $lightboxJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $lightboxJS.RelPermalink }}" integrity="{{ $lightboxJS.Data.Integrity }}"></script>
+  {{- end -}}
+{{- end -}}
+
 {{- if or (.HasShortcode "packages-catalog") (in .Content "data-packages-catalog") -}}
   {{- with resources.Get "js/packages-catalog.js" -}}
     {{- $packagesJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
