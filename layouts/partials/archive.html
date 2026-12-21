@@ -10,6 +10,7 @@
   {{- end }}
   {{- with .Content }}<div class="archive-intro">{{ . }}</div>{{ end }}
   {{- if .Pages }}
+    {{ partial "archive-filter.html" . }}
     {{- $pages := .Pages.ByDate.Reverse -}}
     {{- $groups := $pages.GroupByDate "2006" -}}
     {{- $pager := false -}}

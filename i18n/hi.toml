@@ -106,3 +106,18 @@ other = "{{ .Count }} शब्द"
 
 [alsoDiscussedOn]
 other = "इस पर भी चर्चा हुई"
+
+[filterArchive]
+other = "पुरालेख फ़िल्टर करें"
+
+[filterAll]
+other = "सभी"
+
+[filterWithCode]
+other = "कोड सहित"
+
+[filterInSeries]
+other = "शृंखला में"
+
+[filterPlaceholder]
+other = "शीर्षक या टैग से फ़िल्टर करें…"

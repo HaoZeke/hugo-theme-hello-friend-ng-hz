@@ -106,3 +106,18 @@ other = "{{ .Count }} Wörter"
 
 [alsoDiscussedOn]
 other = "Auch diskutiert auf"
+
+[filterArchive]
+other = "Archiv filtern"
+
+[filterAll]
+other = "Alle"
+
+[filterWithCode]
+other = "Mit Code"
+
+[filterInSeries]
+other = "In einer Reihe"
+
+[filterPlaceholder]
+other = "Nach Titel oder Schlagwort filtern…"

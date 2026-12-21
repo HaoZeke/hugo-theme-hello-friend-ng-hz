@@ -195,6 +195,13 @@
   {{- end -}}
 {{- end -}}
 
+{{- if .Scratch.Get "hasArchiveFilter" -}}
+  {{- with resources.Get "js/archive-filter.js" -}}
+    {{- $archiveFilterJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $archiveFilterJS.RelPermalink }}" integrity="{{ $archiveFilterJS.Data.Integrity }}"></script>
+  {{- end -}}
+{{- end -}}
+
 {{- if or (.HasShortcode "packages-catalog") (in .Content "data-packages-catalog") -}}
   {{- with resources.Get "js/packages-catalog.js" -}}
     {{- $packagesJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
