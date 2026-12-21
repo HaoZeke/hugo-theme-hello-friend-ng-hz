@@ -35,33 +35,30 @@
   {{- end -}}
   {{- $pageURL = strings.TrimSuffix "/" $pageURL -}}
 
+  {{- $defaultHost := "https://comments.turtletech.us" -}}
   {{- $validHost := "" -}}
   {{- $origin := "" -}}
-  {{- $hostOriginKey := "" -}}
+  {{- $targetHost := "" -}}
   {{- if and (hasPrefix $host "https://") (not (findRE $badURLChars $host 1)) -}}
     {{- with try (urls.Parse $host) -}}
       {{- if not .Err -}}
         {{- with .Value -}}
           {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (eq .RawQuery "") (eq .Fragment "") -}}
-            {{- $validHost = printf "https://%s%s" .Host (strings.TrimRight "/" .Path) -}}
+            {{- $validHost = printf "https://%s%s" .Host (strings.TrimRight "/" .EscapedPath) -}}
             {{- $origin = printf "https://%s" .Host -}}
-            {{- $hPort := cond (ne .Port "") .Port "443" -}}
-            {{- $hostOriginKey = printf "https|%s|%s" (lower .Hostname) $hPort -}}
+            {{- $targetHost = lower .Hostname -}}
           {{- end -}}
         {{- end -}}
       {{- end -}}
     {{- end -}}
   {{- end -}}
 
-  {{- $siteOriginKey := "" -}}
+  {{- $siteHost := "" -}}
   {{- with try (urls.Parse site.BaseURL) -}}
     {{- if not .Err -}}
       {{- with .Value -}}
         {{- if and (in (slice "http" "https") (lower .Scheme)) (ne .Hostname "") -}}
-          {{- $sScheme := lower .Scheme -}}
-          {{- $sDefPort := cond (eq $sScheme "https") "443" "80" -}}
-          {{- $sPort := cond (ne .Port "") .Port $sDefPort -}}
-          {{- $siteOriginKey = printf "%s|%s|%s" $sScheme (lower .Hostname) $sPort -}}
+          {{- $siteHost = lower .Hostname -}}
         {{- end -}}
       {{- end -}}
     {{- end -}}
@@ -77,12 +74,18 @@
   {{- end -}}
 
   {{- if and $validHost (findRE $siteIDPattern $siteID) -}}
-    {{- $sameOrigin := and (ne $siteOriginKey "") (eq $hostOriginKey $siteOriginKey) -}}
-    {{- if and (eq $mode "iframe") $sameOrigin -}}
-      {{- warnf "Babbler comments host (%s) matches site origin; refusing to render allow-scripts allow-same-origin iframe." $validHost -}}
+    {{- $unknownSiteHost := eq $siteHost "" -}}
+    {{- $sameOrigin := and (ne $siteHost "") (eq $targetHost $siteHost) -}}
+    {{- if and (eq $mode "iframe") $unknownSiteHost -}}
+      {{- warnf "site.BaseURL has no parseable hostname; refusing to render Babbler allow-scripts allow-same-origin iframe." -}}
+    {{- else if and (eq $mode "iframe") $sameOrigin -}}
+      {{- warnf "Babbler comments host (%s) matches site hostname (%s); refusing to render allow-scripts allow-same-origin iframe." $validHost $siteHost -}}
     {{- else -}}
       {{- if $sameOrigin -}}
-        {{- warnf "Babbler comments host (%s) matches site origin; deploy Babbler on a dedicated origin to preserve iframe sandbox isolation." $validHost -}}
+        {{- warnf "Babbler comments host (%s) matches site hostname (%s); deploy Babbler on a dedicated origin to preserve iframe sandbox isolation." $validHost $siteHost -}}
+      {{- end -}}
+      {{- if and (ne $mode "iframe") (ne $validHost $defaultHost) (eq $integrity "") -}}
+        {{- warnf "Custom Babbler host (%s) has no widgetIntegrity SRI hash set." $validHost -}}
       {{- end -}}
 
       {{- $exportHTML := printf "%s/api/comments/export.html?site=%s&url=%s" $validHost ($siteID | urlquery) ($pageURL | urlquery) -}}

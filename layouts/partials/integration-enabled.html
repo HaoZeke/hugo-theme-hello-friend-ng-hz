@@ -1,14 +1,18 @@
 {{- /* Return true when an integration param is enabled (supports bool, string, or non-empty map with optional enabled/enable flag). */ -}}
+{{- $falsy := slice "false" "0" "no" "off" "" -}}
 {{- $on := false -}}
 {{- if reflect.IsMap . -}}
   {{- if isset . "enabled" -}}
-    {{- $on = not (not (index . "enabled")) -}}
+    {{- $v := index . "enabled" -}}
+    {{- $on = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
   {{- else if isset . "enable" -}}
-    {{- $on = not (not (index . "enable")) -}}
+    {{- $v := index . "enable" -}}
+    {{- $on = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
   {{- else if gt (len .) 0 -}}
     {{- $on = true -}}
   {{- end -}}
-{{- else if . -}}
-  {{- $on = true -}}
+{{- else -}}
+  {{- $v := . -}}
+  {{- $on = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
 {{- end -}}
 {{- return $on -}}

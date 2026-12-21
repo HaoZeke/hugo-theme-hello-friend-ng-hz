@@ -1,3 +1,42 @@
+{{- $cfg := .Site.Params.CommentBox -}}
+{{- if and (reflect.IsMap $cfg) (partial "integration-enabled.html" $cfg) -}}
+  {{- $falsy := slice "false" "0" "no" "off" "" -}}
+  {{- $sriPattern := `^(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==)(?:\s+(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==))*$` -}}
+  {{- $rawID := strings.TrimSpace (printf "%v" (or (index $cfg "accountid") (index $cfg "accountID") (index $cfg "AccountID") "")) -}}
+  {{- $defaultVersion := "2.1.0" -}}
+  {{- $defaultIntegrity := "sha384-1umFTmExcQ8Nr9P7viLjbhnrUQTzYyacSFf+bJPVM0VuZyGTMCv99qx4F2jYygj/" -}}
+  {{- $version := $defaultVersion -}}
+  {{- $integrity := $defaultIntegrity -}}
+  {{- with index $cfg "version" -}}
+    {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+    {{- if and $cand (findRE `^[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?$` $cand 1) (not (in $cand "..")) -}}
+      {{- $version = $cand -}}
+      {{- if ne $version $defaultVersion -}}
+        {{- $integrity = "" -}}
+      {{- end -}}
+    {{- else if $cand -}}
+      {{- warnf "Invalid params.commentbox.version ignored: %q" $cand -}}
+    {{- end -}}
+  {{- end -}}
+  {{- with index $cfg "integrity" -}}
+    {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+    {{- if findRE $sriPattern $cand 1 -}}
+      {{- $integrity = $cand -}}
+    {{- else if $cand -}}
+      {{- errorf "Invalid params.commentbox.integrity SRI hash: %q" $cand -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and (findRE `^[A-Za-z0-9._-]{1,128}$` $rawID 1) (not (in $falsy (lower $rawID))) -}}
+    {{- if and (ne $version $defaultVersion) (eq $integrity "") -}}
+      {{- warnf "Custom params.commentbox.version (%s) has no params.commentbox.integrity SRI hash set." $version -}}
+    {{- end -}}
+    {{- with resources.Get "js/commentbox-init.js" -}}
+      {{- $cbInit := . | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
 <div class="commentbox"></div>
-{{- $cbInit := resources.Get "js/commentbox-init.js" | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
-<script defer src="{{ $cbInit.RelPermalink }}" integrity="{{ $cbInit.Data.Integrity }}" data-commentbox-id="{{ .Site.Params.CommentBox.AccountID }}"></script>
+<script defer src="https://unpkg.com/commentbox.io@{{ $version }}/dist/commentBox.min.js"{{ with $integrity }} integrity="{{ . }}"{{ end }} crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script defer src="{{ $cbInit.RelPermalink }}" integrity="{{ $cbInit.Data.Integrity }}" data-commentbox-id="{{ $rawID }}"></script>
+    {{- end -}}
+  {{- else -}}
+    {{- warnf "Invalid params.commentbox.accountID ignored: %q" $rawID -}}
+  {{- end -}}
+{{- end -}}

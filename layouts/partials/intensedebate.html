@@ -1,7 +1,25 @@
-<script>
-var idcomments_acct = "{{ .Site.Params.IntenseDebate.AccountID }}";
-var idcomments_post_id;
-var idcomments_post_url;
-</script>
-<span id="IDCommentsPostTitle" style="display:none"></span>
-<script type='text/javascript' src='https://www.intensedebate.com/js/genericCommentWrapperV2.js'></script>
+{{- $cfg := .Site.Params.IntenseDebate -}}
+{{- if and (reflect.IsMap $cfg) (partial "integration-enabled.html" $cfg) -}}
+  {{- $falsy := slice "false" "0" "no" "off" "" -}}
+  {{- $sriPattern := `^(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==)(?:\s+(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==))*$` -}}
+  {{- $rawID := strings.TrimSpace (printf "%v" (or (index $cfg "accountid") (index $cfg "accountID") (index $cfg "AccountID") "")) -}}
+  {{- $integrity := "" -}}
+  {{- with index $cfg "integrity" -}}
+    {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+    {{- if findRE $sriPattern $cand 1 -}}
+      {{- $integrity = $cand -}}
+    {{- else if $cand -}}
+      {{- errorf "Invalid params.intensedebate.integrity SRI hash: %q" $cand -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and (findRE `^[A-Za-z0-9._-]{1,128}$` $rawID 1) (not (in $falsy (lower $rawID))) -}}
+    {{- with resources.Get "js/intensedebate-init.js" -}}
+      {{- $idInit := . | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
+<span id="IDCommentsPostTitle" hidden></span>
+<script defer src="{{ $idInit.RelPermalink }}" integrity="{{ $idInit.Data.Integrity }}" data-intensedebate-id="{{ $rawID }}"></script>
+<script defer src="https://www.intensedebate.com/js/genericCommentWrapperV2.js"{{ with $integrity }} integrity="{{ . }}"{{ end }} crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    {{- end -}}
+  {{- else -}}
+    {{- warnf "Invalid params.intensedebate.accountID ignored: %q" $rawID -}}
+  {{- end -}}
+{{- end -}}

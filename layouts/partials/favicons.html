@@ -1,9 +1,25 @@
-{{- with .Site.Params.favicon.color }}
-    <link rel="apple-touch-icon" sizes="180x180" href="{{"apple-touch-icon.png" | relURL}}">
-    <link rel="icon" type="image/png" sizes="32x32" href="{{"favicon-32x32.png" | relURL}}">
-    <link rel="icon" type="image/png" sizes="16x16" href="{{"favicon-16x16.png" | relURL}}">
-    <link rel="manifest" href="{{"site.webmanifest" | relURL}}">
-    <link rel="mask-icon" href="{{"safari-pinned-tab.svg" | relURL}}" color="{{.mask}}">
-    <link rel="shortcut icon" href="{{"favicon.ico" | relURL}}">
-    <meta name="msapplication-TileColor" content="{{.msapplication}}">
-{{ end }}
+{{- with .Site.Params.favicon -}}
+  {{- if reflect.IsMap . -}}
+    {{- with index . "color" -}}
+      {{- if reflect.IsMap . }}
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ "apple-touch-icon.png" | relURL }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ "favicon-32x32.png" | relURL }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ "favicon-16x16.png" | relURL }}">
+    <link rel="manifest" href="{{ "site.webmanifest" | relURL }}">
+        {{- with .mask -}}
+          {{- $mask := strings.TrimSpace (printf "%v" .) -}}
+          {{- if $mask }}
+    <link rel="mask-icon" href="{{ "safari-pinned-tab.svg" | relURL }}" color="{{ $mask }}">
+          {{- end -}}
+        {{- end }}
+    <link rel="shortcut icon" href="{{ "favicon.ico" | relURL }}">
+        {{- with .msapplication -}}
+          {{- $tile := strings.TrimSpace (printf "%v" .) -}}
+          {{- if $tile }}
+    <meta name="msapplication-TileColor" content="{{ $tile }}">
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}

@@ -1,12 +1,19 @@
 (() => {
-  window.antics = window.antics || { event: () => {} };
   document.addEventListener("click", event => {
+    if (event.defaultPrevented) return;
     if (navigator.globalPrivacyControl === true || window.__anticsOptOut === true) return;
-    const anchor = event.target && event.target.closest ? event.target.closest("a") : null;
-    if (!anchor || !anchor.href) return;
+    const el = event.target instanceof Element ? event.target : event.target?.parentElement;
+    const anchor = el ? el.closest("a[href]") : null;
+    if (!anchor) return;
+    const rawHref = typeof anchor.href === "string"
+      ? anchor.href
+      : anchor.href && typeof anchor.href.baseVal === "string"
+        ? anchor.href.baseVal
+        : anchor.getAttribute("href") || "";
+    if (!rawHref) return;
     let url;
     try {
-      url = new URL(anchor.href);
+      url = new URL(rawHref, location.href);
     } catch {
       return;
     }

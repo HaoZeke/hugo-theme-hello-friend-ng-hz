@@ -1,8 +1,8 @@
 {{- /* Render comment section only when at least one configured provider emits content. */ -}}
-{{- $hasDisqus := or .Site.Config.Services.Disqus.Shortname .Site.Params.DisqusShortname -}}
+{{- $hasDisqus := or (partial "integration-enabled.html" .Site.Config.Services.Disqus.Shortname) (partial "integration-enabled.html" .Site.Params.DisqusShortname) -}}
 {{- $provider := "" -}}
 {{- $babbler := partial "babbler-config.html" . -}}
-{{- $hasBabbler := and (reflect.IsMap $babbler) (index $babbler "enabled") (ne (strings.TrimSpace (printf "%v" (or (index $babbler "siteid") (index $babbler "siteID") ""))) "") -}}
+{{- $hasBabbler := and (reflect.IsMap $babbler) (index $babbler "enabled") (ne (strings.TrimSpace (printf "%v" (index $babbler "host" | default ""))) "") (ne (strings.TrimSpace (printf "%v" (or (index $babbler "siteid") (index $babbler "siteID") ""))) "") -}}
 {{- if not $hasDisqus -}}
   {{- if partial "integration-enabled.html" .Site.Params.Utterances -}}
     {{- $provider = partial "utterances.html" . -}}

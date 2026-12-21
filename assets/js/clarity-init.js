@@ -8,8 +8,11 @@
   };
   const tag = document.createElement("script");
   tag.async = true;
+  tag.referrerPolicy = "strict-origin-when-cross-origin";
+  const nonce = script && (script.nonce || script.getAttribute("nonce"));
+  if (nonce) tag.nonce = nonce;
   tag.src = "https://www.clarity.ms/tag/" + encodeURIComponent(id);
   const first = document.getElementsByTagName("script")[0];
   if (first && first.parentNode) first.parentNode.insertBefore(tag, first);
-  else document.head.appendChild(tag);
+  else if (document.head) document.head.appendChild(tag);
 })();

@@ -9,7 +9,19 @@
 <meta name="description" content="{{ . }}" />
 {{- end }}
 {{- $themeColorLight := site.Params.themeColorLight | default "#fafafa" -}}
-{{- $themeColorDark := site.Params.themeColorDark | default site.Params.themeColor | default site.Params.favicon.color.theme | default "#252627" -}}
+{{- $faviconThemeColor := "" -}}
+{{- with site.Params.favicon -}}
+  {{- if reflect.IsMap . -}}
+    {{- with index . "color" -}}
+      {{- if reflect.IsMap . -}}
+        {{- with index . "theme" -}}
+          {{- $faviconThemeColor = strings.TrimSpace (printf "%v" .) -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $themeColorDark := site.Params.themeColorDark | default site.Params.themeColor | default $faviconThemeColor | default "#252627" -}}
 <meta name="theme-color" content="{{ $themeColorLight }}" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="{{ $themeColorDark }}" media="(prefers-color-scheme: dark)" />
 <link rel="canonical" href="{{ .Permalink }}" />
@@ -49,12 +61,13 @@
 {{- $hasFootnotes := and .IsPage (in .Content "footnote-ref") -}}
 {{- $fnMode := partial "footnotes-mode.html" . -}}
 {{- $useLittlefoot := and (eq $fnMode "littlefoot") $hasFootnotes -}}
-{{- if or $useLittlefoot .Site.Params.Prism }}
+{{- $usePrism := partial "integration-enabled.html" site.Params.Prism -}}
+{{- if or $useLittlefoot $usePrism }}
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 {{- end }}
 
 {{- if $useLittlefoot }}
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/littlefoot@4.1.2/dist/littlefoot.css" integrity="sha384-/4+nrTKZkQM7ibYgI0INHFMAROiFsVxox13l37ibbVfybpzctGLIdI3EI+bBZktg" crossorigin="anonymous" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/littlefoot@4.1.2/dist/littlefoot.css" integrity="sha384-/4+nrTKZkQM7ibYgI0INHFMAROiFsVxox13l37ibbVfybpzctGLIdI3EI+bBZktg" crossorigin="anonymous" referrerpolicy="no-referrer" />
 {{- end }}
 
 {{- $logoVars := dict -}}
@@ -107,14 +120,17 @@
     {{- if $match -}}
       {{- with partialCached "static-asset.html" $path $path site.BaseURL }}
         {{- $isExt := hasPrefix . "https://" }}
+        {{- if and $isExt (not $integrity) -}}
+          {{- warnf "customCSS: external stylesheet %q has no integrity SRI hash" . -}}
+        {{- end }}
 <link rel="stylesheet" href="{{ . }}"{{ with $integrity }} integrity="{{ . }}"{{ end }}{{ if $isExt }} crossorigin="anonymous" referrerpolicy="no-referrer"{{ else if $integrity }} crossorigin="anonymous"{{ end }}>
       {{- end -}}
     {{- end -}}
   {{- end -}}
 {{- end -}}
 
-{{- if site.Params.Prism }}
-<link href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" integrity="sha384-wFjoQjtV1y5jVHbt0p35Ui8aV8GVpEZkyF99OXWqP/eNJDU93D3Ugxkoyh6Y2I4A" crossorigin="anonymous" />
+{{- if $usePrism }}
+<link href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" integrity="sha384-wFjoQjtV1y5jVHbt0p35Ui8aV8GVpEZkyF99OXWqP/eNJDU93D3Ugxkoyh6Y2I4A" crossorigin="anonymous" referrerpolicy="no-referrer" />
 {{- end }}
 
 {{- with partial "webmention-config.html" . }}
@@ -297,7 +313,10 @@
       {{- end -}}
     {{- end -}}
   {{- else -}}
-    {{- $ogCard := cond (or .IsPage .IsHome) (partial "og-card.html" .) false -}}
+    {{- $ogCard := false -}}
+    {{- if or .IsPage .IsHome -}}
+      {{- $ogCard = partial "og-card.html" . -}}
+    {{- end -}}
     {{- with $ogCard -}}
       {{- $img = .url -}}
       {{- $imgWidth = .width -}}
@@ -505,7 +524,7 @@
         {{- if not .Err -}}
           {{- with .Value -}}
             {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (eq .RawQuery "") (eq .Fragment "") -}}
-              {{- $bHost = printf "https://%s%s" .Host (strings.TrimRight "/" .Path) -}}
+              {{- $bHost = printf "https://%s%s" .Host (strings.TrimRight "/" .EscapedPath) -}}
             {{- end -}}
           {{- end -}}
         {{- end -}}
