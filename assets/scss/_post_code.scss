@@ -49,7 +49,8 @@
 
     summary {
       inline-size: fit-content;
-      padding-block: 0.35rem;
+      min-block-size: var(--touch-target);
+      padding-block: 0.65rem;
       cursor: pointer;
     }
 
@@ -87,6 +88,12 @@
   @media print {
     .post-code {
       break-inside: avoid;
+
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        overflow: visible;
+      }
     }
 
     .post-code__copy {

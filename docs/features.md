@@ -542,9 +542,9 @@ Positional argument: `0=data`.
 Built-in capabilities:
 
 - **CSP-clean interactive script (`assets/js/packages-catalog.js`)** loads **only** on pages containing the catalog (zero inline scripts or styles).
-- **Live filtering:** Filters active and retired packages by name, summary, ecosystem, or role with a polite `aria-live` status readout, shareable `?q=` URL synchronization (when a single catalog is present), `Escape` to clear, an explicit empty state with a **Clear filter** recovery button, hidden non-matching ecosystems and jump links, automatic open/restore of retired `<details>` panels during search or hash/jump navigation, and filter state restoration across back/forward cache navigation.
+- **Live filtering:** Filters active and retired packages by multi-word queries across name, summary, ecosystem, role, and maintainer notes with a polite `aria-live` status readout (including matched ecosystem counts), shareable `?q=` URL synchronization (when a single catalog is present), `ArrowDown` jump to the first visible package link, `Escape` to clear, an explicit empty state with a **Clear filter** recovery button, hidden non-matching ecosystems and jump links, automatic open/restore of retired `<details>` panels during search or hash/jump navigation, and filter state restoration across back/forward cache navigation.
 - **Native `<progress>` distribution meters:** Renders per-ecosystem package count bars and jump links above the ledger.
-- **Lazy multi-forge write-access ledger:** When `upstream.data_url` points to a same-origin JSON manifest, expanding the **Write access** `<details>` panel fetches it once on demand and renders forge filter tabs, live organization filtering, and public repository tables.
+- **Lazy multi-forge write-access ledger:** When `upstream.data_url` points to a same-origin JSON manifest, expanding the **Write access** `<details>` panel fetches it once on demand and renders forge filter tabs, live organization filtering with zero-match clear recovery, **Most repos** / **A–Z** organization sorting, and public repository tables.
 - **Retired registries:** Collapsible **Retired** section grouped into per-registry `<details>` disclosures with `last_touched` metadata.
 - **Single-page ergonomics:** Pages using `{{< packages-catalog >}}` automatically suppress the Snapper toggle (`snapper-active.html`) and avoid duplicating header PDF buttons (`layouts/_default/single.html`).
 
@@ -576,7 +576,7 @@ What the theme renders automatically:
 
 - **Top bar** (`series-position.html`): series link, `Part X of Y` counter, and **Previous part** (`rel="prev"`) / **Next part** (`rel="next"`) links ordered chronologically with plainified titles.
 - **Bottom index** (`series.html` / `series-list.html`): complete ordered list of every part in the series with dates, reading times, `aria-current="page"` on the current post, and `Code` badges for entries present in `data/post_code.toml`.
-- **Series archive pages**: `/series/` lists all series with entry counts, total reading time, and "Start with" links; `/series/<slug>/` renders the part count, total read time, and full ordered reading list.
+- **Series & collection archive pages** (`collections.html` + `assets/js/collections-filter.js`): `/series/`, `/categories/`, and `/author/` list all populated terms with entry counts, total reading time (for series), and "Start with" / "Latest" links; taxonomies with 2+ entries progressively enable a CSP-clean interactive filter & sort toolbar (**Latest updated**, **Most entries**, **Longest read**, **A–Z**) with shareable `?q=&sort=` URL sync, `ArrowDown` / `Escape` keyboard shortcuts, and empty-state recovery; `/series/<slug>/` renders the part count, total read time, and full ordered reading list.
 
 ### Opt-In EPUB 3 Series Books (`[params.epub]`)
 
