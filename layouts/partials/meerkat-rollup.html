@@ -1,66 +1,182 @@
 {{- /*
   Meerkat zero-telemetry OSS adoption rollup ([params.meerkat]).
-  Accepts a dict with optional keys: data, chart, sort, showLinks, headingLevel.
+  Accepts a dict with optional keys:
+    data, chart, charts, chartClass, category, sort, showLinks,
+    showContributions, headingLevel.
+  Embedded contributions render only when no category filter is set.
   Reads site.Data.<data> matching Meerkat rollup JSON (schema_version 1 or 2).
+  sort: downloads (default) | stars | citations | dependents | openssf | code | name
+  chartClass: plot (default) | diagram | none
 */ -}}
+{{- define "partials/inline/meerkat-rollup-url.html" -}}
+  {{- $u := "" -}}
+  {{- with . -}}
+    {{- $c := strings.TrimSpace (printf "%v" .) -}}
+    {{- if and $c (not (findRE `[\x00-\x1f\x7f\s\\<>"'\x60]` $c 1)) -}}
+      {{- if hasPrefix $c "https://" -}}
+        {{- with try (urls.Parse $c) -}}
+          {{- if not .Err -}}
+            {{- with .Value }}{{ if and .Hostname (not .User) }}{{ $u = $c }}{{ end }}{{ end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- else if and (hasPrefix $c "/") (not (hasPrefix $c "//")) (not (in $c ":")) (not (in $c `\`)) -}}
+        {{- with try (urls.Parse (strings.TrimPrefix "/" $c)) -}}
+          {{- if not .Err -}}
+            {{- with .Value -}}
+              {{- if and (not .Scheme) (not .Host) (not .User) -}}
+                {{- $u = printf "%s%s" (strings.TrimSuffix "/" ("" | relURL)) $c -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- return $u -}}
+{{- end -}}
+{{- $opts := cond (reflect.IsMap .) . dict -}}
 {{- $cfg := site.Params.Meerkat -}}
-{{- $dataName := .data | default "" -}}
-{{- $chart := .chart | default "" -}}
-{{- $sortBy := .sort | default "downloads" -}}
+{{- if not (and (ne $cfg nil) (not (partial "integration-enabled.html" $cfg))) -}}
+{{- $dataName := strings.TrimSpace (printf "%v" ($opts.data | default "")) -}}
+{{- $chart := $opts.chart | default "" -}}
+{{- $sortBy := lower (strings.TrimSpace (printf "%v" ($opts.sort | default "downloads"))) -}}
+{{- $category := strings.TrimSpace (printf "%v" ($opts.category | default "")) -}}
+{{- $catKey := urlize (lower $category) -}}
+{{- $chartClass := lower (strings.TrimSpace (printf "%v" ($opts.chartClass | default "plot"))) -}}
+{{- if not (in (slice "plot" "diagram" "none") $chartClass) }}{{ $chartClass = "plot" }}{{ end -}}
+{{- $falsy := slice "false" "0" "no" "off" -}}
 {{- $showLinks := true -}}
-{{- if isset . "showLinks" }}{{ $showLinks = not (not .showLinks) }}{{ end -}}
-{{- $headingLevel := int (.headingLevel | default 2) -}}
-{{- if or (lt $headingLevel 2) (gt $headingLevel 6) }}{{ $headingLevel = 2 }}{{ end -}}
+{{- if isset $opts "showLinks" -}}
+  {{- $showLinks = not (not $opts.showLinks) -}}
+  {{- if in $falsy (lower (strings.TrimSpace (printf "%v" $opts.showLinks))) }}{{ $showLinks = false }}{{ end -}}
+{{- end -}}
+{{- $showContrib := true -}}
+{{- if isset $opts "showContributions" -}}
+  {{- $showContrib = not (not $opts.showContributions) -}}
+  {{- if in $falsy (lower (strings.TrimSpace (printf "%v" $opts.showContributions))) }}{{ $showContrib = false }}{{ end -}}
+{{- end -}}
+{{- $headingLevel := 2 -}}
+{{- $rawH := index $opts "headingLevel" -}}
+{{- if ne $rawH nil -}}
+  {{- $hs := strings.TrimSpace (printf "%v" $rawH) -}}
+  {{- if findRE `^-?\d+$` $hs 1 }}{{ $headingLevel = int $hs }}{{ end -}}
+{{- end -}}
+{{- if lt $headingLevel 2 }}{{ $headingLevel = 2 }}{{ else if gt $headingLevel 5 }}{{ $headingLevel = 5 }}{{ end -}}
 {{- $hOpen := printf `<h%d class="meerkat-project__name">` $headingLevel | safeHTML -}}
 {{- $hClose := printf `</h%d>` $headingLevel | safeHTML -}}
 {{- if reflect.IsMap $cfg -}}
-  {{- if not $dataName }}{{ $dataName = index $cfg "datafile" | default "adoption_rollup" }}{{ end -}}
+  {{- if not $dataName }}{{ $dataName = strings.TrimSpace (printf "%v" (index $cfg "datafile" | default "adoption_rollup")) }}{{ end -}}
   {{- if not $chart }}{{ $chart = index $cfg "chart" | default "" }}{{ end -}}
 {{- else -}}
   {{- if not $dataName }}{{ $dataName = "adoption_rollup" }}{{ end -}}
 {{- end -}}
-{{- $rollup := index site.Data $dataName -}}
-{{- if not $rollup -}}
-  <p class="meerkat-rollup__empty">Meerkat adoption rollup data not found (<code>data/{{ $dataName }}.json</code>).</p>
+{{- $charts := slice -}}
+{{- with $chart }}{{ $charts = $charts | append (strings.TrimSpace (printf "%v" .)) }}{{ end -}}
+{{- with $opts.charts -}}
+  {{- $raw := cond (reflect.IsSlice .) . (split (printf "%v" .) ",") -}}
+  {{- range $raw -}}
+    {{- with strings.TrimSpace (printf "%v" .) }}{{ $charts = $charts | append . }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- $charts = uniq $charts -}}
+{{- $rollup := dict -}}
+{{- with $dataName -}}
+  {{- with index site.Data . -}}
+    {{- if reflect.IsMap . }}{{ $rollup = . }}{{ end -}}
+  {{- else -}}
+    {{- if in $dataName "." -}}
+      {{- $node := site.Data -}}
+      {{- range split $dataName "." -}}
+        {{- if reflect.IsMap $node }}{{ $node = index $node . | default dict }}{{ else }}{{ $node = dict }}{{ end -}}
+      {{- end -}}
+      {{- if reflect.IsMap $node }}{{ $rollup = $node }}{{ end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if not (and $rollup (reflect.IsMap $rollup)) -}}
+  <p class="meerkat-rollup__empty">Meerkat adoption rollup data not found (<code>data/{{ replace $dataName "." "/" }}.json</code>).</p>
 {{- else -}}
-  {{- $projects := $rollup.projects | default (slice) -}}
+  {{- $projects := slice -}}
+  {{- if reflect.IsSlice $rollup.projects -}}
+    {{- range $rollup.projects -}}
+      {{- if reflect.IsMap . -}}
+        {{- if or (not $catKey) (eq $catKey (urlize (lower (printf "%v" (.category | default ""))))) (eq $catKey (urlize (lower (printf "%v" (.category_name | default ""))))) -}}
+          {{- $projects = $projects | append . -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
   {{- $okCount := 0 -}}
   {{- $totalDownloads := 0 -}}
   {{- $totalStars := 0 -}}
   {{- $totalCitations := 0 -}}
   {{- $totalViews := 0 -}}
   {{- $totalVisitors := 0 -}}
-  {{- range $projects -}}
-    {{- if or (not (isset . "status")) (eq .status "ok") }}{{ $okCount = add $okCount 1 }}{{ end -}}
-    {{- $totalDownloads = add $totalDownloads (int (.all_downloads | default 0)) -}}
-    {{- $totalStars = add $totalStars (int (.stars | default 0)) -}}
-    {{- $totalCitations = add $totalCitations (int (.citations | default 0)) -}}
-    {{- $totalViews = add $totalViews (int (.antics_pageviews | default 0)) -}}
-    {{- $totalVisitors = add $totalVisitors (int (.antics_visitor_days | default 0)) -}}
+  {{- $totalCode := 0 -}}
+  {{- $totalFiles := 0 -}}
+  {{- $depPackages := 0 -}}
+  {{- $depRepos := 0 -}}
+  {{- $maintainers := 0 -}}
+  {{- $dois := 0 -}}
+  {{- $items := slice -}}
+  {{- range $p := $projects -}}
+    {{- if or (not (isset $p "status")) (eq $p.status "ok") }}{{ $okCount = add $okCount 1 }}{{ end -}}
+    {{- $st := $p -}}
+    {{- with $p.stewardship }}{{ if reflect.IsMap . }}{{ $st = . }}{{ end }}{{ end -}}
+    {{- if in (lower (printf "%v" ($st.role | default ""))) "maintainer" }}{{ $maintainers = add $maintainers 1 }}{{ end -}}
+    {{- $downloads := int ($p.all_downloads | default 0) -}}
+    {{- $stars := int ($p.stars | default 0) -}}
+    {{- $citations := int ($p.citations | default 0) -}}
+    {{- $code := int ($p.total_code | default 0) -}}
+    {{- $dependents := add (int ($p.dependent_packages | default 0)) (int ($p.dependent_repos | default 0)) -}}
+    {{- $ossf := -1.0 -}}
+    {{- $rawScore := index $p "openssf_score" -}}
+    {{- if findRE `^(float|int|uint)` (printf "%T" $rawScore) 1 }}{{ $ossf = float $rawScore }}{{ end -}}
+    {{- $totalDownloads = add $totalDownloads $downloads -}}
+    {{- $totalStars = add $totalStars $stars -}}
+    {{- $totalCitations = add $totalCitations $citations -}}
+    {{- $totalViews = add $totalViews (int ($p.antics_pageviews | default 0)) -}}
+    {{- $totalVisitors = add $totalVisitors (int ($p.antics_visitor_days | default 0)) -}}
+    {{- $totalCode = add $totalCode $code -}}
+    {{- $totalFiles = add $totalFiles (int ($p.total_files | default 0)) -}}
+    {{- $depPackages = add $depPackages (int ($p.dependent_packages | default 0)) -}}
+    {{- $depRepos = add $depRepos (int ($p.dependent_repos | default 0)) -}}
+    {{- $key := float $downloads -}}
+    {{- if eq $sortBy "stars" }}{{ $key = float $stars -}}
+    {{- else if eq $sortBy "citations" }}{{ $key = float $citations -}}
+    {{- else if eq $sortBy "dependents" }}{{ $key = float $dependents -}}
+    {{- else if eq $sortBy "openssf" }}{{ $key = $ossf -}}
+    {{- else if eq $sortBy "code" }}{{ $key = float $code -}}
+    {{- end -}}
+    {{- $items = $items | append (dict "key" $key "name" (lower (printf "%v" ($p.name | default ""))) "p" $p "st" $st "ossf" $ossf) -}}
   {{- end -}}
-  {{- with $rollup.totals -}}
-    {{- with .all_downloads }}{{ $totalDownloads = int . }}{{ end -}}
-    {{- with .stars }}{{ $totalStars = int . }}{{ end -}}
-    {{- with .citations }}{{ $totalCitations = int . }}{{ end -}}
-    {{- with .antics_pageviews }}{{ $totalViews = int . }}{{ end -}}
-    {{- with .antics_visitor_days }}{{ $totalVisitors = int . }}{{ end -}}
+  {{- if not $catKey -}}
+    {{- with $rollup.totals -}}
+      {{- if reflect.IsMap . -}}
+        {{- with .all_downloads }}{{ $totalDownloads = int . }}{{ end -}}
+        {{- with .stars }}{{ $totalStars = int . }}{{ end -}}
+        {{- with .citations }}{{ $totalCitations = int . }}{{ end -}}
+        {{- with .antics_pageviews }}{{ $totalViews = int . }}{{ end -}}
+        {{- with .antics_visitor_days }}{{ $totalVisitors = int . }}{{ end -}}
+        {{- with .unique_doi_count }}{{ $dois = int . }}{{ end -}}
+        {{- with .total_code }}{{ $totalCode = int . }}{{ end -}}
+        {{- with .total_files }}{{ $totalFiles = int . }}{{ end -}}
+        {{- with .dependent_packages }}{{ $depPackages = int . }}{{ end -}}
+        {{- with .dependent_repos }}{{ $depRepos = int . }}{{ end -}}
+        {{- with .maintainer_count }}{{ $maintainers = int . }}{{ end -}}
+      {{- end -}}
+    {{- end -}}
   {{- end -}}
-  {{- $sorted := $projects -}}
-  {{- if eq $sortBy "stars" -}}
-    {{- $sorted = sort $projects "stars" "desc" -}}
-  {{- else if eq $sortBy "citations" -}}
-    {{- $sorted = sort $projects "citations" "desc" -}}
-  {{- else if eq $sortBy "name" -}}
-    {{- $sorted = sort $projects "name" "asc" -}}
-  {{- else -}}
-    {{- $sorted = sort $projects "all_downloads" "desc" -}}
-  {{- end -}}
-  {{- $meta := $rollup.rollup | default dict -}}
-  <section class="meerkat-rollup no-sembr" aria-label="{{ $meta.title | default "Adoption rollup" }}">
+  {{- $sorted := sort $items "name" "asc" -}}
+  {{- if ne $sortBy "name" }}{{ $sorted = sort $sorted "key" "desc" }}{{ end -}}
+  {{- $meta := cond (reflect.IsMap $rollup.rollup) $rollup.rollup dict -}}
+  {{- $title := $meta.title | default "Adoption rollup" -}}
+  <section class="meerkat-rollup no-sembr" aria-label="{{ $title }}{{ with $category }} ({{ . }}){{ end }}">
     {{- with $meta.description }}
     <p class="meerkat-rollup__lede">{{ . }}</p>
     {{- end }}
 
+    {{- if $projects }}
     <dl class="meerkat-rollup__kpis">
       <div class="meerkat-rollup__kpi">
         <dt>Downloads</dt>
@@ -70,72 +186,62 @@
         <dt>Stars</dt>
         <dd>{{ lang.FormatNumberCustom 0 $totalStars }}</dd>
       </div>
-      {{- if gt $totalCitations 0 }}
+      {{- range slice
+        (slice "Citations" $totalCitations)
+        (slice "Unique DOIs" $dois)
+        (slice "Lines of code" $totalCode)
+        (slice "Source files" $totalFiles)
+        (slice "Dependent packages" $depPackages)
+        (slice "Dependent repositories" $depRepos)
+        (slice "Maintained projects" $maintainers)
+        (slice "Docs views (30d)" $totalViews)
+        (slice "Visitor-days (30d)" $totalVisitors)
+      }}
+        {{- if gt (index . 1) 0 }}
       <div class="meerkat-rollup__kpi">
-        <dt>Citations</dt>
-        <dd>{{ lang.FormatNumberCustom 0 $totalCitations }}</dd>
+        <dt>{{ index . 0 }}</dt>
+        <dd>{{ lang.FormatNumberCustom 0 (index . 1) }}</dd>
       </div>
-      {{- end }}
-      {{- if gt $totalViews 0 }}
-      <div class="meerkat-rollup__kpi">
-        <dt>Docs views (30d)</dt>
-        <dd>{{ lang.FormatNumberCustom 0 $totalViews }}</dd>
-      </div>
-      {{- end }}
-      {{- if gt $totalVisitors 0 }}
-      <div class="meerkat-rollup__kpi">
-        <dt>Visitor-days (30d)</dt>
-        <dd>{{ lang.FormatNumberCustom 0 $totalVisitors }}</dd>
-      </div>
+        {{- end }}
       {{- end }}
       <div class="meerkat-rollup__kpi">
         <dt>Projects</dt>
         <dd>{{ $okCount }}/{{ len $projects }}</dd>
       </div>
     </dl>
+    {{- end }}
 
     {{- with $rollup.updated_utc }}
-    <p class="meerkat-rollup__meta">Snapshot updated <time datetime="{{ . }}">{{ substr . 0 10 }}</time> via <a href="https://meerkat.turtletech.us/" target="_blank" rel="noopener noreferrer">Meerkat</a>.</p>
+    <p class="meerkat-rollup__meta">Snapshot updated <time datetime="{{ . }}">{{ substr (printf "%v" .) 0 10 }}</time> via <a href="https://meerkat.turtletech.us/" target="_blank" rel="noopener noreferrer">Meerkat</a>.</p>
     {{- end }}
 
-    {{- with $chart }}
-      {{- with partial "static-asset.html" . }}
-    <figure class="meerkat-rollup__chart plot">
-      <img src="{{ . }}" alt="{{ with $meta.title }}{{ . }} chart{{ else }}Adoption rollup chart{{ end }}" loading="lazy" decoding="async" />
+    {{- $resolvedCharts := slice -}}
+    {{- range $charts -}}
+      {{- with partial "static-asset.html" . }}{{ $resolvedCharts = $resolvedCharts | append . }}{{ end -}}
+    {{- end -}}
+    {{- range $i, $src := $resolvedCharts }}
+    <figure class="meerkat-rollup__chart{{ if ne $chartClass "none" }} {{ $chartClass }}{{ end }}">
+      <img src="{{ $src }}" alt="{{ $title }} chart{{ if gt (len $resolvedCharts) 1 }} ({{ add $i 1 }} of {{ len $resolvedCharts }}){{ end }}" loading="lazy" decoding="async" />
     </figure>
-      {{- end }}
     {{- end }}
 
+    {{- if not $projects }}
+    <p class="meerkat-rollup__empty">No projects{{ with $category }} in category <q>{{ . }}</q>{{ end }}.</p>
+    {{- else }}
     <ul class="meerkat-rollup__list">
-      {{- range $p := $sorted }}
-        {{- $docsURL := "" -}}
-        {{- with $p.docs_url -}}
-          {{- $c := strings.TrimSpace (printf "%v" .) -}}
-          {{- if hasPrefix $c "https://" -}}
-            {{- if ne (urls.Parse $c).Host "" }}{{ $docsURL = $c }}{{ end -}}
-          {{- else if and (hasPrefix $c "/") (not (hasPrefix $c "//")) -}}
-            {{- $docsURL = strings.TrimPrefix "/" $c | relURL -}}
-          {{- end -}}
-        {{- end -}}
-        {{- $repoURL := "" -}}
-        {{- with $p.repo_url -}}
-          {{- $c := strings.TrimSpace (printf "%v" .) -}}
-          {{- if and (hasPrefix $c "https://") (ne (urls.Parse $c).Host "") }}{{ $repoURL = $c }}{{ end -}}
-        {{- end -}}
-        {{- $jsonURL := "" -}}
-        {{- with $p.stats_json_url -}}
-          {{- $c := strings.TrimSpace (printf "%v" .) -}}
-          {{- if hasPrefix $c "https://" -}}
-            {{- if ne (urls.Parse $c).Host "" }}{{ $jsonURL = $c }}{{ end -}}
-          {{- else if and (hasPrefix $c "/") (not (hasPrefix $c "//")) -}}
-            {{- $jsonURL = strings.TrimPrefix "/" $c | relURL -}}
-          {{- end -}}
-        {{- end -}}
-        {{- $anticsURL := "" -}}
-        {{- with $p.antics_dashboard_url -}}
-          {{- $c := strings.TrimSpace (printf "%v" .) -}}
-          {{- if and (hasPrefix $c "https://") (ne (urls.Parse $c).Host "") }}{{ $anticsURL = $c }}{{ end -}}
-        {{- end -}}
+      {{- range $item := $sorted }}
+        {{- $p := $item.p -}}
+        {{- $st := $item.st -}}
+        {{- $docsURL := partial "inline/meerkat-rollup-url.html" $p.docs_url -}}
+        {{- $repoURL := partial "inline/meerkat-rollup-url.html" $p.repo_url -}}
+        {{- $jsonURL := partial "inline/meerkat-rollup-url.html" $p.stats_json_url -}}
+        {{- $capnpURL := partial "inline/meerkat-rollup-url.html" $p.stats_capnp_url -}}
+        {{- $anticsURL := partial "inline/meerkat-rollup-url.html" $p.antics_dashboard_url -}}
+        {{- $fairTotal := int ($p.fair_total | default 0) -}}
+        {{- $steward := slice -}}
+        {{- with $st.role }}{{ $steward = $steward | append (strings.FirstUpper (printf "%v" .)) }}{{ end -}}
+        {{- with $st.area }}{{ $steward = $steward | append (printf "%v" .) }}{{ end -}}
+        {{- with $st.since }}{{ $steward = $steward | append (printf "since %v" .) }}{{ end -}}
       <li>
       <article class="meerkat-project">
         <div class="meerkat-project__head">
@@ -143,36 +249,68 @@
             {{- if $docsURL -}}
               <a href="{{ $docsURL }}"{{ if hasPrefix $docsURL "https://" }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $p.name }}</a>
             {{- else if $repoURL -}}
-              <a href="{{ $repoURL }}" target="_blank" rel="noopener noreferrer">{{ $p.name }}</a>
+              <a href="{{ $repoURL }}"{{ if hasPrefix $repoURL "https://" }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $p.name }}</a>
             {{- else -}}
               {{ $p.name }}
             {{- end -}}
           {{ $hClose }}
-          {{- with $p.category }}
-          <span class="meerkat-project__tag">{{ . }}</span>
+          {{- if or $p.category $p.primary_language }}
+          <span class="meerkat-badges">
+            {{- with $p.category }}<span class="meerkat-project__tag">{{ . }}</span>{{ end -}}
+            {{- with $p.primary_language }}<span class="meerkat-project__tag meerkat-project__tag--lang">{{ . }}</span>{{ end -}}
+          </span>
           {{- end }}
         </div>
+        {{- with $steward }}
+        <p class="meerkat-project__steward">{{ delimit . " · " }}</p>
+        {{- end }}
+        {{- with $st.note }}
+        <p class="meerkat-project__note">{{ . }}</p>
+        {{- end }}
         <dl class="meerkat-project__stats">
           <div><dt>Downloads</dt><dd>{{ lang.FormatNumberCustom 0 (int ($p.all_downloads | default 0)) }}</dd></div>
           <div><dt>Stars</dt><dd>{{ lang.FormatNumberCustom 0 (int ($p.stars | default 0)) }}</dd></div>
-          {{- if gt (int ($p.citations | default 0)) 0 }}
-          <div><dt>Citations</dt><dd>{{ lang.FormatNumberCustom 0 (int $p.citations) }}</dd></div>
+          {{- range slice
+            (slice "Citations" (int ($p.citations | default 0)))
+            (slice "30d views" (int ($p.antics_pageviews | default 0)))
+            (slice "Lines of code" (int ($p.total_code | default 0)))
+            (slice "Files" (int ($p.total_files | default 0)))
+            (slice "Dependent pkgs" (int ($p.dependent_packages | default 0)))
+            (slice "Dependent repos" (int ($p.dependent_repos | default 0)))
+            (slice "Bus factor" (int ($p.bus_factor | default 0)))
+          }}
+            {{- if gt (index . 1) 0 }}
+          <div><dt>{{ index . 0 }}</dt><dd>{{ lang.FormatNumberCustom 0 (index . 1) }}</dd></div>
+            {{- end }}
           {{- end }}
-          {{- if gt (int ($p.antics_pageviews | default 0)) 0 }}
-          <div><dt>30d views</dt><dd>{{ lang.FormatNumberCustom 0 (int $p.antics_pageviews) }}</dd></div>
+          {{- if ge $item.ossf 0.0 }}
+          <div><dt>OpenSSF</dt><dd>{{ lang.FormatNumberCustom 1 $item.ossf }}/10</dd></div>
+          {{- end }}
+          {{- if gt $fairTotal 0 }}
+          <div><dt>FAIR</dt><dd>{{ int ($p.fair_passed | default 0) }}/{{ $fairTotal }}</dd></div>
           {{- end }}
         </dl>
-        {{- if and $showLinks (or $docsURL $repoURL $jsonURL $anticsURL) }}
+        {{- if and $showLinks (or $docsURL $repoURL $jsonURL $capnpURL $anticsURL) }}
         <nav class="meerkat-project__links" aria-label="Links for {{ $p.name }}">
           {{- with $docsURL }}<a href="{{ . }}"{{ if hasPrefix . "https://" }} target="_blank" rel="noopener noreferrer"{{ end }}>Docs</a>{{ end }}
-          {{- with $repoURL }}<a href="{{ . }}" target="_blank" rel="noopener noreferrer">Repository</a>{{ end }}
+          {{- with $repoURL }}<a href="{{ . }}"{{ if hasPrefix . "https://" }} target="_blank" rel="noopener noreferrer"{{ end }}>Repository</a>{{ end }}
           {{- with $jsonURL }}<a href="{{ . }}"{{ if hasPrefix . "https://" }} target="_blank" rel="noopener noreferrer"{{ end }}>JSON</a>{{ end }}
-          {{- with $anticsURL }}<a href="{{ . }}" target="_blank" rel="noopener noreferrer">Antics</a>{{ end }}
+          {{- with $capnpURL }}<a href="{{ . }}"{{ if hasPrefix . "https://" }} target="_blank" rel="noopener noreferrer"{{ end }}>Cap’n Proto</a>{{ end }}
+          {{- with $anticsURL }}<a href="{{ . }}"{{ if hasPrefix . "https://" }} target="_blank" rel="noopener noreferrer"{{ end }}>Antics</a>{{ end }}
         </nav>
         {{- end }}
       </article>
       </li>
       {{- end }}
     </ul>
+    {{- end }}
   </section>
+  {{- if and $showContrib (not $catKey) }}
+    {{- with $rollup.contributions }}
+      {{- if reflect.IsSlice . }}
+  {{ partial "meerkat-contributions.html" (dict "payload" $rollup "headingLevel" $headingLevel) }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+{{- end -}}
 {{- end -}}

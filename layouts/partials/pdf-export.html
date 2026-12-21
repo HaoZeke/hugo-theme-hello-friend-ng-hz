@@ -18,8 +18,10 @@
       {{- $slug = .File.ContentBaseName -}}
     {{- end -}}
   {{- end -}}
+  {{- $slug = strings.TrimSpace (printf "%v" $slug) -}}
   {{- $label := .Scratch.Get "pdfExportLabel" | default (cond (eq $style "catalog") "Catalog PDF" "Download PDF") -}}
-  {{- if $slug -}}
+  {{- if and $slug (findRE `^[A-Za-z0-9][A-Za-z0-9._-]*$` $slug) -}}
+    {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
     {{- $lightFile := printf "static/pdf/%s-light.pdf" $slug -}}
     {{- $darkFile := printf "static/pdf/%s-dark.pdf" $slug -}}
     {{- $hasLight := fileExists $lightFile -}}
@@ -34,24 +36,46 @@
           {{- if reflect.IsMap . -}}
             {{- with index . "light" }}
               {{- $c := strings.TrimSpace (printf "%v" .) -}}
-              {{- if and (hasPrefix $c "https://") (ne (urls.Parse $c).Host "") -}}
-                {{- $lightHref = $c -}}
-                {{- $lightExternal = true -}}
-                {{- $hasLight = true -}}
-              {{- else if and (hasPrefix $c "/") (not (hasPrefix $c "//")) -}}
-                {{- $lightHref = strings.TrimPrefix "/" $c | relURL -}}
-                {{- $hasLight = true -}}
+              {{- if and $c (not (findRE $badURLChars $c 1)) -}}
+                {{- if hasPrefix $c "https://" -}}
+                  {{- with try (urls.Parse $c) -}}
+                    {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+                      {{- $lightHref = $c -}}
+                      {{- $lightExternal = true -}}
+                      {{- $hasLight = true -}}
+                    {{- end -}}
+                  {{- end -}}
+                {{- else if and (hasPrefix $c "/") (not (hasPrefix $c "//")) (not (in $c ":")) (not (in $c `\`)) -}}
+                  {{- $trimmed := strings.TrimPrefix "/" $c -}}
+                  {{- with try (urls.Parse $trimmed) -}}
+                    {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) -}}
+                      {{- $lightHref = $trimmed | relURL -}}
+                      {{- $hasLight = true -}}
+                    {{- end -}}
+                  {{- end -}}
+                {{- end -}}
               {{- end -}}
             {{- end -}}
             {{- with index . "dark" }}
               {{- $c := strings.TrimSpace (printf "%v" .) -}}
-              {{- if and (hasPrefix $c "https://") (ne (urls.Parse $c).Host "") -}}
-                {{- $darkHref = $c -}}
-                {{- $darkExternal = true -}}
-                {{- $hasDark = true -}}
-              {{- else if and (hasPrefix $c "/") (not (hasPrefix $c "//")) -}}
-                {{- $darkHref = strings.TrimPrefix "/" $c | relURL -}}
-                {{- $hasDark = true -}}
+              {{- if and $c (not (findRE $badURLChars $c 1)) -}}
+                {{- if hasPrefix $c "https://" -}}
+                  {{- with try (urls.Parse $c) -}}
+                    {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+                      {{- $darkHref = $c -}}
+                      {{- $darkExternal = true -}}
+                      {{- $hasDark = true -}}
+                    {{- end -}}
+                  {{- end -}}
+                {{- else if and (hasPrefix $c "/") (not (hasPrefix $c "//")) (not (in $c ":")) (not (in $c `\`)) -}}
+                  {{- $trimmed := strings.TrimPrefix "/" $c -}}
+                  {{- with try (urls.Parse $trimmed) -}}
+                    {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) -}}
+                      {{- $darkHref = $trimmed | relURL -}}
+                      {{- $hasDark = true -}}
+                    {{- end -}}
+                  {{- end -}}
+                {{- end -}}
               {{- end -}}
             {{- end -}}
           {{- end -}}

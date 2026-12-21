@@ -1,0 +1,54 @@
+{{- /*
+  Named: data, charts, chartClass, showFair, showCodebase, showSustainability,
+         showStandards, citationCff, codemeta, rocrate, sbom, headingLevel
+  Positional: 0=data 1=charts
+*/ -}}
+{{- $falsy := slice "false" "0" "no" "off" -}}
+{{- $data := "" -}}
+{{- $charts := "" -}}
+{{- $chartClass := "plot" -}}
+{{- $citationCff := "" -}}
+{{- $codemeta := "" -}}
+{{- $rocrate := "" -}}
+{{- $sbom := "" -}}
+{{- $headingLevel := 2 -}}
+{{- $showFair := true -}}
+{{- $showCodebase := true -}}
+{{- $showSustainability := true -}}
+{{- $showStandards := true -}}
+{{- if .IsNamedParams -}}
+  {{- $data = .Get "data" | default "" -}}
+  {{- $charts = .Get "charts" | default "" -}}
+  {{- $chartClass = .Get "chartClass" | default "plot" -}}
+  {{- $citationCff = .Get "citationCff" | default "" -}}
+  {{- $codemeta = .Get "codemeta" | default "" -}}
+  {{- $rocrate = .Get "rocrate" | default "" -}}
+  {{- $sbom = .Get "sbom" | default "" -}}
+  {{- $vHeading := .Get "headingLevel" -}}
+  {{- if ne $vHeading nil }}{{ $headingLevel = $vHeading }}{{ end -}}
+  {{- $vFair := .Get "showFair" -}}
+  {{- if ne $vFair nil }}{{ if or (eq $vFair false) (in $falsy (lower (strings.TrimSpace (printf "%v" $vFair)))) }}{{ $showFair = false }}{{ end }}{{ end -}}
+  {{- $vCodebase := .Get "showCodebase" -}}
+  {{- if ne $vCodebase nil }}{{ if or (eq $vCodebase false) (in $falsy (lower (strings.TrimSpace (printf "%v" $vCodebase)))) }}{{ $showCodebase = false }}{{ end }}{{ end -}}
+  {{- $vSus := .Get "showSustainability" -}}
+  {{- if ne $vSus nil }}{{ if or (eq $vSus false) (in $falsy (lower (strings.TrimSpace (printf "%v" $vSus)))) }}{{ $showSustainability = false }}{{ end }}{{ end -}}
+  {{- $vStd := .Get "showStandards" -}}
+  {{- if ne $vStd nil }}{{ if or (eq $vStd false) (in $falsy (lower (strings.TrimSpace (printf "%v" $vStd)))) }}{{ $showStandards = false }}{{ end }}{{ end -}}
+{{- else -}}
+  {{- $data = .Get 0 | default "" -}}
+  {{- $charts = .Get 1 | default "" -}}
+{{- end -}}
+{{- partial "meerkat-project.html" (dict
+  "data" $data
+  "charts" $charts
+  "chartClass" $chartClass
+  "showFair" $showFair
+  "showCodebase" $showCodebase
+  "showSustainability" $showSustainability
+  "showStandards" $showStandards
+  "citationCff" $citationCff
+  "codemeta" $codemeta
+  "rocrate" $rocrate
+  "sbom" $sbom
+  "headingLevel" $headingLevel
+) -}}

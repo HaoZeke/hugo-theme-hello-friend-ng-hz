@@ -1,17 +1,48 @@
-{{- $rawShow := .Get "showLinks" -}}
+{{- /*
+  Named: data, chart, charts, chartClass, category, sort, showLinks,
+         showContributions, headingLevel
+  Positional: 0=data 1=chart 2=sort
+*/ -}}
+{{- $falsy := slice "false" "0" "no" "off" -}}
+{{- $data := "" -}}
+{{- $chart := "" -}}
+{{- $charts := "" -}}
+{{- $chartClass := "plot" -}}
+{{- $category := "" -}}
+{{- $sort := "downloads" -}}
 {{- $showLinks := true -}}
-{{- if and (ne $rawShow nil) (ne (printf "%v" $rawShow) "") -}}
-  {{- if eq (lower (strings.TrimSpace (printf "%v" $rawShow))) "false" -}}
-    {{- $showLinks = false -}}
-  {{- else -}}
-    {{- $showLinks = not (not $rawShow) -}}
+{{- $showContrib := true -}}
+{{- $headingLevel := 2 -}}
+{{- if .IsNamedParams -}}
+  {{- $data = .Get "data" | default "" -}}
+  {{- $chart = .Get "chart" | default "" -}}
+  {{- $charts = .Get "charts" | default "" -}}
+  {{- $chartClass = .Get "chartClass" | default "plot" -}}
+  {{- $category = .Get "category" | default "" -}}
+  {{- $sort = .Get "sort" | default "downloads" -}}
+  {{- $vLinks := .Get "showLinks" -}}
+  {{- if ne $vLinks nil -}}
+    {{- if or (eq $vLinks false) (in $falsy (lower (strings.TrimSpace (printf "%v" $vLinks)))) }}{{ $showLinks = false }}{{ end -}}
   {{- end -}}
+  {{- $vContrib := .Get "showContributions" -}}
+  {{- if ne $vContrib nil -}}
+    {{- if or (eq $vContrib false) (in $falsy (lower (strings.TrimSpace (printf "%v" $vContrib)))) }}{{ $showContrib = false }}{{ end -}}
+  {{- end -}}
+  {{- $vHeading := .Get "headingLevel" -}}
+  {{- if ne $vHeading nil }}{{ $headingLevel = $vHeading }}{{ end -}}
+{{- else -}}
+  {{- $data = .Get 0 | default "" -}}
+  {{- $chart = .Get 1 | default "" -}}
+  {{- $sort = .Get 2 | default "downloads" -}}
 {{- end -}}
-{{- $args := dict
-  "data" (.Get "data" | default "")
-  "chart" (.Get "chart" | default "")
-  "sort" (.Get "sort" | default "downloads")
+{{- partial "meerkat-rollup.html" (dict
+  "data" $data
+  "chart" $chart
+  "charts" $charts
+  "chartClass" $chartClass
+  "category" $category
+  "sort" $sort
   "showLinks" $showLinks
-  "headingLevel" (.Get "headingLevel" | default 2)
--}}
-{{- partial "meerkat-rollup.html" $args -}}
+  "showContributions" $showContrib
+  "headingLevel" $headingLevel
+) -}}

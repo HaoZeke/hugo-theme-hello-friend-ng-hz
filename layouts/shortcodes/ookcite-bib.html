@@ -1,0 +1,39 @@
+{{- /*
+  Standalone BibTeX disclosure with Copy BibTeX button and static .bib download.
+  Named: id, slug, label, doi, bib, download (default true), open (default false)
+  Inner: BibTeX body (used when bib param is omitted).
+*/ -}}
+{{- $args := dict "uid" (printf "sc-%d" .Ordinal) -}}
+{{- $bib := "" -}}
+{{- if .IsNamedParams -}}
+  {{- $keys := slice
+    (slice "id" "id")
+    (slice "slug" "slug")
+    (slice "label" "label")
+    (slice "doi" "doi")
+    (slice "bib" "bibtex")
+    (slice "download" "download")
+    (slice "open" "open")
+  -}}
+  {{- range $pair := $keys -}}
+    {{- $key := index $pair 0 -}}
+    {{- $alt := index $pair 1 -}}
+    {{- $val := $.Get $key -}}
+    {{- if and (eq $val nil) (ne $alt $key) }}{{ $val = $.Get $alt }}{{ end -}}
+    {{- if ne $val nil -}}
+      {{- $str := strings.TrimSpace (printf "%v" $val) -}}
+      {{- if ne $str "" -}}
+        {{- $args = merge $args (dict $key $str) -}}
+        {{- if eq $key "bib" }}{{ $bib = $str }}{{ end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- else -}}
+  {{- with .Get 0 }}{{ $args = merge $args (dict "id" (strings.TrimSpace (printf "%v" .))) }}{{ end -}}
+  {{- with .Get 1 }}{{ $args = merge $args (dict "label" (strings.TrimSpace (printf "%v" .))) }}{{ end -}}
+{{- end -}}
+{{- $inner := strings.TrimSpace .Inner -}}
+{{- if and (not $bib) $inner -}}
+  {{- $args = merge $args (dict "bib" $inner) -}}
+{{- end -}}
+{{- partial "ookcite-bib.html" $args -}}

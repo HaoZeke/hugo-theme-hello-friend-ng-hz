@@ -1,4 +1,107 @@
-{{- $sections := site.Params.search.searchableSections | default (slice "posts") -}}
+{{- $search := dict -}}
+{{- if reflect.IsMap site.Params.search -}}
+  {{- $search = site.Params.search -}}
+{{- end -}}
+{{- $backend := printf "%v" ($search.backend | default "") -}}
+{{- $sections := $search.searchableSections | default (partial "content-sections.html" .) -}}
+
+{{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
+{{- $siteIDPattern := `^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$` -}}
+{{- $falsy := slice "false" "0" "no" "off" "" -}}
+
+{{- $babbler := false -}}
+{{- $host := "" -}}
+{{- $siteID := "" -}}
+{{- $origin := "" -}}
+{{- $incComments := false -}}
+{{- if eq $backend "babbler" -}}
+  {{- $cfg := dict -}}
+  {{- if templates.Exists "partials/babbler-config.html" -}}
+    {{- $rawCfg := partial "babbler-config.html" . -}}
+    {{- if reflect.IsMap $rawCfg -}}
+      {{- $cfg = $rawCfg -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $enabled := true -}}
+  {{- if isset $cfg "enabled" -}}
+    {{- $v := index $cfg "enabled" -}}
+    {{- $enabled = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+  {{- end -}}
+  {{- $host = printf "%v" ($cfg.host | default "") -}}
+  {{- $siteID = printf "%v" (or (index $cfg "siteid") (index $cfg "siteID") "") -}}
+  {{- if isset $cfg "includecomments" -}}
+    {{- $v := index $cfg "includecomments" -}}
+    {{- $incComments = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+  {{- else if isset $cfg "includeComments" -}}
+    {{- $v := index $cfg "includeComments" -}}
+    {{- $incComments = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+  {{- end -}}
+
+  {{- with or (index $search "babblerhost") (index $search "babblerHost") -}}
+    {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+    {{- if $cand -}}{{- $host = $cand -}}{{- end -}}
+  {{- end -}}
+  {{- with or (index $search "babblersiteid") (index $search "babblerSiteID") (index $search "babbler_site_id") -}}
+    {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+    {{- if $cand -}}{{- $siteID = $cand -}}{{- end -}}
+  {{- end -}}
+  {{- if isset $search "babblerincludecomments" -}}
+    {{- $v := index $search "babblerincludecomments" -}}
+    {{- $incComments = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+  {{- else if isset $search "babblerIncludeComments" -}}
+    {{- $v := index $search "babblerIncludeComments" -}}
+    {{- $incComments = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+  {{- else if isset $search "babbler_include_comments" -}}
+    {{- $v := index $search "babbler_include_comments" -}}
+    {{- $incComments = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+  {{- end -}}
+
+  {{- with index $search "babbler" -}}
+    {{- if reflect.IsMap . -}}
+      {{- if isset . "enabled" -}}
+        {{- $v := index . "enabled" -}}
+        {{- $enabled = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+      {{- end -}}
+      {{- if isset . "host" -}}{{- $host = printf "%v" (index . "host") -}}{{- end -}}
+      {{- with or (index . "siteid") (index . "siteID") (index . "site_id") -}}{{- $siteID = printf "%v" . -}}{{- end -}}
+      {{- if isset . "includecomments" -}}
+        {{- $v := index . "includecomments" -}}
+        {{- $incComments = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+      {{- else if isset . "includeComments" -}}
+        {{- $v := index . "includeComments" -}}
+        {{- $incComments = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+      {{- else if isset . "include_comments" -}}
+        {{- $v := index . "include_comments" -}}
+        {{- $incComments = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $host = strings.TrimSpace $host -}}
+  {{- $siteID = strings.TrimSpace $siteID -}}
+  {{- if and $enabled (hasPrefix $host "https://") (not (findRE $badURLChars $host 1)) (findRE $siteIDPattern $siteID) -}}
+    {{- with try (urls.Parse $host) -}}
+      {{- if not .Err -}}
+        {{- with .Value -}}
+          {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (eq .RawQuery "") (eq .Fragment "") -}}
+            {{- $babbler = true -}}
+            {{- $host = printf "https://%s%s" .Host (strings.TrimRight "/" .Path) -}}
+            {{- with try (urls.Parse site.Home.Permalink) -}}
+              {{- if not .Err -}}
+                {{- with .Value -}}
+                  {{- if and (in (slice "http" "https") .Scheme) (ne .Hostname "") (not .User) -}}
+                    {{- $origin = printf "%s://%s" .Scheme .Host -}}
+                  {{- end -}}
+                {{- end -}}
+              {{- end -}}
+            {{- end -}}
+            {{- $incComments = and $incComments true -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
 <main class="posts search-page" id="main-content" tabindex="-1">
   <h1 class="post-title">{{ .Title | default "Search" }}</h1>
   <p>Browse <a href="{{ "tags/" | relLangURL }}">tags</a>,
@@ -6,8 +109,9 @@
     <a href="{{ "series/" | relLangURL }}">series</a>.</p>
   <noscript>Searching the full text requires JavaScript.</noscript>
   <form role="search" class="search-container" hidden data-index="{{ "index.json" | relLangURL }}"
-    {{- if eq site.Params.search.backend "docsearch" }}
-      {{- with site.Params.algolia }} data-app="{{ .appID }}" data-key="{{ .apiKey }}" data-name="{{ .indexName }}"
+    {{- if $babbler }} data-backend="babbler" data-babbler-host="{{ $host }}" data-babbler-site="{{ $siteID }}" data-babbler-origin="{{ $origin }}" data-babbler-comments="{{ if $incComments }}true{{ else }}false{{ end }}"
+    {{- else if eq $backend "docsearch" }}
+      {{- with site.Params.algolia }}{{ if reflect.IsMap . }} data-app="{{ .appID }}" data-key="{{ .apiKey }}" data-name="{{ .indexName }}"{{ end }}
       {{- end }}
     {{- end }}>
     <label for="search-query">Search titles and text</label>
@@ -25,10 +129,26 @@
         <label><input type="checkbox" id="search-tags" name="search-include" value="tags" checked> Tags</label>
         <label><input type="checkbox" id="search-categories" name="search-include" value="categories" checked> Categories</label>
       </fieldset>
+      {{- if and $babbler $incComments }}
+      <fieldset id="search-babbler-options">
+        <legend>Hosted results</legend>
+        <label><input type="checkbox" id="search-comments" name="search-comments" value="true" checked> Comments</label>
+      </fieldset>
+      {{- end }}
     </div>
   </form>
   <p id="search-status" role="status" aria-atomic="true"></p>
   <ul id="search-results" role="list"></ul>
 </main>
+{{- with resources.Get "js/algolia-fallback.js" }}
+  {{- $fallback := . | resources.Minify | resources.Fingerprint "sha512" }}
+<script src="{{ $fallback.RelPermalink }}" integrity="{{ $fallback.Data.Integrity }}" defer></script>
+{{- end }}
+{{- if $babbler }}
+  {{- with resources.Get "js/babbler-search.js" }}
+    {{- $hosted := . | resources.Minify | resources.Fingerprint "sha512" }}
+<script src="{{ $hosted.RelPermalink }}" integrity="{{ $hosted.Data.Integrity }}" defer></script>
+  {{- end }}
+{{- end }}
 {{- $script := resources.Get "js/archive-search.js" | resources.Minify | resources.Fingerprint "sha512" }}
 <script src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}" defer></script>

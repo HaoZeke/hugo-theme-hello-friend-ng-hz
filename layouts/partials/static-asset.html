@@ -1,21 +1,32 @@
 {{- /* Resolve an https:// URL or a safe local assets/static path, fingerprinting local assets while preserving subpath baseURLs. */ -}}
 {{- $raw := strings.TrimSpace (printf "%v" .) -}}
 {{- $url := "" -}}
+{{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
 {{- $minifiable := slice "image/svg+xml" "text/css" "application/javascript" "text/javascript" "application/json" "application/xml" "text/html" -}}
-{{- if hasPrefix $raw "https://" -}}
-  {{- $parsed := urls.Parse $raw -}}
-  {{- if and (eq $parsed.Scheme "https") (ne $parsed.Host "") -}}
-    {{- $url = $raw -}}
+{{- $fingerprintExts := slice ".css" ".js" ".svg" -}}
+{{- if and (hasPrefix $raw "https://") (not (findRE $badURLChars $raw 1)) -}}
+  {{- with try (urls.Parse $raw) -}}
+    {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+      {{- $url = $raw -}}
+    {{- end -}}
   {{- end -}}
-{{- else if and $raw (not (hasPrefix $raw "//")) (not (in $raw ":")) (not (in $raw `\`)) -}}
+{{- else if and $raw (not (hasPrefix $raw "//")) (not (in $raw ":")) (not (in $raw `\`)) (not (findRE `[\x00-\x1f\x7f<>"'\x60]` $raw 1)) -}}
   {{- $trimmed := strings.TrimLeft "/" $raw -}}
   {{- $clean := path.Clean $trimmed -}}
   {{- $segs := split $clean "/" -}}
   {{- $safe := and (ne $clean "") (ne $clean ".") (not (hasPrefix $clean "/")) (not (in $segs "..")) -}}
   {{- if $safe -}}
+    {{- with try (urls.Parse $clean) -}}
+      {{- if or .Err .Value.Scheme .Value.Host .Value.User -}}
+        {{- $safe = false -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if $safe -}}
+    {{- $ext := lower (path.Ext $clean) -}}
     {{- with resources.Get $clean -}}
       {{- $asset := . -}}
-      {{- if in $minifiable .MediaType.Type -}}
+      {{- if or (in $minifiable .MediaType.Type) (in $fingerprintExts $ext) -}}
         {{- $asset = $asset | resources.Minify -}}
       {{- end -}}
       {{- $asset = $asset | resources.Fingerprint -}}

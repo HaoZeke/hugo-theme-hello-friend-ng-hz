@@ -1,0 +1,52 @@
+{{- /*
+  Single-paper citation card.
+  Named: doi, id, style, remote, title, authors, year, venue, url, bibtex, note, headingLevel
+  Inner: optional BibTeX block starting with @ (used when bibtex param is omitted).
+*/ -}}
+{{- $args := dict "uid" (printf "sc-%d" .Ordinal) -}}
+{{- $bibtex := "" -}}
+{{- if .IsNamedParams -}}
+  {{- $keys := slice
+    (slice "doi" "doi")
+    (slice "id" "id")
+    (slice "style" "style")
+    (slice "remote" "remote")
+    (slice "title" "title")
+    (slice "authors" "authors")
+    (slice "year" "year")
+    (slice "venue" "venue")
+    (slice "url" "url")
+    (slice "bibtex" "bib")
+    (slice "note" "note")
+    (slice "headingLevel" "heading_level")
+  -}}
+  {{- range $pair := $keys -}}
+    {{- $key := index $pair 0 -}}
+    {{- $alt := index $pair 1 -}}
+    {{- $val := $.Get $key -}}
+    {{- if and (eq $val nil) (ne $alt $key) }}{{ $val = $.Get $alt }}{{ end -}}
+    {{- if ne $val nil -}}
+      {{- $str := strings.TrimSpace (printf "%v" $val) -}}
+      {{- if ne $str "" -}}
+        {{- $args = merge $args (dict $key $str) -}}
+        {{- if eq $key "bibtex" }}{{ $bibtex = $str }}{{ end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- else -}}
+  {{- $first := .Get 0 -}}
+  {{- if ne $first nil -}}
+    {{- $s := strings.TrimSpace (printf "%v" $first) -}}
+    {{- if findRE `(?i)^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)?10(?:\.\d+)?/` $s -}}
+      {{- $args = merge $args (dict "doi" $s) -}}
+    {{- else if $s -}}
+      {{- $args = merge $args (dict "id" $s) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- with .Get 1 }}{{ $args = merge $args (dict "style" (strings.TrimSpace (printf "%v" .))) }}{{ end -}}
+{{- end -}}
+{{- $inner := strings.TrimSpace .Inner -}}
+{{- if and (not $bibtex) (hasPrefix $inner "@") -}}
+  {{- $args = merge $args (dict "bibtex" $inner) -}}
+{{- end -}}
+{{- partial "ookcite-work.html" $args -}}

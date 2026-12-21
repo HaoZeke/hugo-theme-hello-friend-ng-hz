@@ -1,5 +1,45 @@
-<p>
-    <a href="https://notbyai.fyi/">
-        <img id="notbyai" src="{{ .Site.BaseURL }}/images/Written-By-Human-Not-By-AI-Badge-white.svg" alt="Written by human, not by AI" style="width: initial; border-radius: 0;">
+{{- /* Optional human-authored badge ([params.humanAuthorBadge] / site.Params.showHumanAuthorBadge, with per-page overrides). */ -}}
+{{- $enabled := false -}}
+{{- $cfg := dict -}}
+{{- if isset site.Params "humanauthorbadge" -}}
+  {{- $enabled = partial "integration-enabled.html" site.Params.humanAuthorBadge -}}
+  {{- if reflect.IsMap site.Params.humanAuthorBadge -}}
+    {{- $cfg = site.Params.humanAuthorBadge -}}
+  {{- end -}}
+{{- else if isset site.Params "showhumanauthorbadge" -}}
+  {{- $enabled = not (not site.Params.showHumanAuthorBadge) -}}
+{{- end -}}
+{{- if isset .Params "humanauthorbadge" -}}
+  {{- if reflect.IsMap .Params.humanAuthorBadge -}}
+    {{- $enabled = partial "integration-enabled.html" .Params.humanAuthorBadge -}}
+    {{- $cfg = merge $cfg .Params.humanAuthorBadge -}}
+  {{- else -}}
+    {{- $enabled = not (not .Params.humanAuthorBadge) -}}
+  {{- end -}}
+{{- else if isset .Params "showhumanauthorbadge" -}}
+  {{- $enabled = not (not .Params.showHumanAuthorBadge) -}}
+{{- end -}}
+{{- if $enabled -}}
+  {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
+  {{- $href := "https://notbyai.fyi/" -}}
+  {{- with index $cfg "href" -}}
+    {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+    {{- if and (hasPrefix $cand "https://") (not (findRE $badURLChars $cand 1)) -}}
+      {{- with try (urls.Parse $cand) -}}
+        {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+          {{- $href = $cand -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $rawSrc := index $cfg "src" | default "images/Written-By-Human-Not-By-AI-Badge-white.svg" -}}
+  {{- $src := partialCached "static-asset.html" $rawSrc $rawSrc site.BaseURL -}}
+  {{- $alt := index $cfg "alt" | default "Written by human, not by AI" -}}
+  {{- if $src }}
+<p class="human-author-badge">
+    <a class="human-author-badge__link" href="{{ $href }}" target="_blank" rel="noopener noreferrer">
+        <img id="notbyai" class="human-author-badge__img" src="{{ $src }}" alt="{{ $alt }}" width="131" height="42" loading="lazy" decoding="async">
     </a>
 </p>
+  {{- end -}}
+{{- end -}}

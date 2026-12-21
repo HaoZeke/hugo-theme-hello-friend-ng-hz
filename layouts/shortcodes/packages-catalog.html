@@ -1,0 +1,22 @@
+{{- /*
+  Maintained-packages ledger shortcode wrapper around partials/packages-catalog.html.
+  Named: data, kicker, idPrefix, headingLevel, ariaLabel, showPdf, pdfSlug, pdfLabel,
+         writeAccessPdfSlug, writeAccessPdfLabel, sourceUrl, sourceLabel, checkCommand, showFooter
+  Positional: 0=data
+*/ -}}
+{{- $args := dict "Page" .Page -}}
+{{- if .IsNamedParams -}}
+  {{- range $key := slice "data" "kicker" "idPrefix" "headingLevel" "ariaLabel" "showPdf" "pdfSlug" "pdfLabel" "writeAccessPdfSlug" "writeAccessPdfLabel" "sourceUrl" "sourceLabel" "checkCommand" "showFooter" -}}
+    {{- $val := $.Get $key -}}
+    {{- if ne $val nil -}}
+      {{- $args = merge $args (dict $key $val) -}}
+    {{- end -}}
+  {{- end -}}
+{{- else -}}
+  {{- with .Get 0 }}{{ $args = merge $args (dict "data" .) }}{{ end -}}
+{{- end -}}
+{{- $hasPrefix := and (isset $args "idPrefix") (ne (strings.TrimSpace (printf "%v" (index $args "idPrefix"))) "") -}}
+{{- if and (not $hasPrefix) (gt .Ordinal 0) -}}
+  {{- $args = merge $args (dict "idPrefix" (printf "pkg-%d" .Ordinal)) -}}
+{{- end -}}
+{{- partial "packages-catalog.html" $args -}}

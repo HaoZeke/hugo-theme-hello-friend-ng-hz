@@ -1,0 +1,563 @@
+{{- /*
+  packages-catalog — reusable maintained-packages ledger partial.
+
+  Accepts a Page context or a dict with:
+    Page                Hugo Page (required when calling as partial with showPdf)
+    data                site.Data key                       (default "packages")
+    kicker              masthead kicker                     (default $data.kicker -> $data.title -> "Maintained packages")
+    idPrefix            unique id/anchor prefix             (default "pkg")
+    headingLevel        ecosystem heading level 2-4         (default 2; rows are +1, retired rows +2)
+    ariaLabel           root <section> aria-label           (default "Package catalog")
+    showPdf             bool/"true" renders .packages-pdfs  (default: on when $data.pdfs is set)
+    pdfSlug / pdfLabel / writeAccessPdfSlug / writeAccessPdfLabel
+                        slugs+labels used when showPdf="true" and $data.pdfs is empty
+    sourceUrl / sourceLabel / checkCommand
+                        provenance footer (defaults: $data.source_url / $data.source_label / $data.check_command)
+    showFooter          "false" suppresses the footer       (default: shown when source or check command exists)
+
+  All interactive behaviour lives in assets/js/packages-catalog.js, wired via
+  data attributes — no inline script, no inline styles, CSP-clean.
+*/ -}}
+{{- define "partials/inline/packages-catalog-relpath.html" -}}
+  {{- $u := "" -}}
+  {{- with . -}}
+    {{- $c := strings.TrimSpace (printf "%v" .) -}}
+    {{- if and $c (not (findRE `[\x00-\x1f\x7f\s\\<>"'\x60]` $c 1)) -}}
+      {{- if and (hasPrefix $c "/") (not (hasPrefix $c "//")) (not (in $c ":")) (not (in $c `\`)) -}}
+        {{- with try (urls.Parse (strings.TrimPrefix "/" $c)) -}}
+          {{- if not .Err -}}
+            {{- with .Value -}}
+              {{- if and (not .Scheme) (not .Host) (not .User) -}}
+                {{- $u = printf "%s%s" (strings.TrimSuffix "/" ("" | relURL)) $c -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- return $u -}}
+{{- end -}}
+{{- define "partials/inline/packages-catalog-url.html" -}}
+  {{- $u := "" -}}
+  {{- with . -}}
+    {{- $c := strings.TrimSpace (printf "%v" .) -}}
+    {{- if and $c (not (findRE `[\x00-\x1f\x7f\s\\<>"'\x60]` $c 1)) -}}
+      {{- if or (hasPrefix $c "https://") (hasPrefix $c "http://") -}}
+        {{- with try (urls.Parse $c) -}}
+          {{- if not .Err -}}
+            {{- with .Value -}}
+              {{- if and .Hostname (not .User) -}}
+                {{- $u = $c -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- else -}}
+        {{- $u = partial "inline/packages-catalog-relpath.html" $c -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- return $u -}}
+{{- end -}}
+{{- $opts := dict -}}
+{{- $page := . -}}
+{{- if reflect.IsMap . -}}
+  {{- $opts = . -}}
+  {{- $page = index . "Page" | default (index . "page") -}}
+{{- end -}}
+
+{{- $dataKey := strings.TrimSpace (printf "%v" (index $opts "data" | default "packages")) -}}
+{{- if not $dataKey }}{{ $dataKey = "packages" }}{{ end -}}
+{{- $data := index site.Data $dataKey -}}
+
+{{- if not (and $data (reflect.IsMap $data)) -}}
+<p class="packages-empty">Package catalog missing (<code>data/{{ $dataKey }}.yaml</code>).</p>
+{{- else -}}
+{{- $rawPrefix := strings.TrimSpace (printf "%v" (index $opts "idPrefix" | default (index $opts "idprefix") | default "pkg")) -}}
+{{- $idPrefix := replaceRE `[^A-Za-z0-9_-]+` "-" $rawPrefix -}}
+{{- if not $idPrefix }}{{ $idPrefix = "pkg" }}{{ end -}}
+
+{{- $h := 2 -}}
+{{- $rawH := index $opts "headingLevel" -}}
+{{- if eq $rawH nil }}{{ $rawH = index $opts "headinglevel" }}{{ end -}}
+{{- if ne $rawH nil -}}
+  {{- $hs := strings.TrimSpace (printf "%v" $rawH) -}}
+  {{- if findRE `^-?\d+$` $hs 1 }}{{ $h = int $hs }}{{ end -}}
+{{- end -}}
+{{- if lt $h 2 -}}{{- $h = 2 -}}{{- end -}}
+{{- if gt $h 4 -}}{{- $h = 4 -}}{{- end -}}
+{{- $hPkg := add $h 1 -}}
+{{- $hRet := add $h 2 -}}
+
+{{- $ariaLabel := strings.TrimSpace (printf "%v" (index $opts "ariaLabel" | default (index $opts "arialabel") | default "Package catalog")) -}}
+{{- if not $ariaLabel }}{{ $ariaLabel = "Package catalog" }}{{ end -}}
+{{- $kicker := strings.TrimSpace (printf "%v" (index $opts "kicker" | default ($data.kicker | default ($data.title | default "Maintained packages")))) -}}
+
+{{- $ecosystems := slice -}}
+{{- with $data.ecosystems -}}
+  {{- if reflect.IsSlice . -}}
+    {{- range . }}{{ if reflect.IsMap . }}{{ $ecosystems = $ecosystems | append . }}{{ end }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- $total := 0 -}}
+{{- range $ecosystems -}}{{- $total = add $total (len (cond (reflect.IsSlice .packages) .packages (slice))) -}}{{- end -}}
+{{- $ecoN := len $ecosystems -}}
+{{- $upstream := cond (reflect.IsMap $data.upstream) $data.upstream nil -}}
+{{- $upCount := 0 -}}
+{{- with $upstream -}}{{- $upCount = int (.total | default 0) -}}{{- end -}}
+{{- $retired := cond (reflect.IsMap $data.retired) $data.retired nil -}}
+{{- $retiredCount := 0 -}}
+{{- with $retired -}}
+  {{- if reflect.IsSlice .registries -}}
+    {{- range .registries -}}
+      {{- if reflect.IsMap . -}}
+        {{- $retiredCount = add $retiredCount (len (cond (reflect.IsSlice .packages) .packages (slice))) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $hEcoOpen := printf `<h%d class="packages-eco__title">` $h | safeHTML -}}
+{{- $hEcoClose := printf `</h%d>` $h | safeHTML -}}
+{{- $hWaOpen := printf `<h%d class="wa__bar-title screen-reader-text">` $h | safeHTML -}}
+{{- $hWaClose := printf `</h%d>` $h | safeHTML -}}
+{{- $hPkgOpen := printf `<h%d class="pkg-row__name">` $hPkg | safeHTML -}}
+{{- $hPkgClose := printf `</h%d>` $hPkg | safeHTML -}}
+{{- $hWaLabelOpen := printf `<h%d class="wa__label">` $hPkg | safeHTML -}}
+{{- $hWaLabelClose := printf `</h%d>` $hPkg | safeHTML -}}
+{{- $hWaReposOpen := printf `<h%d class="wa__label wa__repos-title" tabindex="-1" data-wa-repos-title>` $hPkg | safeHTML -}}
+{{- $hRetRegOpen := printf `<h%d class="retired-reg__title screen-reader-text">` $hPkg | safeHTML -}}
+{{- $hRetRegClose := printf `</h%d>` $hPkg | safeHTML -}}
+{{- $hRetOpen := printf `<h%d class="pkg-row__name">` $hRet | safeHTML -}}
+{{- $hRetClose := printf `</h%d>` $hRet | safeHTML -}}
+
+<section class="packages-catalog no-sembr" aria-label="{{ $ariaLabel }}" data-packages-catalog data-total="{{ $total }}">
+  <header class="packages-mast">
+    <p class="packages-kicker">{{ $kicker }}</p>
+    {{- with $data.intro }}
+    <p class="packages-lede">{{ . }}</p>
+    {{- end }}
+    <p class="packages-meta">
+      <span><strong>{{ $total }}</strong> registry {{ if eq $total 1 }}entry{{ else }}entries{{ end }}</span>
+      <span class="packages-meta__sep" aria-hidden="true">·</span>
+      <span><strong>{{ $ecoN }}</strong> {{ if eq $ecoN 1 }}ecosystem{{ else }}ecosystems{{ end }}</span>
+      {{- if gt $upCount 0 }}
+      <span class="packages-meta__sep" aria-hidden="true">·</span>
+      <span><strong>{{ $upCount }}</strong> write-access {{ if eq $upCount 1 }}repo{{ else }}repos{{ end }}</span>
+      {{- with $upstream.forge_count }}
+      <span class="packages-meta__sep" aria-hidden="true">·</span>
+      <span><strong>{{ . }}</strong> {{ if eq . 1 }}forge{{ else }}forges{{ end }}</span>
+      {{- end }}
+      {{- with $upstream.org_count }}
+      <span class="packages-meta__sep" aria-hidden="true">·</span>
+      <span><strong>{{ . }}</strong> {{ if eq . 1 }}org{{ else }}orgs{{ end }}</span>
+      {{- end }}
+      {{- end }}
+      {{- with $data.updated }}
+      <span class="packages-meta__sep" aria-hidden="true">·</span>
+      <span>snapshot <time datetime="{{ . }}">{{ . }}</time></span>
+      {{- end }}
+    </p>
+
+    {{- if gt $total 0 }}
+    <nav class="packages-dist" aria-label="Package counts by ecosystem">
+      {{- range $eco := $ecosystems }}
+      {{- $n := len (cond (reflect.IsSlice $eco.packages) $eco.packages (slice)) }}
+      <a class="packages-dist__row packages-dist__row--{{ $eco.id }}" href="#{{ $idPrefix }}-eco-{{ $eco.id }}">
+        <span class="packages-dist__name">{{ $eco.name }}</span>
+        <progress class="packages-dist__meter" max="{{ $total }}" value="{{ $n }}" aria-hidden="true"></progress>
+        <span class="packages-dist__n">{{ $n }}</span>
+      </a>
+      {{- end }}
+    </nav>
+    {{- end }}
+
+    <div class="packages-tools">
+      <label class="packages-filter">
+        <span class="packages-filter__label">Filter packages</span>
+        <input type="search" class="packages-filter__input" data-pkg-filter
+               placeholder="name or summary…" autocomplete="off" spellcheck="false" />
+      </label>
+      <p class="packages-filter__status" data-pkg-filter-status role="status" aria-live="polite" aria-atomic="true"></p>
+      {{- $showPdfParam := index $opts "showPdf" -}}
+      {{- if eq $showPdfParam nil }}{{ $showPdfParam = index $opts "showpdf" }}{{ end -}}
+      {{- $pdfOff := false -}}
+      {{- $pdfOn := false -}}
+      {{- if ne $showPdfParam nil -}}
+        {{- $sp := lower (strings.TrimSpace (printf "%v" $showPdfParam)) -}}
+        {{- if or (eq $showPdfParam false) (in (slice "false" "0" "no" "off") $sp) -}}
+          {{- $pdfOff = true -}}
+        {{- else if or (eq $showPdfParam true) (in (slice "true" "1" "yes" "on") $sp) -}}
+          {{- $pdfOn = true -}}
+        {{- end -}}
+      {{- end -}}
+      {{- $pdfEntries := slice -}}
+      {{- if and $page (not $pdfOff) (templates.Exists "partials/pdf-export.html") -}}
+        {{- $rawPdfs := $data.pdfs -}}
+        {{- if reflect.IsSlice $rawPdfs -}}
+          {{- range $pdf := $rawPdfs -}}
+            {{- if reflect.IsMap $pdf -}}
+              {{- $slug := strings.TrimSpace (printf "%v" ($pdf.slug | default "")) -}}
+              {{- if $slug -}}
+                {{- $pdfEntries = $pdfEntries | append (dict "slug" $slug "label" ($pdf.label | default "PDF")) -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+        {{- if and (not $pdfEntries) $pdfOn -}}
+          {{- with $slug := strings.TrimSpace (printf "%v" (index $opts "pdfSlug" | default (index $opts "pdfslug") | default "")) -}}
+            {{- $pdfEntries = $pdfEntries | append (dict "slug" $slug "label" (index $opts "pdfLabel" | default (index $opts "pdflabel") | default "Packages PDF")) -}}
+          {{- end -}}
+          {{- with $slug := strings.TrimSpace (printf "%v" (index $opts "writeAccessPdfSlug" | default (index $opts "writeaccesspdfslug") | default "")) -}}
+            {{- $pdfEntries = $pdfEntries | append (dict "slug" $slug "label" (index $opts "writeAccessPdfLabel" | default (index $opts "writeaccesspdflabel") | default "Write-access PDF")) -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+      {{- if $pdfEntries -}}
+        {{- $prevStyle := $page.Scratch.Get "pdfExportStyle" -}}
+        {{- $prevSlug := $page.Scratch.Get "pdfExportSlug" -}}
+        {{- $prevLabel := $page.Scratch.Get "pdfExportLabel" -}}
+        {{- $renderedPdfs := slice -}}
+        {{- range $entry := $pdfEntries -}}
+          {{- $page.Scratch.Set "pdfExportStyle" "catalog" -}}
+          {{- $page.Scratch.Set "pdfExportSlug" $entry.slug -}}
+          {{- $page.Scratch.Set "pdfExportLabel" $entry.label -}}
+          {{- $out := partial "pdf-export.html" $page -}}
+          {{- if strings.TrimSpace (printf "%s" $out) -}}
+            {{- $renderedPdfs = $renderedPdfs | append $out -}}
+          {{- end -}}
+        {{- end -}}
+        {{- if ne $prevStyle nil -}}{{- $page.Scratch.Set "pdfExportStyle" $prevStyle -}}{{- else -}}{{- $page.Scratch.Delete "pdfExportStyle" -}}{{- end -}}
+        {{- if ne $prevSlug nil -}}{{- $page.Scratch.Set "pdfExportSlug" $prevSlug -}}{{- else -}}{{- $page.Scratch.Delete "pdfExportSlug" -}}{{- end -}}
+        {{- if ne $prevLabel nil -}}{{- $page.Scratch.Set "pdfExportLabel" $prevLabel -}}{{- else -}}{{- $page.Scratch.Delete "pdfExportLabel" -}}{{- end -}}
+        {{- with $renderedPdfs }}
+      <div class="packages-pdfs">
+        {{- range . }}{{ . }}{{ end }}
+      </div>
+        {{- end -}}
+      {{- end }}
+    </div>
+  </header>
+
+  {{- if or $ecosystems (gt $upCount 0) (gt $retiredCount 0) }}
+  <nav class="packages-toc" aria-label="Jump to section">
+    {{- range $ecosystems }}
+    <a href="#{{ $idPrefix }}-eco-{{ .id }}" class="packages-toc__link packages-toc__link--{{ .id }}">
+      <span class="packages-toc__name">{{ .name }}</span>
+      <span class="packages-toc__n">{{ len (cond (reflect.IsSlice .packages) .packages (slice)) }}</span>
+    </a>
+    {{- end }}
+    {{- if and $upstream (gt $upCount 0) }}
+    <a href="#{{ $idPrefix }}-eco-upstream" class="packages-toc__link packages-toc__link--upstream">
+      <span class="packages-toc__name">{{ $upstream.title | default "Write access" }}</span>
+      <span class="packages-toc__n">{{ $upCount }}</span>
+    </a>
+    {{- end }}
+    {{- if and $retired (gt $retiredCount 0) }}
+    <a href="#{{ $idPrefix }}-eco-retired" class="packages-toc__link packages-toc__link--retired">
+      <span class="packages-toc__name">{{ $retired.title | default "Retired" }}</span>
+      <span class="packages-toc__n">{{ $retiredCount }}</span>
+    </a>
+    {{- end }}
+  </nav>
+  {{- else }}
+  <p class="packages-empty">No packages listed yet.</p>
+  {{- end }}
+
+  {{- range $eco := $ecosystems }}
+  {{- $pkgs := cond (reflect.IsSlice $eco.packages) $eco.packages (slice) }}
+  <section class="packages-eco packages-eco--{{ $eco.id }}" id="{{ $idPrefix }}-eco-{{ $eco.id }}" data-ecosystem="{{ $eco.id }}">
+    <header class="packages-eco__head">
+      <div class="packages-eco__title-row">
+        {{ $hEcoOpen }}{{ $eco.name }}{{ $hEcoClose }}
+        <span class="packages-eco__count">{{ len $pkgs }}</span>
+        {{- if and $eco.label (ne $eco.label $eco.name) }}
+        <span class="packages-eco__label">{{ $eco.label }}</span>
+        {{- end }}
+      </div>
+      {{- with $eco.description }}
+      <p class="packages-eco__desc">{{ . }}</p>
+      {{- end }}
+      {{- $hub := partial "inline/packages-catalog-url.html" $eco.hub_url -}}
+      {{- if $hub }}
+      <p class="packages-eco__hub"><a href="{{ $hub }}"{{ if or (hasPrefix $hub "https://") (hasPrefix $hub "http://") }} target="_blank" rel="noopener noreferrer"{{ end }}>Open registry listing</a></p>
+      {{- end }}
+    </header>
+
+    <div class="packages-ledger" role="list">
+      <div class="packages-ledger__cols" aria-hidden="true">
+        <span>package</span>
+        <span>ver</span>
+        <span>summary</span>
+        <span>links</span>
+      </div>
+      {{- range $pkg := $pkgs }}
+      {{- if reflect.IsMap $pkg }}
+      {{- $regURL := partial "inline/packages-catalog-url.html" $pkg.registry_url }}
+      <article class="pkg-row" role="listitem"
+               data-name="{{ $pkg.name | default "" | lower }}"
+               data-summary="{{ $pkg.summary | default "" | lower }}">
+        {{ $hPkgOpen }}
+          {{- if $regURL -}}
+            <a href="{{ $regURL }}"{{ if or (hasPrefix $regURL "https://") (hasPrefix $regURL "http://") }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $pkg.name }}</a>
+          {{- else -}}
+            <span>{{ $pkg.name }}</span>
+          {{- end -}}
+        {{ $hPkgClose }}
+        <span class="pkg-row__ver">{{ with $pkg.version }}{{ . }}{{ else }}—{{ end }}</span>
+        <p class="pkg-row__summary">{{ with $pkg.summary }}{{ . }}{{ else }}—{{ end }}</p>
+        <div class="pkg-row__links">
+          {{- range $link := (slice
+                (dict "url" $pkg.feedstock_url "label" "feedstock" "aria" "Feedstock")
+                (dict "url" $pkg.recipe_url "label" "recipe" "aria" "Recipe")
+                (dict "url" $pkg.stats_url "label" "stats" "aria" "Stats")
+                (dict "url" $pkg.homepage "label" "home" "aria" "Home page")) }}
+            {{- $lu := partial "inline/packages-catalog-url.html" $link.url -}}
+            {{- if $lu }}
+            <a href="{{ $lu }}"{{ if or (hasPrefix $lu "https://") (hasPrefix $lu "http://") }} target="_blank" rel="noopener noreferrer"{{ end }} aria-label="{{ printf "%s for %v" $link.aria ($pkg.name | default "package") }}">{{ $link.label }}</a>
+            {{- end }}
+          {{- end }}
+          {{- with $pkg.role }}
+          <span class="pkg-row__role">{{ . }}</span>
+          {{- end }}
+        </div>
+        {{- with $pkg.notes }}
+        <p class="pkg-row__notes">{{ . }}</p>
+        {{- end }}
+      </article>
+      {{- end }}
+      {{- end }}
+    </div>
+  </section>
+  {{- end }}
+
+  {{- if and $upstream (gt $upCount 0) }}
+  {{- with $upstream }}
+  {{- $wasrc := "" -}}
+  {{- with .data_url -}}
+    {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+    {{- if gt (len $cand) 1 -}}
+      {{- $wasrc = partial "inline/packages-catalog-relpath.html" $cand -}}
+    {{- end -}}
+  {{- end }}
+  <section class="packages-eco packages-eco--upstream" id="{{ $idPrefix }}-eco-upstream" data-ecosystem="upstream">
+    {{ $hWaOpen }}{{ .title | default "Write access" }}{{ $hWaClose }}
+    <details class="wa" data-write-access{{ with $wasrc }} data-write-access-src="{{ . }}"{{ end }}>
+      <summary class="wa__bar">
+        <span class="wa__bar-title">{{ .title | default "Write access" }}</span>
+        <span class="wa__bar-main">
+          <span class="wa__bar-count">{{ .total | default 0 }}</span>
+          {{- with .forge_count }}
+          <span class="wa__bar-sub">{{ . }} {{ if eq . 1 }}forge{{ else }}forges{{ end }}</span>
+          {{- end }}
+          {{- with .org_count }}
+          <span class="wa__bar-sub">{{ . }} {{ if eq . 1 }}org{{ else }}orgs{{ end }}</span>
+          {{- end }}
+        </span>
+        <span class="wa__bar-action" aria-hidden="true">
+          <span class="wa__bar-action-closed">show</span>
+          <span class="wa__bar-action-open">hide</span>
+        </span>
+      </summary>
+
+      <div class="wa__panel">
+        {{- with .description }}
+        <p class="wa__lede">{{ . }}</p>
+        {{- end }}
+
+        {{- with .forge_summary }}
+        {{- if reflect.IsSlice . }}
+        <div class="wa__forges" data-wa-forges role="group" aria-label="Filter by forge">
+          <button type="button" class="wa__forge is-active" data-forge="all" aria-pressed="true">All</button>
+          {{- range . }}
+          {{- if reflect.IsMap . }}
+          <button type="button" class="wa__forge" data-forge="{{ .id }}" aria-pressed="false">
+            {{ .name }}
+            <span class="wa__forge-n">{{ .total }}</span>
+          </button>
+          {{- end }}
+          {{- end }}
+        </div>
+        {{- end }}
+        {{- end }}
+
+        {{- with .notables }}
+        {{- if reflect.IsSlice . }}
+        <div class="wa__block">
+          {{ $hWaLabelOpen }}Highlights{{ $hWaLabelClose }}
+          <div class="wa__ledger" role="list" data-wa-notables>
+            {{- range . }}
+            {{- if reflect.IsMap . }}
+            {{- $forge := .forge | default "github" }}
+            {{- $nu := partial "inline/packages-catalog-url.html" .url }}
+            <div class="wa__row" role="listitem" data-forge="{{ $forge }}">
+              {{- if $nu -}}
+                <a class="wa__repo" href="{{ $nu }}"{{ if or (hasPrefix $nu "https://") (hasPrefix $nu "http://") }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ .name }}</a>
+              {{- else -}}
+                <span class="wa__repo">{{ .name }}</span>
+              {{- end }}
+              <span class="wa__chip wa__chip--forge-{{ $forge }}">{{ $forge }}</span>
+              {{- with .access }}
+              <span class="wa__chip wa__chip--{{ . }}">{{ . }}</span>
+              {{- end }}
+            </div>
+            {{- end }}
+            {{- end }}
+          </div>
+        </div>
+        {{- end }}
+        {{- end }}
+
+        {{- if $wasrc }}
+        <div class="wa__block">
+          <div class="wa__org-head">
+            {{ $hWaLabelOpen }}Organizations{{ $hWaLabelClose }}
+            <label class="wa__filter">
+              <span class="wa__filter-label">Filter organizations</span>
+              <input type="search" class="wa__filter-input" data-wa-org-filter
+                     placeholder="org name…" autocomplete="off" spellcheck="false" />
+            </label>
+          </div>
+          <p class="wa__status" data-wa-status role="status" aria-live="polite" hidden></p>
+          <div class="wa__org-table" data-wa-orgs role="group" aria-label="Organizations"></div>
+          <div class="wa__repos" data-wa-repos id="{{ $idPrefix }}-wa-repos" hidden>
+            <div class="wa__repos-head">
+              {{ $hWaReposOpen }}Repositories{{ $hWaLabelClose }}
+              <span class="wa__repos-meta" data-wa-repos-meta></span>
+            </div>
+            <div class="wa__ledger" data-wa-repos-list role="list"></div>
+          </div>
+        </div>
+        {{- end }}
+      </div>
+    </details>
+  </section>
+  {{- end }}
+  {{- end }}
+
+  {{- if and $retired (gt $retiredCount 0) }}
+  {{- with $retired }}
+  {{- $retiredRegs := slice -}}
+  {{- if reflect.IsSlice .registries -}}
+    {{- range .registries }}{{ if reflect.IsMap . }}{{ $retiredRegs = $retiredRegs | append . }}{{ end }}{{ end -}}
+  {{- end }}
+  <section class="packages-eco packages-eco--retired" id="{{ $idPrefix }}-eco-retired" data-ecosystem="retired">
+    {{ $hWaOpen }}{{ .title | default "Retired" }}{{ $hWaClose }}
+    <details class="wa retired-wa">
+      <summary class="wa__bar">
+        <span class="wa__bar-title">{{ .title | default "Retired" }}</span>
+        <span class="wa__bar-main">
+          <span class="wa__bar-count">{{ $retiredCount }}</span>
+          {{- with $retiredRegs }}
+          {{- $rn := len . }}
+          <span class="wa__bar-sub">{{ $rn }} {{ if eq $rn 1 }}registry{{ else }}registries{{ end }}</span>
+          {{- end }}
+        </span>
+        <span class="wa__bar-action" aria-hidden="true">
+          <span class="wa__bar-action-closed">show</span>
+          <span class="wa__bar-action-open">hide</span>
+        </span>
+      </summary>
+
+      <div class="wa__panel">
+        {{- with .description }}
+        <p class="wa__lede">{{ . }}</p>
+        {{- end }}
+
+        {{- range $reg := $retiredRegs }}
+        {{- $regPkgs := cond (reflect.IsSlice $reg.packages) $reg.packages (slice) }}
+        {{- $regHub := partial "inline/packages-catalog-url.html" $reg.hub_url }}
+        <div class="retired-reg-wrap">
+          {{ $hRetRegOpen }}{{ $reg.name }}{{ $hRetRegClose }}
+          <details class="retired-reg" id="{{ $idPrefix }}-retired-{{ $reg.id }}">
+            <summary class="retired-reg__head">
+              <span class="retired-reg__title">{{ $reg.name }}</span>
+              {{- if and $reg.label (ne $reg.label $reg.name) }}
+              <span class="retired-reg__label">{{ $reg.label }}</span>
+              {{- end }}
+              <span class="retired-reg__count">{{ len $regPkgs }}</span>
+              <span class="retired-reg__toggle" aria-hidden="true">
+                <span class="retired-reg__toggle-closed">show</span>
+                <span class="retired-reg__toggle-open">hide</span>
+              </span>
+            </summary>
+            {{- if $regHub }}
+            <a class="retired-reg__hub" href="{{ $regHub }}"{{ if or (hasPrefix $regHub "https://") (hasPrefix $regHub "http://") }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $reg.name }} registry</a>
+            {{- end }}
+            {{- with $reg.note }}
+            <p class="retired-reg__note">{{ . }}</p>
+            {{- end }}
+
+            <div class="packages-ledger retired-reg__ledger" role="list">
+              <div class="packages-ledger__cols retired-reg__cols" aria-hidden="true">
+                <span>package</span>
+                <span>last touched</span>
+                <span>summary</span>
+                <span>links</span>
+              </div>
+              {{- range $pkg := $regPkgs }}
+              {{- if reflect.IsMap $pkg }}
+              {{- $rRegURL := partial "inline/packages-catalog-url.html" $pkg.registry_url }}
+              {{- $rHomeURL := partial "inline/packages-catalog-url.html" $pkg.homepage }}
+              <article class="pkg-row retired-reg__row" role="listitem"
+                       data-name="{{ $pkg.name | default "" | lower }}"
+                       data-summary="{{ $pkg.summary | default "" | lower }} {{ $reg.name | default "" | lower }}">
+                {{ $hRetOpen }}
+                  {{- if $rRegURL -}}
+                    <a href="{{ $rRegURL }}"{{ if or (hasPrefix $rRegURL "https://") (hasPrefix $rRegURL "http://") }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $pkg.name }}</a>
+                  {{- else -}}
+                    <span>{{ $pkg.name }}</span>
+                  {{- end -}}
+                {{ $hRetClose }}
+                <span class="pkg-row__ver retired-reg__when" title="{{ with $pkg.last_touched_note }}{{ . }}{{ else }}last touched{{ end }}">
+                  {{ with $pkg.last_touched }}{{ . }}{{ else }}—{{ end }}
+                </span>
+                <p class="pkg-row__summary">
+                  {{- with $pkg.summary }}{{ . }}{{ else }}—{{ end -}}
+                  {{- with $pkg.version }} <span class="retired-reg__ver">v{{ . }}</span>{{ end -}}
+                </p>
+                <div class="pkg-row__links">
+                  {{- if $rHomeURL }}
+                  <a href="{{ $rHomeURL }}"{{ if or (hasPrefix $rHomeURL "https://") (hasPrefix $rHomeURL "http://") }} target="_blank" rel="noopener noreferrer"{{ end }} aria-label="{{ printf "Home page for %v" ($pkg.name | default "package") }}">home</a>
+                  {{- end }}
+                </div>
+                {{- with $pkg.last_touched_note }}
+                <p class="pkg-row__notes">{{ . }}</p>
+                {{- end }}
+              </article>
+              {{- end }}
+              {{- end }}
+            </div>
+          </details>
+        </div>
+        {{- end }}
+      </div>
+    </details>
+  </section>
+  {{- end }}
+  {{- end }}
+
+  {{- $sourceUrl := index $opts "sourceUrl" | default (index $opts "sourceurl") | default ($data.source_url | default "") -}}
+  {{- $srcSafe := partial "inline/packages-catalog-url.html" $sourceUrl -}}
+  {{- $sourceLabel := index $opts "sourceLabel" | default (index $opts "sourcelabel") | default ($data.source_label | default $srcSafe) -}}
+  {{- $checkCommand := index $opts "checkCommand" | default (index $opts "checkcommand") | default ($data.check_command | default "") -}}
+  {{- $showFooterParam := index $opts "showFooter" -}}
+  {{- if eq $showFooterParam nil }}{{ $showFooterParam = index $opts "showfooter" }}{{ end -}}
+  {{- $footerOff := or (eq $showFooterParam false) (in (slice "false" "0" "no" "off") (lower (strings.TrimSpace (printf "%v" ($showFooterParam | default ""))))) -}}
+  {{- if and (not $footerOff) (or $srcSafe $sourceLabel $checkCommand) }}
+  <footer class="packages-foot">
+    <p>
+      {{- if $srcSafe }}
+      Source: <a href="{{ $srcSafe }}"{{ if or (hasPrefix $srcSafe "https://") (hasPrefix $srcSafe "http://") }} target="_blank" rel="noopener noreferrer"{{ end }}><code>{{ $sourceLabel }}</code></a>.
+      {{- else if $sourceLabel }}
+      Source: <code>{{ $sourceLabel }}</code>.
+      {{- end }}
+      {{- with $checkCommand }}
+      Entries checked with <code>{{ . }}</code>.
+      {{- end }}
+    </p>
+  </footer>
+  {{- end }}
+</section>
+{{- end -}}

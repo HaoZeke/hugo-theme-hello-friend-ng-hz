@@ -1,0 +1,385 @@
+{{- /*
+  Single-package Meerkat StatsSnapshot (schema_version 1 or 2).
+  Accepts a dict:
+    data               required site.Data key or dot path (e.g. "meerkat" or "stats.meerkat")
+    charts             optional slice or comma-separated static asset paths
+    chartClass         plot (default) | diagram | none
+    showFair           default true
+    showCodebase       default true
+    showSustainability default true
+    showStandards      default true
+    citationCff, codemeta, rocrate, sbom
+                       optional standards export URLs (override snapshot "standards")
+    headingLevel       2..5 (default 2); section headings use headingLevel + 1
+*/ -}}
+{{- define "partials/inline/meerkat-project-url.html" -}}
+  {{- $u := "" -}}
+  {{- with . -}}
+    {{- $c := strings.TrimSpace (printf "%v" .) -}}
+    {{- if and $c (not (findRE `[\x00-\x1f\x7f\s\\<>"'\x60]` $c 1)) -}}
+      {{- if hasPrefix $c "https://" -}}
+        {{- with try (urls.Parse $c) -}}
+          {{- if not .Err -}}
+            {{- with .Value }}{{ if and .Hostname (not .User) }}{{ $u = $c }}{{ end }}{{ end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- else if and (hasPrefix $c "/") (not (hasPrefix $c "//")) (not (in $c ":")) (not (in $c `\`)) -}}
+        {{- with try (urls.Parse (strings.TrimPrefix "/" $c)) -}}
+          {{- if not .Err -}}
+            {{- with .Value -}}
+              {{- if and (not .Scheme) (not .Host) (not .User) -}}
+                {{- $u = printf "%s%s" (strings.TrimSuffix "/" ("" | relURL)) $c -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- return $u -}}
+{{- end -}}
+{{- $cfg := site.Params.Meerkat -}}
+{{- if not (and (ne $cfg nil) (not (partial "integration-enabled.html" $cfg))) -}}
+{{- $opts := cond (reflect.IsMap .) . dict -}}
+{{- $falsy := slice "false" "0" "no" "off" -}}
+{{- $showFair := not (in $falsy (lower (strings.TrimSpace (printf "%v" (index $opts "showFair"))))) -}}
+{{- $showCodebase := not (in $falsy (lower (strings.TrimSpace (printf "%v" (index $opts "showCodebase"))))) -}}
+{{- $showSustainability := not (in $falsy (lower (strings.TrimSpace (printf "%v" (index $opts "showSustainability"))))) -}}
+{{- $showStandards := not (in $falsy (lower (strings.TrimSpace (printf "%v" (index $opts "showStandards"))))) -}}
+{{- $chartClass := lower (strings.TrimSpace (printf "%v" ($opts.chartClass | default "plot"))) -}}
+{{- if not (in (slice "plot" "diagram" "none") $chartClass) }}{{ $chartClass = "plot" }}{{ end -}}
+{{- $h := 2 -}}
+{{- $rawH := index $opts "headingLevel" -}}
+{{- if ne $rawH nil -}}
+  {{- $hs := strings.TrimSpace (printf "%v" $rawH) -}}
+  {{- if findRE `^-?\d+$` $hs 1 }}{{ $h = int $hs }}{{ end -}}
+{{- end -}}
+{{- if lt $h 2 }}{{ $h = 2 }}{{ else if gt $h 5 }}{{ $h = 5 }}{{ end -}}
+{{- $subOpen := printf `<h%d class="meerkat-project-detail__subhead">` (add $h 1) | safeHTML -}}
+{{- $subClose := printf `</h%d>` (add $h 1) | safeHTML -}}
+{{- $dataName := strings.TrimSpace (printf "%v" ($opts.data | default "")) -}}
+{{- $snap := dict -}}
+{{- with $dataName -}}
+  {{- with index site.Data . -}}
+    {{- if reflect.IsMap . }}{{ $snap = . }}{{ end -}}
+  {{- else -}}
+    {{- if in $dataName "." -}}
+      {{- $node := site.Data -}}
+      {{- range split $dataName "." -}}
+        {{- if reflect.IsMap $node }}{{ $node = index $node . | default dict }}{{ else }}{{ $node = dict }}{{ end -}}
+      {{- end -}}
+      {{- if reflect.IsMap $node }}{{ $snap = $node }}{{ end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if not (and $snap (reflect.IsMap $snap)) -}}
+  <p class="meerkat-rollup__empty">Meerkat project snapshot not found{{ with $dataName }} (<code>data/{{ replace . "." "/" }}.json</code>){{ end }}.</p>
+{{- else -}}
+  {{- $project := cond (reflect.IsMap $snap.project) $snap.project dict -}}
+  {{- $gh := cond (reflect.IsMap $snap.github) $snap.github dict -}}
+  {{- $git := cond (reflect.IsMap $snap.git_health) $snap.git_health dict -}}
+  {{- $sus := cond (reflect.IsMap $snap.sustainability) $snap.sustainability dict -}}
+  {{- $code := cond (reflect.IsMap $snap.codebase) $snap.codebase dict -}}
+  {{- $fair := cond (reflect.IsMap $snap.fairness) $snap.fairness dict -}}
+  {{- $schol := cond (reflect.IsMap $snap.scholarly) $snap.scholarly dict -}}
+  {{- $totals := cond (reflect.IsMap $snap.totals) $snap.totals dict -}}
+  {{- $name := $project.name | default $gh.repo | default $dataName -}}
+  {{- $repoURL := partial "inline/meerkat-project-url.html" ($gh.url | default $project.repo_url) -}}
+  {{- if not $repoURL -}}
+    {{- with $project.repo | default $gh.repo -}}
+      {{- if findRE `^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$` (printf "%v" .) 1 }}{{ $repoURL = printf "https://github.com/%v" . }}{{ end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $docsURL := partial "inline/meerkat-project-url.html" $project.docs_url -}}
+  {{- $tag := "" -}}
+  {{- range slice $git.latest_tag $gh.latest_tag -}}
+    {{- $t := strings.TrimSpace (printf "%v" (. | default "")) -}}
+    {{- if and (not $tag) $t (ne (lower $t) "n/a") }}{{ $tag = $t }}{{ end -}}
+  {{- end -}}
+  {{- $license := strings.TrimSpace (printf "%v" ($git.license | default $project.license | default "")) -}}
+  {{- $fairTotal := int ($fair.total_count | default 0) -}}
+  {{- $fairPassed := int ($fair.passed_count | default 0) -}}
+  {{- $citations := int ($schol.total_citations | default $totals.citations | default 0) -}}
+  {{- $charts := slice -}}
+  {{- with $opts.charts -}}
+    {{- range cond (reflect.IsSlice .) . (split (printf "%v" .) ",") -}}
+      {{- with strings.TrimSpace (printf "%v" .) }}{{ $charts = $charts | append . }}{{ end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $charts = uniq $charts -}}
+  <article class="meerkat-project-detail no-sembr">
+    <header class="meerkat-project-detail__head">
+      {{ printf `<h%d class="meerkat-project-detail__name">` $h | safeHTML }}{{ $name }}{{ printf `</h%d>` $h | safeHTML }}
+      {{- if or $tag $license }}
+      <p class="meerkat-badges">
+        {{- with $tag }}<span class="meerkat-project__tag" title="Latest tag">{{ . }}</span>{{ end -}}
+        {{- with $license -}}
+          {{- $licUpper := upper . -}}
+          {{- if and (findRE `^[A-Za-z0-9][A-Za-z0-9.+-]*$` . 1) (not (in . "..")) (not (in (slice "NOASSERTION" "NONE" "N/A") $licUpper)) -}}
+            <a class="meerkat-project__tag" href="https://spdx.org/licenses/{{ . }}.html" target="_blank" rel="noopener noreferrer" aria-label="License: {{ . }}">{{ . }}</a>
+          {{- else -}}
+            <span class="meerkat-project__tag">{{ . }}</span>
+          {{- end -}}
+        {{- end -}}
+      </p>
+      {{- end }}
+      {{- if or $repoURL $docsURL }}
+      <nav class="meerkat-project__links" aria-label="Links for {{ $name }}">
+        {{- with $docsURL }}<a href="{{ . }}"{{ if hasPrefix . "https://" }} target="_blank" rel="noopener noreferrer"{{ end }}>Docs</a>{{ end }}
+        {{- with $repoURL }}<a href="{{ . }}"{{ if hasPrefix . "https://" }} target="_blank" rel="noopener noreferrer"{{ end }}>Repository</a>{{ end }}
+      </nav>
+      {{- end }}
+      {{- with $snap.updated_utc }}
+      <p class="meerkat-rollup__meta">Snapshot updated <time datetime="{{ . }}">{{ substr (printf "%v" .) 0 10 }}</time>.</p>
+      {{- end }}
+    </header>
+
+    <dl class="meerkat-rollup__kpis">
+      <div class="meerkat-rollup__kpi">
+        <dt>Downloads</dt>
+        <dd>{{ lang.FormatNumberCustom 0 (int ($totals.all_downloads | default 0)) }}</dd>
+      </div>
+      <div class="meerkat-rollup__kpi">
+        <dt>Stars</dt>
+        <dd>{{ lang.FormatNumberCustom 0 (int ($gh.stars | default 0)) }}</dd>
+      </div>
+      {{- range slice
+        (slice "Forks" (int ($gh.forks | default 0)))
+        (slice "Citations" $citations)
+        (slice "Lines of code" (int ($code.total_code | default 0)))
+      }}
+        {{- if gt (index . 1) 0 }}
+      <div class="meerkat-rollup__kpi">
+        <dt>{{ index . 0 }}</dt>
+        <dd>{{ lang.FormatNumberCustom 0 (index . 1) }}</dd>
+      </div>
+        {{- end }}
+      {{- end }}
+      {{- if gt $fairTotal 0 }}
+      <div class="meerkat-rollup__kpi">
+        <dt>FAIR checks</dt>
+        <dd>{{ $fairPassed }}/{{ $fairTotal }}</dd>
+      </div>
+      {{- end }}
+    </dl>
+
+    {{- $rows := slice -}}
+    {{- range slice (slice "crates" "crates.io") (slice "pypi" "PyPI") (slice "conda_forge" "conda-forge") (slice "npm" "npm") (slice "cran" "CRAN") -}}
+      {{- $label := index . 1 -}}
+      {{- with index $snap (index . 0) -}}
+        {{- if reflect.IsMap . -}}
+          {{- range $key, $pkg := . -}}
+            {{- if reflect.IsMap $pkg }}{{ $rows = $rows | append (dict "registry" $label "key" $key "pkg" $pkg) }}{{ end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end }}
+    {{- with $rows }}
+    <section class="meerkat-project-detail__section">
+      {{ $subOpen }}Registries{{ $subClose }}
+      <div class="meerkat-project-detail__scroll" role="region" aria-label="Registry downloads" tabindex="0">
+      <table class="meerkat-project-detail__table">
+        <thead>
+          <tr><th scope="col">Registry</th><th scope="col">Package</th><th scope="col">Latest</th><th scope="col" class="meerkat-num">Downloads</th></tr>
+        </thead>
+        <tbody>
+          {{- range . }}
+            {{- $pkg := .pkg -}}
+            {{- $pkgName := $pkg.name | default .key -}}
+            {{- $pkgURL := partial "inline/meerkat-project-url.html" $pkg.url -}}
+            {{- $ver := strings.TrimSpace (printf "%v" ($pkg.latest_version | default "")) }}
+          <tr>
+            <td>{{ .registry }}</td>
+            <th scope="row">{{ with $pkgURL }}<a href="{{ . }}"{{ if hasPrefix . "https://" }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $pkgName }}</a>{{ else }}{{ $pkgName }}{{ end }}</th>
+            <td>{{ if and $ver (ne (lower $ver) "n/a") }}<code>{{ $ver }}</code>{{ else }}&mdash;{{ end }}</td>
+            <td class="meerkat-num">{{ lang.FormatNumberCustom 0 (int ($pkg.downloads | default 0)) }}</td>
+          </tr>
+          {{- end }}
+        </tbody>
+      </table>
+      </div>
+    </section>
+    {{- end }}
+
+    {{- $works := cond (reflect.IsSlice $schol.works) $schol.works slice -}}
+    {{- $zenodo := cond (reflect.IsSlice $schol.zenodo) $schol.zenodo slice -}}
+    {{- if or (gt $citations 0) $works $zenodo }}
+    <section class="meerkat-project-detail__section">
+      {{ $subOpen }}Scholarly impact{{ $subClose }}
+      <dl class="meerkat-project__stats">
+        {{- range slice
+          (slice "Citations" $citations)
+          (slice "Works" (len $works))
+          (slice "Zenodo records" (len $zenodo))
+          (slice "Zenodo downloads" (int ($schol.zenodo_downloads | default 0)))
+          (slice "Zenodo views" (int ($schol.zenodo_views | default 0)))
+        }}
+          {{- if gt (index . 1) 0 }}
+        <div><dt>{{ index . 0 }}</dt><dd>{{ lang.FormatNumberCustom 0 (index . 1) }}</dd></div>
+          {{- end }}
+        {{- end }}
+      </dl>
+      {{- with $works | append $zenodo }}
+      <ul class="meerkat-project-detail__works">
+        {{- range . }}
+          {{- if reflect.IsMap . }}
+            {{- $doi := strings.TrimPrefix "https://doi.org/" (strings.TrimSpace (printf "%v" (.doi | default ""))) -}}
+            {{- $href := "" -}}
+            {{- if findRE `^10\.\d{4,9}/[^\s"<>]+$` $doi 1 }}{{ $href = printf "https://doi.org/%s" $doi }}{{ else }}{{ $doi = "" }}{{ end -}}
+            {{- if not $href }}{{ $href = partial "inline/meerkat-project-url.html" .url }}{{ end -}}
+            {{- $title := .title | default $doi | default "Untitled work" -}}
+            {{- $cites := int (.citations | default .cited_by_count | default 0) -}}
+            {{- $dl := int (.downloads | default 0) }}
+        <li>
+          {{- if $href }}<a href="{{ $href }}"{{ if hasPrefix $href "https://" }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $title }}</a>{{ else }}{{ $title }}{{ end -}}
+          {{- with .year }} <span class="meerkat-project-detail__muted">({{ . }})</span>{{ end -}}
+          {{- if gt $cites 0 }} <span class="meerkat-project-detail__muted">· {{ lang.FormatNumberCustom 0 $cites }} citations</span>{{ end -}}
+          {{- if gt $dl 0 }} <span class="meerkat-project-detail__muted">· {{ lang.FormatNumberCustom 0 $dl }} downloads</span>{{ end -}}
+        </li>
+          {{- end }}
+        {{- end }}
+      </ul>
+      {{- end }}
+    </section>
+    {{- end }}
+
+    {{- if $showCodebase }}
+      {{- $totalCode := int ($code.total_code | default 0) -}}
+      {{- $langs := slice -}}
+      {{- if and (gt $totalCode 0) (reflect.IsSlice $code.languages) -}}
+        {{- range $code.languages -}}
+          {{- if reflect.IsMap . -}}
+            {{- $n := int (.code | default 0) -}}
+            {{- if gt $n 0 }}{{ $langs = $langs | append (dict "name" (.name | default "Other") "code" $n) }}{{ end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+      {{- with $langs }}
+        {{- $top := first 6 (sort . "code" "desc") }}
+    <section class="meerkat-project-detail__section">
+      {{ $subOpen }}Codebase{{ $subClose }}
+      <p class="meerkat-project-detail__muted">
+        {{- lang.FormatNumberCustom 0 $totalCode }} lines of code
+        {{- $totalFiles := int ($code.total_files | default 0) -}}
+        {{- if gt $totalFiles 0 }} across {{ lang.FormatNumberCustom 0 $totalFiles }} files{{ end }}
+        {{- if gt (len .) (len $top) }}; top {{ len $top }} of {{ len . }} languages shown{{ end }}.
+      </p>
+      <table class="meerkat-langs">
+        <caption class="meerkat-langs__caption">Share of code by language</caption>
+        <thead>
+          <tr><th scope="col">Language</th><th scope="col" class="meerkat-num">Lines</th><th scope="col">Share</th></tr>
+        </thead>
+        <tbody>
+          {{- range $top }}
+            {{- $pct := math.Min 100 (math.Max 0 (div (math.Round (mul (div (float .code) $totalCode) 1000)) 10)) }}
+          <tr>
+            <th scope="row">{{ .name }}</th>
+            <td class="meerkat-num">{{ lang.FormatNumberCustom 0 .code }}</td>
+            <td class="meerkat-langs__share">
+              <progress class="meerkat-langs__bar" max="100" value="{{ $pct }}" aria-hidden="true"></progress>
+              <span class="meerkat-langs__pct">{{ lang.FormatNumberCustom 1 $pct }}%</span>
+            </td>
+          </tr>
+          {{- end }}
+        </tbody>
+      </table>
+    </section>
+      {{- end }}
+    {{- end }}
+
+    {{- if $showSustainability }}
+      {{- $health := slice -}}
+      {{- range slice
+        (slice "Commits (90d)" $git.commits_90d 0 "")
+        (slice "Commits (365d)" $git.commits_365d 0 "")
+        (slice "Total commits" $git.total_commits 0 "")
+        (slice "Authors" $git.author_count 0 "")
+        (slice "New contributors (90d)" $sus.new_contributors_90d 0 "")
+        (slice "Bus factor" $sus.bus_factor 0 "")
+        (slice "OpenSSF score" $sus.openssf_score 1 "/10")
+        (slice "Libyears" $sus.libyears 1 "")
+      -}}
+        {{- $v := index . 1 -}}
+        {{- if findRE `^(float|int|uint)` (printf "%T" $v) 1 -}}
+          {{- if ge (float $v) 0.0 }}{{ $health = $health | append (dict "label" (index . 0) "value" (printf "%s%s" (lang.FormatNumberCustom (index . 2) (float $v)) (index . 3))) }}{{ end -}}
+        {{- end -}}
+      {{- end -}}
+      {{- $totalDeps := int ($sus.total_deps | default 0) -}}
+      {{- if gt $totalDeps 0 -}}
+        {{- $health = $health | append (dict "label" "Outdated dependencies" "value" (printf "%d/%d" (int ($sus.outdated_deps | default 0)) $totalDeps)) -}}
+      {{- end -}}
+      {{- if eq (printf "%T" (index $git "has_ci")) "bool" -}}
+        {{- $health = $health | append (dict "label" "Continuous integration" "value" (cond (eq $git.has_ci true) "Yes" "No")) -}}
+      {{- end -}}
+      {{- with $health }}
+    <section class="meerkat-project-detail__section">
+      {{ $subOpen }}Git health &amp; sustainability{{ $subClose }}
+      <dl class="meerkat-project__stats">
+        {{- range . }}
+        <div><dt>{{ .label }}</dt><dd>{{ .value }}</dd></div>
+        {{- end }}
+      </dl>
+    </section>
+      {{- end }}
+    {{- end }}
+
+    {{- if $showFair }}
+      {{- with $fair.checks }}
+        {{- if reflect.IsSlice . }}
+    <section class="meerkat-project-detail__section">
+      {{ $subOpen }}FAIR software{{ $subClose }}
+      <details class="meerkat-fair">
+        <summary class="meerkat-fair__summary">{{ $fairPassed }} of {{ $fairTotal | default (len .) }} FAIR checks passed</summary>
+        <ul class="meerkat-fair__checks">
+          {{- range . }}
+            {{- if reflect.IsMap . }}
+              {{- $ok := eq .passed true }}
+          <li class="meerkat-fair__check meerkat-fair__check--{{ cond $ok "pass" "missing" }}">
+            <span class="meerkat-fair__state">{{ cond $ok "Passed" "Missing" }}</span>
+            <span class="meerkat-fair__body">
+              {{- with .id }}<code class="meerkat-fair__id">{{ . }}</code> {{ end -}}
+              <span class="meerkat-fair__label">{{ .label | default .id }}</span>
+              {{- with .detail }}<span class="meerkat-fair__detail">{{ . }}</span>{{ end -}}
+            </span>
+          </li>
+            {{- end }}
+          {{- end }}
+        </ul>
+      </details>
+    </section>
+        {{- end }}
+      {{- end }}
+    {{- end }}
+
+    {{- $resolvedCharts := slice -}}
+    {{- range $charts -}}
+      {{- with partial "static-asset.html" . }}{{ $resolvedCharts = $resolvedCharts | append . }}{{ end -}}
+    {{- end -}}
+    {{- range $i, $src := $resolvedCharts }}
+    <figure class="meerkat-project-detail__chart{{ if ne $chartClass "none" }} {{ $chartClass }}{{ end }}">
+      <img src="{{ $src }}" alt="{{ $name }} adoption chart{{ if gt (len $resolvedCharts) 1 }} ({{ add $i 1 }} of {{ len $resolvedCharts }}){{ end }}" loading="lazy" decoding="async" />
+    </figure>
+    {{- end }}
+
+    {{- if $showStandards }}
+      {{- $std := $snap.standards | default $snap.exports | default dict -}}
+      {{- if not (reflect.IsMap $std) }}{{ $std = dict }}{{ end -}}
+      {{- $links := slice -}}
+      {{- range slice
+        (slice "CITATION.cff" $opts.citationCff $std.citation_cff $std.citationCff)
+        (slice "codemeta.json" $opts.codemeta $std.codemeta $std.codemeta_json)
+        (slice "RO-Crate" $opts.rocrate $std.rocrate $std.ro_crate)
+        (slice "SBOM" $opts.sbom $std.sbom $std.sbom_url)
+      -}}
+        {{- $label := index . 0 -}}
+        {{- with partial "inline/meerkat-project-url.html" (index . 1 | default (index . 2) | default (index . 3)) }}{{ $links = $links | append (dict "label" $label "url" .) }}{{ end -}}
+      {{- end -}}
+      {{- with $links }}
+    <nav class="meerkat-project__links meerkat-project-detail__standards" aria-label="Metadata exports for {{ $name }}">
+      {{- range . }}<a href="{{ .url }}"{{ if hasPrefix .url "https://" }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ .label }}</a>{{ end }}
+    </nav>
+      {{- end }}
+    {{- end }}
+  </article>
+{{- end -}}
+{{- end -}}

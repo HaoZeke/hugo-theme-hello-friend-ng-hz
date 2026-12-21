@@ -1,0 +1,12 @@
+{{- $args := dict -}}
+{{- if .IsNamedParams -}}
+  {{- with or (.Get "siteId") (.Get "siteid") (.Get "site") }}{{ $args = merge $args (dict "siteId" .) }}{{ end -}}
+  {{- with .Get "host" }}{{ $args = merge $args (dict "host" .) }}{{ end -}}
+  {{- with or (.Get "shareUrl") (.Get "shareurl") }}{{ $args = merge $args (dict "shareUrl" .) }}{{ end -}}
+  {{- with .Get "alt" }}{{ $args = merge $args (dict "alt" .) }}{{ end -}}
+{{- else -}}
+  {{- with .Get 0 }}{{ $args = merge $args (dict "siteId" .) }}{{ end -}}
+  {{- with .Get 1 }}{{ $args = merge $args (dict "shareUrl" .) }}{{ end -}}
+  {{- with .Get 2 }}{{ $args = merge $args (dict "alt" .) }}{{ end -}}
+{{- end -}}
+{{- partial "antics-badge.html" $args -}}

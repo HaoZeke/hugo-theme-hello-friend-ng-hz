@@ -1,0 +1,39 @@
+{{- /*
+  Zero-JS build-time reading-list / shared-list shelf.
+  Named: token, data, endpoint (shared|reading-list), remote, title, description,
+         limit, showExports (default true), interactive (default false), mode, headingLevel
+  Positional: 0=data 1=title 2=token
+*/ -}}
+{{- $args := dict "uid" (printf "sc-%d" .Ordinal) -}}
+{{- if .IsNamedParams -}}
+  {{- $keys := slice
+    (slice "token" "token")
+    (slice "data" "data")
+    (slice "endpoint" "endpoint")
+    (slice "remote" "remote")
+    (slice "title" "title")
+    (slice "description" "description")
+    (slice "limit" "limit")
+    (slice "showExports" "show_exports")
+    (slice "interactive" "interactive")
+    (slice "mode" "mode")
+    (slice "headingLevel" "heading_level")
+  -}}
+  {{- range $pair := $keys -}}
+    {{- $key := index $pair 0 -}}
+    {{- $alt := index $pair 1 -}}
+    {{- $val := $.Get $key -}}
+    {{- if and (eq $val nil) (ne $alt $key) }}{{ $val = $.Get $alt }}{{ end -}}
+    {{- if ne $val nil -}}
+      {{- $str := strings.TrimSpace (printf "%v" $val) -}}
+      {{- if ne $str "" -}}
+        {{- $args = merge $args (dict $key $str) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- else -}}
+  {{- with .Get 0 }}{{ $args = merge $args (dict "data" (strings.TrimSpace (printf "%v" .))) }}{{ end -}}
+  {{- with .Get 1 }}{{ $args = merge $args (dict "title" (strings.TrimSpace (printf "%v" .))) }}{{ end -}}
+  {{- with .Get 2 }}{{ $args = merge $args (dict "token" (strings.TrimSpace (printf "%v" .))) }}{{ end -}}
+{{- end -}}
+{{- partial "ookcite-reading-list.html" $args -}}

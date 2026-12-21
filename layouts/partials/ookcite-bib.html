@@ -1,0 +1,62 @@
+{{- /*
+  Standalone BibTeX disclosure, clipboard copy control, and build-time downloadable .bib asset.
+  Accepts dict: id, slug, label, doi, bib (or bibtex), download (bool, default true),
+                open (bool, default false), uid.
+*/ -}}
+{{- $cfg := partial "ookcite-config.html" . -}}
+{{- if and $cfg.enabled (reflect.IsMap .) -}}
+  {{- $opts := . -}}
+  {{- $bib := "" -}}
+  {{- if ne (index $opts "bib") nil -}}
+    {{- $bib = strings.TrimSpace (printf "%v" (index $opts "bib")) -}}
+  {{- else if ne (index $opts "bibtex") nil -}}
+    {{- $bib = strings.TrimSpace (printf "%v" (index $opts "bibtex")) -}}
+  {{- end -}}
+  {{- if $bib -}}
+    {{- $bibKey := "" -}}
+    {{- with findRESubmatch `^@[A-Za-z]+\{\s*([^,\s{}]+)` $bib 1 -}}
+      {{- $bibKey = index . 0 1 -}}
+    {{- end -}}
+
+    {{- $label := "" -}}
+    {{- if ne (index $opts "label") nil }}{{ $label = strings.TrimSpace (printf "%v" (index $opts "label")) }}{{ end -}}
+    {{- if and (not $label) (ne (index $opts "doi") nil) }}{{ $label = strings.TrimSpace (printf "%v" (index $opts "doi")) }}{{ end -}}
+    {{- if not $label }}{{ $label = or $bibKey "BibTeX entry" }}{{ end -}}
+
+    {{- $rawSlug := "" -}}
+    {{- if ne (index $opts "slug") nil }}{{ $rawSlug = strings.TrimSpace (printf "%v" (index $opts "slug")) }}{{ end -}}
+    {{- if and (not $rawSlug) (ne (index $opts "id") nil) }}{{ $rawSlug = strings.TrimSpace (printf "%v" (index $opts "id")) }}{{ end -}}
+    {{- if not $rawSlug }}{{ $rawSlug = or $bibKey $label "citation" }}{{ end -}}
+
+    {{- $cleanSlug := replaceRE `^[-_]+|[-_]+$` "" (replaceRE `[^a-z0-9_-]+` "-" (lower $rawSlug)) -}}
+    {{- if gt (len $cleanSlug) 40 }}{{ $cleanSlug = strings.TrimRight "-_" (substr $cleanSlug 0 40) }}{{ end -}}
+    {{- if not $cleanSlug }}{{ $cleanSlug = "citation" }}{{ end -}}
+
+    {{- $slug := printf "%s-%s" $cleanSlug (substr (md5 $bib) 0 8) -}}
+    {{- $uid := "" -}}
+    {{- if ne (index $opts "uid") nil }}{{ $uid = strings.TrimSpace (printf "%v" (index $opts "uid")) }}{{ end -}}
+    {{- $copyID := printf "entry-%s-%s" $cleanSlug (substr (md5 (printf "bib|%s|%s|%s" $uid $cleanSlug $bib)) 0 8) -}}
+
+    {{- $falsy := slice "false" "0" "no" "off" "" -}}
+    {{- $download := true -}}
+    {{- if and (isset $opts "download") (ne (index $opts "download") nil) -}}
+      {{- $ds := lower (strings.TrimSpace (printf "%v" (index $opts "download"))) -}}
+      {{- $download = and (not (not (index $opts "download"))) (not (in $falsy $ds)) -}}
+    {{- end -}}
+
+    {{- $open := false -}}
+    {{- if and (isset $opts "open") (ne (index $opts "open") nil) -}}
+      {{- $os := lower (strings.TrimSpace (printf "%v" (index $opts "open"))) -}}
+      {{- $open = and (not (not (index $opts "open"))) (not (in $falsy $os)) -}}
+    {{- end -}}
+<div class="ook-bib no-sembr" role="region" aria-label="BibTeX citation: {{ $label }}">
+  {{ partial "ookcite-copy.html" (dict "id" $copyID "bib" $bib "doi" $label "label" $label "open" $open) }}
+  {{- if $download -}}
+    {{- $asset := resources.FromString (printf "ookcite/%s.bib" $slug) (printf "%s\n" $bib) }}
+  <div class="ook-bib__actions">
+    <a class="ook-bib__download" href="{{ $asset.RelPermalink }}" download="{{ $cleanSlug }}.bib">Download .bib</a>
+  </div>
+  {{- end }}
+</div>
+  {{- end -}}
+{{- end -}}

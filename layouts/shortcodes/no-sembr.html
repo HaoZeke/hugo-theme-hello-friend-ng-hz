@@ -1,0 +1,21 @@
+{{- /* Opt a block or inline span out of Snapper semantic line breaks. */ -}}
+{{- $inline := false -}}
+{{- if .IsNamedParams -}}
+  {{- $raw := .Get "inline" -}}
+  {{- if and (ne $raw nil) (ne (printf "%v" $raw) "") -}}
+    {{- $norm := lower (strings.TrimSpace (printf "%v" $raw)) -}}
+    {{- $inline = and (ne $norm "false") (ne $norm "0") (ne $norm "no") -}}
+  {{- end -}}
+{{- else -}}
+  {{- with .Get 0 -}}
+    {{- $norm := lower (strings.TrimSpace (printf "%v" .)) -}}
+    {{- $inline = in (slice "inline" "true" "1" "yes") $norm -}}
+  {{- end -}}
+{{- end -}}
+{{- if $inline -}}
+<span class="no-sembr">{{ .Inner | strings.TrimSpace | $.Page.RenderString (dict "display" "inline") }}</span>
+{{- else -}}
+<div class="no-sembr">
+{{ .Inner | $.Page.RenderString }}
+</div>
+{{- end -}}

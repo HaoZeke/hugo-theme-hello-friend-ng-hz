@@ -1,0 +1,63 @@
+{{- /* Live trailing-24h Antics visitor SVG badge ([params.antics] defaults + optional dict overrides). */ -}}
+{{- $cfg := site.Params.Antics -}}
+{{- $explicitlyDisabled := and (ne $cfg nil) (not (partial "integration-enabled.html" $cfg)) -}}
+{{- if not $explicitlyDisabled -}}
+  {{- $host := "https://antics-api.turtletech.us" -}}
+  {{- $siteID := "" -}}
+  {{- $shareURL := "" -}}
+  {{- $alt := "Live visitors (24h)" -}}
+
+  {{- if reflect.IsMap $cfg -}}
+    {{- with index $cfg "host" }}{{ $host = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- with index $cfg "siteid" }}{{ $siteID = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- with index $cfg "shareurl" }}{{ $shareURL = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+  {{- end -}}
+
+  {{- if reflect.IsMap . -}}
+    {{- with index . "host" }}{{ $host = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- with or (index . "siteId") (index . "siteid") (index . "site") }}{{ $siteID = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- with or (index . "shareUrl") (index . "shareurl") }}{{ $shareURL = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- with index . "alt" }}{{ $alt = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+  {{- end -}}
+
+  {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
+  {{- $validHost := "" -}}
+  {{- if and (hasPrefix $host "https://") (not (findRE $badURLChars $host 1)) -}}
+    {{- with try (urls.Parse $host) -}}
+      {{- if not .Err -}}
+        {{- with .Value -}}
+          {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (eq .RawQuery "") (eq .Fragment "") -}}
+            {{- $validHost = printf "https://%s%s" .Host (strings.TrimRight "/" .Path) -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $validSiteID := "" -}}
+  {{- if findRE `^[A-Za-z0-9_.-]{1,128}$` $siteID -}}
+    {{- $validSiteID = $siteID -}}
+  {{- end -}}
+
+  {{- $validShareURL := "" -}}
+  {{- if and (hasPrefix $shareURL "https://") (not (findRE $badURLChars $shareURL 1)) -}}
+    {{- with try (urls.Parse $shareURL) -}}
+      {{- if not .Err -}}
+        {{- with .Value -}}
+          {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) -}}
+            {{- $validShareURL = $shareURL -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- if and $validHost $validSiteID -}}
+    {{- $badgeSrc := printf "%s/api/badge/%s.svg" $validHost $validSiteID -}}
+<span class="antics-badge no-sembr">
+  {{- if $validShareURL }}<a class="antics-badge__link" href="{{ $validShareURL }}" target="_blank" rel="noopener noreferrer">{{ end -}}
+  <img class="antics-badge__img" src="{{ $badgeSrc }}" alt="{{ $alt | default "Live visitors (24h)" }}" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+  {{- if $validShareURL }}</a>{{ end -}}
+</span>
+  {{- end -}}
+{{- end -}}

@@ -1,14 +1,54 @@
+{{- define "partials/inline/site-services-https.html" -}}
+  {{- $u := "" -}}
+  {{- if ne . nil -}}
+    {{- $c := strings.TrimSpace (printf "%v" .) -}}
+    {{- if and (hasPrefix $c "https://") (not (findRE `[\x00-\x1f\x7f\s\\<>"'\x60]` $c 1)) -}}
+      {{- with try (urls.Parse $c) -}}
+        {{- if not .Err -}}
+          {{- with .Value -}}
+            {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) -}}
+              {{- $u = $c -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- return $u -}}
+{{- end -}}
+{{- define "partials/inline/site-services-relpath.html" -}}
+  {{- $u := "" -}}
+  {{- if ne . nil -}}
+    {{- $c := strings.TrimSpace (printf "%v" .) -}}
+    {{- if and (hasPrefix $c "/") (not (hasPrefix $c "//")) (not (in $c ":")) (not (in $c `\`)) (not (findRE `[\x00-\x1f\x7f\s\\<>"'\x60]` $c 1)) -}}
+      {{- $trimmed := strings.TrimPrefix "/" $c -}}
+      {{- with try (urls.Parse $trimmed) -}}
+        {{- if not .Err -}}
+          {{- with .Value -}}
+            {{- if and (not .Scheme) (not .Host) (not .User) -}}
+              {{- $u = $trimmed | relLangURL -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- return $u -}}
+{{- end -}}
 {{- /*
-  Footer service badges bar for enabled ecosystem integrations (OokCite, Meerkat, Snapper, Antics)
-  plus optional custom [[params.services]] items.
+  Footer service badges bar for enabled ecosystem integrations
+  (OokCite, Meerkat, Snapper, Antics, Babbler, OwlRSS)
+  plus optional custom [[params.services]] or [params.services] items.
   Toggle globally via [params.footer] serviceBadges = true|false.
   Built-in badges also honor disableTurtleTechAttribution = true unless serviceBadges = true is set.
 */ -}}
+{{- $falsy := slice "false" "0" "no" "off" "" -}}
 {{- $showBar := true -}}
 {{- $showBuiltins := not site.Params.DisableTurtleTechAttribution -}}
 {{- with site.Params.Footer -}}
   {{- if and (reflect.IsMap .) (isset . "servicebadges") -}}
-    {{- $flag := not (not (index . "servicebadges")) -}}
+    {{- $v := index . "servicebadges" -}}
+    {{- $flag := and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
     {{- $showBar = $flag -}}
     {{- $showBuiltins = $flag -}}
   {{- end -}}
@@ -16,25 +56,52 @@
 {{- if $showBar -}}
   {{- $items := slice -}}
 
+  {{- /* Collect custom service definitions and string item shortcuts from site.Params.Services. */ -}}
+  {{- $serviceEntries := slice -}}
+  {{- $explicitTokens := slice -}}
+  {{- with site.Params.Services -}}
+    {{- if reflect.IsSlice . -}}
+      {{- $serviceEntries = . -}}
+    {{- else if reflect.IsMap . -}}
+      {{- with index . "items" -}}
+        {{- if reflect.IsSlice . -}}
+          {{- $serviceEntries = . -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- range $serviceEntries -}}
+    {{- if not (reflect.IsMap .) -}}
+      {{- $tok := lower (strings.TrimSpace (printf "%v" .)) -}}
+      {{- if $tok }}{{ $explicitTokens = $explicitTokens | append $tok }}{{ end -}}
+    {{- end -}}
+  {{- end -}}
+
   {{- if $showBuiltins -}}
     {{- /* OokCite */ -}}
     {{- $ookCfg := site.Params.Ookcite -}}
     {{- $ookDisabled := and (ne $ookCfg nil) (not (partial "integration-enabled.html" $ookCfg)) -}}
     {{- $ookToken := partial "ookcite-token.html" . -}}
-    {{- $ookOn := and (not $ookDisabled) (or (partial "integration-enabled.html" $ookCfg) (ne $ookToken "") (.HasShortcode "ookcite-collection")) -}}
+    {{- $ookOn := and (not $ookDisabled) (or (partial "integration-enabled.html" $ookCfg) (ne $ookToken "") (.HasShortcode "ookcite-collection") (.HasShortcode "ookcite-work") (.HasShortcode "ookcite-bib") (.HasShortcode "ookcite-reading-list")) -}}
     {{- $ookBadge := true -}}
     {{- $ookHost := "https://ookcite.turtletech.us" -}}
     {{- if reflect.IsMap $ookCfg -}}
       {{- if isset $ookCfg "badge" }}{{ $ookBadge = not (not (index $ookCfg "badge")) }}{{ end -}}
-      {{- with index $ookCfg "host" }}
-        {{- $c := strings.TrimRight "/" (strings.TrimSpace (printf "%v" .)) -}}
-        {{- if and (hasPrefix $c "https://") (ne (urls.Parse $c).Host "") }}{{ $ookHost = $c }}{{ end -}}
+      {{- with index $ookCfg "host" -}}
+        {{- $c := strings.TrimSpace (printf "%v" .) -}}
+        {{- if and (hasPrefix $c "https://") (not (findRE `[\x00-\x1f\x7f\s\\<>"'\x60]` $c 1)) -}}
+          {{- with try (urls.Parse $c) -}}
+            {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) (eq .Value.RawQuery "") (eq .Value.Fragment "") -}}
+              {{- $ookHost = printf "https://%s%s" .Value.Host (strings.TrimRight "/" .Value.Path) -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
       {{- end -}}
     {{- end -}}
     {{- if and $ookOn $ookBadge -}}
       {{- $ookURL := printf "%s/" $ookHost -}}
       {{- with $ookToken }}{{ $ookURL = printf "%s/shared/%s" $ookHost . }}{{ end -}}
-      {{- $items = $items | append (dict "name" "OokCite" "label" "Cite with OokCite" "url" $ookURL "icon" "img/services/ookcite.svg" "viewBox" "5 0 36 36") -}}
+      {{- $items = $items | append (dict "name" "OokCite" "label" "Cite with OokCite" "url" $ookURL "icon" "img/services/ookcite.svg" "viewBox" "5 0 36 36" "fragment" "mascot") -}}
     {{- end -}}
 
     {{- /* Meerkat */ -}}
@@ -45,31 +112,28 @@
     {{- if reflect.IsMap $mkCfg -}}
       {{- if isset $mkCfg "badge" }}{{ $mkBadge = not (not (index $mkCfg "badge")) }}{{ end -}}
       {{- with index $mkCfg "statspage" -}}
-        {{- $sp := strings.TrimSpace (printf "%v" .) -}}
-        {{- if and (hasPrefix $sp "/") (not (hasPrefix $sp "//")) }}{{ $mkURL = strings.TrimPrefix "/" $sp | relLangURL }}{{ end -}}
+        {{- with partial "inline/site-services-relpath.html" . }}{{ $mkURL = . }}{{ end -}}
       {{- else with index $mkCfg "url" -}}
-        {{- $c := strings.TrimSpace (printf "%v" .) -}}
-        {{- if and (hasPrefix $c "https://") (ne (urls.Parse $c).Host "") }}{{ $mkURL = $c }}{{ end -}}
+        {{- with partial "inline/site-services-https.html" . }}{{ $mkURL = . }}{{ end -}}
       {{- end -}}
     {{- end -}}
     {{- if and $mkOn $mkBadge -}}
-      {{- $items = $items | append (dict "name" "Meerkat" "label" "Meerkat package tracking" "url" $mkURL "icon" "img/services/meerkat.svg" "viewBox" "6 3 30 30") -}}
+      {{- $items = $items | append (dict "name" "Meerkat" "label" "Meerkat package tracking" "url" $mkURL "icon" "img/services/meerkat.svg" "viewBox" "6 3 30 30" "fragment" "mascot") -}}
     {{- end -}}
 
     {{- /* Snapper */ -}}
     {{- $snCfg := site.Params.Snapper -}}
     {{- $snOn := partial "integration-enabled.html" $snCfg -}}
     {{- $snBadge := true -}}
-    {{- $snURL := "https://snapper.turtletech.us/community/" -}}
+    {{- $snURL := "https://snapper.turtletech.us/" -}}
     {{- if reflect.IsMap $snCfg -}}
       {{- if isset $snCfg "badge" }}{{ $snBadge = not (not (index $snCfg "badge")) }}{{ end -}}
-      {{- with index $snCfg "url" }}
-        {{- $c := strings.TrimSpace (printf "%v" .) -}}
-        {{- if and (hasPrefix $c "https://") (ne (urls.Parse $c).Host "") }}{{ $snURL = $c }}{{ end -}}
+      {{- with index $snCfg "url" -}}
+        {{- with partial "inline/site-services-https.html" . }}{{ $snURL = . }}{{ end -}}
       {{- end -}}
     {{- end -}}
     {{- if and $snOn $snBadge -}}
-      {{- $items = $items | append (dict "name" "Snapper" "label" "Read with Snapper" "url" $snURL "icon" "img/services/snapper.svg" "viewBox" "4 -1 38 38") -}}
+      {{- $items = $items | append (dict "name" "Snapper" "label" "Read with Snapper" "url" $snURL "icon" "img/services/snapper.svg" "viewBox" "4 -1 38 38" "fragment" "mascot") -}}
     {{- end -}}
 
     {{- /* Antics */ -}}
@@ -79,33 +143,63 @@
     {{- $anURL := "https://antics.turtletech.us/" -}}
     {{- if reflect.IsMap $anCfg -}}
       {{- if isset $anCfg "badge" }}{{ $anBadge = not (not (index $anCfg "badge")) }}{{ end -}}
-      {{- with index $anCfg "url" }}
-        {{- $c := strings.TrimSpace (printf "%v" .) -}}
-        {{- if and (hasPrefix $c "https://") (ne (urls.Parse $c).Host "") }}{{ $anURL = $c }}{{ end -}}
+      {{- with index $anCfg "url" -}}
+        {{- with partial "inline/site-services-https.html" . }}{{ $anURL = . }}{{ end -}}
       {{- end -}}
     {{- end -}}
     {{- if and $anOn $anBadge -}}
-      {{- $items = $items | append (dict "name" "Antics" "label" "Stats by Antics" "url" $anURL "icon" "img/services/antics.svg" "viewBox" "5 -1 36 36") -}}
+      {{- $items = $items | append (dict "name" "Antics" "label" "Stats by Antics" "url" $anURL "icon" "img/services/antics.svg" "viewBox" "5 -1 36 36" "fragment" "mascot") -}}
+    {{- end -}}
+
+    {{- /* Babbler */ -}}
+    {{- $babCfg := partial "babbler-config.html" . -}}
+    {{- if and (reflect.IsMap $babCfg) $babCfg.host $babCfg.siteid $babCfg.badge -}}
+      {{- $items = $items | append (dict "name" "Babbler" "label" "Comments by Babbler" "url" $babCfg.url "icon" "img/services/babbler.svg" "viewBox" "0 0 128 128" "fragment" "mascot") -}}
     {{- end -}}
   {{- end -}}
 
-  {{- /* Optional custom [[params.services]] items */ -}}
-  {{- range site.Params.Services -}}
+  {{- /* OwlRSS (enabled via [params.owlrss] when built-ins are shown, or explicitly listed in [params.services] items) */ -}}
+  {{- $owlCfg := site.Params.Owlrss -}}
+  {{- $owlDisabled := and (ne $owlCfg nil) (not (partial "integration-enabled.html" $owlCfg)) -}}
+  {{- $owlListed := in $explicitTokens "owlrss" -}}
+  {{- $owlOn := and (not $owlDisabled) (or (and $showBuiltins (partial "integration-enabled.html" $owlCfg)) $owlListed) -}}
+  {{- $owlBadge := true -}}
+  {{- $owlURL := "https://owlrss.turtletech.us/" -}}
+  {{- if reflect.IsMap $owlCfg -}}
+    {{- if isset $owlCfg "badge" }}{{ $owlBadge = not (not (index $owlCfg "badge")) }}{{ end -}}
+    {{- with index $owlCfg "url" -}}
+      {{- with partial "inline/site-services-https.html" . }}{{ $owlURL = . }}{{ end -}}
+    {{- end -}}
+  {{- else if and $owlCfg (not (eq (printf "%T" $owlCfg) "bool")) -}}
+    {{- with partial "inline/site-services-https.html" $owlCfg }}{{ $owlURL = . }}{{ end -}}
+  {{- end -}}
+  {{- if and $owlOn $owlBadge -}}
+    {{- $items = $items | append (dict "name" "OwlRSS" "label" "Feeds with OwlRSS" "url" $owlURL "icon" "img/services/owlrss.svg" "viewBox" "0 0 128 128" "fragment" "mascot") -}}
+  {{- end -}}
+
+  {{- /* Optional custom [[params.services]] or [params.services] items map entries */ -}}
+  {{- range $serviceEntries -}}
     {{- if and (reflect.IsMap .) .name .url -}}
-      {{- $svcURL := strings.TrimSpace (printf "%v" .url) -}}
-      {{- $resolved := "" -}}
-      {{- if and (hasPrefix $svcURL "https://") (ne (urls.Parse $svcURL).Host "") -}}
-        {{- $resolved = $svcURL -}}
-      {{- else if and (hasPrefix $svcURL "/") (not (hasPrefix $svcURL "//")) -}}
-        {{- $resolved = strings.TrimPrefix "/" $svcURL | relLangURL -}}
-      {{- end -}}
+      {{- $resolved := or (partial "inline/site-services-https.html" .url) (partial "inline/site-services-relpath.html" .url) -}}
       {{- if $resolved -}}
+        {{- $frag := "mascot" -}}
+        {{- if isset . "fragment" -}}
+          {{- $rawFrag := strings.TrimSpace (printf "%v" (index . "fragment")) -}}
+          {{- if eq $rawFrag "" -}}
+            {{- $frag = "" -}}
+          {{- else if findRE `^[A-Za-z0-9_-]+$` $rawFrag -}}
+            {{- $frag = $rawFrag -}}
+          {{- else -}}
+            {{- $frag = "" -}}
+          {{- end -}}
+        {{- end -}}
         {{- $items = $items | append (dict
           "name" .name
           "label" (.label | default .name)
           "url" $resolved
           "icon" (.icon | default "")
           "viewBox" (.viewbox | default .viewBox | default "0 0 36 36")
+          "fragment" $frag
         ) -}}
       {{- end -}}
     {{- end -}}
@@ -116,10 +210,11 @@
     {{- range $items }}
       {{- $isExternal := hasPrefix .url "https://" -}}
       {{- $vb := .viewBox | default "0 0 36 36" -}}
+      {{- $frag := .fragment -}}
       <a href="{{ .url }}" aria-label="{{ .label }}"{{ if $isExternal }} target="_blank" rel="noopener noreferrer"{{ end }}>
         {{- with .icon }}
           {{- with partialCached "static-asset.html" . . site.BaseURL site.Language.Lang }}
-        <svg viewBox="{{ $vb }}" aria-hidden="true" focusable="false"><use href="{{ . }}#mascot"/></svg>
+        <svg viewBox="{{ $vb }}" aria-hidden="true" focusable="false"><use href="{{ . }}{{ with $frag }}#{{ . }}{{ end }}"/></svg>
           {{- end }}
         {{- end -}}
         {{ .name }}

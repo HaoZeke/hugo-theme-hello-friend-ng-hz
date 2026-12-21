@@ -1,0 +1,88 @@
+{{- /* Extract validated Snapper configuration options from [params.snapper] for HTML data attributes. */ -}}
+{{- $out := dict -}}
+{{- $cfg := site.Params.Snapper -}}
+{{- if reflect.IsMap $cfg -}}
+  {{- with index $cfg "engine" -}}
+    {{- $eng := lower (strings.TrimSpace (printf "%v" .)) -}}
+    {{- if in (slice "auto" "precomputed" "wasm" "js") $eng -}}
+      {{- $out = merge $out (dict "engine" $eng) -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- with index $cfg "lang" -}}
+    {{- $lang := strings.TrimSpace (printf "%v" .) -}}
+    {{- if findRE `^[A-Za-z]{2,8}(?:[-_][A-Za-z0-9]{2,8})?$` $lang -}}
+      {{- $out = merge $out (dict "lang" $lang) -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $falsy := slice "false" "0" "no" "off" "" -}}
+
+  {{- if isset $cfg "clausebreaks" -}}
+    {{- $v := index $cfg "clausebreaks" -}}
+    {{- $on := and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+    {{- $out = merge $out (dict "clauseBreaks" (cond $on "true" "false")) -}}
+  {{- else if isset $cfg "clause_breaks" -}}
+    {{- $v := index $cfg "clause_breaks" -}}
+    {{- $on := and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+    {{- $out = merge $out (dict "clauseBreaks" (cond $on "true" "false")) -}}
+  {{- end -}}
+
+  {{- if isset $cfg "lowercasestarts" -}}
+    {{- $v := index $cfg "lowercasestarts" -}}
+    {{- $on := and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+    {{- $out = merge $out (dict "lowercaseStarts" (cond $on "true" "false")) -}}
+  {{- else if isset $cfg "lowercase_starts" -}}
+    {{- $v := index $cfg "lowercase_starts" -}}
+    {{- $on := and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+    {{- $out = merge $out (dict "lowercaseStarts" (cond $on "true" "false")) -}}
+  {{- end -}}
+
+  {{- $hasWidth := false -}}
+  {{- $wStr := "" -}}
+  {{- if isset $cfg "maxwidth" -}}
+    {{- $hasWidth = true -}}
+    {{- $wStr = strings.TrimSpace (printf "%v" (index $cfg "maxwidth")) -}}
+  {{- else if isset $cfg "max_width" -}}
+    {{- $hasWidth = true -}}
+    {{- $wStr = strings.TrimSpace (printf "%v" (index $cfg "max_width")) -}}
+  {{- end -}}
+  {{- if and $hasWidth (findRE `^\d+$` $wStr) -}}
+    {{- $out = merge $out (dict "maxWidth" $wStr) -}}
+  {{- end -}}
+
+  {{- $abbrs := slice -}}
+  {{- $hasAbbr := false -}}
+  {{- $rawAbbr := "" -}}
+  {{- if isset $cfg "extraabbreviations" -}}
+    {{- $hasAbbr = true -}}
+    {{- $rawAbbr = index $cfg "extraabbreviations" -}}
+  {{- else if isset $cfg "extra_abbreviations" -}}
+    {{- $hasAbbr = true -}}
+    {{- $rawAbbr = index $cfg "extra_abbreviations" -}}
+  {{- else if isset $cfg "extraabbr" -}}
+    {{- $hasAbbr = true -}}
+    {{- $rawAbbr = index $cfg "extraabbr" -}}
+  {{- end -}}
+  {{- if $hasAbbr -}}
+    {{- if reflect.IsSlice $rawAbbr -}}
+      {{- range $rawAbbr -}}
+        {{- $item := strings.TrimSpace (printf "%v" .) -}}
+        {{- if and $item (not (findRE `[\r\n]` $item)) -}}
+          {{- $abbrs = $abbrs | append $item -}}
+        {{- end -}}
+      {{- end -}}
+    {{- else -}}
+      {{- range split (printf "%v" $rawAbbr) "," -}}
+        {{- $item := strings.TrimSpace . -}}
+        {{- if and $item (not (findRE `[\r\n]` $item)) -}}
+          {{- $abbrs = $abbrs | append $item -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if gt (len $abbrs) 0 -}}
+      {{- $out = merge $out (dict "extraAbbr" (delimit $abbrs ",")) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

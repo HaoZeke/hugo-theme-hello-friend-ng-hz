@@ -1,0 +1,273 @@
+{{- /*
+  Single-paper OokCite citation card (<article class="ook-work no-sembr">).
+  Accepts dict: id, doi, style (apa|ieee|chicago-author-date|nature|american-chemical-society),
+                remote (bool override), title, authors (string or slice), year, venue,
+                url, bibtex, note, headingLevel (default 3, clamped 2..6), uid.
+*/ -}}
+{{- define "partials/inline/ookcite-work-url.html" -}}
+  {{- $u := "" -}}
+  {{- if ne . nil -}}
+    {{- $c := strings.TrimSpace (printf "%v" .) -}}
+    {{- if and $c (not (findRE `[\x00-\x1f\x7f\s\\<>"'\x60]` $c 1)) -}}
+      {{- if hasPrefix $c "https://" -}}
+        {{- with try (urls.Parse $c) -}}
+          {{- if not .Err -}}
+            {{- with .Value }}{{ if and (eq .Scheme "https") (ne .Hostname "") (not .User) }}{{ $u = $c }}{{ end }}{{ end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- else if and (hasPrefix $c "/") (not (hasPrefix $c "//")) (not (in $c ":")) (not (in $c `\`)) -}}
+        {{- $trimmed := strings.TrimPrefix "/" $c -}}
+        {{- with try (urls.Parse $trimmed) -}}
+          {{- if not .Err -}}
+            {{- with .Value }}{{ if and (not .Scheme) (not .Host) (not .User) }}{{ $u = $trimmed | relURL }}{{ end }}{{ end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- return $u -}}
+{{- end -}}
+{{- define "partials/inline/ookcite-work-doi.html" -}}
+  {{- $out := "" -}}
+  {{- if ne . nil -}}
+    {{- $d := strings.TrimSpace (printf "%v" .) -}}
+    {{- $d = replaceRE `(?i)^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)` "" $d -}}
+    {{- $d = strings.TrimSpace $d -}}
+    {{- if findRE `^10(?:\.\d+)?/[^\s<>"{}|\\^\x60]+$` $d -}}
+      {{- $out = $d -}}
+    {{- end -}}
+  {{- end -}}
+  {{- return $out -}}
+{{- end -}}
+{{- define "partials/inline/ookcite-work-authors.html" -}}
+  {{- $out := "" -}}
+  {{- if ne . nil -}}
+    {{- if or (reflect.IsSlice .) (reflect.IsMap .) -}}
+      {{- $entries := cond (reflect.IsSlice .) . (slice .) -}}
+      {{- $names := slice -}}
+      {{- range $entries -}}
+        {{- if reflect.IsMap . -}}
+          {{- $n := "" -}}
+          {{- with or (index . "name") (index . "display_name") (index . "literal") -}}
+            {{- $n = strings.TrimSpace (printf "%v" .) -}}
+          {{- else -}}
+            {{- $g := "" -}}
+            {{- if ne (index . "given") nil }}{{ $g = strings.TrimSpace (printf "%v" (index . "given")) }}{{ end -}}
+            {{- $f := "" -}}
+            {{- if ne (index . "family") nil }}{{ $f = strings.TrimSpace (printf "%v" (index . "family")) }}{{ end -}}
+            {{- if and $g $f -}}
+              {{- $n = printf "%s %s" $g $f -}}
+            {{- else if $f -}}
+              {{- $n = $f -}}
+            {{- else if $g -}}
+              {{- $n = $g -}}
+            {{- else -}}
+              {{- with index . "author" -}}
+                {{- if reflect.IsMap . -}}
+                  {{- with or (index . "display_name") (index . "name") -}}
+                    {{- $n = strings.TrimSpace (printf "%v" .) -}}
+                  {{- end -}}
+                {{- end -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+          {{- if $n }}{{ $names = $names | append $n }}{{ end -}}
+        {{- else if ne . nil -}}
+          {{- $n := strings.TrimSpace (printf "%v" .) -}}
+          {{- if $n }}{{ $names = $names | append $n }}{{ end -}}
+        {{- end -}}
+      {{- end -}}
+      {{- $out = delimit $names ", " -}}
+    {{- else -}}
+      {{- $out = strings.TrimSpace (printf "%v" .) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- return $out -}}
+{{- end -}}
+{{- $cfg := partial "ookcite-config.html" . -}}
+{{- if and $cfg.enabled (reflect.IsMap .) -}}
+  {{- $opts := . -}}
+  {{- $rawDOI := "" -}}
+  {{- if ne (index $opts "doi") nil }}{{ $rawDOI = strings.TrimSpace (printf "%v" (index $opts "doi")) }}{{ end -}}
+  {{- $doi := partial "inline/ookcite-work-doi.html" $rawDOI -}}
+  {{- if and $rawDOI (not $doi) -}}
+    {{- warnf "OokCite work ignored invalid DOI %q" $rawDOI -}}
+  {{- end -}}
+
+  {{- $workID := "" -}}
+  {{- if ne (index $opts "id") nil }}{{ $workID = strings.TrimSpace (printf "%v" (index $opts "id")) }}{{ end -}}
+  {{- if and $workID (findRE `[\s\r\n<>"]` $workID 1) -}}
+    {{- warnf "OokCite work ignored invalid work id %q" $workID -}}
+    {{- $workID = "" -}}
+  {{- end -}}
+  {{- $queryID := or $workID $doi -}}
+
+  {{- $allowedStyles := slice "apa" "ieee" "chicago-author-date" "nature" "american-chemical-society" -}}
+  {{- $style := "apa" -}}
+  {{- if ne (index $opts "style") nil -}}
+    {{- $s := lower (strings.TrimSpace (printf "%v" (index $opts "style"))) -}}
+    {{- if in $allowedStyles $s }}{{ $style = $s }}{{ end -}}
+  {{- end -}}
+
+  {{- $remote := $cfg.remote -}}
+  {{- if and (isset $opts "remote") (ne (index $opts "remote") nil) -}}
+    {{- $rs := lower (strings.TrimSpace (printf "%v" (index $opts "remote"))) -}}
+    {{- if in (slice "true" "1" "yes" "on") $rs -}}
+      {{- $remote = true -}}
+    {{- else if in (slice "false" "0" "no" "off") $rs -}}
+      {{- $remote = false -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $title := "" -}}
+  {{- if ne (index $opts "title") nil }}{{ $title = strings.TrimSpace (printf "%v" (index $opts "title")) }}{{ end -}}
+  {{- $authors := partial "inline/ookcite-work-authors.html" (index $opts "authors") -}}
+  {{- $year := "" -}}
+  {{- if ne (index $opts "year") nil }}{{ $year = strings.TrimSpace (printf "%v" (index $opts "year")) }}{{ end -}}
+  {{- $venue := "" -}}
+  {{- if ne (index $opts "venue") nil }}{{ $venue = strings.TrimSpace (printf "%v" (index $opts "venue")) }}{{ end -}}
+  {{- $url := partial "inline/ookcite-work-url.html" (index $opts "url") -}}
+  {{- $bibtex := "" -}}
+  {{- if ne (index $opts "bibtex") nil -}}
+    {{- $bibtex = strings.TrimSpace (printf "%v" (index $opts "bibtex")) -}}
+  {{- else if ne (index $opts "bib") nil -}}
+    {{- $bibtex = strings.TrimSpace (printf "%v" (index $opts "bib")) -}}
+  {{- end -}}
+  {{- $note := "" -}}
+  {{- if ne (index $opts "note") nil }}{{ $note = strings.TrimSpace (printf "%v" (index $opts "note")) }}{{ end -}}
+  {{- $uid := "" -}}
+  {{- if ne (index $opts "uid") nil }}{{ $uid = strings.TrimSpace (printf "%v" (index $opts "uid")) }}{{ end -}}
+
+  {{- $headingLevel := 3 -}}
+  {{- $rawHL := index $opts "headingLevel" -}}
+  {{- if eq $rawHL nil }}{{ $rawHL = index $opts "heading_level" }}{{ end -}}
+  {{- if ne $rawHL nil -}}
+    {{- $hlStr := strings.TrimSpace (printf "%v" $rawHL) -}}
+    {{- if findRE `^-?\d+$` $hlStr -}}
+      {{- $headingLevel = int $hlStr -}}
+      {{- if lt $headingLevel 2 }}{{ $headingLevel = 2 }}{{ end -}}
+      {{- if gt $headingLevel 6 }}{{ $headingLevel = 6 }}{{ end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $hOpen := printf `<h%d class="ook-work__title">` $headingLevel | safeHTML -}}
+  {{- $hClose := printf `</h%d>` $headingLevel | safeHTML -}}
+
+  {{- $formatted := "" -}}
+  {{- if and $remote $queryID -}}
+    {{- $citeURL := printf "%s/api/v1/works/cite?id=%s&style=%s" $cfg.apiHost ($queryID | urlquery) ($style | urlquery) -}}
+    {{- $reqOpts := dict "headers" (dict "Accept" "application/json") -}}
+    {{- with try (resources.GetRemote $citeURL $reqOpts) -}}
+      {{- with .Err -}}
+        {{- warnf "Failed to fetch OokCite work citation from %s: %s" $citeURL . -}}
+      {{- else with .Value -}}
+        {{- $src := cond (eq .MediaType.SubType "json") . .Content -}}
+        {{- with try (transform.Unmarshal $src) -}}
+          {{- with .Err -}}
+            {{- warnf "Failed to parse OokCite work citation from %s: %s" $citeURL . -}}
+          {{- else with .Value -}}
+            {{- if reflect.IsMap . -}}
+              {{- $data := . -}}
+              {{- $rawCite := or (index $data "citation") (index $data "formatted") (index $data "formatted_citation") (index $data "text") "" -}}
+              {{- if reflect.IsMap $rawCite -}}
+                {{- $rawCite = or (index $rawCite "text") (index $rawCite "formatted") (index $rawCite "citation") "" -}}
+              {{- end -}}
+              {{- if and (ne $rawCite nil) (not (reflect.IsMap $rawCite)) (not (reflect.IsSlice $rawCite)) -}}
+                {{- $formatted = strings.TrimSpace (printf "%v" $rawCite) -}}
+              {{- end -}}
+              {{- $meta := $data -}}
+              {{- with index $data "work" }}{{ if reflect.IsMap . }}{{ $meta = . }}{{ end }}{{ end -}}
+              {{- if not $bibtex -}}
+                {{- $rawBib := or (index $data "bibtex") (index $data "bib") (index $meta "bibtex") (index $meta "bib") "" -}}
+                {{- if and (ne $rawBib nil) (not (reflect.IsMap $rawBib)) (not (reflect.IsSlice $rawBib)) }}{{ $bibtex = strings.TrimSpace (printf "%v" $rawBib) }}{{ end -}}
+              {{- end -}}
+              {{- if not $title -}}
+                {{- with index $meta "title" }}
+                  {{- if and (not (reflect.IsMap .)) (not (reflect.IsSlice .)) }}{{ $title = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+                {{- end -}}
+              {{- end -}}
+              {{- if not $authors -}}
+                {{- $authors = partial "inline/ookcite-work-authors.html" (or (index $meta "authors") (index $meta "authorships")) -}}
+              {{- end -}}
+              {{- if not $year -}}
+                {{- with or (index $meta "year") (index $meta "publication_year") }}
+                  {{- if and (not (reflect.IsMap .)) (not (reflect.IsSlice .)) }}{{ $year = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+                {{- end -}}
+              {{- end -}}
+              {{- if not $venue -}}
+                {{- with or (index $meta "venue") (index $meta "journal") (index $meta "container_title") (index $meta "container-title") }}
+                  {{- if reflect.IsSlice . -}}
+                    {{- if gt (len .) 0 }}{{ $venue = strings.TrimSpace (printf "%v" (index . 0)) }}{{ end -}}
+                  {{- else if not (reflect.IsMap .) -}}
+                    {{- $venue = strings.TrimSpace (printf "%v" .) -}}
+                  {{- end -}}
+                {{- end -}}
+              {{- end -}}
+              {{- if not $doi -}}
+                {{- $doi = partial "inline/ookcite-work-doi.html" (or (index $data "doi") (index $meta "doi")) -}}
+              {{- end -}}
+              {{- if not $url -}}
+                {{- $url = partial "inline/ookcite-work-url.html" (or (index $data "url") (index $meta "url")) -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $doiURL := cond (ne $doi "") (printf "https://doi.org/%s" $doi) "" -}}
+  {{- $primaryURL := or $url $doiURL -}}
+  {{- $ookQuery := or $doi $title $queryID -}}
+  {{- $ookURL := cond (ne $ookQuery "") (printf "%s/app?q=%s" $cfg.host ($ookQuery | urlquery)) "" -}}
+
+  {{- if or $formatted $title $authors $doi $queryID $bibtex -}}
+<article class="ook-work no-sembr">
+  {{- if $formatted }}
+  <p class="ook-work__citation">{{ $formatted }}</p>
+  {{- else }}
+    {{- if $title }}
+  {{ $hOpen }}
+      {{- if $primaryURL -}}
+        <a href="{{ $primaryURL }}"{{ if hasPrefix $primaryURL "https://" }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $title }}</a>
+      {{- else -}}
+        {{ $title }}
+      {{- end -}}
+  {{ $hClose }}
+    {{- end }}
+    {{- if or $authors $venue $year }}
+  <p class="ook-work__meta">
+      {{- with $authors }}<span class="ook-work__authors">{{ . }}</span>{{ end -}}
+      {{- if and $authors (or $venue $year) }} · {{ end -}}
+      {{- with $venue }}<cite class="ook-work__venue">{{ . }}</cite>{{ end -}}
+      {{- if and $venue $year }} ({{ $year }}){{ else if $year }}{{ $year }}{{ end -}}
+  </p>
+    {{- end }}
+  {{- end }}
+  {{- with $note }}
+  <p class="ook-work__note">{{ . }}</p>
+  {{- end }}
+  {{- $workLabel := (or $title $doi $queryID "this work") | plainify -}}
+  {{- if or $doiURL $ookURL (and $formatted $url (ne $url $doiURL)) }}
+  <div class="ook-work__actions">
+    {{- if and $formatted $url (ne $url $doiURL) }}
+    <a href="{{ $url }}"{{ if hasPrefix $url "https://" }} target="_blank" rel="noopener noreferrer"{{ end }} aria-label="View {{ $workLabel }}">View work</a>
+    {{- end }}
+    {{- with $doiURL }}
+    <a href="{{ . }}" target="_blank" rel="noopener noreferrer">DOI: {{ $doi }}</a>
+    {{- end }}
+    {{- with $ookURL }}
+    <a href="{{ . }}" target="_blank" rel="noopener noreferrer" aria-label="Open {{ $workLabel }} in OokCite">Open in OokCite</a>
+    {{- end }}
+  </div>
+  {{- end }}
+  {{- if $bibtex -}}
+    {{- $slugBase := replaceRE `^-+|-+$` "" (replaceRE `[^a-z0-9-]+` "-" (lower (or $doi $queryID $title "work"))) -}}
+    {{- if gt (len $slugBase) 28 }}{{ $slugBase = strings.TrimRight "-" (substr $slugBase 0 28) }}{{ end -}}
+    {{- if not $slugBase }}{{ $slugBase = "work" }}{{ end -}}
+    {{- $copyID := printf "work-%s-%s" $slugBase (substr (md5 (printf "work|%s|%s|%s|%s" $uid $doi $title $bibtex)) 0 8) -}}
+    {{- $copyLabel := or $doi $title $queryID "this work" -}}
+  {{ partial "ookcite-copy.html" (dict "id" $copyID "bib" $bibtex "doi" $copyLabel "label" $copyLabel) }}
+  {{- end }}
+</article>
+  {{- end -}}
+{{- end -}}

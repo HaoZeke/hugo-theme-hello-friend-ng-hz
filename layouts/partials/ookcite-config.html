@@ -1,0 +1,93 @@
+{{- /* Resolve and validate [params.ookcite] configuration. */ -}}
+{{- $cfg := site.Params.Ookcite -}}
+{{- $enabled := not (and (ne $cfg nil) (not (partial "integration-enabled.html" $cfg))) -}}
+{{- $host := "https://ookcite.turtletech.us" -}}
+{{- $defaultAPI := "https://ookcite-api.turtletech.us" -}}
+{{- $apiHost := $defaultAPI -}}
+{{- $integrity := "sha384-WHgWpkxl39sY6TDCf/s+Tyyav9yYOyYqp0/iHTXeHSYiTHRwwI6AyPtUmDaRcqIw" -}}
+{{- $sriPattern := `^(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==)(?:\s+(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==))*$` -}}
+{{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
+{{- $falsy := slice "false" "0" "no" "off" "" -}}
+{{- $remote := false -}}
+
+{{- if reflect.IsMap $cfg -}}
+  {{- with index $cfg "host" -}}
+    {{- $candidate := strings.TrimSpace (printf "%v" .) -}}
+    {{- if and (hasPrefix $candidate "https://") (not (findRE $badURLChars $candidate 1)) -}}
+      {{- with try (urls.Parse $candidate) -}}
+        {{- if not .Err -}}
+          {{- with .Value -}}
+            {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (eq .RawQuery "") (eq .Fragment "") -}}
+              {{- $host = printf "https://%s%s" .Host (strings.TrimRight "/" .Path) -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $rawAPI := "" -}}
+  {{- if and (isset $cfg "apihost") (ne (index $cfg "apihost") nil) -}}
+    {{- $rawAPI = index $cfg "apihost" -}}
+  {{- else if and (isset $cfg "api_host") (ne (index $cfg "api_host") nil) -}}
+    {{- $rawAPI = index $cfg "api_host" -}}
+  {{- end -}}
+  {{- with $rawAPI -}}
+    {{- $candidate := strings.TrimSpace (printf "%v" .) -}}
+    {{- if and (hasPrefix $candidate "https://") (not (findRE $badURLChars $candidate 1)) -}}
+      {{- with try (urls.Parse $candidate) -}}
+        {{- if not .Err -}}
+          {{- with .Value -}}
+            {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (eq .RawQuery "") (eq .Fragment "") -}}
+              {{- $apiHost = printf "https://%s%s" .Host (strings.TrimRight "/" .Path) -}}
+              {{- if ne $apiHost $defaultAPI }}{{ $integrity = "" }}{{ end -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $hasIntegrity := false -}}
+  {{- $rawIntegrity := "" -}}
+  {{- if isset $cfg "embedintegrity" -}}
+    {{- $hasIntegrity = true -}}
+    {{- if ne (index $cfg "embedintegrity") nil }}{{ $rawIntegrity = index $cfg "embedintegrity" }}{{ end -}}
+  {{- else if isset $cfg "embed_integrity" -}}
+    {{- $hasIntegrity = true -}}
+    {{- if ne (index $cfg "embed_integrity") nil }}{{ $rawIntegrity = index $cfg "embed_integrity" }}{{ end -}}
+  {{- end -}}
+  {{- if $hasIntegrity -}}
+    {{- $cand := strings.TrimSpace (printf "%v" $rawIntegrity) -}}
+    {{- if eq $cand "" -}}
+      {{- $integrity = "" -}}
+    {{- else if findRE $sriPattern $cand -}}
+      {{- $integrity = $cand -}}
+    {{- else -}}
+      {{- errorf "Invalid params.ookcite.embedIntegrity SRI hash: %q" $cand -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- if and (isset $cfg "remote") (ne (index $cfg "remote") nil) -}}
+    {{- $v := index $cfg "remote" -}}
+    {{- $remote = and (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+  {{- else if and (isset $cfg "fetchremotebib") (ne (index $cfg "fetchremotebib") nil) -}}
+    {{- $v := index $cfg "fetchremotebib" -}}
+    {{- $remote = and (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+  {{- else if and (isset $cfg "fetch_remote_bib") (ne (index $cfg "fetch_remote_bib") nil) -}}
+    {{- $v := index $cfg "fetch_remote_bib" -}}
+    {{- $remote = and (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if and $enabled (ne $apiHost $defaultAPI) (eq $integrity "") -}}
+  {{- warnf "Custom params.ookcite.apiHost (%s) has no params.ookcite.embedIntegrity SRI hash set." $apiHost -}}
+{{- end -}}
+
+{{- return (dict
+  "enabled" $enabled
+  "host" $host
+  "apiHost" $apiHost
+  "integrity" $integrity
+  "remote" $remote
+) -}}

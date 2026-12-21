@@ -2,21 +2,24 @@
 {{- $html := .Content | string -}}
 {{- with partial "ookcite-token.html" . -}}
   {{- $token := . -}}
+  {{- $ookCfg := partial "ookcite-config.html" . -}}
   {{- $cfg := site.Params.Ookcite -}}
-  {{- $apiHost := "https://ookcite-api.turtletech.us" -}}
+  {{- $falsy := slice "false" "0" "no" "off" "" -}}
+  {{- $apiHost := $ookCfg.apiHost -}}
   {{- $fetchRemote := true -}}
   {{- if reflect.IsMap $cfg -}}
-    {{- with index $cfg "apihost" }}
-      {{- $candidate := strings.TrimRight "/" (strings.TrimSpace (printf "%v" .)) -}}
-      {{- $parsed := urls.Parse $candidate -}}
-      {{- if and (eq $parsed.Scheme "https") (ne $parsed.Host "") }}{{ $apiHost = $candidate }}{{ end -}}
+    {{- if and (isset $cfg "fetchremotebib") (ne (index $cfg "fetchremotebib") nil) -}}
+      {{- $v := index $cfg "fetchremotebib" -}}
+      {{- $fetchRemote = and (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+    {{- else if and (isset $cfg "fetch_remote_bib") (ne (index $cfg "fetch_remote_bib") nil) -}}
+      {{- $v := index $cfg "fetch_remote_bib" -}}
+      {{- $fetchRemote = and (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
     {{- end -}}
-    {{- if isset $cfg "fetchremotebib" }}{{ $fetchRemote = not (not (index $cfg "fetchremotebib")) }}{{ end -}}
   {{- end -}}
   {{- $records := newScratch -}}
   {{- $count := 0 -}}
   {{- $fetchErr := false -}}
-  {{- if and $fetchRemote (hasPrefix $apiHost "https://") -}}
+  {{- if and $ookCfg.enabled $fetchRemote (hasPrefix $apiHost "https://") -}}
     {{- $url := printf "%s/api/v1/shared/%s/export.bib" $apiHost $token -}}
     {{- with try (resources.GetRemote $url) -}}
       {{- with .Err -}}
@@ -45,12 +48,16 @@
       {{- $entry := . -}}
       {{- with findRESubmatch `href="(https?://(?:dx\.)?doi\.org/[^"]+)"` (index . 1) 1 -}}
         {{- with try (urls.Parse (htmlUnescape (index . 0 1))) -}}
-          {{- with .Value -}}
-            {{- $doi := lower (strings.TrimPrefix "/" .Path) -}}
-            {{- with $records.Get $doi -}}
-              {{- if ne . "ambiguous" -}}
-                {{- $copy := partial "ookcite-copy.html" (dict "id" (index $entry 2) "bib" . "doi" $doi) -}}
-                {{- $html = replace $html (index $entry 0) (printf "%s%s</div>" (index $entry 1) $copy) 1 -}}
+          {{- if not .Err -}}
+            {{- with .Value -}}
+              {{- if and (in (slice "http" "https") .Scheme) (ne .Hostname "") (not .User) -}}
+                {{- $doi := lower (strings.TrimPrefix "/" .Path) -}}
+                {{- with $records.Get $doi -}}
+                  {{- if ne . "ambiguous" -}}
+                    {{- $copy := partial "ookcite-copy.html" (dict "id" (index $entry 2) "bib" . "doi" $doi) -}}
+                    {{- $html = replace $html (index $entry 0) (printf "%s%s</div>" (index $entry 1) $copy) 1 -}}
+                  {{- end -}}
+                {{- end -}}
               {{- end -}}
             {{- end -}}
           {{- end -}}

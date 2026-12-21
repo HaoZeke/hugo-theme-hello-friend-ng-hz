@@ -1,41 +1,149 @@
-{{- /* Babbler / TurtleTech Comments ([params.ttechComments] or [params.babbler]). */ -}}
+{{- /* Babbler / TurtleTech Comments ([params.comments.babbler], [params.ttechComments], or [params.babbler]). */ -}}
 {{- with partial "babbler-config.html" . -}}
   {{- $cfg := . -}}
-  {{- $version := index $cfg "version" | default "20260526-embed-cache" -}}
-  {{- $host := strings.TrimRight "/" (strings.TrimSpace (index $cfg "host" | default "https://comments.turtletech.us")) -}}
-  {{- $siteID := strings.TrimSpace (printf "%v" (index $cfg "siteid" | default "")) -}}
-  {{- $rawTheme := strings.TrimSpace (printf "%v" (index $cfg "theme" | default "auto")) -}}
-  {{- $theme := cond (in (slice "auto" "light" "dark") $rawTheme) $rawTheme "auto" -}}
-  {{- $locale := index $cfg "locale" | default site.Language.Lang | default "en" -}}
-  {{- $pageURL := strings.TrimSuffix "/" $.Permalink -}}
-  {{- $parsedHost := urls.Parse $host -}}
-  {{- $siteHost := (urls.Parse site.BaseURL).Host -}}
-  {{- $sriPattern := `^sha(?:256|384|512)-[A-Za-z0-9+/]+=*(?:\s+sha(?:256|384|512)-[A-Za-z0-9+/]+=*)*$` -}}
-  {{- $integrity := "" -}}
-  {{- with index $cfg "widgetintegrity" -}}
+  {{- $host := $cfg.host -}}
+  {{- $siteID := $cfg.siteid -}}
+  {{- $theme := $cfg.theme -}}
+  {{- $locale := $cfg.locale -}}
+  {{- $mode := $cfg.mode -}}
+  {{- $version := $cfg.version -}}
+  {{- $font := $cfg.font -}}
+  {{- $size := $cfg.size -}}
+  {{- $rawCanvas := $cfg.canvas -}}
+  {{- $canvas := cond (findRE `^rgba?\(\s*(?:\d{1,3}\s*,\s*){2}\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$` $rawCanvas) $rawCanvas "" -}}
+  {{- $exports := $cfg.exports -}}
+  {{- $rss := $cfg.rss -}}
+
+  {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
+  {{- $siteIDPattern := `^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$` -}}
+  {{- $sriPattern := `^(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==)(?:\s+(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==))*$` -}}
+
+  {{- $pageURL := $.Permalink -}}
+  {{- with $cfg.pageurl -}}
     {{- $cand := strings.TrimSpace (printf "%v" .) -}}
-    {{- if findRE $sriPattern $cand -}}
-      {{- $integrity = $cand -}}
-    {{- else if $cand -}}
-      {{- errorf "Invalid Babbler widgetIntegrity SRI hash: %q" $cand -}}
+    {{- if and $cand (not (findRE $badURLChars $cand 1)) -}}
+      {{- with try (urls.Parse $cand) -}}
+        {{- if not .Err -}}
+          {{- with .Value -}}
+            {{- if and (in (slice "http" "https") .Scheme) (ne .Hostname "") (not .User) -}}
+              {{- $pageURL = $cand -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
     {{- end -}}
   {{- end -}}
-  {{- if and (eq $parsedHost.Scheme "https") (ne $parsedHost.Host "") $siteID -}}
-    {{- if eq $parsedHost.Host $siteHost -}}
-      {{- warnf "Babbler comments host (%s) matches site origin; deploy Babbler on a dedicated origin to preserve iframe sandbox isolation." $host -}}
+  {{- $pageURL = strings.TrimSuffix "/" $pageURL -}}
+
+  {{- $validHost := "" -}}
+  {{- $origin := "" -}}
+  {{- $hostOriginKey := "" -}}
+  {{- if and (hasPrefix $host "https://") (not (findRE $badURLChars $host 1)) -}}
+    {{- with try (urls.Parse $host) -}}
+      {{- if not .Err -}}
+        {{- with .Value -}}
+          {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (eq .RawQuery "") (eq .Fragment "") -}}
+            {{- $validHost = printf "https://%s%s" .Host (strings.TrimRight "/" .Path) -}}
+            {{- $origin = printf "https://%s" .Host -}}
+            {{- $hPort := cond (ne .Port "") .Port "443" -}}
+            {{- $hostOriginKey = printf "https|%s|%s" (lower .Hostname) $hPort -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
     {{- end -}}
-<script defer src="{{ $host }}/widget.js?v={{ $version | urlquery }}"{{ with $integrity }} integrity="{{ . }}" crossorigin="anonymous"{{ end }} referrerpolicy="strict-origin-when-cross-origin"
-  data-site="{{ $siteID }}"
-  data-theme="{{ $theme }}"
-  data-locale="{{ $locale }}"></script>
-<div id="ttech-comments" data-babbler-host="{{ $host }}" data-babbler-theme="{{ $theme }}">
+  {{- end -}}
+
+  {{- $siteOriginKey := "" -}}
+  {{- with try (urls.Parse site.BaseURL) -}}
+    {{- if not .Err -}}
+      {{- with .Value -}}
+        {{- if and (in (slice "http" "https") (lower .Scheme)) (ne .Hostname "") -}}
+          {{- $sScheme := lower .Scheme -}}
+          {{- $sDefPort := cond (eq $sScheme "https") "443" "80" -}}
+          {{- $sPort := cond (ne .Port "") .Port $sDefPort -}}
+          {{- $siteOriginKey = printf "%s|%s|%s" $sScheme (lower .Hostname) $sPort -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $integrity := "" -}}
+  {{- with $cfg.widgetintegrity -}}
+    {{- if findRE $sriPattern . -}}
+      {{- $integrity = . -}}
+    {{- else -}}
+      {{- errorf "Invalid Babbler widgetIntegrity SRI hash: %q" . -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- if and $validHost (findRE $siteIDPattern $siteID) -}}
+    {{- $sameOrigin := and (ne $siteOriginKey "") (eq $hostOriginKey $siteOriginKey) -}}
+    {{- if and (eq $mode "iframe") $sameOrigin -}}
+      {{- warnf "Babbler comments host (%s) matches site origin; refusing to render allow-scripts allow-same-origin iframe." $validHost -}}
+    {{- else -}}
+      {{- if $sameOrigin -}}
+        {{- warnf "Babbler comments host (%s) matches site origin; deploy Babbler on a dedicated origin to preserve iframe sandbox isolation." $validHost -}}
+      {{- end -}}
+
+      {{- $exportHTML := printf "%s/api/comments/export.html?site=%s&url=%s" $validHost ($siteID | urlquery) ($pageURL | urlquery) -}}
+      {{- $exportPDF := printf "%s/api/comments/export.pdf?site=%s&url=%s" $validHost ($siteID | urlquery) ($pageURL | urlquery) -}}
+      {{- $exportJSON := printf "%s/api/comments/export.json?site=%s&url=%s" $validHost ($siteID | urlquery) ($pageURL | urlquery) -}}
+      {{- $rssURL := printf "%s/api/sites/%s/rss?url=%s" $validHost ($siteID | urlquery) ($pageURL | urlquery) -}}
+
+      {{- if eq $mode "iframe" -}}
+        {{- $iframeSrc := printf "%s/embed.html?site=%s&url=%s&theme=%s&locale=%s&v=%s" $validHost ($siteID | urlquery) ($pageURL | urlquery) ($theme | urlquery) ($locale | urlquery) ($version | urlquery) -}}
+        {{- with $font }}{{ $iframeSrc = printf "%s&font=%s" $iframeSrc (. | urlquery) }}{{ end -}}
+        {{- with $size }}{{ $iframeSrc = printf "%s&size=%s" $iframeSrc (. | urlquery) }}{{ end -}}
+        {{- with $canvas }}{{ $iframeSrc = printf "%s&canvas=%s" $iframeSrc (. | urlquery) }}{{ end -}}
+<div id="ttech-comments" data-site="{{ $siteID }}" data-page="{{ $pageURL }}" data-host="{{ $validHost }}" data-babbler-host="{{ $validHost }}" data-babbler-origin="{{ $origin }}" data-babbler-theme="{{ $theme }}">
   <iframe
-    src="{{ $host }}/embed.html?site={{ $siteID | urlquery }}&amp;url={{ $pageURL | urlquery }}&amp;theme={{ $theme | urlquery }}&amp;locale={{ $locale | urlquery }}&amp;v=3"
+    class="ttech-comments__frame"
+    src="{{ $iframeSrc }}"
     title="Babbler comments"
     data-babbler-frame="1"
+    data-babbler-origin="{{ $origin }}"
     loading="lazy"
-    referrerpolicy="strict-origin-when-cross-origin"
+    referrerpolicy="no-referrer"
     sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
 </div>
+      {{- else -}}
+<div id="ttech-comments"
+  data-site="{{ $siteID }}"
+  data-page="{{ $pageURL }}"
+  data-host="{{ $validHost }}"
+  data-babbler-host="{{ $validHost }}"
+  data-babbler-origin="{{ $origin }}"
+  data-babbler-theme="{{ $theme }}"
+  {{- with $font }} data-font="{{ . }}"{{ end -}}
+  {{- with $size }} data-size="{{ . }}"{{ end -}}
+  {{- with $canvas }} data-canvas="{{ . }}"{{ end }}
+  data-version="{{ $version }}">
+  <noscript><p class="ttech-comments__noscript">Comments require JavaScript. <a href="{{ $exportHTML }}" target="_blank" rel="noopener noreferrer">View discussion archive</a>.</p></noscript>
+</div>
+<script defer src="{{ $validHost }}/widget.js?v={{ $version | urlquery }}"{{ with $integrity }} integrity="{{ . }}"{{ end }} crossorigin="anonymous" referrerpolicy="strict-origin-when-cross-origin"
+  data-site="{{ $siteID }}"
+  data-page="{{ $pageURL }}"
+  data-theme="{{ $theme }}"
+  data-locale="{{ $locale }}"
+  {{- with $font }} data-font="{{ . }}"{{ end -}}
+  {{- with $size }} data-size="{{ . }}"{{ end -}}
+  {{- with $canvas }} data-canvas="{{ . }}"{{ end }}
+  data-version="{{ $version }}"></script>
+      {{- end -}}
+
+      {{- if or $exports $rss }}
+<nav class="babbler-exports no-sembr" aria-label="Comment exports">
+  <span class="babbler-exports__label">Discussion:</span>
+  {{- if $exports }}
+  <a href="{{ $exportHTML }}" target="_blank" rel="noopener noreferrer">HTML</a>
+  <a href="{{ $exportPDF }}" target="_blank" rel="noopener noreferrer">PDF</a>
+  <a href="{{ $exportJSON }}" target="_blank" rel="noopener noreferrer">JSON</a>
+  {{- end }}
+  {{- if $rss }}
+  <a href="{{ $rssURL }}" target="_blank" rel="noopener noreferrer" type="application/rss+xml">RSS</a>
+  {{- end }}
+</nav>
+      {{- end }}
+    {{- end -}}
   {{- end -}}
 {{- end -}}

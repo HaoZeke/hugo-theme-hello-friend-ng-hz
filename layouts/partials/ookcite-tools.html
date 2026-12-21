@@ -1,63 +1,178 @@
-{{- $token := strings.TrimSpace (printf "%v" (.token | default "")) -}}
-{{- if findRE `^[A-Za-z0-9_-]{6,64}$` $token -}}
-  {{- $cfg := site.Params.Ookcite -}}
-  {{- $host := "https://ookcite.turtletech.us" -}}
-  {{- $defaultAPI := "https://ookcite-api.turtletech.us" -}}
-  {{- $apiHost := $defaultAPI -}}
-  {{- $integrity := "sha384-WHgWpkxl39sY6TDCf/s+Tyyav9yYOyYqp0/iHTXeHSYiTHRwwI6AyPtUmDaRcqIw" -}}
-  {{- $sriPattern := `^sha(?:256|384|512)-[A-Za-z0-9+/]+=*(?:\s+sha(?:256|384|512)-[A-Za-z0-9+/]+=*)*$` -}}
-  {{- if reflect.IsMap $cfg -}}
-    {{- with index $cfg "host" }}
-      {{- $candidate := strings.TrimRight "/" (strings.TrimSpace (printf "%v" .)) -}}
-      {{- $parsed := urls.Parse $candidate -}}
-      {{- if and (eq $parsed.Scheme "https") (ne $parsed.Host "") }}{{ $host = $candidate }}{{ end -}}
+{{- define "partials/inline/ookcite-tools-bool.html" -}}
+  {{- $out := "" -}}
+  {{- if ne . nil -}}
+    {{- $s := lower (strings.TrimSpace (printf "%v" .)) -}}
+    {{- if in (slice "true" "1" "yes" "on") $s -}}
+      {{- $out = "true" -}}
+    {{- else if in (slice "false" "0" "no" "off") $s -}}
+      {{- $out = "false" -}}
     {{- end -}}
-    {{- with index $cfg "apihost" }}
-      {{- $candidate := strings.TrimRight "/" (strings.TrimSpace (printf "%v" .)) -}}
-      {{- $parsed := urls.Parse $candidate -}}
-      {{- if and (eq $parsed.Scheme "https") (ne $parsed.Host "") }}
-        {{- $apiHost = $candidate -}}
-        {{- if ne $apiHost $defaultAPI }}{{ $integrity = "" }}{{ end -}}
-      {{- end -}}
-    {{- end -}}
-    {{- if isset $cfg "embedintegrity" -}}
-      {{- $cand := strings.TrimSpace (printf "%v" (index $cfg "embedintegrity")) -}}
-      {{- if eq $cand "" -}}
-        {{- $integrity = "" -}}
-      {{- else if findRE $sriPattern $cand -}}
-        {{- $integrity = $cand -}}
-      {{- else -}}
-        {{- errorf "Invalid params.ookcite.embedIntegrity SRI hash: %q" $cand -}}
+  {{- end -}}
+  {{- return $out -}}
+{{- end -}}
+{{- define "partials/inline/ookcite-tools-https.html" -}}
+  {{- $out := "" -}}
+  {{- if ne . nil -}}
+    {{- $c := strings.TrimSpace (printf "%v" .) -}}
+    {{- if and (hasPrefix $c "https://") (not (findRE `[\x00-\x1f\x7f\s\\<>"'\x60]` $c 1)) -}}
+      {{- with try (urls.Parse $c) -}}
+        {{- if not .Err -}}
+          {{- with .Value -}}
+            {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (eq .RawQuery "") (eq .Fragment "") -}}
+              {{- $out = printf "https://%s%s" .Host (strings.TrimRight "/" .Path) -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
       {{- end -}}
     {{- end -}}
   {{- end -}}
-  {{- if and (ne $apiHost $defaultAPI) (eq $integrity "") -}}
-    {{- warnf "Custom params.ookcite.apiHost (%s) has no params.ookcite.embedIntegrity SRI hash set." $apiHost -}}
+  {{- return $out -}}
+{{- end -}}
+{{- $cfg := partial "ookcite-config.html" . -}}
+{{- if and $cfg.enabled (reflect.IsMap .) -}}
+  {{- $opts := . -}}
+  {{- $token := strings.TrimSpace (printf "%v" ($opts.token | default "")) -}}
+  {{- if findRE `^[A-Za-z0-9_-]{6,64}$` $token -}}
+  {{- $host := $cfg.host -}}
+  {{- $apiHost := $cfg.apiHost -}}
+  {{- $integrity := $cfg.integrity -}}
+  {{- $rawMode := lower (strings.TrimSpace (printf "%v" ($opts.mode | default "dialog"))) -}}
+  {{- $mode := cond (in (slice "dialog" "inline" "iframe") $rawMode) $rawMode "dialog" -}}
+  {{- $title := $opts.title | default "Reading list" | plainify -}}
+
+  {{- $endpoint := "collection" -}}
+  {{- if ne (index $opts "endpoint") nil -}}
+    {{- $ep := lower (strings.TrimSpace (printf "%v" (index $opts "endpoint"))) -}}
+    {{- if or (eq $ep "reading-list") (eq $ep "reading_list") -}}
+      {{- $endpoint = "reading-list" -}}
+    {{- end -}}
   {{- end -}}
-  {{- $share := printf "%s/shared/%s" $host $token -}}
-  {{- $api := printf "%s/api/v1/shared/%s" $apiHost $token -}}
-  {{- $mode := .mode | default "dialog" -}}
-  {{- $title := .title | default "Reading list" | plainify -}}
-<div class="ook-tools no-sembr" role="group" aria-label="Reading list in OokCite"{{ if eq $mode "inline" }} data-mode="inline"{{ end }}>
-  {{- if ne $mode "inline" }}
-  <button type="button" hidden aria-haspopup="dialog">Browse{{ with .count }} all {{ . }}{{ end }} in OokCite</button>
+
+  {{- $groupBy := "" -}}
+  {{- $rawGroup := index $opts "groupBy" -}}
+  {{- if eq $rawGroup nil }}{{ $rawGroup = index $opts "groupby" }}{{ end -}}
+  {{- if eq $rawGroup nil }}{{ $rawGroup = index $opts "group_by" }}{{ end -}}
+  {{- if ne $rawGroup nil -}}
+    {{- $g := lower (strings.TrimSpace (printf "%v" $rawGroup)) -}}
+    {{- if in (slice "year" "none") $g }}{{ $groupBy = $g }}{{ end -}}
+  {{- end -}}
+
+  {{- $rawSearchable := index $opts "searchable" -}}
+  {{- $searchable := partial "inline/ookcite-tools-bool.html" $rawSearchable -}}
+
+  {{- $rawShowBibtex := index $opts "showBibtex" -}}
+  {{- if eq $rawShowBibtex nil }}{{ $rawShowBibtex = index $opts "showbibtex" }}{{ end -}}
+  {{- if eq $rawShowBibtex nil }}{{ $rawShowBibtex = index $opts "show_bibtex" }}{{ end -}}
+  {{- $showBibtex := partial "inline/ookcite-tools-bool.html" $rawShowBibtex -}}
+
+  {{- $rawShowAbstract := index $opts "showAbstract" -}}
+  {{- if eq $rawShowAbstract nil }}{{ $rawShowAbstract = index $opts "showabstract" }}{{ end -}}
+  {{- if eq $rawShowAbstract nil }}{{ $rawShowAbstract = index $opts "show_abstract" }}{{ end -}}
+  {{- $showAbstract := partial "inline/ookcite-tools-bool.html" $rawShowAbstract -}}
+
+  {{- $rawShowPdf := index $opts "showPdf" -}}
+  {{- if eq $rawShowPdf nil }}{{ $rawShowPdf = index $opts "showpdf" }}{{ end -}}
+  {{- if eq $rawShowPdf nil }}{{ $rawShowPdf = index $opts "show_pdf" }}{{ end -}}
+  {{- $showPdf := partial "inline/ookcite-tools-bool.html" $rawShowPdf -}}
+
+  {{- $rawShowExport := index $opts "showExport" -}}
+  {{- if eq $rawShowExport nil }}{{ $rawShowExport = index $opts "showexport" }}{{ end -}}
+  {{- if eq $rawShowExport nil }}{{ $rawShowExport = index $opts "show_export" }}{{ end -}}
+  {{- $showExport := partial "inline/ookcite-tools-bool.html" $rawShowExport -}}
+
+  {{- $compact := partial "inline/ookcite-tools-bool.html" (index $opts "compact") -}}
+
+  {{- $rawHideHeader := index $opts "hideHeader" -}}
+  {{- if eq $rawHideHeader nil }}{{ $rawHideHeader = index $opts "hideheader" }}{{ end -}}
+  {{- if eq $rawHideHeader nil }}{{ $rawHideHeader = index $opts "hide_header" }}{{ end -}}
+  {{- $hideHeader := partial "inline/ookcite-tools-bool.html" $rawHideHeader -}}
+
+  {{- $limit := "" -}}
+  {{- $rawLimit := index $opts "limit" -}}
+  {{- if ne $rawLimit nil -}}
+    {{- $l := strings.TrimSpace (printf "%v" $rawLimit) -}}
+    {{- if findRE `^[1-9]\d*$` $l }}{{ $limit = $l }}{{ end -}}
+  {{- end -}}
+
+  {{- $rawSiteBase := index $opts "siteBase" -}}
+  {{- if eq $rawSiteBase nil }}{{ $rawSiteBase = index $opts "sitebase" }}{{ end -}}
+  {{- if eq $rawSiteBase nil }}{{ $rawSiteBase = index $opts "site_base" }}{{ end -}}
+  {{- $siteBase := partial "inline/ookcite-tools-https.html" $rawSiteBase -}}
+
+  {{- $rawApiBase := index $opts "apiBase" -}}
+  {{- if eq $rawApiBase nil }}{{ $rawApiBase = index $opts "apibase" }}{{ end -}}
+  {{- if eq $rawApiBase nil }}{{ $rawApiBase = index $opts "api_base" }}{{ end -}}
+  {{- $apiBase := partial "inline/ookcite-tools-https.html" $rawApiBase -}}
+
+  {{- $effectiveHost := or $siteBase $host -}}
+  {{- $effectiveApi := or $apiBase $apiHost -}}
+  {{- $effectiveIntegrity := cond (eq $effectiveApi $apiHost) $integrity "" -}}
+  {{- $share := cond (eq $endpoint "reading-list") (printf "%s/reading-lists/shared/%s" $effectiveHost $token) (printf "%s/shared/%s" $effectiveHost $token) -}}
+  {{- $api := cond (eq $endpoint "reading-list") (printf "%s/api/v1/reading-lists/shared/%s" $effectiveApi $token) (printf "%s/api/v1/shared/%s" $effectiveApi $token) -}}
+
+  {{- $defaultSiteTheme := lower (strings.TrimSpace (printf "%v" (site.Params.defaultTheme | default "dark"))) -}}
+  {{- $iframeTheme := cond (eq $defaultSiteTheme "light") "light" "dark" -}}
+
+  {{- $apiOriginKey := "" -}}
+  {{- with try (urls.Parse $effectiveApi) -}}
+    {{- if not .Err -}}
+      {{- with .Value -}}
+        {{- if and (eq (lower .Scheme) "https") (ne .Hostname "") -}}
+          {{- $aPort := cond (ne .Port "") .Port "443" -}}
+          {{- $apiOriginKey = printf "https|%s|%s" (lower .Hostname) $aPort -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $siteOriginKey := "" -}}
+  {{- with try (urls.Parse site.BaseURL) -}}
+    {{- if not .Err -}}
+      {{- with .Value -}}
+        {{- if and (in (slice "http" "https") (lower .Scheme)) (ne .Hostname "") -}}
+          {{- $sScheme := lower .Scheme -}}
+          {{- $sDefPort := cond (eq $sScheme "https") "443" "80" -}}
+          {{- $sPort := cond (ne .Port "") .Port $sDefPort -}}
+          {{- $siteOriginKey = printf "%s|%s|%s" $sScheme (lower .Hostname) $sPort -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $sameOrigin := and (ne $siteOriginKey "") (eq $apiOriginKey $siteOriginKey) -}}
+<div class="ook-tools no-sembr" role="group" aria-label="Reading list in OokCite"{{ if ne $mode "dialog" }} data-mode="{{ $mode }}"{{ end }}{{ if eq $endpoint "reading-list" }} data-endpoint="reading-list"{{ end }}>
+  {{- if and (eq $mode "dialog") (ne $endpoint "reading-list") }}
+  <button type="button" hidden aria-haspopup="dialog">Browse{{ with $opts.count }} all {{ . }}{{ end }} in OokCite</button>
   {{- end }}
   <a href="{{ $share }}" target="_blank" rel="noopener noreferrer">Cite &amp; save</a>
   <a href="{{ $api }}/export.bib" download>Download .bib</a>
-  {{- if eq $mode "inline" }}
-  <div class="ook-reader ook-reader--inline" hidden tabindex="0" role="region" aria-label="Reading list for {{ $title }}" data-token="{{ $token }}" data-api-host="{{ $apiHost }}"{{ with $integrity }} data-integrity="{{ . }}"{{ end }}>
+  {{- if eq $mode "iframe" }}
+    {{- if $sameOrigin -}}
+      {{- warnf "OokCite API host (%s) matches site origin; refusing to render allow-scripts allow-same-origin iframe." $effectiveApi -}}
+    {{- else }}
+      {{- $iframeParams := slice (printf "theme=%s" $iframeTheme) -}}
+      {{- with $compact }}{{ $iframeParams = $iframeParams | append (printf "compact=%s" .) }}{{ end -}}
+      {{- with $hideHeader }}{{ $iframeParams = $iframeParams | append (printf "hide_header=%s" .) }}{{ end -}}
+      {{- with $groupBy }}{{ $iframeParams = $iframeParams | append (printf "group_by=%s" .) }}{{ end -}}
+      {{- with $limit }}{{ $iframeParams = $iframeParams | append (printf "limit=%s" .) }}{{ end -}}
+      {{- $iframeSrc := printf "%s/embed?%s" $api (delimit $iframeParams "&") -}}
+  <div class="ook-iframe-wrap">
+    <iframe class="ook-iframe" src="{{ $iframeSrc }}" data-ookcite-token="{{ $token }}" data-api-host="{{ $effectiveApi }}"{{ if eq $endpoint "reading-list" }} data-endpoint="reading-list"{{ end }} title="Reading list: {{ $title }}" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
+  </div>
+    {{- end }}
+  {{- else if and (eq $mode "inline") (ne $endpoint "reading-list") }}
+  <div class="ook-reader ook-reader--inline" hidden tabindex="0" role="region" aria-label="Reading list for {{ $title }}" data-token="{{ $token }}" data-api-host="{{ $effectiveApi }}"{{ with $effectiveIntegrity }} data-integrity="{{ . }}"{{ end }}{{ with $groupBy }} data-ook-group-by="{{ . }}"{{ end }}{{ with $searchable }} data-ook-searchable="{{ . }}"{{ end }}{{ with $showBibtex }} data-ook-show-bibtex="{{ . }}"{{ end }}{{ with $showAbstract }} data-ook-show-abstract="{{ . }}"{{ end }}{{ with $showPdf }} data-ook-show-pdf="{{ . }}"{{ end }}{{ with $showExport }} data-ook-show-export="{{ . }}"{{ end }}{{ with $compact }} data-ook-compact="{{ . }}"{{ end }}{{ with $hideHeader }} data-ook-hide-header="{{ . }}"{{ end }}{{ with $limit }} data-ook-limit="{{ . }}"{{ end }}{{ with $siteBase }} data-ook-site-base="{{ . }}"{{ end }}{{ with $apiBase }} data-ook-api-base="{{ . }}"{{ end }}>
     <p role="status">Loading the reading list…</p>
   </div>
-  {{- else }}
+  {{- else if ne $endpoint "reading-list" }}
   <dialog aria-label="Reading list for {{ $title }}">
     <div class="ook-bar">
       <a href="{{ $share }}" target="_blank" rel="noopener noreferrer">Open in OokCite <span aria-hidden="true">↗</span></a>
       <form method="dialog"><button type="submit" autofocus>Close</button></form>
     </div>
-    <div class="ook-reader" tabindex="0" data-token="{{ $token }}" data-api-host="{{ $apiHost }}"{{ with $integrity }} data-integrity="{{ . }}"{{ end }}>
+    <div class="ook-reader" tabindex="0" data-token="{{ $token }}" data-api-host="{{ $effectiveApi }}"{{ with $effectiveIntegrity }} data-integrity="{{ . }}"{{ end }}{{ with $groupBy }} data-ook-group-by="{{ . }}"{{ end }}{{ with $searchable }} data-ook-searchable="{{ . }}"{{ end }}{{ with $showBibtex }} data-ook-show-bibtex="{{ . }}"{{ end }}{{ with $showAbstract }} data-ook-show-abstract="{{ . }}"{{ end }}{{ with $showPdf }} data-ook-show-pdf="{{ . }}"{{ end }}{{ with $showExport }} data-ook-show-export="{{ . }}"{{ end }}{{ with $compact }} data-ook-compact="{{ . }}"{{ end }}{{ with $hideHeader }} data-ook-hide-header="{{ . }}"{{ end }}{{ with $limit }} data-ook-limit="{{ . }}"{{ end }}{{ with $siteBase }} data-ook-site-base="{{ . }}"{{ end }}{{ with $apiBase }} data-ook-api-base="{{ . }}"{{ end }}>
       <p role="status">Loading the reading list…</p>
     </div>
   </dialog>
   {{- end }}
 </div>
+  {{- end -}}
 {{- end -}}

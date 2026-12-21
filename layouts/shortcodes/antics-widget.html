@@ -1,0 +1,28 @@
+{{- $args := dict -}}
+{{- if .IsNamedParams -}}
+  {{- with or (.Get "signedToken") (.Get "signedtoken") (.Get "token") }}{{ $args = merge $args (dict "signedToken" .) }}{{ end -}}
+  {{- with or (.Get "shareWidgetUrl") (.Get "sharewidgeturl") (.Get "src") }}{{ $args = merge $args (dict "shareWidgetUrl" .) }}{{ end -}}
+  {{- with .Get "host" }}{{ $args = merge $args (dict "host" .) }}{{ end -}}
+  {{- with .Get "mode" }}{{ $args = merge $args (dict "mode" .) }}{{ end -}}
+  {{- with .Get "title" }}{{ $args = merge $args (dict "title" .) }}{{ end -}}
+  {{- with .Get "period" }}{{ $args = merge $args (dict "period" .) }}{{ end -}}
+  {{- with .Get "theme" }}{{ $args = merge $args (dict "theme" .) }}{{ end -}}
+  {{- with .Get "tag" }}{{ $args = merge $args (dict "tag" .) }}{{ end -}}
+  {{- with or (.Get "dashboardUrl") (.Get "shareUrl") (.Get "shareurl") }}{{ $args = merge $args (dict "dashboardUrl" .) }}{{ end -}}
+  {{- with or (.Get "linkLabel") (.Get "linklabel") }}{{ $args = merge $args (dict "linkLabel" .) }}{{ end -}}
+  {{- $rawShow := .Get "showLink" -}}
+  {{- if and (ne $rawShow nil) (ne (printf "%v" $rawShow) "") -}}
+    {{- $args = merge $args (dict "showLink" $rawShow) -}}
+  {{- end -}}
+{{- else -}}
+  {{- with .Get 0 -}}
+    {{- if hasPrefix (strings.TrimSpace (printf "%v" .)) "https://" -}}
+      {{- $args = merge $args (dict "shareWidgetUrl" .) -}}
+    {{- else -}}
+      {{- $args = merge $args (dict "signedToken" .) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- with .Get 1 }}{{ $args = merge $args (dict "mode" .) }}{{ end -}}
+  {{- with .Get 2 }}{{ $args = merge $args (dict "title" .) }}{{ end -}}
+{{- end -}}
+{{- partial "antics-widget.html" $args -}}

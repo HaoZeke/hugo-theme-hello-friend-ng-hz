@@ -1,12 +1,26 @@
 {{- with partial "post-code-data.html" . -}}
   {{- $row := . -}}
   {{- $host := .host | default "github.com" -}}
+  {{- $hostLower := lower $host -}}
+  {{- $forge := "github" -}}
+  {{- if or (eq $hostLower "gitlab.com") (in $hostLower "gitlab") -}}
+    {{- $forge = "gitlab" -}}
+  {{- else if or (eq $hostLower "codeberg.org") (in $hostLower "codeberg") (in $hostLower "gitea") (in $hostLower "forgejo") -}}
+    {{- $forge = "forgejo" -}}
+  {{- end -}}
   {{- $repo := printf "https://%s/%s" $host .repository -}}
-  {{- $root := $repo -}}
-  {{- if eq $host "gitlab.com" }}{{ $root = printf "%s/-" $repo }}{{ end -}}
+  {{- $root := cond (eq $forge "gitlab") (printf "%s/-" $repo) $repo -}}
   {{- $name := index (last 1 (split .repository "/")) 0 -}}
-  {{- $source := printf "%s/tree/%s" $root .commit -}}
+  {{- $source := cond (eq $forge "forgejo") (printf "%s/src/commit/%s" $root .commit) (printf "%s/tree/%s" $root .commit) -}}
   {{- with .path }}{{ $source = printf "%s/%s" $source . }}{{ end -}}
+  {{- $refURL := "" -}}
+  {{- with .ref -}}
+    {{- if eq $forge "forgejo" -}}
+      {{- $refURL = printf "%s/src/%s/%s" $root $row.kind . -}}
+    {{- else -}}
+      {{- $refURL = printf "%s/tree/%s" $root . -}}
+    {{- end -}}
+  {{- end -}}
   {{- $command := printf "git clone --filter=blob:none %s.git\ncd %s\ngit switch --detach %s" $repo $name .commit -}}
   {{- if .submodules }}{{ $command = printf "%s\ngit submodule update --init --recursive" $command }}{{ end -}}
   <aside class="post-code" id="article-code" tabindex="-1" aria-label="Code for this article" data-code-commit="{{ .commit }}">
@@ -14,7 +28,7 @@
       <a class="post-code__source" href="{{ $source }}">{{ .label | default "Source code" }}</a>
       <span class="post-code__repo">{{ .repository }}</span>
       {{- with .ref }}
-        <span>{{ $row.kind | title }} <a href="{{ $root }}/tree/{{ . }}"><code>{{ . }}</code></a></span>
+        <span>{{ $row.kind | title }} <a href="{{ $refURL }}"><code>{{ . }}</code></a></span>
       {{- end }}
     </div>
     {{- with .note }}<p>{{ . }}</p>{{ end }}

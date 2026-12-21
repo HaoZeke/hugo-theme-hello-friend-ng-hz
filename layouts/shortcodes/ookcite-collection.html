@@ -1,20 +1,55 @@
-{{- $cfg := site.Params.Ookcite -}}
-{{- $explicitlyDisabled := and (ne $cfg nil) (not (partial "integration-enabled.html" $cfg)) -}}
-{{- if not $explicitlyDisabled -}}
+{{- /*
+  Embed an OokCite shared collection as a modal dialog, inline web component, or sandboxed iframe.
+  Named: token, title, mode (dialog|inline|iframe), groupBy (year|none),
+         searchable, showBibtex, showAbstract, showPdf, showExport,
+         compact, hideHeader, limit, siteBase, apiBase
+  Positional: 0=token 1=title 2=mode
+*/ -}}
+{{- $cfg := partial "ookcite-config.html" . -}}
+{{- if $cfg.enabled -}}
   {{- $token := "" -}}
   {{- $title := .Page.Title -}}
   {{- $mode := "dialog" -}}
+  {{- $args := dict -}}
   {{- if .IsNamedParams -}}
-    {{- $token = .Get "token" | default "" | strings.TrimSpace -}}
+    {{- $rawToken := .Get "token" -}}
+    {{- if ne $rawToken nil }}{{ $token = strings.TrimSpace (printf "%v" $rawToken) }}{{ end -}}
     {{- with .Get "title" }}{{ $title = . }}{{ end -}}
     {{- with .Get "mode" }}{{ $mode = . }}{{ end -}}
+    {{- $optPairs := slice
+      (slice "groupBy" "group_by")
+      (slice "searchable" "searchable")
+      (slice "showBibtex" "show_bibtex")
+      (slice "showAbstract" "show_abstract")
+      (slice "showPdf" "show_pdf")
+      (slice "showExport" "show_export")
+      (slice "compact" "compact")
+      (slice "hideHeader" "hide_header")
+      (slice "limit" "limit")
+      (slice "siteBase" "site_base")
+      (slice "apiBase" "api_base")
+    -}}
+    {{- range $pair := $optPairs -}}
+      {{- $key := index $pair 0 -}}
+      {{- $alt := index $pair 1 -}}
+      {{- $val := $.Get $key -}}
+      {{- if and (eq $val nil) (ne $alt $key) }}{{ $val = $.Get $alt }}{{ end -}}
+      {{- if ne $val nil -}}
+        {{- $str := strings.TrimSpace (printf "%v" $val) -}}
+        {{- if ne $str "" -}}
+          {{- $args = merge $args (dict $key $str) -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
   {{- else -}}
-    {{- $token = .Get 0 | default "" | strings.TrimSpace -}}
+    {{- $rawToken := .Get 0 -}}
+    {{- if ne $rawToken nil }}{{ $token = strings.TrimSpace (printf "%v" $rawToken) }}{{ end -}}
     {{- with .Get 1 }}{{ $title = . }}{{ end -}}
     {{- with .Get 2 }}{{ $mode = . }}{{ end -}}
   {{- end -}}
   {{- if findRE `^[A-Za-z0-9_-]{6,64}$` $token -}}
-    {{- partial "ookcite-tools.html" (dict "token" $token "title" $title "mode" $mode) -}}
+    {{- $args = merge $args (dict "token" $token "title" $title "mode" $mode) -}}
+    {{- partial "ookcite-tools.html" $args -}}
   {{- else -}}
     {{- errorf "Invalid OokCite share token at %s" .Position -}}
   {{- end -}}

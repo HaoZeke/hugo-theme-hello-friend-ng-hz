@@ -1,0 +1,21 @@
+{{- /*
+  Named: data, sort, headingLevel
+  Positional: 0=data 1=sort
+*/ -}}
+{{- $data := "contributions" -}}
+{{- $sort := "prs" -}}
+{{- $headingLevel := 2 -}}
+{{- if .IsNamedParams -}}
+  {{- with .Get "data" }}{{ $data = . }}{{ end -}}
+  {{- with .Get "sort" }}{{ $sort = . }}{{ end -}}
+  {{- $vHeading := .Get "headingLevel" -}}
+  {{- if ne $vHeading nil }}{{ $headingLevel = $vHeading }}{{ end -}}
+{{- else -}}
+  {{- with .Get 0 }}{{ $data = . }}{{ end -}}
+  {{- with .Get 1 }}{{ $sort = . }}{{ end -}}
+{{- end -}}
+{{- partial "meerkat-contributions.html" (dict
+  "data" $data
+  "sort" $sort
+  "headingLevel" $headingLevel
+) -}}

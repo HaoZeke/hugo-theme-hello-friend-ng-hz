@@ -1,21 +1,35 @@
+{{- /* Render comment section only when at least one configured provider emits content. */ -}}
+{{- $hasDisqus := or .Site.Config.Services.Disqus.Shortname .Site.Params.DisqusShortname -}}
+{{- $provider := "" -}}
+{{- $babbler := partial "babbler-config.html" . -}}
+{{- $hasBabbler := and (reflect.IsMap $babbler) (index $babbler "enabled") (ne (strings.TrimSpace (printf "%v" (or (index $babbler "siteid") (index $babbler "siteID") ""))) "") -}}
+{{- if not $hasDisqus -}}
+  {{- if partial "integration-enabled.html" .Site.Params.Utterances -}}
+    {{- $provider = partial "utterances.html" . -}}
+  {{- else if partial "integration-enabled.html" .Site.Params.IntenseDebate -}}
+    {{- $provider = partial "intensedebate.html" . -}}
+  {{- else if partial "integration-enabled.html" .Site.Params.GraphComments -}}
+    {{- $provider = partial "graphcomments.html" . -}}
+  {{- else if partial "integration-enabled.html" .Site.Params.CommentBox -}}
+    {{- $provider = partial "commentbox.html" . -}}
+  {{- else if partial "integration-enabled.html" .Site.Params.RemarkBox -}}
+    {{- $provider = partial "remarkbox.html" . -}}
+  {{- else if partial "integration-enabled.html" .Site.Params.Remark42 -}}
+    {{- $provider = partial "remark42.html" . -}}
+  {{- else if $hasBabbler -}}
+    {{- $provider = partial "ttech-comments.html" . -}}
+  {{- else if and (partial "integration-enabled.html" .Site.Params.Webmention) (ne .Section "posts") (not (.Scratch.Get "webmentionsRendered")) -}}
+    {{- $provider = partial "webmention.html" . -}}
+  {{- end -}}
+{{- end -}}
+{{- if or $hasDisqus (ne (strings.TrimSpace (printf "%s" $provider)) "") -}}
 <div class="pagination__title">
     <span class="pagination__title-h">Comments</span>
     <hr aria-hidden="true" />
 </div>
-{{- if or .Site.Config.Services.Disqus.Shortname .Site.Params.DisqusShortname }}
+  {{- if $hasDisqus -}}
     {{ template "_internal/disqus.html" . }}
-{{- else if .Site.Params.Utterances }}
-    {{ partial "utterances.html" . }}
-{{- else if .Site.Params.IntenseDebate }}
-    {{ partial "intensedebate.html" . }}
-{{- else if .Site.Params.GraphComments }}
-    {{ partial "graphcomments.html" . }}
-{{- else if .Site.Params.CommentBox }}
-    {{ partial "commentbox.html" . }}
-{{- else if .Site.Params.RemarkBox }}
-    {{ partial "remarkbox.html" . }}
-{{- else if .Site.Params.Remark42 }}
-    {{ partial "remark42.html" . }}
-{{- else if partial "babbler-config.html" . }}
-    {{ partial "ttech-comments.html" . }}
-{{- end }}
+  {{- else -}}
+    {{ $provider }}
+  {{- end -}}
+{{- end -}}

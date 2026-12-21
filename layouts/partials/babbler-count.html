@@ -1,0 +1,41 @@
+{{- /* Live Babbler comment count placeholder for list cards and post headers. */ -}}
+{{- with partial "babbler-config.html" . -}}
+  {{- if .counts -}}
+    {{- $cfg := . -}}
+    {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
+    {{- $siteIDPattern := `^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$` -}}
+    {{- $rawHost := strings.TrimSpace (printf "%v" ($cfg.host | default "")) -}}
+    {{- $siteID := strings.TrimSpace (printf "%v" ($cfg.siteid | default "")) -}}
+    {{- $validHost := "" -}}
+    {{- if and (hasPrefix $rawHost "https://") (not (findRE $badURLChars $rawHost 1)) -}}
+      {{- with try (urls.Parse $rawHost) -}}
+        {{- if not .Err -}}
+          {{- with .Value -}}
+            {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (eq .RawQuery "") (eq .Fragment "") -}}
+              {{- $validHost = printf "https://%s%s" .Host (strings.TrimRight "/" .Path) -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $pageURL := $.Permalink -}}
+    {{- with $cfg.pageurl -}}
+      {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+      {{- if and $cand (not (findRE $badURLChars $cand 1)) -}}
+        {{- with try (urls.Parse $cand) -}}
+          {{- if not .Err -}}
+            {{- with .Value -}}
+              {{- if and (in (slice "http" "https") .Scheme) (ne .Hostname "") (not .User) -}}
+                {{- $pageURL = $cand -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $pageURL = strings.TrimSuffix "/" $pageURL -}}
+    {{- if and $validHost (findRE $siteIDPattern $siteID) $pageURL }}
+<span class="babbler-count" data-babbler-count data-site="{{ $siteID }}" data-host="{{ $validHost }}" data-url="{{ $pageURL }}" hidden></span>
+    {{- end -}}
+  {{- end -}}
+{{- end -}}

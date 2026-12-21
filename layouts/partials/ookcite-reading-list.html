@@ -1,0 +1,406 @@
+{{- /*
+  Zero-JS build-time reading-list / shared-list shelf (<section class="ook-shelf no-sembr">).
+  Accepts dict: token, data (key or dot-path under site.Data), endpoint (shared|reading-list),
+                remote (bool override), title, description, limit (positive int),
+                showExports (bool, default true), interactive (bool, default false),
+                mode (optional mode forwarded to ookcite-tools when interactive),
+                headingLevel (default 2, clamped 2..5), uid.
+*/ -}}
+{{- define "partials/inline/ookcite-shelf-url.html" -}}
+  {{- $u := "" -}}
+  {{- if ne . nil -}}
+    {{- $c := strings.TrimSpace (printf "%v" .) -}}
+    {{- if and $c (not (findRE `[\x00-\x1f\x7f\s\\<>"'\x60]` $c 1)) -}}
+      {{- if hasPrefix $c "https://" -}}
+        {{- with try (urls.Parse $c) -}}
+          {{- if not .Err -}}
+            {{- with .Value }}{{ if and (eq .Scheme "https") (ne .Hostname "") (not .User) }}{{ $u = $c }}{{ end }}{{ end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- else if and (hasPrefix $c "/") (not (hasPrefix $c "//")) (not (in $c ":")) (not (in $c `\`)) -}}
+        {{- $trimmed := strings.TrimPrefix "/" $c -}}
+        {{- with try (urls.Parse $trimmed) -}}
+          {{- if not .Err -}}
+            {{- with .Value }}{{ if and (not .Scheme) (not .Host) (not .User) }}{{ $u = $trimmed | relURL }}{{ end }}{{ end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- return $u -}}
+{{- end -}}
+{{- define "partials/inline/ookcite-shelf-doi.html" -}}
+  {{- $out := "" -}}
+  {{- if ne . nil -}}
+    {{- $d := strings.TrimSpace (printf "%v" .) -}}
+    {{- $d = replaceRE `(?i)^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)` "" $d -}}
+    {{- $d = strings.TrimSpace $d -}}
+    {{- if findRE `^10(?:\.\d+)?/[^\s<>"{}|\\^\x60]+$` $d -}}
+      {{- $out = $d -}}
+    {{- end -}}
+  {{- end -}}
+  {{- return $out -}}
+{{- end -}}
+{{- define "partials/inline/ookcite-shelf-authors.html" -}}
+  {{- $out := "" -}}
+  {{- if ne . nil -}}
+    {{- if or (reflect.IsSlice .) (reflect.IsMap .) -}}
+      {{- $entries := cond (reflect.IsSlice .) . (slice .) -}}
+      {{- $names := slice -}}
+      {{- range $entries -}}
+        {{- if reflect.IsMap . -}}
+          {{- $n := "" -}}
+          {{- with or (index . "name") (index . "display_name") (index . "literal") -}}
+            {{- $n = strings.TrimSpace (printf "%v" .) -}}
+          {{- else -}}
+            {{- $g := "" -}}
+            {{- if ne (index . "given") nil }}{{ $g = strings.TrimSpace (printf "%v" (index . "given")) }}{{ end -}}
+            {{- $f := "" -}}
+            {{- if ne (index . "family") nil }}{{ $f = strings.TrimSpace (printf "%v" (index . "family")) }}{{ end -}}
+            {{- if and $g $f -}}
+              {{- $n = printf "%s %s" $g $f -}}
+            {{- else if $f -}}
+              {{- $n = $f -}}
+            {{- else if $g -}}
+              {{- $n = $g -}}
+            {{- else -}}
+              {{- with index . "author" -}}
+                {{- if reflect.IsMap . -}}
+                  {{- with or (index . "display_name") (index . "name") -}}
+                    {{- $n = strings.TrimSpace (printf "%v" .) -}}
+                  {{- end -}}
+                {{- end -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+          {{- if $n }}{{ $names = $names | append $n }}{{ end -}}
+        {{- else if ne . nil -}}
+          {{- $n := strings.TrimSpace (printf "%v" .) -}}
+          {{- if $n }}{{ $names = $names | append $n }}{{ end -}}
+        {{- end -}}
+      {{- end -}}
+      {{- $out = delimit $names ", " -}}
+    {{- else -}}
+      {{- $out = strings.TrimSpace (printf "%v" .) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- return $out -}}
+{{- end -}}
+{{- $cfg := partial "ookcite-config.html" . -}}
+{{- if and $cfg.enabled (reflect.IsMap .) -}}
+  {{- $opts := . -}}
+  {{- $falsy := slice "false" "0" "no" "off" "" -}}
+  {{- $truthy := slice "true" "1" "yes" "on" -}}
+
+  {{- $rawToken := "" -}}
+  {{- if ne (index $opts "token") nil }}{{ $rawToken = strings.TrimSpace (printf "%v" (index $opts "token")) }}{{ end -}}
+  {{- $token := "" -}}
+  {{- if $rawToken -}}
+    {{- if findRE `^[A-Za-z0-9_-]{6,64}$` $rawToken -}}
+      {{- $token = $rawToken -}}
+    {{- else -}}
+      {{- warnf "OokCite reading list ignored invalid share token %q" $rawToken -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $dataPath := "" -}}
+  {{- if ne (index $opts "data") nil }}{{ $dataPath = strings.TrimSpace (printf "%v" (index $opts "data")) }}{{ end -}}
+
+  {{- $endpoint := "shared" -}}
+  {{- if ne (index $opts "endpoint") nil -}}
+    {{- $ep := lower (strings.TrimSpace (printf "%v" (index $opts "endpoint"))) -}}
+    {{- if or (eq $ep "reading-list") (eq $ep "reading_list") -}}
+      {{- $endpoint = "reading-list" -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $remote := $cfg.remote -}}
+  {{- if and (isset $opts "remote") (ne (index $opts "remote") nil) -}}
+    {{- $rs := lower (strings.TrimSpace (printf "%v" (index $opts "remote"))) -}}
+    {{- if in $truthy $rs -}}
+      {{- $remote = true -}}
+    {{- else if in $falsy $rs -}}
+      {{- $remote = false -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $titleOverride := "" -}}
+  {{- if ne (index $opts "title") nil }}{{ $titleOverride = strings.TrimSpace (printf "%v" (index $opts "title")) }}{{ end -}}
+  {{- $descOverride := "" -}}
+  {{- if ne (index $opts "description") nil }}{{ $descOverride = strings.TrimSpace (printf "%v" (index $opts "description")) }}{{ end -}}
+
+  {{- $limit := 0 -}}
+  {{- if ne (index $opts "limit") nil -}}
+    {{- $lStr := strings.TrimSpace (printf "%v" (index $opts "limit")) -}}
+    {{- if findRE `^[1-9]\d*$` $lStr }}{{ $limit = int $lStr }}{{ end -}}
+  {{- end -}}
+
+  {{- $showExports := true -}}
+  {{- $rawExports := index $opts "showExports" -}}
+  {{- if eq $rawExports nil }}{{ $rawExports = index $opts "show_exports" }}{{ end -}}
+  {{- if ne $rawExports nil -}}
+    {{- $es := lower (strings.TrimSpace (printf "%v" $rawExports)) -}}
+    {{- $showExports = and (not (not $rawExports)) (not (in $falsy $es)) -}}
+  {{- end -}}
+
+  {{- $interactive := false -}}
+  {{- if and (isset $opts "interactive") (ne (index $opts "interactive") nil) -}}
+    {{- $is := lower (strings.TrimSpace (printf "%v" (index $opts "interactive"))) -}}
+    {{- $interactive = and (not (not (index $opts "interactive"))) (not (in $falsy $is)) -}}
+  {{- end -}}
+
+  {{- $mode := "dialog" -}}
+  {{- if ne (index $opts "mode") nil -}}
+    {{- $ms := lower (strings.TrimSpace (printf "%v" (index $opts "mode"))) -}}
+    {{- if in (slice "dialog" "inline" "iframe") $ms }}{{ $mode = $ms }}{{ end -}}
+  {{- end -}}
+
+  {{- $headingLevel := 2 -}}
+  {{- $rawHL := index $opts "headingLevel" -}}
+  {{- if eq $rawHL nil }}{{ $rawHL = index $opts "heading_level" }}{{ end -}}
+  {{- if ne $rawHL nil -}}
+    {{- $hlStr := strings.TrimSpace (printf "%v" $rawHL) -}}
+    {{- if findRE `^-?\d+$` $hlStr -}}
+      {{- $headingLevel = int $hlStr -}}
+      {{- if lt $headingLevel 2 }}{{ $headingLevel = 2 }}{{ end -}}
+      {{- if gt $headingLevel 5 }}{{ $headingLevel = 5 }}{{ end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $itemHeadingLevel := add $headingLevel 1 -}}
+  {{- $hOpen := printf `<h%d class="ook-shelf__title">` $headingLevel | safeHTML -}}
+  {{- $hClose := printf `</h%d>` $headingLevel | safeHTML -}}
+  {{- $ihOpen := printf `<h%d class="ook-shelf__item-title">` $itemHeadingLevel | safeHTML -}}
+  {{- $ihClose := printf `</h%d>` $itemHeadingLevel | safeHTML -}}
+
+  {{- $uid := "" -}}
+  {{- if ne (index $opts "uid") nil }}{{ $uid = strings.TrimSpace (printf "%v" (index $opts "uid")) }}{{ end -}}
+
+  {{- /* 1. Remote fetch when remote=true and valid token */ -}}
+  {{- $hasPayload := false -}}
+  {{- $payload := dict -}}
+  {{- if and $remote $token -}}
+    {{- $apiURL := cond (eq $endpoint "reading-list") (printf "%s/api/v1/reading-lists/shared/%s" $cfg.apiHost $token) (printf "%s/api/v1/shared/%s" $cfg.apiHost $token) -}}
+    {{- $reqOpts := dict "headers" (dict "Accept" "application/json") -}}
+    {{- with try (resources.GetRemote $apiURL $reqOpts) -}}
+      {{- with .Err -}}
+        {{- warnf "Failed to fetch OokCite reading list from %s: %s" $apiURL . -}}
+      {{- else with .Value -}}
+        {{- $src := cond (eq .MediaType.SubType "json") . .Content -}}
+        {{- with try (transform.Unmarshal $src) -}}
+          {{- with .Err -}}
+            {{- warnf "Failed to parse OokCite reading list from %s: %s" $apiURL . -}}
+          {{- else with .Value -}}
+            {{- if or (reflect.IsMap .) (reflect.IsSlice .) -}}
+              {{- $payload = . -}}
+              {{- $hasPayload = true -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- /* 2. Fallback to site.Data.<data> (supports dot-paths) */ -}}
+  {{- if and (not $hasPayload) $dataPath -}}
+    {{- $cur := site.Data -}}
+    {{- $found := true -}}
+    {{- range split $dataPath "." -}}
+      {{- $seg := strings.TrimSpace . -}}
+      {{- if and $found $seg (reflect.IsMap $cur) (isset $cur $seg) -}}
+        {{- $cur = index $cur $seg -}}
+      {{- else -}}
+        {{- $found = false -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and $found (or (reflect.IsMap $cur) (reflect.IsSlice $cur)) -}}
+      {{- $payload = $cur -}}
+      {{- $hasPayload = true -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $title := $titleOverride -}}
+  {{- $desc := $descOverride -}}
+  {{- $rawItems := slice -}}
+  {{- if $hasPayload -}}
+    {{- if reflect.IsSlice $payload -}}
+      {{- $rawItems = $payload -}}
+    {{- else if reflect.IsMap $payload -}}
+      {{- $meta := $payload -}}
+      {{- with index $payload "collection" }}{{ if reflect.IsMap . }}{{ $meta = . }}{{ end }}{{ end -}}
+      {{- with index $payload "reading_list" }}{{ if reflect.IsMap . }}{{ $meta = . }}{{ end }}{{ end -}}
+      {{- if not $title -}}
+        {{- with or (index $payload "title") (index $payload "name") (index $meta "title") (index $meta "name") -}}
+          {{- $title = strings.TrimSpace (printf "%v" .) -}}
+        {{- end -}}
+      {{- end -}}
+      {{- if not $desc -}}
+        {{- with or (index $payload "description") (index $meta "description") -}}
+          {{- $desc = strings.TrimSpace (printf "%v" .) -}}
+        {{- end -}}
+      {{- end -}}
+      {{- range slice "items" "works" "entries" "references" "papers" -}}
+        {{- if and (eq (len $rawItems) 0) (isset $payload .) -}}
+          {{- $cand := index $payload . -}}
+          {{- if reflect.IsSlice $cand }}{{ $rawItems = $cand }}{{ end -}}
+        {{- end -}}
+      {{- end -}}
+      {{- if eq (len $rawItems) 0 -}}
+        {{- range slice "items" "works" "entries" "references" "papers" -}}
+          {{- if and (eq (len $rawItems) 0) (isset $meta .) -}}
+            {{- $cand := index $meta . -}}
+            {{- if reflect.IsSlice $cand }}{{ $rawItems = $cand }}{{ end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if not $title }}{{ $title = "Reading list" }}{{ end -}}
+
+  {{- $items := slice -}}
+  {{- range $rawItems -}}
+    {{- if reflect.IsMap . }}{{ $items = $items | append . }}{{ end -}}
+  {{- end -}}
+  {{- if and (gt $limit 0) (gt (len $items) $limit) -}}
+    {{- $items = first $limit $items -}}
+  {{- end -}}
+
+  {{- $baseName := replaceRE `^[-_]+|[-_]+$` "" (replaceRE `[^a-z0-9_-]+` "-" (lower (or $dataPath $token $title "reading-list"))) -}}
+  {{- if gt (len $baseName) 36 }}{{ $baseName = strings.TrimRight "-_" (substr $baseName 0 36) }}{{ end -}}
+  {{- if not $baseName }}{{ $baseName = "reading-list" }}{{ end -}}
+
+  {{- $inlineBibs := slice -}}
+  {{- range $raw := $items -}}
+    {{- $w := $raw -}}
+    {{- with index $raw "work" }}{{ if reflect.IsMap . }}{{ $w = . }}{{ end }}{{ end -}}
+    {{- $b := "" -}}
+    {{- if ne (index $raw "bibtex") nil -}}
+      {{- $b = strings.TrimSpace (printf "%v" (index $raw "bibtex")) -}}
+    {{- else if ne (index $raw "bib") nil -}}
+      {{- $b = strings.TrimSpace (printf "%v" (index $raw "bib")) -}}
+    {{- else if ne (index $w "bibtex") nil -}}
+      {{- $b = strings.TrimSpace (printf "%v" (index $w "bibtex")) -}}
+    {{- else if ne (index $w "bib") nil -}}
+      {{- $b = strings.TrimSpace (printf "%v" (index $w "bib")) -}}
+    {{- end -}}
+    {{- if $b }}{{ $inlineBibs = $inlineBibs | append $b }}{{ end -}}
+  {{- end -}}
+
+  {{- $exportBase := "" -}}
+  {{- if $token -}}
+    {{- $exportBase = cond (eq $endpoint "reading-list") (printf "%s/api/v1/reading-lists/shared/%s" $cfg.apiHost $token) (printf "%s/api/v1/shared/%s" $cfg.apiHost $token) -}}
+  {{- end -}}
+
+  {{- $localBibRel := "" -}}
+  {{- if and $showExports (gt (len $inlineBibs) 0) -}}
+    {{- $combinedBib := printf "%s\n" (delimit $inlineBibs "\n\n") -}}
+    {{- $bibSlug := printf "shelf-%s-%s" $baseName (substr (md5 $combinedBib) 0 8) -}}
+    {{- $localBibAsset := resources.FromString (printf "ookcite/%s.bib" $bibSlug) $combinedBib -}}
+    {{- $localBibRel = $localBibAsset.RelPermalink -}}
+  {{- end -}}
+<section class="ook-shelf no-sembr" aria-label="{{ $title | plainify }}">
+  <header class="ook-shelf__header">
+    {{ $hOpen }}{{ $title }}{{ $hClose }}
+    {{- with $desc }}
+    <p class="ook-shelf__desc">{{ . }}</p>
+    {{- end }}
+  </header>
+  {{- if and $showExports (or $exportBase $localBibRel) }}
+  <nav class="ook-shelf__exports" aria-label="Export {{ $title | plainify }}">
+    <span class="ook-shelf__exports-label">Export:</span>
+    {{- if $exportBase }}
+    <a href="{{ $exportBase }}/export.bib" download>BibTeX (.bib)</a>
+    <a href="{{ $exportBase }}/export.ris" download>RIS (.ris)</a>
+    <a href="{{ $exportBase }}/export.csl.json" download>CSL-JSON (.csl.json)</a>
+    {{- end }}
+    {{- if $localBibRel }}
+    <a href="{{ $localBibRel }}" download="{{ $baseName }}.bib">{{ if $exportBase }}Local .bib{{ else }}Download .bib{{ end }}</a>
+    {{- end }}
+  </nav>
+  {{- end }}
+  {{- if gt (len $items) 0 }}
+  <ol class="ook-shelf__list">
+    {{- range $i, $raw := $items -}}
+      {{- $w := $raw -}}
+      {{- with index $raw "work" }}{{ if reflect.IsMap . }}{{ $w = . }}{{ end }}{{ end -}}
+      {{- $itemTitle := "" -}}
+      {{- with or (index $raw "title") (index $w "title") }}{{ $itemTitle = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+      {{- $itemAuthors := partial "inline/ookcite-shelf-authors.html" (or (index $raw "authors") (index $w "authors") (index $w "authorships")) -}}
+      {{- $itemVenue := "" -}}
+      {{- with or (index $raw "venue") (index $raw "journal") (index $w "venue") (index $w "journal") (index $w "container_title") (index $w "container-title") }}
+        {{- if reflect.IsSlice . -}}
+          {{- if gt (len .) 0 }}{{ $itemVenue = strings.TrimSpace (printf "%v" (index . 0)) }}{{ end -}}
+        {{- else if not (reflect.IsMap .) -}}
+          {{- $itemVenue = strings.TrimSpace (printf "%v" .) -}}
+        {{- end -}}
+      {{- end -}}
+      {{- $itemYear := "" -}}
+      {{- with or (index $raw "year") (index $w "year") (index $w "publication_year") }}{{ $itemYear = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+      {{- $itemDOI := partial "inline/ookcite-shelf-doi.html" (or (index $raw "doi") (index $w "doi")) -}}
+      {{- $itemURL := partial "inline/ookcite-shelf-url.html" (or (index $raw "url") (index $w "url")) -}}
+      {{- $itemNote := "" -}}
+      {{- with or (index $raw "note") (index $raw "notes") (index $raw "annotation") (index $w "note") }}{{ $itemNote = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+      {{- $itemBib := "" -}}
+      {{- if ne (index $raw "bibtex") nil -}}
+        {{- $itemBib = strings.TrimSpace (printf "%v" (index $raw "bibtex")) -}}
+      {{- else if ne (index $raw "bib") nil -}}
+        {{- $itemBib = strings.TrimSpace (printf "%v" (index $raw "bib")) -}}
+      {{- else if ne (index $w "bibtex") nil -}}
+        {{- $itemBib = strings.TrimSpace (printf "%v" (index $w "bibtex")) -}}
+      {{- else if ne (index $w "bib") nil -}}
+        {{- $itemBib = strings.TrimSpace (printf "%v" (index $w "bib")) -}}
+      {{- end -}}
+      {{- $doiURL := cond (ne $itemDOI "") (printf "https://doi.org/%s" $itemDOI) "" -}}
+      {{- $primaryURL := or $itemURL $doiURL -}}
+      {{- $ookQuery := or $itemDOI $itemTitle -}}
+      {{- $ookURL := cond (ne $ookQuery "") (printf "%s/app?q=%s" $cfg.host ($ookQuery | urlquery)) "" }}
+    <li class="ook-shelf__item">
+      {{- if $itemTitle }}
+      {{ $ihOpen }}
+        {{- if $primaryURL -}}
+          <a href="{{ $primaryURL }}"{{ if hasPrefix $primaryURL "https://" }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $itemTitle }}</a>
+        {{- else -}}
+          {{ $itemTitle }}
+        {{- end -}}
+      {{ $ihClose }}
+      {{- end }}
+      {{- if or $itemAuthors $itemVenue $itemYear }}
+      <p class="ook-shelf__item-meta">
+        {{- with $itemAuthors }}<span class="ook-shelf__item-authors">{{ . }}</span>{{ end -}}
+        {{- if and $itemAuthors (or $itemVenue $itemYear) }} · {{ end -}}
+        {{- with $itemVenue }}<cite class="ook-shelf__item-venue">{{ . }}</cite>{{ end -}}
+        {{- if and $itemVenue $itemYear }} ({{ $itemYear }}){{ else if $itemYear }}{{ $itemYear }}{{ end -}}
+      </p>
+      {{- end }}
+      {{- with $itemNote }}
+      <p class="ook-shelf__item-note">{{ . }}</p>
+      {{- end }}
+      {{- if or $doiURL $ookURL }}
+      <div class="ook-shelf__item-links">
+        {{- with $doiURL }}
+        <a href="{{ . }}" target="_blank" rel="noopener noreferrer">DOI: {{ $itemDOI }}</a>
+        {{- end }}
+        {{- with $ookURL }}
+        <a href="{{ . }}" target="_blank" rel="noopener noreferrer" aria-label="Open {{ or $itemTitle $itemDOI | plainify }} in OokCite">Open in OokCite</a>
+        {{- end }}
+      </div>
+      {{- end }}
+      {{- if $itemBib -}}
+        {{- $itemCopyID := printf "shelf-%s-%d-%s" $baseName $i (substr (md5 (printf "shelf|%s|%s|%d|%s" $uid $baseName $i $itemBib)) 0 8) -}}
+        {{- $itemCopyLabel := or $itemDOI $itemTitle (printf "item %d" (add $i 1)) }}
+      {{ partial "ookcite-copy.html" (dict "id" $itemCopyID "bib" $itemBib "doi" $itemCopyLabel "label" $itemCopyLabel) }}
+      {{- end }}
+    </li>
+    {{- end }}
+  </ol>
+  {{- else if not (and $interactive $token) }}
+    {{- if not $hasPayload }}
+  <p class="ook-shelf__empty">Reading list data not found{{ with $dataPath }} (<code>data/{{ . }}</code>){{ end }}.</p>
+    {{- else }}
+  <p class="ook-shelf__empty">No works in this reading list.</p>
+    {{- end }}
+  {{- end }}
+  {{- if and $interactive $token }}
+  {{ partial "ookcite-tools.html" (dict "token" $token "title" $title "count" (len $items) "mode" $mode "endpoint" $endpoint) }}
+  {{- end }}
+</section>
+{{- end -}}

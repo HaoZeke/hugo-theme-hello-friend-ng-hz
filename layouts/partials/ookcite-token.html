@@ -11,14 +11,14 @@
     {{- end -}}
   {{- end -}}
   {{- if and (not $token) .IsPage (not (.HasShortcode "ookcite-collection")) -}}
+    {{- $falsy := slice "false" "0" "no" "off" "" -}}
     {{- $autoDetect := partial "integration-enabled.html" $cfg -}}
-    {{- $host := "https://ookcite.turtletech.us" -}}
+    {{- $ookCfg := partial "ookcite-config.html" . -}}
+    {{- $host := $ookCfg.host -}}
     {{- if reflect.IsMap $cfg -}}
-      {{- if isset $cfg "autodetect" }}{{ $autoDetect = and $autoDetect (not (not (index $cfg "autodetect"))) }}{{ end -}}
-      {{- with index $cfg "host" }}
-        {{- $c := strings.TrimRight "/" (strings.TrimSpace (printf "%v" .)) -}}
-        {{- $p := urls.Parse $c -}}
-        {{- if and (eq $p.Scheme "https") (ne $p.Host "") }}{{ $host = $c }}{{ end -}}
+      {{- if isset $cfg "autodetect" -}}
+        {{- $v := index $cfg "autodetect" -}}
+        {{- $autoDetect = and $autoDetect (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
       {{- end -}}
     {{- end -}}
     {{- if $autoDetect -}}

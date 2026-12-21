@@ -1,0 +1,16 @@
+{{- /* Inline semantic line-break toggle button for articles and interactive demos. */ -}}
+{{- $label := "One sentence per line" -}}
+{{- $title := "Toggle semantic line breaks (one sentence per line)" -}}
+{{- if .IsNamedParams -}}
+  {{- with .Get "label" }}{{ $label = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+  {{- with .Get "title" }}{{ $title = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+{{- else -}}
+  {{- with .Get 0 }}{{ $label = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+  {{- with .Get 1 }}{{ $title = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+{{- end -}}
+{{- if partial "snapper-active.html" .Page -}}
+<button type="button" class="sembr-inline-toggle no-sembr" data-sembr-toggle aria-pressed="false" title="{{ $title }}" hidden>
+  <span class="sembr-inline-toggle__label">{{ $label }}</span>
+  <span aria-hidden="true" class="sembr-state">off</span>
+</button>
+{{- end -}}

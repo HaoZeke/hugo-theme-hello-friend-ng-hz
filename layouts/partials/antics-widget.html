@@ -1,0 +1,181 @@
+{{- /* Zero-JS signed Antics shared dashboard widget iframe (/d/{token}.{mac}/widget). */ -}}
+{{- $cfg := site.Params.Antics -}}
+{{- $explicitlyDisabled := and (ne $cfg nil) (not (partial "integration-enabled.html" $cfg)) -}}
+{{- if not $explicitlyDisabled -}}
+  {{- $host := "https://antics-api.turtletech.us" -}}
+  {{- $signedToken := "" -}}
+  {{- $shareWidgetURL := "" -}}
+  {{- $dashboardURL := "" -}}
+  {{- $mode := "chart" -}}
+  {{- $title := "Antics visitors widget" -}}
+  {{- $linkLabel := "Open full analytics dashboard" -}}
+  {{- $showLink := true -}}
+  {{- $period := "" -}}
+  {{- $theme := "" -}}
+  {{- $tag := "" -}}
+
+  {{- if reflect.IsMap $cfg -}}
+    {{- with index $cfg "host" }}{{ $host = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- with or (index $cfg "signedtoken") (index $cfg "widgettoken") }}{{ $signedToken = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- with index $cfg "sharewidgeturl" }}{{ $shareWidgetURL = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- with index $cfg "shareurl" }}{{ $dashboardURL = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+  {{- end -}}
+
+  {{- if reflect.IsMap . -}}
+    {{- with index . "host" }}{{ $host = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- with or (index . "signedToken") (index . "signedtoken") (index . "token") }}{{ $signedToken = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- with or (index . "shareWidgetUrl") (index . "sharewidgeturl") (index . "src") }}{{ $shareWidgetURL = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- with or (index . "dashboardUrl") (index . "shareUrl") (index . "shareurl") }}{{ $dashboardURL = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- with index . "mode" }}{{ $mode = lower (strings.TrimSpace (printf "%v" .)) }}{{ end -}}
+    {{- with index . "title" }}{{ $title = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- with or (index . "linkLabel") (index . "linklabel") }}{{ $linkLabel = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- with index . "period" }}{{ $period = lower (strings.TrimSpace (printf "%v" .)) }}{{ end -}}
+    {{- with index . "theme" }}{{ $theme = lower (strings.TrimSpace (printf "%v" .)) }}{{ end -}}
+    {{- with index . "tag" }}{{ $tag = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- if isset . "showLink" -}}
+      {{- $falsy := slice "false" "0" "no" "off" "" -}}
+      {{- $rawShow := index . "showLink" -}}
+      {{- $showLink = and (ne $rawShow nil) (not (not $rawShow)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $rawShow))))) -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- if not (in (slice "chart" "counter" "today") $mode) -}}
+    {{- $mode = "chart" -}}
+  {{- end -}}
+  {{- $height := 220 -}}
+  {{- if eq $mode "counter" -}}
+    {{- $height = 140 -}}
+  {{- else if eq $mode "today" -}}
+    {{- $height = 120 -}}
+  {{- end -}}
+
+  {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
+  {{- $validHost := "" -}}
+  {{- $validHostName := "" -}}
+  {{- $validHostPort := "" -}}
+  {{- if and (hasPrefix $host "https://") (not (findRE $badURLChars $host 1)) -}}
+    {{- with try (urls.Parse $host) -}}
+      {{- if not .Err -}}
+        {{- with .Value -}}
+          {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (eq .RawQuery "") (eq .Fragment "") -}}
+            {{- $validHost = printf "https://%s%s" .Host (strings.TrimRight "/" .Path) -}}
+            {{- $validHostName = lower .Hostname -}}
+            {{- $validHostPort = cond (ne .Port "") .Port "443" -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $iframeSrc := "" -}}
+  {{- $derivedDashboard := "" -}}
+  {{- $signedTokenPattern := `^[A-Za-z0-9_-]{8,128}\.[A-Za-z0-9_-]{8,128}$` -}}
+  {{- if $shareWidgetURL -}}
+    {{- if and $validHost (hasPrefix $shareWidgetURL "https://") (not (findRE $badURLChars $shareWidgetURL 1)) -}}
+      {{- with try (urls.Parse $shareWidgetURL) -}}
+        {{- if not .Err -}}
+          {{- with .Value -}}
+            {{- $wPort := cond (ne .Port "") .Port "443" -}}
+            {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (eq (lower .Hostname) $validHostName) (eq $wPort $validHostPort) -}}
+              {{- $iframeSrc = $shareWidgetURL -}}
+            {{- else -}}
+              {{- warnf "Antics shareWidgetUrl (%s) rejected; must be https:// without userinfo and match configured Antics host (%s)." $shareWidgetURL $validHost -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- else if and $validHost (findRE $signedTokenPattern $signedToken) -}}
+    {{- $iframeSrc = printf "%s/d/%s/widget" $validHost $signedToken -}}
+    {{- $derivedDashboard = printf "%s/d/%s" $validHost $signedToken -}}
+  {{- end -}}
+
+  {{- $siteOriginKey := "" -}}
+  {{- with try (urls.Parse site.BaseURL) -}}
+    {{- if not .Err -}}
+      {{- with .Value -}}
+        {{- if and (in (slice "http" "https") (lower .Scheme)) (ne .Hostname "") -}}
+          {{- $sScheme := lower .Scheme -}}
+          {{- $sDefPort := cond (eq $sScheme "https") "443" "80" -}}
+          {{- $sPort := cond (ne .Port "") .Port $sDefPort -}}
+          {{- $siteOriginKey = printf "%s|%s|%s" $sScheme (lower .Hostname) $sPort -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- if $iframeSrc -}}
+    {{- $declaredTheme := "auto" -}}
+    {{- $resolvedTheme := cond (eq (lower (strings.TrimSpace (printf "%v" (site.Params.defaultTheme | default "dark")))) "light") "light" "dark" -}}
+    {{- if in (slice "light" "dark") $theme -}}
+      {{- $declaredTheme = $theme -}}
+      {{- $resolvedTheme = $theme -}}
+    {{- end -}}
+
+    {{- $finalSrc := "" -}}
+    {{- with try (urls.Parse $iframeSrc) -}}
+      {{- if not .Err -}}
+        {{- with .Value -}}
+          {{- $tPort := cond (ne .Port "") .Port "443" -}}
+          {{- $targetOriginKey := printf "https|%s|%s" (lower .Hostname) $tPort -}}
+          {{- if and (ne $siteOriginKey "") (eq $targetOriginKey $siteOriginKey) -}}
+            {{- warnf "Antics widget host (%s) matches site origin; refusing to render allow-scripts allow-same-origin iframe." $validHost -}}
+          {{- else if and (eq .Scheme "https") (ne .Hostname "") (not .User) -}}
+            {{- $queryParts := slice -}}
+            {{- if .RawQuery -}}
+              {{- $queryParts = $queryParts | append .RawQuery -}}
+            {{- end -}}
+            {{- if in (slice "today" "7d" "30d" "12mo") $period -}}
+              {{- $queryParts = $queryParts | append (printf "period=%s" ($period | urlquery)) -}}
+            {{- end -}}
+            {{- if or (ne $declaredTheme "auto") (not (findRE `(?:^|&)theme=` .RawQuery)) -}}
+              {{- $queryParts = $queryParts | append (printf "theme=%s" ($resolvedTheme | urlquery)) -}}
+            {{- end -}}
+            {{- if $tag -}}
+              {{- $queryParts = $queryParts | append (printf "tag=%s" ($tag | urlquery)) -}}
+            {{- end -}}
+            {{- $finalSrc = printf "https://%s%s" .Host .Path -}}
+            {{- if gt (len $queryParts) 0 -}}
+              {{- $finalSrc = printf "%s?%s" $finalSrc (delimit $queryParts "&") -}}
+            {{- end -}}
+            {{- if .Fragment -}}
+              {{- $finalSrc = printf "%s#%s" $finalSrc .Fragment -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+
+    {{- if $finalSrc -}}
+      {{- $validDashboard := "" -}}
+      {{- $candDashboard := $dashboardURL | default $derivedDashboard -}}
+      {{- if and $candDashboard (hasPrefix $candDashboard "https://") (not (findRE $badURLChars $candDashboard 1)) -}}
+        {{- with try (urls.Parse $candDashboard) -}}
+          {{- if not .Err -}}
+            {{- with .Value -}}
+              {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) -}}
+                {{- $validDashboard = $candDashboard -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+<figure class="antics-widget antics-widget--{{ $mode }} no-sembr">
+  <iframe
+    class="antics-widget__frame"
+    src="{{ $finalSrc }}"
+    title="{{ $title | default "Antics visitors widget" }}"
+    height="{{ $height }}"
+    data-antics-widget-theme="{{ $declaredTheme }}"
+    sandbox="allow-scripts allow-same-origin"
+    referrerpolicy="no-referrer"
+    loading="lazy"></iframe>
+  {{- if and $showLink $validDashboard }}
+  <figcaption class="antics-widget__caption">
+    <a class="antics-widget__link" href="{{ $validDashboard }}" target="_blank" rel="noopener noreferrer">{{ $linkLabel | default "Open full analytics dashboard" }}</a>
+  </figcaption>
+  {{- end }}
+</figure>
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
