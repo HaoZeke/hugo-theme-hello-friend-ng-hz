@@ -82,3 +82,9 @@ other = "Contenuti"
 [wordCount]
 one   = "Una parola"
 other = "{{ .Count }} parole"
+
+[relatedPosts]
+other = "Articoli correlati"
+
+[backlinks]
+other = "Citato da"

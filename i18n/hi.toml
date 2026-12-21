@@ -82,3 +82,9 @@ other = "अनुक्रमणिका"
 [wordCount]
 one   = "एक शब्द"
 other = "{{ .Count }} शब्द"
+
+[relatedPosts]
+other = "संबंधित लेख"
+
+[backlinks]
+other = "इन लेखों में संदर्भित"

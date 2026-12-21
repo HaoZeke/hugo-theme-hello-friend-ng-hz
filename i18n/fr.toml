@@ -82,3 +82,9 @@ other = "Table des matières"
 [wordCount]
 one   = "Un Mot"
 other = "{{ .Count }} Mots"
+
+[relatedPosts]
+other = "Articles similaires"
+
+[backlinks]
+other = "Référencé par"

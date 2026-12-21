@@ -82,3 +82,9 @@ other = "Índice"
 [wordCount]
 one   = "Uma Palavra"
 other = "{{ .Count }} Palavras"
+
+[relatedPosts]
+other = "Publicações relacionadas"
+
+[backlinks]
+other = "Referenciado por"

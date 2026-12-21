@@ -1,0 +1,48 @@
+{{- /*
+  related-posts.html — topically related articles via Hugo's .Related engine.
+  Opt-in via `[params] relatedPosts = true` or `[params.relatedPosts] enabled = true`.
+  Per-page override: `relatedPosts = false` in frontmatter.
+*/ -}}
+{{- $enabled := false -}}
+{{- $limit := 4 -}}
+{{- $heading := i18n "relatedPosts" | default "Related posts" -}}
+{{- $sections := partial "content-sections.html" . -}}
+{{- if isset site.Params "relatedposts" -}}
+  {{- $cfg := index site.Params "relatedposts" -}}
+  {{- $enabled = partial "integration-enabled.html" $cfg -}}
+  {{- if reflect.IsMap $cfg -}}
+    {{- with index $cfg "limit" -}}
+      {{- $n := int . -}}
+      {{- if gt $n 0 -}}{{- $limit = $n -}}{{- end -}}
+    {{- end -}}
+    {{- with index $cfg "title" -}}
+      {{- $t := strings.TrimSpace (printf "%v" .) -}}
+      {{- if $t -}}{{- $heading = $t -}}{{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if isset .Params "relatedposts" -}}
+  {{- $pCfg := index .Params "relatedposts" -}}
+  {{- $enabled = partial "integration-enabled.html" $pCfg -}}
+{{- end -}}
+{{- if and $enabled .IsPage (in $sections .Section) -}}
+  {{- $pool := where site.RegularPages "Section" "in" $sections -}}
+  {{- $related := $pool.Related . | first $limit -}}
+  {{- if gt (len $related) 0 -}}
+<aside class="related-posts" aria-labelledby="related-posts-heading">
+  <h2 id="related-posts-heading" class="related-posts__heading">{{ $heading }}</h2>
+  <ul class="related-posts__list" role="list">
+    {{- range $related }}
+    <li class="related-posts__item">
+      <a class="related-posts__link" href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>
+      <span class="related-posts__meta">
+        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format (site.Params.dateform | default "Jan 2, 2006") }}</time>
+        <span aria-hidden="true">·</span>
+        <span>{{ .ReadingTime }} min</span>
+      </span>
+    </li>
+    {{- end }}
+  </ul>
+</aside>
+  {{- end -}}
+{{- end -}}

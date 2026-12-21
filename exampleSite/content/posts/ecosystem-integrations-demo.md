@@ -12,7 +12,7 @@ toc: true
 postPdf: false
 ---
 
-This article is a **self-contained integration test** for the Hello Friend NG HZ example site.
+This article is a **self-contained integration test** for the Hello Friend NG HZ example site (see also the [theme showcase]({{< relref "theme-showcase" >}})).
 Every widget below resolves from files under `data/` or from inline shortcode bodies, so `hugo server` works completely offline.
 
 ## Readable prose with Snapper

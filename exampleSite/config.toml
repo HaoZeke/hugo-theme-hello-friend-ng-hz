@@ -37,6 +37,23 @@ enableMissingTranslationPlaceholders = false
   author   = "author"
   series   = "series"
 
+[related]
+  includeNewer = true
+  threshold = 60
+  toLower = true
+  [[related.indices]]
+    name = "tags"
+    weight = 100
+  [[related.indices]]
+    name = "series"
+    weight = 90
+  [[related.indices]]
+    name = "categories"
+    weight = 70
+  [[related.indices]]
+    name = "date"
+    weight = 10
+
 [markup]
   [markup.highlight]
     codeFences = true
@@ -103,6 +120,8 @@ enableMissingTranslationPlaceholders = false
   littlefoot = true
   prism = false
   codefold = true
+  relatedPosts = true
+  backlinks = true
   postPdf = false
   praiseNetlify = false
   showHumanAuthorBadge = false

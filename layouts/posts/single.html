@@ -53,6 +53,8 @@
         <p class="post-info word-count">{{ i18n "wordCount" .WordCount }}</p>
         {{- partial "sharing-icons.html" . -}}
         {{- partial "human-author-badge.html" . -}}
+        {{- partial "backlinks.html" . -}}
+        {{- partial "related-posts.html" . -}}
 
         {{ if and (not site.Params.DisableReadOtherPosts) (or .NextInSection .PrevInSection) }}
             {{- $readOther := site.Params.ReadOtherPosts | default "Read other posts" -}}

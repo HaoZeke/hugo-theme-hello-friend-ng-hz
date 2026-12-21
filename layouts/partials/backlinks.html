@@ -1,0 +1,61 @@
+{{- /*
+  backlinks.html — build-time internal backlinks ("Referenced by").
+  Opt-in via `[params] backlinks = true` or `[params.backlinks] enabled = true`.
+  Per-page override: `backlinks = false` in frontmatter.
+*/ -}}
+{{- $enabled := false -}}
+{{- $limit := 10 -}}
+{{- $heading := i18n "backlinks" | default "Referenced by" -}}
+{{- if isset site.Params "backlinks" -}}
+  {{- $cfg := index site.Params "backlinks" -}}
+  {{- $enabled = partial "integration-enabled.html" $cfg -}}
+  {{- if reflect.IsMap $cfg -}}
+    {{- with index $cfg "limit" -}}
+      {{- $n := int . -}}
+      {{- if gt $n 0 -}}{{- $limit = $n -}}{{- end -}}
+    {{- end -}}
+    {{- with index $cfg "title" -}}
+      {{- $t := strings.TrimSpace (printf "%v" .) -}}
+      {{- if $t -}}{{- $heading = $t -}}{{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if isset .Params "backlinks" -}}
+  {{- $pCfg := index .Params "backlinks" -}}
+  {{- $enabled = partial "integration-enabled.html" $pCfg -}}
+{{- end -}}
+{{- if and $enabled .IsPage -}}
+  {{- $basePath := "" -}}
+  {{- with try (urls.Parse site.BaseURL) -}}
+    {{- if and (not .Err) .Value -}}
+      {{- $basePath = strings.TrimRight "/" .Value.Path -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $basePrefix := cond (ne $basePath "") (printf "%s/" $basePath) "" -}}
+  {{- $rel := .RelPermalink -}}
+  {{- if and $basePrefix (hasPrefix $rel $basePrefix) -}}
+    {{- $rel = strings.TrimPrefix $basePath $rel -}}
+  {{- end -}}
+  {{- $key := lower (printf "/%s/" (strings.Trim $rel "/")) -}}
+  {{- if eq $key "//" -}}{{- $key = "/" -}}{{- end -}}
+
+  {{- $index := partialCached "backlinks-index.html" site site.Language.Lang site.BaseURL -}}
+  {{- $refs := index $index $key | default (slice) -}}
+  {{- $total := len $refs -}}
+  {{- if gt $total 0 -}}
+    {{- $shown := $refs | first $limit -}}
+<aside class="backlinks" aria-labelledby="backlinks-heading">
+  <h2 id="backlinks-heading" class="backlinks__heading">{{ $heading }} <span class="backlinks__count">({{ $total }})</span></h2>
+  <ul class="backlinks__list" role="list">
+    {{- range $shown }}
+    <li class="backlinks__item">
+      <a class="backlinks__link" href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>
+      <span class="backlinks__meta">
+        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format (site.Params.dateform | default "Jan 2, 2006") }}</time>
+      </span>
+    </li>
+    {{- end }}
+  </ul>
+</aside>
+  {{- end -}}
+{{- end -}}

@@ -82,3 +82,9 @@ other = "Inhaltsverzeichnis"
 [wordCount]
 one   = "Ein Wort"
 other = "{{ .Count }} Wörter"
+
+[relatedPosts]
+other = "Ähnliche Beiträge"
+
+[backlinks]
+other = "Verwiesen von"

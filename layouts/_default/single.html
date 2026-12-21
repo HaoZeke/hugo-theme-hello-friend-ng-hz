@@ -46,6 +46,8 @@
         {{- if or (in (partial "content-sections.html" .) .Section) (isset .Params "humanauthorbadge") (isset .Params "showhumanauthorbadge") }}
           {{- partial "human-author-badge.html" . -}}
         {{- end }}
+        {{- partial "backlinks.html" . -}}
+        {{- partial "related-posts.html" . -}}
         {{- $wmCfg := partial "webmention-config.html" . -}}
         {{- if and $wmCfg.enabled .IsPage (in $wmCfg.sections .Section) }}
           {{ partial "webmention.html" . }}

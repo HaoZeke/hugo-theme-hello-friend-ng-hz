@@ -82,3 +82,9 @@ other = "Table of Contents"
 [wordCount]
 one   = "One Word"
 other = "{{ .Count }} Words"
+
+[relatedPosts]
+other = "Related posts"
+
+[backlinks]
+other = "Referenced by"
