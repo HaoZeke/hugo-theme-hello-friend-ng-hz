@@ -166,6 +166,34 @@ p(\mathbf{f}_* \mid X, \mathbf{y}, X_*) &= \mathcal{N}\bigl(\boldsymbol{\mu}_*, 
 
 ## Responsive Tables and Disclosures
 
+Code blocks support filename headers, diff highlighting, and synced tabbed language examples:
+
+```fortran {title="verlet.f90"}
+subroutine step(x, v, a, dt)
+  real, intent(inout) :: x, v
+  real, intent(in) :: a, dt
+  x = x + v * dt + 0.5 * a * dt * dt
+end subroutine step
+```
+
+```diff {title="config.toml"}
+- codefold = false
++ codefold = true
+```
+
+{{< code-tabs group="pkg" label="Install command" >}}
+{{< tab label="Pixi" key="pixi" >}}
+```bash
+pixi add numpy
+```
+{{< /tab >}}
+{{< tab label="uv" key="uv" >}}
+```bash
+uv pip install numpy
+```
+{{< /tab >}}
+{{< /code-tabs >}}
+
 Markdown tables render through `_default/_markup/render-table.html` inside a focusable `.table-scroll` container with column alignment classes and tabular numerals:
 
 | Component | Configuration Key | JS Required | Output Format |

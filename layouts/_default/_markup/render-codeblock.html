@@ -1,0 +1,30 @@
+{{- /*
+  render-codeblock.html — enhanced Markdown fenced code blocks with optional
+  filename headers ({title="..."} / {filename="..."} / {file="..."}),
+  language badges, diff tinting, and focus-line dimming.
+  Preserves .highlight-wrapper > .highlight structure for copyClipboard.js and codefold.js.
+*/ -}}
+{{- $lang := strings.TrimSpace (.Type | default "") -}}
+{{- $attrs := .Attributes | default dict -}}
+{{- $title := strings.TrimSpace (printf "%v" (or (index $attrs "title") (index $attrs "filename") (index $attrs "file") (index $attrs "caption") "")) -}}
+{{- $isDiff := or (eq (lower $lang) "diff") (partial "integration-enabled.html" (index $attrs "diff")) -}}
+{{- $isFocus := partial "integration-enabled.html" (index $attrs "focus") -}}
+{{- $extraClass := strings.TrimSpace (printf "%v" (index $attrs "class" | default "")) -}}
+{{- $id := strings.TrimSpace (printf "%v" (index $attrs "id" | default "")) -}}
+
+{{- $classes := slice "highlight-wrapper" "code-block" -}}
+{{- if $title -}}{{- $classes = $classes | append "code-block--titled" -}}{{- end -}}
+{{- if $isDiff -}}{{- $classes = $classes | append "code-block--diff" -}}{{- end -}}
+{{- if $isFocus -}}{{- $classes = $classes | append "code-block--focus" -}}{{- end -}}
+{{- if $extraClass -}}{{- $classes = $classes | append $extraClass -}}{{- end -}}
+
+{{- $highlighted := transform.Highlight .Inner $lang .Options -}}
+<div class="{{ delimit $classes " " }}"{{ with $id }} id="{{ . }}"{{ end }}{{ with $lang }} data-lang="{{ lower . }}"{{ end }}>
+  {{- if or $title $lang }}
+  <div class="code-block__header">
+    {{- with $title }}<span class="code-block__title">{{ . }}</span>{{ end }}
+    {{- with $lang }}<span class="code-block__lang">{{ . }}</span>{{ end }}
+  </div>
+  {{- end }}
+  {{ $highlighted }}
+</div>

@@ -1,0 +1,45 @@
+{{- /*
+  code-tabs shortcode — accessible ARIA tablist with localStorage-synced language preference.
+  Usage:
+    {{< code-tabs group="pkg" label="Package manager" >}}
+      {{< tab label="Pixi" key="pixi" >}}...{{< /tab >}}
+      {{< tab label="uv" key="uv" >}}...{{< /tab >}}
+    {{< /code-tabs >}}
+*/ -}}
+{{- $_ := .Inner -}}
+{{- $tabs := .Scratch.Get "tabs" | default (slice) -}}
+{{- if gt (len $tabs) 0 -}}
+  {{- $group := strings.TrimSpace (printf "%v" (.Get "group" | default "default")) -}}
+  {{- $ariaLabel := strings.TrimSpace (printf "%v" (.Get "label" | default "Code examples")) -}}
+  {{- $ord := .Ordinal -}}
+<div class="code-tabs" data-code-tabs data-tab-group="{{ $group }}">
+  <div class="code-tabs__list" role="tablist" aria-label="{{ $ariaLabel }}">
+    {{- range $i, $tab := $tabs }}
+      {{- $tabId := printf "ct-%d-%d-tab" $ord $i -}}
+      {{- $panelId := printf "ct-%d-%d-panel" $ord $i -}}
+      <button
+        type="button"
+        class="code-tabs__tab"
+        role="tab"
+        id="{{ $tabId }}"
+        aria-selected="{{ if eq $i 0 }}true{{ else }}false{{ end }}"
+        aria-controls="{{ $panelId }}"
+        tabindex="{{ if eq $i 0 }}0{{ else }}-1{{ end }}"
+        data-tab-key="{{ $tab.key }}">{{ $tab.label }}</button>
+    {{- end }}
+  </div>
+  {{- range $i, $tab := $tabs }}
+    {{- $tabId := printf "ct-%d-%d-tab" $ord $i -}}
+    {{- $panelId := printf "ct-%d-%d-panel" $ord $i -}}
+  <div
+    class="code-tabs__panel"
+    role="tabpanel"
+    id="{{ $panelId }}"
+    aria-labelledby="{{ $tabId }}"
+    tabindex="0"
+    data-tab-key="{{ $tab.key }}"{{ if ne $i 0 }} hidden{{ end }}>
+    {{ $tab.html | safeHTML }}
+  </div>
+  {{- end }}
+</div>
+{{- end -}}

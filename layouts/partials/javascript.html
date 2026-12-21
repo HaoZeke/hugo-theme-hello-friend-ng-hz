@@ -183,6 +183,13 @@
   {{- end -}}
 {{- end -}}
 
+{{- if or (.HasShortcode "code-tabs") (in .Content "data-code-tabs") -}}
+  {{- with resources.Get "js/code-tabs.js" -}}
+    {{- $codeTabsJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $codeTabsJS.RelPermalink }}" integrity="{{ $codeTabsJS.Data.Integrity }}"></script>
+  {{- end -}}
+{{- end -}}
+
 {{- if or (.HasShortcode "packages-catalog") (in .Content "data-packages-catalog") -}}
   {{- with resources.Get "js/packages-catalog.js" -}}
     {{- $packagesJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
