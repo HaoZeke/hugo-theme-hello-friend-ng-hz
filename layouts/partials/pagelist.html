@@ -1,6 +1,6 @@
 {{- $pager := .Paginator -}}
 {{- if gt $pager.TotalPages 1 }}
-  <nav aria-label="Archive pages" class="navPagi">
+  <nav aria-label="Archive pages" class="navPagi"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
     {{ if $pager.HasPrev }}<a href="{{ $pager.Prev.URL }}" rel="prev" aria-label="Previous page">←</a>{{ end }}
     {{- range $pager.Pagers }}
       {{- $n := .PageNumber }}

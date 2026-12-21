@@ -136,6 +136,16 @@
     return /\bDocSearch--active\b/.test(cls);
   }
 
+  function focusSearchInput(el) {
+    if (!el || typeof el.focus !== "function") return;
+    try {
+      el.focus({ preventScroll: true });
+    } catch {
+      el.focus();
+    }
+    if (el.value && typeof el.select === "function") el.select();
+  }
+
   function rememberFocus(trigger) {
     const candidate = trigger || (typeof document !== "undefined" ? document.activeElement : null);
     if (candidate && typeof candidate.focus === "function") {
@@ -158,7 +168,11 @@
               ? container.querySelector(".DocSearch-Button")
               : target;
           if (dest && dest.isConnected !== false && typeof dest.focus === "function") {
-            dest.focus({ preventScroll: true });
+            try {
+              dest.focus({ preventScroll: true });
+            } catch {
+              dest.focus();
+            }
           }
         }
       }
@@ -360,7 +374,7 @@
       if (algoliaDown || (typeof navigator !== "undefined" && navigator.onLine === false)) {
         const search = document.getElementById("search-query");
         if (search) {
-          search.focus();
+          focusSearchInput(search);
           return;
         }
         navigate(getSearchUrl(fallback));
@@ -376,7 +390,7 @@
       const search = document.getElementById("search-query");
       if (search) {
         event.preventDefault();
-        search.focus();
+        focusSearchInput(search);
         return;
       }
       if (!container) return;
@@ -418,6 +432,15 @@
   }
 
   if (typeof window.addEventListener === "function") {
+    window.addEventListener("online", () => {
+      algoliaDown = false;
+    });
+    window.addEventListener("pageshow", event => {
+      if (event && event.persisted) {
+        pending = null;
+        if (container) container.removeAttribute("aria-busy");
+      }
+    });
     window.addEventListener(
       "keydown",
       event => {
@@ -432,7 +455,7 @@
         if (!shortcutsOn || modalOpen || search) {
           if (search && shortcutsOn && !modalOpen && !event.repeat) {
             event.preventDefault();
-            search.focus();
+            focusSearchInput(search);
           }
           event.stopImmediatePropagation();
         }
@@ -469,7 +492,7 @@
     }
     if (!search && !button && !container) return;
     event.preventDefault();
-    if (search) search.focus();
+    if (search) focusSearchInput(search);
     else if (button) {
       rememberFocus(null);
       watchModalClose();

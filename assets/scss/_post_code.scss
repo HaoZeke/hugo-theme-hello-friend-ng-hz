@@ -16,10 +16,16 @@
 
     &__links {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       flex-wrap: wrap;
       column-gap: 1rem;
       row-gap: 0.25rem;
+
+      a {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: var(--touch-target);
+      }
     }
 
     &__source {

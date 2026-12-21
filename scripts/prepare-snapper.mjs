@@ -21,6 +21,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 const skipTags = new Set(["header", "footer", "nav", "pre", "table", "figure", "script", "style"]);
 const skipClasses = new Set([
   "no-sembr", "post-code", "byline", "packages-catalog", "search-container", "webmentions-container",
+  "footnote-popover", "littlefoot-footnote", "littlefoot__popover",
+  "meerkat-rollup", "meerkat-filter-empty", "ook-shelf",
+  "collections-controls", "collections-empty", "command-palette",
+  "post-freshness", "cite-this-page",
 ]);
 const READING_HINT_RE = /<article\b|class=["'][^"']*\b(?:post-content|content|yue)\b/i;
 

@@ -125,6 +125,11 @@ $copy-code-button-hover-bg-color: #d8dae2;
       overflow: visible;
     }
 
+    .highlight:has(> .copy-code-button) > :is(pre, .chroma) {
+      padding-block-start: $chroma-padding;
+    }
+
+    .copy-code-button,
     .fold {
       display: none;
     }

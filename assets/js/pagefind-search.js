@@ -109,7 +109,7 @@
           : sub.anchor && sub.anchor.text != null
             ? sub.anchor.text
             : "";
-      const subTitle = stripHtml(rawSubTitle);
+      const subTitle = stripHtml(rawSubTitle).replace(/\s*[#¶§]+$/, "").trim();
       if (!subTitle) continue;
       seen.add(subUrl);
       subs.push({
@@ -179,12 +179,20 @@
       if (cursor >= list.length) return [];
       const slice = list.slice(cursor, cursor + limit);
       cursor += slice.length;
-      const rows = await Promise.all(slice.map(item => item.data()));
+      const settled = await Promise.allSettled(slice.map(item => item.data()));
       const batch = [];
-      for (const item of rows) {
-        const mapped = mapPagefindItem(item, filterSections, sectionSet);
-        if (mapped) batch.push(mapped);
+      let fulfilled = 0;
+      let firstError = null;
+      for (const res of settled) {
+        if (res.status === "fulfilled") {
+          fulfilled += 1;
+          const mapped = mapPagefindItem(res.value, filterSections, sectionSet);
+          if (mapped) batch.push(mapped);
+        } else if (!firstError) {
+          firstError = res.reason;
+        }
       }
+      if (slice.length > 0 && fulfilled === 0 && firstError) throw firstError;
       return batch;
     }
 

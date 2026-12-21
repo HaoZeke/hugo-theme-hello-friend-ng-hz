@@ -11,6 +11,7 @@ const PAGEFIND_SRC = readFileSync(join(ROOT, "assets/js/pagefind-search.js"), "u
 const QUICK_SEARCH_SRC = readFileSync(join(ROOT, "assets/js/quick-search.js"), "utf8");
 const ARCHIVE_SEARCH_SRC = readFileSync(join(ROOT, "assets/js/archive-search.js"), "utf8");
 const COMMAND_PALETTE_SRC = readFileSync(join(ROOT, "assets/js/command-palette.js"), "utf8");
+const ALGOLIA_FALLBACK_SRC = readFileSync(join(ROOT, "assets/js/algolia-fallback.js"), "utf8");
 
 const toPlain = value => JSON.parse(JSON.stringify(value));
 const flush = async () => {
@@ -75,6 +76,8 @@ class MockElement {
     this.isConnected = true;
     this.listeners = new Map();
     this.focused = 0;
+    this.selected = 0;
+    this.value = "";
     this.lastFocusOpts = undefined;
     this.clicked = 0;
     if (attrs.href !== undefined) this.href = attrs.href;
@@ -144,6 +147,10 @@ class MockElement {
   focus(opts) {
     this.focused += 1;
     this.lastFocusOpts = opts;
+  }
+
+  select() {
+    this.selected += 1;
   }
 
   click() {
@@ -436,6 +443,12 @@ function createQuickSearchHarness({
     return event;
   }
 
+  function dispatchWindow(type, event = {}) {
+    for (const fn of winBubbleListeners.get(type) || []) {
+      fn(event);
+    }
+  }
+
   return {
     windowObj,
     documentObj,
@@ -452,6 +465,7 @@ function createQuickSearchHarness({
     getMountedButton: () => mountedButton,
     dispatchKeydown,
     dispatchDocumentClick,
+    dispatchWindow,
   };
 }
 
@@ -2104,4 +2118,213 @@ test("command-palette wires header search link, honors modifier clicks, focuses 
   const ctrlKEv = disabledShortcuts.dispatchDocKeydown({ key: "k", ctrlKey: true });
   assert.equal(ctrlKEv.defaultPrevented, true);
   assert.equal(disabledShortcuts.dialog.open, true);
+});
+
+test("quick-search recovers on online event, clears aria-busy on bfcache pageshow, and selects non-empty #search-query", async () => {
+  let failOnce = true;
+  const harness = createQuickSearchHarness({
+    origin: "https://example.com",
+    dataset: {
+      docsearchCss: "/vendor/docsearch/style.min.css",
+      docsearchJs: "/vendor/docsearch/docsearch.umd.js",
+      searchUrl: "/search/",
+    },
+  });
+
+  // Trigger initial DocSearch mount and simulate one Algolia outage.
+  harness.headerTrigger.dispatch("click");
+  await flush();
+  const opts = harness.docsearchCalls[0];
+  const wrapped = opts.transformSearchClient({
+    async search() {
+      if (failOnce) {
+        failOnce = false;
+        throw new Error("503");
+      }
+      return { results: [{ hits: [] }] };
+    },
+  });
+  await assert.rejects(() => wrapped.search([{ query: "fortran" }]));
+  assert.equal(harness.navigations.at(-1), "https://example.com/search/?q=fortran");
+
+  // While algoliaDown is true, another click routes to /search/.
+  const clicksBefore = harness.getMountedButton().clicked;
+  harness.headerTrigger.dispatch("click");
+  assert.equal(harness.getMountedButton().clicked, clicksBefore);
+  assert.equal(harness.navigations.at(-1), "https://example.com/search/");
+
+  // Browser fires online -> algoliaDown resets -> next click reopens the mounted DocSearch widget.
+  harness.dispatchWindow("online");
+  harness.headerTrigger.dispatch("click");
+  assert.equal(harness.getMountedButton().clicked, clicksBefore + 1);
+
+  // Persisted bfcache pageshow clears any lingering aria-busy state.
+  harness.container.setAttribute("aria-busy", "true");
+  harness.dispatchWindow("pageshow", { persisted: true });
+  assert.equal(harness.container.getAttribute("aria-busy"), null);
+
+  // On /search/, focusing #search-query selects existing query text for instant replacement.
+  const searchPage = createQuickSearchHarness({
+    origin: "https://example.com",
+    pathname: "/search/",
+    hasSearchQuery: true,
+    dataset: {
+      docsearchCss: "/vendor/docsearch/style.min.css",
+      docsearchJs: "/vendor/docsearch/docsearch.umd.js",
+    },
+  });
+  searchPage.searchQuery.value = "fortran";
+  searchPage.headerTrigger.dispatch("click");
+  assert.equal(searchPage.searchQuery.focused, 1);
+  assert.equal(searchPage.searchQuery.selected, 1);
+});
+
+test("pagefind-search survives partial fragment failure via allSettled, throws on total failure, and strips heading permalink glyphs", async () => {
+  const { pagefindSearch } = createPagefindHarness({
+    mockImport: async () => ({
+      async search(query) {
+        if (query === "allfail") {
+          return {
+            results: [
+              { data: async () => { throw new Error("chunk 1 404"); } },
+              { data: async () => { throw new Error("chunk 2 404"); } },
+            ],
+          };
+        }
+        return {
+          results: [
+            {
+              data: async () => ({
+                url: "/posts/good-1/",
+                meta: { title: "Good 1", section: "posts" },
+                excerpt: "Healthy match.",
+                sub_results: [
+                  { url: "/posts/good-1/#layout", title: "Memory layout #", excerpt: "Layout details" },
+                  { url: "/posts/good-1/#abi", title: "C ABI ¶", excerpt: "ABI notes" },
+                  { url: "/posts/good-1/#empty", title: "§", excerpt: "Only glyph" },
+                ],
+              }),
+            },
+            { data: async () => { throw new Error("flaky chunk"); } },
+            {
+              data: async () => ({
+                url: "/posts/good-2/",
+                meta: { title: "Good 2", section: "posts" },
+                excerpt: "Second healthy match.",
+              }),
+            },
+          ],
+        };
+      },
+    }),
+  });
+
+  const partial = await pagefindSearch({}, "partial", ["posts"], ["posts"]);
+  assert.equal(partial.length, 2);
+  assert.equal(partial[0].row.title, "Good 1");
+  assert.equal(partial[1].row.title, "Good 2");
+  assert.deepEqual(
+    toPlain(partial[0].subResults.map(s => s.title)),
+    ["Memory layout", "C ABI"]
+  );
+
+  await assert.rejects(() => pagefindSearch({}, "allfail", ["posts"], ["posts"]), /chunk 1 404/);
+});
+
+test("algolia-fallback respects includeTags/includeCategories, boosts exact body phrases, and honors AbortSignal", async () => {
+  assert.doesNotThrow(() => new vm.Script(ALGOLIA_FALLBACK_SRC, { filename: "algolia-fallback.js" }));
+  assert.equal(/\binnerHTML\b/.test(ALGOLIA_FALLBACK_SRC), false);
+
+  const rows = [
+    {
+      title: "Separate words",
+      link: "/posts/separate/",
+      section: "posts",
+      tags: ["opaque"],
+      categories: ["bindings"],
+      snippet: "Words split apart.",
+      contents: "Fortran appears early and much later handles appear at the end.",
+    },
+    {
+      title: "Exact phrase",
+      link: "/posts/phrase/",
+      section: "posts",
+      tags: [],
+      categories: [],
+      snippet: "Exact match.",
+      contents: "Prefix text before explaining Fortran handles in a contiguous phrase.",
+    },
+  ];
+
+  let localFetchCount = 0;
+  const fetchCalls = [];
+  const windowObj = {};
+  vm.runInNewContext(
+    ALGOLIA_FALLBACK_SRC,
+    {
+      window: windowObj,
+      location: new URL("https://example.com/search/"),
+      URL,
+      AbortController,
+      DOMException,
+      setTimeout,
+      clearTimeout,
+      fetch: async (url, init = {}) => {
+        fetchCalls.push({ url: String(url), init });
+        if (String(url).includes("algolia.net")) {
+          if (init.signal && init.signal.aborted) {
+            throw new DOMException("Aborted", "AbortError");
+          }
+          return new Promise((_, reject) => {
+            if (init.signal) {
+              init.signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+            }
+          });
+        }
+        localFetchCount += 1;
+        if (init.signal && init.signal.aborted) {
+          throw new DOMException("Aborted", "AbortError");
+        }
+        if (localFetchCount === 1 && init.signal) {
+          return new Promise((_, reject) => {
+            init.signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+          });
+        }
+        return { ok: true, json: async () => rows };
+      },
+    },
+    { filename: "algolia-fallback.js" }
+  );
+
+  // Aborting an Algolia REST request rejects with AbortError instead of falling through to local index.
+  const algController = new AbortController();
+  const algPromise = windowObj.searchFallback(
+    { app: "APP1", key: "KEY1", name: "idx", index: "/index.json", signal: algController.signal },
+    "fortran",
+    ["posts"]
+  );
+  algController.abort();
+  await assert.rejects(() => algPromise, { name: "AbortError" });
+  assert.equal(localFetchCount, 0);
+
+  // Aborting a cold local index fetch clears the cache so the next request succeeds.
+  const localController = new AbortController();
+  const abortedLocal = windowObj.searchFallback({ index: "/index.json", signal: localController.signal }, "fortran", ["posts"]);
+  localController.abort();
+  await assert.rejects(() => abortedLocal, { name: "AbortError" });
+  assert.equal(localFetchCount, 1);
+
+  // Exact multi-word body phrase outranks split words (+3 bonus).
+  const phraseHits = await windowObj.searchFallback({ index: "/index.json" }, "fortran handles", ["posts"]);
+  assert.equal(localFetchCount, 2);
+  assert.equal(phraseHits[0].row.link, "/posts/phrase/");
+  assert.ok(phraseHits[0].score > phraseHits[1].score);
+
+  // includeTags: false / includeCategories: false filter taxonomy matching.
+  const withTags = await windowObj.searchFallback({ index: "/index.json" }, "opaque", ["posts"]);
+  assert.equal(withTags.length, 1);
+  const withoutTags = await windowObj.searchFallback({ index: "/index.json", includeTags: false }, "opaque", ["posts"]);
+  assert.equal(withoutTags.length, 0);
+  const withoutCats = await windowObj.searchFallback({ index: "/index.json", includeCategories: false }, "bindings", ["posts"]);
+  assert.equal(withoutCats.length, 0);
 });
