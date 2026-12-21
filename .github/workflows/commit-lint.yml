@@ -1,0 +1,43 @@
+name: Commit Lint
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cog-check:
+    name: Cocogitto Check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Detect existing semver tags
+        id: tags
+        shell: bash
+        run: |
+          if git tag -l 'v*' | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+'; then
+            echo "has_tag=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_tag=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Verify Conventional Commits
+        uses: cocogitto/cocogitto-action@52d0023b4396897f1815648e553db2ab8d782f3a # v4.2.0
+        with:
+          check: true
+          check-latest-tag-only: ${{ steps.tags.outputs.has_tag == 'true' }}
+          ignore-merge-commits: true
