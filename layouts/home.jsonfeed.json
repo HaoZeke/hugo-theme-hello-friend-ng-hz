@@ -6,27 +6,40 @@
   {{- end -}}
 {{- end -}}
 {{- $pages := where site.RegularPages "Section" "in" (partial "content-sections.html" .) -}}
-{{- range first 20 $pages.ByDate.Reverse -}}
-  {{- $html := replaceRE `(href|src)="/([^/])` (printf `$1="%s/$2` $origin) .Content -}}
-  {{- $html = replace $html `href="#` (printf `href="%s#` .Permalink) -}}
+{{- $limit := site.Config.Services.RSS.Limit -}}
+{{- if lt $limit 1 -}}{{- $limit = 20 -}}{{- end -}}
+{{- range first $limit $pages.ByDate.Reverse -}}
+  {{- $html := partial "feed-abs-html.html" (dict "html" .Content "page" . "origin" $origin) -}}
   {{- $authors := slice -}}
   {{- range partial "article-authors.html" . -}}
     {{- $authors = $authors | append (dict "name" .) -}}
   {{- end -}}
+  {{- $tags := slice -}}
+  {{- with .Params.tags -}}
+    {{- range cond (reflect.IsSlice .) . (slice .) -}}
+      {{- if and . (not (reflect.IsMap .)) (not (reflect.IsSlice .)) -}}
+        {{- $t := strings.TrimSpace (printf "%v" .) -}}
+        {{- if and $t (not (in $tags $t)) -}}{{- $tags = $tags | append $t -}}{{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $pub := cond (not .PublishDate.IsZero) .PublishDate .Date -}}
+  {{- $summary := or .Description .Summary | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace | truncate 280 -}}
   {{- $item := dict
-        "authors" $authors
         "id" .Permalink
         "url" .Permalink
         "title" .Title
-        "content_html" $html
-        "date_published" (.Date.Format "2006-01-02T15:04:05Z07:00")
-        "date_modified" (.Lastmod.Format "2006-01-02T15:04:05Z07:00")
-        "tags" (.Params.tags | default slice) -}}
+        "content_html" $html -}}
+  {{- if gt (len $authors) 0 -}}{{- $item = merge $item (dict "authors" $authors) -}}{{- end -}}
+  {{- if $summary -}}{{- $item = merge $item (dict "summary" $summary) -}}{{- end -}}
+  {{- if not $pub.IsZero -}}{{- $item = merge $item (dict "date_published" ($pub.Format "2006-01-02T15:04:05Z07:00")) -}}{{- end -}}
+  {{- if not .Lastmod.IsZero -}}{{- $item = merge $item (dict "date_modified" (.Lastmod.Format "2006-01-02T15:04:05Z07:00")) -}}{{- end -}}
+  {{- if gt (len $tags) 0 -}}{{- $item = merge $item (dict "tags" $tags) -}}{{- end -}}
   {{- $items = $items | append $item -}}
 {{- end -}}
 {{- dict "version" "https://jsonfeed.org/version/1.1"
          "title" site.Title
          "home_page_url" site.Home.Permalink
          "feed_url" (.OutputFormats.Get "jsonfeed").Permalink
-         "language" site.Language.LanguageCode
+         "language" (site.Language.LanguageCode | default site.Language.Lang | default "en")
          "items" $items | jsonify -}}

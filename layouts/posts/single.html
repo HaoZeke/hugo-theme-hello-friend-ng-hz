@@ -24,36 +24,47 @@
             {{- partial "post-code.html" . -}}
 
             {{- with .Params.Cover }}
-                {{- $coverSrc := cond (or (hasPrefix . "https://") (hasPrefix . "http://") (hasPrefix . "/")) . (printf "/img/%s" .) -}}
-                {{- partial "responsive-image.html" (dict
-                  "Page" $
-                  "src" $coverSrc
-                  "class" "post-cover"
-                  "alt" ($.Params.coverAlt | default (printf "Cover image for %s" ($.Title | plainify)))
-                  "loading" "eager"
-                  "decoding" "sync"
-                  "fetchpriority" "high"
-                  "sizes" "(max-width: 768px) 100vw, 44rem"
-                ) -}}
+                {{- if and (not (reflect.IsMap .)) (not (reflect.IsSlice .)) -}}
+                    {{- $cov := strings.TrimSpace (printf "%v" .) -}}
+                    {{- $coverSrc := "" -}}
+                    {{- if and $cov (not (findRE `[\x00-\x1f\x7f\s\\<>"'\x60]` $cov 1)) -}}
+                        {{- if or (hasPrefix $cov "https://") (hasPrefix $cov "http://") (and (hasPrefix $cov "/") (not (hasPrefix $cov "//")) (not (in $cov ".."))) -}}
+                            {{- $coverSrc = $cov -}}
+                        {{- else if and (not (hasPrefix $cov "//")) (not (in $cov ":")) (not (in $cov "..")) -}}
+                            {{- $coverSrc = cond (ne ($.Resources.Get $cov) nil) $cov (printf "/img/%s" $cov) -}}
+                        {{- end -}}
+                    {{- end -}}
+                    {{- with $coverSrc -}}
+                        {{- partial "responsive-image.html" (dict
+                          "Page" $
+                          "src" .
+                          "class" "post-cover"
+                          "alt" ($.Params.coverAlt | default (printf "Cover image for %s" ($.Title | plainify)))
+                          "loading" "eager"
+                          "decoding" "sync"
+                          "fetchpriority" "high"
+                          "sizes" "(max-width: 768px) 100vw, 44rem"
+                        ) -}}
+                    {{- end -}}
+                {{- end -}}
             {{- end }}
             <div class="article-body">
                 {{ partial "article-contents.html" . }}
                 <div class="post-content e-content">
 
                     {{ partial "ookcite-bibliography.html" . }}
-
-                    {{- if .Params.series }}
-                        <hr>
-                        <div class="post-series-bottom">
-                            {{ partial "series.html" . }}
-                        </div>
-                    {{- end }}
-                    {{ partial "cite-this-page.html" . }}
                 </div>
             </div>
+            {{- if .Params.series }}
+                <hr>
+                <div class="post-series-bottom">
+                    {{ partial "series.html" . }}
+                </div>
+            {{- end }}
+            {{ partial "cite-this-page.html" . }}
             {{- partial "syndication.html" . -}}
+            {{ partial "article-terms.html" . }}
         </article>
-        {{ partial "article-terms.html" . }}
         <p class="post-info word-count">{{ i18n "wordCount" .WordCount }}</p>
         {{- partial "sharing-icons.html" . -}}
         {{- partial "human-author-badge.html" . -}}

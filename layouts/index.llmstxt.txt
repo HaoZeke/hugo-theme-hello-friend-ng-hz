@@ -5,8 +5,12 @@
 {{- $desc := index $cfg "description" | default site.Params.description | default site.Params.summary | default site.Params.homeSubtitle | default "" -}}
 {{- $desc = $desc | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
 {{- $sections := partial "content-sections.html" . -}}
-{{- $limit := int (index $cfg "limit" | default 20) -}}
-{{- if le $limit 0 -}}{{- $limit = 20 -}}{{- end -}}
+{{- $limit := 20 -}}
+{{- with index $cfg "limit" -}}
+  {{- with try (int .) -}}
+    {{- if and (not .Err) (gt .Value 0) -}}{{- $limit = .Value -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
 # {{ site.Title }}
 {{- with $desc }}
 
@@ -38,7 +42,9 @@
       {{- end -}}
     {{- end -}}
     {{- with $href }}
-- [{{ $item.Name | plainify }}]({{ . }})
+      {{- $navLabel := $item.Name | plainify | replaceRE `[\r\n]+` " " | strings.TrimSpace -}}
+      {{- $navLabel = replace (replace $navLabel `[` `\[`) `]` `\]` }}
+- [{{ $navLabel }}]({{ . }})
     {{- end }}
   {{- end }}
 {{- end }}
@@ -54,6 +60,7 @@
     {{- $secTitle = .Title | plainify -}}
     {{- $secURL = .Permalink -}}
   {{- end }}
+  {{- $secTitle = replace (replace ($secTitle | replaceRE `[\r\n]+` " " | strings.TrimSpace) `[` `\[`) `]` `\]` }}
 - [{{ $secTitle }}]({{ $secURL }}): {{ len $secPages }} {{ if eq (len $secPages) 1 }}entry{{ else }}entries{{ end }}
 {{- end }}
 
@@ -62,7 +69,8 @@
 
 ## Recent Articles
 {{- range first $limit $articles.ByDate.Reverse }}
-  {{- $title := .Title | markdownify | plainify | htmlUnescape | strings.TrimSpace -}}
+  {{- $title := .Title | markdownify | plainify | htmlUnescape | replaceRE `[\r\n]+` " " | strings.TrimSpace -}}
+  {{- $title = replace (replace $title `[` `\[`) `]` `\]` -}}
   {{- $summary := or .Description .Summary | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace | truncate 160 -}}
 - [{{ $title }}]({{ .Permalink }}){{ if not .Date.IsZero }} ({{ .Date.Format "2006-01-02" }}){{ end }}{{ with $summary }}: {{ . }}{{ end }}
 {{- end }}
