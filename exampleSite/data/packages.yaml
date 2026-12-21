@@ -1,0 +1,117 @@
+# Sample dataset for the packages-catalog shortcode.
+#
+# Usage in any content file:
+#   {{< packages-catalog >}}                                  # reads data/packages.yaml
+#   {{< packages-catalog data="packages" >}}                  # explicit data key
+#   {{< packages-catalog idPrefix="pkg2" headingLevel="3" >}} # second instance
+
+kicker: Maintained packages
+intro: >-
+  A sample ledger of example packages across ecosystems.
+  Swap in your own data file and point the shortcode at it with the
+  `data` parameter.
+updated: "2026-01-05"
+
+source_url: https://example.org/data/packages.yaml
+source_label: data/packages.yaml
+check_command: make check-packages
+
+ecosystems:
+  - id: pypi
+    name: PyPI
+    label: Python
+    description: Example Python packages published to the Python Package Index.
+    hub_url: https://pypi.org/search/?q=frobnicator
+    packages:
+      - name: frobnicator
+        version: 1.4.2
+        summary: Example toolkit for frobnicating widgets at scale.
+        registry_url: https://pypi.org/project/frobnicator/
+        homepage: https://example.org/frobnicator
+        role: maintainer
+      - name: datapipes-lite
+        version: 0.9.1
+        summary: Lightweight example data-pipeline helpers.
+        registry_url: https://pypi.org/project/datapipes-lite/
+        homepage: https://example.org/datapipes-lite
+        notes: Reference package used throughout the docs examples.
+
+  - id: crates
+    name: crates.io
+    label: Rust
+    description: Example Rust crates.
+    hub_url: https://crates.io/search?q=widgetforge
+    packages:
+      - name: widgetforge
+        version: 2.0.0
+        summary: Example crate for forging widgets from raw streams.
+        registry_url: https://crates.io/crates/widgetforge
+        homepage: https://example.org/widgetforge
+      - name: quuxify
+        version: 0.3.7
+        summary: Tiny example parser-combinator playground.
+        registry_url: https://crates.io/crates/quuxify
+        role: co-maintainer
+
+  - id: conda-forge
+    name: conda-forge
+    label: Conda
+    description: Example conda-forge feedstocks.
+    hub_url: https://conda-forge.org/packages/
+    packages:
+      - name: frobnicator
+        version: 1.4.2
+        summary: Conda build of the frobnicator example toolkit.
+        registry_url: https://anaconda.org/conda-forge/frobnicator
+        feedstock_url: https://github.com/conda-forge/frobnicator-feedstock
+      - name: blorple
+        version: 0.2.0
+        summary: Example numerical kernels with a friendly API.
+        registry_url: https://anaconda.org/conda-forge/blorple
+        feedstock_url: https://github.com/conda-forge/blorple-feedstock
+        stats_url: https://example.org/blorple/stats
+
+upstream:
+  title: Write access
+  total: 12
+  forge_count: 2
+  org_count: 4
+  description: Example organizations where these packages live upstream.
+  forge_summary:
+    - id: github
+      name: GitHub
+      total: 9
+    - id: gitlab
+      name: GitLab
+      total: 3
+  notables:
+    - name: example-org/frobnicator
+      url: https://github.com/example-org/frobnicator
+      forge: github
+      access: maintain
+    - name: example-lab/blorple
+      url: https://gitlab.com/example-lab/blorple
+      forge: gitlab
+      access: write
+
+retired:
+  title: Retired
+  description: Example packages no longer actively maintained.
+  registries:
+    - id: npm
+      name: npm
+      label: Node
+      hub_url: https://www.npmjs.com/search?q=blorple
+      note: Superseded by the Rust rewrite.
+      packages:
+        - name: blorple-js
+          version: 0.5.3
+          summary: Original JavaScript implementation of blorple.
+          registry_url: https://www.npmjs.com/package/blorple-js
+          homepage: https://example.org/blorple-js
+          last_touched: "2024-06"
+          last_touched_note: Archived after the Rust rewrite shipped.
+        - name: quux-cli
+          summary: Early example CLI, folded into quuxify.
+          registry_url: https://www.npmjs.com/package/quux-cli
+          last_touched: "2023-11"

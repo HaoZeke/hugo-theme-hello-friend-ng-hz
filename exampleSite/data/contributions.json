@@ -1,0 +1,139 @@
+{
+  "schema_version": 2,
+  "updated_utc": "2026-11-10T15:05:00Z",
+  "title": "Upstream contributions",
+  "description": "Illustrative merged pull requests, code reviews, and package reach for the example site author.",
+  "contributor": {
+    "handle": "janedoe",
+    "name": "Jane Doe",
+    "orcid": "0000-0000-0000-0000",
+    "url": "https://example.org/"
+  },
+  "contributions": [
+    {
+      "name": "Numerics Core",
+      "slug": "numerics-core",
+      "repo": "example-org/numerics-core",
+      "forge": "github",
+      "repo_url": "https://github.com/example-org/numerics-core",
+      "role": "maintainer",
+      "area": "linear algebra kernels",
+      "note": "Blocked matrix kernels and stable eigen solvers for shared benchmarks",
+      "since": "2022",
+      "highlights": [
+        "Co-maintains the release cadence and benchmarking harness"
+      ],
+      "merged_prs": 36,
+      "reviewed_prs": 52,
+      "commits": 148,
+      "contributor_rank": 4,
+      "total_contributors": 38,
+      "stars": 512,
+      "forks": 74,
+      "primary_language": "Rust",
+      "ecosystem_downloads": 24100,
+      "packages": [
+        {
+          "registry": "crates.io",
+          "name": "numerics-core",
+          "url": "https://crates.io/crates/numerics-core",
+          "latest_version": "2.1.0",
+          "downloads": 24100,
+          "dependent_packages": 18,
+          "status": "ok"
+        }
+      ],
+      "merged_prs_url": "https://github.com/example-org/numerics-core/pulls?q=is%3Apr+is%3Amerged+author%3Ajanedoe",
+      "reviewed_prs_url": "https://github.com/example-org/numerics-core/pulls?q=is%3Apr+reviewed-by%3Ajanedoe+-author%3Ajanedoe",
+      "latest_merged_utc": "2026-10-28T11:02:18Z",
+      "status": "ok",
+      "fetched_at": "2026-11-10T15:05:00Z"
+    },
+    {
+      "name": "Plot Kit",
+      "slug": "plot-kit",
+      "repo": "example-org/plot-kit",
+      "forge": "github",
+      "repo_url": "https://github.com/example-org/plot-kit",
+      "role": "contributor",
+      "area": "accessible figures",
+      "note": "SVG-first plotting helpers with screen-reader friendly defaults",
+      "since": "2023",
+      "highlights": [
+        "Added high-contrast palette presets for print and projector use"
+      ],
+      "merged_prs": 19,
+      "reviewed_prs": 31,
+      "commits": 62,
+      "contributor_rank": 9,
+      "total_contributors": 27,
+      "stars": 186,
+      "forks": 22,
+      "primary_language": "TypeScript",
+      "ecosystem_downloads": 9200,
+      "packages": [
+        {
+          "registry": "npm",
+          "name": "@example-org/plot-kit",
+          "url": "https://www.npmjs.com/package/@example-org/plot-kit",
+          "latest_version": "1.4.3",
+          "downloads": 9200,
+          "dependent_packages": 6,
+          "status": "ok"
+        }
+      ],
+      "merged_prs_url": "https://github.com/example-org/plot-kit/pulls?q=is%3Apr+is%3Amerged+author%3Ajanedoe",
+      "reviewed_prs_url": "https://github.com/example-org/plot-kit/pulls?q=is%3Apr+reviewed-by%3Ajanedoe+-author%3Ajanedoe",
+      "latest_merged_utc": "2026-09-14T16:41:05Z",
+      "status": "ok",
+      "fetched_at": "2026-11-10T15:05:00Z"
+    },
+    {
+      "name": "Tensor IO",
+      "slug": "tensor-io",
+      "repo": "example-org/tensor-io",
+      "forge": "github",
+      "repo_url": "https://github.com/example-org/tensor-io",
+      "role": "contributor",
+      "area": "Python bindings",
+      "note": "Zero-copy tensor exchange between Rust kernels and Python notebooks",
+      "since": "2024",
+      "highlights": [],
+      "merged_prs": 12,
+      "reviewed_prs": 18,
+      "commits": 29,
+      "contributor_rank": 6,
+      "total_contributors": 19,
+      "stars": 94,
+      "forks": 11,
+      "primary_language": "Python",
+      "ecosystem_downloads": 6800,
+      "packages": [
+        {
+          "registry": "pypi",
+          "name": "tensor-io",
+          "url": "https://pypi.org/project/tensor-io/",
+          "latest_version": "0.8.1",
+          "downloads": 6800,
+          "dependent_packages": 4,
+          "status": "ok"
+        }
+      ],
+      "merged_prs_url": "https://github.com/example-org/tensor-io/pulls?q=is%3Apr+is%3Amerged+author%3Ajanedoe",
+      "reviewed_prs_url": "https://github.com/example-org/tensor-io/pulls?q=is%3Apr+reviewed-by%3Ajanedoe+-author%3Ajanedoe",
+      "latest_merged_utc": "2026-08-02T09:18:44Z",
+      "status": "ok",
+      "fetched_at": "2026-11-10T15:05:00Z"
+    }
+  ],
+  "totals": {
+    "project_count": 3,
+    "ok_count": 3,
+    "merged_prs": 67,
+    "reviewed_prs": 101,
+    "commits": 239,
+    "upstream_stars": 792,
+    "upstream_ecosystem_downloads": 40100,
+    "maintainer_count": 1
+  }
+}

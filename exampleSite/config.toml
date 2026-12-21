@@ -6,7 +6,7 @@ themesDir = "../.."
 theme = "hello-friend-ng-hz"
 
 rssLimit  = 20
-copyright = '<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>'
+copyright = '<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC 4.0</a>'
 
 buildDrafts  = false
 buildFuture  = false
@@ -119,6 +119,11 @@ enableMissingTranslationPlaceholders = false
 [params.search]
   enable = true
   searchableSections = ["posts"]
+  # Optional hosted search backend via Babbler (falls back to local index.json on failure):
+  # backend = "babbler" # "local" | "babbler" | "docsearch"
+  # babblerHost = "https://comments.turtletech.us"
+  # babblerSiteID = "your-site-id"
+  # babblerIncludeComments = true
 
 [params.logo]
   logoText     = "cd /home/"
@@ -128,6 +133,12 @@ enableMissingTranslationPlaceholders = false
 [params.snapper]
   enabled = true
   default = "off"
+  engine = "auto" # "auto" | "precomputed" | "wasm" | "js"
+  # lang = "en"
+  # clauseBreaks = false
+  # lowercaseStarts = false
+  # maxWidth = 80
+  # extraAbbreviations = ["Fig", "Eq"]
   # wasm = "/snapper-wasm/snapper_fmt.js" # optional browser WASM fallback
 
 [params.meerkat]
@@ -137,22 +148,45 @@ enableMissingTranslationPlaceholders = false
 
 [params.ookcite]
   enabled = true
-  # Set fetchRemoteBib = true on live sites to enrich Pandoc #refs DOI blocks at build time.
+  # Set fetchRemoteBib = true on live sites to enrich Pandoc #refs DOI blocks,
+  # ookcite-work cards, and ookcite-reading-list shelves at build time.
   fetchRemoteBib = false
 
-# Optional: Cookieless analytics via Antics
+# Optional: Accessible post sharing buttons ([params.sharing])
+[params.sharing]
+  enabled = true
+  networks = ["bluesky", "mastodon", "linkedin", "reddit", "email", "copy"]
+
+# Optional: Cookieless analytics via Antics (plus {{< antics-badge >}} / {{< antics-widget >}})
 # [params.antics]
 #   enabled = true
 #   host = "https://antics-api.turtletech.us"
 #   errors = true
-#   outboundLinks = true
+#   outboundLinks = false
+#   # token = "your-site-token"
+#   # hash = "your-adblock-resistant-script-hash"
+#   # siteId = "your-site-id"            # default for antics-badge
+#   # signedToken = "token.mac"          # default for antics-widget
 
-# Optional: Babbler comments (alias: [params.ttechComments])
+# Optional: Babbler comments (aliases: [params.comments.babbler], [params.ttechComments])
 # [params.babbler]
 #   enabled = true
 #   host = "https://comments.turtletech.us"
 #   siteID = "your-site-id"
 #   theme = "auto"
+#   mode = "widget" # "widget" | "iframe"
+#   rss = true
+#   exports = true
+#   counts = true
+
+# Optional: OwlRSS footer badge
+# [params.owlrss]
+#   enabled = true
+
+# Optional: robots.txt directives (requires enableRobotsTXT = true)
+# [params.robots]
+#   contentSignal = "ai-train=yes, search=yes, ai-input=yes"
+#   disallow = []
 
 # Optional: Toggle footer service badges bar or append custom badges
 # [params.footer]
@@ -183,22 +217,22 @@ enableMissingTranslationPlaceholders = false
 # Social icons
 [[params.social]]
   name = "github"
-  rel  = "me noopener"
+  rel  = "me noopener noreferrer"
   url  = "https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz"
 
 [[params.social]]
   name = "bluesky"
-  rel  = "me noopener"
+  rel  = "me noopener noreferrer"
   url  = "https://bsky.app/profile/example.com"
 
 [[params.social]]
   name = "mastodon"
-  rel  = "me noopener"
+  rel  = "me noopener noreferrer"
   url  = "https://mastodon.social/@example"
 
 [[params.social]]
   name = "orcid"
-  rel  = "me noopener"
+  rel  = "me noopener noreferrer"
   url  = "https://orcid.org/0000-0000-0000-0000"
 
 [[params.social]]
@@ -283,6 +317,11 @@ enableMissingTranslationPlaceholders = false
     name       = "Stats"
     url        = "/stats/"
     weight     = 35
+  [[menus.main]]
+    identifier = "packages"
+    name       = "Packages"
+    url        = "/packages/"
+    weight     = 38
   [[menus.main]]
     identifier = "about"
     name       = "About"

@@ -1,0 +1,294 @@
+{
+  "schema_version": 2,
+  "updated_utc": "2026-11-10T14:30:00Z",
+  "project": {
+    "name": "orbital-calc",
+    "slug": "orbital-calc",
+    "docs_url": "https://orbital-calc.example.com/",
+    "repo": "example-org/orbital-calc"
+  },
+  "crates": {
+    "orbital-calc": {
+      "name": "orbital-calc",
+      "url": "https://crates.io/crates/orbital-calc",
+      "latest_version": "0.9.2",
+      "downloads": 9320,
+      "recent_downloads": 1240,
+      "last_day": 38,
+      "last_week": 412,
+      "last_month": 1240,
+      "versions": 14,
+      "releases": 14,
+      "status": "ok",
+      "fetched_at": "2026-11-10T14:00:00Z"
+    }
+  },
+  "pypi": {
+    "orbital-calc": {
+      "name": "orbital-calc",
+      "url": "https://pypi.org/project/orbital-calc/",
+      "latest_version": "0.9.2",
+      "downloads": 18420,
+      "recent_downloads": 2610,
+      "last_day": 92,
+      "last_week": 880,
+      "last_month": 2610,
+      "versions": 14,
+      "releases": 14,
+      "status": "ok",
+      "fetched_at": "2026-11-10T14:00:00Z"
+    }
+  },
+  "conda_forge": {
+    "orbital-calc": {
+      "name": "orbital-calc",
+      "url": "https://anaconda.org/conda-forge/orbital-calc",
+      "latest_version": "0.9.1",
+      "downloads": 2100,
+      "recent_downloads": 340,
+      "last_day": 11,
+      "last_week": 98,
+      "last_month": 340,
+      "versions": 9,
+      "releases": 9,
+      "status": "ok",
+      "fetched_at": "2026-11-10T14:00:00Z"
+    }
+  },
+  "npm": {},
+  "cran": {},
+  "github": {
+    "repo": "example-org/orbital-calc",
+    "url": "https://github.com/example-org/orbital-calc",
+    "stars": 342,
+    "forks": 41,
+    "watchers": 28,
+    "open_issues": 7,
+    "release_count": 14,
+    "release_downloads": 4500,
+    "contributors": 12,
+    "latest_tag": "v0.9.2",
+    "status": "ok",
+    "fetched_at": "2026-11-10T14:00:00Z"
+  },
+  "scholarly": {
+    "works": [
+      {
+        "doi": "10.5281/zenodo.0000001",
+        "title": "Reproducible Scientific Workflows",
+        "year": 2026,
+        "kind": "software",
+        "own": true,
+        "citations": 27
+      }
+    ],
+    "zenodo": [
+      {
+        "record_id": "0000001",
+        "doi": "10.5281/zenodo.0000001",
+        "title": "orbital-calc v0.9.2",
+        "note": "Example archival release for integration testing",
+        "downloads": 890,
+        "unique_downloads": 890,
+        "unique_views": 4120,
+        "status": "ok",
+        "fetched_at": "2026-11-10T14:00:00Z"
+      }
+    ],
+    "total_citations": 27,
+    "zenodo_downloads": 890,
+    "zenodo_views": 4120,
+    "status": "ok",
+    "fetched_at": "2026-11-10T14:30:00Z"
+  },
+  "antics": {
+    "mode": "dashboard",
+    "period": "30d",
+    "embed": false,
+    "domain": "orbital-calc.example.com",
+    "dashboard_url": "https://analytics.example.com/orbital-calc",
+    "visitor_days": 186,
+    "pageviews": 924,
+    "top_pages": [
+      {"path": "/docs/quickstart/", "pageviews": 210},
+      {"path": "/docs/api/", "pageviews": 164}
+    ],
+    "top_sources": [
+      {"source": "docs.example.com", "pageviews": 88}
+    ],
+    "top_countries": [
+      {"country": "Exampleland", "pageviews": 120}
+    ],
+    "status": "ok",
+    "fetched_at": "2026-11-10T14:30:00Z"
+  },
+  "ecosystems": [],
+  "totals": {
+    "all_downloads": 35230,
+    "crates_downloads": 9320,
+    "pypi_downloads": 18420,
+    "conda_forge_downloads": 2100,
+    "npm_downloads": 0,
+    "cran_downloads": 0,
+    "github_release_downloads": 4500,
+    "zenodo_downloads": 890,
+    "citations": 27
+  },
+  "history": [
+    {
+      "date": "2026-11-08",
+      "all_downloads": 34810,
+      "crates_downloads": 9180,
+      "pypi_downloads": 18240,
+      "conda_forge_downloads": 2050,
+      "github_releases": 4410,
+      "github_stars": 338,
+      "citations": 26
+    },
+    {
+      "date": "2026-11-09",
+      "all_downloads": 35020,
+      "crates_downloads": 9250,
+      "pypi_downloads": 18330,
+      "conda_forge_downloads": 2075,
+      "github_releases": 4460,
+      "github_stars": 340,
+      "citations": 27
+    },
+    {
+      "date": "2026-11-10",
+      "all_downloads": 35230,
+      "crates_downloads": 9320,
+      "pypi_downloads": 18420,
+      "conda_forge_downloads": 2100,
+      "github_releases": 4500,
+      "github_stars": 342,
+      "citations": 27
+    }
+  ],
+  "codebase": {
+    "total_files": 92,
+    "total_code": 18460,
+    "total_comments": 620,
+    "total_blanks": 2140,
+    "total_lines": 21220,
+    "languages": [
+      {
+        "name": "Rust",
+        "files": 34,
+        "code": 8420,
+        "comments": 210,
+        "blanks": 980,
+        "lines": 9610,
+        "inaccurate": false
+      },
+      {
+        "name": "Python",
+        "files": 28,
+        "code": 5180,
+        "comments": 190,
+        "blanks": 620,
+        "lines": 5990,
+        "inaccurate": false
+      },
+      {
+        "name": "TypeScript",
+        "files": 12,
+        "code": 2940,
+        "comments": 88,
+        "blanks": 320,
+        "lines": 3348,
+        "inaccurate": false
+      },
+      {
+        "name": "Markdown",
+        "files": 18,
+        "code": 1920,
+        "comments": 132,
+        "blanks": 220,
+        "lines": 2272,
+        "inaccurate": false
+      }
+    ],
+    "scanned_at": "2026-11-10T14:30:00Z"
+  },
+  "git_health": {
+    "total_commits": 412,
+    "commits_90d": 47,
+    "commits_365d": 186,
+    "author_count": 12,
+    "first_commit_utc": "2023-04-18T09:12:00Z",
+    "last_commit_utc": "2026-11-09T18:44:22Z",
+    "latest_tag": "v0.9.2",
+    "tag_count": 14,
+    "license": "MIT",
+    "workflow_count": 3,
+    "has_ci": true
+  },
+  "sustainability": {
+    "bus_factor": 3,
+    "new_contributors_90d": 2,
+    "new_contributors_365d": 5,
+    "openssf_score": 7.4,
+    "libyears": 0.4,
+    "outdated_deps": 1,
+    "total_deps": 18,
+    "status": "ok",
+    "fetched_at": "2026-11-10T14:30:00Z"
+  },
+  "fairness": {
+    "passed_count": 7,
+    "total_count": 8,
+    "checks": [
+      {
+        "id": "FRSM-01",
+        "label": "Persistent Identifier (DOI / SWHID)",
+        "passed": false,
+        "detail": "Zenodo DOI present; Software Heritage SWHID not yet registered"
+      },
+      {
+        "id": "FRSM-02",
+        "label": "Citation Metadata (CITATION.cff / citations.toml)",
+        "passed": true,
+        "detail": "CITATION.cff present"
+      },
+      {
+        "id": "FRSM-03",
+        "label": "Software Metadata (codemeta.json / package manifest)",
+        "passed": true,
+        "detail": "codemeta.json and Cargo.toml present"
+      },
+      {
+        "id": "FRSM-04",
+        "label": "Open-Source License (SPDX)",
+        "passed": true,
+        "detail": "Detected license: MIT"
+      },
+      {
+        "id": "FRSM-05",
+        "label": "Documentation (README & docs/)",
+        "passed": true,
+        "detail": "README and docs/ directory present"
+      },
+      {
+        "id": "FRSM-06",
+        "label": "Versioned Releases (Git tags)",
+        "passed": true,
+        "detail": "14 version tag(s) detected"
+      },
+      {
+        "id": "FRSM-07",
+        "label": "Automated Testing / CI",
+        "passed": true,
+        "detail": "3 continuous-integration workflow(s)"
+      },
+      {
+        "id": "FRSM-08",
+        "label": "Reproducible Lockfile / SBOM Readiness",
+        "passed": true,
+        "detail": "Present: Cargo.lock, poetry.lock"
+      }
+    ],
+    "checked_at": "2026-11-10T14:30:00Z"
+  }
+}

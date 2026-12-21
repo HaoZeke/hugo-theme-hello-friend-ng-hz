@@ -15,9 +15,9 @@
       "citations": 48,
       "antics_pageviews": 9420,
       "antics_visitor_days": 3810,
-      "docs_url": "https://example.com/lattice-core/",
+      "docs_url": "https://example.org/lattice-core/",
       "repo_url": "https://github.com/example/lattice-core",
-      "stats_json_url": "https://example.com/lattice-core/stats.json",
+      "stats_json_url": "https://example.org/lattice-core/stats.json",
       "antics_dashboard_url": "https://antics.turtletech.us/"
     },
     {
@@ -29,9 +29,9 @@
       "citations": 6,
       "antics_pageviews": 4180,
       "antics_visitor_days": 1920,
-      "docs_url": "https://example.com/sembr-cli/",
+      "docs_url": "https://example.org/sembr-cli/",
       "repo_url": "https://github.com/example/sembr-cli",
-      "stats_json_url": "https://example.com/sembr-cli/stats.json"
+      "stats_json_url": "https://example.org/sembr-cli/stats.json"
     },
     {
       "name": "bib-verify",
@@ -42,7 +42,7 @@
       "citations": 19,
       "antics_pageviews": 2650,
       "antics_visitor_days": 1140,
-      "docs_url": "https://example.com/bib-verify/",
+      "docs_url": "https://example.org/bib-verify/",
       "repo_url": "https://github.com/example/bib-verify"
     }
   ]

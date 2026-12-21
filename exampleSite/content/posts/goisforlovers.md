@@ -70,7 +70,7 @@ Accessing the Page Parameter "bar"
 Each Go template has a struct (object) made available to it. In hugo each
 template is passed either a page or a node struct depending on which type of
 page you are rendering. More details are available on the
-[variables](/layout/variables) page.
+[variables](https://gohugo.io/templates/introduction/) page.
 
 A variable is accessed by referencing the variable name.
 
@@ -87,7 +87,7 @@ Variables can also be defined and referenced.
 Go template ship with a few functions which provide basic functionality. The Go
 template system also provides a mechanism for applications to extend the
 available functions with their own. [Hugo template
-functions](/layout/functions) provide some additional functionality we believe
+functions](https://gohugo.io/functions/) provide some additional functionality we believe
 are useful for building websites. Functions are called by using their name
 followed by the required parameters separated by spaces. Template
 functions cannot be added without recompiling hugo.
@@ -248,7 +248,7 @@ Notice how once we have entered the loop the value of {{ . }} has changed. We
 have defined a variable outside of the loop so we have access to it from within
 the loop.
 
-# Hugo Parameters
+## Hugo Parameters
 
 Hugo provides the option of passing values to the template language
 through the site configuration (for sitewide values), or through the meta
@@ -257,10 +257,10 @@ type (supported by your front matter/config format) and use them however
 you want to inside of your templates.
 
 
-## Using Content (page) Parameters
+### Using Content (page) Parameters
 
 In each piece of content you can provide variables to be used by the
-templates. This happens in the [front matter](/content/front-matter).
+templates. This happens in the [front matter](https://gohugo.io/content-management/front-matter/).
 
 An example of this is used in this documentation site. Most of the pages
 benefit from having the table of contents provided. Sometimes the TOC just
@@ -291,7 +291,7 @@ Here is the corresponding code inside of the template:
 
 
 
-## Using Site (config) Parameters
+### Using Site (config) Parameters
 In your top-level configuration file (eg, `config.yaml`) you can define site
 parameters, which are values which will be available to you in chrome.
 

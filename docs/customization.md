@@ -30,7 +30,7 @@ The theme declares its canonical layer order at the top of `assets/scss/css/mode
 | `tokens` | Design tokens in `_variables.scss` (`:root`, `.dark-theme` / `html[data-theme="dark"]`, `prefers-color-scheme`, `prefers-contrast: more`) |
 | `base` | Root/heading `clamp()` typography, `text-wrap`, blockquotes, images, figures, inline code, `<pre>`, `:focus-visible`, `<details>` transitions |
 | `layout` | Outer CSS Grid `.container`, `.header`, `.menu`, `.homePage`, `.footer` (`@container footer`), `#comments` |
-| `components` | Alerts, buttons, code copy & fold buttons, figures/plots, footnotes, archive lists, logo, Meerkat adoption rollups, OokCite reading lists & BibTeX rows, PDF export controls, `.post-code`, search page, series, single-post layout & sticky TOC, Chroma syntax, tags/topics, webmentions |
+| `components` | Alerts, buttons, code copy & fold buttons, figures/plots, footnotes, archive lists, logo, maintained packages catalog, Meerkat rollups/projects/contributions, OokCite collections/works/reading lists & BibTeX rows, Antics & Babbler widgets/exports, PDF export controls, `.post-code`, search page, series, sharing links, single-post layout & sticky TOC, Chroma syntax, tags/topics, webmentions |
 | `utilities` | Visibility helpers (`.hidden`, `.hide-on-phone`, `.hide-on-tablet`), Snapper `[data-sembr="on"]` rules, `.screen-reader-text`, `@media (prefers-reduced-motion: reduce)`, `@media print` |
 
 The theme contains **zero `!important` declarations**. Only three small vendor-integration blocks sit outside `@layer` so they can cleanly style third-party stylesheets without `!important`: Littlefoot (`_footnotes.scss`), DocSearch (`_search.scss`), and IntenseDebate (`_layout.scss`).
@@ -81,7 +81,12 @@ If you want your overrides bundled, minified, and SRI-fingerprinted into `main.c
 // ... keep theme @use lines ...
 @use "topics";
 @use "ookcite";
+@use "ookcite_extended";
 @use "ecosystems";
+@use "meerkat";
+@use "integrations";
+@use "packages";
+@use "sharing";
 @use "site_overrides";
 ```
 
@@ -314,8 +319,8 @@ title = "Your Name"
 ```
 
 - `homeSubtitle` renders as plain text beneath the `<h1>`.
-- `homeAddl` renders through `markdownify` below the social icon row.
-- `showLatestPost = true` displays a "Latest post" section pulling the most recent entry from section `"posts"` with its publication date and any series links.
+- `homeAddl` renders inline Markdown (through the theme's safe link render hook) below the social icon row.
+- `showLatestPost = true` displays a "Latest post" section pulling the most recent entry from the configured content sections with its publication date and any series links.
 
 ---
 
@@ -349,15 +354,45 @@ When `[params.favicon.color]` is set, `layouts/partials/favicons.html` emits lin
 
 `layouts/partials/head.html` checks `templates.Exists "partials/extra-head.html"` and includes it right before `</head>`. Create `layouts/partials/extra-head.html` in your site to inject custom `<meta>` tags, preconnect hints, or font links without shadowing `head.html`.
 
-### Custom Stylesheets & Scripts
+### Custom Stylesheets & Scripts (`customCSS` / `customJS`)
 
-Append site-specific static assets without modifying layouts:
+Append site-specific assets without modifying `head.html` or `javascript.html`. Both `customCSS` and `customJS` accept either plain path strings (loaded on all pages) or scoped table entries:
 
 ```toml
+# Simple global lists
 [params]
   customCSS = ["/css/custom.css"]
   customJS  = ["/js/custom.js"]
 ```
+
+```toml
+# Scoped entries (can be mixed with string entries)
+[[params.customCSS]]
+  path = "css/home-hero.css"        # aliases: href, src
+  scope = "home"                    # "all" (default), "home", "single", "list", or a list of scopes
+
+[[params.customCSS]]
+  path = "/css/article-tweaks.css"
+  scope = ["single", "list"]
+
+[[params.customJS]]
+  path = "js/post-enhancer.js"      # alias: src
+  scope = "single"
+  defer = true                      # default: true (set false to omit defer)
+```
+
+Paths are resolved through `layouts/partials/static-asset.html`:
+
+- Files found in `assets/` are automatically fingerprinted (`resources.Fingerprint`) and served from their fingerprinted `RelPermalink`.
+- Site-relative paths under `static/` are passed through `relURL` so subpath deployments work without hardcoding the base path.
+- `https://` URLs are validated (no embedded credentials) and emitted with `crossorigin="anonymous" referrerpolicy="no-referrer"`, with optional canonical SRI via `integrity`.
+
+| Field | Applies to | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `path` | CSS & JS | — | Asset path (`assets/`, `static/`, or `https://`); aliases `href` (CSS) and `src` (CSS/JS) |
+| `scope` | CSS & JS | `"all"` | Page scope(s): `"all"`, `"home"` (`.IsHome`), `"single"` (`.IsPage`), `"list"` (section/taxonomy list pages), or a slice such as `["single", "list"]` |
+| `defer` | JS only | `true` | Emit the `defer` attribute on `<script>` |
+| `integrity` | CSS & JS | — | Optional canonical SRI hash (`sha256-...`, `sha384-...`, or `sha512-...`) for external `https://` assets |
 
 ### Overriding Theme Partials & Translations
 
@@ -365,15 +400,28 @@ Any file you place in your site's `layouts/` or `i18n/` directory overrides the 
 
 | Theme file | Common reason to override |
 | :--- | :--- |
-| `layouts/partials/extra-head.html` | Add custom head tags (no shadowing needed) |
+| `layouts/partials/extra-head.html` | Add custom `<head>` tags (no shadowing needed) |
 | `layouts/partials/footer.html` | Customize footer credits or links |
 | `layouts/partials/site-services.html` | Customize ecosystem mascot badge links in the footer |
-| `layouts/partials/antics.html` | Customize Antics analytics script or event listeners |
-| `layouts/partials/meerkat-rollup.html` | Customize Meerkat adoption rollup KPIs or project card markup |
-| `layouts/partials/ookcite-tools.html` | Customize OokCite reading-list toolbar or modal dialog |
+| `layouts/partials/antics.html` | Customize Antics tracker script or opt-out/outbound loaders |
+| `layouts/partials/antics-badge.html` | Customize live 24h Antics SVG visitor badge markup |
+| `layouts/partials/antics-widget.html` | Customize Antics shared dashboard widget iframe |
+| `layouts/partials/meerkat-rollup.html` | Customize Meerkat adoption rollup KPIs or project cards |
+| `layouts/partials/meerkat-project.html` | Customize single-project Meerkat `StatsSnapshot` card |
+| `layouts/partials/meerkat-contributions.html` | Customize upstream OSS contributions rollup |
+| `layouts/partials/ookcite-tools.html` | Customize OokCite collection toolbar, dialog, inline, or iframe embed |
+| `layouts/partials/ookcite-work.html` | Customize single-paper OokCite citation card |
+| `layouts/partials/ookcite-bib.html` | Customize standalone BibTeX disclosure and `.bib` download |
+| `layouts/partials/ookcite-reading-list.html` | Customize zero-JS reading-list shelf |
+| `layouts/partials/packages-catalog.html` | Customize Maintained Packages Catalog ledger, filter, or write-access panel |
+| `layouts/partials/sharing-icons.html` | Customize per-post sharing buttons or add custom share targets |
 | `layouts/partials/pdf-export.html` | Customize per-page Light/Dark PDF download controls |
 | `layouts/partials/article-byline.html` | Change author, date, or reading-time presentation |
 | `layouts/partials/cite-this-page.html` | Customize BibTeX entry fields or citation format |
 | `layouts/partials/comments.html` | Plug in an additional comment provider |
-| `layouts/partials/ttech-comments.html` | Customize Babbler comment iframe embed |
+| `layouts/partials/ttech-comments.html` | Customize Babbler comment widget/iframe embed and export links |
+| `layouts/partials/babbler-count.html` | Customize Babbler live comment count badge markup |
+| `layouts/robots.txt` | Customize `robots.txt` directives beyond `[params.robots]` |
+| `layouts/index.llmstxt.txt` | Customize generated `/llms.txt` discovery index |
+| `layouts/_default/rss.xml` | Customize RSS feed sorting or item elements |
 | `i18n/en.toml` (or `de`, `es`, `fr`, `hi`, `it`, `pt-br`) | Customize UI strings (`readingTime`, `tableOfContents`, `wordCount`, `notFound`, `archives`, `home`, `postAvailable`) |

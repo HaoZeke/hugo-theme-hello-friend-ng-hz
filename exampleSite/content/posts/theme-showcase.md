@@ -47,7 +47,7 @@ All five callout variants use modern CSS `light-dark()` tokens calibrated for WC
 </div>
 
 <div class="alert note-alert" role="note">
-  <strong>Note:</strong> Display labels such as <a href="/tags/cpp/">C++</a> and <a href="/tags/tex/">TeX</a> come from <code>data/tag_titles.toml</code> while keeping clean lowercase URLs.
+  <strong>Note:</strong> Display labels such as <a href="{{< relref "/tags/cpp" >}}">C++</a> and <a href="{{< relref "/tags/tex" >}}">TeX</a> come from <code>data/tag_titles.toml</code> while keeping clean lowercase URLs.
 </div>
 
 ## Syntax Highlighting and Copy Controls

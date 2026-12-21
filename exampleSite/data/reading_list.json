@@ -1,0 +1,36 @@
+{
+  "title": "Open science reading shelf",
+  "description": "Offline-friendly citations for reproducible computing, FAIR software, and accessible technical writing.",
+  "items": [
+    {
+      "title": "Manifesto for Reproducible Computational Research",
+      "authors": ["Alex Rivera", "Sam Chen"],
+      "year": 2012,
+      "venue": "Journal of Open Methods",
+      "doi": "10.0000/example.2012.0001",
+      "url": "https://example.org/papers/repro-manifesto",
+      "note": "Foundational argument for publishing code, data, and environment metadata alongside results.",
+      "bibtex": "@article{rivera2012manifesto,\n  title = {Manifesto for Reproducible Computational Research},\n  author = {Alex Rivera and Sam Chen},\n  journal = {Journal of Open Methods},\n  year = {2012},\n  doi = {10.0000/example.2012.0001},\n  url = {https://example.org/papers/repro-manifesto}\n}"
+    },
+    {
+      "title": "The FAIR Guiding Principles for Scientific Data Management and Stewardship",
+      "authors": ["Jordan Lee", "Casey Morgan", "Quinn Brooks", "Alex Rivera"],
+      "year": 2016,
+      "venue": "Data Stewardship Quarterly",
+      "doi": "10.0000/example.2016.0002",
+      "url": "https://example.org/papers/fair-principles",
+      "note": "Classic reference for findable, accessible, interoperable, and reusable scholarly objects.",
+      "bibtex": "@article{lee2016fair,\n  title = {The {FAIR} Guiding Principles for Scientific Data Management and Stewardship},\n  author = {Jordan Lee and Casey Morgan and Quinn Brooks and Alex Rivera},\n  journal = {Data Stewardship Quarterly},\n  year = {2016},\n  doi = {10.0000/example.2016.0002},\n  url = {https://example.org/papers/fair-principles}\n}"
+    },
+    {
+      "title": "Accessible Scientific Writing for Multimodal Readers",
+      "authors": ["Jane Doe", "Morgan Ellis"],
+      "year": 2024,
+      "venue": "Proceedings on Inclusive Technical Communication",
+      "doi": "10.0000/example.2024.0003",
+      "url": "https://example.org/papers/accessible-scientific-writing",
+      "note": "Practical guidance on headings, figures, math, and citation widgets in static site generators.",
+      "bibtex": "@inproceedings{doe2024accessible,\n  title = {Accessible Scientific Writing for Multimodal Readers},\n  author = {Jane Doe and Morgan Ellis},\n  booktitle = {Proceedings on Inclusive Technical Communication},\n  year = {2024},\n  doi = {10.0000/example.2024.0003},\n  url = {https://example.org/papers/accessible-scientific-writing}\n}"
+    }
+  ]
+}

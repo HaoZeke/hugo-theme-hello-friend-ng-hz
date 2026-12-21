@@ -29,7 +29,7 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install PostCSS, Autoprefixer, and Dart Sass
+      - name: Install PostCSS, Autoprefixer, Dart Sass, and parse5
         run: |
           set -euo pipefail
           tools_dir="${RUNNER_TEMP}/hugo-css-tools"
@@ -38,7 +38,8 @@ jobs:
             postcss@8.5.35 \
             postcss-cli@12.0.0 \
             autoprefixer@10.7.1 \
-            sass-embedded@1.109.0
+            sass-embedded@1.109.0 \
+            parse5@7.3.0
           echo "${tools_dir}/node_modules/sass-embedded-linux-x64/dart-sass" >> "${GITHUB_PATH}"
           echo "${tools_dir}/node_modules/.bin" >> "${GITHUB_PATH}"
           echo "NODE_PATH=${tools_dir}/node_modules" >> "${GITHUB_ENV}"
@@ -67,8 +68,11 @@ jobs:
           test -s exampleSite/public/index.html
           test -s exampleSite/public/posts/index.html
           test -s exampleSite/public/stats/index.html
+          test -s exampleSite/public/packages/index.html
+          test -s exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
           test -s exampleSite/public/fr/stats/index.html
           test -s exampleSite/public-subpath/stats/index.html
+          test -s exampleSite/public-subpath/packages/index.html
           grep -q '/blog/stats/' exampleSite/public-subpath/index.html
           css_files=(exampleSite/public/main.min.*.css)
           if [ "${#css_files[@]}" -eq 0 ] || [ ! -s "${css_files[0]}" ]; then
@@ -79,4 +83,7 @@ jobs:
             echo "Unexpected !important in ${css_files[0]}" >&2
             exit 1
           fi
+          node scripts/check-site.mjs exampleSite/public --sections=posts --no-feed
+          node scripts/check-site.mjs exampleSite/public-subpath --base-path=/blog --sections=posts --no-feed
           node scripts/prepare-snapper.mjs --help >/dev/null
+          python3 scripts/check_post_code.py --help >/dev/null

@@ -10,20 +10,23 @@ Every built-in feature of Hello Friend NG-HZ with copy-pasteable TOML, Markdown,
 - [Syntax Highlighting, Copy Button & Code Folding](#syntax-highlighting-copy-button--code-folding)
 - [Reproducible Code Checkout Panels (`data/post_code.toml`)](#reproducible-code-checkout-panels-datapost_codetoml)
 - [BibTeX Citation Box (`Cite this page`)](#bibtex-citation-box-cite-this-page)
-- [OokCite Reading Lists & Bibliography Enrichment](#ookcite-reading-lists--bibliography-enrichment)
-- [Meerkat Open-Source Adoption Rollups](#meerkat-open-source-adoption-rollups)
+- [OokCite Reading Lists, Citations & Bibliography Enrichment](#ookcite-reading-lists-citations--bibliography-enrichment)
+- [Meerkat Dashboards (Rollups, Projects & Contributions)](#meerkat-dashboards-rollups-projects--contributions)
+- [Maintained Packages Catalog](#maintained-packages-catalog)
 - [Multi-Part Series Navigation](#multi-part-series-navigation)
 - [Footnotes & Littlefoot Popovers](#footnotes--littlefoot-popovers)
 - [Dark-Aware Scientific Plots, Diagrams & Drawings](#dark-aware-scientific-plots-diagrams--drawings)
 - [Semantic Line Breaks (Snapper)](#semantic-line-breaks-snapper)
 - [Per-Page Light & Dark PDF Export](#per-page-light--dark-pdf-export)
-- [Footer Service Badges (`site-services`)](#footer-service-badges-site-services)
-- [Full-Text Search (Built-in & Lazy DocSearch)](#full-text-search-built-in--lazy-docsearch)
+- [Footer Service Badges & OwlRSS](#footer-service-badges--owlrss)
+- [Full-Text Search (Built-in, Babbler Hosted & Lazy DocSearch)](#full-text-search-built-in-babbler-hosted--lazy-docsearch)
 - [Tags (`data/tag_titles.toml`) & Multi-Author Support](#tags-datatag_titlestoml--multi-author-support)
 - [Shortcodes & Markdown Render Hooks](#shortcodes--markdown-render-hooks)
 - [Comment Systems](#comment-systems)
 - [Privacy-Friendly Analytics](#privacy-friendly-analytics)
-- [IndieWeb, Feeds, Structured Data & Badges](#indieweb-feeds-structured-data--badges)
+- [Sharing Buttons](#sharing-buttons)
+- [IndieWeb, Feeds, Discovery & Structured Data](#indieweb-feeds-discovery--structured-data)
+- [Site & Source QA Scripts](#site--source-qa-scripts)
 - [Social Icons (All 29 Supported Icons)](#social-icons-all-29-supported-icons)
 
 ---
@@ -202,7 +205,7 @@ The TOML table key must match Hugo's `.File.ContentBaseName` (the Markdown filen
 - On the post itself (`#article-code`): a compact aside linking to the pinned commit/path plus a collapsible **"Check out the code"** `<details>` panel with shallow-clone (`git clone --filter=blob:none`) detached checkout commands and a **Copy commands** button.
 - In post archives (`archive-year.html`) and series lists (`series-list.html`): a direct **Code** jump link to `<post>#article-code`.
 
-You can validate entries and rendered commands in CI using a script such as [`check_post_code.py`](https://github.com/HaoZeke/haozeke.github.io/blob/src/scripts/check_post_code.py).
+Validate entries, local checkouts, remote refs, and rendered HTML in CI with the bundled [`scripts/check_post_code.py`](../scripts/check_post_code.py) script (see [Site & Source QA Scripts](#site--source-qa-scripts)).
 
 ---
 
@@ -234,77 +237,266 @@ citeThisPage: false
 
 ---
 
-## OokCite Reading Lists & Bibliography Enrichment
+## OokCite Reading Lists, Citations & Bibliography Enrichment
 
-Integrate [OokCite](https://ookcite.turtletech.us/) shared reading lists and inline BibTeX copy tools without modifying layouts:
+Integrate [OokCite](https://ookcite.turtletech.us/) shared reading lists, single-work citation cards, standalone BibTeX blocks, zero-JS reading shelves, and Pandoc `#refs` enrichment:
 
 ```toml
 [params.ookcite]
   enabled = true                                  # toggle integration (also emits footer badge)
   host = "https://ookcite.turtletech.us"          # public web host
-  apiHost = "https://ookcite-api.turtletech.us"   # API host for export.bib & embed script
+  apiHost = "https://ookcite-api.turtletech.us"   # API host (alias: api_host)
   autoDetect = true                               # auto-detect <host>/shared/<token> links in .Content
   fetchRemoteBib = true                           # fetch export.bib at build time to enrich Pandoc #refs DOIs
-  # embedIntegrity = "sha384-..."                 # SRI hash override (pinned by default for the default apiHost; set "" to disable SRI or update if upstream collection.js rotates)
+  remote = false                                  # opt in to build-time API fetches for ookcite-work & ookcite-reading-list
+  # embedIntegrity = "sha384-..."                 # SRI hash override for collection.js (pinned by default for default apiHost; "" disables SRI)
   badge = true                                    # show OokCite in the footer service badges bar
+  citeThisPage = true                             # show the BibTeX "Cite this page" disclosure on posts
 ```
 
-### Ways to Attach a Collection
+- `embedIntegrity` (alias `embed_integrity`) ships pinned to a `sha384` hash for the default `apiHost`. When using a custom `apiHost`, SRI is cleared with a build warning unless you provide `embedIntegrity`; setting `embedIntegrity = ""` disables SRI explicitly, and a malformed hash fails the build.
+- `remote` / `fetchRemoteBib` (alias `fetch_remote_bib`): `ookcite-work` and `ookcite-reading-list` stay offline-safe by default (`remote` falls back to `fetchRemoteBib`, defaulting to `false`), while Pandoc `#refs` enrichment in `ookcite-bibliography.html` reads `fetchRemoteBib` (default `true`).
 
-1. **Frontmatter token (with Pandoc `#refs` enrichment):**
+### Pandoc `#refs` Enrichment & Auto-Detection
 
-   ```yaml
-   ---
-   title: "Literature Review"
-   ookcite: "your_share_token"   # alias: ookciteToken
-   ---
-   ```
+1. **Frontmatter token:** Set `ookcite: "your_share_token"` (alias `ookciteToken`) in frontmatter. At build time (`layouts/partials/ookcite-bibliography.html`), when `fetchRemoteBib = true`, Hugo fetches `<apiHost>/api/v1/shared/<token>/export.bib`, matches DOIs inside Pandoc `<div id="refs"><div class="csl-entry">` blocks, attaches accessible **Copy BibTeX** / **View BibTeX** controls (`ookcite-copy.html`), and places the **Browse in OokCite / Cite & save / Download .bib** toolbar (`ookcite-tools.html`) above `#refs`.
+2. **Auto-detected link:** With `autoDetect = true`, linking to `<host>/shared/<token>` anywhere in a post automatically attaches the toolbar and deep-links the footer OokCite badge to that collection.
 
-   At build time (`layouts/partials/ookcite-bibliography.html`), when `fetchRemoteBib = true`, Hugo fetches `<apiHost>/api/v1/shared/<token>/export.bib`, matches DOIs inside Pandoc `<div id="refs"> <div class="csl-entry">` blocks, attaches accessible inline **Copy BibTeX** / **View BibTeX** controls (`ookcite-copy.html`), and places the **Browse in OokCite / Cite & save / Download .bib** toolbar (`ookcite-tools.html`) directly above `#refs`.
+### `ookcite-collection` Shortcode & `ookcite-tools.html` Partial
 
-2. **Auto-detected link:** With `autoDetect = true`, linking to `https://ookcite.turtletech.us/shared/<token>` anywhere in a post automatically attaches the toolbar and deep-links the footer OokCite badge to that collection.
+Embed a shared collection as a modal dialog, inline web component, or sandboxed iframe:
 
-3. **Explicit shortcode (`dialog` or `inline` mode):**
+```markdown
+{{< ookcite-collection token="your_share_token" title="Further Reading" >}}
+{{< ookcite-collection token="your_share_token" mode="inline" groupBy="year" searchable="true" showAbstract="true" limit="10" >}}
+{{< ookcite-collection token="your_share_token" mode="iframe" compact="true" hideHeader="true" >}}
+```
 
-   ```markdown
-   {{< ookcite-collection token="your_share_token" title="Further Reading" >}}
-   {{< ookcite-collection token="your_share_token" title="Inline List" mode="inline" >}}
-   ```
+Positional arguments: `0=token`, `1=title`, `2=mode`. Snake-case aliases (such as `group_by`, `show_bibtex`, `hide_header`, `site_base`, `api_base`) are also accepted.
 
-`assets/js/ookcite-embed.js` loads **only** on pages with a resolved token or `ookcite-collection` shortcode. The remote `<ookcite-collection>` web component is lazy-loaded only when a reader clicks **Browse in OokCite** (or scrolls near an `inline` list) and stays synced with live light/dark theme toggles.
+| Parameter | Default | Description |
+| :--- | :--- | :--- |
+| `token` | *(required)* | OokCite share token (`[A-Za-z0-9_-]{6,64}`) |
+| `title` | Page title / `"Reading list"` | Accessible heading / iframe title |
+| `mode` | `"dialog"` | `"dialog"` (modal button), `"inline"` (lazy web component), or `"iframe"` (sandboxed `/embed` iframe) |
+| `groupBy` | — | `"year"` or `"none"` |
+| `searchable` | — | Boolean: enable search input inside the web component |
+| `showBibtex` | — | Boolean: show inline BibTeX entries |
+| `showAbstract` | — | Boolean: show paper abstracts |
+| `showPdf` | — | Boolean: show PDF links |
+| `showExport` | — | Boolean: show export controls |
+| `compact` | — | Boolean: compact layout (passed to web component and iframe `?compact=`) |
+| `hideHeader` | — | Boolean: hide collection header (passed to web component and iframe `?hide_header=`) |
+| `limit` | — | Positive integer cap on displayed works |
+| `siteBase` | — | Optional `https://` web host override for the web component |
+| `apiBase` | — | Optional `https://` API host override for the web component |
+
+`assets/js/ookcite-embed.js` loads **only** on pages with an OokCite token, shortcode, or `.ook-copy`/`.ook-tools` markup. In `dialog` and `inline` modes, the web component loads on demand and syncs with live light/dark toggles; in `iframe` mode, `theme`, `compact`, `hide_header`, `group_by`, and `limit` are passed via query parameters with `postMessage` theme sync (`ookcite:theme`) and auto-height resizing (`ookcite:resize`).
+
+### `ookcite-work` (Single-Paper Citation Card)
+
+Render a single paper card (`layouts/partials/ookcite-work.html` / `{{< ookcite-work >}}`) either offline from explicit fields or by fetching formatted metadata from `/api/v1/works/cite` at build time when `remote = true`:
+
+```markdown
+{{< ookcite-work
+  doi="10.1038/s41586-020-2649-2"
+  title="Array programming with NumPy"
+  authors="Charles R. Harris et al."
+  venue="Nature"
+  year="2020"
+  note="Foundational reference for the array API."
+>}}
+@article{harris2020array,
+  title   = {Array programming with NumPy},
+  author  = {Harris, Charles R. and others},
+  journal = {Nature},
+  year    = {2020},
+  doi     = {10.1038/s41586-020-2649-2}
+}
+{{< /ookcite-work >}}
+
+{{< ookcite-work doi="10.1038/s41586-020-2649-2" style="ieee" remote="true" >}}
+```
+
+Positional arguments: `0=doi` (or `id`), `1=style`.
+
+| Parameter | Default | Description |
+| :--- | :--- | :--- |
+| `id` / `doi` | — | Work identifier or DOI (strips `https://doi.org/` or `doi:` prefix) |
+| `style` | `"apa"` | Citation style for remote fetches: `"apa"`, `"ieee"`, `"chicago-author-date"`, `"nature"`, or `"american-chemical-society"` |
+| `remote` | `[params.ookcite].remote` (`false`) | Override build-time `/api/v1/works/cite` fetch |
+| `title`, `authors`, `year`, `venue`, `url`, `note` | — | Offline metadata fields (also act as overrides when `remote = true`) |
+| `bibtex` | — | BibTeX string (alias `bib`, or shortcode body starting with `@`); adds **Copy BibTeX** / **View BibTeX** controls |
+| `headingLevel` | `3` | Heading level (`2`–`6`, alias `heading_level`) |
+
+### `ookcite-bib` (Standalone BibTeX Disclosure & `.bib` Download)
+
+Render a standalone BibTeX `<details>` disclosure with a **Copy BibTeX** button and an optional build-time static `.bib` download generated via `resources.FromString` (`layouts/partials/ookcite-bib.html` / `{{< ookcite-bib >}}`):
+
+```markdown
+{{< ookcite-bib slug="harris2020array" label="Harris et al. (2020)" open="false" >}}
+@article{harris2020array,
+  title   = {Array programming with NumPy},
+  author  = {Harris, Charles R. and others},
+  journal = {Nature},
+  year    = {2020}
+}
+{{< /ookcite-bib >}}
+```
+
+Positional arguments: `0=id`, `1=label`.
+
+| Parameter | Default | Description |
+| :--- | :--- | :--- |
+| `id` / `slug` | BibTeX key / `"citation"` | Base filename slug for the generated `.bib` download (`ookcite/<slug>-<hash>.bib`) |
+| `label` / `doi` | BibTeX key / `"BibTeX entry"` | Accessible label for the disclosure region and copy button |
+| `bib` | Shortcode body | BibTeX entry text (alias `bibtex`) |
+| `download` | `true` | Emit a static downloadable `.bib` asset link |
+| `open` | `false` | Open the BibTeX `<details>` block by default |
+
+### `ookcite-reading-list` (Zero-JS Reading Shelf)
+
+Render a static, zero-JS reading shelf (`layouts/partials/ookcite-reading-list.html` / `{{< ookcite-reading-list >}}`) from a local `site.Data` JSON/YAML/TOML file (dot-paths supported) or a remote OokCite API endpoint, with optional interactive upgrade:
+
+```markdown
+{{< ookcite-reading-list data="reading.comp_chem" title="Essential Reading" limit="12" >}}
+{{< ookcite-reading-list token="your_share_token" remote="true" endpoint="reading-list" interactive="true" mode="dialog" >}}
+```
+
+Positional arguments: `0=data`, `1=title`, `2=token`.
+
+| Parameter | Default | Description |
+| :--- | :--- | :--- |
+| `data` | — | Key or dot-path under `site.Data` (fallback when `remote` is false or fails) |
+| `token` | — | OokCite share token (enables remote API fetch, export links, and interactive upgrade) |
+| `endpoint` | `"shared"` | Remote API endpoint: `"shared"` (`/api/v1/shared/<token>`) or `"reading-list"` (`/api/v1/reading-lists/shared/<token>`) |
+| `remote` | `[params.ookcite].remote` (`false`) | Fetch the shelf JSON from the API at build time |
+| `title` / `description` | Payload metadata / `"Reading list"` | Heading and intro copy overrides |
+| `limit` | — | Positive integer cap on rendered items |
+| `showExports` | `true` | Show `.bib`, `.ris`, and `.csl.json` export links (when `token` is set) plus a generated combined `.bib` download (when entries include inline BibTeX) |
+| `interactive` | `false` | Append `ookcite-tools.html` below the static list when `token` is set |
+| `mode` | `"dialog"` | Mode forwarded to `ookcite-tools.html` when `interactive = true` (`"dialog"`, `"inline"`, or `"iframe"`) |
+| `headingLevel` | `2` | Shelf heading level (`2`–`5`, alias `heading_level`; items use `headingLevel + 1`) |
 
 ---
 
-## Meerkat Open-Source Adoption Rollups
+## Meerkat Dashboards (Rollups, Projects & Contributions)
 
-Render zero-telemetry build-time open-source package adoption dashboards generated by [Meerkat](https://meerkat.turtletech.us/) (`schema_version` 1 or 2 JSON):
+Render zero-telemetry build-time open-source dashboards generated by [Meerkat](https://meerkat.turtletech.us/) (`schema_version` 1 or 2 / v0.4 JSON). Everything renders to static HTML with tabular numerals and zero runtime network requests.
 
 ```toml
 [params.meerkat]
   enabled = true
-  dataFile = "adoption_rollup"   # reads data/adoption_rollup.json
+  dataFile = "adoption_rollup"   # default data key for meerkat-rollup (data/adoption_rollup.json)
   statsPage = "/stats/"          # links the footer Meerkat badge to your local dashboard
-  # chart = "/img/adoption.svg"  # optional dark-aware SVG chart above the project cards
+  # chart = "/img/adoption.svg"  # optional default dark-aware chart for meerkat-rollup
   # url = "https://meerkat.turtletech.us/" # fallback URL when statsPage is unset
   badge = true                   # show Meerkat in the footer service badges bar
 ```
 
-Embed the dashboard on any page with the `meerkat-rollup` shortcode (or call `{{ partial "meerkat-rollup.html" (dict "data" "adoption_rollup") }}` from a custom layout):
+### `meerkat-rollup` (Portfolio Rollup)
+
+Embed a multi-project adoption dashboard with `{{< meerkat-rollup >}}` or `{{ partial "meerkat-rollup.html" (dict ...) }}`:
 
 ```markdown
 {{< meerkat-rollup >}}
-{{< meerkat-rollup data="adoption_rollup" chart="/img/adoption.svg" sort="stars" showLinks="true" >}}
+{{< meerkat-rollup data="adoption_rollup" charts="/img/adoption.svg,/img/citations.svg" chartClass="diagram" category="scientific" sort="openssf" showContributions="true" >}}
 ```
+
+Positional arguments: `0=data`, `1=chart`, `2=sort`.
 
 | Parameter | Default | Description |
 | :--- | :--- | :--- |
-| `data` | `params.meerkat.dataFile` or `"adoption_rollup"` | Filename under `data/` (without `.json`) |
-| `chart` | `params.meerkat.chart` | Optional SVG/image path rendered inside `<figure class="plot">` |
-| `sort` | `"downloads"` | Sort order for project cards: `downloads`, `stars`, `citations`, or `name` |
-| `showLinks` | `"true"` | Show Docs, Repository, JSON, and Antics links under each project card |
-| `headingLevel` | `2` | Heading level (`2`–`6`) for project card titles; set `3` when embedding under an `<h2>` |
+| `data` | `params.meerkat.dataFile` or `"adoption_rollup"` | Key under `site.Data` (without `.json`) |
+| `chart` | `params.meerkat.chart` | Single static chart path rendered above the project cards |
+| `charts` | — | Additional chart path(s) (slice in partials or comma-separated string in shortcodes; deduplicated with `chart`) |
+| `chartClass` | `"plot"` | `<figure>` theme class for charts: `"plot"`, `"diagram"`, or `"none"` |
+| `category` | — | Filter projects by `category` or `category_name` (when set, embedded contributions are omitted) |
+| `sort` | `"downloads"` | Project card sort order: `"downloads"`, `"stars"`, `"citations"`, `"dependents"`, `"openssf"`, `"code"`, or `"name"` |
+| `showLinks` | `true` | Show Docs, Repository, JSON, Cap’n Proto, and Antics links under each project card |
+| `showContributions` | `true` | Automatically render embedded `rollup.contributions` via `meerkat-contributions.html` when `category` is unset |
+| `headingLevel` | `2` | Heading level (`2`–`5`) for project card titles |
 
-Everything renders to static HTML at Hugo build time with tabular numerals and zero runtime network calls.
+Supported v2 KPIs include Downloads, Stars, Citations, Unique DOIs, Lines of code, Source files, Dependent packages, Dependent repositories, Maintained projects, Docs views (30d), Visitor-days (30d), and Projects (`ok/total`), plus per-project stewardship (`role`, `area`, `since`, `note`), category & primary language badges, Bus factor, OpenSSF (`X.X/10`), and FAIR (`passed/total`) checks.
+
+### `meerkat-project` (Single-Project `StatsSnapshot`)
+
+Render a detailed single-project card from a Meerkat `StatsSnapshot` (`schema_version` 1 or 2) using `{{< meerkat-project >}}` or `{{ partial "meerkat-project.html" (dict ...) }}`:
+
+```markdown
+{{< meerkat-project data="stats.my_package" charts="/img/pkg-downloads.svg" citationCff="/CITATION.cff" headingLevel="3" >}}
+```
+
+Positional arguments: `0=data`, `1=charts`.
+
+| Parameter | Default | Description |
+| :--- | :--- | :--- |
+| `data` | *(required)* | Key or dot-path under `site.Data` (e.g., `"meerkat"` or `"stats.meerkat"`) |
+| `charts` | — | Optional slice or comma-separated static chart paths |
+| `chartClass` | `"plot"` | `<figure>` theme class: `"plot"`, `"diagram"`, or `"none"` |
+| `showFair` | `true` | Render the collapsible FAIR software `<details>` checklist |
+| `showCodebase` | `true` | Render the top-6 language breakdown table with native `<progress>` share bars |
+| `showSustainability` | `true` | Render git health & sustainability stats (Commits 90d/365d/total, Authors, New contributors 90d, Bus factor, OpenSSF score, Libyears, Outdated deps, CI) |
+| `showStandards` | `true` | Render standards export links (`CITATION.cff`, `codemeta.json`, `RO-Crate`, `SBOM`) |
+| `citationCff`, `codemeta`, `rocrate`, `sbom` | Snapshot `standards`/`exports` | Optional `https://` or root-relative URL overrides for standards metadata exports |
+| `headingLevel` | `2` | Card heading level (`2`–`5`; subsections use `headingLevel + 1`) |
+
+Also renders release tag & SPDX license link, headline KPIs (Downloads, Stars, Forks, Citations, Lines of code, FAIR checks), package **Registries** table (`crates.io`, `PyPI`, `conda-forge`, `npm`, `CRAN`), and **Scholarly impact** (citations, works, Zenodo downloads/views, and linked DOIs).
+
+### `meerkat-contributions` (Upstream OSS Contributions)
+
+Render a standalone upstream contributions ledger (`data/contributions.json` or any dot-path under `site.Data`) with `{{< meerkat-contributions >}}` or `{{ partial "meerkat-contributions.html" (dict ...) }}`:
+
+```markdown
+{{< meerkat-contributions data="contributions" sort="prs" headingLevel="2" >}}
+```
+
+Positional arguments: `0=data`, `1=sort`.
+
+| Parameter | Default | Description |
+| :--- | :--- | :--- |
+| `data` | `"contributions"` | Key or dot-path under `site.Data` (partials also accept a preloaded `payload` map) |
+| `sort` | `"prs"` | Card sort order: `"prs"`, `"reviews"`, `"commits"`, `"stars"`, `"downloads"`, or `"name"` |
+| `headingLevel` | `2` | Section heading level (`2`–`5`; repository cards use `headingLevel + 1`) |
+
+Displays contributor identity (`name`, `@handle`, linked `ORCID`), aggregate KPIs (Merged PRs, Reviewed PRs, Commits, Upstream stars, Upstream downloads, Maintainer roles, Projects), and per-repository cards with role/language badges, highlights, linked merged/reviewed PR counts, contributor rank, stars, and published packages.
+
+---
+
+## Maintained Packages Catalog
+
+Render a searchable, multi-ecosystem maintained-packages ledger with `{{< packages-catalog >}}` or `{{ partial "packages-catalog.html" (dict "Page" . ...) }}` backed by a `site.Data` YAML/JSON/TOML file (see `exampleSite/data/packages.yaml` for the schema):
+
+```markdown
+{{< packages-catalog >}}
+{{< packages-catalog data="packages" kicker="Published packages" idPrefix="oss" headingLevel="2" showPdf="true" pdfSlug="packages" writeAccessPdfSlug="write-access" >}}
+```
+
+Positional argument: `0=data`.
+
+| Parameter | Default | Description |
+| :--- | :--- | :--- |
+| `Page` | *(partial only)* | Hugo `Page` context (required when calling the partial directly with `showPdf` or `$data.pdfs`) |
+| `data` | `"packages"` | Key under `site.Data` |
+| `kicker` | `$data.kicker` -> `$data.title` -> `"Maintained packages"` | Masthead kicker text |
+| `idPrefix` | `"pkg"` | Unique anchor/ID prefix so multiple catalogs can coexist on one page |
+| `headingLevel` | `2` | Ecosystem heading level (`2`–`4`; package rows use `+1`, retired rows use `+2`) |
+| `ariaLabel` | `"Package catalog"` | Root `<section>` `aria-label` |
+| `showPdf` | On when `$data.pdfs` is set | Set `"true"` to render PDF controls using `pdfSlug` / `writeAccessPdfSlug` when `$data.pdfs` is empty |
+| `pdfSlug` / `pdfLabel` | — / `"Packages PDF"` | Fallback primary PDF slug and button label |
+| `writeAccessPdfSlug` / `writeAccessPdfLabel` | — / `"Write-access PDF"` | Fallback write-access PDF slug and button label |
+| `sourceUrl` / `sourceLabel` | `$data.source_url` / `$data.source_label` | Provenance link in the catalog footer |
+| `checkCommand` | `$data.check_command` | Verification command displayed in the catalog footer |
+| `showFooter` | Shown when `sourceUrl`/`sourceLabel`/`checkCommand` exists | Set `"false"` to hide the provenance footer |
+
+Built-in capabilities:
+
+- **CSP-clean interactive script (`assets/js/packages-catalog.js`)** loads **only** on pages containing the catalog (zero inline scripts or styles).
+- **Live filtering:** Filters active and retired packages by name or summary with a polite `aria-live` status readout, hides non-matching ecosystems and jump links, automatically opens/restores retired `<details>` panels during search, and restores filter state across back/forward cache navigation.
+- **Native `<progress>` distribution meters:** Renders per-ecosystem package count bars and jump links above the ledger.
+- **Lazy multi-forge write-access ledger:** When `upstream.data_url` points to a same-origin JSON manifest, expanding the **Write access** `<details>` panel fetches it once on demand and renders forge filter tabs, live organization filtering, and public repository tables.
+- **Retired registries:** Collapsible **Retired** section grouped into per-registry `<details>` disclosures with `last_touched` metadata.
+- **Single-page ergonomics:** Pages using `{{< packages-catalog >}}` automatically suppress the Snapper toggle (`snapper-active.html`) and avoid duplicating header PDF buttons (`layouts/_default/single.html`).
 
 ---
 
@@ -393,36 +585,76 @@ Example using Hugo's built-in `figure` shortcode:
 
 Enabling `[params.snapper]` adds a **"One sentence per line"** toggle button in the footer of reading pages (persisted per reader in `localStorage` under `"sembr"`). Code blocks, math, footnotes, tables, figures, UI chrome, and any element with class `.no-sembr` are skipped automatically.
 
+The built-in pure-JS splitter works **zero-config** (`enabled = true` requires no WASM bundle and no post-build step), and upgrades progressively when precomputed offsets or a Snapper WASM bundle are present:
+
 ```toml
 [params.snapper]
   enabled = true                            # explicitly toggle on/off
-  url = "https://snapper.turtletech.us"     # footer attribution & badge link
-  wasm = "/snapper-wasm/snapper_fmt.js"     # optional on-demand browser formatter
-  default = "off"                           # "on" or "off" initial state
+  default = "off"                           # "off" (default) or "on" initial state
+  engine = "auto"                           # "auto" (default), "precomputed", "wasm", or "js"
+  lang = "en"                               # language tag (pure-JS ships built-in tables for de, fr, is, pl + English)
+  clauseBreaks = false                      # break at ; and : in addition to sentence endings (alias: clause_breaks)
+  lowercaseStarts = false                   # allow breaks before lowercase starts (alias: lowercase_starts)
+  maxWidth = 0                              # optional max column width for WASM formatter (alias: max_width)
+  extraAbbreviations = ["cf", "sec"]        # extra non-breaking abbreviations (list or comma-separated; aliases: extra_abbreviations, extraAbbr)
+  # wasm = "/snapper-wasm/snapper_fmt.js"   # optional on-demand browser WASM formatter path
   badge = true                              # show Snapper in the footer service badges bar
+  url = "https://snapper.turtletech.us/"    # footer attribution & badge link
 ```
 
-Disable Snapper on an individual page (for example, a structured catalog or data page) in frontmatter:
+Disable Snapper on an individual page in frontmatter (pages using `{{< packages-catalog >}}` and search pages are excluded automatically):
 
 ```yaml
 ---
-title: "Package Catalog"
+title: "Structured Reference"
 snapper: false   # alias: sembr: false
 ---
 ```
 
-`assets/js/sembr.js` works progressively across three modes:
+### Snapper Shortcodes
 
-1. **Build-time offsets (fastest, zero WASM download):** Pre-compute sentence break offsets into `data-snapper-cuts` attributes on built HTML paragraphs using the theme's bundled script (requires `parse5` in your site's `devDependencies` and the Snapper WASM artifacts):
+- **`{{< sembr-toggle >}}`** — Inserts an inline toggle button synced with the footer control and `localStorage` (accepts named `label`, `title`, or positional `0=label`, `1=title`).
+- **`{{< no-sembr >}}...{{< /no-sembr >}}`** — Exempts a Markdown block (`<div class="no-sembr">`) or inline phrase (`inline="true"` or positional `"inline"` -> `<span class="no-sembr">`) from sentence breaking:
+
+```markdown
+{{< sembr-toggle label="Try one sentence per line" >}}
+
+{{< no-sembr >}}
+Keep this epigraph or stanza wrapped exactly as written.
+{{< /no-sembr >}}
+
+Keep {{< no-sembr inline="true" >}}Fig. 1.2 stays intact{{< /no-sembr >}} inside prose.
+```
+
+### Execution Modes & `scripts/prepare-snapper.mjs`
+
+`assets/js/sembr.js` selects its formatter according to `engine` (`"auto"` tries precomputed cuts -> WASM -> pure-JS fallback):
+
+1. **Zero-config pure-JS fallback (`engine = "js"` or `"auto"` without WASM):** Works immediately on any site, with built-in abbreviation lists for English/academic prose plus `de`, `fr`, `is`, and `pl` (`lang`) and `extraAbbreviations`.
+2. **Build-time precomputed offsets (`engine = "precomputed"` or `"auto"`):** Annotate built HTML paragraphs with `data-snapper-cuts` using the bundled script (requires `parse5` in `devDependencies` and Snapper WASM artifacts):
 
    ```bash
-   node themes/hello-friend-ng-hz/scripts/prepare-snapper.mjs public
-   # or specify a custom WASM directory:
-   node themes/hello-friend-ng-hz/scripts/prepare-snapper.mjs public --wasm static/snapper-wasm
+   node themes/hello-friend-ng-hz/scripts/prepare-snapper.mjs public \
+     --wasm static/snapper-wasm \
+     --lang en \
+     --clause-breaks \
+     --extra-abbr cf --extra-abbr sec
    ```
 
-2. **Pre-snapped source paragraphs:** Paragraphs already written one sentence per line in Markdown or Org work without any WASM module.
-3. **On-demand WebAssembly fallback:** The theme ships no binary. Run the included build helper before Hugo (requires `curl`, `sha256sum`, `tar`, `cargo` with `wasm32-unknown-unknown`, and `wasm-pack`):
+   CLI flags for `scripts/prepare-snapper.mjs`:
+
+   | Flag | Default | Description |
+   | :--- | :--- | :--- |
+   | `[publicDir]` | `public` | Built Hugo output directory to annotate in place |
+   | `--wasm <dir>` | `<publicDir>/snapper-wasm` | Directory containing `snapper_fmt.js` and `snapper_fmt_bg.wasm` |
+   | `--lang <code>` | — | Language code passed to Snapper's WASM formatter |
+   | `--clause-breaks` | off | Enable clause breaks (`;`, `:`) |
+   | `--lowercase-starts` | off | Allow breaks before lowercase continuations |
+   | `--max-width <n>` | — | Non-negative maximum line width passed to `set_max_width` |
+   | `--extra-abbr <abbr>` | — | Additional non-breaking abbreviations (repeatable or comma-separated) |
+   | `-h`, `--help` | — | Print usage help |
+
+3. **On-demand browser WebAssembly (`engine = "wasm"` or `"auto"` with `wasm` set):** The theme ships no binary. Fetch/build the WASM artifacts before Hugo with:
 
    ```bash
    themes/hello-friend-ng-hz/scripts/fetch-snapper-wasm.sh static/snapper-wasm
@@ -447,20 +679,34 @@ Place generated PDFs at `static/pdf/<content-base-name>-light.pdf` and/or `stati
 
 ---
 
-## Footer Service Badges (`site-services`)
+## Footer Service Badges & OwlRSS
 
-Whenever one or more ecosystem integrations (`ookcite`, `meerkat`, `snapper`, `antics`) are enabled, `layouts/partials/site-services.html` automatically renders an accessible mascot badge bar in the footer using the bundled SVGs in `assets/img/services/` (subpath-safe and Hugo Modules compatible).
+Whenever one or more built-in ecosystem integrations (`ookcite`, `meerkat`, `snapper`, `antics`, `babbler`, `owlrss`) are enabled, `layouts/partials/site-services.html` renders an accessible mascot badge bar in the footer using the bundled SVGs in `assets/img/services/` (subpath-safe and Hugo Modules compatible).
 
 - On pages with an OokCite collection token, the OokCite badge deep-links straight to `/shared/<token>`.
 - When `[params.meerkat] statsPage` is set, the Meerkat badge links to your local rollup page (language-aware).
-- Hide individual badges with `badge = false` under any integration table, or toggle the whole bar globally:
+- Hide individual badges with `badge = false` under any integration table, or toggle the whole bar globally with `[params.footer] serviceBadges = false`.
+
+### OwlRSS (`[params.owlrss]`)
+
+Opt into the **OwlRSS** feed-reader footer badge (`assets/img/services/owlrss.svg`, `"Feeds with OwlRSS"`) in either of two ways:
 
 ```toml
-[params.footer]
-  serviceBadges = false
+# Option 1: dedicated [params.owlrss] table
+[params.owlrss]
+  enabled = true
+  url = "https://owlrss.turtletech.us/" # optional https:// link override
+  badge = true                          # default: true
 ```
 
-You can also append custom items to the bar:
+```toml
+# Option 2: opt in via [params.services] items (renders even when disableTurtleTechAttribution = true,
+# unless [params.owlrss] enabled = false or [params.footer] serviceBadges = false)
+[params.services]
+  items = ["owlrss"]
+```
+
+You can also append custom service links via `[[params.services]]` (or map entries inside `[params.services] items`):
 
 ```toml
 [[params.services]]
@@ -473,7 +719,7 @@ You can also append custom items to the bar:
 
 ---
 
-## Full-Text Search (Built-in & Lazy DocSearch)
+## Full-Text Search (Built-in, Babbler Hosted & Lazy DocSearch)
 
 ### Built-In Zero-Dependency Search (`/search/`)
 
@@ -505,6 +751,38 @@ Features:
 - Highlighted `<mark>` match snippets and tag/category pills
 - Shareable `?q=...` query parameter support
 - Clean `<noscript>` fallback linking directly to tags, categories, and series
+
+### Babbler Hosted Search (with Automatic Local Fallback)
+
+Route `/search/` queries to a Babbler site search endpoint (`GET <host>/api/sites/<siteID>/search`) with automatic fallback to local `index.json` if the hosted search endpoint times out (6 s), returns an error, or reports an unavailable/unconfigured engine (30 s retry cooldown):
+
+```toml
+[params.search]
+  enable = true
+  backend = "babbler"
+  searchableSections = ["posts", "snippets"]
+
+  [params.search.babbler]
+    host = "https://comments.turtletech.us" # inherits [params.comments.babbler].host when omitted
+    siteID = "your-site-id"                 # required under [params.search.babbler]
+    includeComments = true                  # adds a "Comments" filter checkbox on /search/
+```
+
+To publish a clean JSON document index for Babbler to ingest (`layouts/index.babblersearch.json`), register the optional `BabblerSearch` output format and include `"BabblerSearch"` alongside `"JSON"` (keeping `"JSON"` ensures local fallback works seamlessly):
+
+```toml
+[outputFormats]
+  [outputFormats.BabblerSearch]
+    mediaType = "application/json"
+    baseName = "babbler-search"
+    isPlainText = true
+    notAlternative = true
+
+[outputs]
+  home = ["HTML", "RSS", "JSON", "JSONFeed", "BabblerSearch"]
+```
+
+`layouts/index.babblersearch.json` emits a JSON array of `{ id, url, title, section, content, tags }` for `searchableSections` (or all configured content sections). `assets/js/babbler-search.js` validates returned links against the site origin and strips remote markup via `DOMParser` before rendering snippets.
 
 ### Optional Lazy-Loaded Algolia DocSearch
 
@@ -669,20 +947,35 @@ Automatically syncs with the active light/dark `data-theme`:
   siteID = "your-site-id"
 ```
 
-### Babbler (`[params.babbler]` / `[params.ttechComments]`)
+### Babbler (`[params.comments.babbler]` / `[params.babbler]` / `[params.ttechComments]`)
 
-Automatically syncs live theme changes via origin-checked `postMessage` (`type: "ttech-theme"`):
+Resolved by `layouts/partials/babbler-config.html` in precedence order `[params.comments.babbler]` -> `[params.ttechComments]` -> `[params.babbler]`. Automatically syncs live light/dark toggles and iframe height via origin-checked `postMessage` (`ttech-comments-theme`, `ttech-comments-theme-request`, `ttech-comments-resize`):
 
 ```toml
-[params.babbler] # alias: [params.ttechComments]
+[params.comments.babbler] # aliases: [params.ttechComments], [params.babbler]
   enabled = true
-  host = "https://comments.turtletech.us" # deploy on a dedicated origin to preserve iframe sandbox isolation
-  siteID = "your-site-id"
-  theme = "auto"                          # "auto", "light", or "dark"
-  locale = "en"                           # defaults to site language
-  # widgetIntegrity = "sha384-..."        # optional SRI hash for widget.js
-  # version = "20260526-embed-cache"      # optional cache-bust tag
+  host = "https://comments.turtletech.us" # https:// origin; deploy on a dedicated origin to preserve iframe sandbox isolation
+  siteID = "your-site-id"                 # required (alias: site_id)
+  theme = "auto"                          # "auto" (default), "light", or "dark"
+  locale = "en"                           # defaults to site.Language.Lang or "en"
+  mode = "widget"                         # "widget" (default, widget.js + <noscript> link) or "iframe" (lazy embed.html)
+  rss = false                             # emit site + per-page comment RSS <link rel="alternate"> tags and export link
+  exports = false                         # render HTML / PDF / JSON discussion export links under comments
+  counts = false                          # hydrate {{ partial "babbler-count.html" . }} placeholders via babbler-count.js
+  version = "4"                           # cache-bust ?v= query param (default: "4")
+  # font = "Geomanist, sans-serif"        # optional typography override
+  # size = "15px"                         # optional base font-size override
+  # canvas = "rgb(41, 42, 45)"            # optional rgb(...) or rgba(...) background canvas override
+  # pageURL = "https://example.com/post/" # optional http(s):// canonical page URL override (alias: page_url)
+  # widgetIntegrity = "sha384-..."        # optional SRI hash for widget.js (alias: widget_integrity)
+  badge = true                            # show Babbler in the footer service badges bar
+  url = "https://babbler.turtletech.us/"  # optional https:// footer badge link
 ```
+
+- **RSS discovery (`rss = true`):** Emits `<link rel="alternate" type="application/rss+xml">` in `<head>` for the site-wide comment feed (`/api/sites/<siteID>/rss`) and, on single pages, an additional per-page comment feed (`?url=<Permalink>`), plus an `RSS` link in `.babbler-exports`.
+- **Exports (`exports = true`):** Adds a `<nav class="babbler-exports">` bar linking to `/api/comments/export.{html,pdf,json}` for the current page.
+- **Live comment counts (`counts = true`):** Loads deferred SRI-fingerprinted `assets/js/babbler-count.js` to populate `<span class="babbler-count" data-babbler-count>` elements emitted by `{{ partial "babbler-count.html" . }}` in custom list cards or post headers (elements stay `hidden` when the count is `0` or unreachable).
+- For hosted site search backed by Babbler, see [Babbler Hosted Search](#babbler-hosted-search-with-automatic-local-fallback).
 
 ### GraphComments
 
@@ -729,19 +1022,63 @@ All trackers are opt-in in `hugo.toml` and emit zero scripts unless configured (
 
 ### Antics
 
-Cookieless analytics rendered by `layouts/partials/antics.html` with configurable error capture and outbound-link events:
+Cookieless analytics rendered by `layouts/partials/antics.html`, with optional error capture, outbound-link tracking, global opt-out, live visitor badges, and signed dashboard widgets:
 
 ```toml
 [params.antics]
   enabled = true
   host = "https://antics-api.turtletech.us"        # API origin (https:// or site-relative /)
-  script = "/antics.js?v=2026-04-19-attention"     # optional script path override
-  errors = true                                    # adds data-errors="true" for JS error capture
-  outboundLinks = true                             # emit "Outbound Link" events on external clicks
-  # integrity = "sha384-..."                       # optional SRI hash for the analytics script
-  url = "https://antics.turtletech.us/"            # footer attribution & badge link
+  script = "/antics.js?v=2026-04-19-attention"     # default script path (overridden when hash is set)
+  errors = false                                   # emit data-errors="true" (alias: trackErrors; overrides errors if both set)
+  outboundLinks = false                            # default false; loads assets/js/antics-outbound.js (respects GPC & __anticsOptOut)
+  optOutGlobal = false                             # default false; loads assets/js/antics-optout.js before tracker to set __anticsOptOut
+  # token = "your_site_token"                      # optional [A-Za-z0-9_-]{1,128} -> data-token
+  # api = "https://antics-api.example.com/ingest"  # optional https:// ingest endpoint override -> data-api
+  # hash = "0123456789abcdef"                      # optional hex hash (8-64 chars) -> loads /antics/h/<hash>
+  # integrity = "sha384-..."                       # optional SRI hash (fails build if malformed)
+  # siteId = "my-site"                             # default siteId for antics-badge
+  # signedToken = "<token>.<mac>"                  # default signed token for antics-widget (alias: widgetToken)
+  # shareUrl = "https://antics-api.turtletech.us/d/<token>.<mac>"        # default public dashboard link
+  # shareWidgetUrl = "https://antics-api.turtletech.us/d/<token>.<mac>/widget" # default widget iframe URL
   badge = true                                     # show Antics in the footer service badges bar
+  url = "https://antics.turtletech.us/"            # footer attribution & badge link
 ```
+
+#### `antics-badge` (Trailing 24-Hour SVG Visitor Badge)
+
+Embed a zero-JS live 24h visitor badge (`<host>/api/badge/<siteId>.svg`) with `{{< antics-badge >}}` or `{{ partial "antics-badge.html" (dict ...) }}`:
+
+```markdown
+{{< antics-badge >}}
+{{< antics-badge siteId="my-site" shareUrl="https://antics-api.turtletech.us/d/token.mac" alt="Visitors (24h)" >}}
+```
+
+Positional arguments: `0=siteId`, `1=shareUrl`, `2=alt`. Parameters: `siteId` (aliases `siteid`, `site`; defaults to `[params.antics].siteId`), `host`, `shareUrl` (defaults to `[params.antics].shareUrl`; wraps the `<img>` in an `<a>` when set), and `alt` (default `"Live visitors (24h)"`).
+
+#### `antics-widget` (Shared Dashboard Widget Iframe)
+
+Embed a zero-JS, lazy-loaded sandboxed iframe (`sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"`) with `{{< antics-widget >}}` or `{{ partial "antics-widget.html" (dict ...) }}`:
+
+```markdown
+{{< antics-widget mode="chart" period="30d" theme="dark" >}}
+{{< antics-widget signedToken="token.mac" mode="counter" period="7d" tag="posts" showLink="true" >}}
+```
+
+Positional arguments: `0=shareWidgetUrl` (if starting with `https://`) or `signedToken`, `1=mode`, `2=title`.
+
+| Parameter | Default | Description |
+| :--- | :--- | :--- |
+| `signedToken` | `[params.antics].signedToken` / `widgetToken` | `<token>.<mac>` identifier (aliases `signedtoken`, `token`) pointing to `<host>/d/<signedToken>/widget` |
+| `shareWidgetUrl` | `[params.antics].shareWidgetUrl` | Full `https://` widget iframe URL override (alias `src`) |
+| `host` | `[params.antics].host` | API origin (`https://`) used when building from `signedToken` |
+| `mode` | `"chart"` | `"chart"` (`height="220"`), `"counter"` (`height="140"`), or `"today"` (`height="120"`) |
+| `period` | — | Optional query period: `"today"`, `"7d"`, `"30d"`, or `"12mo"` |
+| `theme` | — | Optional explicit widget theme: `"light"` or `"dark"` |
+| `tag` | — | Optional filter tag appended as `?tag=...` |
+| `title` | `"Antics visitors widget"` | Accessible iframe `title` |
+| `dashboardUrl` | `[params.antics].shareUrl` or derived `<host>/d/<signedToken>` | Target for the caption dashboard link (alias `shareUrl`) |
+| `linkLabel` | `"Open full analytics dashboard"` | Caption link text |
+| `showLink` | `true` | Set `"false"` to hide the dashboard caption link |
 
 ### Umami
 
@@ -784,11 +1121,39 @@ Loads `script.hash.outbound-links.js`:
   microsoftClarity = "your-clarity-project-id"
 ```
 
-> Enabling Umami, Plausible, Antics, Meerkat, Snapper, OokCite, or Babbler adds a subtle footer credit; set `disableTurtleTechAttribution = true` under `[params]` if you self-host elsewhere and want to omit the provider credit and built-in service badges (custom `[[params.services]]` entries remain visible unless `[params.footer] serviceBadges = false`).
+> Enabling Umami, Plausible, Antics, Meerkat, Snapper, OokCite, Babbler, or OwlRSS adds a subtle footer credit; set `disableTurtleTechAttribution = true` under `[params]` if you self-host elsewhere and want to omit the provider credit and built-in service badges (custom `[[params.services]]` entries and explicit `[params.services] items = ["owlrss"]` remain visible unless `[params.footer] serviceBadges = false`).
 
 ---
 
-## IndieWeb, Feeds, Structured Data & Badges
+## Sharing Buttons
+
+Enable accessible, zero-tracker share links at the bottom of single pages (`layouts/partials/sharing-icons.html`):
+
+```toml
+[params.sharing]
+  enabled = true
+  networks = ["bluesky", "mastodon", "linkedin", "reddit", "email", "copy"] # default list
+  via = "yourhandle" # optional handle (leading "@" stripped; used in Bluesky/WhatsApp text and X ?via=)
+  label = "Share"    # group aria-label and visible heading (default: "Share")
+```
+
+- **Supported `networks` values:** `bluesky`, `mastodon`, `linkedin`, `reddit`, `hackernews` (alias `hn`), `twitter` (alias `x`), `facebook`, `whatsapp`, `email`, and `copy` (handled by `assets/js/main.js` with polite `aria-live` status feedback).
+- **Legacy toggle:** Setting `sharingIcons = true` under `[params]` enables the default network list when `[params.sharing]` is unset.
+- **Per-page overrides:** Disable with `sharing: false` (or `sharingIcons: false`), or override any key via a frontmatter map:
+
+```yaml
+---
+title: "Release Announcement"
+sharing:
+  enabled: true
+  networks: ["bluesky", "hackernews", "copy"]
+  label: "Share this release"
+---
+```
+
+---
+
+## IndieWeb, Feeds, Discovery & Structured Data
 
 ### Microformats2
 
@@ -813,9 +1178,9 @@ What this enables:
 
 The repository also includes [`getwms/`](../getwms/README.md), a small Rust utility for fetching webmention.io JSON files at build time.
 
-### JSON Feed 1.1 & RSS
+### JSON Feed 1.1 & Configurable RSS (`[params.rss]`)
 
-Enable JSON Feed 1.1 (`layouts/home.jsonfeed.json`) alongside RSS in `hugo.toml`:
+Enable JSON Feed 1.1 (`layouts/home.jsonfeed.json`) alongside RSS (`layouts/_default/rss.xml`) in `hugo.toml`:
 
 ```toml
 [outputFormats]
@@ -826,15 +1191,74 @@ Enable JSON Feed 1.1 (`layouts/home.jsonfeed.json`) alongside RSS in `hugo.toml`
 
 [outputs]
   home = ["HTML", "RSS", "JSON", "JSONFeed"]
+
+[params.rss]
+  sort = "publishDate" # "publishDate" (default), "date", or "lastmod"
 ```
 
-`head.html` automatically links both `application/rss+xml` and `application/feed+json`, and the footer provides a direct RSS feed icon pointing to `posts/index.xml`.
+- `layouts/_default/rss.xml` filters the home feed to configured content sections (`content-sections.html`), sorts items by `publishDate`, `date`, or `lastmod` (also accepting `byDate` / `byLastmod`), and emits multi-author `<dc:creator>` elements.
+- `head.html` automatically links both `application/rss+xml` and `application/feed+json`, and the footer provides a direct RSS feed icon pointing to `posts/index.xml`.
 
-### JSON-LD & Reference Managers
+### `robots.txt` (`[params.robots]`)
 
-- Homepage emits `schema.org/WebSite` JSON-LD.
-- Single pages in `posts` and `snippets` emit `schema.org/BlogPosting` JSON-LD (with authors, `datePublished`, `dateModified`, description, and preview image) plus `<meta name="prism.genre" content="blogentry">` for Zotero and citation managers.
-- Standard OpenGraph (`_internal/opengraph.html`, skipped only when `params.isTheme = true`), Twitter Cards, and Schema microdata are included automatically.
+With `enableRobotsTXT = true` in `hugo.toml`, `layouts/robots.txt` generates `robots.txt` with an automatic `Sitemap:` entry and optional crawl/content-signal rules:
+
+```toml
+enableRobotsTXT = true
+
+[params.robots]
+  contentSignal = "search=yes, ai-input=no, ai-train=no" # optional Content-Signal directive
+  disallow = ["/drafts/", "/private/"]                   # omitted -> emits "Allow: /"
+  allow = ["/posts/"]                                    # optional extra Allow: paths
+  extraRules = [
+    "User-agent: ExampleBot\nDisallow: /",
+  ]
+```
+
+### `llms.txt` Discovery Index (`LLMSTXT` & `[params.llms]`)
+
+Publish a plain-text `/llms.txt` summary (`layouts/index.llmstxt.txt`) listing site navigation, content sections, recent articles, and feeds by registering the optional `LLMSTXT` output format:
+
+```toml
+[outputFormats]
+  [outputFormats.LLMSTXT]
+    mediaType = "text/plain"
+    baseName = "llms"
+    isPlainText = true
+    notAlternative = true
+
+[outputs]
+  home = ["HTML", "RSS", "JSON", "JSONFeed", "LLMSTXT"]
+
+[params.llms]
+  description = "Technical essays, benchmarks, and notes." # falls back to params.description / summary / homeSubtitle
+  limit = 20                                               # max recent articles listed (default: 20)
+  notes = "All articles are published under CC BY-SA 4.0." # optional trailing block
+```
+
+### Author Identity, JSON-LD `@graph` & Reference Managers
+
+Configure `[params.author]` in `hugo.toml` to emit linked `schema.org` JSON-LD `@graph` blocks and IndieWeb `<link rel="me">` tags from `layouts/partials/head.html`:
+
+```toml
+[params.author]
+  name = "Jane Doe"
+  byline = "J. Doe"                       # distinct name is emitted as Person.alternateName
+  page = "/about/"                        # fallback profile URL when researchUrl/url are unset
+  id = "#author"                          # "@id" anchor or https:// IRI (default: "<homeURL>#author")
+  orcid = "0000-0002-1825-0097"           # bare ORCID or https://orcid.org/... (also auto-detected from [[params.social]] name = "orcid")
+  researchUrl = "https://example.edu/~jd" # primary Person.url (falls back to url -> page -> home)
+  sameAs = [
+    "https://github.com/your-handle",
+    "https://scholar.google.com/citations?user=XXXX",
+  ]
+```
+
+- Homepage emits `@graph` combining `schema.org/WebSite` (`publisher` linked by `@id`) and `schema.org/Person` (`identifier`, `sameAs`, `alternateName`).
+- Single pages in configured content sections (`posts`, `snippets`, etc.) emit `@graph` combining `schema.org/BlogPosting` (linking matching authors to the `Person` entity) and `schema.org/Person`, plus `<meta name="prism.genre" content="blogentry">` for Zotero and reference managers.
+- `[[params.social]]` entries with `rel` containing `me`, `[params.author].sameAs`, and `orcid` automatically populate `<link rel="me">` in `<head>`.
+- OpenGraph (skipped only when `params.isTheme = true`), Twitter Cards (`summary_large_image` when a page image or cover is present), and Schema microdata are included automatically.
+- For scoping custom site assets to specific page types (`home`, `single`, `list`, `all`), see [Custom Stylesheets & Scripts](customization.md#custom-stylesheets--scripts-customcss--customjs) in the Customization Guide.
 
 ### Git Commit Links
 
@@ -857,6 +1281,69 @@ enableGitInfo = true
 [params.liberapay]
   accountID = "your-liberapay-username" # adds Liberapay donate button in footer
 ```
+
+---
+
+## Site & Source QA Scripts
+
+Two standalone validation scripts ship under `scripts/` for local checks and CI pipelines without needing a live preview server.
+
+### `scripts/check-site.mjs` (Built Site & Feed Validator)
+
+Node.js script (requires `parse5`) that audits a built `public/` directory directly from `sitemap.xml`: validates semantic landmarks and heading order, duplicate IDs, image `alt` text, form/checkbox labels, unsplit TeX display math delimiters in prose, internal links and `#anchor` targets, multi-part series navigation order, `post_code` archive-to-article link parity, `/index.json`, `/feed.json`, and RSS XML feeds.
+
+```bash
+node themes/hello-friend-ng-hz/scripts/check-site.mjs public \
+  --sections posts,snippets \
+  --require-index \
+  --require-feed \
+  --strict-authors
+```
+
+| Flag | Default | Description |
+| :--- | :--- | :--- |
+| `[publicDir]` | `public` | Built Hugo output directory |
+| `--sections <list>` | `posts,snippets` | Comma-separated article section prefixes |
+| `--base-path <path>` | Auto-detected from `sitemap.xml` | Override `baseURL` subpath (e.g. `/blog/`) |
+| `--require-index` / `--no-index` | Auto (validate if present) | Require or skip `/index.json` validation |
+| `--require-feed` / `--no-feed` | Auto (validate if present) | Require or skip `/feed.json` validation |
+| `--feed-limit <n>` | `<=` article count | Expected maximum item count in `/feed.json` |
+| `--check-rss` / `--no-rss` | `--check-rss` | Validate `/index.xml` and `/<section>/index.xml` when present |
+| `--strict-authors` | off | Require `h-entry`, `p-author`, `meta[name=author]`, JSON-LD `BlogPosting`, and feed author parity |
+| `-h`, `--help` | — | Print usage help |
+
+### `scripts/check_post_code.py` (`data/post_code.toml` Validator & Resolver)
+
+Python 3.11+ standard-library script (zero third-party packages) that validates `data/post_code.toml` against Markdown or Org sources, rendered HTML checkout panels, local Git checkouts, and remote forge refs — and can resolve a branch or tag into a ready-to-paste TOML block.
+
+```bash
+# Validate data/post_code.toml against content/ and rendered public/ HTML
+python3 themes/hello-friend-ng-hz/scripts/check_post_code.py --site public
+
+# Also verify pinned commits/paths against a local checkout and remote refs
+python3 themes/hello-friend-ng-hz/scripts/check_post_code.py \
+  --site public \
+  --checkout https://github.com/owner/repo ../repo \
+  --check-remote
+
+# Resolve a remote tag or branch into a pinned TOML entry
+python3 themes/hello-friend-ng-hz/scripts/check_post_code.py \
+  --resolve my-post owner/repo tag v1.0.0 --host github.com
+```
+
+| Flag | Default | Description |
+| :--- | :--- | :--- |
+| `--data <path>` | `data/post_code.toml` | Path to `post_code.toml` |
+| `--content-dir <dir>` | `content` (when `--org-dir` unset) | Hugo Markdown content directory to scan for published slugs |
+| `--org-dir <dir>` | — | Optional Org-mode source directory (`#+hugo_bundle` / `:EXPORT_*`) |
+| `--no-source-check` | off | Skip scanning Markdown/Org source directories (e.g., HTML-only check) |
+| `--sections <list>` | `posts,snippets` | Comma-separated content sections to scan |
+| `--hosts <list>` | `github.com,gitlab.com,codeberg.org` | Comma-separated allowed Git forge hostnames |
+| `--site <dir>` | — | Rendered Hugo output directory (`public`) to verify checkout HTML |
+| `--checkout <URL> <DIR>` | — | Repeatable: verify pinned commits and `path` subdirectories in a local Git clone |
+| `--check-remote` | off | Verify branch/tag refs against remote Git repositories via `git ls-remote` |
+| `--resolve <SLUG> <OWNER/PROJECT> <KIND> <REF>` | — | Resolve a remote branch/tag to a 40-char SHA and print a TOML table |
+| `--host <hostname>` | First entry in `--hosts` | Forge host used with `--resolve` |
 
 ---
 
