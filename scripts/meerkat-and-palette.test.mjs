@@ -522,16 +522,28 @@ test("command-palette highlights <mark> matches, syncs full-search ?q= links, an
   tocSummary.textContent = "Table of Contents";
   toc.appendChild(tocSummary);
 
+  const codePanel = new MiniEl("aside", documentObj, { id: "article-code", className: "post-code" });
+  const citeBox = new MiniEl("details", documentObj, { className: "cite-this-page" });
+  citeBox.open = false;
+  const citeSummary = new MiniEl("summary", documentObj);
+  citeSummary.textContent = "Cite this page";
+  citeBox.appendChild(citeSummary);
+
   const byId = new Map([
     ["command-palette", dialog],
     ["command-palette-input", input],
     ["command-palette-status", status],
     ["command-palette-results", list],
     ["toc", toc],
+    ["article-code", codePanel],
   ]);
 
   documentObj.getElementById = id => byId.get(id) || null;
-  documentObj.querySelector = sel => (sel === "dialog[open], .DocSearch-Modal" ? (dialog.open ? dialog : null) : null);
+  documentObj.querySelector = sel => {
+    if (sel === "dialog[open], .DocSearch-Modal") return dialog.open ? dialog : null;
+    if (sel === ".cite-this-page") return citeBox;
+    return null;
+  };
   documentObj.querySelectorAll = sel => {
     if (sel === "[data-command-palette-open], [data-command-palette-trigger]") return [openBtn];
     return [];
@@ -558,6 +570,17 @@ test("command-palette highlights <mark> matches, syncs full-search ?q= links, an
       snippet: "Using bind(c) with Fortran derived types cleanly.",
       contents: "Using bind(c) with Fortran derived types cleanly. Includes table of contents and print notes.",
     },
+    ...Array.from({ length: 6 }, (_, idx) => ({
+      title: `Extra Note ${idx + 1}`,
+      link: `/posts/extra-${idx + 1}/`,
+      section: "posts",
+      date: "2026-10-01",
+      readingTime: 2,
+      tags: [],
+      categories: [],
+      snippet: "Additional archive entry.",
+      contents: "Additional archive entry.",
+    })),
   ];
 
   vm.runInNewContext(
@@ -640,6 +663,50 @@ test("command-palette highlights <mark> matches, syncs full-search ?q= links, an
   assert.equal(documentObj.activeElement, tocSummary);
 
   // Execute "Print or save as PDF": closes dialog before calling window.print().
+  openBtn.dispatch("click", { button: 0 });
+  await flush();
+  assert.equal(input.getAttribute("aria-expanded"), "true");
+
+  // PageDown / PageUp jump 5 items (clamped to bounds).
+  input.value = "";
+  input.dispatch("input");
+  timers.pop()();
+  await flush();
+  assert.ok(list.children.length >= 7);
+  assert.equal(input.getAttribute("aria-activedescendant"), "command-palette-opt-0");
+  const pgDn = input.dispatch("keydown", { key: "PageDown" });
+  assert.equal(pgDn.defaultPrevented, true);
+  assert.equal(input.getAttribute("aria-activedescendant"), "command-palette-opt-5");
+  const pgUp = input.dispatch("keydown", { key: "PageUp" });
+  assert.equal(pgUp.defaultPrevented, true);
+  assert.equal(input.getAttribute("aria-activedescendant"), "command-palette-opt-0");
+
+  // Execute "Jump to source code": closes dialog, scrolls to #article-code, focuses it, sets aria-expanded="false".
+  input.value = "source code";
+  input.dispatch("input");
+  timers.pop()();
+  await flush();
+  input.dispatch("keydown", { key: "Enter" });
+  assert.equal(dialog.open, false);
+  assert.equal(input.getAttribute("aria-expanded"), "false");
+  assert.equal(codePanel.scrolled, 1);
+  assert.equal(codePanel.focused, 1);
+  assert.equal(documentObj.activeElement, codePanel);
+
+  // Execute "Cite this page": closes dialog, opens .cite-this-page, scrolls, focuses summary.
+  openBtn.dispatch("click", { button: 0 });
+  await flush();
+  input.value = "bibtex";
+  input.dispatch("input");
+  timers.pop()();
+  await flush();
+  input.dispatch("keydown", { key: "Enter" });
+  assert.equal(dialog.open, false);
+  assert.equal(citeBox.open, true);
+  assert.equal(citeBox.scrolled, 1);
+  assert.equal(citeSummary.focused, 1);
+  assert.equal(documentObj.activeElement, citeSummary);
+
   openBtn.dispatch("click", { button: 0 });
   await flush();
   input.value = "print";

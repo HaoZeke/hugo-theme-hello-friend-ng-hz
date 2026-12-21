@@ -1385,6 +1385,9 @@ class DomNode {
     if (sel === 'input[name="search-section"]') {
       return this.tagName === "input" && this.attrs.get("name") === "search-section";
     }
+    if (sel === 'input[name="search-include"]') {
+      return this.tagName === "input" && this.attrs.get("name") === "search-include";
+    }
     if (sel === "a.search-link") {
       return this.tagName === "a" && this.className.split(/\s+/).includes("search-link");
     }
@@ -1472,6 +1475,11 @@ function createArchiveSearchHarness({
     attrs: { name: "sort" },
     value: "relevance",
   });
+  const emptyActions = new DomNode("div", documentObj, { id: "search-empty-actions" });
+  emptyActions.hidden = true;
+  const resetButton = new DomNode("button", documentObj, { id: "search-reset" });
+  emptyActions.append(resetButton);
+
   const actions = new DomNode("div", documentObj, { id: "search-actions" });
   actions.hidden = true;
   const loadMoreButton = new DomNode("button", documentObj, { id: "search-load-more" });
@@ -1515,6 +1523,8 @@ function createArchiveSearchHarness({
     ["search-results", results],
     ["search-taxonomies", fields],
     ["search-sort", sortSelect],
+    ["search-empty-actions", emptyActions],
+    ["search-reset", resetButton],
     ["search-actions", actions],
     ["search-load-more", loadMoreButton],
   ]);
@@ -1590,11 +1600,14 @@ function createArchiveSearchHarness({
     status,
     results,
     sortSelect,
+    emptyActions,
+    resetButton,
     actions,
     loadMoreButton,
     suggestions,
     pillButtons,
     sectionBoxes,
+    includeBoxes,
     historyCalls,
     locationObj,
     documentObj,
@@ -1783,7 +1796,7 @@ test("archive-search keeps popular topic suggestions visible on zero-result quer
   ];
 
   const harness = createArchiveSearchHarness({
-    url: "https://example.com/search/?q=zzzznonexistent",
+    url: "https://example.com/search/?q=zzzznonexistent&section=posts&sort=oldest",
     dataset: { index: "/index.json" },
     pills: ["fortran", "python"],
     fetchImpl: async () => ({ ok: true, json: async () => localRows }),
@@ -1793,13 +1806,27 @@ test("archive-search keeps popular topic suggestions visible on zero-result quer
   assert.equal(harness.results.childElementCount, 0);
   assert.equal(harness.status.textContent, "No matches for “zzzznonexistent”.");
   assert.equal(harness.suggestions.hidden, false);
+  assert.equal(harness.emptyActions.hidden, false);
 
-  // Clicking the recovery pill re-runs search, returns matches, and hides suggestions again.
+  // Clicking Reset search and filters clears query, restores all checkboxes + relevance sort, and focuses input.
+  harness.includeBoxes[0].checked = false;
+  harness.resetButton.dispatch("click");
+  await flush();
+  assert.equal(harness.input.value, "");
+  assert.equal(harness.sortSelect.value, "relevance");
+  assert.equal(harness.sectionBoxes.every(b => b.checked), true);
+  assert.equal(harness.includeBoxes.every(b => b.checked), true);
+  assert.equal(harness.emptyActions.hidden, true);
+  assert.equal(harness.locationObj.search, "");
+  assert.equal(harness.documentObj.activeElement, harness.input);
+
+  // Clicking the recovery pill re-runs search, returns matches, and hides suggestions & reset action.
   harness.suggestions.dispatch("click", { target: harness.pillButtons[0] });
   await flush();
   assert.equal(harness.input.value, "fortran");
   assert.equal(harness.results.childElementCount, 1);
   assert.equal(harness.suggestions.hidden, true);
+  assert.equal(harness.emptyActions.hidden, true);
 });
 
 function createCommandPaletteHarness({

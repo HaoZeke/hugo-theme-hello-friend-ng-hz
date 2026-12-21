@@ -269,20 +269,71 @@
   {{- if not $baseName }}{{ $baseName = "reading-list" }}{{ end -}}
 
   {{- $inlineBibs := slice -}}
-  {{- range $raw := $items -}}
+  {{- $prepared := slice -}}
+  {{- $hasYear := false -}}
+  {{- range $i, $raw := $items -}}
     {{- $w := $raw -}}
     {{- with index $raw "work" }}{{ if reflect.IsMap . }}{{ $w = . }}{{ end }}{{ end -}}
-    {{- $b := "" -}}
-    {{- if ne (index $raw "bibtex") nil -}}
-      {{- $b = strings.TrimSpace (printf "%v" (index $raw "bibtex")) -}}
-    {{- else if ne (index $raw "bib") nil -}}
-      {{- $b = strings.TrimSpace (printf "%v" (index $raw "bib")) -}}
-    {{- else if ne (index $w "bibtex") nil -}}
-      {{- $b = strings.TrimSpace (printf "%v" (index $w "bibtex")) -}}
-    {{- else if ne (index $w "bib") nil -}}
-      {{- $b = strings.TrimSpace (printf "%v" (index $w "bib")) -}}
+    {{- $itemTitle := "" -}}
+    {{- with or (index $raw "title") (index $w "title") }}{{ $itemTitle = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- $itemAuthors := partial "inline/ookcite-shelf-authors.html" (or (index $raw "authors") (index $w "authors") (index $w "authorships")) -}}
+    {{- $itemVenue := "" -}}
+    {{- with or (index $raw "venue") (index $raw "journal") (index $w "venue") (index $w "journal") (index $w "container_title") (index $w "container-title") }}
+      {{- if reflect.IsSlice . -}}
+        {{- if gt (len .) 0 }}{{ $itemVenue = strings.TrimSpace (printf "%v" (index . 0)) }}{{ end -}}
+      {{- else if not (reflect.IsMap .) -}}
+        {{- $itemVenue = strings.TrimSpace (printf "%v" .) -}}
+      {{- end -}}
     {{- end -}}
-    {{- if $b }}{{ $inlineBibs = $inlineBibs | append $b }}{{ end -}}
+    {{- $itemYear := "" -}}
+    {{- with or (index $raw "year") (index $w "year") (index $w "publication_year") }}{{ $itemYear = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- $itemYearNum := 0 -}}
+    {{- with findRE `\b\d{4}\b` $itemYear 1 -}}
+      {{- $itemYearNum = int (index . 0) -}}
+      {{- $hasYear = true -}}
+    {{- end -}}
+    {{- $itemDOI := partial "inline/ookcite-shelf-doi.html" (or (index $raw "doi") (index $w "doi")) -}}
+    {{- $itemURL := partial "inline/ookcite-shelf-url.html" (or (index $raw "url") (index $w "url")) -}}
+    {{- $itemNote := "" -}}
+    {{- with or (index $raw "note") (index $raw "notes") (index $raw "annotation") (index $w "note") }}{{ $itemNote = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- $itemBib := "" -}}
+    {{- if ne (index $raw "bibtex") nil -}}
+      {{- $itemBib = strings.TrimSpace (printf "%v" (index $raw "bibtex")) -}}
+    {{- else if ne (index $raw "bib") nil -}}
+      {{- $itemBib = strings.TrimSpace (printf "%v" (index $raw "bib")) -}}
+    {{- else if ne (index $w "bibtex") nil -}}
+      {{- $itemBib = strings.TrimSpace (printf "%v" (index $w "bibtex")) -}}
+    {{- else if ne (index $w "bib") nil -}}
+      {{- $itemBib = strings.TrimSpace (printf "%v" (index $w "bib")) -}}
+    {{- end -}}
+    {{- if $itemBib }}{{ $inlineBibs = $inlineBibs | append $itemBib }}{{ end -}}
+    {{- $searchParts := slice -}}
+    {{- range slice $itemTitle $itemAuthors $itemVenue $itemYear $itemDOI $itemNote -}}
+      {{- if . }}{{ $searchParts = $searchParts | append . }}{{ end -}}
+    {{- end -}}
+    {{- $prepared = $prepared | append (dict
+      "order" $i
+      "title" $itemTitle
+      "authors" $itemAuthors
+      "venue" $itemVenue
+      "year" $itemYear
+      "yearNum" $itemYearNum
+      "doi" $itemDOI
+      "url" $itemURL
+      "note" $itemNote
+      "bib" $itemBib
+      "search" (lower (delimit $searchParts " "))
+    ) -}}
+  {{- end -}}
+
+  {{- $pageCtx := or (index $opts "page") (index $opts "Page") -}}
+  {{- $idPrefix := printf "ook-shelf-%s" $baseName -}}
+  {{- if $pageCtx -}}
+    {{- $idx := add (int ($pageCtx.Scratch.Get "ookciteShelfIndex" | default 0)) 1 -}}
+    {{- $pageCtx.Scratch.Set "ookciteShelfIndex" $idx -}}
+    {{- $idPrefix = cond (eq $idx 1) (printf "ook-shelf-%s" $baseName) (printf "ook-shelf-%s-%d" $baseName $idx) -}}
+  {{- else if $uid -}}
+    {{- $idPrefix = printf "ook-shelf-%s-%s" $baseName ($uid | urlize) -}}
   {{- end -}}
 
   {{- $exportBase := "" -}}
@@ -297,7 +348,7 @@
     {{- $localBibAsset := resources.FromString (printf "ookcite/%s.bib" $bibSlug) $combinedBib -}}
     {{- $localBibRel = $localBibAsset.RelPermalink -}}
   {{- end -}}
-<section class="ook-shelf no-sembr" aria-label="{{ $title | plainify }}">
+<section class="ook-shelf no-sembr" aria-label="{{ $title | plainify }}"{{ if gt (len $prepared) 1 }} data-ook-shelf{{ end }}>
   <header class="ook-shelf__header">
     {{ $hOpen }}{{ $title }}{{ $hClose }}
     {{- with $desc }}
@@ -317,43 +368,47 @@
     {{- end }}
   </nav>
   {{- end }}
-  {{- if gt (len $items) 0 }}
-  <ol class="ook-shelf__list">
-    {{- range $i, $raw := $items -}}
-      {{- $w := $raw -}}
-      {{- with index $raw "work" }}{{ if reflect.IsMap . }}{{ $w = . }}{{ end }}{{ end -}}
-      {{- $itemTitle := "" -}}
-      {{- with or (index $raw "title") (index $w "title") }}{{ $itemTitle = strings.TrimSpace (printf "%v" .) }}{{ end -}}
-      {{- $itemAuthors := partial "inline/ookcite-shelf-authors.html" (or (index $raw "authors") (index $w "authors") (index $w "authorships")) -}}
-      {{- $itemVenue := "" -}}
-      {{- with or (index $raw "venue") (index $raw "journal") (index $w "venue") (index $w "journal") (index $w "container_title") (index $w "container-title") }}
-        {{- if reflect.IsSlice . -}}
-          {{- if gt (len .) 0 }}{{ $itemVenue = strings.TrimSpace (printf "%v" (index . 0)) }}{{ end -}}
-        {{- else if not (reflect.IsMap .) -}}
-          {{- $itemVenue = strings.TrimSpace (printf "%v" .) -}}
-        {{- end -}}
-      {{- end -}}
-      {{- $itemYear := "" -}}
-      {{- with or (index $raw "year") (index $w "year") (index $w "publication_year") }}{{ $itemYear = strings.TrimSpace (printf "%v" .) }}{{ end -}}
-      {{- $itemDOI := partial "inline/ookcite-shelf-doi.html" (or (index $raw "doi") (index $w "doi")) -}}
-      {{- $itemURL := partial "inline/ookcite-shelf-url.html" (or (index $raw "url") (index $w "url")) -}}
-      {{- $itemNote := "" -}}
-      {{- with or (index $raw "note") (index $raw "notes") (index $raw "annotation") (index $w "note") }}{{ $itemNote = strings.TrimSpace (printf "%v" .) }}{{ end -}}
-      {{- $itemBib := "" -}}
-      {{- if ne (index $raw "bibtex") nil -}}
-        {{- $itemBib = strings.TrimSpace (printf "%v" (index $raw "bibtex")) -}}
-      {{- else if ne (index $raw "bib") nil -}}
-        {{- $itemBib = strings.TrimSpace (printf "%v" (index $raw "bib")) -}}
-      {{- else if ne (index $w "bibtex") nil -}}
-        {{- $itemBib = strings.TrimSpace (printf "%v" (index $w "bibtex")) -}}
-      {{- else if ne (index $w "bib") nil -}}
-        {{- $itemBib = strings.TrimSpace (printf "%v" (index $w "bib")) -}}
-      {{- end -}}
+  {{- if gt (len $prepared) 0 }}
+    {{- if gt (len $prepared) 1 }}
+  <div class="ook-shelf__controls" data-ook-shelf-controls hidden>
+    <label class="ook-shelf__field" for="{{ $idPrefix }}-filter">
+      <span class="ook-shelf__label">Filter</span>
+      <input id="{{ $idPrefix }}-filter" type="search" class="ook-shelf__input" data-ook-shelf-filter placeholder="title, author, venue, year, or DOI…" autocomplete="off" spellcheck="false" />
+    </label>
+    <label class="ook-shelf__field ook-shelf__field--sort" for="{{ $idPrefix }}-sort">
+      <span class="ook-shelf__label">Sort by</span>
+      <select id="{{ $idPrefix }}-sort" class="ook-shelf__select" data-ook-shelf-sort>
+        <option value="order" selected>Default order</option>
+        {{- if $hasYear }}
+        <option value="year-desc">Newest first</option>
+        <option value="year-asc">Oldest first</option>
+        {{- end }}
+        <option value="title-asc">Title (A–Z)</option>
+      </select>
+    </label>
+    <span class="ook-shelf__count" data-ook-shelf-count role="status" aria-live="polite" aria-atomic="true"></span>
+  </div>
+  <div class="ook-shelf__filter-empty" data-ook-shelf-empty hidden>
+    <p class="ook-shelf__filter-empty-msg" data-ook-shelf-empty-msg></p>
+    <button type="button" class="ook-shelf__filter-empty-clear" data-ook-shelf-clear>Clear filter</button>
+  </div>
+    {{- end }}
+  <ol class="ook-shelf__list" data-ook-shelf-list>
+    {{- range $item := $prepared -}}
+      {{- $i := $item.order -}}
+      {{- $itemTitle := $item.title -}}
+      {{- $itemAuthors := $item.authors -}}
+      {{- $itemVenue := $item.venue -}}
+      {{- $itemYear := $item.year -}}
+      {{- $itemDOI := $item.doi -}}
+      {{- $itemURL := $item.url -}}
+      {{- $itemNote := $item.note -}}
+      {{- $itemBib := $item.bib -}}
       {{- $doiURL := cond (ne $itemDOI "") (printf "https://doi.org/%s" $itemDOI) "" -}}
       {{- $primaryURL := or $itemURL $doiURL -}}
       {{- $ookQuery := or $itemDOI $itemTitle -}}
       {{- $ookURL := cond (ne $ookQuery "") (printf "%s/app?q=%s" $cfg.host ($ookQuery | urlquery)) "" }}
-    <li class="ook-shelf__item">
+    <li class="ook-shelf__item" data-ook-shelf-item data-order="{{ $i }}" data-year="{{ $item.yearNum }}" data-title="{{ lower $itemTitle }}" data-search="{{ $item.search }}">
       {{- if $itemTitle }}
       {{ $ihOpen }}
         {{- if $primaryURL -}}
@@ -392,6 +447,22 @@
     </li>
     {{- end }}
   </ol>
+    {{- if gt (len $prepared) 1 }}
+      {{- $emitShelfJs := true -}}
+      {{- if $pageCtx -}}
+        {{- if $pageCtx.Scratch.Get "ookciteShelfJsLoaded" -}}
+          {{- $emitShelfJs = false -}}
+        {{- else -}}
+          {{- $pageCtx.Scratch.Set "ookciteShelfJsLoaded" true -}}
+        {{- end -}}
+      {{- end -}}
+      {{- if $emitShelfJs -}}
+        {{- with resources.Get "js/ookcite-shelf.js" -}}
+          {{- $shelfJs := . | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
+  <script src="{{ $shelfJs.RelPermalink }}" integrity="{{ $shelfJs.Data.Integrity }}" defer></script>
+        {{- end -}}
+      {{- end -}}
+    {{- end }}
   {{- else if not (and $interactive $token) }}
     {{- if not $hasPayload }}
   <p class="ook-shelf__empty">Reading list data not found{{ with $dataPath }} (<code>data/{{ . }}</code>){{ end }}.</p>

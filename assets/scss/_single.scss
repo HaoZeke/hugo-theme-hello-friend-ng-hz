@@ -327,7 +327,23 @@
     summary {
       cursor: pointer;
       font-weight: 600;
-      padding: 0.55rem 0.25rem;
+      min-block-size: var(--touch-target);
+      padding: 0.65rem 0.25rem;
+    }
+
+    &__count {
+      display: inline-flex;
+      align-items: center;
+      margin-inline-start: 0.35rem;
+      padding: 0.05rem 0.42rem;
+      font-size: 0.78em;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--fg-secondary);
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      vertical-align: middle;
     }
 
     ul {
@@ -438,8 +454,10 @@
     }
 
     a {
-      display: inline-block;
-      padding-block: 0.3rem;
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--touch-target);
+      padding-block: 0.25rem;
       color: var(--link);
       text-decoration: underline;
       text-underline-offset: 0.2em;

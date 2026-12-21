@@ -4,7 +4,7 @@
          limit, showExports (default true), interactive (default false), mode, headingLevel
   Positional: 0=data 1=title 2=token
 */ -}}
-{{- $args := dict "uid" (printf "sc-%d" .Ordinal) -}}
+{{- $args := dict "uid" (printf "sc-%d" .Ordinal) "page" .Page -}}
 {{- if .IsNamedParams -}}
   {{- $keys := slice
     (slice "token" "token")
