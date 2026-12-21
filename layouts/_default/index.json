@@ -1,5 +1,6 @@
 {{- $items := slice -}}
-{{- $sections := site.Params.search.searchableSections | default (slice "posts") -}}
+{{- $search := cond (reflect.IsMap site.Params.search) site.Params.search dict -}}
+{{- $sections := index $search "searchablesections" | default (index $search "searchableSections") | default (partial "content-sections.html" .) -}}
 {{- range where site.RegularPages "Section" "in" $sections -}}
   {{- $links := slice -}}
   {{- $page := . -}}

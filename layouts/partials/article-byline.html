@@ -7,10 +7,27 @@
       {{- $authorByline = index . "byline" | default (index . "Byline") | default (index . "name") | default (index . "Name") | default "" -}}
     {{- end -}}
   {{- end -}}
+  {{- $authorHref := "" -}}
+  {{- with $authorPage -}}
+    {{- $raw := strings.TrimSpace (printf "%v" .) -}}
+    {{- if or (hasPrefix $raw "https://") (hasPrefix $raw "http://") -}}
+      {{- $authorHref = $raw -}}
+    {{- else if eq $raw "/" -}}
+      {{- $authorHref = site.Home.RelPermalink -}}
+    {{- else if and (not (hasPrefix $raw "//")) (not (in $raw ":")) (not (in $raw `\`)) -}}
+      {{- $clean := strings.TrimPrefix "/" $raw -}}
+      {{- $langPrefix := printf "%s/" site.Language.Lang -}}
+      {{- if or (hasPrefix $clean $langPrefix) (eq $clean site.Language.Lang) -}}
+        {{- $authorHref = $clean | relURL -}}
+      {{- else -}}
+        {{- $authorHref = $clean | relLangURL -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
   {{- range partial "article-authors.html" . }}
     <span class="p-author h-card">
-      {{- if and $authorPage (eq . $authorByline) -}}
-        <a class="u-url p-name" rel="author" href="{{ $authorPage | relLangURL }}">{{ . }}</a>
+      {{- if and $authorHref (eq . $authorByline) -}}
+        <a class="u-url p-name" rel="author" href="{{ $authorHref }}">{{ . }}</a>
       {{- else -}}
         <span class="p-name">{{ . }}</span>
       {{- end -}}

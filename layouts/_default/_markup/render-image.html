@@ -1,16 +1,20 @@
-{{- $u := urls.Parse .Destination -}}
 {{- $src := .Destination -}}
 {{- $res := false -}}
-{{- if and (not $u.IsAbs) (not $u.Host) $u.Path -}}
-  {{- $path := strings.TrimPrefix "/" $u.Path -}}
-  {{- with or (.PageInner.Resources.Get $u.Path) (.PageInner.Resources.Get $path) (resources.Get $u.Path) (resources.Get $path) -}}
-    {{- $res = . -}}
-    {{- $src = .RelPermalink -}}
-    {{- with $u.RawQuery -}}
-      {{- $src = printf "%s?%s" $src . -}}
-    {{- end -}}
-    {{- with $u.Fragment -}}
-      {{- $src = printf "%s#%s" $src . -}}
+{{- with try (urls.Parse .Destination) -}}
+  {{- if not .Err -}}
+    {{- $u := .Value -}}
+    {{- if and (not $u.IsAbs) (not $u.Host) $u.Path -}}
+      {{- $path := strings.TrimPrefix "/" $u.Path -}}
+      {{- with or ($.PageInner.Resources.Get $u.Path) ($.PageInner.Resources.Get $path) (resources.Get $u.Path) (resources.Get $path) -}}
+        {{- $res = . -}}
+        {{- $src = .RelPermalink -}}
+        {{- with $u.RawQuery -}}
+          {{- $src = printf "%s?%s" $src . -}}
+        {{- end -}}
+        {{- with $u.Fragment -}}
+          {{- $src = printf "%s#%s" $src . -}}
+        {{- end -}}
+      {{- end -}}
     {{- end -}}
   {{- end -}}
 {{- end -}}

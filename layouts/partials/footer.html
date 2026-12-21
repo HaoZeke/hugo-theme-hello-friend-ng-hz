@@ -14,7 +14,14 @@
                 {{- with .Site.Copyright }}<span>{{ . | safeHTML }}</span>{{- end }}
             </div>
             <div class="footer__tools">
-                <a class="footer__rss" href="{{ "posts/index.xml" | relLangURL }}" target="_blank" rel="noopener noreferrer" title="RSS feed" aria-label="RSS feed"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-rss"><path d="M4 11a9 9 0 0 1 9 9"></path><path d="M4 4a16 16 0 0 1 16 16"></path><circle cx="5" cy="19" r="1"></circle></svg></a>
+                {{- $rssHref := "" -}}
+                {{- with site.Home.OutputFormats.Get "rss" -}}
+                    {{- $rssHref = .RelPermalink -}}
+                {{- else -}}
+                    {{- $rssSection := index (partial "content-sections.html" .) 0 | default "posts" -}}
+                    {{- $rssHref = printf "%s/index.xml" $rssSection | relLangURL -}}
+                {{- end -}}
+                <a class="footer__rss" href="{{ $rssHref }}" target="_blank" rel="noopener noreferrer" title="RSS feed" aria-label="RSS feed"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-rss"><path d="M4 11a9 9 0 0 1 9 9"></path><path d="M4 4a16 16 0 0 1 16 16"></path><circle cx="5" cy="19" r="1"></circle></svg></a>
                 {{- if and .Site.Params.Search.Enable (eq .Site.Params.Search.Backend "docsearch") .Site.Params.Algolia }}
                 <div id="docsearch-footer" data-application="{{ .Site.Params.Algolia.appID }}" data-index="{{ .Site.Params.Algolia.indexName }}" data-key="{{ .Site.Params.Algolia.apiKey }}">
                     <a href="{{ "search/" | relLangURL }}" aria-keyshortcuts="Control+k Meta+k">Search <kbd aria-hidden="true">Ctrl+K</kbd></a>
@@ -34,15 +41,40 @@
                 {{- if .Site.Params.Liberapay }}{{ partial "liberapay.html" . }}{{- end }}
                 {{- if .Site.Params.Umami }}<span>Analytics by <a href="https://umami.is/" target="_blank" rel="noopener noreferrer">Umami</a></span>{{- end }}
                 {{- if .Site.Params.Plausible }}<span>Analytics by <a href="https://plausible.io/" target="_blank" rel="noopener noreferrer">Plausible</a></span>{{- end }}
+                {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
                 {{- $anticsOn := partial "integration-enabled.html" .Site.Params.Antics -}}
                 {{- $anticsURL := "https://antics.turtletech.us/" -}}
-                {{- if reflect.IsMap .Site.Params.Antics }}{{ with index .Site.Params.Antics "url" }}{{ if hasPrefix (printf "%v" .) "https://" }}{{ $anticsURL = printf "%v" . }}{{ end }}{{ end }}{{ end -}}
+                {{- if reflect.IsMap .Site.Params.Antics -}}
+                    {{- with index .Site.Params.Antics "url" -}}
+                        {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+                        {{- if and (hasPrefix $cand "https://") (not (findRE $badURLChars $cand 1)) -}}
+                            {{- with try (urls.Parse $cand) -}}
+                                {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+                                    {{- $anticsURL = $cand -}}
+                                {{- end -}}
+                            {{- end -}}
+                        {{- end -}}
+                    {{- end -}}
+                {{- end -}}
                 {{- $snapperURL := "https://snapper.turtletech.us/" -}}
-                {{- if reflect.IsMap .Site.Params.Snapper }}{{ with index .Site.Params.Snapper "url" }}{{ if hasPrefix (printf "%v" .) "https://" }}{{ $snapperURL = printf "%v" . }}{{ end }}{{ end }}{{ end -}}
+                {{- if reflect.IsMap .Site.Params.Snapper -}}
+                    {{- with index .Site.Params.Snapper "url" -}}
+                        {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+                        {{- if and (hasPrefix $cand "https://") (not (findRE $badURLChars $cand 1)) -}}
+                            {{- with try (urls.Parse $cand) -}}
+                                {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+                                    {{- $snapperURL = $cand -}}
+                                {{- end -}}
+                            {{- end -}}
+                        {{- end -}}
+                    {{- end -}}
+                {{- end -}}
                 {{- if $anticsOn }}<span>Analytics by <a href="{{ $anticsURL }}" target="_blank" rel="noopener noreferrer">Antics</a></span>{{- end }}
                 {{- if $snapperOn }}<span>Prose wrapped with <a href="{{ $snapperURL }}" target="_blank" rel="noopener noreferrer">Snapper</a></span>{{- end }}
             </div>
-            {{- $anyTtech := or $anticsOn $snapperOn (partial "integration-enabled.html" .Site.Params.Ookcite) (partial "integration-enabled.html" .Site.Params.Meerkat) (not (not (partial "babbler-config.html" .))) -}}
+            {{- $babCfg := partial "babbler-config.html" . -}}
+            {{- $babOn := and (reflect.IsMap $babCfg) (ne (index $babCfg "host" | default "") "") (ne (index $babCfg "siteid" | default "") "") -}}
+            {{- $anyTtech := or $anticsOn $snapperOn (partial "integration-enabled.html" .Site.Params.Ookcite) (partial "integration-enabled.html" .Site.Params.Meerkat) (partial "integration-enabled.html" .Site.Params.Owlrss) $babOn -}}
             {{- if and (or .Site.Params.Umami .Site.Params.Plausible $anyTtech) (not .Site.Params.DisableTurtleTechAttribution) }}
             <span class="footer__brand">
                 <span>provided by</span>

@@ -1,7 +1,11 @@
 <!DOCTYPE html>
 {{- $rawDefault := $.Site.Params.defaultTheme | default "dark" -}}
 {{- $defaultTheme := cond (in (slice "light" "dark" "auto") $rawDefault) $rawDefault "dark" -}}
-<html lang="{{ .Site.Language }}" data-theme="{{ $defaultTheme }}" data-default-theme="{{ $defaultTheme }}" itemscope itemtype="http://schema.org/WebPage">
+{{- $snapAttrs := dict -}}
+{{- if partial "snapper-active.html" . -}}
+  {{- $snapAttrs = partial "snapper-config.html" . -}}
+{{- end -}}
+<html lang="{{ .Site.Language }}" data-theme="{{ $defaultTheme }}" data-default-theme="{{ $defaultTheme }}"{{ with $snapAttrs.engine }} data-snapper-engine="{{ . }}"{{ end }}{{ with $snapAttrs.lang }} data-snapper-lang="{{ . }}"{{ end }}{{ with $snapAttrs.clauseBreaks }} data-snapper-clause-breaks="{{ . }}"{{ end }}{{ with $snapAttrs.lowercaseStarts }} data-snapper-lowercase-starts="{{ . }}"{{ end }}{{ with $snapAttrs.maxWidth }} data-snapper-max-width="{{ . }}"{{ end }}{{ with $snapAttrs.extraAbbr }} data-snapper-extra-abbr="{{ . }}"{{ end }} itemscope itemtype="http://schema.org/WebPage">
     <head>
         {{ partial "head.html" . }}
     </head>
@@ -18,7 +22,13 @@
             {{ end }}
         </div>
 
-        {{- $hasPlot := or (findRE `\bclass="[^"]*\bplot\b` .Content 1) (and (partial "integration-enabled.html" site.Params.Meerkat) (reflect.IsMap site.Params.Meerkat) (ne (index site.Params.Meerkat "chart" | default "") "")) -}}
+        {{- $meerkatChart := "" -}}
+        {{- if and (partial "integration-enabled.html" site.Params.Meerkat) (reflect.IsMap site.Params.Meerkat) -}}
+          {{- with index site.Params.Meerkat "chart" -}}
+            {{- $meerkatChart = strings.TrimSpace (printf "%v" .) -}}
+          {{- end -}}
+        {{- end -}}
+        {{- $hasPlot := or (findRE `\bclass="[^"]*\bplot\b` .Content 1) (ne $meerkatChart "") -}}
         {{- if $hasPlot }}
           {{ with resources.Get "figures/plot-ink.svg" }}{{ .Content | safeHTML }}{{ end }}
         {{- end }}
@@ -35,7 +45,7 @@
           {{ partial "mathjax.html" . }}
         {{- end -}}
         {{- if and .Site.Params.CommentBox .IsPage .Params.comments }}
-          <script defer src="https://unpkg.com/commentbox.io/dist/commentBox.min.js"></script>
+          <script defer src="https://unpkg.com/commentbox.io/dist/commentBox.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
         {{- end }}
         {{ partial "javascript.html" . }}
     </body>

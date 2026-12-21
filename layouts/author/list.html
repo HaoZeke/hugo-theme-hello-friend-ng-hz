@@ -13,24 +13,113 @@
         <div class="archive-intro">{{ .Content }}</div>
     {{- end }}
 
-    {{- range (.Paginate (.Data.Pages.GroupByDate "2006")).PageGroups }}
-        {{ partial "archive-year.html" . }}
+    {{- if .Data.Pages }}
+        {{- $groups := .Data.Pages.GroupByDate "2006" -}}
+        {{- $pager := false -}}
+        {{- with .Site.Params.section.paginate | default .Site.Params.paginate -}}
+            {{- $pager = $.Paginate $groups . -}}
+        {{- else -}}
+            {{- $pager = .Paginate $groups -}}
+        {{- end -}}
+        {{- range $pager.PageGroups }}
+            {{ partial "archive-year.html" . }}
+        {{- end }}
+        {{ partial "pagelist.html" . }}
     {{- end }}
-    {{ partial "pagelist.html" . }}
 
     {{- with $author }}
-    <aside class="author__bio" aria-label="Author bio">
-        <h2>Bio</h2>
+    <section class="author__bio" aria-labelledby="author-bio-heading">
+        <h2 id="author-bio-heading">Bio</h2>
         {{- with .photo }}
+          {{- with partialCached "static-asset.html" . . site.BaseURL }}
         <img src="{{ . }}" alt="" aria-hidden="true" class="author__img" loading="lazy" decoding="async" />
+          {{- end }}
         {{- end }}
         {{- with .bio }}
         {{ . | markdownify }}
         {{- end }}
-        {{- with .social.twitter }}
-        <p>Follow {{ $author.name | default $.Title }} on Twitter (<a href="https://twitter.com/{{ . }}">@{{ . }}</a>).</p>
+        {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
+        {{- $socialLabels := dict
+          "bluesky" "Bluesky"
+          "email" "Email"
+          "github" "GitHub"
+          "gitlab" "GitLab"
+          "googlescholar" "Google Scholar"
+          "homepage" "Website"
+          "linkedin" "LinkedIn"
+          "mastodon" "Mastodon"
+          "orcid" "ORCID"
+          "twitter" "Twitter"
+          "website" "Website"
+          "x" "X"
+          "youtube" "YouTube"
+        -}}
+        {{- $socialLinks := slice -}}
+        {{- with .social -}}
+          {{- if reflect.IsMap . -}}
+            {{- range $k, $v := . -}}
+              {{- $key := lower (strings.TrimSpace (printf "%v" $k)) -}}
+              {{- $raw := strings.TrimSpace (printf "%v" $v) -}}
+              {{- $href := "" -}}
+              {{- $label := index $socialLabels $key | default ($key | humanize | title) -}}
+              {{- if and (hasPrefix $raw "https://") (not (findRE $badURLChars $raw 1)) -}}
+                {{- with try (urls.Parse $raw) -}}
+                  {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+                    {{- $href = $raw -}}
+                  {{- end -}}
+                {{- end -}}
+              {{- else if hasPrefix $raw "mailto:" -}}
+                {{- $addr := strings.TrimSpace (strings.TrimPrefix "mailto:" $raw) -}}
+                {{- if and $addr (in $addr "@") (not (findRE `[\s<>]` $addr)) -}}
+                  {{- $href = printf "mailto:%s" $addr -}}
+                {{- end -}}
+              {{- else if and (eq $key "twitter") $raw (not (in $raw ":")) (not (in $raw "/")) (not (findRE `\s` $raw)) -}}
+                {{- $handle := strings.TrimPrefix "@" $raw -}}
+                {{- if $handle -}}
+                  {{- $href = printf "https://twitter.com/%s" ($handle | urlquery) -}}
+                  {{- $label = printf "Twitter (@%s)" $handle -}}
+                {{- end -}}
+              {{- end -}}
+              {{- if $href -}}
+                {{- $socialLinks = $socialLinks | append (dict "href" $href "label" $label "isMail" (hasPrefix $href "mailto:")) -}}
+              {{- end -}}
+            {{- end -}}
+          {{- else if reflect.IsSlice . -}}
+            {{- range . -}}
+              {{- if reflect.IsMap . -}}
+                {{- $key := lower (strings.TrimSpace (printf "%v" (index . "name" | default ""))) -}}
+                {{- $raw := strings.TrimSpace (printf "%v" (index . "url" | default "")) -}}
+                {{- $href := "" -}}
+                {{- $label := index $socialLabels $key | default ($key | humanize | title) -}}
+                {{- if and (hasPrefix $raw "https://") (not (findRE $badURLChars $raw 1)) -}}
+                  {{- with try (urls.Parse $raw) -}}
+                    {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+                      {{- $href = $raw -}}
+                    {{- end -}}
+                  {{- end -}}
+                {{- else if hasPrefix $raw "mailto:" -}}
+                  {{- $addr := strings.TrimSpace (strings.TrimPrefix "mailto:" $raw) -}}
+                  {{- if and $addr (in $addr "@") (not (findRE `[\s<>]` $addr)) -}}
+                    {{- $href = printf "mailto:%s" $addr -}}
+                  {{- end -}}
+                {{- end -}}
+                {{- if and $href $label -}}
+                  {{- $socialLinks = $socialLinks | append (dict "href" $href "label" $label "isMail" (hasPrefix $href "mailto:")) -}}
+                {{- end -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+        {{- if gt (len $socialLinks) 0 }}
+        <ul class="author__social" role="list">
+          {{- range $socialLinks }}
+            <li>
+              <a href="{{ .href }}"{{ if not .isMail }} target="_blank"{{ end }} rel="me noopener noreferrer">{{ .label }}</a>
+            </li>
+          {{- end }}
+        </ul>
         {{- end }}
-    </aside>
+    </section>
     {{- end }}
 </main>
 {{ end }}

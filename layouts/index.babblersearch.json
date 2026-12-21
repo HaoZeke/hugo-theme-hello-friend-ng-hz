@@ -1,0 +1,33 @@
+{{- $search := cond (reflect.IsMap site.Params.search) site.Params.search dict -}}
+{{- $sections := index $search "searchablesections" | default (index $search "searchableSections") -}}
+{{- if not $sections -}}
+  {{- if templates.Exists "partials/content-sections.html" -}}
+    {{- $sections = partial "content-sections.html" . -}}
+  {{- else -}}
+    {{- $sections = slice -}}
+    {{- range site.Sections -}}
+      {{- $sections = $sections | append .Section -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $docs := slice -}}
+{{- range site.RegularPages -}}
+  {{- if in $sections .Section -}}
+    {{- $content := .Content | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+    {{- $tags := slice -}}
+    {{- with .Params.tags -}}
+      {{- $tagList := cond (reflect.IsSlice .) . (slice .) -}}
+      {{- range $tagList -}}
+        {{- $tags = $tags | append (printf "%v" .) -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $docs = $docs | append (dict
+      "id" .RelPermalink
+      "url" .Permalink
+      "title" (.Title | htmlUnescape)
+      "section" .Section
+      "content" $content
+      "tags" $tags) -}}
+  {{- end -}}
+{{- end -}}
+{{- $docs | jsonify -}}

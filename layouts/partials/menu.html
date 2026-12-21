@@ -1,9 +1,26 @@
 <nav id="menu" class="menu" aria-label="Main">
   {{- $here := strings.TrimSuffix "/" .RelPermalink -}}
+  {{- $base := strings.TrimSuffix "/" ("" | relURL) -}}
+  {{- $langPrefix := printf "%s/" site.Language.Lang -}}
   <ul class="menu__inner">
     {{- range slice .Site.Menus.main .Site.Menus.other }}
       {{- range . }}
-        {{- $url := .URL | relLangURL -}}
+        {{- $raw := .URL -}}
+        {{- $url := $raw -}}
+        {{- if not (or (hasPrefix $raw "http://") (hasPrefix $raw "https://") (hasPrefix $raw "mailto:") (hasPrefix $raw "#")) -}}
+          {{- $rel := $raw -}}
+          {{- if and $base (hasPrefix $rel (printf "%s/" $base)) -}}
+            {{- $rel = strings.TrimPrefix $base $rel -}}
+          {{- else if and $base (eq $rel $base) -}}
+            {{- $rel = "/" -}}
+          {{- end -}}
+          {{- $clean := strings.TrimPrefix "/" $rel -}}
+          {{- if or (hasPrefix $clean $langPrefix) (eq $clean site.Language.Lang) -}}
+            {{- $url = $clean | relURL -}}
+          {{- else -}}
+            {{- $url = $clean | relLangURL -}}
+          {{- end -}}
+        {{- end -}}
         {{- $path := strings.TrimSuffix "/" $url -}}
         <li>
           <a href="{{ $url }}"{{ if eq $here $path }} aria-current="page"{{ else if and $path (hasPrefix $here (printf "%s/" $path)) }} aria-current="location"{{ end }}>{{ .Name }}</a>

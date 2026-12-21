@@ -1,0 +1,86 @@
+{{- $pctx := . }}
+{{- if .IsHome }}{{ $pctx = .Site }}{{ end }}
+{{- $pages := slice }}
+{{- if or $.IsHome $.IsSection }}
+{{- $pages = $pctx.RegularPages }}
+{{- else }}
+{{- $pages = $pctx.Pages }}
+{{- end }}
+{{- if $.IsHome }}
+{{- $sections := partial "content-sections.html" . }}
+{{- $filtered := where $pages "Section" "in" $sections }}
+{{- if gt (len $filtered) 0 }}
+{{- $pages = $filtered }}
+{{- end }}
+{{- end }}
+{{- $sortMode := "" }}
+{{- if reflect.IsMap site.Params.rss }}
+{{- $sortMode = lower (strings.TrimSpace (printf "%v" (index site.Params.rss "sort" | default ""))) }}
+{{- end }}
+{{- if or (eq $sortMode "lastmod") (eq $sortMode "bylastmod") }}
+{{- $pages = $pages.ByLastmod.Reverse }}
+{{- else if or (eq $sortMode "date") (eq $sortMode "bydate") }}
+{{- $pages = $pages.ByDate.Reverse }}
+{{- else }}
+{{- $pages = $pages.ByPublishDate.Reverse }}
+{{- end }}
+{{- $limit := .Site.Config.Services.RSS.Limit }}
+{{- if ge $limit 1 }}
+{{- $pages = $pages | first $limit }}
+{{- end }}
+{{- printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>" | safeHTML }}
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>{{ if eq .Title .Site.Title }}{{ .Site.Title | transform.XMLEscape | safeHTML }}{{ else }}{{ with .Title }}{{ . | transform.XMLEscape | safeHTML }} on {{ end }}{{ .Site.Title | transform.XMLEscape | safeHTML }}{{ end }}</title>
+    <link>{{ .Permalink }}</link>
+    <description>Recent content {{ if ne .Title .Site.Title }}{{ with .Title }}in {{ . | transform.XMLEscape | safeHTML }} {{ end }}{{ end }}on {{ .Site.Title | transform.XMLEscape | safeHTML }}</description>
+    <generator>Hugo</generator>
+    <language>{{ site.Language.LanguageCode }}</language>
+    {{- with .Site.Copyright }}
+    <copyright>{{ . | plainify | transform.XMLEscape | safeHTML }}</copyright>
+    {{- end }}
+    {{- if gt (len $pages) 0 }}
+      {{- $latest := index $pages.ByLastmod.Reverse 0 }}
+      {{- $buildTime := $latest.Lastmod }}
+      {{- if $buildTime.IsZero }}{{ $buildTime = $latest.Date }}{{ end }}
+      {{- if not $buildTime.IsZero }}
+    <lastBuildDate>{{ $buildTime.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</lastBuildDate>
+      {{- end }}
+    {{- end }}
+    {{- with .OutputFormats.Get "RSS" }}
+    {{ printf "<atom:link href=\"%s\" rel=\"self\" type=\"%s\" />" (.Permalink | transform.XMLEscape) (.MediaType.Type | transform.XMLEscape) | safeHTML }}
+    {{- end }}
+    {{- range $pages }}
+    <item>
+      <title>{{ .Title | transform.XMLEscape | safeHTML }}</title>
+      <link>{{ .Permalink }}</link>
+      {{- $pub := cond (not .PublishDate.IsZero) .PublishDate .Date }}
+      <pubDate>{{ $pub.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</pubDate>
+      {{- $creators := slice }}
+      {{- if and (not .Params.author) .Params.authors }}
+        {{- $items := cond (reflect.IsSlice .Params.authors) .Params.authors (slice .Params.authors) }}
+        {{- range $items }}
+          {{- $val := "" }}
+          {{- if reflect.IsMap . }}
+            {{- $raw := index . "name" | default (index . "Name") | default (index . "byline") | default (index . "Byline") }}
+            {{- if and $raw (not (reflect.IsMap $raw)) (not (reflect.IsSlice $raw)) }}
+              {{- $val = strings.TrimSpace (printf "%v" $raw) }}
+            {{- end }}
+          {{- else if and . (not (reflect.IsSlice .)) }}
+            {{- $val = strings.TrimSpace (printf "%v" .) }}
+          {{- end }}
+          {{- if $val }}{{ $creators = $creators | append $val }}{{ end }}
+        {{- end }}
+      {{- end }}
+      {{- if eq (len $creators) 0 }}
+        {{- $creators = partial "article-authors.html" . }}
+      {{- end }}
+      {{- range $creators }}
+      <dc:creator>{{ . | transform.XMLEscape | safeHTML }}</dc:creator>
+      {{- end }}
+      <guid>{{ .Permalink }}</guid>
+      <description>{{ .Summary | transform.XMLEscape | safeHTML }}</description>
+    </item>
+    {{- end }}
+  </channel>
+</rss>

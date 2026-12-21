@@ -1,0 +1,43 @@
+{{- $dest := strings.TrimSpace (.Destination | default "") -}}
+{{- $safe := "" -}}
+{{- if and $dest (not (findRE `[\x00-\x1f\x7f\\]` $dest 1)) -}}
+  {{- $lower := lower $dest -}}
+  {{- if hasPrefix $dest "#" -}}
+    {{- $safe = $dest -}}
+  {{- else if or (hasPrefix $lower "https://") (hasPrefix $lower "http://") -}}
+    {{- with try (urls.Parse $dest) -}}
+      {{- if and (not .Err) (in (slice "http" "https") (lower .Value.Scheme)) .Value.Hostname (not .Value.User) -}}
+        {{- $safe = $dest -}}
+      {{- end -}}
+    {{- end -}}
+  {{- else if hasPrefix $lower "mailto:" -}}
+    {{- $addr := strings.TrimSpace (substr $dest 7) -}}
+    {{- if and $addr (in $addr "@") (not (findRE `[\s<>]` $addr 1)) -}}
+      {{- $safe = $dest -}}
+    {{- end -}}
+  {{- else if and (hasPrefix $dest "/") (not (hasPrefix $dest "//")) -}}
+    {{- $trimmed := strings.TrimPrefix "/" $dest -}}
+    {{- with try (urls.Parse $trimmed) -}}
+      {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) -}}
+        {{- $baseTrim := strings.TrimSuffix "/" ("" | relURL) -}}
+        {{- if and $baseTrim (or (eq $dest $baseTrim) (hasPrefix $dest (printf "%s/" $baseTrim))) -}}
+          {{- $safe = $dest -}}
+        {{- else -}}
+          {{- $safe = printf "%s%s" $baseTrim $dest -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- else if not (hasPrefix $dest "//") -}}
+    {{- with try (urls.Parse $dest) -}}
+      {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) -}}
+        {{- $safe = $dest -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if $safe -}}
+{{- $allowedAttrs := slice "id" "class" "rel" "target" "lang" "hreflang" "download" "role" "tabindex" -}}
+<a href="{{ $safe | safeURL }}"{{- with .Title }} title="{{ . }}"{{- end }}{{- range $k, $v := .Attributes }}{{- $lk := lower $k }}{{- if or (in $allowedAttrs $lk) (and (or (hasPrefix $lk "aria-") (hasPrefix $lk "data-")) (findRE `^(aria|data)-[a-z][a-z0-9-]*$` $lk)) }}{{- printf " %s=\"%s\"" $lk (printf "%v" $v | htmlEscape) | safeHTMLAttr }}{{- end }}{{- end }}>{{ .Text | safeHTML }}</a>
+{{- else -}}
+{{ .Text | safeHTML }}
+{{- end -}}

@@ -1,4 +1,4 @@
-{{- $relDef := "me noopener" -}}
+{{- $relDef := "noopener noreferrer" -}}
 {{- $labels := dict
   "bluesky" "Bluesky"
   "calendly" "Calendly"
@@ -33,5 +33,13 @@
 {{- range . -}}
   {{- $label := index $labels .name | default (.name | humanize) -}}
   {{- $isMail := hasPrefix .url "mailto:" -}}
-  <a href="{{ .url }}"{{ if not $isMail }} target="_blank"{{ end }} rel="{{ .rel | default $relDef }}" title="{{ $label }}" aria-label="{{ $label }}">{{ partial "svg.html" . }}</a>
+  {{- $relTokens := findRE `\S+` (lower (strings.TrimSpace (printf "%v" (.rel | default "")))) -}}
+  {{- if not $isMail -}}
+    {{- if not (in $relTokens "noopener") -}}{{- $relTokens = $relTokens | append "noopener" -}}{{- end -}}
+    {{- if not (in $relTokens "noreferrer") -}}{{- $relTokens = $relTokens | append "noreferrer" -}}{{- end -}}
+  {{- else if eq (len $relTokens) 0 -}}
+    {{- $relTokens = slice "noopener" -}}
+  {{- end -}}
+  {{- $rel := delimit $relTokens " " | default $relDef -}}
+  <a href="{{ .url }}"{{ if not $isMail }} target="_blank"{{ end }} rel="{{ $rel }}" title="{{ $label }}" aria-label="{{ $label }}">{{ partial "svg.html" . }}</a>
 {{- end -}}

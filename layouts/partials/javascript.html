@@ -1,3 +1,6 @@
+{{- $sriPattern := `^(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==)(?:\s+(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==))*$` -}}
+{{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
+{{- $falsy := slice "false" "0" "no" "off" "" -}}
 {{ $main := resources.Get "js/main.js" }}
 {{ $menu := resources.Get "js/menu.js" }}
 {{ $theme := resources.Get "js/theme.js" }}
@@ -6,8 +9,27 @@
 
 {{- if partial "snapper-active.html" . }}
 {{- $sembr := resources.Get "js/sembr.js" | resources.Minify | resources.Fingerprint "sha512" }}
-<script src="{{ $sembr.RelPermalink }}" integrity="{{ $sembr.Data.Integrity }}" defer
-  {{- with .Site.Params.Snapper }}{{ if reflect.IsMap . }}{{ with .wasm }}{{ $w := strings.TrimSpace (printf "%v" .) }}{{ if and $w (not (hasPrefix $w "//")) (not (in $w ":")) }} data-snapper-wasm="{{ strings.TrimLeft "/" $w | relURL }}"{{ end }}{{ end }}{{ with .default }} data-sembr-default="{{ . }}"{{ end }}{{ end }}{{ end }}></script>
+{{- $snapperWasm := "" -}}
+{{- $snapperDefault := "" -}}
+{{- with .Site.Params.Snapper -}}
+  {{- if reflect.IsMap . -}}
+    {{- with .wasm -}}
+      {{- $w := strings.TrimSpace (printf "%v" .) -}}
+      {{- if and $w (not (hasPrefix $w "//")) (not (in $w ":")) (not (in $w `\`)) (not (in $w "..")) (not (findRE $badURLChars $w 1)) -}}
+        {{- $trimmedWasm := strings.TrimPrefix "/" $w -}}
+        {{- if and $trimmedWasm (not (hasPrefix $trimmedWasm "/")) -}}
+          {{- with try (urls.Parse $trimmedWasm) -}}
+            {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) -}}
+              {{- $snapperWasm = $trimmedWasm | relURL -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- with .default -}}{{- $snapperDefault = printf "%v" . -}}{{- end -}}
+  {{- end -}}
+{{- end }}
+<script src="{{ $sembr.RelPermalink }}" integrity="{{ $sembr.Data.Integrity }}" defer{{ with $snapperWasm }} data-snapper-wasm="{{ . }}"{{ end }}{{ with $snapperDefault }} data-sembr-default="{{ . }}"{{ end }}></script>
 {{- end }}
 
 {{- $hasFootnotes := and .IsPage (in .Content "footnote-ref") -}}
@@ -38,14 +60,66 @@
 <script data-goatcounter="https://{{ .Site.Params.GoatCounter }}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 {{- end }}
 
-{{- if .Site.Params.Plausible }}
-<script defer data-domain="{{ .Site.Params.Plausible.dataDomain }}" src="https://{{ .Site.Params.Plausible.host }}/js/script.hash.outbound-links.js"></script>
+{{- with .Site.Params.Plausible -}}
+  {{- if and (reflect.IsMap .) (partial "integration-enabled.html" .) -}}
+    {{- $pDomain := strings.TrimSpace (printf "%v" (or (index . "datadomain") (index . "dataDomain") "")) -}}
+    {{- $pRawHost := strings.TrimRight "/" (strings.TrimSpace (printf "%v" (index . "host" | default ""))) -}}
+    {{- $pOrigin := "" -}}
+    {{- if and $pDomain $pRawHost (not (findRE $badURLChars $pRawHost 1)) -}}
+      {{- $pCand := "" -}}
+      {{- if hasPrefix $pRawHost "https://" -}}
+        {{- $pCand = $pRawHost -}}
+      {{- else if not (in $pRawHost "://") -}}
+        {{- $pCand = printf "https://%s" $pRawHost -}}
+      {{- end -}}
+      {{- if $pCand -}}
+        {{- with try (urls.Parse $pCand) -}}
+          {{- if not .Err -}}
+            {{- with .Value -}}
+              {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (or (eq .Path "") (eq .Path "/")) (eq .RawQuery "") (eq .Fragment "") -}}
+                {{- $pOrigin = printf "https://%s" .Host -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and $pDomain $pOrigin }}
+<script defer data-domain="{{ $pDomain }}" src="{{ $pOrigin }}/js/script.hash.outbound-links.js"></script>
 <script>window.plausible = window.plausible || function() { (window.plausible.q = window.plausible.q || []).push(arguments) }</script>
+    {{- end -}}
+  {{- end -}}
 {{- end }}
 
-{{- if .Site.Params.Umami }}
-<script defer src="https://{{ .Site.Params.Umami.host }}/script.js" data-website-id="{{ .Site.Params.Umami.websiteId }}"></script>
+{{- with .Site.Params.Umami -}}
+  {{- if and (reflect.IsMap .) (partial "integration-enabled.html" .) -}}
+    {{- $uSiteID := strings.TrimSpace (printf "%v" (or (index . "websiteid") (index . "websiteId") "")) -}}
+    {{- $uRawHost := strings.TrimRight "/" (strings.TrimSpace (printf "%v" (index . "host" | default ""))) -}}
+    {{- $uOrigin := "" -}}
+    {{- if and $uSiteID $uRawHost (not (findRE $badURLChars $uRawHost 1)) -}}
+      {{- $uCand := "" -}}
+      {{- if hasPrefix $uRawHost "https://" -}}
+        {{- $uCand = $uRawHost -}}
+      {{- else if not (in $uRawHost "://") -}}
+        {{- $uCand = printf "https://%s" $uRawHost -}}
+      {{- end -}}
+      {{- if $uCand -}}
+        {{- with try (urls.Parse $uCand) -}}
+          {{- if not .Err -}}
+            {{- with .Value -}}
+              {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (or (eq .Path "") (eq .Path "/")) (eq .RawQuery "") (eq .Fragment "") -}}
+                {{- $uOrigin = printf "https://%s" .Host -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and $uSiteID $uOrigin }}
+<script defer src="{{ $uOrigin }}/script.js" data-website-id="{{ $uSiteID }}"></script>
 <script>window.umami=window.umami||{track:function(){}};document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a'):null;if(a&&/^https?:$/.test(a.protocol)&&a.hostname!==location.hostname)umami.track('Outbound Link',{url:a.href})});</script>
+    {{- end -}}
+  {{- end -}}
 {{- end }}
 
 {{- partial "antics.html" . -}}
@@ -64,13 +138,13 @@
 <script defer src="{{ $codefold.RelPermalink }}" integrity="{{ $codefold.Data.Integrity }}"></script>
 {{- end }}
 
-{{- if and .IsPage (or (eq .Section "posts") (partial "post-code-data.html" .) (findRE "<pre" .Content 1)) }}
+{{- if and .IsPage (or (in (partial "content-sections.html" .) .Section) (partial "post-code-data.html" .) (findRE "<pre" .Content 1)) }}
 {{- $copyClipboard := resources.Get "js/copyClipboard.js" | resources.Minify | resources.Fingerprint "sha512" }}
 <script defer src="{{ $copyClipboard.RelPermalink }}" integrity="{{ $copyClipboard.Data.Integrity }}"></script>
 {{- end }}
 
 {{- $ookDisabled := and (ne .Site.Params.Ookcite nil) (not (partial "integration-enabled.html" .Site.Params.Ookcite)) -}}
-{{- if and (not $ookDisabled) (or (ne (partial "ookcite-token.html" .) "") (.HasShortcode "ookcite-collection")) }}
+{{- if and (not $ookDisabled) (or (ne (partial "ookcite-token.html" .) "") (.HasShortcode "ookcite-collection") (.HasShortcode "ookcite-work") (.HasShortcode "ookcite-bib") (.HasShortcode "ookcite-reading-list") (in .Content "ook-copy") (in .Content "ook-tools")) }}
 {{- $ookciteJS := resources.Get "js/ookcite-embed.js" | resources.Minify | resources.Fingerprint "sha512" }}
 <script defer src="{{ $ookciteJS.RelPermalink }}" integrity="{{ $ookciteJS.Data.Integrity }}"></script>
 {{- end }}
@@ -85,8 +159,81 @@
 <script defer src="{{ $search.RelPermalink }}" integrity="{{ $search.Data.Integrity }}"></script>
 {{- end }}
 
-{{ range $val := $.Site.Params.customJS }}
-	{{ if gt (len $val) 0 }}
-		<script src="{{ $val }}"></script>
-	{{ end }}
-{{ end }}
+{{- with partial "babbler-config.html" . -}}
+  {{- if and (reflect.IsMap .) (index . "enabled") (index . "counts") -}}
+    {{- $bRawHost := strings.TrimSpace (printf "%v" (index . "host" | default "")) -}}
+    {{- $bSiteID := strings.TrimSpace (printf "%v" (or (index . "siteid") (index . "siteID") "")) -}}
+    {{- $bHost := "" -}}
+    {{- if and (hasPrefix $bRawHost "https://") (not (findRE $badURLChars $bRawHost 1)) -}}
+      {{- with try (urls.Parse $bRawHost) -}}
+        {{- if not .Err -}}
+          {{- with .Value -}}
+            {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (eq .RawQuery "") (eq .Fragment "") -}}
+              {{- $bHost = printf "https://%s%s" .Host (strings.TrimRight "/" .Path) -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and $bHost (findRE `^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$` $bSiteID) -}}
+      {{- with resources.Get "js/babbler-count.js" -}}
+        {{- $babblerCount := . | resources.Minify | resources.Fingerprint "sha512" }}
+<script defer src="{{ $babblerCount.RelPermalink }}" integrity="{{ $babblerCount.Data.Integrity }}" data-babbler-host="{{ $bHost }}" data-babbler-site="{{ $bSiteID }}"></script>
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if or (.HasShortcode "packages-catalog") (in .Content "data-packages-catalog") -}}
+  {{- with resources.Get "js/packages-catalog.js" -}}
+    {{- $packagesJS := . | resources.Minify | resources.Fingerprint "sha512" }}
+<script defer src="{{ $packagesJS.RelPermalink }}" integrity="{{ $packagesJS.Data.Integrity }}"></script>
+  {{- end -}}
+{{- end -}}
+
+{{- range $entry := site.Params.customJS -}}
+  {{- $path := "" -}}
+  {{- $scope := "all" -}}
+  {{- $defer := true -}}
+  {{- $integrity := "" -}}
+  {{- if reflect.IsMap $entry -}}
+    {{- $path = strings.TrimSpace (printf "%v" (index $entry "path" | default (index $entry "src") | default "")) -}}
+    {{- with index $entry "scope" -}}{{- $scope = . -}}{{- end -}}
+    {{- if isset $entry "defer" -}}
+      {{- $dv := index $entry "defer" -}}
+      {{- $defer = and (ne $dv nil) (not (not $dv)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $dv))))) -}}
+    {{- end -}}
+    {{- with index $entry "integrity" -}}
+      {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+      {{- if findRE $sriPattern $cand -}}
+        {{- $integrity = $cand -}}
+      {{- else if $cand -}}
+        {{- errorf "Invalid params.customJS integrity SRI hash: %q" $cand -}}
+      {{- end -}}
+    {{- end -}}
+  {{- else -}}
+    {{- $path = strings.TrimSpace (printf "%v" $entry) -}}
+  {{- end -}}
+  {{- if $path -}}
+    {{- $scopes := cond (reflect.IsSlice $scope) $scope (slice (printf "%v" $scope)) -}}
+    {{- $match := false -}}
+    {{- range $scopes -}}
+      {{- $s := lower (strings.TrimSpace (printf "%v" .)) -}}
+      {{- if or (eq $s "") (eq $s "all") -}}
+        {{- $match = true -}}
+      {{- else if and (eq $s "home") $.IsHome -}}
+        {{- $match = true -}}
+      {{- else if and (eq $s "single") $.IsPage -}}
+        {{- $match = true -}}
+      {{- else if and (eq $s "list") (not $.IsPage) (not $.IsHome) -}}
+        {{- $match = true -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if $match -}}
+      {{- with partialCached "static-asset.html" $path $path site.BaseURL }}
+        {{- $isExt := hasPrefix . "https://" }}
+<script src="{{ . }}"{{ with $integrity }} integrity="{{ . }}"{{ end }}{{ if $isExt }} crossorigin="anonymous" referrerpolicy="no-referrer"{{ else if $integrity }} crossorigin="anonymous"{{ end }}{{ if $defer }} defer{{ end }}></script>
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}

@@ -1,0 +1,54 @@
+{{- $cfg := dict -}}
+{{- if reflect.IsMap site.Params.robots -}}
+  {{- $cfg = site.Params.robots -}}
+{{- end -}}
+User-agent: *
+{{- with index $cfg "contentsignal" }}
+  {{- $signal := strings.TrimSpace (replaceRE `[\r\n]+` " " (printf "%v" .)) }}
+  {{- if $signal }}
+Content-Signal: {{ $signal }}
+  {{- end }}
+{{- end }}
+{{- $disallows := slice -}}
+{{- with index $cfg "disallow" }}
+  {{- $raw := cond (reflect.IsSlice .) . (slice .) }}
+  {{- range $raw }}
+    {{- $p := strings.TrimSpace (replaceRE `[\r\n]+` "" (printf "%v" .)) }}
+    {{- if $p }}{{- $disallows = $disallows | append $p -}}{{- end }}
+  {{- end }}
+{{- end }}
+{{- if gt (len $disallows) 0 }}
+  {{- range $disallows }}
+Disallow: {{ . }}
+  {{- end }}
+{{- else }}
+Allow: /
+{{- end }}
+{{- with index $cfg "allow" }}
+  {{- $raw := cond (reflect.IsSlice .) . (slice .) }}
+  {{- range $raw }}
+    {{- $p := strings.TrimSpace (replaceRE `[\r\n]+` "" (printf "%v" .)) }}
+    {{- if $p }}
+Allow: {{ $p }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- with index $cfg "extrarules" }}
+  {{- if reflect.IsSlice . }}
+    {{- range . }}
+      {{- $rule := strings.TrimSpace (printf "%v" .) }}
+      {{- if $rule }}
+
+{{ $rule }}
+      {{- end }}
+    {{- end }}
+  {{- else }}
+    {{- $rule := strings.TrimSpace (printf "%v" .) }}
+    {{- if $rule }}
+
+{{ $rule }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+
+Sitemap: {{ "sitemap.xml" | absURL }}

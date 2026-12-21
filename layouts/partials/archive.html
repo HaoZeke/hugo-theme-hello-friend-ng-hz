@@ -6,7 +6,13 @@
   {{- with .Content }}<div class="archive-intro">{{ . }}</div>{{ end }}
   {{- if .Pages }}
     {{- $pages := .Pages.ByDate.Reverse -}}
-    {{- $pager := .Paginate ($pages.GroupByDate "2006") -}}
+    {{- $groups := $pages.GroupByDate "2006" -}}
+    {{- $pager := false -}}
+    {{- with site.Params.section.paginate | default site.Params.paginate -}}
+      {{- $pager = $.Paginate $groups . -}}
+    {{- else -}}
+      {{- $pager = .Paginate $groups -}}
+    {{- end -}}
     {{- range $pager.PageGroups }}
       {{ partial "archive-year.html" . }}
     {{- end }}

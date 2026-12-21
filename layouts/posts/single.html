@@ -32,15 +32,14 @@
         </article>
         {{ partial "article-terms.html" . }}
         <p class="post-info word-count">{{ i18n "wordCount" .WordCount }}</p>
-
-        {{ if (eq site.Params.showHumanAuthorBadge true) }}
-          {{ partial "human-author-badge.html" . }}
-        {{ end }}
+        {{- partial "sharing-icons.html" . -}}
+        {{- partial "human-author-badge.html" . -}}
 
         {{ if and (not site.Params.DisableReadOtherPosts) (or .NextInSection .PrevInSection) }}
-            <nav class="pagination" aria-label="{{ site.Params.ReadOtherPosts | default "Read other posts" }}">
+            {{- $readOther := site.Params.ReadOtherPosts | default "Read other posts" -}}
+            <nav class="pagination" aria-label="{{ $readOther }}">
                 <div class="pagination__title">
-                    <span class="pagination__title-h">{{ site.Params.ReadOtherPosts }}</span>
+                    <span class="pagination__title-h">{{ $readOther }}</span>
                     <hr aria-hidden="true" />
                 </div>
 
@@ -68,10 +67,26 @@
 
         {{ if .IsPage }}
             {{ if site.Params.Webmention }}
-                {{- $wmAction := printf "https://webmention.io/%s/webmention" (urls.Parse site.BaseURL).Host -}}
-                {{- if reflect.IsMap site.Params.Webmention -}}
-                    {{- with site.Params.Webmention.webmention }}{{ $wmAction = . }}{{ end -}}
+                {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
+                {{- $wmAction := "" -}}
+                {{- with try (urls.Parse site.BaseURL) -}}
+                    {{- if and (not .Err) (ne .Value.Hostname "") -}}
+                        {{- $wmAction = printf "https://webmention.io/%s/webmention" .Value.Host -}}
+                    {{- end -}}
                 {{- end -}}
+                {{- if reflect.IsMap site.Params.Webmention -}}
+                    {{- with site.Params.Webmention.webmention -}}
+                        {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+                        {{- if and (hasPrefix $cand "https://") (not (findRE $badURLChars $cand 1)) -}}
+                            {{- with try (urls.Parse $cand) -}}
+                                {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+                                    {{- $wmAction = $cand -}}
+                                {{- end -}}
+                            {{- end -}}
+                        {{- end -}}
+                    {{- end -}}
+                {{- end -}}
+                {{- if $wmAction }}
                 <div class="webmention-form">
                     <form action="{{ $wmAction }}" method="post">
                         <label for="webmention-source">Did you mention this article on your website? Put the URL of your post here:</label><br/>
@@ -80,14 +95,19 @@
                         <input value="Send Webmention" type="submit"/>
                     </form>
                 </div>
+                {{- end }}
                 <div id="webmention-container"></div>
+                {{- .Scratch.Set "webmentionsRendered" true -}}
                 {{ partial "webmention.html" . }}
             {{ end }}
 
             {{ if .Params.comments }}
+                {{- $commentsHTML := partial "comments.html" . -}}
+                {{- if ne (strings.TrimSpace (printf "%s" $commentsHTML)) "" }}
                 <div id="comments" class="thin">
-                    {{- partial "comments.html" . -}}
+                    {{ $commentsHTML }}
                 </div>
+                {{- end }}
             {{ end }}
         {{ end }}
     </main>

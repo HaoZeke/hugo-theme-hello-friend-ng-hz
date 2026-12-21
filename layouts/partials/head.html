@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 {{- end }}
 {{- if .IsTranslated }}
-<link href="https://cdnjs.cloudflare.com/ajax/libs/flag-icon-css/3.2.1/css/flag-icon.min.css" rel="stylesheet" type="text/css" integrity="sha384-CNWQIkh7KMOjk+d6zOXpRHiJOaNlfzLNIXDF3oSSErh3SyrCez4BeQjsfUNhUvlz" crossorigin="anonymous">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/flag-icon-css/3.2.1/css/flag-icon.min.css" rel="stylesheet" integrity="sha384-CNWQIkh7KMOjk+d6zOXpRHiJOaNlfzLNIXDF3oSSErh3SyrCez4BeQjsfUNhUvlz" crossorigin="anonymous">
 {{- end }}
 
 {{- if $useLittlefoot }}
@@ -47,11 +47,49 @@
 {{ $style := resources.Get "scss/main.scss" | css.Sass $options | css.PostCSS (dict "config" "config/postcss.config.js") | resources.Minify | resources.Fingerprint }}
 <link rel="stylesheet" href="{{ $style.RelPermalink }}" integrity="{{ $style.Data.Integrity }}">
 
-{{ range $val := site.Params.customCSS }}
-{{ if gt (len $val) 0 }}
-<link rel="stylesheet" type="text/css" href="{{ $val }}">
-{{ end }}
-{{ end }}
+{{- $sriPattern := `^(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==)(?:\s+(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==))*$` -}}
+{{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
+{{- range $entry := site.Params.customCSS -}}
+  {{- $path := "" -}}
+  {{- $scope := "all" -}}
+  {{- $integrity := "" -}}
+  {{- if reflect.IsMap $entry -}}
+    {{- $path = strings.TrimSpace (printf "%v" (index $entry "path" | default (index $entry "href") | default (index $entry "src") | default "")) -}}
+    {{- with index $entry "scope" -}}{{- $scope = . -}}{{- end -}}
+    {{- with index $entry "integrity" -}}
+      {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+      {{- if findRE $sriPattern $cand -}}
+        {{- $integrity = $cand -}}
+      {{- else if $cand -}}
+        {{- errorf "Invalid params.customCSS integrity SRI hash: %q" $cand -}}
+      {{- end -}}
+    {{- end -}}
+  {{- else -}}
+    {{- $path = strings.TrimSpace (printf "%v" $entry) -}}
+  {{- end -}}
+  {{- if $path -}}
+    {{- $scopes := cond (reflect.IsSlice $scope) $scope (slice (printf "%v" $scope)) -}}
+    {{- $match := false -}}
+    {{- range $scopes -}}
+      {{- $s := lower (strings.TrimSpace (printf "%v" .)) -}}
+      {{- if or (eq $s "") (eq $s "all") -}}
+        {{- $match = true -}}
+      {{- else if and (eq $s "home") $.IsHome -}}
+        {{- $match = true -}}
+      {{- else if and (eq $s "single") $.IsPage -}}
+        {{- $match = true -}}
+      {{- else if and (eq $s "list") (not $.IsPage) (not $.IsHome) -}}
+        {{- $match = true -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if $match -}}
+      {{- with partialCached "static-asset.html" $path $path site.BaseURL }}
+        {{- $isExt := hasPrefix . "https://" }}
+<link rel="stylesheet" href="{{ . }}"{{ with $integrity }} integrity="{{ . }}"{{ end }}{{ if $isExt }} crossorigin="anonymous" referrerpolicy="no-referrer"{{ else if $integrity }} crossorigin="anonymous"{{ end }}>
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
 
 {{- if site.Params.Prism }}
 <link href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" integrity="sha384-wFjoQjtV1y5jVHbt0p35Ui8aV8GVpEZkyF99OXWqP/eNJDU93D3Ugxkoyh6Y2I4A" crossorigin="anonymous" />
@@ -64,61 +102,302 @@
   {{- end }}
 {{- end }}
 
-{{- partial "favicons.html" . }}
-
-{{- template "_internal/schema.html" . }}
-{{- if .IsHome }}
-<script type="application/ld+json">
-{{- $img := "" -}}
-{{- with .Params.images -}}
-{{- $img = index . 0 | absURL -}}
-{{- else -}}
-{{- with site.Params.images -}}
-{{- $img = index . 0 | absURL -}}
-{{- end -}}
-{{- end -}}
-{{- $publisherName := site.Title -}}
+{{- /* Collect author config, verified rel="me" URLs, and sameAs links. */ -}}
+{{- $homeURL := site.Home.Permalink -}}
+{{- $homeTrim := strings.TrimSuffix "/" $homeURL -}}
+{{- $authorCfg := dict -}}
+{{- $authorFullName := "" -}}
+{{- $authorByline := "" -}}
 {{- with or site.Params.author site.Params.Author -}}
   {{- if reflect.IsMap . -}}
-    {{- $publisherName = index . "name" | default (index . "Name") | default $publisherName -}}
+    {{- $authorCfg = . -}}
+    {{- with index . "name" | default (index . "Name") -}}{{- $authorFullName = strings.TrimSpace (printf "%v" .) -}}{{- end -}}
+    {{- with index . "byline" | default (index . "Byline") -}}{{- $authorByline = strings.TrimSpace (printf "%v" .) -}}{{- end -}}
   {{- else if not (reflect.IsSlice .) -}}
-    {{- $publisherName = printf "%v" . | default $publisherName -}}
+    {{- $authorFullName = strings.TrimSpace (printf "%v" .) -}}
   {{- end -}}
 {{- end -}}
-{{- $schema := dict "@context" "https://schema.org" "@type" "WebSite" "name" site.Title "url" .Permalink "description" $metaDesc "publisher" (dict "@type" "Person" "name" $publisherName "url" site.BaseURL) -}}
-{{- with $img }}{{ $schema = merge $schema (dict "image" .) }}{{ end }}
+{{- $personName := $authorByline | default $authorFullName | default site.Title -}}
+{{- $personID := printf "%s#author" $homeTrim -}}
+{{- with index $authorCfg "id" -}}
+  {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+  {{- if and $cand (not (findRE $badURLChars $cand 1)) -}}
+    {{- if hasPrefix $cand "#" -}}
+      {{- $personID = printf "%s%s" $homeTrim $cand -}}
+    {{- else if hasPrefix $cand "https://" -}}
+      {{- with try (urls.Parse $cand) -}}
+        {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+          {{- $personID = $cand -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $personURL := $homeURL -}}
+{{- $rawAuthorURL := index $authorCfg "researchurl" | default (index $authorCfg "url") | default (index $authorCfg "page") | default "" -}}
+{{- $rawAuthorURL = strings.TrimSpace (printf "%v" $rawAuthorURL) -}}
+{{- if and $rawAuthorURL (not (findRE $badURLChars $rawAuthorURL 1)) -}}
+  {{- if hasPrefix $rawAuthorURL "https://" -}}
+    {{- with try (urls.Parse $rawAuthorURL) -}}
+      {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+        {{- $personURL = $rawAuthorURL -}}
+      {{- end -}}
+    {{- end -}}
+  {{- else if and (not (hasPrefix $rawAuthorURL "//")) (not (in $rawAuthorURL ":")) (not (in $rawAuthorURL `\`)) -}}
+    {{- $trimmedAuthorURL := strings.TrimPrefix "/" $rawAuthorURL -}}
+    {{- with try (urls.Parse $trimmedAuthorURL) -}}
+      {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) -}}
+        {{- $personURL = $trimmedAuthorURL | absURL -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $personIdentifier := "" -}}
+{{- with index $authorCfg "orcid" -}}
+  {{- $rawOrcid := strings.TrimSpace (printf "%v" .) -}}
+  {{- if and $rawOrcid (not (findRE $badURLChars $rawOrcid 1)) -}}
+    {{- if hasPrefix $rawOrcid "https://" -}}
+      {{- with try (urls.Parse $rawOrcid) -}}
+        {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+          {{- $personIdentifier = $rawOrcid -}}
+        {{- end -}}
+      {{- end -}}
+    {{- else if and (not (in $rawOrcid ":")) (not (in $rawOrcid `\`)) -}}
+      {{- $personIdentifier = printf "https://orcid.org/%s" (strings.TrimPrefix "/" $rawOrcid) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if not $personIdentifier -}}
+  {{- with index $authorCfg "identifier" -}}
+    {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+    {{- if $cand -}}{{- $personIdentifier = $cand -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $relMe := slice -}}
+{{- $sameAs := slice -}}
+{{- if reflect.IsSlice site.Params.social -}}
+  {{- range site.Params.social -}}
+    {{- if reflect.IsMap . -}}
+      {{- $u := strings.TrimSpace (printf "%v" (index . "url" | default "")) -}}
+      {{- $rel := lower (strings.TrimSpace (printf "%v" (index . "rel" | default "noopener"))) -}}
+      {{- $relTokens := findRE `\S+` $rel -}}
+      {{- $name := lower (strings.TrimSpace (printf "%v" (index . "name" | default ""))) -}}
+      {{- if and (hasPrefix $u "https://") (not (findRE $badURLChars $u 1)) -}}
+        {{- with try (urls.Parse $u) -}}
+          {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+            {{- if and (not $personIdentifier) (eq $name "orcid") -}}
+              {{- $personIdentifier = $u -}}
+            {{- end -}}
+            {{- if and (in $relTokens "me") (ne (strings.TrimSuffix "/" $u) $homeTrim) (not (in $relMe $u)) -}}
+              {{- $relMe = $relMe | append $u -}}
+            {{- end -}}
+            {{- if not (in $sameAs $u) -}}
+              {{- $sameAs = $sameAs | append $u -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- with index $authorCfg "sameas" -}}
+  {{- $entries := cond (reflect.IsSlice .) . (slice .) -}}
+  {{- range $entries -}}
+    {{- $u := strings.TrimSpace (printf "%v" .) -}}
+    {{- if and (hasPrefix $u "https://") (not (findRE $badURLChars $u 1)) -}}
+      {{- with try (urls.Parse $u) -}}
+        {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+          {{- if and (ne (strings.TrimSuffix "/" $u) $homeTrim) (not (in $relMe $u)) -}}
+            {{- $relMe = $relMe | append $u -}}
+          {{- end -}}
+          {{- if not (in $sameAs $u) -}}
+            {{- $sameAs = $sameAs | append $u -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if and $personIdentifier (hasPrefix $personIdentifier "https://") (not (findRE $badURLChars $personIdentifier 1)) -}}
+  {{- with try (urls.Parse $personIdentifier) -}}
+    {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+      {{- if and (ne (strings.TrimSuffix "/" $personIdentifier) $homeTrim) (not (in $relMe $personIdentifier)) -}}
+        {{- $relMe = $relMe | append $personIdentifier -}}
+      {{- end -}}
+      {{- if not (in $sameAs $personIdentifier) -}}
+        {{- $sameAs = $sameAs | append $personIdentifier -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if and (ne (strings.TrimSuffix "/" $personURL) $homeTrim) (not (in $sameAs $personURL)) -}}
+  {{- $sameAs = $sameAs | append $personURL -}}
+{{- end -}}
+{{- range $relMe }}
+<link rel="me" href="{{ . }}" />
+{{- end }}
+
+{{- partial "favicons.html" . }}
+
+{{- $img := "" -}}
+{{- $hasPageImg := false -}}
+{{- $rawImg := "" -}}
+{{- $fromPage := false -}}
+{{- with .Params.images -}}
+  {{- if reflect.IsSlice . -}}
+    {{- if gt (len .) 0 -}}
+      {{- $rawImg = strings.TrimSpace (printf "%v" (index . 0)) -}}
+      {{- $fromPage = true -}}
+    {{- end -}}
+  {{- else -}}
+    {{- $rawImg = strings.TrimSpace (printf "%v" .) -}}
+    {{- $fromPage = true -}}
+  {{- end -}}
+{{- else -}}
+  {{- with .Params.cover -}}
+    {{- $cov := strings.TrimSpace (printf "%v" .) -}}
+    {{- if $cov -}}
+      {{- if or (hasPrefix $cov "https://") (hasPrefix $cov "/") -}}
+        {{- $rawImg = $cov -}}
+      {{- else if and (not (hasPrefix $cov "//")) (not (findRE $badURLChars $cov 1)) (not (in $cov ":")) (not (in $cov `\`)) (not (in $cov "..")) -}}
+        {{- $rawImg = printf "/img/%s" $cov -}}
+      {{- end -}}
+      {{- $fromPage = true -}}
+    {{- end -}}
+  {{- else -}}
+    {{- with site.Params.images -}}
+      {{- if reflect.IsSlice . -}}
+        {{- if gt (len .) 0 -}}
+          {{- $rawImg = strings.TrimSpace (printf "%v" (index . 0)) -}}
+        {{- end -}}
+      {{- else -}}
+        {{- $rawImg = strings.TrimSpace (printf "%v" .) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if and $rawImg (not (findRE $badURLChars $rawImg 1)) -}}
+  {{- if hasPrefix $rawImg "https://" -}}
+    {{- with try (urls.Parse $rawImg) -}}
+      {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+        {{- $img = $rawImg -}}
+      {{- end -}}
+    {{- end -}}
+  {{- else if and (hasPrefix $rawImg "/") (not (hasPrefix $rawImg "//")) (not (in $rawImg ":")) (not (in $rawImg `\`)) (not (in $rawImg "..")) -}}
+    {{- $trimmedImg := strings.TrimPrefix "/" $rawImg -}}
+    {{- with try (urls.Parse $trimmedImg) -}}
+      {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) -}}
+        {{- $img = $trimmedImg | absURL -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if and $img $fromPage -}}
+  {{- $hasPageImg = true -}}
+{{- end -}}
+{{- $metaTitle := cond .IsHome site.Title (partial "topic-title.html" . | markdownify | plainify | htmlUnescape | strings.TrimSpace) -}}
+{{- $imgAlt := cond $hasPageImg (.Params.coverAlt | default $metaTitle | plainify) site.Title -}}
+{{- $twitterCard := cond $hasPageImg "summary_large_image" "summary" -}}
+
+<meta itemprop="name" content="{{ $metaTitle }}">
+<meta itemprop="description" content="{{ $metaDesc }}">
+{{- if not .PublishDate.IsZero }}
+<meta itemprop="datePublished" content="{{ .PublishDate.Format "2006-01-02T15:04:05Z07:00" }}">
+{{- end }}
+{{- if not .Lastmod.IsZero }}
+<meta itemprop="dateModified" content="{{ .Lastmod.Format "2006-01-02T15:04:05Z07:00" }}">
+{{- end }}
+{{- with $img }}
+<meta itemprop="image" content="{{ . }}">
+{{- end }}
+
+{{- $person := dict "@type" "Person" "@id" $personID "name" $personName "url" $personURL -}}
+{{- if and $authorFullName $authorByline (ne $authorFullName $authorByline) -}}
+  {{- $person = merge $person (dict "alternateName" $authorFullName) -}}
+{{- end -}}
+{{- with $personIdentifier -}}{{- $person = merge $person (dict "identifier" .) -}}{{- end -}}
+{{- if gt (len $sameAs) 0 -}}{{- $person = merge $person (dict "sameAs" $sameAs) -}}{{- end -}}
+
+{{- $contentSections := partial "content-sections.html" . -}}
+{{- if .IsHome }}
+<script type="application/ld+json">
+{{- $website := dict "@type" "WebSite" "@id" (printf "%s#website" $homeTrim) "name" site.Title "url" .Permalink "description" $metaDesc "publisher" (dict "@id" $personID) -}}
+{{- if gt (len $sameAs) 0 -}}{{- $website = merge $website (dict "sameAs" $sameAs) -}}{{- end -}}
+{{- with $img -}}{{- $website = merge $website (dict "image" .) -}}{{- end -}}
+{{- $schema := dict "@context" "https://schema.org" "@graph" (slice $website $person) -}}
 {{ $schema | jsonify | safeJS }}
 </script>
-{{- else if and .IsPage (in (slice "posts" "snippets") .Section) }}
+{{- else if and .IsPage (in $contentSections .Section) }}
 <meta name="prism.genre" content="blogentry">
 <script type="application/ld+json">
-{{- $img := "" -}}
-{{- with .Params.images -}}
-{{- $img = index . 0 | absURL -}}
-{{- else -}}
-{{- with site.Params.images -}}
-{{- $img = index . 0 | absURL -}}
-{{- end -}}
-{{- end -}}
 {{- $authors := slice -}}
 {{- range partial "article-authors.html" . -}}
-  {{- $authors = $authors | append (dict "@type" "Person" "name" .) -}}
+  {{- $a := dict "@type" "Person" "name" . -}}
+  {{- if or (and $authorByline (eq . $authorByline)) (and $authorFullName (eq . $authorFullName)) -}}
+    {{- $a = merge $person (dict "name" .) -}}
+  {{- end -}}
+  {{- $authors = $authors | append $a -}}
 {{- end -}}
-{{- $schema := dict "@context" "https://schema.org" "@type" "BlogPosting" "headline" (.Title | plainify) "description" $metaDesc "url" .Permalink "mainEntityOfPage" (dict "@type" "WebPage" "@id" .Permalink) "datePublished" (.PublishDate.Format "2006-01-02T15:04:05Z07:00") "dateModified" (.Lastmod.Format "2006-01-02T15:04:05Z07:00") "author" $authors -}}
-{{- with $img }}{{ $schema = merge $schema (dict "image" .) }}{{ end }}
+{{- $pubDate := cond (not .PublishDate.IsZero) .PublishDate .Date -}}
+{{- $modDate := cond (not .Lastmod.IsZero) .Lastmod $pubDate -}}
+{{- $posting := dict "@type" "BlogPosting" "headline" $metaTitle "description" $metaDesc "url" .Permalink "mainEntityOfPage" (dict "@type" "WebPage" "@id" .Permalink) "author" $authors "publisher" (dict "@id" $personID) -}}
+{{- if not $pubDate.IsZero -}}{{- $posting = merge $posting (dict "datePublished" ($pubDate.Format "2006-01-02T15:04:05Z07:00")) -}}{{- end -}}
+{{- if not $modDate.IsZero -}}{{- $posting = merge $posting (dict "dateModified" ($modDate.Format "2006-01-02T15:04:05Z07:00")) -}}{{- end -}}
+{{- with $img -}}{{- $posting = merge $posting (dict "image" .) -}}{{- end -}}
+{{- $schema := dict "@context" "https://schema.org" "@graph" (slice $posting $person) -}}
 {{ $schema | jsonify | safeJS }}
 </script>
 {{- end }}
+
 {{- if not site.Params.isTheme }}
-{{- template "_internal/opengraph.html" . }}
+{{- $rawLocale := site.Language.LanguageCode | default site.Language.Lang | default "en" -}}
+{{- $localeParts := split (replace (strings.TrimSpace $rawLocale) "-" "_") "_" -}}
+{{- $ogLocale := lower (index $localeParts 0) -}}
+{{- if eq (len $localeParts) 2 -}}
+  {{- with index $localeParts 1 -}}{{- $ogLocale = printf "%s_%s" $ogLocale (upper .) -}}{{- end -}}
+{{- else if gt (len $localeParts) 2 -}}
+  {{- with index $localeParts (sub (len $localeParts) 1) -}}{{- $ogLocale = printf "%s_%s" $ogLocale (upper .) -}}{{- end -}}
 {{- end }}
-{{- template "_internal/twitter_cards.html" . }}
+<meta property="og:url" content="{{ .Permalink }}" />
+<meta property="og:site_name" content="{{ site.Title }}" />
+<meta property="og:title" content="{{ $metaTitle }}" />
+<meta property="og:description" content="{{ $metaDesc }}" />
+<meta property="og:locale" content="{{ $ogLocale }}" />
+<meta property="og:type" content="{{ if .IsPage }}article{{ else }}website{{ end }}" />
+{{- if .IsPage }}
+  {{- $ogSection := .Section -}}
+  {{- with .Params.categories -}}
+    {{- if and (reflect.IsSlice .) (gt (len .) 0) -}}{{- $ogSection = index . 0 -}}{{- else if not (reflect.IsSlice .) -}}{{- $ogSection = printf "%v" . -}}{{- end -}}
+  {{- end -}}
+  {{- with $ogSection }}
+<meta property="article:section" content="{{ . }}" />
+  {{- end }}
+  {{- if not .PublishDate.IsZero }}
+<meta property="article:published_time" content="{{ .PublishDate.Format "2006-01-02T15:04:05Z07:00" }}" />
+  {{- end }}
+  {{- if not .Lastmod.IsZero }}
+<meta property="article:modified_time" content="{{ .Lastmod.Format "2006-01-02T15:04:05Z07:00" }}" />
+  {{- end }}
+  {{- with .Params.tags }}
+    {{- range cond (reflect.IsSlice .) . (slice .) }}
+<meta property="article:tag" content="{{ . }}" />
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- with $img }}
+<meta property="og:image" content="{{ . }}" />
+<meta property="og:image:alt" content="{{ $imgAlt }}" />
+{{- end }}
 
-{{ range .Params.categories }}
-    <meta property="article:section" content="{{ . }}" />
-{{ end }}
-
-{{- /* article:published_time and article:modified_time come from _internal/opengraph.html */ -}}
+<meta name="twitter:card" content="{{ $twitterCard }}" />
+<meta name="twitter:title" content="{{ $metaTitle }}" />
+<meta name="twitter:description" content="{{ $metaDesc }}" />
+{{- with $img }}
+<meta name="twitter:image" content="{{ . }}" />
+<meta name="twitter:image:alt" content="{{ $imgAlt }}" />
+{{- end }}
+{{- end }}
 
 {{- $pageRSS := .OutputFormats.Get "rss" -}}
 {{- with $pageRSS -}}
@@ -133,6 +412,49 @@
 {{- with site.Home.OutputFormats.Get "jsonfeed" }}
 <link href="{{ .Permalink }}" rel="alternate" type="application/feed+json" title="{{ site.Title }}" />
 {{- end }}
+
+{{- with partial "babbler-config.html" . -}}
+  {{- if and (reflect.IsMap .) (index . "enabled") (index . "rss") -}}
+    {{- $bCfg := . -}}
+    {{- $bRawHost := strings.TrimSpace (printf "%v" (index $bCfg "host" | default "")) -}}
+    {{- $bSiteID := strings.TrimSpace (printf "%v" (or (index $bCfg "siteid") (index $bCfg "siteID") "")) -}}
+    {{- $bHost := "" -}}
+    {{- if and (hasPrefix $bRawHost "https://") (not (findRE $badURLChars $bRawHost 1)) -}}
+      {{- with try (urls.Parse $bRawHost) -}}
+        {{- if not .Err -}}
+          {{- with .Value -}}
+            {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (eq .RawQuery "") (eq .Fragment "") -}}
+              {{- $bHost = printf "https://%s%s" .Host (strings.TrimRight "/" .Path) -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and $bHost (findRE `^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$` $bSiteID) -}}
+      {{- $bSiteFeed := printf "%s/api/sites/%s/rss" $bHost ($bSiteID | urlquery) -}}
+<link rel="alternate" type="application/rss+xml" href="{{ $bSiteFeed }}" title="{{ site.Title }} — Comments" />
+      {{- if $.IsPage -}}
+        {{- $bPageURL := $.Permalink -}}
+        {{- with index $bCfg "pageurl" -}}
+          {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+          {{- if and $cand (not (findRE $badURLChars $cand 1)) -}}
+            {{- with try (urls.Parse $cand) -}}
+              {{- if not .Err -}}
+                {{- with .Value -}}
+                  {{- if and (in (slice "http" "https") .Scheme) (ne .Hostname "") (not .User) -}}
+                    {{- $bPageURL = $cand -}}
+                  {{- end -}}
+                {{- end -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+        {{- $bPageURL = strings.TrimSuffix "/" $bPageURL }}
+<link rel="alternate" type="application/rss+xml" href="{{ $bSiteFeed }}?url={{ $bPageURL | urlquery }}" title="{{ $metaTitle }} — Comments" />
+      {{- end }}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
 
 {{- if templates.Exists "partials/extra-head.html" -}}
     {{ partial "extra-head.html" . }}

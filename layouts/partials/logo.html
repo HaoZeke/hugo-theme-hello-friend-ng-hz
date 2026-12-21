@@ -1,15 +1,28 @@
 {{- $logoHref := site.Home.RelPermalink -}}
 {{- with .Site.Params.Logo.LogoHomeLink -}}
-    {{- if or (hasPrefix . "http://") (hasPrefix . "https://") -}}
-        {{- $logoHref = . -}}
-    {{- else -}}
-        {{- $logoHref = . | relLangURL -}}
+    {{- $raw := strings.TrimSpace (printf "%v" .) -}}
+    {{- if or (hasPrefix $raw "http://") (hasPrefix $raw "https://") -}}
+        {{- $logoHref = $raw -}}
+    {{- else if eq $raw "/" -}}
+        {{- $logoHref = site.Home.RelPermalink -}}
+    {{- else if and (not (hasPrefix $raw "//")) (not (in $raw ":")) (not (in $raw `\`)) -}}
+        {{- $clean := strings.TrimPrefix "/" $raw -}}
+        {{- $langPrefix := printf "%s/" site.Language.Lang -}}
+        {{- if or (hasPrefix $clean $langPrefix) (eq $clean site.Language.Lang) -}}
+            {{- $logoHref = $clean | relURL -}}
+        {{- else -}}
+            {{- $logoHref = $clean | relLangURL -}}
+        {{- end -}}
     {{- end -}}
 {{- end -}}
 <div class="logo">
 <a href="{{ $logoHref }}">
         {{ if .Site.Params.Logo.path }}
-            <img src="{{ .Site.Params.Logo.path | relURL }}" alt="{{ .Site.Params.Logo.alt | default .Site.Title }}" />
+            {{- $logoImg := .Site.Params.Logo.path -}}
+            {{- if not (or (hasPrefix $logoImg "https://") (hasPrefix $logoImg "http://")) -}}
+                {{- $logoImg = strings.TrimPrefix "/" $logoImg | relURL -}}
+            {{- end -}}
+            <img src="{{ $logoImg }}" alt="{{ .Site.Params.Logo.alt | default .Site.Title }}" />
         {{ else }}
             <span class="logo__mark" aria-hidden="true">&gt;</span>
             <span class="logo__text">{{ with .Site.Params.Logo.logoText }}{{ . }}{{ else }}hello{{ end }}</span>

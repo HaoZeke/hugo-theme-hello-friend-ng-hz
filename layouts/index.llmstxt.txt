@@ -1,0 +1,82 @@
+{{- $cfg := dict -}}
+{{- if reflect.IsMap site.Params.llms -}}
+  {{- $cfg = site.Params.llms -}}
+{{- end -}}
+{{- $desc := index $cfg "description" | default site.Params.description | default site.Params.summary | default site.Params.homeSubtitle | default "" -}}
+{{- $desc = $desc | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+{{- $sections := partial "content-sections.html" . -}}
+{{- $limit := int (index $cfg "limit" | default 20) -}}
+{{- if le $limit 0 -}}{{- $limit = 20 -}}{{- end -}}
+# {{ site.Title }}
+{{- with $desc }}
+
+> {{ . }}
+{{- end }}
+
+## Navigation
+
+- [Home]({{ site.Home.Permalink }})
+{{- range (slice site.Menus.main site.Menus.other) }}
+  {{- range . }}
+    {{- $item := . -}}
+    {{- $raw := strings.TrimSpace (printf "%v" $item.URL) -}}
+    {{- $href := "" -}}
+    {{- if and $raw (not (findRE `[\x00-\x1f\x7f\s\\<>"'\x60]` $raw 1)) -}}
+      {{- if or (hasPrefix $raw "https://") (hasPrefix $raw "http://") -}}
+        {{- with try (urls.Parse $raw) -}}
+          {{- if and (not .Err) .Value.Hostname (not .Value.User) -}}
+            {{- $href = $raw -}}
+          {{- end -}}
+        {{- end -}}
+      {{- else if and (not (hasPrefix $raw "//")) (not (in $raw ":")) -}}
+        {{- $trimmed := strings.TrimPrefix "/" $raw -}}
+        {{- with try (urls.Parse $trimmed) -}}
+          {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) -}}
+            {{- $href = $trimmed | absLangURL -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- with $href }}
+- [{{ $item.Name | plainify }}]({{ . }})
+    {{- end }}
+  {{- end }}
+{{- end }}
+
+## Sections
+{{- range $sections }}
+  {{- $sec := . -}}
+  {{- $secPages := where site.RegularPages "Section" $sec -}}
+  {{- $secPage := site.GetPage (printf "/%s" $sec) -}}
+  {{- $secTitle := $sec | humanize | title -}}
+  {{- $secURL := printf "%s/" $sec | absLangURL -}}
+  {{- with $secPage -}}
+    {{- $secTitle = .Title | plainify -}}
+    {{- $secURL = .Permalink -}}
+  {{- end }}
+- [{{ $secTitle }}]({{ $secURL }}): {{ len $secPages }} {{ if eq (len $secPages) 1 }}entry{{ else }}entries{{ end }}
+{{- end }}
+
+{{- $articles := where site.RegularPages "Section" "in" $sections }}
+{{- if gt (len $articles) 0 }}
+
+## Recent Articles
+{{- range first $limit $articles.ByDate.Reverse }}
+  {{- $title := .Title | markdownify | plainify | htmlUnescape | strings.TrimSpace -}}
+  {{- $summary := or .Description .Summary | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace | truncate 160 -}}
+- [{{ $title }}]({{ .Permalink }}){{ if not .Date.IsZero }} ({{ .Date.Format "2006-01-02" }}){{ end }}{{ with $summary }}: {{ . }}{{ end }}
+{{- end }}
+{{- end }}
+
+## Feeds & Discovery
+{{- with site.Home.OutputFormats.Get "rss" }}
+- [RSS Feed]({{ .Permalink }})
+{{- end }}
+{{- with site.Home.OutputFormats.Get "jsonfeed" }}
+- [JSON Feed]({{ .Permalink }})
+{{- end }}
+- [Sitemap]({{ "sitemap.xml" | absURL }})
+{{- with index $cfg "notes" }}
+
+{{ strings.TrimSpace (printf "%v" .) }}
+{{- end }}

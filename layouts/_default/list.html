@@ -16,7 +16,7 @@
             {{- range $pages.PageGroups -}}
                 {{ partial "archive-year.html" . }}
             {{- end -}}
+            {{ partial "pagelist.html" . }}
         {{- end }}
     </main>
-    {{ partial "pagelist.html" . }}
 {{ end }}

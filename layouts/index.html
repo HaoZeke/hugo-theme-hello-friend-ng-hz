@@ -14,11 +14,12 @@
             {{- end }}
 
             {{- with .Site.Params.homeAddl }}
-                <p>{{ . | markdownify }}</p>
+                <p>{{ $.RenderString (dict "display" "inline") . }}</p>
             {{- end }}
         </div>
         {{- if .Site.Params.showLatestPost }}
-            {{- range first 1 (where site.RegularPages.ByDate.Reverse "Section" "posts") }}
+            {{- $sections := partial "content-sections.html" . -}}
+            {{- range first 1 (where site.RegularPages.ByDate.Reverse "Section" "in" $sections) }}
                 <section class="home-latest" aria-labelledby="latest-post">
                     <h2 id="latest-post">Latest post</h2>
                     <p class="home-latest-title"><a href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a></p>

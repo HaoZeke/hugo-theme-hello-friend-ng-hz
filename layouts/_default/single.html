@@ -13,9 +13,9 @@
         <article class="h-entry">
             <div class="post-title-with-pdf">
                 <h1 class="post-title"><a href="{{ .Permalink }}">{{ .Title | markdownify }}</a></h1>
-                {{- partial "pdf-export.html" . -}}
+                {{- if not (.HasShortcode "packages-catalog") }}{{- partial "pdf-export.html" . -}}{{ end }}
             </div>
-            {{- if eq .Section "snippets" }}{{ partial "article-byline.html" . }}{{ end }}
+            {{- if in (partial "content-sections.html" .) .Section }}{{ partial "article-byline.html" . }}{{ end }}
             {{- partial "series-position.html" . -}}
             {{- partial "post-code.html" . -}}
             {{ with .Params.Cover }}
@@ -31,10 +31,17 @@
             {{- partial "series.html" . -}}
         </article>
         {{ partial "article-terms.html" . }}
+        {{- partial "sharing-icons.html" . -}}
+        {{- if or (in (partial "content-sections.html" .) .Section) (isset .Params "humanauthorbadge") (isset .Params "showhumanauthorbadge") }}
+          {{- partial "human-author-badge.html" . -}}
+        {{- end }}
         {{ if .Params.comments }}
+          {{- $commentsHTML := partial "comments.html" . -}}
+          {{- if ne (strings.TrimSpace (printf "%s" $commentsHTML)) "" }}
           <div id="comments" class="thin">
-            {{- partial "comments.html" . -}}
+            {{ $commentsHTML }}
           </div>
+          {{- end }}
         {{ end }}
     </main>
 {{ end }}
