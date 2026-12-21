@@ -395,9 +395,14 @@ test("discoverWebmentionEndpoint blocks redirect-to-private-IP, enforces MAX_RED
     /non-public IP/,
   );
 
-  // Large Content-Length page still discovers <link rel="webmention"> from streamed prefix.
+  // Large Content-Length page still discovers <link rel="webmention"> from streamed prefix
+  // and cancels remaining unread chunks once maxBytes is reached.
   const bigPage = makeStreamResponse(
-    ['<html><head><link rel="webmention" href="/wm"></head><body>' + "x".repeat(2048)],
+    [
+      '<html><head><link rel="webmention" href="/wm"></head><body>' + "x".repeat(200),
+      "y".repeat(2048),
+      "z".repeat(2048),
+    ],
     {
       status: 200,
       headers: { "content-type": "text/html", "content-length": "9999999" },
