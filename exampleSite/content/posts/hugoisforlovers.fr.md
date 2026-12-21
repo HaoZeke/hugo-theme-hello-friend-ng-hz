@@ -1,16 +1,12 @@
 +++
-categories = ["Hugo"]
-date = "2014-04-02"
-description = ""
-featured = "pic03.jpg"
-featuredalt = "Pic 3"
-featuredpath = "date"
-linktitle = ""
-slug = "Debuter avec Hugo"
 title = "Débuter avec Hugo"
-type = "post"
-[ author ]
-  name = "Hugo Authors"
+description = "Guide rapide pour installer Hugo et lancer le serveur de développement."
+slug = "debuter-avec-hugo"
+author = ["Hugo Authors"]
+date = "2014-04-02"
+categories = ["Hugo"]
+tags = ["go", "hugo"]
+series = ["Hugo 101"]
 +++
 
 ## Étape 1. Installer Hugo

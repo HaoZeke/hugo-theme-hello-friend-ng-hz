@@ -1,0 +1,8 @@
+[theme-showcase]
+repository = "HaoZeke/hugo-theme-hello-friend-ng-hz"
+kind = "branch"
+ref = "main"
+commit = "9eb3b1be1406ecd683ac1f18530a8e009e40ba6e"
+path = "exampleSite"
+label = "Example site source"
+note = "Run hugo server from exampleSite to preview this showcase locally."

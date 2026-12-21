@@ -1,10 +1,43 @@
 name = "hello-friend-ng-hz"
 license = "MIT"
-licenselink = "https://github.com/haozeke/hugo-theme-hello-friend-ng-hz/blob/master/LICENSE.md"
-description = "A batteries included theme for tech blogs."
-tags = ["blog", "clean", "customizable", "dark", "highlighting", "light", "minimal", "monochromatic", "multilingual", "personal", "responsive", "simple", "technical"]
-features = ["blog", "shortcode", "syntax highlighting"]
-min_version = 0.74
+licenselink = "https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/blob/main/LICENSE.md"
+description = "A fast, accessible Hugo theme for technical blogs and research notes: CSS cascade layers, dark/light themes, sticky TOC, MathJax, BibTeX citations, series navigation, reproducible code panels, and built-in full-text search."
+homepage = "https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz"
+demosite = "https://rgoswami.me"
+tags = [
+  "academic",
+  "accessibility",
+  "blog",
+  "dark-mode",
+  "json-feed",
+  "light-mode",
+  "mathjax",
+  "minimal",
+  "multilingual",
+  "responsive",
+  "search",
+  "series",
+  "syntax-highlighting",
+  "technical",
+  "webmentions",
+]
+features = [
+  "CSS cascade layers",
+  "dark/light mode toggle",
+  "sticky table of contents",
+  "MathJax equations",
+  "BibTeX citation card",
+  "series navigation",
+  "reproducible code panels",
+  "built-in full-text search",
+  "syntax highlighting with copy button",
+  "Littlefoot footnotes",
+  "accessible callout alerts",
+  "JSON Feed and RSS",
+  "multilingual i18n",
+  "webmentions",
+]
+min_version = "0.128.0"
 
 [author]
   name = "Rohit Goswami"

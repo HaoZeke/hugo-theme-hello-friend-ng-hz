@@ -1,16 +1,12 @@
 +++
-categories = ["Go"]
-date = "2014-04-02"
-description = ""
-featured = "pic02.jpg"
-featuredalt = ""
-featuredpath = "date"
-linktitle = ""
-slug = "Introduction aux modeles Hugo"
 title = "Introduction aux modèles (Hu)go"
-type = ["posts","post"]
-[ author ]
-  name = "Michael Henderson"
+description = "Une introduction à la syntaxe des modèles Go html/template dans Hugo."
+slug = "introduction-aux-modeles-hugo"
+author = ["Michael Henderson"]
+date = "2014-04-02"
+categories = ["Go"]
+tags = ["go", "golang", "templates"]
+series = ["Hugo 101"]
 +++
 
 Hugo utilise l'excellente librairie [go][] [html/template][gohtmltemplate] pour

@@ -1,0 +1,7 @@
+# Map lowercase tag slugs to display titles across articles, tag archives, and search.
+cpp = "C++"
+css = "CSS"
+go = "Go"
+golang = "Golang"
+hugo = "Hugo"
+tex = "TeX"

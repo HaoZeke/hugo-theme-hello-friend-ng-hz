@@ -1,10 +1,12 @@
 ---
-title: "{{ replace .Name "-" " " | title }}"
+title: "{{ replace .File.ContentBaseName "-" " " | title }}"
 date: {{ .Date }}
 draft: true
-toc: false
-images:
-tags:
-  - untagged
+description: ""
+toc: true
+math: false
+tags: []
+categories: []
+series: []
+images: []
 ---
-

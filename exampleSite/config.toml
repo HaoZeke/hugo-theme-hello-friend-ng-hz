@@ -1,248 +1,241 @@
-baseURL = "https://example.com"
+baseURL = "https://example.com/"
 title   = "Hello Friend NG HZ"
-
-DefaultContentLanguage = "en"
+defaultContentLanguage = "en"
 
 themesDir = "../.."
 theme = "hello-friend-ng-hz"
 
-PygmentsCodeFences = true
-PygmentsStyle = "monokai"
-
-rssLimit  = 10  # Maximum number of items in the RSS feed.
-copyright = "This work is licensed under a Creative Commons Attribution-NonCommercial 4.0 International License." # This message is only used by the RSS template.
-
-# googleAnalytics = ""
-# disqusShortname = ""
-
-archetypeDir = "archetypes"
-contentDir   = "content"
-dataDir      = "data"
-layoutDir    = "layouts"
-publishDir   = "public"
+rssLimit  = 20
+copyright = '<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>'
 
 buildDrafts  = false
 buildFuture  = false
-buildExpored = false
-canonifyURLs = true
+buildExpired = false
+canonifyURLs = false
 
 enableRobotsTXT = true
 enableGitInfo   = false
 enableEmoji     = true
 enableMissingTranslationPlaceholders = false
-disableRSS     = false
-disableSitemap = false
-disable404     = false
-disableHugoGeneratorInject = false
 
 [permalinks]
   posts = "/posts/:year/:month/:title/"
 
-[author]
-  name = "Jane Doe"
-
-[blackfriday]
-  hrefTargetBlank = true
-
 [outputFormats]
-[outputFormats.TOML]
-mediaType = "application/toml"
+  [outputFormats.JSONFeed]
+    mediaType = "application/json"
+    baseName = "feed"
+    isPlainText = true
 
 [outputs]
-  home = ["HTML", "RSS", "TOML", "JSON"]
+  home = ["HTML", "RSS", "JSON", "JSONFeed"]
 
 [taxonomies]
   tag      = "tags"
   category = "categories"
   author   = "author"
-  search   = "search"
   series   = "series"
+
+[markup]
+  [markup.highlight]
+    codeFences = true
+    guessSyntax = true
+    lineNoStart = 1
+    lineNos = true
+    lineNumbersInTable = false
+    noClasses = false
+    tabWidth = 2
+  [markup.tableOfContents]
+    startLevel = 2
+    endLevel = 3
+    ordered = false
+  [markup.goldmark]
+    [markup.goldmark.extensions]
+      definitionList = true
+      footnote = true
+      linkify = true
+      linkifyProtocol = "https"
+      strikethrough = true
+      table = true
+      taskList = true
+      typographer = true
+      [markup.goldmark.extensions.passthrough]
+        enable = true
+        [markup.goldmark.extensions.passthrough.delimiters]
+          block = [['\[', '\]'], ['$$', '$$']]
+          inline = [['\(', '\)']]
+    [markup.goldmark.renderer]
+      unsafe = true
 
 [params]
   dateform        = "Jan 2, 2006"
   dateformShort   = "Jan 2"
   dateformNum     = "2006-01-02"
   dateformNumTime = "2006-01-02 15:04 -0700"
-  isTheme = true # ONLY for the exampleSite!!
-  praiseNetlify = false
-  showHumanAuthorBadge = false
-  littlefoot = true # js footnote popups
 
-  # Metadata mostly used in document's head
-  description = "Nice theme for homepages and blogs"
-  keywords = ""
-  images = [""]
+  # Metadata used in document <head>
+  description = "A fast, accessible Hugo theme for technical blogs and research notes."
+  keywords = "hugo, technical blog, research notes, mathjax, accessibility"
+  images = []
 
-  homeSubtitle = "Find some of my profiles below"
+  homeSubtitle = "Technical essays, reproducible code, and research notes."
+  homeAddl = "Explore the [Blog](/posts/), browse [Series](/series/), or try [full-text search](/search/)."
+  showLatestPost = true
 
-  # Prefix of link to the git commit detail page. GitInfo must be enabled.
-  # gitUrl = ""
+  # Curated tags shown at the top of /tags/
+  featuredTags = ["hugo", "css", "tex", "cpp"]
 
-  # Set disableReadOtherPosts to true in order to hide the links to other posts.
+  # Set disableReadOtherPosts to true to hide next/previous post links.
   disableReadOtherPosts = false
-
-  # Integrate Javascript files or stylesheets by adding the url to the external assets or by
-  # linking local files with their path relative to the static folder, e.g. "css/styles.css"
-  customCSS = []
-  customJS  = []
-
-  # Toggle this option need to rebuild SCSS, requires extended version of Hugo
-  justifyContent = false  # Set "text-align: justify" to .content.
+  readOtherPosts = "Read other posts"
 
   # Directory name of your blog content (default is `content/posts`)
   contentTypeName = "posts"
 
-  # Default theme "light" or "dark"
+  # Default theme: "dark" or "light"
   defaultTheme = "dark"
   themeColor = "#252627"
 
+  # Reading and code features
+  littlefoot = true
+  prism = false
+  codefold = false
+  praiseNetlify = false
+  showHumanAuthorBadge = false
+
+  # Extra site stylesheets or scripts (paths relative to static/)
+  customCSS = []
+  customJS  = []
+
+[params.author]
+  name = "Jane Doe"
+  byline = "Jane Doe"
+  page = "/about/"
+
+[params.style]
+  site_url = "example.com"
+
 [params.search]
   enable = true
-  backend = "fuse" # can be stork or fuse
+  searchableSections = ["posts"]
 
-###############
-# Webmentions #
-###############
-# Manually setup webmention.js from here: https://sebastiandedeyne.com/webmentions-on-a-static-site-with-github-actions/
-[params.webmention]
-webmention = "https://webmention.io/example.com/webmention"
-pingback = "https://webmention.io/example.com/xmlrpc"
+[params.logo]
+  logoText     = "cd /home/"
+  logoHomeLink = "/"
 
-#############
-# Analytics #
-#############
-   
-  # Alternative to Google Analytics
-  goatCounter = ""
-  # microsoftClarity = ""
-  # Another analytics alternative
-  # clicky = ""
+# Optional: add favicon files to static/ and uncomment to emit favicon links.
+# [params.favicon.color]
+#   mask = "#252627"
+#   msapplication = "#252627"
+#   theme = "#252627"
 
-########
-# Code #
-########
+# Optional: Webmentions (configure with your own domain)
+# [params.webmention]
+#   webmention = "https://webmention.io/example.com/webmention"
+#   pingback = "https://webmention.io/example.com/xmlrpc"
 
-  # Syntax highlighting
-  prism = false # Use hugo logic by default
-  # Use codefolding logic
-  codefold = true
-
-[params.liberapay]
-accountID = "rohit"
-
-###################
-# Comment Systems #
-###################
-
+# Optional: Comment systems (uncomment one)
 # [params.utterances]
-# issue = "pathname"
-# theme = "photon-dark"
-# repo  ="haozeke/hello-friend-ng-hz"
-# label = "Utterance 💬"
+#   issue = "pathname"
+#   theme = "photon-dark"
+#   repo = "owner/repo"
+#   label = "comments"
 
-# [params.remarkbox]
-# accountID = "rb_owner_key"
+# Social icons
+[[params.social]]
+  name = "github"
+  rel  = "me noopener"
+  url  = "https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz"
 
-# [params.graphcomments]
-# accountID = "rgoswami"
+[[params.social]]
+  name = "bluesky"
+  rel  = "me noopener"
+  url  = "https://bsky.app/profile/example.com"
 
-# [params.commentbox]
-# accountID = "5662446949761024-proj"
+[[params.social]]
+  name = "mastodon"
+  rel  = "me noopener"
+  url  = "https://mastodon.social/@example"
 
-# [params.intensedebate]
-# accountID = "03433eb5474ac59759898fb85454590c"
+[[params.social]]
+  name = "orcid"
+  rel  = "me noopener"
+  url  = "https://orcid.org/0000-0000-0000-0000"
 
-  # Colors for favicons
-  [params.favicon.color]
-    mask = "#252627"
-    msapplication = "#252627"
-    theme = "#252627"
+[[params.social]]
+  name = "googlescholar"
+  url  = "https://scholar.google.com/citations?user=EXAMPLE"
 
-  [params.logo]
-    logoText     = "$ cd /home/"
-    logoHomeLink = "/"
-    # Set true to remove the logo cursor entirely.
-    # logoCursorDisabled = false
-    # Set to a valid CSS color to change the cursor in the logo.
-    # logoCursorColor    = "#67a2c9"
-    # Set to a valid CSS time value to change the animation duration, "0s" to disable.
-    # logoCursorAnimate  = "2s"
-
-  # Social icons
-  [[params.social]]
-    name = "twitter"
-    url  = "https://twitter.com/someone"
-
-  [[params.social]]
-    name = "mastodon"
-    rel  = "me"
-    url  = "https://mastodon.cloud/@someone"
-
-  [[params.social]]
-    name = "email"
-    url  = "mailto:nobody@example.com"
-
-  [[params.social]]
-    name = "linkedin"
-    url  = "https://www.linkedin.com/"
-
-  [[params.social]]
-    name = "stackoverflow"
-    url  = "https://www.stackoverflow.com/"
-
-  [[params.social]]
-    name = "keybase"
-    url  = "https://keybase.io/person"
-
-  [[params.social]]
-    name = "github"
-    url  = "https://github.com/personanon"
-
-  [[params.social]]
-    name = "goodreads"
-    url  = "https://www.goodreads.com/user/show/userid"
-
-  [[params.social]]
-    name = "googlescholar"
-    url  = "https://scholar.google.co.in/citations?user=USER_ID"
-
-  [[params.social]]
-    name = "orcid"
-    url  = "https://orcid.org/orcid_id"
-
-  [[params.social]]
-    name = "publons"
-    url  = "https://publons.com/researcher/ID"
-
-  [[params.social]]
-    name = "calendly"
-    url  = "https://calendly.com/scheduler"
+[[params.social]]
+  name = "email"
+  url  = "mailto:hello@example.com"
 
 [languages]
   [languages.en]
-    subtitle  = "Hello Friend NG HZ Theme"
-    weight    = 1
-    copyright = '<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>'
+    languageName = "English"
+    languageCode = "en-us"
+    title        = "Hello Friend NG HZ"
+    weight       = 1
+    copyright    = '<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>'
+    [languages.en.params]
+      subtitle       = "Technical Blog & Research Notes"
+      homeSubtitle   = "Technical essays, reproducible code, and research notes."
+      homeAddl       = "Explore the [Blog](/posts/), browse [Series](/series/), or try [full-text search](/search/)."
+      readOtherPosts = "Read other posts"
 
   [languages.fr]
-    subtitle  = "Hello Friend NG HZ Theme"
-    weight    = 2
-    copyright = '<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>'
+    languageName = "Français"
+    languageCode = "fr-fr"
+    title        = "Hello Friend NG HZ"
+    weight       = 2
+    copyright    = '<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>'
+    [languages.fr.params]
+      subtitle       = "Blog technique et notes de recherche"
+      homeSubtitle   = "Essais techniques, code reproductible et notes de recherche."
+      homeAddl       = "Parcourez le [Blog](/fr/posts/), les [Séries](/fr/series/), ou la [recherche plein texte](/fr/search/)."
+      readOtherPosts = "Lire d'autres articles"
+    [languages.fr.params.logo]
+      logoText     = "cd /home/"
+      logoHomeLink = "/fr/"
+    [[languages.fr.menus.main]]
+      identifier = "blog"
+      name       = "Blog"
+      url        = "/posts/"
+      weight     = 10
+    [[languages.fr.menus.main]]
+      identifier = "series"
+      name       = "Séries"
+      url        = "/series/"
+      weight     = 20
+    [[languages.fr.menus.main]]
+      identifier = "tags"
+      name       = "Étiquettes"
+      url        = "/tags/"
+      weight     = 30
+    [[languages.fr.menus.main]]
+      identifier = "about"
+      name       = "À propos"
+      url        = "/about/"
+      weight     = 40
 
-[menu]
-  [[menu.main]]
-    identifier = "about"
-    name       = "About"
-    url        = "/about"
-  [[menu.main]]
+[menus]
+  [[menus.main]]
     identifier = "blog"
     name       = "Blog"
-    url        = "/posts"
-  [[menu.other]]
+    url        = "/posts/"
+    weight     = 10
+  [[menus.main]]
+    identifier = "series"
+    name       = "Series"
+    url        = "/series/"
+    weight     = 20
+  [[menus.main]]
     identifier = "tags"
     name       = "Tags"
-    url        = "/tags"
-  [[menu.other]]
-    identifier = "categories"
-    name       = "Categories"
-    url        = "/categories"
+    url        = "/tags/"
+    weight     = 30
+  [[menus.main]]
+    identifier = "about"
+    name       = "About"
+    url        = "/about/"
+    weight     = 40

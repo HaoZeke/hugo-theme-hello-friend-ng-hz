@@ -2,34 +2,71 @@ name: Test theme
 
 on:
   push:
-    branches: [src]
+    branches: [main]
   pull_request:
-    branches: [src]
-  schedule:
-    - cron: "0 0 * * *" # every day https://crontab.guru/
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  deploy:
-    runs-on: ubuntu-latest
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v2
-
-      - uses: cachix/install-nix-action@v12
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          nix_path: nixpkgs=channel:nixos-unstable
+          persist-credentials: false
 
-      - name: Get and initialize binary cache
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: Install PostCSS, Autoprefixer, and Dart Sass
         run: |
-          nix-env -iA cachix -f https://cachix.org/api/v1/install
-          cachix use hello-friend-ng-hz
+          set -euo pipefail
+          tools_dir="${RUNNER_TEMP}/hugo-css-tools"
+          mkdir -p "${tools_dir}"
+          npm install --ignore-scripts --no-save --prefix "${tools_dir}" \
+            postcss@8.5.35 \
+            postcss-cli@12.0.0 \
+            autoprefixer@10.7.1 \
+            sass-embedded@1.109.0
+          echo "${tools_dir}/node_modules/sass-embedded-linux-x64/dart-sass" >> "${GITHUB_PATH}"
+          echo "${tools_dir}/node_modules/.bin" >> "${GITHUB_PATH}"
+          echo "NODE_PATH=${tools_dir}/node_modules" >> "${GITHUB_ENV}"
 
-      - name: Test Build
-        run: nix-shell --run "hugo -s exampleSite --themesDir=../.."
+      - name: Setup Hugo Extended
+        uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3
+        with:
+          hugo-version: "0.148.2"
+          extended: true
 
-      - name: Cache Nix Results
+      - name: Build exampleSite
         env:
-          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
-          cachixName: hello-friend-ng-hz
+          HUGO_ENVIRONMENT: production
         run: |
-          cachix authtoken $authToken
-          nix-store -qR --include-outputs $(nix-instantiate shell.nix) | cachix push $cachixName
+          set -euo pipefail
+          sass --version
+          postcss --version
+          hugo version
+          hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --minify --gc
+
+      - name: Verify build outputs
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          test -s exampleSite/public/index.html
+          test -s exampleSite/public/posts/index.html
+          css_files=(exampleSite/public/main.min.*.css)
+          if [ "${#css_files[@]}" -eq 0 ] || [ ! -s "${css_files[0]}" ]; then
+            echo "Expected non-empty exampleSite/public/main.min.*.css" >&2
+            exit 1
+          fi

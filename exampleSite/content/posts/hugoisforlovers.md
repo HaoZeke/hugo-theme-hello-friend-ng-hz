@@ -1,21 +1,19 @@
 +++
 title = "Getting Started with Hugo"
-description = ""
-type = ["posts","post"]
+description = "Quickstart guide to installing Hugo and running the built-in development server."
+author = ["Hugo Authors"]
+date = "2014-04-02"
 tags = [
     "go",
     "golang",
     "hugo",
     "development",
 ]
-date = "2014-04-02"
 categories = [
     "Development",
     "golang",
 ]
 series = ["Hugo 101"]
-[ author ]
-  name = "Hugo Authors"
 +++
 
 ## Step 1. Install Hugo

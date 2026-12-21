@@ -1,14 +1,12 @@
 +++
-categories = ["Hugo"]
-date = "2014-09-28"
-description = "Apprenez comment créer un thème Hugo"
-featured = "pic01.jpg"
-featuredalt = ""
-featuredpath = "date"
-linktitle = ""
 title = "Création d'un nouveau thème"
-slug = "Creation d'un nouveau theme"
-type = "post"
+description = "Apprenez comment créer un thème Hugo"
+slug = "creation-dun-nouveau-theme"
+author = ["Michael Henderson"]
+date = "2014-09-28"
+categories = ["Hugo"]
+tags = ["hugo", "themes"]
+series = ["Hugo 101"]
 +++
 
 ## Introduction

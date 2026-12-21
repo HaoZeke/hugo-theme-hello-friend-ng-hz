@@ -1,17 +1,15 @@
 ---
-author:
-  name: "Hugo Authors"
+title: "Migrate to Hugo from Jekyll"
+linktitle: "Migrating from Jekyll"
+description: "Step-by-step guide for migrating an existing Jekyll blog to Hugo."
+author: ["Hugo Authors"]
 date: 2014-03-10
-linktitle: Migrating from Jekyll
-title: Migrate to Hugo from Jekyll
-type:
-- post
-- posts
 weight: 10
-series:
-- Hugo 101
+tags: ["hugo", "development"]
+categories: ["Development"]
+series: ["Hugo 101"]
 aliases:
-- /blog/migrate-from-jekyll/
+  - /blog/migrate-from-jekyll/
 ---
 
 ## Move static content to `static`

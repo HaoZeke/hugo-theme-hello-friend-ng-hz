@@ -1,0 +1,171 @@
+---
+title: "Hello Friend NG HZ Theme Showcase"
+date: 2026-12-15
+description: "A tour of typography, cascade layers, callouts, Chroma syntax highlighting, MathJax, responsive tables, footnotes, reproducible code panels, and BibTeX citations."
+toc: true
+math: true
+series: ["Getting Started"]
+tags: ["hugo", "css", "tex", "cpp"]
+categories: ["Showcase"]
+author: ["Jane Doe"]
+---
+
+`hello-friend-ng-hz` is built for long-form engineering write-ups, technical blogs, and computational research notes. Every feature below renders with Hugo Extended, Dart Sass, and progressive enhancement rather than heavy client-side frameworks.[^1]
+
+## Typography and Reading Layout
+
+Body prose uses a calibrated measure (`--measure: 44rem`) paired with Bookerly headings, Geomanist body text, and Cascadia monospace. Internal links such as the [built-in search page](/search/) use a distinct accent from external links like the [Hugo documentation](https://gohugo.io/documentation/), while the dark/light toggle in the header respects `prefers-color-scheme` without a flash of the wrong theme.[^2]
+
+> Good technical typography gets out of the reader's way: equations stay legible inside narrow viewports, tables scroll horizontally without breaking the grid, and code blocks copy cleanly without dragging line numbers along.
+
+### Heading Hierarchy and Permalink Anchors
+
+Second- and third-level headings render through the theme's Markdown heading render hook, adding accessible `#` permalink anchors on hover and keyboard focus. On wide viewports (`>= 75rem`), setting `toc: true` promotes the table of contents into a sticky sidebar alongside the article body.
+
+#### Fine-Grained Subsections
+
+Fourth-level headings remain compact and scannable in prose without cluttering the sidebar outline (configured via `[markup.tableOfContents]` with `startLevel = 2` and `endLevel = 3`).
+
+## Accessible Callout Alerts
+
+All five callout variants use modern CSS `light-dark()` tokens calibrated for WCAG 2.2 AA contrast (`>= 4.5:1`) in both light and dark modes.
+
+<div class="alert info-alert" role="note">
+  <strong>Info:</strong> Set <code>toc: true</code> in front matter to place the table of contents in the sticky right margin on desktop viewports.
+</div>
+
+<div class="alert success-alert" role="note">
+  <strong>Success:</strong> Built-in search indexes <code>/index.json</code> directly in vanilla JavaScript with zero third-party runtime dependencies.
+</div>
+
+<div class="alert warning-alert" role="note">
+  <strong>Warning:</strong> Building the theme stylesheets requires Hugo Extended (<code>&gt;= 0.128.0</code>) with Dart Sass available on <code>PATH</code>.
+</div>
+
+<div class="alert error-alert" role="note">
+  <strong>Error:</strong> Leaving <code>noClasses = true</code> in Chroma overrides the theme's contrast-safe <code>_syntax.scss</code> token colors.
+</div>
+
+<div class="alert note-alert" role="note">
+  <strong>Note:</strong> Display labels such as <a href="/tags/cpp/">C++</a> and <a href="/tags/tex/">TeX</a> come from <code>data/tag_titles.toml</code> while keeping clean lowercase URLs.
+</div>
+
+## Syntax Highlighting and Copy Controls
+
+Code fences render through Chroma with `noClasses = false` and `lineNos = true`. The theme's clipboard script injects a **Copy** button onto every `.highlight` block and strips line-number spans automatically when copying.
+
+### CSS Cascade Layers
+
+The stylesheet organizes design tokens, base typography, grid layout, and components into explicit CSS cascade layers so downstream sites can override tokens cleanly:
+
+```css
+@layer tokens, base, layout, components;
+
+@layer components {
+  .info-alert {
+    color: light-dark(#059, #c8e8ff);
+    background-color: light-dark(#bef, #142a3a);
+    border: 1px solid color-mix(in oklch, currentColor 25%, transparent);
+    border-inline-start-width: 4px;
+  }
+}
+```
+
+### Hugo Configuration
+
+Configure Chroma classes, Goldmark MathJax passthrough, JSON Feed output, and built-in search in `config.toml`:
+
+```toml
+[outputs]
+  home = ["HTML", "RSS", "JSON", "JSONFeed"]
+
+[markup.highlight]
+  codeFences = true
+  lineNos = true
+  lineNumbersInTable = false
+  noClasses = false
+
+[params.search]
+  enable = true
+  searchableSections = ["posts"]
+```
+
+### Scientific Computing in C++ and Python
+
+Dense numerical code remains crisp with tabular numerals and high-contrast syntax tokens:
+
+```cpp
+#include <cmath>
+#include <numeric>
+#include <vector>
+
+double l2_norm(const std::vector<double>& gradient) {
+  const double sum_sq = std::transform_reduce(
+      gradient.begin(), gradient.end(), 0.0, std::plus<>(),
+      [](double g) { return g * g; });
+  return std::sqrt(sum_sq);
+}
+```
+
+```python
+import math
+
+
+def rbf_kernel(x: list[float], y: list[float], length_scale: float = 1.0) -> float:
+    """Evaluate an isotropic squared-exponential kernel."""
+    dist_sq = sum((a - b) ** 2 for a, b in zip(x, y))
+    return math.exp(-dist_sq / (2.0 * length_scale**2))
+```
+
+## Mathematical Typesetting with MathJax
+
+MathJax 3 loads automatically whenever `math: true` is set or TeX delimiters appear in the rendered prose.[^3] Inline expressions such as the squared-exponential kernel \( k(\mathbf{x}, \mathbf{x}') = \sigma_f^2 \exp\bigl(-\|\mathbf{x} - \mathbf{x}'\|_2^2 / (2\ell^2)\bigr) \) and convergence criterion \( \|\nabla E(\mathbf{x})\|_\infty < 10^{-5}\,\mathrm{eV/\AA} \) align seamlessly with surrounding text.
+
+Display equations scroll safely inside narrow viewports without causing horizontal page overflow:
+
+\[
+\mathcal{L}[\psi] = \int_{\Omega} \left( \frac{\hbar^2}{2m} |\nabla \psi(\mathbf{r})|^2 + V(\mathbf{r}) |\psi(\mathbf{r})|^2 \right) \mathrm{d}^3 r
+\]
+
+Multi-line derivations use standard AMS alignment environments:
+
+\[
+\begin{aligned}
+p(\mathbf{f}_* \mid X, \mathbf{y}, X_*) &= \mathcal{N}\bigl(\boldsymbol{\mu}_*, \Sigma_*\bigr), \\
+\boldsymbol{\mu}_* &= K_*^{\top} \bigl(K + \sigma_n^2 I\bigr)^{-1} \mathbf{y}, \\
+\Sigma_* &= K_{**} - K_*^{\top} \bigl(K + \sigma_n^2 I\bigr)^{-1} K_*.
+\end{aligned}
+\]
+
+## Responsive Tables and Disclosures
+
+Markdown tables render through `_default/_markup/render-table.html` inside a focusable `.table-scroll` container with column alignment classes and tabular numerals:
+
+| Component | Configuration Key | JS Required | Output Format |
+| :--- | :--- | :---: | ---: |
+| Full-text search | `[params.search]` | Optional | `index.json` |
+| JSON Feed 1.1 | `[outputFormats.JSONFeed]` | No | `feed.json` |
+| Reproducible code panel | `data/post_code.toml` | Copy only | HTML |
+| BibTeX citation card | Built-in (`cite-this-page`) | Copy only | `@online` |
+| MathJax 3 equations | `math: true` | Yes | TeX CHTML |
+| Littlefoot footnotes | `littlefoot = true` | Progressive | HTML |
+
+Native `<details>` disclosures work out of the box for supplementary derivations, logs, or benchmark tables:
+
+<details>
+  <summary>View reproducible build checklist</summary>
+  <p>Pin your Hugo Extended release, commit <code>data/post_code.toml</code> with full 40-character commit hashes, and keep <code>[markup.goldmark.renderer] unsafe = true</code> enabled for accessible HTML callouts and disclosures.</p>
+</details>
+
+## Reproducibility, Search, and Citations
+
+Every post can bind directly to a pinned repository state and produce ready-to-use academic metadata:
+
+- **Reproducible code checkout panel:** Look at the [code panel at the top of this article](#article-code), driven by `[theme-showcase]` in `data/post_code.toml`. It links to the pinned commit and provides one-click copyable `git switch --detach` commands.
+- **Series navigation:** Posts with a `series` taxonomy display reading-order navigation at both the top and bottom of the page, and appear together under [Series](/series/).
+- **Cite this page:** Open the **Cite this page** card below to copy a formatted plain citation or `@online` BibTeX entry generated from the article's authors, title, date, and permalink.
+- **Feeds and search:** Subscribe via [RSS](/posts/index.xml) or [JSON Feed](/feed.json), or filter all content live on the [Search](/search/) page.
+
+[^1]: Every interactive enhancement (copy buttons, Littlefoot popovers, full-text search, and theme toggling) degrades gracefully when JavaScript is disabled.
+[^2]: The inline pre-paint script in `baseof.html` reads `localStorage.getItem("theme")` before first paint so light and dark readers never see a flash of unstyled colors.
+[^3]: Enabling `[markup.goldmark.extensions.passthrough]` in `config.toml` passes inline and display TeX delimiters straight through to MathJax 3 without requiring escaped backslashes or underscores.

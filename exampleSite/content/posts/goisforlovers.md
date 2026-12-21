@@ -1,7 +1,8 @@
 +++
 title = "(Hu)go Template Primer"
-description = ""
-type = ["posts","post"]
+description = "A primer on Go html/template syntax and Hugo template patterns."
+author = ["Hugo Authors"]
+date = "2014-04-02"
 tags = [
     "go",
     "golang",
@@ -9,14 +10,11 @@ tags = [
     "themes",
     "development",
 ]
-date = "2014-04-02"
 categories = [
     "Development",
     "golang",
 ]
 series = ["Hugo 101"]
-[ author ]
-  name = "Hugo Authors"
 +++
 
 Hugo uses the excellent [Go][] [html/template][gohtmltemplate] library for

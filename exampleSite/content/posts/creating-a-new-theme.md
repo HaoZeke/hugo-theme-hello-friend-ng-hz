@@ -1,15 +1,13 @@
 ---
-author:
-  name: "Michael Henderson"
+title: "Creating a New Theme"
+linktitle: "Creating a New Theme"
+description: "Learn how to create a simple theme in Hugo from scratch."
+author: ["Michael Henderson"]
 date: 2014-09-28
-linktitle: Creating a New Theme
-type:
-- post
-- posts
-title: Creating a New Theme
 weight: 10
-series:
-- Hugo 101
+tags: ["hugo", "themes"]
+categories: ["Development"]
+series: ["Hugo 101"]
 ---
 
 

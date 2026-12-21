@@ -1,16 +1,12 @@
 +++
-categories = ["Hugo", "Jekyll"]
-date = "2014-03-10"
-description = ""
-featured = ""
-featuredalt = ""
-featuredpath = ""
-linktitle = ""
-slug = "Migrer vers Hugo depuis Jekyll"
 title = "Migrer vers Hugo depuis Jekyll"
-type = ["posts","post"]
-[ author ]
-  name = "Hugo Authors"
+description = "Guide étape par étape pour migrer un blog Jekyll existant vers Hugo."
+slug = "migrer-vers-hugo-depuis-jekyll"
+author = ["Hugo Authors"]
+date = "2014-03-10"
+categories = ["Hugo", "Jekyll"]
+tags = ["hugo"]
+series = ["Hugo 101"]
 +++
 
 ## Déplacez le contenu statique vers `static`
