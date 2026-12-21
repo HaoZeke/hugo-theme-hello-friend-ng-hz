@@ -456,12 +456,14 @@ Positional arguments: `0=data`, `1=chart`, `2=sort`.
 | `charts` | — | Additional chart path(s) (slice in partials or comma-separated string in shortcodes; deduplicated with `chart`) |
 | `chartClass` | `"plot"` | `<figure>` theme class for charts: `"plot"`, `"diagram"`, or `"none"` |
 | `category` | — | Filter projects by `category` or `category_name` (when set, embedded contributions are omitted) |
-| `sort` | `"downloads"` | Project card sort order: `"downloads"`, `"stars"`, `"citations"`, `"dependents"`, `"openssf"`, `"code"`, or `"name"` |
+| `sort` | `"downloads"` | Initial project card sort order: `"downloads"`, `"stars"`, `"citations"`, `"views"`, `"dependents"`, `"openssf"`, `"code"`, `"fair"`, or `"name"` |
 | `showLinks` | `true` | Show Docs, Repository, JSON, Cap’n Proto, and Antics links under each project card |
 | `showContributions` | `true` | Automatically render embedded `rollup.contributions` via `meerkat-contributions.html` when `category` is unset |
 | `headingLevel` | `2` | Heading level (`2`–`5`) for project card titles |
 
 Supported v2 KPIs include Downloads, Stars, Citations, Unique DOIs, Lines of code, Source files, Dependent packages, Dependent repositories, Maintained projects, Docs views (30d), Visitor-days (30d), and Projects (`ok/total`), plus per-project stewardship (`role`, `area`, `since`, `note`), category & primary language badges, Bus factor, OpenSSF (`X.X/10`), and FAIR (`passed/total`) checks.
+
+When more than one project is present, `assets/js/meerkat-rollup.js` progressively enhances the rollup (loaded once per page via SRI-fingerprinted script, hidden without JavaScript) with live multi-word filtering, category filter pills with counts, dynamic metric sorting (`Downloads`, `Stars`, `Citations`, `30d views`, `Lines of code`, `Dependents`, `OpenSSF score`, `FAIR checks`, `Name (A–Z)`), an empty-state **Clear filters** recovery bar, `Escape` reset, and shareable `?q=&cat=&sort=` URL synchronization when a single rollup is on the page.
 
 ### `meerkat-project` (Single-Project `StatsSnapshot`)
 
@@ -956,7 +958,7 @@ Register the `OpenSearch` output format to emit `/opensearch.xml` (`layouts/inde
 
 ### Command Palette, Smart 404, Archive Filter & Keyboard Shortcuts
 
-- **Native `<dialog>` Command Palette (`assets/js/command-palette.js`):** Active whenever `[params.search] enable = true` and DocSearch is not mounted. Opens via the header/footer Search triggers or `Ctrl+K` / `Cmd+K` (or `/` when single-key shortcuts are enabled) to search posts, navigate sections, or trigger theme/Snapper/shortcuts commands. Modifier clicks on the header Search link continue opening `/search/` natively, and clicking Search on `/search/` focuses the page query input directly.
+- **Native `<dialog>` Command Palette (`assets/js/command-palette.js`):** Active whenever `[params.search] enable = true` and DocSearch is not mounted. Opens via the header/footer Search triggers or `Ctrl+K` / `Cmd+K` (or `/` when single-key shortcuts are enabled) to search posts with highlighted `<mark>` matches, hand queries off to `/search/?q=<query>` via the dynamic footer link or trailing **Search full archive** action, navigate sections, or trigger contextual page commands (theme toggle, Snapper toggle, jump to table of contents, copy page URL, print / save as PDF, keyboard shortcuts). Modifier clicks on the header Search link continue opening `/search/` natively, and clicking Search on `/search/` focuses the page query input directly.
 - **Smart 404 Suggestions (`assets/js/smart-404.js`):** On `404.html`, scores the requested URL slug against `/index.json` and surfaces the closest matching pages inside a polite `aria-live` region alongside a site search form.
 - **Client-Side Archive Filter (`assets/js/archive-filter.js`):** Section, taxonomy, and author archive pages with more than one entry display live year counts, text filtering, and **With code** / **In a series** filter chips.
 - **Keyboard Shortcuts Dialog (`assets/js/keyboard-shortcuts.js`):** Press `?` (or use the footer **Shortcuts** button) to inspect available keys (`Ctrl+K`/`/`, `t` theme, `s` Snapper, `?` help, `Esc` close). Includes a persisted WCAG 2.1.4 checkbox (`localStorage["hf-shortcuts"]`) to disable all single-character shortcuts while keeping `Ctrl+K` / `Cmd+K` and button triggers active. Opt out site-wide with `[params] keyboardShortcuts = false`.

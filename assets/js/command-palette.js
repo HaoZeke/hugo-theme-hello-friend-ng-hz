@@ -4,6 +4,9 @@
   const status = document.getElementById("command-palette-status");
   const list = document.getElementById("command-palette-results");
   if (!dialog || !input || !status || !list || typeof dialog.showModal !== "function") return;
+  const fullSearchLink = typeof dialog.querySelector === "function"
+    ? dialog.querySelector(".command-palette__full-search")
+    : null;
 
   const MAX_RESULTS = 12;
   const HOSTED_TIMEOUT_MS = 4500;
@@ -129,6 +132,56 @@
     return indexPromise;
   }
 
+  function fullSearchHref(query) {
+    const base = safeLocalUrl(dialog.dataset.searchUrl);
+    if (!base) return "";
+    if (!query) return base;
+    try {
+      const url = new URL(base);
+      url.searchParams.set("q", query);
+      return url.href;
+    } catch {
+      return base;
+    }
+  }
+
+  function syncFullSearchLink(query) {
+    if (!fullSearchLink) return;
+    const href = fullSearchHref(query);
+    if (href) fullSearchLink.setAttribute("href", href);
+  }
+
+  function highlight(node, value, query) {
+    const text = String(value || "");
+    if (!query) {
+      node.textContent = text;
+      return;
+    }
+    const terms = Array.from(new Set(query.trim().split(/\s+/).filter(Boolean)))
+      .slice(0, 16)
+      .sort((a, b) => b.length - a.length)
+      .map(term => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    if (!terms.length) {
+      node.textContent = text;
+      return;
+    }
+    const pattern = new RegExp(terms.join("|"), "gi");
+    let cursor = 0;
+    let match;
+    while ((match = pattern.exec(text)) !== null) {
+      if (match.index > cursor) node.append(text.slice(cursor, match.index));
+      const mark = document.createElement("mark");
+      mark.textContent = match[0];
+      node.appendChild(mark);
+      cursor = match.index + match[0].length;
+    }
+    if (cursor === 0) {
+      node.textContent = text;
+      return;
+    }
+    if (cursor < text.length) node.append(text.slice(cursor));
+  }
+
   function buildCommands() {
     const cmds = [];
     const themeBtn = document.getElementById("toggleTheme");
@@ -151,6 +204,59 @@
         run: () => sembrBtn.click()
       });
     }
+    const toc = document.getElementById("toc");
+    if (toc) {
+      cmds.push({
+        kind: "command",
+        title: "Jump to table of contents",
+        meta: "Navigate",
+        keywords: "toc table of contents outline headings sections jump",
+        run: () => {
+          lastTrigger = null;
+          if (dialog.open) dialog.close();
+          if ("open" in toc) toc.open = true;
+          const reduce =
+            typeof window !== "undefined" &&
+            typeof window.matchMedia === "function" &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          if (typeof toc.scrollIntoView === "function") {
+            toc.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+          }
+          const focusTarget = (typeof toc.querySelector === "function" && toc.querySelector("summary")) || toc;
+          if (focusTarget && typeof focusTarget.focus === "function") {
+            focusTarget.focus({ preventScroll: true });
+          }
+        }
+      });
+    }
+    if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      cmds.push({
+        kind: "command",
+        title: "Copy page URL",
+        meta: "Action",
+        keywords: "copy url link share clipboard permalink",
+        run: () => {
+          status.textContent = "Copying page URL…";
+          Promise.resolve(navigator.clipboard.writeText(location.href)).then(
+            () => { status.textContent = "Copied page URL to clipboard."; },
+            () => { status.textContent = "Could not copy page URL."; }
+          );
+          return true;
+        }
+      });
+    }
+    if (typeof window !== "undefined" && typeof window.print === "function") {
+      cmds.push({
+        kind: "command",
+        title: "Print or save as PDF",
+        meta: "Action",
+        keywords: "print pdf save export paper",
+        run: () => {
+          if (dialog.open) dialog.close();
+          window.print();
+        }
+      });
+    }
     if (document.getElementById("keyboard-shortcuts-dialog")) {
       cmds.push({
         kind: "command",
@@ -158,6 +264,7 @@
         meta: "Shortcut: ?",
         keywords: "help keys shortcuts hotkeys",
         run: () => {
+          lastTrigger = null;
           dialog.close();
           document.dispatchEvent(new CustomEvent("shortcuts:open"));
         }
@@ -297,8 +404,8 @@
   function activate(item) {
     if (!item) return;
     if (typeof item.run === "function") {
-      item.run();
-      if (dialog.open) dialog.close();
+      const keepOpen = item.run() === true;
+      if (!keepOpen && dialog.open) dialog.close();
       return;
     }
     if (item.href) {
@@ -307,7 +414,23 @@
     }
   }
 
-  function render(nextItems, statusText) {
+  function appendFullSearchAction(listItems, query) {
+    if (query.length < 2) return listItems;
+    const href = fullSearchHref(query);
+    if (!href) return listItems;
+    return [
+      ...listItems,
+      {
+        kind: "search",
+        title: "Search full archive for “" + query + "”",
+        meta: "Full search",
+        href,
+        noHighlight: true
+      }
+    ];
+  }
+
+  function render(nextItems, statusText, query = "") {
     items = nextItems;
     const frag = document.createDocumentFragment();
     nextItems.forEach((item, idx) => {
@@ -322,7 +445,8 @@
 
       const title = document.createElement("span");
       title.className = "command-palette__title";
-      title.textContent = item.title;
+      if (item.noHighlight) title.textContent = item.title;
+      else highlight(title, item.title, query);
       row.appendChild(title);
 
       if (item.meta) {
@@ -336,7 +460,8 @@
       if (item.snippet) {
         const snip = document.createElement("p");
         snip.className = "command-palette__snippet";
-        snip.textContent = item.snippet;
+        if (item.noHighlight) snip.textContent = item.snippet;
+        else highlight(snip, item.snippet, query);
         li.appendChild(snip);
       }
 
@@ -355,6 +480,30 @@
     setActive(nextItems.length ? 0 : -1);
   }
 
+  function mergeResults(posts, commands, query) {
+    if (!query) return [...commands, ...posts];
+    const qLower = query.toLowerCase();
+    const words = qLower.split(/\s+/).filter(Boolean);
+    const titlePosts = [];
+    const bodyPosts = [];
+    for (const post of posts) {
+      const t = String(post.title || "").toLowerCase();
+      if (t.includes(qLower) || words.every(w => t.includes(w))) titlePosts.push(post);
+      else bodyPosts.push(post);
+    }
+    const strongCmds = [];
+    const otherCmds = [];
+    for (const cmd of commands) {
+      const t = String(cmd.title || "").toLowerCase();
+      if (cmd.kind === "command" && (t.includes(qLower) || words.every(w => t.includes(w)))) {
+        strongCmds.push(cmd);
+      } else {
+        otherCmds.push(cmd);
+      }
+    }
+    return [...titlePosts, ...strongCmds, ...bodyPosts, ...otherCmds];
+  }
+
   async function updateResults() {
     const id = ++revision;
     if (hostedAbort) {
@@ -362,6 +511,7 @@
       hostedAbort = null;
     }
     const query = input.value.trim();
+    syncFullSearchLink(query);
     const commands = filterCommands(buildCommands(), query);
 
     if (query.length >= 2 && dialog.dataset.backend === "babbler") {
@@ -371,8 +521,14 @@
       try {
         const hosted = await searchHosted(query, controller.signal);
         if (id !== revision) return;
-        const merged = [...hosted, ...commands];
-        render(merged, merged.length ? merged.length + (merged.length === 1 ? " result" : " results") : "No matches for “" + query + "”.");
+        const baseMerged = mergeResults(hosted, commands, query);
+        const withFull = appendFullSearchAction(baseMerged, query);
+        const msg = baseMerged.length
+          ? baseMerged.length + (baseMerged.length === 1 ? " result" : " results")
+          : withFull.length
+            ? "No direct matches for “" + query + "” — press Enter for full search"
+            : "No matches for “" + query + "”.";
+        render(withFull, msg, query);
         return;
       } catch {
         if (id !== revision) return;
@@ -385,16 +541,20 @@
       const rows = await loadIndex();
       if (id !== revision) return;
       const posts = searchLocal(rows, query);
-      const merged = query ? [...posts, ...commands] : [...commands, ...posts];
+      const baseMerged = mergeResults(posts, commands, query);
+      const withFull = query ? appendFullSearchAction(baseMerged, query) : baseMerged;
       const msg = !query
         ? "Quick commands and recent posts"
-        : merged.length
-          ? merged.length + (merged.length === 1 ? " match" : " matches")
-          : "No matches for “" + query + "”.";
-      render(merged, msg);
+        : baseMerged.length
+          ? baseMerged.length + (baseMerged.length === 1 ? " match" : " matches")
+          : withFull.length
+            ? "No direct matches for “" + query + "” — press Enter for full search"
+            : "No matches for “" + query + "”.";
+      render(withFull, msg, query);
     } catch {
       if (id !== revision) return;
-      render(commands, commands.length ? "Quick commands (search index unavailable)" : "Search index unavailable.");
+      const withFull = query ? appendFullSearchAction(commands, query) : commands;
+      render(withFull, withFull.length ? "Quick commands (search index unavailable)" : "Search index unavailable.", query);
     }
   }
 

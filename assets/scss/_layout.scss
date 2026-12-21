@@ -161,6 +161,14 @@
         font-size: 0.9rem;
       }
 
+      .home-latest-summary {
+        margin-block-start: 0.55rem;
+        color: var(--fg-secondary);
+        font-size: 0.95rem;
+        line-height: 1.5;
+        text-wrap: pretty;
+      }
+
       a {
         color: var(--link);
         text-decoration: underline;

@@ -82,3 +82,15 @@
     }
   }
 }
+
+@layer utilities {
+  @media print {
+    .post-code {
+      break-inside: avoid;
+    }
+
+    .post-code__copy {
+      display: none;
+    }
+  }
+}
