@@ -38,6 +38,5 @@ jobs:
       - name: Verify Conventional Commits
         uses: cocogitto/cocogitto-action@52d0023b4396897f1815648e553db2ab8d782f3a # v4.2.0
         with:
-          check: true
-          check-latest-tag-only: ${{ steps.tags.outputs.has_tag == 'true' }}
-          ignore-merge-commits: true
+          command: check
+          args: ${{ steps.tags.outputs.has_tag == 'true' && '--ignore-merge-commits --from-latest-tag' || '--ignore-merge-commits' }}
