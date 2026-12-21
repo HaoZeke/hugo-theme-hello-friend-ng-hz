@@ -83,6 +83,8 @@
   function filterTags(shouldSyncUrl = false) {
     const raw = field.value.trim();
     const query = raw.toLowerCase();
+    const words = query ? query.split(/\s+/).filter(Boolean) : [];
+    const matchesTag = name => words.length === 0 || words.every(word => name.includes(word));
     const mode = currentSort();
     placeItems(mode);
 
@@ -91,7 +93,7 @@
       if (tagList) tagList.hidden = true;
       for (const { section } of groups) section.hidden = true;
       for (const { item, name } of rankedEntries) {
-        item.hidden = !name.includes(query);
+        item.hidden = !matchesTag(name);
         if (!item.hidden) matches++;
       }
       rankedList.hidden = matches === 0;
@@ -101,7 +103,7 @@
       for (const { section, entries } of groups) {
         let visible = 0;
         for (const { item, name } of entries) {
-          item.hidden = !name.includes(query);
+          item.hidden = !matchesTag(name);
           if (!item.hidden) visible++;
         }
         section.hidden = visible === 0;

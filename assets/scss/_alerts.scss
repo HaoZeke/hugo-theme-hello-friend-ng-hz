@@ -63,3 +63,17 @@
     background-color: light-dark(#e8eff6, #222b36);
   }
 }
+
+@layer utilities {
+  @media (forced-colors: active) {
+    .alert {
+      border-color: CanvasText;
+    }
+  }
+
+  @media print {
+    .alert {
+      break-inside: avoid;
+    }
+  }
+}

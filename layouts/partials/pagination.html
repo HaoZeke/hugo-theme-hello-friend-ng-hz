@@ -1,18 +1,18 @@
 {{- if or .Paginator.HasPrev .Paginator.HasNext }}
-<nav class="pagination" aria-label="Pagination">
+<nav class="pagination" aria-label="Pagination"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
     <div class="pagination__buttons">
         {{ if .Paginator.HasPrev }}
             <span class="button previous">
                 <a href="{{ .Paginator.Prev.URL }}" rel="prev">
                     <span class="button__icon" aria-hidden="true">←</span>
-                    <span class="button__text">Newer posts</span>
+                    <span class="button__text">{{ i18n "newerPosts" | default "Newer posts" }}</span>
                 </a>
             </span>
         {{ end }}
         {{ if .Paginator.HasNext }}
             <span class="button next">
                 <a href="{{ .Paginator.Next.URL }}" rel="next">
-                    <span class="button__text">Older posts</span>
+                    <span class="button__text">{{ i18n "olderPosts" | default "Older posts" }}</span>
                     <span class="button__icon" aria-hidden="true">→</span>
                 </a>
             </span>

@@ -602,6 +602,12 @@
           event.preventDefault();
           orgFilter.value = '';
           renderOrgs('');
+        } else if (event.key === 'ArrowDown' && orgsHost) {
+          var firstOrg = orgsHost.querySelector('button.wa__org-row');
+          if (firstOrg && typeof firstOrg.focus === 'function') {
+            event.preventDefault();
+            focusWithoutScroll(firstOrg);
+          }
         }
       });
     }

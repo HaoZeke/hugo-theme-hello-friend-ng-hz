@@ -10,6 +10,7 @@ const ROOT = join(__dirname, "..");
 const MEERKAT_SRC = readFileSync(join(ROOT, "assets/js/meerkat-rollup.js"), "utf8");
 const PALETTE_SRC = readFileSync(join(ROOT, "assets/js/command-palette.js"), "utf8");
 const MENU_SRC = readFileSync(join(ROOT, "assets/js/menu.js"), "utf8");
+const SEMBR_SRC = readFileSync(join(ROOT, "assets/js/sembr.js"), "utf8");
 
 const flush = async () => {
   await new Promise(resolve => setImmediate(resolve));
@@ -1213,4 +1214,250 @@ test("meerkat-rollup supports ArrowDown focus handoff to first visible link and 
   for (const fn of winListeners.get("pageshow") || []) fn({ persisted: true });
   assert.equal(first.li.hidden, false);
   assert.equal(second.li.hidden, true);
+});
+
+test("menu.js opens closed narrow menu on ArrowDown, cycles ArrowDown/ArrowUp/Home/End, and resets on bfcache pageshow", () => {
+  const docListeners = new Map();
+  const winListeners = new Map();
+  const documentObj = {
+    documentElement: {},
+    activeElement: null,
+    getElementById(id) {
+      return byId.get(id) || null;
+    },
+    addEventListener(type, fn) {
+      if (!docListeners.has(type)) docListeners.set(type, []);
+      docListeners.get(type).push(fn);
+    },
+  };
+  const windowObj = {
+    addEventListener(type, fn) {
+      if (!winListeners.has(type)) winListeners.set(type, []);
+      winListeners.get(type).push(fn);
+    },
+  };
+  const header = new MiniEl("header", documentObj, { className: "header" });
+  const toggleBtn = new MiniEl("button", documentObj, { id: "toggleMenu" });
+  const menu = new MiniEl("nav", documentObj, { id: "menu" });
+  const link1 = new MiniEl("a", documentObj, { attrs: { href: "/posts/" } });
+  const link2 = new MiniEl("a", documentObj, { attrs: { href: "/series/" } });
+  const link3 = new MiniEl("a", documentObj, { attrs: { href: "/about/" } });
+  menu.append(link1, link2, link3);
+  header.append(toggleBtn, menu);
+  const byId = new Map([["toggleMenu", toggleBtn], ["menu", menu]]);
+
+  vm.runInNewContext(
+    MENU_SRC,
+    {
+      window: windowObj,
+      document: documentObj,
+      location: { origin: "https://example.com", href: "https://example.com/", pathname: "/" },
+      URL,
+      matchMedia: () => ({ matches: true, addEventListener() {} }),
+      getComputedStyle: () => ({ getPropertyValue: () => "(max-width: 900px)" }),
+    },
+    { filename: "menu.js" }
+  );
+
+  // ArrowDown on closed #toggleMenu opens menu and focuses first link.
+  assert.equal(menu.hidden, true);
+  const openDown = toggleBtn.dispatch("keydown", { key: "ArrowDown" });
+  assert.equal(openDown.defaultPrevented, true);
+  assert.equal(menu.hidden, false);
+  assert.equal(toggleBtn.getAttribute("aria-expanded"), "true");
+  assert.equal(documentObj.activeElement, link1);
+
+  // ArrowDown / ArrowUp cycle with wraparound, Home / End jump to ends.
+  menu.dispatch("keydown", { key: "ArrowDown", target: link1 });
+  assert.equal(documentObj.activeElement, link2);
+  menu.dispatch("keydown", { key: "End", target: link2 });
+  assert.equal(documentObj.activeElement, link3);
+  menu.dispatch("keydown", { key: "ArrowDown", target: link3 });
+  assert.equal(documentObj.activeElement, link1);
+  menu.dispatch("keydown", { key: "ArrowUp", target: link1 });
+  assert.equal(documentObj.activeElement, link3);
+  menu.dispatch("keydown", { key: "Home", target: link3 });
+  assert.equal(documentObj.activeElement, link1);
+
+  // Persisted bfcache pageshow closes the open mobile menu.
+  for (const fn of winListeners.get("pageshow") || []) fn({ persisted: true });
+  assert.equal(menu.hidden, true);
+  assert.equal(toggleBtn.getAttribute("aria-expanded"), "false");
+});
+
+test("sembr.js syncs across storage/pageshow events and excludes explorer and citation chrome from splitting", () => {
+  assert.doesNotThrow(() => new vm.Script(SEMBR_SRC, { filename: "sembr.js" }));
+  assert.equal(/\binnerHTML\b/.test(SEMBR_SRC), false);
+
+  class TextNode {
+    constructor(data) {
+      this.nodeName = "#text";
+      this.nodeType = 3;
+      this.data = data;
+      this.parentNode = null;
+    }
+  }
+  class SembrEl {
+    constructor(tagName, { className = "", attrs = {} } = {}) {
+      this.nodeType = tagName === "#fragment" ? 11 : 1;
+      this.nodeName = tagName.toUpperCase();
+      this.tagName = tagName.toUpperCase();
+      this.className = className;
+      this.attrs = new Map(Object.entries(attrs));
+      this.dataset = {};
+      this.hidden = false;
+      this.isConnected = true;
+      this.childNodes = [];
+      this.parentNode = null;
+    }
+    get textContent() {
+      return this.childNodes.map(c => (c.nodeName === "#text" ? c.data : c.textContent)).join("");
+    }
+    set textContent(v) {
+      this.childNodes = v ? [new TextNode(String(v))] : [];
+    }
+    getAttribute(name) {
+      if (name === "class") return this.className || null;
+      return this.attrs.has(name) ? this.attrs.get(name) : null;
+    }
+    setAttribute(name, val) {
+      if (name === "class") this.className = String(val);
+      this.attrs.set(name, String(val));
+    }
+    appendChild(child) {
+      if (child.nodeType === 11) {
+        for (const c of child.childNodes.splice(0)) this.appendChild(c);
+        return child;
+      }
+      child.parentNode = this;
+      this.childNodes.push(child);
+      return child;
+    }
+    replaceChild(next, old) {
+      const idx = this.childNodes.indexOf(old);
+      if (idx < 0) return old;
+      if (next.nodeType === 11) {
+        const items = next.childNodes.splice(0);
+        for (const c of items) c.parentNode = this;
+        this.childNodes.splice(idx, 1, ...items);
+      } else {
+        next.parentNode = this;
+        this.childNodes.splice(idx, 1, next);
+      }
+      old.parentNode = null;
+      return old;
+    }
+    matchesSelector(sel) {
+      const s = sel.trim();
+      if (s.startsWith(".")) return this.className.split(/\s+/).includes(s.slice(1));
+      if (s.startsWith("#")) return this.getAttribute("id") === s.slice(1);
+      if (s.startsWith("[")) return this.attrs.has(s.slice(1, -1));
+      return this.tagName === s.toUpperCase();
+    }
+    closest(selectorList) {
+      const parts = selectorList.split(",").map(s => s.trim()).filter(Boolean);
+      let cur = this;
+      while (cur) {
+        if (parts.some(p => cur.matchesSelector(p))) return cur;
+        cur = cur.parentNode;
+      }
+      return null;
+    }
+    querySelector(sel) {
+      for (const c of this.childNodes) {
+        if (c.nodeType !== 1) continue;
+        if (c.matchesSelector(sel)) return c;
+        const found = c.querySelector(sel);
+        if (found) return found;
+      }
+      return null;
+    }
+  }
+
+  const root = new SembrEl("html", { attrs: { "data-snapper-engine": "js" } });
+  const article = new SembrEl("article");
+  const bodyP = new SembrEl("p");
+  bodyP.appendChild(new TextNode("First sentence here. Second sentence follows."));
+  const meerkatBox = new SembrEl("div", { className: "meerkat-rollup" });
+  const meerkatP = new SembrEl("p");
+  meerkatP.appendChild(new TextNode("One repo. Two stars."));
+  meerkatBox.appendChild(meerkatP);
+  const freshnessBox = new SembrEl("div", { className: "post-freshness" });
+  const freshnessP = new SembrEl("p");
+  freshnessP.appendChild(new TextNode("Updated guide. Read carefully."));
+  freshnessBox.appendChild(freshnessP);
+  const citeBox = new SembrEl("details", { className: "cite-this-page" });
+  const citeP = new SembrEl("p");
+  citeP.appendChild(new TextNode("Cite this article. BibTeX below."));
+  citeBox.appendChild(citeP);
+  article.appendChild(bodyP);
+  article.appendChild(meerkatBox);
+  article.appendChild(freshnessBox);
+  article.appendChild(citeBox);
+
+  const toggleBtn = new SembrEl("button", { className: "sembr-toggle" });
+  const stateBadge = new SembrEl("span", { className: "sembr-state" });
+  toggleBtn.appendChild(stateBadge);
+
+  const storage = new Map();
+  const winListeners = new Map();
+  const windowObj = {
+    localStorage: {
+      getItem: k => (storage.has(k) ? storage.get(k) : null),
+      setItem: (k, v) => storage.set(k, String(v)),
+    },
+    addEventListener(type, fn) {
+      if (!winListeners.has(type)) winListeners.set(type, []);
+      winListeners.get(type).push(fn);
+    },
+  };
+  const documentObj = {
+    readyState: "complete",
+    documentElement: root,
+    currentScript: null,
+    body: null,
+    baseURI: "https://example.com/posts/demo/",
+    createElement: tag => new SembrEl(tag),
+    createTextNode: text => new TextNode(text),
+    createDocumentFragment: () => new SembrEl("#fragment"),
+    addEventListener() {},
+    querySelectorAll(sel) {
+      if (sel.includes("article p")) return [bodyP, meerkatP, freshnessP, citeP];
+      if (sel.includes("sembr-toggle")) return [toggleBtn];
+      return [];
+    },
+  };
+
+  vm.runInNewContext(
+    SEMBR_SRC,
+    { window: windowObj, document: documentObj, location: new URL("https://example.com/posts/demo/"), URL },
+    { filename: "sembr.js" }
+  );
+
+  // Initially off.
+  assert.equal(root.getAttribute("data-sembr"), "off");
+  assert.equal(toggleBtn.getAttribute("aria-pressed"), "false");
+  assert.equal(stateBadge.textContent, "off");
+
+  // Cross-tab storage event turns sembr on and splits ONLY regular article paragraphs.
+  storage.set("sembr", "on");
+  for (const fn of winListeners.get("storage") || []) fn({ key: "sembr", newValue: "on" });
+  assert.equal(root.getAttribute("data-sembr"), "on");
+  assert.equal(toggleBtn.getAttribute("aria-pressed"), "true");
+  assert.equal(stateBadge.textContent, "on");
+  assert.equal(bodyP.dataset.snapperDone, "1");
+  assert.equal(meerkatP.dataset.snapperDone, undefined);
+  assert.equal(freshnessP.dataset.snapperDone, undefined);
+  assert.equal(citeP.dataset.snapperDone, undefined);
+
+  // Unrelated storage key does not toggle state.
+  storage.set("sembr", "off");
+  for (const fn of winListeners.get("storage") || []) fn({ key: "other", newValue: "x" });
+  assert.equal(root.getAttribute("data-sembr"), "on");
+
+  // Persisted pageshow re-syncs with current localStorage preference.
+  for (const fn of winListeners.get("pageshow") || []) fn({ persisted: true });
+  assert.equal(root.getAttribute("data-sembr"), "off");
+  assert.equal(toggleBtn.getAttribute("aria-pressed"), "false");
+  assert.equal(stateBadge.textContent, "off");
 });

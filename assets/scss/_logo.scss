@@ -70,3 +70,18 @@ $_logo-cursor-duration: map.get($_logo-vars, "logo-cursor-duration") or map.get(
     opacity: 1;
   }
 }
+
+@layer utilities {
+  @media (prefers-reduced-motion: reduce) {
+    .logo__cursor {
+      animation: none;
+      opacity: 1;
+    }
+  }
+
+  @media print {
+    .logo__cursor {
+      display: none;
+    }
+  }
+}

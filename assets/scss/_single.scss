@@ -373,6 +373,12 @@
       &:focus-visible {
         text-decoration: underline;
       }
+
+      @media (max-width: 74.999rem), (pointer: coarse) {
+        display: flex;
+        align-items: center;
+        min-block-size: var(--touch-target);
+      }
     }
   }
 
@@ -470,7 +476,7 @@
   .article-revision {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     gap: 0.25rem 1rem;
     margin-block: 0.65rem 0;
     font-size: 0.85rem;
@@ -481,6 +487,9 @@
     }
 
     a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--touch-target);
       color: var(--link);
       text-decoration: underline;
       text-underline-offset: 0.2em;

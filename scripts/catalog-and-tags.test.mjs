@@ -751,6 +751,7 @@ function createTagFilterHarness({ url = "https://example.com/tags/" } = {}) {
     { slug: "f2py", label: "f2py", count: 12 },
   ]);
   const secN = makeGroup([{ slug: "nix", label: "Nix", count: 2 }]);
+  const secP = makeGroup([{ slug: "python-fortran", label: "Python & Fortran", count: 6 }]);
 
   body.appendChild(picks);
   body.appendChild(topicFilter);
@@ -850,20 +851,26 @@ test("tag-filter supports popularity sort (?sort=count), tie-breaks alphabetical
   assert.equal(h.picks.hidden, false);
   assert.equal(h.count.textContent, "Sorted by most entries");
 
-  // Ranked descending by count (12, 12, 4, 2) with alphabetical tie-break ("f2py" before "fortran").
+  // Ranked descending by count (12, 12, 6, 4, 2) with alphabetical tie-break ("f2py" before "fortran").
   const rankedSlugs = () =>
     h.rankedList.children.filter(li => !li.hidden).map(li => li.querySelector("a").dataset.tag);
-  assert.deepEqual(rankedSlugs(), ["f2py", "fortran", "cpp", "nix"]);
+  assert.deepEqual(rankedSlugs(), ["f2py", "fortran", "python-fortran", "cpp", "nix"]);
 
   // ArrowDown focuses top-ranked tag.
   h.field.dispatch("keydown", { key: "ArrowDown" });
   assert.equal(h.documentObj.activeElement, h.rankedList.children[0].querySelector("a"));
 
-  // Filtering inside ranked mode keeps ?sort=count in URL and shows count.
+  // Filtering inside ranked mode keeps ?sort=count in URL and supports multi-word out-of-order tokens.
+  h.field.value = "fortran python";
+  h.field.dispatch("input");
+  assert.deepEqual(rankedSlugs(), ["python-fortran"]);
+  assert.equal(h.count.textContent, "1 matching tag");
+  assert.equal(h.locationObj.search, "?q=fortran+python&sort=count");
+
   h.field.value = "f";
   h.field.dispatch("input");
-  assert.deepEqual(rankedSlugs(), ["f2py", "fortran"]);
-  assert.equal(h.count.textContent, "2 matching tags");
+  assert.deepEqual(rankedSlugs(), ["f2py", "fortran", "python-fortran"]);
+  assert.equal(h.count.textContent, "3 matching tags");
   assert.equal(h.locationObj.search, "?q=f&sort=count");
 
   // Switching back to A–Z returns items to their original alphabetical sections and drops ?sort=.
@@ -877,6 +884,12 @@ test("tag-filter supports popularity sort (?sort=count), tie-breaks alphabetical
   assert.equal(h.secC.hidden, true);
   assert.equal(h.secF.hidden, false);
   assert.equal(h.locationObj.search, "?q=f");
+
+  // Multi-word matching also works in alpha mode.
+  h.field.value = "fortran python";
+  h.field.dispatch("input");
+  assert.equal(h.secF.hidden, true);
+  assert.equal(h.count.textContent, "1 matching tag");
 });
 
 test("ookcite-shelf filters multi-word queries, sorts by year/title/default order, and recovers from empty state", () => {
@@ -1071,6 +1084,11 @@ test("packages-catalog supports multi-word notes matching, ecosystem breakdown, 
   assert.equal(h.orgEmpty.hidden, true);
   assert.deepEqual(orgNames(), ["alpha", "zeta"]);
   assert.equal(h.documentObj.activeElement, h.orgFilter);
+
+  // ArrowDown on org filter focuses first visible org button in current sort order ("alpha").
+  const orgDown = h.orgFilter.dispatch("keydown", { key: "ArrowDown" });
+  assert.equal(orgDown.defaultPrevented, true);
+  assert.equal(h.documentObj.activeElement, h.orgsHost.querySelector("button.wa__org-row"));
 });
 
 test("collections-filter supports multi-word filtering, recent/entries/reading/alpha sorting, URL sync, ArrowDown, Escape, and empty recovery", () => {
