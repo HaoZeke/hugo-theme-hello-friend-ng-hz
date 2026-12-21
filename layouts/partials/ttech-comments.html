@@ -1,22 +1,41 @@
-{{- $version := .Site.Params.TtechComments.Version | default "20260526-embed-cache" -}}
-{{- $host := strings.TrimSuffix "/" .Site.Params.TtechComments.Host -}}
-{{- $siteID := .Site.Params.TtechComments.SiteID -}}
-{{- $pageURL := strings.TrimSuffix "/" .Permalink -}}
-{{- $locale := site.Language.Lang | default "en" -}}
-{{- if and $host $siteID (hasPrefix $host "https://") -}}
-<script defer src="{{ $host }}/widget.js?v={{ $version | urlquery }}"
+{{- /* Babbler / TurtleTech Comments ([params.ttechComments] or [params.babbler]). */ -}}
+{{- with partial "babbler-config.html" . -}}
+  {{- $cfg := . -}}
+  {{- $version := index $cfg "version" | default "20260526-embed-cache" -}}
+  {{- $host := strings.TrimRight "/" (strings.TrimSpace (index $cfg "host" | default "https://comments.turtletech.us")) -}}
+  {{- $siteID := strings.TrimSpace (printf "%v" (index $cfg "siteid" | default "")) -}}
+  {{- $rawTheme := strings.TrimSpace (printf "%v" (index $cfg "theme" | default "auto")) -}}
+  {{- $theme := cond (in (slice "auto" "light" "dark") $rawTheme) $rawTheme "auto" -}}
+  {{- $locale := index $cfg "locale" | default site.Language.Lang | default "en" -}}
+  {{- $pageURL := strings.TrimSuffix "/" $.Permalink -}}
+  {{- $parsedHost := urls.Parse $host -}}
+  {{- $siteHost := (urls.Parse site.BaseURL).Host -}}
+  {{- $sriPattern := `^sha(?:256|384|512)-[A-Za-z0-9+/]+=*(?:\s+sha(?:256|384|512)-[A-Za-z0-9+/]+=*)*$` -}}
+  {{- $integrity := "" -}}
+  {{- with index $cfg "widgetintegrity" -}}
+    {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+    {{- if findRE $sriPattern $cand -}}
+      {{- $integrity = $cand -}}
+    {{- else if $cand -}}
+      {{- errorf "Invalid Babbler widgetIntegrity SRI hash: %q" $cand -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and (eq $parsedHost.Scheme "https") (ne $parsedHost.Host "") $siteID -}}
+    {{- if eq $parsedHost.Host $siteHost -}}
+      {{- warnf "Babbler comments host (%s) matches site origin; deploy Babbler on a dedicated origin to preserve iframe sandbox isolation." $host -}}
+    {{- end -}}
+<script defer src="{{ $host }}/widget.js?v={{ $version | urlquery }}"{{ with $integrity }} integrity="{{ . }}" crossorigin="anonymous"{{ end }} referrerpolicy="strict-origin-when-cross-origin"
   data-site="{{ $siteID }}"
-  data-theme="auto"
+  data-theme="{{ $theme }}"
   data-locale="{{ $locale }}"></script>
-<div id="ttech-comments">
+<div id="ttech-comments" data-babbler-host="{{ $host }}" data-babbler-theme="{{ $theme }}">
   <iframe
-    src="{{ $host }}/embed.html?site={{ $siteID | urlquery }}&amp;url={{ $pageURL | urlquery }}&amp;theme=auto&amp;locale={{ $locale | urlquery }}&amp;v=3"
+    src="{{ $host }}/embed.html?site={{ $siteID | urlquery }}&amp;url={{ $pageURL | urlquery }}&amp;theme={{ $theme | urlquery }}&amp;locale={{ $locale | urlquery }}&amp;v=3"
     title="Babbler comments"
     data-babbler-frame="1"
-    allowtransparency="true"
     loading="lazy"
     referrerpolicy="strict-origin-when-cross-origin"
-    sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-    style="width:100%;border:none;overflow:hidden;min-height:220px;background:transparent"></iframe>
+    sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
 </div>
+  {{- end -}}
 {{- end -}}

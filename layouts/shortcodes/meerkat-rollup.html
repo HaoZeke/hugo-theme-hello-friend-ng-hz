@@ -1,0 +1,17 @@
+{{- $rawShow := .Get "showLinks" -}}
+{{- $showLinks := true -}}
+{{- if and (ne $rawShow nil) (ne (printf "%v" $rawShow) "") -}}
+  {{- if eq (lower (strings.TrimSpace (printf "%v" $rawShow))) "false" -}}
+    {{- $showLinks = false -}}
+  {{- else -}}
+    {{- $showLinks = not (not $rawShow) -}}
+  {{- end -}}
+{{- end -}}
+{{- $args := dict
+  "data" (.Get "data" | default "")
+  "chart" (.Get "chart" | default "")
+  "sort" (.Get "sort" | default "downloads")
+  "showLinks" $showLinks
+  "headingLevel" (.Get "headingLevel" | default 2)
+-}}
+{{- partial "meerkat-rollup.html" $args -}}

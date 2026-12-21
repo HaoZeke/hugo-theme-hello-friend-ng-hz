@@ -1,0 +1,21 @@
+{{- $cfg := site.Params.Ookcite -}}
+{{- $explicitlyDisabled := and (ne $cfg nil) (not (partial "integration-enabled.html" $cfg)) -}}
+{{- if not $explicitlyDisabled -}}
+  {{- $token := "" -}}
+  {{- $title := .Page.Title -}}
+  {{- $mode := "dialog" -}}
+  {{- if .IsNamedParams -}}
+    {{- $token = .Get "token" | default "" | strings.TrimSpace -}}
+    {{- with .Get "title" }}{{ $title = . }}{{ end -}}
+    {{- with .Get "mode" }}{{ $mode = . }}{{ end -}}
+  {{- else -}}
+    {{- $token = .Get 0 | default "" | strings.TrimSpace -}}
+    {{- with .Get 1 }}{{ $title = . }}{{ end -}}
+    {{- with .Get 2 }}{{ $mode = . }}{{ end -}}
+  {{- end -}}
+  {{- if findRE `^[A-Za-z0-9_-]{6,64}$` $token -}}
+    {{- partial "ookcite-tools.html" (dict "token" $token "title" $title "mode" $mode) -}}
+  {{- else -}}
+    {{- errorf "Invalid OokCite share token at %s" .Position -}}
+  {{- end -}}
+{{- end -}}

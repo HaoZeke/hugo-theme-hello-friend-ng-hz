@@ -1,0 +1,63 @@
+{{- $token := strings.TrimSpace (printf "%v" (.token | default "")) -}}
+{{- if findRE `^[A-Za-z0-9_-]{6,64}$` $token -}}
+  {{- $cfg := site.Params.Ookcite -}}
+  {{- $host := "https://ookcite.turtletech.us" -}}
+  {{- $defaultAPI := "https://ookcite-api.turtletech.us" -}}
+  {{- $apiHost := $defaultAPI -}}
+  {{- $integrity := "sha384-WHgWpkxl39sY6TDCf/s+Tyyav9yYOyYqp0/iHTXeHSYiTHRwwI6AyPtUmDaRcqIw" -}}
+  {{- $sriPattern := `^sha(?:256|384|512)-[A-Za-z0-9+/]+=*(?:\s+sha(?:256|384|512)-[A-Za-z0-9+/]+=*)*$` -}}
+  {{- if reflect.IsMap $cfg -}}
+    {{- with index $cfg "host" }}
+      {{- $candidate := strings.TrimRight "/" (strings.TrimSpace (printf "%v" .)) -}}
+      {{- $parsed := urls.Parse $candidate -}}
+      {{- if and (eq $parsed.Scheme "https") (ne $parsed.Host "") }}{{ $host = $candidate }}{{ end -}}
+    {{- end -}}
+    {{- with index $cfg "apihost" }}
+      {{- $candidate := strings.TrimRight "/" (strings.TrimSpace (printf "%v" .)) -}}
+      {{- $parsed := urls.Parse $candidate -}}
+      {{- if and (eq $parsed.Scheme "https") (ne $parsed.Host "") }}
+        {{- $apiHost = $candidate -}}
+        {{- if ne $apiHost $defaultAPI }}{{ $integrity = "" }}{{ end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if isset $cfg "embedintegrity" -}}
+      {{- $cand := strings.TrimSpace (printf "%v" (index $cfg "embedintegrity")) -}}
+      {{- if eq $cand "" -}}
+        {{- $integrity = "" -}}
+      {{- else if findRE $sriPattern $cand -}}
+        {{- $integrity = $cand -}}
+      {{- else -}}
+        {{- errorf "Invalid params.ookcite.embedIntegrity SRI hash: %q" $cand -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and (ne $apiHost $defaultAPI) (eq $integrity "") -}}
+    {{- warnf "Custom params.ookcite.apiHost (%s) has no params.ookcite.embedIntegrity SRI hash set." $apiHost -}}
+  {{- end -}}
+  {{- $share := printf "%s/shared/%s" $host $token -}}
+  {{- $api := printf "%s/api/v1/shared/%s" $apiHost $token -}}
+  {{- $mode := .mode | default "dialog" -}}
+  {{- $title := .title | default "Reading list" | plainify -}}
+<div class="ook-tools no-sembr" role="group" aria-label="Reading list in OokCite"{{ if eq $mode "inline" }} data-mode="inline"{{ end }}>
+  {{- if ne $mode "inline" }}
+  <button type="button" hidden aria-haspopup="dialog">Browse{{ with .count }} all {{ . }}{{ end }} in OokCite</button>
+  {{- end }}
+  <a href="{{ $share }}" target="_blank" rel="noopener noreferrer">Cite &amp; save</a>
+  <a href="{{ $api }}/export.bib" download>Download .bib</a>
+  {{- if eq $mode "inline" }}
+  <div class="ook-reader ook-reader--inline" hidden tabindex="0" role="region" aria-label="Reading list for {{ $title }}" data-token="{{ $token }}" data-api-host="{{ $apiHost }}"{{ with $integrity }} data-integrity="{{ . }}"{{ end }}>
+    <p role="status">Loading the reading list…</p>
+  </div>
+  {{- else }}
+  <dialog aria-label="Reading list for {{ $title }}">
+    <div class="ook-bar">
+      <a href="{{ $share }}" target="_blank" rel="noopener noreferrer">Open in OokCite <span aria-hidden="true">↗</span></a>
+      <form method="dialog"><button type="submit" autofocus>Close</button></form>
+    </div>
+    <div class="ook-reader" tabindex="0" data-token="{{ $token }}" data-api-host="{{ $apiHost }}"{{ with $integrity }} data-integrity="{{ . }}"{{ end }}>
+      <p role="status">Loading the reading list…</p>
+    </div>
+  </dialog>
+  {{- end }}
+</div>
+{{- end -}}

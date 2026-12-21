@@ -1,0 +1,178 @@
+{{- /*
+  Meerkat zero-telemetry OSS adoption rollup ([params.meerkat]).
+  Accepts a dict with optional keys: data, chart, sort, showLinks, headingLevel.
+  Reads site.Data.<data> matching Meerkat rollup JSON (schema_version 1 or 2).
+*/ -}}
+{{- $cfg := site.Params.Meerkat -}}
+{{- $dataName := .data | default "" -}}
+{{- $chart := .chart | default "" -}}
+{{- $sortBy := .sort | default "downloads" -}}
+{{- $showLinks := true -}}
+{{- if isset . "showLinks" }}{{ $showLinks = not (not .showLinks) }}{{ end -}}
+{{- $headingLevel := int (.headingLevel | default 2) -}}
+{{- if or (lt $headingLevel 2) (gt $headingLevel 6) }}{{ $headingLevel = 2 }}{{ end -}}
+{{- $hOpen := printf `<h%d class="meerkat-project__name">` $headingLevel | safeHTML -}}
+{{- $hClose := printf `</h%d>` $headingLevel | safeHTML -}}
+{{- if reflect.IsMap $cfg -}}
+  {{- if not $dataName }}{{ $dataName = index $cfg "datafile" | default "adoption_rollup" }}{{ end -}}
+  {{- if not $chart }}{{ $chart = index $cfg "chart" | default "" }}{{ end -}}
+{{- else -}}
+  {{- if not $dataName }}{{ $dataName = "adoption_rollup" }}{{ end -}}
+{{- end -}}
+{{- $rollup := index site.Data $dataName -}}
+{{- if not $rollup -}}
+  <p class="meerkat-rollup__empty">Meerkat adoption rollup data not found (<code>data/{{ $dataName }}.json</code>).</p>
+{{- else -}}
+  {{- $projects := $rollup.projects | default (slice) -}}
+  {{- $okCount := 0 -}}
+  {{- $totalDownloads := 0 -}}
+  {{- $totalStars := 0 -}}
+  {{- $totalCitations := 0 -}}
+  {{- $totalViews := 0 -}}
+  {{- $totalVisitors := 0 -}}
+  {{- range $projects -}}
+    {{- if or (not (isset . "status")) (eq .status "ok") }}{{ $okCount = add $okCount 1 }}{{ end -}}
+    {{- $totalDownloads = add $totalDownloads (int (.all_downloads | default 0)) -}}
+    {{- $totalStars = add $totalStars (int (.stars | default 0)) -}}
+    {{- $totalCitations = add $totalCitations (int (.citations | default 0)) -}}
+    {{- $totalViews = add $totalViews (int (.antics_pageviews | default 0)) -}}
+    {{- $totalVisitors = add $totalVisitors (int (.antics_visitor_days | default 0)) -}}
+  {{- end -}}
+  {{- with $rollup.totals -}}
+    {{- with .all_downloads }}{{ $totalDownloads = int . }}{{ end -}}
+    {{- with .stars }}{{ $totalStars = int . }}{{ end -}}
+    {{- with .citations }}{{ $totalCitations = int . }}{{ end -}}
+    {{- with .antics_pageviews }}{{ $totalViews = int . }}{{ end -}}
+    {{- with .antics_visitor_days }}{{ $totalVisitors = int . }}{{ end -}}
+  {{- end -}}
+  {{- $sorted := $projects -}}
+  {{- if eq $sortBy "stars" -}}
+    {{- $sorted = sort $projects "stars" "desc" -}}
+  {{- else if eq $sortBy "citations" -}}
+    {{- $sorted = sort $projects "citations" "desc" -}}
+  {{- else if eq $sortBy "name" -}}
+    {{- $sorted = sort $projects "name" "asc" -}}
+  {{- else -}}
+    {{- $sorted = sort $projects "all_downloads" "desc" -}}
+  {{- end -}}
+  {{- $meta := $rollup.rollup | default dict -}}
+  <section class="meerkat-rollup no-sembr" aria-label="{{ $meta.title | default "Adoption rollup" }}">
+    {{- with $meta.description }}
+    <p class="meerkat-rollup__lede">{{ . }}</p>
+    {{- end }}
+
+    <dl class="meerkat-rollup__kpis">
+      <div class="meerkat-rollup__kpi">
+        <dt>Downloads</dt>
+        <dd>{{ lang.FormatNumberCustom 0 $totalDownloads }}</dd>
+      </div>
+      <div class="meerkat-rollup__kpi">
+        <dt>Stars</dt>
+        <dd>{{ lang.FormatNumberCustom 0 $totalStars }}</dd>
+      </div>
+      {{- if gt $totalCitations 0 }}
+      <div class="meerkat-rollup__kpi">
+        <dt>Citations</dt>
+        <dd>{{ lang.FormatNumberCustom 0 $totalCitations }}</dd>
+      </div>
+      {{- end }}
+      {{- if gt $totalViews 0 }}
+      <div class="meerkat-rollup__kpi">
+        <dt>Docs views (30d)</dt>
+        <dd>{{ lang.FormatNumberCustom 0 $totalViews }}</dd>
+      </div>
+      {{- end }}
+      {{- if gt $totalVisitors 0 }}
+      <div class="meerkat-rollup__kpi">
+        <dt>Visitor-days (30d)</dt>
+        <dd>{{ lang.FormatNumberCustom 0 $totalVisitors }}</dd>
+      </div>
+      {{- end }}
+      <div class="meerkat-rollup__kpi">
+        <dt>Projects</dt>
+        <dd>{{ $okCount }}/{{ len $projects }}</dd>
+      </div>
+    </dl>
+
+    {{- with $rollup.updated_utc }}
+    <p class="meerkat-rollup__meta">Snapshot updated <time datetime="{{ . }}">{{ substr . 0 10 }}</time> via <a href="https://meerkat.turtletech.us/" target="_blank" rel="noopener noreferrer">Meerkat</a>.</p>
+    {{- end }}
+
+    {{- with $chart }}
+      {{- with partial "static-asset.html" . }}
+    <figure class="meerkat-rollup__chart plot">
+      <img src="{{ . }}" alt="{{ with $meta.title }}{{ . }} chart{{ else }}Adoption rollup chart{{ end }}" loading="lazy" decoding="async" />
+    </figure>
+      {{- end }}
+    {{- end }}
+
+    <ul class="meerkat-rollup__list">
+      {{- range $p := $sorted }}
+        {{- $docsURL := "" -}}
+        {{- with $p.docs_url -}}
+          {{- $c := strings.TrimSpace (printf "%v" .) -}}
+          {{- if hasPrefix $c "https://" -}}
+            {{- if ne (urls.Parse $c).Host "" }}{{ $docsURL = $c }}{{ end -}}
+          {{- else if and (hasPrefix $c "/") (not (hasPrefix $c "//")) -}}
+            {{- $docsURL = strings.TrimPrefix "/" $c | relURL -}}
+          {{- end -}}
+        {{- end -}}
+        {{- $repoURL := "" -}}
+        {{- with $p.repo_url -}}
+          {{- $c := strings.TrimSpace (printf "%v" .) -}}
+          {{- if and (hasPrefix $c "https://") (ne (urls.Parse $c).Host "") }}{{ $repoURL = $c }}{{ end -}}
+        {{- end -}}
+        {{- $jsonURL := "" -}}
+        {{- with $p.stats_json_url -}}
+          {{- $c := strings.TrimSpace (printf "%v" .) -}}
+          {{- if hasPrefix $c "https://" -}}
+            {{- if ne (urls.Parse $c).Host "" }}{{ $jsonURL = $c }}{{ end -}}
+          {{- else if and (hasPrefix $c "/") (not (hasPrefix $c "//")) -}}
+            {{- $jsonURL = strings.TrimPrefix "/" $c | relURL -}}
+          {{- end -}}
+        {{- end -}}
+        {{- $anticsURL := "" -}}
+        {{- with $p.antics_dashboard_url -}}
+          {{- $c := strings.TrimSpace (printf "%v" .) -}}
+          {{- if and (hasPrefix $c "https://") (ne (urls.Parse $c).Host "") }}{{ $anticsURL = $c }}{{ end -}}
+        {{- end -}}
+      <li>
+      <article class="meerkat-project">
+        <div class="meerkat-project__head">
+          {{ $hOpen }}
+            {{- if $docsURL -}}
+              <a href="{{ $docsURL }}"{{ if hasPrefix $docsURL "https://" }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $p.name }}</a>
+            {{- else if $repoURL -}}
+              <a href="{{ $repoURL }}" target="_blank" rel="noopener noreferrer">{{ $p.name }}</a>
+            {{- else -}}
+              {{ $p.name }}
+            {{- end -}}
+          {{ $hClose }}
+          {{- with $p.category }}
+          <span class="meerkat-project__tag">{{ . }}</span>
+          {{- end }}
+        </div>
+        <dl class="meerkat-project__stats">
+          <div><dt>Downloads</dt><dd>{{ lang.FormatNumberCustom 0 (int ($p.all_downloads | default 0)) }}</dd></div>
+          <div><dt>Stars</dt><dd>{{ lang.FormatNumberCustom 0 (int ($p.stars | default 0)) }}</dd></div>
+          {{- if gt (int ($p.citations | default 0)) 0 }}
+          <div><dt>Citations</dt><dd>{{ lang.FormatNumberCustom 0 (int $p.citations) }}</dd></div>
+          {{- end }}
+          {{- if gt (int ($p.antics_pageviews | default 0)) 0 }}
+          <div><dt>30d views</dt><dd>{{ lang.FormatNumberCustom 0 (int $p.antics_pageviews) }}</dd></div>
+          {{- end }}
+        </dl>
+        {{- if and $showLinks (or $docsURL $repoURL $jsonURL $anticsURL) }}
+        <nav class="meerkat-project__links" aria-label="Links for {{ $p.name }}">
+          {{- with $docsURL }}<a href="{{ . }}"{{ if hasPrefix . "https://" }} target="_blank" rel="noopener noreferrer"{{ end }}>Docs</a>{{ end }}
+          {{- with $repoURL }}<a href="{{ . }}" target="_blank" rel="noopener noreferrer">Repository</a>{{ end }}
+          {{- with $jsonURL }}<a href="{{ . }}"{{ if hasPrefix . "https://" }} target="_blank" rel="noopener noreferrer"{{ end }}>JSON</a>{{ end }}
+          {{- with $anticsURL }}<a href="{{ . }}" target="_blank" rel="noopener noreferrer">Antics</a>{{ end }}
+        </nav>
+        {{- end }}
+      </article>
+      </li>
+      {{- end }}
+    </ul>
+  </section>
+{{- end -}}

@@ -1,0 +1,45 @@
+{{- /* Cookieless privacy-friendly analytics via Antics ([params.antics]). */ -}}
+{{- $cfg := site.Params.Antics -}}
+{{- if partial "integration-enabled.html" $cfg -}}
+  {{- $host := "https://antics-api.turtletech.us" -}}
+  {{- $script := "/antics.js?v=2026-04-19-attention" -}}
+  {{- $errors := false -}}
+  {{- $outbound := true -}}
+  {{- $integrity := "" -}}
+  {{- $sriPattern := `^sha(?:256|384|512)-[A-Za-z0-9+/]+=*(?:\s+sha(?:256|384|512)-[A-Za-z0-9+/]+=*)*$` -}}
+  {{- if reflect.IsMap $cfg -}}
+    {{- with index $cfg "host" }}{{ $host = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- with index $cfg "script" }}{{ $script = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- if isset $cfg "errors" }}{{ $errors = not (not (index $cfg "errors")) }}{{ end -}}
+    {{- if isset $cfg "outboundlinks" }}{{ $outbound = not (not (index $cfg "outboundlinks")) }}{{ end -}}
+    {{- with index $cfg "integrity" -}}
+      {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+      {{- if findRE $sriPattern $cand -}}
+        {{- $integrity = $cand -}}
+      {{- else if $cand -}}
+        {{- errorf "Invalid params.antics.integrity SRI hash: %q" $cand -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $scriptClean := strings.TrimLeft "/" $script -}}
+  {{- $src := "" -}}
+  {{- if and $scriptClean (not (in $scriptClean `\`)) -}}
+    {{- if hasPrefix $host "https://" -}}
+      {{- $parsed := urls.Parse $host -}}
+      {{- if and (eq $parsed.Scheme "https") (ne $parsed.Host "") -}}
+        {{- $src = printf "%s/%s" (strings.TrimRight "/" $host) $scriptClean -}}
+      {{- end -}}
+    {{- else if eq $host "/" -}}
+      {{- $src = $scriptClean | relURL -}}
+    {{- else if and (hasPrefix $host "/") (not (hasPrefix $host "//")) -}}
+      {{- $prefix := strings.TrimRight "/" (strings.TrimLeft "/" $host) -}}
+      {{- $src = printf "%s/%s" $prefix $scriptClean | relURL -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if $src }}
+<script defer{{ if $errors }} data-errors="true"{{ end }} src="{{ $src }}"{{ with $integrity }} integrity="{{ . }}" crossorigin="anonymous"{{ end }} referrerpolicy="strict-origin-when-cross-origin"></script>
+    {{- if $outbound }}
+<script>window.antics=window.antics||{event:function(){}};document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a'):null;if(a&&/^https?:$/.test(a.protocol)&&a.hostname!==location.hostname)antics.event('Outbound Link',{url:a.href})});</script>
+    {{- end }}
+  {{- end }}
+{{- end -}}

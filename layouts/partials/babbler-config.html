@@ -1,0 +1,8 @@
+{{- /* Resolve the active Babbler / TurtleTech Comments config map, preferring whichever key is enabled. */ -}}
+{{- $cfg := false -}}
+{{- if and (reflect.IsMap site.Params.TtechComments) (partial "integration-enabled.html" site.Params.TtechComments) -}}
+  {{- $cfg = site.Params.TtechComments -}}
+{{- else if and (reflect.IsMap site.Params.Babbler) (partial "integration-enabled.html" site.Params.Babbler) -}}
+  {{- $cfg = site.Params.Babbler -}}
+{{- end -}}
+{{- return $cfg -}}

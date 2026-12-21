@@ -1,0 +1,34 @@
+{{- /* Resolve an https:// URL or a safe local assets/static path, fingerprinting local assets while preserving subpath baseURLs. */ -}}
+{{- $raw := strings.TrimSpace (printf "%v" .) -}}
+{{- $url := "" -}}
+{{- $minifiable := slice "image/svg+xml" "text/css" "application/javascript" "text/javascript" "application/json" "application/xml" "text/html" -}}
+{{- if hasPrefix $raw "https://" -}}
+  {{- $parsed := urls.Parse $raw -}}
+  {{- if and (eq $parsed.Scheme "https") (ne $parsed.Host "") -}}
+    {{- $url = $raw -}}
+  {{- end -}}
+{{- else if and $raw (not (hasPrefix $raw "//")) (not (in $raw ":")) (not (in $raw `\`)) -}}
+  {{- $trimmed := strings.TrimLeft "/" $raw -}}
+  {{- $clean := path.Clean $trimmed -}}
+  {{- $segs := split $clean "/" -}}
+  {{- $safe := and (ne $clean "") (ne $clean ".") (not (hasPrefix $clean "/")) (not (in $segs "..")) -}}
+  {{- if $safe -}}
+    {{- with resources.Get $clean -}}
+      {{- $asset := . -}}
+      {{- if in $minifiable .MediaType.Type -}}
+        {{- $asset = $asset | resources.Minify -}}
+      {{- end -}}
+      {{- $asset = $asset | resources.Fingerprint -}}
+      {{- $url = $asset.RelPermalink -}}
+    {{- else -}}
+      {{- $file := printf "static/%s" $clean -}}
+      {{- if and (fileExists $file) (strings.HasSuffix (lower $clean) ".svg") -}}
+        {{- $asset := resources.FromString $clean (readFile $file) | resources.Minify | resources.Fingerprint -}}
+        {{- $url = $asset.RelPermalink -}}
+      {{- else -}}
+        {{- $url = $clean | relURL -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $url -}}

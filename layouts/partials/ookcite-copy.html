@@ -1,0 +1,8 @@
+<div class="ook-copy no-sembr">
+  <button type="button" hidden aria-label="Copy BibTeX for {{ .doi }}">Copy BibTeX</button>
+  <details>
+    <summary aria-label="View BibTeX for {{ .doi }}">View BibTeX</summary>
+    <textarea id="bib-{{ .id }}" readonly rows="8" spellcheck="false" aria-label="BibTeX for {{ .doi }}">{{ .bib }}</textarea>
+  </details>
+  <span role="status" aria-live="polite"></span>
+</div>

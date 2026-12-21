@@ -31,7 +31,7 @@
 {{- if .IsTranslated }}
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 {{- end }}
-{{- if or $useLittlefoot .Site.Params.Prism .Site.Params.Codefold }}
+{{- if or $useLittlefoot .Site.Params.Prism }}
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 {{- end }}
 {{- if .IsTranslated }}

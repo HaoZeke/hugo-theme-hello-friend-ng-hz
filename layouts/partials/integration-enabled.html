@@ -1,0 +1,14 @@
+{{- /* Return true when an integration param is enabled (supports bool, string, or non-empty map with optional enabled/enable flag). */ -}}
+{{- $on := false -}}
+{{- if reflect.IsMap . -}}
+  {{- if isset . "enabled" -}}
+    {{- $on = not (not (index . "enabled")) -}}
+  {{- else if isset . "enable" -}}
+    {{- $on = not (not (index . "enable")) -}}
+  {{- else if gt (len .) 0 -}}
+    {{- $on = true -}}
+  {{- end -}}
+{{- else if . -}}
+  {{- $on = true -}}
+{{- end -}}
+{{- return $on -}}

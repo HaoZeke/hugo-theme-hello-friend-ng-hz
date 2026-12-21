@@ -1,0 +1,130 @@
+{{- /*
+  Footer service badges bar for enabled ecosystem integrations (OokCite, Meerkat, Snapper, Antics)
+  plus optional custom [[params.services]] items.
+  Toggle globally via [params.footer] serviceBadges = true|false.
+  Built-in badges also honor disableTurtleTechAttribution = true unless serviceBadges = true is set.
+*/ -}}
+{{- $showBar := true -}}
+{{- $showBuiltins := not site.Params.DisableTurtleTechAttribution -}}
+{{- with site.Params.Footer -}}
+  {{- if and (reflect.IsMap .) (isset . "servicebadges") -}}
+    {{- $flag := not (not (index . "servicebadges")) -}}
+    {{- $showBar = $flag -}}
+    {{- $showBuiltins = $flag -}}
+  {{- end -}}
+{{- end -}}
+{{- if $showBar -}}
+  {{- $items := slice -}}
+
+  {{- if $showBuiltins -}}
+    {{- /* OokCite */ -}}
+    {{- $ookCfg := site.Params.Ookcite -}}
+    {{- $ookDisabled := and (ne $ookCfg nil) (not (partial "integration-enabled.html" $ookCfg)) -}}
+    {{- $ookToken := partial "ookcite-token.html" . -}}
+    {{- $ookOn := and (not $ookDisabled) (or (partial "integration-enabled.html" $ookCfg) (ne $ookToken "") (.HasShortcode "ookcite-collection")) -}}
+    {{- $ookBadge := true -}}
+    {{- $ookHost := "https://ookcite.turtletech.us" -}}
+    {{- if reflect.IsMap $ookCfg -}}
+      {{- if isset $ookCfg "badge" }}{{ $ookBadge = not (not (index $ookCfg "badge")) }}{{ end -}}
+      {{- with index $ookCfg "host" }}
+        {{- $c := strings.TrimRight "/" (strings.TrimSpace (printf "%v" .)) -}}
+        {{- if and (hasPrefix $c "https://") (ne (urls.Parse $c).Host "") }}{{ $ookHost = $c }}{{ end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and $ookOn $ookBadge -}}
+      {{- $ookURL := printf "%s/" $ookHost -}}
+      {{- with $ookToken }}{{ $ookURL = printf "%s/shared/%s" $ookHost . }}{{ end -}}
+      {{- $items = $items | append (dict "name" "OokCite" "label" "Cite with OokCite" "url" $ookURL "icon" "img/services/ookcite.svg" "viewBox" "5 0 36 36") -}}
+    {{- end -}}
+
+    {{- /* Meerkat */ -}}
+    {{- $mkCfg := site.Params.Meerkat -}}
+    {{- $mkOn := partial "integration-enabled.html" $mkCfg -}}
+    {{- $mkBadge := true -}}
+    {{- $mkURL := "https://meerkat.turtletech.us/" -}}
+    {{- if reflect.IsMap $mkCfg -}}
+      {{- if isset $mkCfg "badge" }}{{ $mkBadge = not (not (index $mkCfg "badge")) }}{{ end -}}
+      {{- with index $mkCfg "statspage" -}}
+        {{- $sp := strings.TrimSpace (printf "%v" .) -}}
+        {{- if and (hasPrefix $sp "/") (not (hasPrefix $sp "//")) }}{{ $mkURL = strings.TrimPrefix "/" $sp | relLangURL }}{{ end -}}
+      {{- else with index $mkCfg "url" -}}
+        {{- $c := strings.TrimSpace (printf "%v" .) -}}
+        {{- if and (hasPrefix $c "https://") (ne (urls.Parse $c).Host "") }}{{ $mkURL = $c }}{{ end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and $mkOn $mkBadge -}}
+      {{- $items = $items | append (dict "name" "Meerkat" "label" "Meerkat package tracking" "url" $mkURL "icon" "img/services/meerkat.svg" "viewBox" "6 3 30 30") -}}
+    {{- end -}}
+
+    {{- /* Snapper */ -}}
+    {{- $snCfg := site.Params.Snapper -}}
+    {{- $snOn := partial "integration-enabled.html" $snCfg -}}
+    {{- $snBadge := true -}}
+    {{- $snURL := "https://snapper.turtletech.us/community/" -}}
+    {{- if reflect.IsMap $snCfg -}}
+      {{- if isset $snCfg "badge" }}{{ $snBadge = not (not (index $snCfg "badge")) }}{{ end -}}
+      {{- with index $snCfg "url" }}
+        {{- $c := strings.TrimSpace (printf "%v" .) -}}
+        {{- if and (hasPrefix $c "https://") (ne (urls.Parse $c).Host "") }}{{ $snURL = $c }}{{ end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and $snOn $snBadge -}}
+      {{- $items = $items | append (dict "name" "Snapper" "label" "Read with Snapper" "url" $snURL "icon" "img/services/snapper.svg" "viewBox" "4 -1 38 38") -}}
+    {{- end -}}
+
+    {{- /* Antics */ -}}
+    {{- $anCfg := site.Params.Antics -}}
+    {{- $anOn := partial "integration-enabled.html" $anCfg -}}
+    {{- $anBadge := true -}}
+    {{- $anURL := "https://antics.turtletech.us/" -}}
+    {{- if reflect.IsMap $anCfg -}}
+      {{- if isset $anCfg "badge" }}{{ $anBadge = not (not (index $anCfg "badge")) }}{{ end -}}
+      {{- with index $anCfg "url" }}
+        {{- $c := strings.TrimSpace (printf "%v" .) -}}
+        {{- if and (hasPrefix $c "https://") (ne (urls.Parse $c).Host "") }}{{ $anURL = $c }}{{ end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and $anOn $anBadge -}}
+      {{- $items = $items | append (dict "name" "Antics" "label" "Stats by Antics" "url" $anURL "icon" "img/services/antics.svg" "viewBox" "5 -1 36 36") -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- /* Optional custom [[params.services]] items */ -}}
+  {{- range site.Params.Services -}}
+    {{- if and (reflect.IsMap .) .name .url -}}
+      {{- $svcURL := strings.TrimSpace (printf "%v" .url) -}}
+      {{- $resolved := "" -}}
+      {{- if and (hasPrefix $svcURL "https://") (ne (urls.Parse $svcURL).Host "") -}}
+        {{- $resolved = $svcURL -}}
+      {{- else if and (hasPrefix $svcURL "/") (not (hasPrefix $svcURL "//")) -}}
+        {{- $resolved = strings.TrimPrefix "/" $svcURL | relLangURL -}}
+      {{- end -}}
+      {{- if $resolved -}}
+        {{- $items = $items | append (dict
+          "name" .name
+          "label" (.label | default .name)
+          "url" $resolved
+          "icon" (.icon | default "")
+          "viewBox" (.viewbox | default .viewBox | default "0 0 36 36")
+        ) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- if gt (len $items) 0 }}
+  <nav class="site-services" aria-label="Site tools">
+    {{- range $items }}
+      {{- $isExternal := hasPrefix .url "https://" -}}
+      {{- $vb := .viewBox | default "0 0 36 36" -}}
+      <a href="{{ .url }}" aria-label="{{ .label }}"{{ if $isExternal }} target="_blank" rel="noopener noreferrer"{{ end }}>
+        {{- with .icon }}
+          {{- with partialCached "static-asset.html" . . site.BaseURL site.Language.Lang }}
+        <svg viewBox="{{ $vb }}" aria-hidden="true" focusable="false"><use href="{{ . }}#mascot"/></svg>
+          {{- end }}
+        {{- end -}}
+        {{ .name }}
+      </a>
+    {{- end }}
+  </nav>
+  {{- end -}}
+{{- end -}}

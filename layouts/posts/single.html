@@ -1,9 +1,12 @@
 {{ define "main" }}
     <main class="post" id="main-content" tabindex="-1">
         <article class="h-entry">
-            <h1 class="post-title p-name">
-                <a class="u-url" href="{{ .Permalink }}">{{ .Title | markdownify }}</a>
-            </h1>
+            <div class="post-title-with-pdf">
+                <h1 class="post-title p-name">
+                    <a class="u-url" href="{{ .Permalink }}">{{ .Title | markdownify }}</a>
+                </h1>
+                {{- partial "pdf-export.html" . -}}
+            </div>
             {{- partial "article-byline.html" . -}}
             {{- partial "series-position.html" . -}}
             {{- partial "post-code.html" . -}}
@@ -15,7 +18,7 @@
                 {{ partial "article-contents.html" . }}
                 <div class="post-content e-content">
 
-                    {{ .Content }}
+                    {{ partial "ookcite-bibliography.html" . }}
 
                     {{- if .Params.series }}
                         <hr>

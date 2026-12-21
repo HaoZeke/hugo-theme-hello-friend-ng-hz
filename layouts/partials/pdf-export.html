@@ -1,0 +1,90 @@
+{{- /*
+  Optional per-page Light/Dark PDF download control ([params] postPdf = true).
+  Scratch overrides (optional):
+    pdfExportStyle  "title" | "catalog"
+    pdfExportSlug   override asset basename (default: packages | page file base name)
+    pdfExportLabel  download label
+*/ -}}
+{{- $enabled := partial "integration-enabled.html" site.Params.postPdf -}}
+{{- $pagePdf := true -}}
+{{- if isset .Params "pdf" }}{{ $pagePdf = not (not .Params.pdf) }}{{ end -}}
+{{- if and $enabled $pagePdf -}}
+  {{- $style := .Scratch.Get "pdfExportStyle" | default "title" -}}
+  {{- $slug := .Scratch.Get "pdfExportSlug" | default "" -}}
+  {{- if not $slug -}}
+    {{- if eq $style "catalog" -}}
+      {{- $slug = "packages" -}}
+    {{- else if .File -}}
+      {{- $slug = .File.ContentBaseName -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $label := .Scratch.Get "pdfExportLabel" | default (cond (eq $style "catalog") "Catalog PDF" "Download PDF") -}}
+  {{- if $slug -}}
+    {{- $lightFile := printf "static/pdf/%s-light.pdf" $slug -}}
+    {{- $darkFile := printf "static/pdf/%s-dark.pdf" $slug -}}
+    {{- $hasLight := fileExists $lightFile -}}
+    {{- $hasDark := fileExists $darkFile -}}
+    {{- $lightHref := printf "pdf/%s-light.pdf" $slug | relURL -}}
+    {{- $darkHref := printf "pdf/%s-dark.pdf" $slug | relURL -}}
+    {{- $lightExternal := false -}}
+    {{- $darkExternal := false -}}
+    {{- with site.Data.pdf_links -}}
+      {{- if reflect.IsMap . -}}
+        {{- with index . $slug -}}
+          {{- if reflect.IsMap . -}}
+            {{- with index . "light" }}
+              {{- $c := strings.TrimSpace (printf "%v" .) -}}
+              {{- if and (hasPrefix $c "https://") (ne (urls.Parse $c).Host "") -}}
+                {{- $lightHref = $c -}}
+                {{- $lightExternal = true -}}
+                {{- $hasLight = true -}}
+              {{- else if and (hasPrefix $c "/") (not (hasPrefix $c "//")) -}}
+                {{- $lightHref = strings.TrimPrefix "/" $c | relURL -}}
+                {{- $hasLight = true -}}
+              {{- end -}}
+            {{- end -}}
+            {{- with index . "dark" }}
+              {{- $c := strings.TrimSpace (printf "%v" .) -}}
+              {{- if and (hasPrefix $c "https://") (ne (urls.Parse $c).Host "") -}}
+                {{- $darkHref = $c -}}
+                {{- $darkExternal = true -}}
+                {{- $hasDark = true -}}
+              {{- else if and (hasPrefix $c "/") (not (hasPrefix $c "//")) -}}
+                {{- $darkHref = strings.TrimPrefix "/" $c | relURL -}}
+                {{- $hasDark = true -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if or $hasLight $hasDark -}}
+      {{- $title := cond (eq $style "catalog") $label (.Title | markdownify | plainify) -}}
+<div role="group" aria-label="{{ $label }}" class="pdf-export pdf-export--{{ $style }}" data-pdf-slug="{{ $slug }}">
+  <span class="pdf-export__label">
+    <svg class="pdf-export__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+      <polyline points="14 2 14 8 20 8"/>
+      <line x1="12" y1="18" x2="12" y2="11"/>
+      <polyline points="9 14 12 18 15 14"/>
+    </svg>
+    {{ $label }}
+  </span>
+  <span class="pdf-export__menu">
+    {{- if $hasLight }}
+    <a href="{{ $lightHref }}"{{ if not $lightExternal }} download{{ else }} target="_blank" rel="noopener noreferrer"{{ end }} aria-label="Light PDF, {{ $title }}">
+      <span class="pdf-export__dot pdf-export__dot--light" aria-hidden="true"></span>
+      Light
+    </a>
+    {{- end }}
+    {{- if $hasDark }}
+    <a href="{{ $darkHref }}"{{ if not $darkExternal }} download{{ else }} target="_blank" rel="noopener noreferrer"{{ end }} aria-label="Dark PDF, {{ $title }}">
+      <span class="pdf-export__dot pdf-export__dot--dark" aria-hidden="true"></span>
+      Dark
+    </a>
+    {{- end }}
+  </span>
+</div>
+    {{- end -}}
+  {{- end -}}
+{{- end -}}

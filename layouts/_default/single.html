@@ -11,7 +11,10 @@
         {{- end }}
 
         <article class="h-entry">
-            <h1 class="post-title"><a href="{{ .Permalink }}">{{ .Title | markdownify }}</a></h1>
+            <div class="post-title-with-pdf">
+                <h1 class="post-title"><a href="{{ .Permalink }}">{{ .Title | markdownify }}</a></h1>
+                {{- partial "pdf-export.html" . -}}
+            </div>
             {{- if eq .Section "snippets" }}{{ partial "article-byline.html" . }}{{ end }}
             {{- partial "series-position.html" . -}}
             {{- partial "post-code.html" . -}}
@@ -22,7 +25,7 @@
             <div class="article-body">
                 {{- partial "article-contents.html" . -}}
                 <div class="post-content">
-                    {{ .Content }}
+                    {{ partial "ookcite-bibliography.html" . }}
                 </div>
             </div>
             {{- partial "series.html" . -}}

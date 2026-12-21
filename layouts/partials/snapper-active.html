@@ -1,0 +1,7 @@
+{{- /* Return true when Snapper semantic line breaks are active for the current page. */ -}}
+{{- $on := partial "integration-enabled.html" site.Params.Snapper -}}
+{{- if $on -}}
+  {{- if and (isset .Params "snapper") (not .Params.snapper) }}{{ $on = false }}{{ end -}}
+  {{- if and (isset .Params "sembr") (not .Params.sembr) }}{{ $on = false }}{{ end -}}
+{{- end -}}
+{{- return (and $on .IsPage (ne .Layout "search")) -}}

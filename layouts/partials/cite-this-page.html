@@ -1,5 +1,9 @@
 {{- /* Cite this page: OokCite Webpage @online. Key = ttech-cite citation_key (auth + shorttitle(3) + year). */ -}}
-{{- if .IsPage -}}
+{{- $citeEnabled := true -}}
+{{- if and (isset site.Params "citethispage") (not site.Params.citeThisPage) }}{{ $citeEnabled = false }}{{ end -}}
+{{- if and (reflect.IsMap site.Params.Ookcite) (isset site.Params.Ookcite "citethispage") (not (index site.Params.Ookcite "citethispage")) }}{{ $citeEnabled = false }}{{ end -}}
+{{- if isset .Params "citethispage" }}{{ $citeEnabled = not (not .Params.citeThisPage) }}{{ end -}}
+{{- if and .IsPage $citeEnabled -}}
 {{- $year := .Date.Format "2006" -}}
 {{- $date := .Date.Format "2006-01-02" -}}
 {{- $title := .Title | plainify -}}

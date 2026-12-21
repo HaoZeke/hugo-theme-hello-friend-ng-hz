@@ -4,11 +4,10 @@
 {{ $secureJS := slice $main $menu $theme | resources.Concat "bundle.js" | resources.Minify | resources.Fingerprint "sha512" }}
 <script src="{{ $secureJS.RelPermalink }}" integrity="{{ $secureJS.Data.Integrity }}" defer></script>
 
-{{- $isReadingPage := and .IsPage (ne .Layout "search") -}}
-{{- if and .Site.Params.Snapper $isReadingPage }}
+{{- if partial "snapper-active.html" . }}
 {{- $sembr := resources.Get "js/sembr.js" | resources.Minify | resources.Fingerprint "sha512" }}
 <script src="{{ $sembr.RelPermalink }}" integrity="{{ $sembr.Data.Integrity }}" defer
-  {{- with .Site.Params.Snapper }}{{ if reflect.IsMap . }}{{ with .wasm }} data-snapper-wasm="{{ . | relURL }}"{{ end }}{{ with .default }} data-sembr-default="{{ . }}"{{ end }}{{ end }}{{ end }}></script>
+  {{- with .Site.Params.Snapper }}{{ if reflect.IsMap . }}{{ with .wasm }}{{ $w := strings.TrimSpace (printf "%v" .) }}{{ if and $w (not (hasPrefix $w "//")) (not (in $w ":")) }} data-snapper-wasm="{{ strings.TrimLeft "/" $w | relURL }}"{{ end }}{{ end }}{{ with .default }} data-sembr-default="{{ . }}"{{ end }}{{ end }}{{ end }}></script>
 {{- end }}
 
 {{- $hasFootnotes := and .IsPage (in .Content "footnote-ref") -}}
@@ -49,12 +48,7 @@
 <script>window.umami=window.umami||{track:function(){}};document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a'):null;if(a&&/^https?:$/.test(a.protocol)&&a.hostname!==location.hostname)umami.track('Outbound Link',{url:a.href})});</script>
 {{- end }}
 
-{{- with .Site.Params.Antics }}
-{{- $anticsHost := "https://antics-api.turtletech.us" -}}
-{{- if reflect.IsMap . }}{{- with .host }}{{ $anticsHost = strings.TrimSuffix "/" . }}{{ end }}{{- end -}}
-<script defer src="{{ $anticsHost }}/antics.js?v=2026-04-19-attention"></script>
-<script>window.antics=window.antics||{event:function(){}};document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a'):null;if(a&&/^https?:$/.test(a.protocol)&&a.hostname!==location.hostname)antics.event('Outbound Link',{url:a.href})});</script>
-{{- end }}
+{{- partial "antics.html" . -}}
 
 {{- if .Site.Params.Clicky }}
 <script>var clicky_site_ids = clicky_site_ids || []; clicky_site_ids.push({{.Site.Params.Clicky}});</script>
@@ -67,13 +61,18 @@
 
 {{- if and .Site.Params.Codefold .IsPage (findRE `\bclass="[^"]*\bhighlight\b` .Content 1) }}
 {{- $codefold := resources.Get "js/codefold.js" | resources.Minify | resources.Fingerprint "sha512" }}
-<script defer src="https://cdn.jsdelivr.net/npm/readmore-js@3.0.0-beta-1/dist/readmore.min.js" integrity="sha384-D0DPnO9psCm6GT+xY5or07fdCsYfCcrICy76yR2te1ntiqKuWaq6JWB+qMF7wHbT" crossorigin="anonymous"></script>
 <script defer src="{{ $codefold.RelPermalink }}" integrity="{{ $codefold.Data.Integrity }}"></script>
 {{- end }}
 
 {{- if and .IsPage (or (eq .Section "posts") (partial "post-code-data.html" .) (findRE "<pre" .Content 1)) }}
 {{- $copyClipboard := resources.Get "js/copyClipboard.js" | resources.Minify | resources.Fingerprint "sha512" }}
 <script defer src="{{ $copyClipboard.RelPermalink }}" integrity="{{ $copyClipboard.Data.Integrity }}"></script>
+{{- end }}
+
+{{- $ookDisabled := and (ne .Site.Params.Ookcite nil) (not (partial "integration-enabled.html" .Site.Params.Ookcite)) -}}
+{{- if and (not $ookDisabled) (or (ne (partial "ookcite-token.html" .) "") (.HasShortcode "ookcite-collection")) }}
+{{- $ookciteJS := resources.Get "js/ookcite-embed.js" | resources.Minify | resources.Fingerprint "sha512" }}
+<script defer src="{{ $ookciteJS.RelPermalink }}" integrity="{{ $ookciteJS.Data.Integrity }}"></script>
 {{- end }}
 
 {{- if and .Site.Params.Webmention .IsPage }}

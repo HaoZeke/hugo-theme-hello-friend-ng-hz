@@ -18,9 +18,10 @@
             {{ end }}
         </div>
 
-        {{ if and .IsPage (findRE `\bclass="[^"]*\bplot\b` .Content 1) }}
+        {{- $hasPlot := or (findRE `\bclass="[^"]*\bplot\b` .Content 1) (and (partial "integration-enabled.html" site.Params.Meerkat) (reflect.IsMap site.Params.Meerkat) (ne (index site.Params.Meerkat "chart" | default "") "")) -}}
+        {{- if $hasPlot }}
           {{ with resources.Get "figures/plot-ink.svg" }}{{ .Content | safeHTML }}{{ end }}
-        {{ end }}
+        {{- end }}
         {{- $hasMath := false -}}
         {{- if isset .Params "math" -}}
           {{- $hasMath = .Params.math -}}

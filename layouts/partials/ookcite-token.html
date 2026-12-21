@@ -1,0 +1,33 @@
+{{- /* Resolve the public OokCite share token from front matter or an in-article shared collection link. */ -}}
+{{- $token := "" -}}
+{{- $cfg := site.Params.Ookcite -}}
+{{- $explicitlyDisabled := and (ne $cfg nil) (not (partial "integration-enabled.html" $cfg)) -}}
+{{- if not $explicitlyDisabled -}}
+  {{- $pattern := `^[A-Za-z0-9_-]{6,64}$` -}}
+  {{- with or .Params.ookcite .Params.ookciteToken -}}
+    {{- $candidate := printf "%v" . | strings.TrimSpace -}}
+    {{- if findRE $pattern $candidate -}}
+      {{- $token = $candidate -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and (not $token) .IsPage (not (.HasShortcode "ookcite-collection")) -}}
+    {{- $autoDetect := partial "integration-enabled.html" $cfg -}}
+    {{- $host := "https://ookcite.turtletech.us" -}}
+    {{- if reflect.IsMap $cfg -}}
+      {{- if isset $cfg "autodetect" }}{{ $autoDetect = and $autoDetect (not (not (index $cfg "autodetect"))) }}{{ end -}}
+      {{- with index $cfg "host" }}
+        {{- $c := strings.TrimRight "/" (strings.TrimSpace (printf "%v" .)) -}}
+        {{- $p := urls.Parse $c -}}
+        {{- if and (eq $p.Scheme "https") (ne $p.Host "") }}{{ $host = $c }}{{ end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if $autoDetect -}}
+      {{- $escapedHost := replaceRE `([.*+?^${}()|[\]\\])` `\$1` $host -}}
+      {{- $re := printf `<a\s+[^>]*href="%s/shared/([A-Za-z0-9_-]{6,64})/?"` $escapedHost -}}
+      {{- with findRESubmatch $re (.Content | string) 1 -}}
+        {{- $token = index . 0 1 -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $token -}}
