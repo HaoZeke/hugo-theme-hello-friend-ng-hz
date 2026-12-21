@@ -119,6 +119,8 @@ enableMissingTranslationPlaceholders = false
   # Optional: Build-time KaTeX math (zero client JS/CDN) via Hugo transform.ToMath:
   # [params.math]
   #   engine = "katex" # "mathjax" (default) | "katex"
+  #   output = "mathml" # "mathml" (default) | "html" | "htmlAndMathml"
+  #   strict = "ignore" # "ignore" (default) | "warn" | "error"
 
   # Optional: Adaptive light/dark Chroma syntax highlighting:
   # [params.syntax]

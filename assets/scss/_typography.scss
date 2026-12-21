@@ -145,13 +145,19 @@
     // Contain that width at the paragraph, including the number itself.
     p:has(> mjx-container[display="true"]),
     mjx-container[display="true"],
+    .math-block,
+    .katex-display,
+    math[display="block"],
     .table-scroll {
       max-inline-size: 100%;
       overflow-x: auto;
       overscroll-behavior-x: contain;
     }
 
-    mjx-container[display="true"] {
+    mjx-container[display="true"],
+    .math-block,
+    .katex-display,
+    math[display="block"] {
       padding-block: 0.25em;
     }
 
