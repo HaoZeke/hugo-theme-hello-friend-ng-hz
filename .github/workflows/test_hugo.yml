@@ -40,8 +40,10 @@ jobs:
             autoprefixer@10.7.1 \
             sass-embedded@1.109.0 \
             parse5@7.3.0
-          echo "${tools_dir}/node_modules/sass-embedded-linux-x64/dart-sass" >> "${GITHUB_PATH}"
+          test -x "${tools_dir}/node_modules/sass-embedded-linux-x64/dart-sass/sass"
+          rm -f "${tools_dir}/node_modules/.bin/sass"
           echo "${tools_dir}/node_modules/.bin" >> "${GITHUB_PATH}"
+          echo "${tools_dir}/node_modules/sass-embedded-linux-x64/dart-sass" >> "${GITHUB_PATH}"
           echo "NODE_PATH=${tools_dir}/node_modules" >> "${GITHUB_ENV}"
 
       - name: Setup Hugo Extended
@@ -83,7 +85,7 @@ jobs:
             echo "Unexpected !important in ${css_files[0]}" >&2
             exit 1
           fi
-          node scripts/check-site.mjs exampleSite/public --sections=posts --no-feed
-          node scripts/check-site.mjs exampleSite/public-subpath --base-path=/blog --sections=posts --no-feed
+          node scripts/check-site.mjs exampleSite/public --sections=posts
+          node scripts/check-site.mjs exampleSite/public-subpath --base-path=/blog --sections=posts
           node scripts/prepare-snapper.mjs --help >/dev/null
           python3 scripts/check_post_code.py --help >/dev/null
