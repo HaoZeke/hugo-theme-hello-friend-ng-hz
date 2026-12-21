@@ -1,7 +1,11 @@
 {{ define "main" }}
 {{- $homeRSS := site.Home.OutputFormats.Get "rss" -}}
 {{- $homeJSON := site.Home.OutputFormats.Get "jsonfeed" -}}
+{{- $blogrollPage := site.GetPage "/blogroll" -}}
 {{- $opml := site.Home.OutputFormats.Get "OPML" -}}
+{{- if and (not $opml) $blogrollPage -}}
+  {{- $opml = $blogrollPage.OutputFormats.Get "OPML" -}}
+{{- end -}}
 {{- $sections := partial "content-sections.html" . -}}
 {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
 {{- $babbler := partial "babbler-config.html" . -}}
@@ -9,7 +13,7 @@
 {{- if and (reflect.IsMap $babbler) (index $babbler "enabled") (index $babbler "rss") -}}
   {{- $bHost := strings.TrimRight "/" (strings.TrimSpace (printf "%v" (index $babbler "host" | default ""))) -}}
   {{- $bSiteID := strings.TrimSpace (printf "%v" (or (index $babbler "siteid") (index $babbler "siteID") "")) -}}
-  {{- if and (hasPrefix $bHost "https://") (not (findRE $badURLChars $bHost 1)) (findRE `^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$` $bSiteID) -}}
+  {{- if and $bHost (hasPrefix (lower $bHost) "https://") (not (findRE $badURLChars $bHost 1)) (findRE `^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$` $bSiteID) -}}
     {{- with try (urls.Parse $bHost) -}}
       {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) (eq .Value.RawQuery "") (eq .Value.Fragment "") -}}
         {{- $babblerFeed = printf "https://%s%s/api/sites/%s/rss" .Value.Host (strings.TrimRight "/" .Value.Path) ($bSiteID | urlquery) -}}
@@ -24,7 +28,7 @@
 {{- if reflect.IsMap $owlCfg -}}
   {{- with index $owlCfg "url" -}}
     {{- $cand := strings.TrimSpace (printf "%v" .) -}}
-    {{- if and (hasPrefix $cand "https://") (not (findRE $badURLChars $cand 1)) -}}
+    {{- if and $cand (hasPrefix (lower $cand) "https://") (not (findRE $badURLChars $cand 1)) -}}
       {{- with try (urls.Parse $cand) -}}
         {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
           {{- $owlURL = $cand -}}
@@ -41,7 +45,6 @@
     <div class="archive-intro">{{ . }}</div>
   {{- end }}
 
-  {{- $blogrollPage := site.GetPage "/blogroll" -}}
   {{- if or $showOwl $blogrollPage $opml }}
   <div class="directory-actions">
     {{- if $showOwl }}
@@ -147,19 +150,24 @@
       {{- $shown := slice -}}
       <ul class="directory-list" role="list">
         {{- range (site.Params.featuredTags | default slice) }}
-          {{- with site.GetPage (printf "/tags/%s" .) }}
-            {{- $p := . -}}
-            {{- if and (or ($p.OutputFormats.Get "rss") ($p.OutputFormats.Get "jsonfeed")) (not (in $shown $p.RelPermalink)) }}
-              {{- $shown = $shown | append $p.RelPermalink -}}
-              <li class="directory-item">
-                <div class="directory-item__head">
-                  <a class="directory-item__title" href="{{ $p.RelPermalink }}">{{ partial "topic-title.html" $p }}</a>
-                  <span class="directory-item__meta">
-                    <span>{{ len $p.Pages }} {{ if eq (len $p.Pages) 1 }}entry{{ else }}entries{{ end }}</span>
-                    {{- partial "feed-links.html" $p -}}
-                  </span>
-                </div>
-              </li>
+          {{- $tagSlug := strings.TrimSpace (printf "%v" .) | urlize -}}
+          {{- if $tagSlug }}
+            {{- with site.GetPage (printf "/tags/%s" $tagSlug) }}
+              {{- if eq .Kind "term" }}
+                {{- $p := . -}}
+                {{- if and (or ($p.OutputFormats.Get "rss") ($p.OutputFormats.Get "jsonfeed")) (not (in $shown $p.RelPermalink)) }}
+                  {{- $shown = $shown | append $p.RelPermalink -}}
+                  <li class="directory-item">
+                    <div class="directory-item__head">
+                      <a class="directory-item__title" href="{{ $p.RelPermalink }}">{{ partial "topic-title.html" $p }}</a>
+                      <span class="directory-item__meta">
+                        <span>{{ len $p.Pages }} {{ if eq (len $p.Pages) 1 }}entry{{ else }}entries{{ end }}</span>
+                        {{- partial "feed-links.html" $p -}}
+                      </span>
+                    </div>
+                  </li>
+                {{- end }}
+              {{- end }}
             {{- end }}
           {{- end }}
         {{- end }}
