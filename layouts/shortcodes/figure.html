@@ -2,8 +2,51 @@
   figure.html — responsive WebP <picture> override for Hugo's built-in figure shortcode.
   Supports every standard Hugo figure parameter plus fetchpriority, decoding, and sizes.
 */ -}}
-{{- $link := strings.TrimSpace (.Get "link" | default "") -}}
-{{- if findRE `(?i)^(?:javascript|vbscript):|^data:text/html` $link -}}{{- $link = "" -}}{{- end -}}
+{{- /* Same destination rules as _markup/render-link.html. */ -}}
+{{- $badURLChars := `[\x00-\x1f\x7f\\]` -}}
+{{- $baseTrim := strings.TrimSuffix "/" ("" | relURL) -}}
+{{- $safeURLs := newScratch -}}
+{{- range $paramName := slice "link" "attrlink" -}}
+  {{- $dest := strings.TrimSpace ($.Get $paramName | default "") -}}
+  {{- $safe := "" -}}
+  {{- if and $dest (not (findRE $badURLChars $dest 1)) -}}
+    {{- $lower := lower $dest -}}
+    {{- if hasPrefix $dest "#" -}}
+      {{- $safe = $dest -}}
+    {{- else if or (hasPrefix $lower "https://") (hasPrefix $lower "http://") -}}
+      {{- with try (urls.Parse $dest) -}}
+        {{- if and (not .Err) (in (slice "http" "https") (lower .Value.Scheme)) .Value.Hostname (not .Value.User) -}}
+          {{- $safe = $dest -}}
+        {{- end -}}
+      {{- end -}}
+    {{- else if hasPrefix $lower "mailto:" -}}
+      {{- $addr := strings.TrimSpace (substr $dest 7) -}}
+      {{- if and $addr (in $addr "@") (not (findRE `[\s<>]` $addr 1)) -}}
+        {{- $safe = $dest -}}
+      {{- end -}}
+    {{- else if and (hasPrefix $dest "/") (not (hasPrefix $dest "//")) -}}
+      {{- $trimmed := strings.TrimPrefix "/" $dest -}}
+      {{- with try (urls.Parse $trimmed) -}}
+        {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) -}}
+          {{- if and $baseTrim (or (eq $dest $baseTrim) (hasPrefix $dest (printf "%s/" $baseTrim))) -}}
+            {{- $safe = $dest -}}
+          {{- else -}}
+            {{- $safe = printf "%s%s" $baseTrim $dest -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- else if not (hasPrefix $dest "//") -}}
+      {{- with try (urls.Parse $dest) -}}
+        {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) -}}
+          {{- $safe = $dest -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $safeURLs.Set $paramName $safe -}}
+{{- end -}}
+{{- $link := $safeURLs.Get "link" | default "" -}}
+{{- $attrLink := $safeURLs.Get "attrlink" | default "" -}}
 {{- $target := strings.TrimSpace (.Get "target" | default "") -}}
 {{- $rel := strings.TrimSpace (.Get "rel" | default "") -}}
 {{- if eq (lower $target) "_blank" -}}
@@ -45,8 +88,6 @@
       {{- if or (.Get "caption") (.Get "attr") -}}
         {{- $cap := .Get "caption" -}}
         {{- $attr := .Get "attr" -}}
-        {{- $attrLink := strings.TrimSpace (.Get "attrlink" | default "") -}}
-        {{- if findRE `(?i)^(?:javascript|vbscript):|^data:text/html` $attrLink -}}{{- $attrLink = "" -}}{{- end -}}
         <p>
           {{- with $cap -}}{{ $.Page.RenderString (dict "display" "inline") . }}{{- end -}}
           {{- if and $cap $attr }} {{ end -}}

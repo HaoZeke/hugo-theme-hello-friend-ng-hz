@@ -1,6 +1,11 @@
 {{- $label := .Get "label" | default (.Get 0) | default "Note" -}}
 {{- $side := lower (strings.TrimSpace (printf "%v" (.Get "side" | default ""))) -}}
-{{- $open := .Get "open" -}}
+{{- $rawOpen := .Get "open" -}}
+{{- $open := false -}}
+{{- if ne $rawOpen nil -}}
+  {{- $normOpen := lower (strings.TrimSpace (printf "%v" $rawOpen)) -}}
+  {{- $open = in (slice "1" "true" "yes" "on" "open") $normOpen -}}
+{{- end -}}
 <details class="sidenote{{ if eq $side "left" }} sidenote--left{{ else if eq $side "right" }} sidenote--right{{ end }}"{{ if $open }} open{{ end }}>
   <summary class="sidenote__summary">{{ $label }}</summary>
   <div class="sidenote__body">{{ .Inner | .Page.RenderString (dict "display" "block") }}</div>

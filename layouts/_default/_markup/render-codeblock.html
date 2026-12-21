@@ -12,13 +12,17 @@
 {{- $extraClass := strings.TrimSpace (printf "%v" (index $attrs "class" | default "")) -}}
 {{- $id := strings.TrimSpace (printf "%v" (index $attrs "id" | default "")) -}}
 
+{{- $highlighted := transform.Highlight .Inner $lang .Options -}}
+{{- if not (strings.Contains (printf "%s" $highlighted) "<div class=\"highlight\">") -}}
+  {{- $highlighted = printf "<div class=\"highlight\">%s</div>" $highlighted | safeHTML -}}
+{{- end -}}
+{{- $hasHighlight := gt (len (findRE `class="[^"]*\bhl\b[^"]*"` (printf "%s" $highlighted) 1)) 0 -}}
 {{- $classes := slice "highlight-wrapper" "code-block" -}}
 {{- if $title -}}{{- $classes = $classes | append "code-block--titled" -}}{{- end -}}
 {{- if $isDiff -}}{{- $classes = $classes | append "code-block--diff" -}}{{- end -}}
-{{- if $isFocus -}}{{- $classes = $classes | append "code-block--focus" -}}{{- end -}}
+{{- if and $isFocus $hasHighlight -}}{{- $classes = $classes | append "code-block--focus" -}}{{- end -}}
 {{- if $extraClass -}}{{- $classes = $classes | append $extraClass -}}{{- end -}}
 
-{{- $highlighted := transform.Highlight .Inner $lang .Options -}}
 <div class="{{ delimit $classes " " }}"{{ with $id }} id="{{ . }}"{{ end }}{{ with $lang }} data-lang="{{ lower . }}"{{ end }}>
   {{- if or $title $lang }}
   <div class="code-block__header">
