@@ -1,5 +1,6 @@
 {{- $raw := .Params.syndication -}}
 {{- if $raw -}}
+  {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
   {{- $list := cond (reflect.IsSlice $raw) $raw (slice $raw) -}}
   {{- $links := slice -}}
   {{- range $item := $list -}}
@@ -11,27 +12,28 @@
     {{- else -}}
       {{- $url = strings.TrimSpace (printf "%v" $item) -}}
     {{- end -}}
-    {{- if $url -}}
+    {{- if and $url (not (findRE $badURLChars $url 1)) -}}
       {{- with try (urls.Parse $url) -}}
-        {{- if and (not .Err) (in (slice "http" "https") .Value.Scheme) (ne .Value.Hostname "") (not .Value.User) -}}
+        {{- if and (not .Err) (in (slice "http" "https") (lower .Value.Scheme)) (ne .Value.Hostname "") (not .Value.User) -}}
           {{- $host := lower .Value.Hostname -}}
+          {{- $bareHost := strings.TrimPrefix "www." $host -}}
           {{- if not $label -}}
-            {{- if eq $host "news.ycombinator.com" -}}
+            {{- if eq $bareHost "news.ycombinator.com" -}}
               {{- $label = "Hacker News" -}}
-            {{- else if eq $host "lobste.rs" -}}
+            {{- else if eq $bareHost "lobste.rs" -}}
               {{- $label = "Lobsters" -}}
-            {{- else if or (eq $host "bsky.app") (hasSuffix $host ".bsky.app") -}}
+            {{- else if or (eq $bareHost "bsky.app") (hasSuffix $bareHost ".bsky.app") -}}
               {{- $label = "Bluesky" -}}
-            {{- else if eq $host "github.com" -}}
+            {{- else if eq $bareHost "github.com" -}}
               {{- $label = "GitHub" -}}
-            {{- else if or (eq $host "reddit.com") (hasSuffix $host ".reddit.com") -}}
+            {{- else if or (eq $bareHost "reddit.com") (hasSuffix $bareHost ".reddit.com") -}}
               {{- $label = "Reddit" -}}
-            {{- else if or (eq $host "x.com") (eq $host "twitter.com") -}}
+            {{- else if or (eq $bareHost "x.com") (eq $bareHost "twitter.com") -}}
               {{- $label = "X" -}}
-            {{- else if or (eq $host "mathstodon.xyz") (eq $host "fosstodon.org") (eq $host "hachyderm.io") (in $host "mastodon") (in .Value.Path "/@") -}}
+            {{- else if or (in $bareHost "mastodon") (in $bareHost "mathstodon") (in $bareHost "fosstodon") (in $bareHost "hachyderm") (eq $bareHost "infosec.exchange") (eq $bareHost "tech.lgbt") (hasPrefix $bareHost "social.") (in $bareHost ".social.") (hasPrefix $bareHost "mstdn.") (in $bareHost ".mstdn.") -}}
               {{- $label = "Mastodon" -}}
             {{- else -}}
-              {{- $label = strings.TrimPrefix "www." $host -}}
+              {{- $label = $bareHost -}}
             {{- end -}}
           {{- end -}}
           {{- $links = $links | append (dict "url" $url "label" $label) -}}
