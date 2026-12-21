@@ -43,7 +43,7 @@ done
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
 
-curl -fsSL --retry 3 --retry-delay 2 -o "${work}/source.tar.gz" \
+curl -fsSL --proto '=https' --tlsv1.2 --retry 3 --retry-delay 2 -o "${work}/source.tar.gz" \
   "${SNAPPER_SOURCE_URL}"
 echo "${SNAPPER_SOURCE_SHA256}  ${work}/source.tar.gz" | sha256sum -c -
 

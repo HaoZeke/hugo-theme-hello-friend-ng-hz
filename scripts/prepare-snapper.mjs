@@ -4,6 +4,8 @@
 //
 // Usage:
 //   node themes/hello-friend-ng-hz/scripts/prepare-snapper.mjs [publicDir] [--wasm dir]
+//     [--lang code] [--clause-breaks] [--lowercase-starts] [--max-width n]
+//     [--extra-abbr abbr]...
 //
 // Requires `parse5` (devDependency) and Snapper's wasm-pack artifacts
 // (`snapper_fmt.js` and `snapper_fmt_bg.wasm`) inside `[publicDir]/snapper-wasm`
@@ -47,8 +49,9 @@ async function loadParse5() {
 
 const reader = loadReader();
 
-export async function annotate(source, format, parseFn) {
+export async function annotate(source, format, parseFn, options = {}) {
   const parse = parseFn || await loadParse5();
+  const clauseBreaks = options.clauseBreaks === true;
   const doc = parse(source, { sourceCodeLocationInfo: true });
   const insertions = [];
   function visit(node, reading) {
@@ -62,7 +65,7 @@ export async function annotate(source, format, parseFn) {
       if (!tag || attr("data-snapper-cuts") !== undefined) return;
       if (source.slice(tag.startOffset, tag.startOffset + 2).toLowerCase() !== "<p") return;
       const { text } = reader.collect(node);
-      if (!reader.maySplit(text)) return;
+      if (!reader.maySplit(text, clauseBreaks)) return;
       const offsets = reader.sentenceBreaks(text, format);
       const value = [text.length, ...offsets].join(",");
       if (!reader.preparedBreaks(text, value)) throw new Error("Invalid sentence boundary");
@@ -98,21 +101,63 @@ function parseCli(argv) {
     allowPositionals: true,
     options: {
       wasm: { type: "string" },
+      lang: { type: "string" },
+      "clause-breaks": { type: "boolean" },
+      "no-clause-breaks": { type: "boolean" },
+      "lowercase-starts": { type: "boolean" },
+      "no-lowercase-starts": { type: "boolean" },
+      "max-width": { type: "string" },
+      "extra-abbr": { type: "string", multiple: true },
       help: { type: "boolean", short: "h" },
     },
   });
   if (values.help) {
-    console.log("Usage: prepare-snapper.mjs [publicDir] [--wasm <dir>]");
+    console.log(
+      "Usage: prepare-snapper.mjs [publicDir] [--wasm <dir>] [--lang <code>] [--[no-]clause-breaks] [--[no-]lowercase-starts] [--max-width <n>] [--extra-abbr <abbr>...]"
+    );
     process.exit(0);
+  }
+  if (values["clause-breaks"] && values["no-clause-breaks"]) {
+    throw new Error("Cannot combine --clause-breaks and --no-clause-breaks");
+  }
+  if (values["lowercase-starts"] && values["no-lowercase-starts"]) {
+    throw new Error("Cannot combine --lowercase-starts and --no-lowercase-starts");
   }
   if (positionals.length > 1) {
     throw new Error("Expected at most one positional argument: [publicDir]");
   }
+  let maxWidth;
+  if (values["max-width"] !== undefined) {
+    const raw = values["max-width"].trim();
+    if (!/^\d+$/.test(raw)) {
+      throw new Error(`Invalid --max-width value: ${values["max-width"]}`);
+    }
+    maxWidth = Number.parseInt(raw, 10);
+  }
+  const extraAbbr = [];
+  if (Array.isArray(values["extra-abbr"])) {
+    for (const raw of values["extra-abbr"]) {
+      for (const piece of raw.split(",")) {
+        const trimmed = piece.trim();
+        if (trimmed) extraAbbr.push(trimmed);
+      }
+    }
+  }
   const pub = resolve(positionals[0] || "public");
-  return { directory: pub, wasmDir: resolve(values.wasm || join(pub, "snapper-wasm")) };
+  return {
+    directory: pub,
+    wasmDir: resolve(values.wasm || join(pub, "snapper-wasm")),
+    options: {
+      lang: values.lang ? values.lang.trim() : undefined,
+      clauseBreaks: values["clause-breaks"] ? true : values["no-clause-breaks"] ? false : undefined,
+      lowercaseStarts: values["lowercase-starts"] ? true : values["no-lowercase-starts"] ? false : undefined,
+      maxWidth,
+      extraAbbr,
+    },
+  };
 }
 
-export async function prepare(directory, wasmDir) {
+export async function prepare(directory, wasmDir, options = {}) {
   const parse = await loadParse5();
   const jsPath = join(wasmDir, "snapper_fmt.js");
   const wasmPath = join(wasmDir, "snapper_fmt_bg.wasm");
@@ -126,6 +171,29 @@ export async function prepare(directory, wasmDir) {
   await api.default({ module_or_path: readFileSync(wasmPath) });
   const config = new api.WasmConfig();
   config.set_format(api.WasmFormat.Plaintext);
+  if (options.lang && typeof config.set_lang === "function") {
+    config.set_lang(options.lang);
+  }
+  if (typeof options.clauseBreaks === "boolean" && typeof config.set_clause_breaks === "function") {
+    config.set_clause_breaks(options.clauseBreaks);
+  }
+  if (typeof options.lowercaseStarts === "boolean" && typeof config.set_lowercase_starts === "function") {
+    config.set_lowercase_starts(options.lowercaseStarts);
+  }
+  if (
+    typeof options.maxWidth === "number" &&
+    Number.isInteger(options.maxWidth) &&
+    options.maxWidth >= 0 &&
+    typeof config.set_max_width === "function"
+  ) {
+    config.set_max_width(options.maxWidth);
+  }
+  if (Array.isArray(options.extraAbbr) && typeof config.add_abbreviation === "function") {
+    for (const abbr of options.extraAbbr) {
+      const trimmed = String(abbr).trim();
+      if (trimmed) config.add_abbreviation(trimmed);
+    }
+  }
   const format = text => api.formatText(text, config);
   let files = 0;
   let total = 0;
@@ -138,7 +206,7 @@ export async function prepare(directory, wasmDir) {
       if (rel.startsWith("..") || rel.startsWith("/")) continue;
       const source = readFileSync(real, "utf8");
       if (!READING_HINT_RE.test(source)) continue;
-      const { html, count } = await annotate(source, format, parse);
+      const { html, count } = await annotate(source, format, parse, options);
       if (count) {
         writeFileSync(real, html);
         files++;
@@ -162,6 +230,6 @@ function isDirectInvocation() {
 }
 
 if (isDirectInvocation()) {
-  const { directory, wasmDir } = parseCli(process.argv.slice(2));
-  await prepare(directory, wasmDir);
+  const { directory, wasmDir, options } = parseCli(process.argv.slice(2));
+  await prepare(directory, wasmDir, options);
 }
