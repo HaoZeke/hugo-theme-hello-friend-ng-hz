@@ -25,6 +25,10 @@
         <input id="tag-query" type="search" autocomplete="off" spellcheck="false" aria-controls="tag-list">
         <span role="status" aria-atomic="true" id="tag-count"></span>
       </div>
+      <div class="topic-empty" id="tag-empty" hidden>
+        <p id="tag-empty-msg"></p>
+        <button type="button" class="topic-empty__clear" id="tag-clear">Clear filter</button>
+      </div>
       <nav class="topic-jump" aria-label="Jump to a letter" data-tag-browse>
         {{- range sort $letters }}
           <a href="#letter-{{ . | anchorize }}">{{ . }}</a>

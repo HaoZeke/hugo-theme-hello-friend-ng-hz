@@ -221,6 +221,7 @@
     }
     results.replaceChildren(list);
     const shown = results.childElementCount;
+    if (suggestions) suggestions.hidden = shown > 0;
     const backendMore = Boolean(
       state.backendList && state.backendList.hasMore && typeof state.backendList.loadMore === "function"
     );

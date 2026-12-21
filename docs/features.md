@@ -536,7 +536,7 @@ Positional argument: `0=data`.
 Built-in capabilities:
 
 - **CSP-clean interactive script (`assets/js/packages-catalog.js`)** loads **only** on pages containing the catalog (zero inline scripts or styles).
-- **Live filtering:** Filters active and retired packages by name or summary with a polite `aria-live` status readout, hides non-matching ecosystems and jump links, automatically opens/restores retired `<details>` panels during search, and restores filter state across back/forward cache navigation.
+- **Live filtering:** Filters active and retired packages by name, summary, ecosystem, or role with a polite `aria-live` status readout, shareable `?q=` URL synchronization (when a single catalog is present), `Escape` to clear, an explicit empty state with a **Clear filter** recovery button, hidden non-matching ecosystems and jump links, automatic open/restore of retired `<details>` panels during search or hash/jump navigation, and filter state restoration across back/forward cache navigation.
 - **Native `<progress>` distribution meters:** Renders per-ecosystem package count bars and jump links above the ledger.
 - **Lazy multi-forge write-access ledger:** When `upstream.data_url` points to a same-origin JSON manifest, expanding the **Write access** `<details>` panel fetches it once on demand and renders forge filter tabs, live organization filtering, and public repository tables.
 - **Retired registries:** Collapsible **Retired** section grouped into per-registry `<details>` disclosures with `last_touched` metadata.
@@ -859,7 +859,7 @@ Features:
 - Interactive section and taxonomy (`Tags`, `Categories`) filter checkboxes, plus **Sort by** (`Relevance`, `Newest first`, `Oldest first`)
 - Highlighted `<mark>` match snippets, tag/category pills, and Pagefind in-page heading sub-results
 - Progressive `"Show more results"` pagination for large result sets (`Showing X of Y results`)
-- Zero-query quick-topic suggestion pills populated from `params.featuredTags`
+- Quick-topic suggestion pills populated from `params.featuredTags` on zero-query and zero-result states for instant recovery
 - Keyboard navigation (`ArrowDown`/`ArrowUp` across result and sub-result links, `Escape` to clear)
 - Live shareable `?q=...&section=...&sort=...` URL state synchronization (`history.replaceState`)
 - Automatic Schema.org `WebSite.potentialAction` (`SearchAction`) in home JSON-LD
@@ -988,7 +988,7 @@ Pin frequently visited tags as quick-pick pills at the top of `/tags/`:
   featuredTags = ["fortran", "python", "nix", "hpc"]
 ```
 
-`/tags/` also provides alphabetical A–Z jump links and instant client-side filtering (`assets/js/tag-filter.js`).
+`/tags/` also provides alphabetical A–Z jump links and instant client-side filtering (`assets/js/tag-filter.js`) with `?q=` URL synchronization, `Escape` to clear, `ArrowDown` keyboard jump to the first visible tag, and a zero-match **Clear filter** state.
 
 ### Multi-Author Support & Author Bios
 
@@ -1385,6 +1385,7 @@ Enable JSON Feed 1.1 (`layouts/home.jsonfeed.json`) alongside RSS (`layouts/_def
 ```
 
 - `layouts/_default/rss.xml` attaches `static/rss.xsl` for readable browser previews, emits full-text `<content:encoded>` alongside `<description>`, filters the home feed to configured content sections (`content-sections.html`), sorts items by `publishDate`, `date`, or `lastmod` (also accepting `byDate` / `byLastmod`), and emits multi-author `<dc:creator>` elements.
+- `layouts/home.jsonfeed.json` publishes a complete JSON Feed 1.1 home feed with `description`, site `authors`, auto-detected `icon`/`favicon`, `rssLimit` support, plainified item titles, `summary`, and per-item `image` metadata.
 - `layouts/_default/list.jsonfeed.json` enables per-tag and per-series JSON Feed 1.1 alongside RSS whenever `term = ["HTML", "RSS", "JSONFeed"]` is configured, with discoverable RSS/JSON pills next to taxonomy headings (`layouts/partials/feed-links.html`).
 - `head.html` automatically links both `application/rss+xml` and `application/feed+json` (page-level and site-wide), emits `og:image:width`/`height` for local images, and supports opt-in build-time Open Graph social cards (`[params.ogCard] enable = true`).
 
