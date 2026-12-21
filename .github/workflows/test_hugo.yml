@@ -80,6 +80,12 @@ jobs:
           set -euo pipefail
           bash scripts/build-pagefind.sh exampleSite/public --force-language en
 
+      - name: Build EPUB 3 series books for exampleSite
+        run: |
+          set -euo pipefail
+          python3 scripts/build_epub.py --site exampleSite/public --all-series --out-dir exampleSite/public/epub
+          python3 scripts/build_epub.py --site exampleSite/public-subpath --base-path /blog --all-series --out-dir exampleSite/public-subpath/epub
+
       - name: Verify build outputs
         run: |
           set -euo pipefail
@@ -96,6 +102,12 @@ jobs:
           test -s exampleSite/public/llms.txt
           test -s exampleSite/public/pagefind/pagefind.js
           test -s exampleSite/public/pagefind/pagefind-entry.json
+          test -s exampleSite/public/epub/series-hugo-101.epub
+          test -s exampleSite/public/epub/series-getting-started.epub
+          test -s exampleSite/public-subpath/epub/series-hugo-101.epub
+          test -s exampleSite/public-subpath/epub/series-getting-started.epub
+          grep -q '/epub/series-hugo-101.epub' exampleSite/public/series/hugo-101/index.html
+          grep -q '/blog/epub/series-hugo-101.epub' exampleSite/public-subpath/series/hugo-101/index.html
           test -s exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
           test -s exampleSite/public/fr/stats/index.html
           test -s exampleSite/public-subpath/stats/index.html

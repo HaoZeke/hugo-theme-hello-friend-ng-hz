@@ -1,9 +1,46 @@
 {{ define "main" }}
+  {{- $epubHref := "" -}}
+  {{- $epubCfg := site.Params.Epub -}}
+  {{- if and (partial "integration-enabled.html" $epubCfg) (gt (len .Pages) 0) (eq .Site.Language.Lang site.Sites.Default.Language.Lang) -}}
+    {{- $epubDir := "/epub" -}}
+    {{- if reflect.IsMap $epubCfg -}}
+      {{- with index $epubCfg "dir" -}}
+        {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+        {{- if and (hasPrefix $cand "/") (not (hasPrefix $cand "//")) (not (in $cand "..")) (not (in $cand ":")) (not (in $cand `\`)) (not (findRE `[\x00-\x1f\x7f\s<>"'\x60]` $cand 1)) -}}
+          {{- $epubDir = strings.TrimRight "/" $cand -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $rawSlug := "" -}}
+    {{- with try (urls.Parse .RelPermalink) -}}
+      {{- if not .Err -}}
+        {{- $rawSlug = path.Base (strings.TrimRight "/" .Value.Path) -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if $rawSlug -}}
+      {{- $safe := replaceRE `[^A-Za-z0-9._+-]+` "-" (strings.TrimSpace $rawSlug) -}}
+      {{- $safe = strings.Trim $safe ".-" -}}
+      {{- $safe = replaceRE `\.{2,}` "." $safe -}}
+      {{- $safe = replaceRE `-{2,}` "-" $safe -}}
+      {{- if not $safe }}{{ $safe = "book" }}{{ end -}}
+      {{- $dirTrim := strings.Trim $epubDir "/" -}}
+      {{- $epubRel := cond (ne $dirTrim "") (printf "%s/series-%s.epub" $dirTrim $safe) (printf "series-%s.epub" $safe) -}}
+      {{- $epubHref = $epubRel | relURL -}}
+    {{- end -}}
+  {{- end -}}
   <main class="posts series-index" id="main-content" tabindex="-1">
     {{ with .Parent }}<a class="archive-back" href="{{ .RelPermalink }}">All {{ lower .Title }}</a>{{ end }}
     <div class="archive-head">
       <h1>{{ .Title }}</h1>
-      {{- partial "feed-links.html" . -}}
+      {{- $rss := .OutputFormats.Get "rss" -}}
+      {{- $json := .OutputFormats.Get "jsonfeed" -}}
+      {{- if or $rss $json $epubHref }}
+      <span class="archive-feeds" aria-label="{{ if $epubHref }}{{ i18n "feedsAndDownloads" | default "Feeds and downloads" }}{{ else }}{{ i18n "feeds" | default "Feeds" }}{{ end }}">
+        {{- with $rss }}<a class="archive-feeds__link" href="{{ .RelPermalink }}" type="application/rss+xml">RSS</a>{{- end }}
+        {{- with $json }}<a class="archive-feeds__link" href="{{ .RelPermalink }}" type="application/feed+json">JSON</a>{{- end }}
+        {{- with $epubHref }}<a class="archive-feeds__link archive-feeds__link--epub" href="{{ . }}" type="application/epub+zip" download aria-label="Download {{ $.Title | plainify }} as EPUB 3">EPUB</a>{{- end }}
+      </span>
+      {{- end }}
     </div>
     {{ with .Content }}<div class="archive-intro">{{ . }}</div>{{ end }}
     {{ partial "series-list.html" (dict "term" . "current" nil) }}
