@@ -9,6 +9,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
 const PAGEFIND_SRC = readFileSync(join(ROOT, "assets/js/pagefind-search.js"), "utf8");
 const QUICK_SEARCH_SRC = readFileSync(join(ROOT, "assets/js/quick-search.js"), "utf8");
+const ARCHIVE_SEARCH_SRC = readFileSync(join(ROOT, "assets/js/archive-search.js"), "utf8");
 
 const toPlain = value => JSON.parse(JSON.stringify(value));
 const flush = async () => {
@@ -456,7 +457,9 @@ function createQuickSearchHarness({
 test("search adapters parse cleanly, avoid innerHTML sinks, and drop jsdelivr fallback", () => {
   assert.doesNotThrow(() => new vm.Script(PAGEFIND_SRC, { filename: "pagefind-search.js" }));
   assert.doesNotThrow(() => new vm.Script(QUICK_SEARCH_SRC, { filename: "quick-search.js" }));
+  assert.doesNotThrow(() => new vm.Script(ARCHIVE_SEARCH_SRC, { filename: "archive-search.js" }));
   assert.equal(PAGEFIND_SRC.includes("innerHTML"), false);
+  assert.equal(ARCHIVE_SEARCH_SRC.includes("innerHTML"), false);
   assert.equal(QUICK_SEARCH_SRC.includes("cdn.jsdelivr.net"), false);
 });
 
@@ -1165,4 +1168,597 @@ test("quick-search respects hf-shortcuts=off, modal/popover guards, and undefine
   const popSlash = popoverHarness.dispatchKeydown({ key: "/" });
   assert.equal(popSlash.immediatePropagationStopped, true);
   assert.equal(popoverHarness.loadedResources.length, 0);
+});
+
+test("pagefind-search extracts deduplicated same-origin sub_results (capped at 3) and omits empty subResults", async () => {
+  const { pagefindSearch } = createPagefindHarness({
+    origin: "https://example.com",
+    mockImport: async () => ({
+      async init() {},
+      async search() {
+        return {
+          results: [
+            {
+              async data() {
+                return {
+                  url: "/posts/guide/",
+                  excerpt: "Main guide excerpt",
+                  meta: { title: "Guide", date: "Dec 1, 2026" },
+                  filters: { section: ["posts"] },
+                  sub_results: [
+                    { url: "/posts/guide/", title: "Guide", excerpt: "Duplicate parent URL" },
+                    { url: "/posts/guide/#install", title: "<b>Install</b> &amp; Setup", excerpt: "Run <mark>setup</mark>" },
+                    { url: "/posts/guide/#install", title: "Duplicate sub URL", excerpt: "Ignored" },
+                    { url: "https://evil.example/posts/guide/#bad", title: "Cross-origin", excerpt: "Dropped" },
+                    { url: "javascript:alert(1)", title: "XSS", excerpt: "Dropped" },
+                    { url: "/posts/guide/#usage", anchor: { text: "Usage Notes" }, excerpt: "Use <mark>flags</mark>" },
+                    { url: "/posts/guide/#perf", title: "Performance", excerpt: "Fast <mark>WASM</mark>" },
+                    { url: "/posts/guide/#extra", title: "Fourth heading", excerpt: "Capped at 3" },
+                  ],
+                };
+              },
+            },
+            {
+              async data() {
+                return {
+                  url: "/posts/plain/",
+                  excerpt: "No sub results",
+                  meta: { title: "Plain" },
+                  filters: { section: ["posts"] },
+                  sub_results: [{ url: "/posts/plain/", title: "Plain", excerpt: "Self only" }],
+                };
+              },
+            },
+          ],
+        };
+      },
+    }),
+  });
+
+  const rows = toPlain(await pagefindSearch({}, "setup", ["posts"], ["posts"]));
+  assert.equal(rows.length, 2);
+  assert.deepEqual(rows[0].subResults, [
+    { link: "https://example.com/posts/guide/#install", title: "Install & Setup", snippet: "Run setup" },
+    { link: "https://example.com/posts/guide/#usage", title: "Usage Notes", snippet: "Use flags" },
+    { link: "https://example.com/posts/guide/#perf", title: "Performance", snippet: "Fast WASM" },
+  ]);
+  assert.equal("subResults" in rows[1], false);
+});
+
+test("pagefind-search supports lazy loadMore pagination and refines totalCount when exhausted", async () => {
+  let dataReads = 0;
+  const { pagefindSearch } = createPagefindHarness({
+    origin: "https://example.com",
+    mockImport: async () => ({
+      async init() {},
+      async search() {
+        const results = Array.from({ length: 55 }, (_, i) => ({
+          async data() {
+            dataReads += 1;
+            // Make item 52 cross-origin so it is filtered out on final batch.
+            return {
+              url: i === 52 ? "https://evil.example/skip/" : `/posts/p-${i}/`,
+              excerpt: `Hit ${i}`,
+              meta: { title: `Post ${i}`, date: "Dec 2, 2026" },
+              filters: { section: ["posts"] },
+            };
+          },
+        }));
+        return { results };
+      },
+    }),
+  });
+
+  const out = await pagefindSearch({}, "hit", ["posts"], ["posts"]);
+  assert.equal(out.length, 30);
+  assert.equal(dataReads, 30);
+  assert.equal(out.hasMore, true);
+  assert.equal(out.totalCount, 55);
+
+  const second = await out.loadMore(20);
+  assert.equal(second.length, 20);
+  assert.equal(dataReads, 50);
+  assert.equal(out.hasMore, true);
+  assert.equal(out.totalCount, 55);
+
+  const finalBatch = await out.loadMore();
+  assert.equal(finalBatch.length, 4);
+  assert.equal(dataReads, 55);
+  assert.equal(out.hasMore, false);
+  assert.equal(out.totalCount, 54);
+
+  const afterEnd = await out.loadMore(10);
+  assert.deepEqual(toPlain(afterEnd), []);
+  assert.equal(dataReads, 55);
+});
+
+class DomNode {
+  constructor(tagName, ownerDoc, { id = "", attrs = {}, dataset = {}, className = "", value = "", checked = false } = {}) {
+    this.nodeType = tagName === "#fragment" ? 11 : 1;
+    this.tagName = tagName.toLowerCase();
+    this.ownerDocument = ownerDoc;
+    this.id = id;
+    this.className = className;
+    this.attrs = new Map(Object.entries(attrs));
+    this.dataset = { ...dataset };
+    this.value = value;
+    this.checked = checked;
+    this.hidden = false;
+    this.disabled = false;
+    this.href = attrs.href || "";
+    this.children = [];
+    this.parent = null;
+    this.listeners = new Map();
+    this.focused = 0;
+  }
+
+  get childElementCount() {
+    return this.children.filter(c => typeof c !== "string" && c.nodeType === 1).length;
+  }
+
+  get textContent() {
+    return this.children.map(c => (typeof c === "string" ? c : c.textContent)).join("");
+  }
+
+  set textContent(val) {
+    this.children = val ? [String(val)] : [];
+  }
+
+  getAttribute(name) {
+    if (name === "id") return this.id || null;
+    if (name === "name" && this.attrs.has("name")) return this.attrs.get("name");
+    return this.attrs.has(name) ? this.attrs.get(name) : null;
+  }
+
+  setAttribute(name, val) {
+    this.attrs.set(name, String(val));
+  }
+
+  removeAttribute(name) {
+    this.attrs.delete(name);
+  }
+
+  append(...items) {
+    for (const item of items) {
+      if (item == null) continue;
+      if (typeof item === "string") {
+        this.children.push(item);
+      } else if (item.nodeType === 11) {
+        const moved = item.children.splice(0, item.children.length);
+        for (const child of moved) this.append(child);
+      } else {
+        item.parent = this;
+        this.children.push(item);
+      }
+    }
+  }
+
+  replaceChildren(...items) {
+    for (const child of this.children) {
+      if (child && typeof child !== "string") child.parent = null;
+    }
+    this.children = [];
+    this.append(...items);
+  }
+
+  remove() {
+    if (!this.parent) return;
+    const idx = this.parent.children.indexOf(this);
+    if (idx >= 0) this.parent.children.splice(idx, 1);
+    this.parent = null;
+  }
+
+  addEventListener(type, fn) {
+    if (!this.listeners.has(type)) this.listeners.set(type, []);
+    this.listeners.get(type).push(fn);
+  }
+
+  dispatch(type, overrides = {}) {
+    const event = {
+      defaultPrevented: false,
+      isComposing: false,
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      shiftKey: false,
+      target: this,
+      preventDefault() {
+        this.defaultPrevented = true;
+      },
+      ...overrides,
+    };
+    for (const fn of this.listeners.get(type) || []) fn(event);
+    return event;
+  }
+
+  focus() {
+    this.focused += 1;
+    this.ownerDocument.activeElement = this;
+  }
+
+  matchesSelector(selector) {
+    const sel = selector.trim();
+    if (sel === "[data-search-suggest]") return "searchSuggest" in this.dataset;
+    if (sel === 'input[name="search-section"]') {
+      return this.tagName === "input" && this.attrs.get("name") === "search-section";
+    }
+    if (sel === "a.search-link") {
+      return this.tagName === "a" && this.className.split(/\s+/).includes("search-link");
+    }
+    if (sel === "a.search-subresult-link") {
+      return this.tagName === "a" && this.className.split(/\s+/).includes("search-subresult-link");
+    }
+    if (sel.startsWith(".")) {
+      return this.className.split(/\s+/).includes(sel.slice(1));
+    }
+    return this.tagName === sel.toLowerCase();
+  }
+
+  closest(selector) {
+    let cur = this;
+    while (cur) {
+      if (cur.matchesSelector(selector)) return cur;
+      cur = cur.parent;
+    }
+    return null;
+  }
+
+  querySelectorAll(selector) {
+    const parts = selector.split(",").map(s => s.trim()).filter(Boolean);
+    const matches = [];
+    const walk = node => {
+      for (const child of node.children) {
+        if (typeof child === "string") continue;
+        if (parts.some(p => child.matchesSelector(p))) matches.push(child);
+        walk(child);
+      }
+    };
+    walk(this);
+    return matches;
+  }
+
+  querySelector(selector) {
+    return this.querySelectorAll(selector)[0] || null;
+  }
+}
+
+function createArchiveSearchHarness({
+  url = "https://example.com/search/",
+  dataset = { index: "/index.json", backend: "docsearch", fallback: "pagefind" },
+  sections = ["posts", "snippets"],
+  pills = ["fortran", "python"],
+  pagefindSearch,
+  fetchImpl,
+} = {}) {
+  const historyCalls = [];
+  const parsed = new URL(url);
+  const locationObj = {
+    origin: parsed.origin,
+    href: parsed.href,
+    search: parsed.search,
+    pathname: parsed.pathname,
+  };
+  const historyObj = {
+    replaceState(_state, _title, nextUrl) {
+      const next = new URL(String(nextUrl), locationObj.origin);
+      locationObj.href = next.href;
+      locationObj.search = next.search;
+      locationObj.pathname = next.pathname;
+      historyCalls.push(next.href);
+    },
+  };
+
+  const documentObj = {
+    activeElement: null,
+    createElement(tag) {
+      return new DomNode(tag, documentObj);
+    },
+    createDocumentFragment() {
+      return new DomNode("#fragment", documentObj);
+    },
+  };
+
+  const form = new DomNode("form", documentObj, { className: "search-container", dataset });
+  form.hidden = true;
+  const input = new DomNode("input", documentObj, { id: "search-query", attrs: { name: "q" } });
+  const status = new DomNode("p", documentObj, { id: "search-status" });
+  const results = new DomNode("ul", documentObj, { id: "search-results" });
+  const fields = new DomNode("fieldset", documentObj, { id: "search-taxonomies" });
+  const sortSelect = new DomNode("select", documentObj, {
+    id: "search-sort",
+    attrs: { name: "sort" },
+    value: "relevance",
+  });
+  const actions = new DomNode("div", documentObj, { id: "search-actions" });
+  actions.hidden = true;
+  const loadMoreButton = new DomNode("button", documentObj, { id: "search-load-more" });
+  actions.append(loadMoreButton);
+
+  const sectionBoxes = sections.map(sec => {
+    const box = new DomNode("input", documentObj, {
+      attrs: { name: "search-section", type: "checkbox" },
+      value: sec,
+      checked: true,
+    });
+    form.append(box);
+    return box;
+  });
+  const includeBoxes = ["tags", "categories"].map(inc => {
+    const box = new DomNode("input", documentObj, {
+      attrs: { name: "search-include", type: "checkbox" },
+      value: inc,
+      checked: true,
+    });
+    fields.append(box);
+    return box;
+  });
+  form.append(input, fields, sortSelect);
+
+  const suggestions = new DomNode("div", documentObj, { className: "search-suggestions" });
+  suggestions.hidden = true;
+  const pillButtons = pills.map(topic => {
+    const btn = new DomNode("button", documentObj, {
+      className: "search-pill",
+      dataset: { searchSuggest: topic },
+    });
+    btn.textContent = topic;
+    suggestions.append(btn);
+    return btn;
+  });
+
+  const byId = new Map([
+    ["search-query", input],
+    ["search-status", status],
+    ["search-results", results],
+    ["search-taxonomies", fields],
+    ["search-sort", sortSelect],
+    ["search-actions", actions],
+    ["search-load-more", loadMoreButton],
+  ]);
+  documentObj.getElementById = id => byId.get(id) || null;
+  documentObj.querySelector = sel => {
+    if (sel === "form.search-container") return form;
+    if (sel === "[data-search-suggestions]") return suggestions;
+    return null;
+  };
+
+  class MockFormData {
+    constructor(targetForm) {
+      this.entries = [];
+      for (const box of sectionBoxes) {
+        if (box.checked) this.entries.push(["search-section", box.value]);
+      }
+      for (const box of includeBoxes) {
+        if (box.checked) this.entries.push(["search-include", box.value]);
+      }
+      if (targetForm === form) {
+        this.entries.push(["q", input.value]);
+        this.entries.push(["sort", sortSelect.value]);
+      }
+    }
+    getAll(name) {
+      return this.entries.filter(([k]) => k === name).map(([, v]) => v);
+    }
+    has(name) {
+      return this.entries.some(([k]) => k === name);
+    }
+  }
+
+  let nextTimerId = 1;
+  const timers = new Map();
+  const mockSetTimeout = fn => {
+    const id = nextTimerId++;
+    const rec = { cancelled: false };
+    timers.set(id, rec);
+    setImmediate(() => {
+      if (!rec.cancelled) fn();
+    });
+    return id;
+  };
+  const mockClearTimeout = id => {
+    const rec = timers.get(id);
+    if (rec) rec.cancelled = true;
+  };
+
+  const windowObj = {};
+  if (pagefindSearch) windowObj.pagefindSearch = pagefindSearch;
+
+  vm.runInNewContext(
+    ARCHIVE_SEARCH_SRC,
+    {
+      window: windowObj,
+      document: documentObj,
+      location: locationObj,
+      history: historyObj,
+      URL,
+      URLSearchParams,
+      FormData: MockFormData,
+      AbortController,
+      fetch: fetchImpl || (async () => ({ ok: true, json: async () => [] })),
+      setTimeout: mockSetTimeout,
+      clearTimeout: mockClearTimeout,
+    },
+    { filename: "archive-search.js" }
+  );
+
+  return {
+    form,
+    input,
+    status,
+    results,
+    sortSelect,
+    actions,
+    loadMoreButton,
+    suggestions,
+    pillButtons,
+    sectionBoxes,
+    historyCalls,
+    locationObj,
+    documentObj,
+  };
+}
+
+test("archive-search renders sub-results, sorts without re-querying, paginates via loadMore, and syncs URL state", async () => {
+  let searchInvocations = 0;
+  let loadMoreInvocations = 0;
+
+  const makeEntry = (i, date, subResults) => {
+    const entry = {
+      row: {
+        link: `https://example.com/posts/item-${i}/`,
+        title: `Fortran Article ${i}`,
+        section: "posts",
+        date,
+        readingTime: "4",
+        terms: [],
+      },
+      snippet: `Using fortran in case ${i}`,
+    };
+    if (subResults) entry.subResults = subResults;
+    return entry;
+  };
+
+  const harness = createArchiveSearchHarness({
+    url: "https://example.com/search/?q=fortran&section=posts&sort=oldest",
+    pagefindSearch: async (_dataset, query, sections) => {
+      searchInvocations += 1;
+      assert.equal(query, "fortran");
+      assert.deepEqual(sections, ["posts"]);
+      const out = [
+        makeEntry(1, "Nov 10, 2025", [
+          { link: "https://example.com/posts/item-1/#f2py", title: "Fortran F2PY", snippet: "Wrap fortran code" },
+          { link: "https://evil.example/#bad", title: "Dropped cross-origin", snippet: "evil" },
+        ]),
+        makeEntry(2, "", [
+          { link: "javascript:alert(1)", title: "Dropped XSS", snippet: "bad" },
+        ]),
+        makeEntry(3, "Jan 5, 2024"),
+      ];
+      out.hasMore = true;
+      out.totalCount = 5;
+      out.loadMore = async step => {
+        loadMoreInvocations += 1;
+        assert.equal(step, 20);
+        out.hasMore = false;
+        out.totalCount = 5;
+        return [
+          makeEntry(4, "Dec 1, 2026"),
+          makeEntry(5, "May 1, 2023"),
+        ];
+      };
+      return out;
+    },
+  });
+
+  await flush();
+  assert.equal(searchInvocations, 1);
+  assert.equal(harness.input.value, "fortran");
+  assert.equal(harness.sortSelect.value, "oldest");
+  assert.equal(harness.sectionBoxes[0].checked, true);
+  assert.equal(harness.sectionBoxes[1].checked, false);
+  assert.equal(harness.suggestions.hidden, true);
+  assert.equal(harness.status.textContent, "Showing 3 of 5 results (offline index)");
+  assert.equal(harness.actions.hidden, false);
+  assert.equal(harness.loadMoreButton.textContent, "Show more results (2 remaining)");
+
+  // Oldest first places 2024 -> 2025 -> undated last.
+  const oldestTitles = harness.results.querySelectorAll("a.search-link").map(a => a.textContent);
+  assert.deepEqual(oldestTitles, ["Fortran Article 3", "Fortran Article 1", "Fortran Article 2"]);
+
+  // Item 1 rendered only the same-origin sub-result (with <mark> highlight); Item 2 pruned empty sub-result list.
+  const subLists = harness.results.querySelectorAll(".search-subresults");
+  assert.equal(subLists.length, 1);
+  const subLinks = harness.results.querySelectorAll("a.search-subresult-link");
+  assert.equal(subLinks.length, 1);
+  assert.equal(subLinks[0].href, "https://example.com/posts/item-1/#f2py");
+  assert.equal(subLinks[0].querySelectorAll("mark").length, 1);
+
+  // Switching sort to newest re-paints immediately without re-querying backend and updates URL.
+  harness.sortSelect.value = "newest";
+  harness.form.dispatch("change", { target: harness.sortSelect });
+  assert.equal(searchInvocations, 1);
+  const newestTitles = harness.results.querySelectorAll("a.search-link").map(a => a.textContent);
+  assert.deepEqual(newestTitles, ["Fortran Article 1", "Fortran Article 3", "Fortran Article 2"]);
+  assert.equal(harness.locationObj.search, "?q=fortran&section=posts&sort=newest");
+
+  // Clicking load more fetches remaining 2 entries, sorts them into newest order, and hides actions.
+  harness.loadMoreButton.dispatch("click");
+  await flush();
+  assert.equal(loadMoreInvocations, 1);
+  assert.equal(harness.actions.hidden, true);
+  assert.equal(harness.status.textContent, "5 results (offline index)");
+  const allNewestTitles = harness.results.querySelectorAll("a.search-link").map(a => a.textContent);
+  assert.deepEqual(allNewestTitles, [
+    "Fortran Article 4",
+    "Fortran Article 1",
+    "Fortran Article 3",
+    "Fortran Article 5",
+    "Fortran Article 2",
+  ]);
+});
+
+test("archive-search supports quick-topic pills, local >30 pagination, and keyboard navigation", async () => {
+  const localRows = Array.from({ length: 35 }, (_, i) => ({
+    link: `/posts/py-${i}/`,
+    title: `Python Tip ${i}`,
+    section: "posts",
+    date: "Jan 1, 2026",
+    readingTime: "2",
+    contents: `Python performance tip number ${i}`,
+    snippet: `Python performance tip number ${i}`,
+    tags: ["python"],
+    categories: [],
+    terms: [],
+  }));
+
+  const harness = createArchiveSearchHarness({
+    url: "https://example.com/search/",
+    dataset: { index: "/index.json" },
+    fetchImpl: async () => ({ ok: true, json: async () => localRows }),
+  });
+
+  await flush();
+  assert.equal(harness.suggestions.hidden, false);
+  assert.equal(harness.status.textContent, "Type at least two characters.");
+
+  // Click the "python" pill -> sets input, hides suggestions, runs local search, syncs URL.
+  harness.suggestions.dispatch("click", { target: harness.pillButtons[1] });
+  await flush();
+  assert.equal(harness.input.value, "python");
+  assert.equal(harness.suggestions.hidden, true);
+  assert.equal(harness.locationObj.search, "?q=python");
+  assert.equal(harness.results.childElementCount, 30);
+  assert.equal(harness.status.textContent, "Showing 30 of 35 results");
+  assert.equal(harness.actions.hidden, false);
+  assert.equal(harness.loadMoreButton.textContent, "Show more results (5 remaining)");
+
+  // Keyboard navigation: ArrowDown from input -> first link -> second link -> ArrowUp -> first link -> ArrowUp -> input.
+  const links = harness.results.querySelectorAll("a.search-link");
+  const downFromInput = harness.input.dispatch("keydown", { key: "ArrowDown" });
+  assert.equal(downFromInput.defaultPrevented, true);
+  assert.equal(harness.documentObj.activeElement, links[0]);
+
+  harness.results.dispatch("keydown", { key: "ArrowDown" });
+  assert.equal(harness.documentObj.activeElement, links[1]);
+
+  harness.results.dispatch("keydown", { key: "ArrowUp" });
+  assert.equal(harness.documentObj.activeElement, links[0]);
+
+  harness.results.dispatch("keydown", { key: "ArrowUp" });
+  assert.equal(harness.documentObj.activeElement, harness.input);
+
+  // Local Show more expands from 30 to 35 and hides button.
+  harness.loadMoreButton.dispatch("click");
+  assert.equal(harness.results.childElementCount, 35);
+  assert.equal(harness.status.textContent, "35 results");
+  assert.equal(harness.actions.hidden, true);
+
+  // Escape in input clears query, restores pills, clears URL ?q.
+  const esc = harness.input.dispatch("keydown", { key: "Escape" });
+  assert.equal(esc.defaultPrevented, true);
+  assert.equal(harness.input.value, "");
+  assert.equal(harness.results.childElementCount, 0);
+  assert.equal(harness.suggestions.hidden, false);
+  assert.equal(harness.status.textContent, "Type at least two characters.");
+  assert.equal(harness.locationObj.search, "");
 });

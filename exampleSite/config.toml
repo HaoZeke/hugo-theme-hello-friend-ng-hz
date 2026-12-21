@@ -24,6 +24,8 @@ enableMissingTranslationPlaceholders = false
 [mediaTypes]
   [mediaTypes."text/x-opml"]
     suffixes = ["opml"]
+  [mediaTypes."application/opensearchdescription+xml"]
+    suffixes = ["xml"]
 
 [outputFormats]
   [outputFormats.JSONFeed]
@@ -34,9 +36,19 @@ enableMissingTranslationPlaceholders = false
     mediaType = "text/x-opml"
     baseName = "blogroll"
     isPlainText = true
+  [outputFormats.OpenSearch]
+    mediaType = "application/opensearchdescription+xml"
+    baseName = "opensearch"
+    isPlainText = true
+    notAlternative = true
+  [outputFormats.LLMsTxt]
+    mediaType = "text/plain"
+    baseName = "llms"
+    isPlainText = true
+    notAlternative = true
 
 [outputs]
-  home = ["HTML", "RSS", "JSON", "JSONFeed", "OPML"]
+  home = ["HTML", "RSS", "JSON", "JSONFeed", "OPML", "OpenSearch", "LLMsTxt"]
   section = ["HTML", "RSS", "JSONFeed"]
   term = ["HTML", "RSS", "JSONFeed"]
 
