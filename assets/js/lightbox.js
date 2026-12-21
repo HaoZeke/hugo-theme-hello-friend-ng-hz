@@ -208,10 +208,10 @@
     });
 
     img.dataset.lightboxReady = "true";
+    trigger.setAttribute("aria-haspopup", "dialog");
     if (!anchor) {
       img.setAttribute("tabindex", "0");
       img.setAttribute("role", "button");
-      img.setAttribute("aria-haspopup", "dialog");
       const label = (img.getAttribute("alt") || "").trim();
       img.setAttribute("aria-label", label ? "Enlarge image: " + label : "Enlarge image");
     }
@@ -262,6 +262,8 @@
 
     counterEl = document.createElement("span");
     counterEl.className = "lightbox__counter";
+    counterEl.setAttribute("aria-live", "polite");
+    counterEl.setAttribute("aria-atomic", "true");
     bar.appendChild(counterEl);
 
     const actions = document.createElement("div");
@@ -355,7 +357,10 @@
       const restoreTarget = lastTrigger;
       lastTrigger = null;
       if (restoreTarget && restoreTarget.isConnected) {
-        restoreTarget.focus({ preventScroll: true });
+        restoreTarget.focus();
+        if (typeof restoreTarget.scrollIntoView === "function") {
+          restoreTarget.scrollIntoView({ block: "nearest" });
+        }
       }
     });
 

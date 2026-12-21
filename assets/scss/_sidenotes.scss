@@ -20,8 +20,19 @@
     p {
       margin: 0;
 
-      + p {
+      + p,
+      + .post-freshness__body {
         margin-block-start: 0.45rem;
+      }
+    }
+
+    &__body {
+      > :first-child {
+        margin-block-start: 0;
+      }
+
+      > :last-child {
+        margin-block-end: 0;
       }
     }
 
@@ -82,26 +93,26 @@
       padding: 0.45rem 0.7rem;
       background: transparent;
       border: 0;
-      border-inline-start: 2px solid var(--border);
+      border-inline-start: 2px solid var(--border-control);
       border-radius: 0;
       font-size: 0.82rem;
     }
 
-    .article-body:has(.article-contents) .post-content .sidenote:not(.sidenote--right),
+    .article-body:has(.article-contents) .post-content .sidenote,
     .post-content .sidenote--left {
       float: left;
       clear: left;
       margin-inline: calc(-1 * min(15rem, calc(20vw - 2rem)) - 1.5rem) 1rem;
       border-inline-start: 0;
-      border-inline-end: 2px solid var(--border);
+      border-inline-end: 2px solid var(--border-control);
       text-align: end;
     }
 
-    .post-content .sidenote--right {
+    .article-body:not(:has(.article-contents)) .post-content .sidenote--right {
       float: right;
       clear: right;
       margin-inline: 1rem calc(-1 * min(15rem, calc(20vw - 2rem)) - 1.5rem);
-      border-inline-start: 2px solid var(--border);
+      border-inline-start: 2px solid var(--border-control);
       border-inline-end: 0;
       text-align: start;
     }

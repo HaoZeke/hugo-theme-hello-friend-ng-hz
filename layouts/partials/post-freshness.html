@@ -1,7 +1,14 @@
 {{- /* Editorial freshness / supersession notice (opt-in age threshold + explicit frontmatter). */ -}}
+{{- $falsy := slice "false" "0" "no" "off" -}}
 {{- $supRaw := or (index .Params "supersededby") (index .Params "superseded_by") -}}
 {{- $noteRaw := strings.TrimSpace (printf "%v" (or (index .Params "outdatednote") (index .Params "outdated_note") "")) -}}
-{{- $evergreen := or (eq .Params.evergreen true) (eq .Params.freshness false) -}}
+{{- $evergreen := eq .Params.evergreen true -}}
+{{- if and (not $evergreen) (isset .Params "freshness") -}}
+  {{- $fv := index .Params "freshness" -}}
+  {{- if or (eq $fv false) (in $falsy (lower (strings.TrimSpace (printf "%v" $fv)))) -}}
+    {{- $evergreen = true -}}
+  {{- end -}}
+{{- end -}}
 
 {{- $supUrl := "" -}}
 {{- $supTitle := "" -}}
@@ -62,7 +69,7 @@
   <p><strong>Updated guide available:</strong> This article has been superseded by <a href="{{ $supUrl }}">{{ $supTitle | default "a newer post" }}</a>.</p>
   {{- end }}
   {{- if $noteRaw }}
-  <p>{{ $noteRaw | .RenderString }}</p>
+  <div class="post-freshness__body">{{ $noteRaw | $.RenderString }}</div>
   {{- else if $showAge }}
   <p><strong>Archival note:</strong> This article was last updated in {{ $refYear }} ({{ $ageYears }} {{ if eq $ageYears 1 }}year{{ else }}years{{ end }} ago); some commands, APIs, or external links may have changed.</p>
   {{- end }}
