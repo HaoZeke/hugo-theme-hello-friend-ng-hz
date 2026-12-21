@@ -32,19 +32,17 @@ jobs:
       - name: Install PostCSS, Autoprefixer, Dart Sass, and parse5
         run: |
           set -euo pipefail
-          tools_dir="${RUNNER_TEMP}/hugo-css-tools"
-          mkdir -p "${tools_dir}"
-          npm install --ignore-scripts --no-save --prefix "${tools_dir}" \
+          npm install --ignore-scripts --no-save \
             postcss@8.5.35 \
             postcss-cli@12.0.0 \
             autoprefixer@10.7.1 \
             sass-embedded@1.109.0 \
             parse5@7.3.0
-          test -x "${tools_dir}/node_modules/sass-embedded-linux-x64/dart-sass/sass"
-          rm -f "${tools_dir}/node_modules/.bin/sass"
-          echo "${tools_dir}/node_modules/.bin" >> "${GITHUB_PATH}"
-          echo "${tools_dir}/node_modules/sass-embedded-linux-x64/dart-sass" >> "${GITHUB_PATH}"
-          echo "NODE_PATH=${tools_dir}/node_modules" >> "${GITHUB_ENV}"
+          test -x "${PWD}/node_modules/sass-embedded-linux-x64/dart-sass/sass"
+          rm -f "${PWD}/node_modules/.bin/sass"
+          echo "${PWD}/node_modules/.bin" >> "${GITHUB_PATH}"
+          echo "${PWD}/node_modules/sass-embedded-linux-x64/dart-sass" >> "${GITHUB_PATH}"
+          echo "NODE_PATH=${PWD}/node_modules" >> "${GITHUB_ENV}"
 
       - name: Setup Hugo Extended
         uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3
