@@ -232,9 +232,33 @@
 }
 
 @layer utilities {
+  @media (prefers-reduced-motion: reduce) {
+    .footnote-popover,
+    .footnote-popover__btn,
+    .littlefoot .littlefoot__button {
+      transition: none;
+    }
+
+    .footnote-popover {
+      transform: none;
+    }
+  }
+
   @media (forced-colors: active) {
     .footnote-popover {
       border-color: CanvasText;
+    }
+
+    .footnote-popover__btn,
+    .littlefoot .littlefoot__button {
+      border-color: ButtonBorder;
+
+      &:where(:hover, :focus-visible),
+      &.is-active {
+        background-color: Highlight;
+        color: HighlightText;
+        border-color: Highlight;
+      }
     }
   }
 

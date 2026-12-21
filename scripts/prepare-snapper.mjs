@@ -18,13 +18,19 @@ import { parseArgs } from "node:util";
 import vm from "node:vm";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const skipTags = new Set(["header", "footer", "nav", "pre", "table", "figure", "script", "style"]);
-const skipClasses = new Set([
+export const skipTags = new Set([
+  "header", "footer", "nav", "pre", "table", "figure", "script", "style",
+  "dialog", "template", "noscript",
+]);
+export const skipClasses = new Set([
   "no-sembr", "post-code", "byline", "packages-catalog", "search-container", "webmentions-container",
   "footnote-popover", "littlefoot-footnote", "littlefoot__popover",
-  "meerkat-rollup", "meerkat-filter-empty", "ook-shelf",
+  "meerkat-rollup", "meerkat-contributions", "meerkat-filter-empty", "ook-shelf",
   "collections-controls", "collections-empty", "command-palette",
   "post-freshness", "cite-this-page",
+  "ttech-comments", "babbler-comments", "babbler-exports", "site-services",
+  "syndication", "article-terms", "series-summary", "series-index", "series-position",
+  "archive-filter",
 ]);
 const READING_HINT_RE = /<article\b|class=["'][^"']*\b(?:post-content|content|yue)\b/i;
 
@@ -69,7 +75,7 @@ export async function annotate(source, format, parseFn, options = {}) {
       if (!tag || attr("data-snapper-cuts") !== undefined) return;
       if (source.slice(tag.startOffset, tag.startOffset + 2).toLowerCase() !== "<p") return;
       const { text } = reader.collect(node);
-      if (!reader.maySplit(text, clauseBreaks)) return;
+      if (options.maxWidth === undefined && !reader.maySplit(text, clauseBreaks)) return;
       const offsets = reader.sentenceBreaks(text, format);
       const value = [text.length, ...offsets].join(",");
       if (!reader.preparedBreaks(text, value)) throw new Error("Invalid sentence boundary");
@@ -98,7 +104,7 @@ function isRegularFile(path) {
   }
 }
 
-function parseCli(argv) {
+export function parseCli(argv) {
   const { values, positionals } = parseArgs({
     args: argv,
     strict: true,
@@ -162,7 +168,6 @@ function parseCli(argv) {
 }
 
 export async function prepare(directory, wasmDir, options = {}) {
-  const parse = await loadParse5();
   const jsPath = join(wasmDir, "snapper_fmt.js");
   const wasmPath = join(wasmDir, "snapper_fmt_bg.wasm");
   if (!isRegularFile(jsPath) || !isRegularFile(wasmPath)) {
@@ -170,6 +175,7 @@ export async function prepare(directory, wasmDir, options = {}) {
       `Snapper WASM bundle not found as regular files in ${wasmDir}. Place snapper_fmt.js and snapper_fmt_bg.wasm in static/snapper-wasm/ or pass --wasm <dir>.`
     );
   }
+  const parse = await loadParse5();
   const rootReal = realpathSync(directory);
   const api = await import(pathToFileURL(jsPath));
   await api.default({ module_or_path: readFileSync(wasmPath) });

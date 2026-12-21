@@ -12,7 +12,7 @@
         {{- $groups.Add $letter (slice (dict "name" $name "term" .)) -}}
       {{- end }}
       {{- with site.Params.featuredTags }}
-        <nav class="topic-picks" aria-label="Selected tags" data-tag-browse>
+        <nav class="topic-picks" aria-label="Selected tags" data-tag-browse data-pagefind-ignore>
           {{- range . }}
             {{- with site.GetPage (printf "/tags/%s" .) }}
               <a href="{{ .RelPermalink }}">{{ partial "topic-title.html" . }}</a>
@@ -20,7 +20,7 @@
           {{- end }}
         </nav>
       {{- end }}
-      <div class="topic-filter" hidden>
+      <div class="topic-filter" hidden data-pagefind-ignore>
         <label for="tag-query">Filter {{ len .Pages }} tags</label>
         <input id="tag-query" type="search" autocomplete="off" spellcheck="false" aria-controls="tag-list tag-ranked">
         <div class="topic-filter__sort">
@@ -32,11 +32,11 @@
         </div>
         <span role="status" aria-atomic="true" id="tag-count"></span>
       </div>
-      <div class="topic-empty" id="tag-empty" hidden>
+      <div class="topic-empty" id="tag-empty" hidden data-pagefind-ignore>
         <p id="tag-empty-msg"></p>
         <button type="button" class="topic-empty__clear" id="tag-clear">Clear filter</button>
       </div>
-      <nav class="topic-jump" aria-label="Jump to a letter" data-tag-browse>
+      <nav class="topic-jump" aria-label="Jump to a letter" data-tag-browse data-pagefind-ignore>
         {{- range sort $letters }}
           <a href="#letter-{{ . | anchorize }}">{{ . }}</a>
         {{- end }}

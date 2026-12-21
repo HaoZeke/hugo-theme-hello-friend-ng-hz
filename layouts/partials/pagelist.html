@@ -1,7 +1,7 @@
 {{- $pager := .Paginator -}}
 {{- if gt $pager.TotalPages 1 }}
   <nav aria-label="Archive pages" class="navPagi"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
-    {{ if $pager.HasPrev }}<a href="{{ $pager.Prev.URL }}" rel="prev" aria-label="Previous page">←</a>{{ end }}
+    {{ if $pager.HasPrev }}<a href="{{ $pager.Prev.URL }}" rel="prev" aria-label="Previous page"><span aria-hidden="true">←</span></a>{{ end }}
     {{- range $pager.Pagers }}
       {{- $n := .PageNumber }}
       {{- $offset := sub $n $pager.PageNumber }}
@@ -13,6 +13,6 @@
         <span aria-hidden="true">…</span>
       {{- end }}
     {{- end }}
-    {{ if $pager.HasNext }}<a href="{{ $pager.Next.URL }}" rel="next" aria-label="Next page">→</a>{{ end }}
+    {{ if $pager.HasNext }}<a href="{{ $pager.Next.URL }}" rel="next" aria-label="Next page"><span aria-hidden="true">→</span></a>{{ end }}
   </nav>
 {{- end }}

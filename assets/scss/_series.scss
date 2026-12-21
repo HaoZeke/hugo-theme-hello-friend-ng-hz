@@ -127,6 +127,13 @@
 }
 
 @layer utilities {
+  @media (forced-colors: active) {
+    .series-index .series-part[aria-current] {
+      font-weight: 700;
+      text-decoration: underline;
+    }
+  }
+
   @media print {
     .series-position,
     .series-index .archive-feeds__link--epub,

@@ -91,6 +91,17 @@
 }
 
 @layer utilities {
+  @media (forced-colors: active) {
+    .post-code {
+      border: 1px solid CanvasText;
+      border-inline-start-width: 4px;
+
+      button {
+        border-color: ButtonBorder;
+      }
+    }
+  }
+
   @media print {
     .post-code {
       break-inside: avoid;

@@ -537,6 +537,19 @@
 }
 
 @layer utilities {
+  @media (forced-colors: active) {
+    .post .translation-link,
+    .cite-this-page__copy,
+    .pagination__buttons .button {
+      border: 1px solid ButtonBorder;
+    }
+
+    .cite-this-page,
+    .article-contents__count {
+      border-color: CanvasText;
+    }
+  }
+
   @media print {
     .post .post-translations,
     .cite-this-page__copy,

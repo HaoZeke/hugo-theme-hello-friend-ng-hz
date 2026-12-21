@@ -1,4 +1,6 @@
 {{- with .Get "src" -}}
+  {{- $fp := $.Get "fetchpriority" | default "" -}}
+  {{- $defaultLoading := cond (eq $fp "high") "eager" "lazy" -}}
   {{- partial "responsive-image.html" (dict
     "Page" $.Page
     "src" .
@@ -7,9 +9,9 @@
     "class" ($.Get "position" | default "left")
     "width" ($.Get "width")
     "height" ($.Get "height")
-    "loading" ($.Get "loading" | default "lazy")
+    "loading" ($.Get "loading" | default $defaultLoading)
     "decoding" ($.Get "decoding" | default "async")
-    "fetchpriority" ($.Get "fetchpriority")
+    "fetchpriority" $fp
     "sizes" ($.Get "sizes")
     "style" ($.Get "style")
   ) -}}

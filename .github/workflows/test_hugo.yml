@@ -163,6 +163,10 @@ jobs:
           grep -Eq 'class="?heading-anchor"?[^>]*data-pagefind-ignore|data-pagefind-ignore[^>]*class="?heading-anchor"?' exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
           grep -Eq 'id="?command-palette"?[^>]*data-pagefind-ignore|data-pagefind-ignore[^>]*id="?command-palette"?' exampleSite/public/index.html
           grep -Eq 'id="?keyboard-shortcuts-dialog"?[^>]*data-pagefind-ignore|data-pagefind-ignore[^>]*id="?keyboard-shortcuts-dialog"?' exampleSite/public/index.html
+          grep -Eq 'class="?article-terms"?[^>]*data-pagefind-ignore|data-pagefind-ignore[^>]*class="?article-terms"?' exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
+          grep -Eq 'class="?article-contents__count"?>[0-9]+<span class="?screen-reader-text"?' exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
+          grep -Eq 'class="?archive-feeds"?[^>]*role="?group"?|role="?group"?[^>]*class="?archive-feeds"?' exampleSite/public/series/hugo-101/index.html
+          grep -Eq 'class="?topic-filter"?[^>]*data-pagefind-ignore|data-pagefind-ignore[^>]*class="?topic-filter"?' exampleSite/public/tags/index.html
           # Verify Webmentions render in both root and subpath builds, filter wm-private, and gate pagination JS.
           demo_html="exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html"
           demo_sub="exampleSite/public-subpath/posts/2026/11/ecosystem-integrations-demo/index.html"

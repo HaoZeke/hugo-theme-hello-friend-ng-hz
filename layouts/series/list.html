@@ -10,7 +10,7 @@
       {{- $rss := .OutputFormats.Get "rss" -}}
       {{- $json := .OutputFormats.Get "jsonfeed" -}}
       {{- if or $rss $json $epubHref }}
-      <span class="archive-feeds" aria-label="{{ if $epubHref }}{{ i18n "feedsAndDownloads" | default "Feeds and downloads" }}{{ else }}{{ i18n "feeds" | default "Feeds" }}{{ end }}">
+      <span class="archive-feeds" role="group" aria-label="{{ if $epubHref }}{{ i18n "feedsAndDownloads" | default "Feeds and downloads" }}{{ else }}{{ i18n "feeds" | default "Feeds" }}{{ end }}" data-pagefind-ignore>
         {{- with $rss }}<a class="archive-feeds__link" href="{{ .RelPermalink }}" type="application/rss+xml">RSS</a>{{- end }}
         {{- with $json }}<a class="archive-feeds__link" href="{{ .RelPermalink }}" type="application/feed+json">JSON</a>{{- end }}
         {{- with $epubHref }}<a class="archive-feeds__link archive-feeds__link--epub" href="{{ . }}" type="application/epub+zip" download aria-label="Download {{ $.Title | markdownify | plainify }} as EPUB 3">EPUB</a>{{- end }}
