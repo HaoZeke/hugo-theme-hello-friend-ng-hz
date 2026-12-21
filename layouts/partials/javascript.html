@@ -127,6 +127,11 @@
 <script defer src="https://cdn.jsdelivr.net/combine/npm/prismjs@1.29.0,npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" integrity="sha384-xc93350HsCKy2qb+vCQ9KX9YOpMvd0TFDN89lZn2Hc2ifnQyMhpTWrYt9Wr4VmEk" crossorigin="anonymous"></script>
 {{- end }}
 
+{{- if and .IsPage .Params.toc (in .TableOfContents "<li>") }}
+{{- $tocSpy := resources.Get "js/toc-scrollspy.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $tocSpy.RelPermalink }}" integrity="{{ $tocSpy.Data.Integrity }}"></script>
+{{- end }}
+
 {{- if and .Site.Params.Codefold .IsPage (findRE `\bclass="[^"]*\bhighlight\b` .Content 1) }}
 {{- $codefold := resources.Get "js/codefold.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $codefold.RelPermalink }}" integrity="{{ $codefold.Data.Integrity }}"></script>

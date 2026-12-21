@@ -1,5 +1,6 @@
 {{ define "main" }}
     <main class="post" id="main-content" tabindex="-1">
+        {{- partial "reading-progress.html" . -}}
 
         {{- if .IsTranslated }}
         <nav class="post-info post-translations" aria-label="{{ i18n "translations" | default "Translations" }}">

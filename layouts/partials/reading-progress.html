@@ -1,0 +1,15 @@
+{{- /*
+  reading-progress.html — zero-JS pure CSS scroll-linked reading progress bar.
+  Enabled by default on single content articles; opt out via
+  `[params] readingProgress = false` or page frontmatter `readingProgress = false`.
+*/ -}}
+{{- $enabled := true -}}
+{{- if isset site.Params "readingprogress" -}}
+  {{- $enabled = partial "integration-enabled.html" (index site.Params "readingprogress") -}}
+{{- end -}}
+{{- if isset .Params "readingprogress" -}}
+  {{- $enabled = partial "integration-enabled.html" (index .Params "readingprogress") -}}
+{{- end -}}
+{{- if and $enabled .IsPage (in (partial "content-sections.html" .) .Section) -}}
+<div class="reading-progress" aria-hidden="true"></div>
+{{- end -}}
