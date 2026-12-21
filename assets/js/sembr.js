@@ -24,14 +24,20 @@
     s.textContent =
       '[data-sembr="on"] [data-snapper-preline="1"]{white-space:pre-line;}' +
       '[data-sembr="on"] .snapper-br{display:block;height:0;overflow:hidden;}' +
-      '[data-sembr="on"] .snapper-br>span{display:none;}' +
-      'button.sembr-toggle:not([hidden]),.sembr-toggle:not([hidden]){display:inline;width:auto;min-width:0;margin:0;padding:0 2px;border:0;border-bottom:1px dashed currentColor;border-radius:0;background:transparent;box-shadow:none;font:inherit;font-weight:inherit;line-height:inherit;color:inherit;vertical-align:baseline;appearance:none;cursor:pointer;opacity:1;}' +
-      'button.sembr-toggle:hover,.sembr-toggle:hover,[data-sembr="on"] .sembr-toggle{opacity:1;}';
+      '[data-sembr="on"] .snapper-br>span{display:none;}';
     document.head.appendChild(s);
   }
 
+  function attrValue(el, name) {
+    if (el.getAttribute) return el.getAttribute(name);
+    var hit = (el.attrs || []).find(function (item) { return item.name === name; });
+    return hit ? hit.value : null;
+  }
+
   // Build and browser traverse the same paragraph, including inline links.
-  // One placeholder keeps code and math opaque to the sentence formatter.
+  // One placeholder keeps code, math, and footnote markers (before and after
+  // Littlefoot replaces <sup id="fnref:..."> with <span class="littlefoot">)
+  // opaque to the sentence formatter.
   function collect(p) {
     var nodes = [];
     var text = "";
@@ -51,9 +57,13 @@
       }
       if (!el.childNodes) return;
       var tag = el.nodeName.toUpperCase();
-      var classes = el.getAttribute ? el.getAttribute("class") :
-        (el.attrs || []).find(function (item) { return item.name === "class"; })?.value;
-      if (SKIP_TAGS[tag] || /(?:^|\s)(?:katex|MathJax|no-sembr|snapper-br)(?:\s|$)/.test(classes || "")) {
+      var classes = attrValue(el, "class");
+      var id = attrValue(el, "id");
+      if (
+        SKIP_TAGS[tag] ||
+        (tag === "SUP" && /^fnref:/.test(id || "")) ||
+        /(?:^|\s)(?:littlefoot|footnote-ref|katex|MathJax|no-sembr|snapper-br)(?:\s|$)/.test(classes || "")
+      ) {
         text += "\ufffc";
         return;
       }
@@ -130,12 +140,13 @@
       var fragment = document.createDocumentFragment();
       while (index < breaks.length && breaks[index] < part.start + part.length) {
         var offset = rawOffset(part, breaks[index++] - part.start);
-        var space = value.slice(offset).match(/^\s+/)[0];
+        var match = value.slice(offset).match(/^\s+/);
+        if (!match) continue;
+        var space = match[0];
         if (preline && space.indexOf("\n") !== -1) continue;
         fragment.appendChild(document.createTextNode(value.slice(last, offset)));
         var br = document.createElement("span");
         br.className = "snapper-br";
-        br.setAttribute("aria-hidden", "true");
         // Keep the exact separator for flowing text, nonbreaking spaces included.
         var separator = document.createElement("span");
         separator.textContent = space;
@@ -154,7 +165,7 @@
     var all = document.querySelectorAll("article p, .post-content p, .content p, .yue p");
     var keep = [];
     for (var i = 0; i < all.length; i++) {
-      if (!all[i].closest("header, footer, nav, pre, table, figure, .no-sembr, .post-code, .byline, .packages-catalog, .search-container, #search-results, .webmentions-container")) keep.push(all[i]);
+      if (!all[i].closest("header, footer, nav, pre, table, figure, .no-sembr, .post-code, .byline, .packages-catalog, .search-container, #search-results, .webmentions-container, .littlefoot-footnote, .littlefoot__popover")) keep.push(all[i]);
     }
     return keep;
   }
@@ -162,7 +173,9 @@
   function wasmUrl() {
     if (!wasmSource) return null;
     try {
-      return new URL(wasmSource, document.baseURI).href;
+      var u = new URL(wasmSource, document.baseURI);
+      if (u.origin !== location.origin || !/^https?:$/.test(u.protocol)) return null;
+      return u.href;
     } catch (e) {
       return null;
     }
@@ -243,6 +256,20 @@
     setSembr(root.getAttribute("data-sembr") !== "on", true);
   };
 
+  function hasRelevantNode(changes) {
+    var selectors = "p, .sembr-toggle";
+    for (var i = 0; i < changes.length; i++) {
+      var added = changes[i].addedNodes;
+      for (var j = 0; j < added.length; j++) {
+        var node = added[j];
+        if (node.nodeType === 1 && (node.matches(selectors) || node.querySelector(selectors))) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   function init() {
     var saved = null;
     try {
@@ -256,18 +283,10 @@
     });
 
     // Pages that swap content or the footer in place keep working.
-    if (typeof MutationObserver !== "undefined") {
+    if (typeof MutationObserver !== "undefined" && document.body) {
       var queued = false;
       new MutationObserver(function (changes) {
-        if (queued) return;
-        var relevant = changes.some(function (change) {
-          return Array.from(change.addedNodes).some(function (node) {
-            if (node.nodeType !== 1) return false;
-            var selectors = "p, .sembr-toggle";
-            return node.matches(selectors) || node.querySelector(selectors);
-          });
-        });
-        if (!relevant) return;
+        if (queued || !hasRelevantNode(changes)) return;
         queued = true;
         setTimeout(function () {
           queued = false;

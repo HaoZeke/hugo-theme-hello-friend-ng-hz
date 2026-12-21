@@ -1,15 +1,30 @@
 (() => {
+  let liveRegion;
+
+  function announce(message) {
+    if (!liveRegion) {
+      liveRegion = document.createElement("span");
+      liveRegion.className = "screen-reader-text";
+      liveRegion.setAttribute("role", "status");
+      liveRegion.setAttribute("aria-live", "polite");
+      liveRegion.setAttribute("aria-atomic", "true");
+      document.body.appendChild(liveRegion);
+    }
+    liveRegion.textContent = "";
+    requestAnimationFrame(() => { liveRegion.textContent = message; });
+  }
+
   function bindCopy(button, read, target) {
     if (!button || !target) return;
     const label = button.textContent;
     let timer;
     button.hidden = false;
-    button.setAttribute("aria-live", "polite");
     button.addEventListener("click", async () => {
       clearTimeout(timer);
       try {
         await navigator.clipboard.writeText(read());
         button.textContent = "Copied";
+        announce("Copied to clipboard");
       } catch {
         const selection = window.getSelection();
         const range = document.createRange();
@@ -17,22 +32,21 @@
         selection.removeAllRanges();
         selection.addRange(range);
         button.textContent = "Copy manually";
+        announce("Text selected; copy manually");
       }
       timer = setTimeout(() => { button.textContent = label; }, 2500);
     });
   }
 
   document.querySelectorAll(".highlight").forEach(block => {
+    if (block.querySelector(":scope > .copy-code-button")) return;
     const code = block.querySelector(".lntd:last-child code") || block.querySelector("pre code");
     if (!code) return;
     const button = document.createElement("button");
     button.className = "copy-code-button";
     button.type = "button";
     button.textContent = "Copy";
-    const wrapper = document.createElement("div");
-    wrapper.className = "highlight-wrapper";
-    block.before(wrapper);
-    wrapper.appendChild(block);
+    button.setAttribute("aria-label", "Copy code to clipboard");
     block.prepend(button);
     bindCopy(button, () => {
       const copy = code.cloneNode(true);
@@ -40,9 +54,14 @@
       return copy.textContent;
     }, code);
   });
+
   document.querySelectorAll(".post-code, .cite-this-page").forEach(box => {
     const code = box.querySelector("[data-code-checkout], .cite-this-page__bibtex");
-    bindCopy(box.querySelector(".post-code__copy, .cite-this-page__copy"),
-             () => code.textContent, code);
+    if (!code) return;
+    bindCopy(
+      box.querySelector(".post-code__copy, .cite-this-page__copy"),
+      () => code.textContent,
+      code,
+    );
   });
 })();

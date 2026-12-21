@@ -1,17 +1,18 @@
-new Readmore(".highlight", {
-  speed: 75,
-  heightMargin: 25,
-  lessLink:
-    '<div class="fold"><div class="button"><div class="button__text fold"><a href="#" aria-label="Collapse code">Collapse</a></div></div></div>',
-  moreLink:
-    '<div class="fold"><div class="button"><div class="button__text fold"><a href="#" aria-label="Expand code">Expand</a></div></div></div>',
-  afterToggle: function (trigger, element, expanded) {
-    if (!expanded) {
-      var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.scrollTo({
-        top: element.offsetTop,
-        behavior: reduce ? "auto" : "smooth",
-      });
-    }
-  },
-});
+(() => {
+  if (typeof Readmore !== "function" || !document.querySelector(".highlight")) return;
+  const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  new Readmore(".highlight", {
+    speed: reduceMotion() ? 0 : 75,
+    heightMargin: 25,
+    lessLink: '<button type="button" class="button fold">Collapse code</button>',
+    moreLink: '<button type="button" class="button fold">Expand code</button>',
+    afterToggle: function (trigger, element, expanded) {
+      if (!expanded && element && typeof element.scrollIntoView === "function") {
+        element.scrollIntoView({
+          behavior: reduceMotion() ? "auto" : "smooth",
+          block: "nearest",
+        });
+      }
+    },
+  });
+})();

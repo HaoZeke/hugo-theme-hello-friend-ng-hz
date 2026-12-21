@@ -3,6 +3,7 @@
   const input = document.getElementById("search-query");
   const status = document.getElementById("search-status");
   const results = document.getElementById("search-results");
+  if (!form || !input || !status || !results) return;
   const fields = document.getElementById("search-taxonomies");
   const params = new URLSearchParams(location.search);
   const hint = "Type at least two characters.";
@@ -18,8 +19,10 @@
         return response.json();
       }).then(rows => rows.map(row => ({
         ...row,
-        titleKey: row.title.toLowerCase(),
-        textKey: row.contents.toLowerCase()
+        titleKey: (row.title || "").toLowerCase(),
+        textKey: (row.contents || "").toLowerCase(),
+        tagsKey: (row.tags || []).join(" ").toLowerCase(),
+        categoriesKey: (row.categories || []).join(" ").toLowerCase()
       }))).catch(error => {
         index = null;
         throw error;
@@ -39,11 +42,22 @@
   }
 
   function matches(rows, query, sections, include) {
-    const words = query.toLowerCase().split(/\s+/);
+    const queryLower = query.toLowerCase();
+    const words = queryLower.split(/\s+/);
+    const sectionSet = new Set(sections);
+    const includeTags = include.includes("tags");
+    const includeCategories = include.includes("categories");
+    const extraKeys = include.filter(k => k !== "tags" && k !== "categories");
     const found = [];
     for (const row of rows) {
-      if (!sections.includes(row.section)) continue;
-      const topics = include.flatMap(key => row[key] || []).join(" ").toLowerCase();
+      if (!sectionSet.has(row.section)) continue;
+      let topics = "";
+      if (includeTags && row.tagsKey) topics = row.tagsKey;
+      if (includeCategories && row.categoriesKey) topics = topics ? topics + " " + row.categoriesKey : row.categoriesKey;
+      if (extraKeys.length) {
+        const extra = extraKeys.flatMap(key => row[key] || []).join(" ").toLowerCase();
+        if (extra) topics = topics ? topics + " " + extra : extra;
+      }
       let score = 0;
       let offset = -1;
       for (const word of words) {
@@ -54,12 +68,12 @@
         if (pos >= 0 && (offset < 0 || pos < offset)) offset = pos;
       }
       if (!score) continue;
-      if (row.titleKey.includes(query.toLowerCase())) score += 6;
+      if (row.titleKey.includes(queryLower)) score += 6;
       const from = Math.max(0, offset - 68);
       const end = from + 205;
       const snippet = offset < 0 ? row.snippet :
         (from ? "…" : "") + row.contents.slice(from, end) + (end < row.contents.length ? "…" : "");
-      found.push({row, score, snippet});
+      found.push({ row, score, snippet });
     }
     return found.sort((a, b) => b.score - a.score);
   }
@@ -73,16 +87,27 @@
   }
 
   function highlight(node, value, query) {
-    const pos = value.toLowerCase().indexOf(query.toLowerCase());
-    if (pos < 0) { node.textContent = value; return; }
-    node.append(value.slice(0, pos));
-    add(node, "mark", "", value.slice(pos, pos + query.length));
-    node.append(value.slice(pos + query.length));
+    const text = String(value || "");
+    const terms = Array.from(new Set(query.trim().split(/\s+/).filter(Boolean)))
+      .slice(0, 16)
+      .sort((a, b) => b.length - a.length)
+      .map(term => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    if (!terms.length) { node.textContent = text; return; }
+    const pattern = new RegExp(terms.join("|"), "gi");
+    let cursor = 0;
+    let match;
+    while ((match = pattern.exec(text)) !== null) {
+      if (match.index > cursor) node.append(text.slice(cursor, match.index));
+      add(node, "mark", "", match[0]);
+      cursor = match.index + match[0].length;
+    }
+    if (cursor === 0) { node.textContent = text; return; }
+    if (cursor < text.length) node.append(text.slice(cursor));
   }
 
   function render(found, query) {
     const list = document.createDocumentFragment();
-    for (const {row, snippet} of found) {
+    for (const { row, snippet } of found) {
       const href = localPath(row.link);
       if (!href) continue;
       const item = add(list, "li", "search-item");
@@ -111,7 +136,7 @@
     try {
       const rows = await archive();
       if (id !== revision) return;
-      fields.hidden = false;
+      if (fields) fields.hidden = false;
       render(matches(rows, query, sections, include), query);
     } catch (_) {
       if (id !== revision) return;
@@ -119,7 +144,7 @@
         if (!window.searchFallback) throw new Error();
         const found = await window.searchFallback(form.dataset, query, sections);
         if (id !== revision) return;
-        fields.hidden = true;
+        if (fields) fields.hidden = true;
         render(found, query);
         status.textContent += " (Quick search, titles and text only.)";
       } catch (_) {
