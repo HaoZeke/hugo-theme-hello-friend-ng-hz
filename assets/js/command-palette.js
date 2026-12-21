@@ -196,8 +196,87 @@
     const focusTarget =
       (focusSelector && typeof target.querySelector === "function" && target.querySelector(focusSelector)) || target;
     if (focusTarget && typeof focusTarget.focus === "function") {
-      focusTarget.focus({ preventScroll: true });
+      try {
+        focusTarget.focus({ preventScroll: true });
+      } catch {
+        focusTarget.focus();
+      }
     }
+  }
+
+  function cleanHeadingText(raw) {
+    return String(raw || "")
+      .replace(/[\s\u00a0]+/g, " ")
+      .replace(/\s*[#¶§]\s*$/, "")
+      .trim();
+  }
+
+  function jumpToHeading(id) {
+    if (!id) return;
+    const target = document.getElementById(id);
+    if (!target) return;
+    if (typeof target.hasAttribute === "function" && !target.hasAttribute("tabindex") && typeof target.setAttribute === "function") {
+      target.setAttribute("tabindex", "-1");
+    }
+    try {
+      if (typeof history !== "undefined" && typeof history.replaceState === "function") {
+        history.replaceState(null, "", "#" + encodeURIComponent(id));
+      }
+    } catch {
+      // Ignore restricted history contexts.
+    }
+    jumpToElement(target);
+  }
+
+  function collectPageHeadings() {
+    const out = [];
+    const seen = new Set();
+    const addHeading = (id, rawLabel) => {
+      if (!id || seen.has(id) || out.length >= 40) return;
+      const target = document.getElementById(id);
+      if (!target) return;
+      const label = cleanHeadingText(rawLabel || target.textContent);
+      if (!label) return;
+      seen.add(id);
+      out.push({
+        kind: "heading",
+        id,
+        title: label,
+        meta: "On this page",
+        keywords: label.toLowerCase() + " " + id.toLowerCase().replace(/[-_]+/g, " "),
+        run: () => jumpToHeading(id)
+      });
+    };
+
+    const tocLinks = document.querySelectorAll('#toc a[href^="#"]');
+    if (tocLinks && tocLinks.length) {
+      for (const link of tocLinks) {
+        const rawHref = typeof link.getAttribute === "function" ? String(link.getAttribute("href") || "") : "";
+        if (!rawHref.startsWith("#") || rawHref.length < 2) continue;
+        let id = rawHref.slice(1);
+        try {
+          id = decodeURIComponent(id);
+        } catch {
+          // Keep raw fragment id.
+        }
+        addHeading(id, link.textContent);
+      }
+    }
+
+    if (!out.length) {
+      for (const heading of document.querySelectorAll(".post-content h2[id], .post-content h3[id], .post-content h4[id]")) {
+        const id = heading.id || (typeof heading.getAttribute === "function" ? heading.getAttribute("id") : "");
+        addHeading(id, heading.textContent);
+      }
+    }
+    return out;
+  }
+
+  function filterHeadings(headings, query, limit) {
+    if (!query) return headings.slice(0, limit);
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return headings.slice(0, limit);
+    return headings.filter(item => words.every(w => item.keywords.includes(w))).slice(0, limit);
   }
 
   function buildCommands() {
@@ -251,6 +330,49 @@
         keywords: "cite citation bibtex reference quote academic",
         run: () => jumpToElement(citeBox, { openDetails: true, focusSelector: "summary" })
       });
+    }
+    const commentsBox = document.getElementById("ttech-comments") || document.getElementById("comments");
+    if (commentsBox) {
+      cmds.push({
+        kind: "command",
+        title: "Jump to discussion",
+        meta: "Navigate",
+        keywords: "comments discussion replies babbler feedback jump",
+        run: () => {
+          if (typeof commentsBox.hasAttribute === "function" && !commentsBox.hasAttribute("tabindex") && typeof commentsBox.setAttribute === "function") {
+            commentsBox.setAttribute("tabindex", "-1");
+          }
+          jumpToElement(commentsBox);
+        }
+      });
+    }
+    const nextSeries = document.querySelector('.series-position a[rel="next"]');
+    if (nextSeries && typeof nextSeries.getAttribute === "function") {
+      const nextHref = safeLocalUrl(nextSeries.getAttribute("href"));
+      if (nextHref) {
+        const nextLabel = cleanHeadingText(nextSeries.getAttribute("title") || nextSeries.textContent) || "Next part";
+        cmds.push({
+          kind: "nav",
+          title: "Next in series: " + nextLabel,
+          meta: "Series",
+          href: nextHref,
+          keywords: "next series part continue " + nextLabel.toLowerCase()
+        });
+      }
+    }
+    const prevSeries = document.querySelector('.series-position a[rel="prev"]');
+    if (prevSeries && typeof prevSeries.getAttribute === "function") {
+      const prevHref = safeLocalUrl(prevSeries.getAttribute("href"));
+      if (prevHref) {
+        const prevLabel = cleanHeadingText(prevSeries.getAttribute("title") || prevSeries.textContent) || "Previous part";
+        cmds.push({
+          kind: "nav",
+          title: "Previous in series: " + prevLabel,
+          meta: "Series",
+          href: prevHref,
+          keywords: "previous prev series part back " + prevLabel.toLowerCase()
+        });
+      }
     }
     if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
       cmds.push({
@@ -504,7 +626,7 @@
     setActive(nextItems.length ? 0 : -1);
   }
 
-  function mergeResults(posts, commands, query) {
+  function mergeResults(posts, commands, query, pageHeadings = []) {
     if (!query) return [...commands, ...posts];
     const qLower = query.toLowerCase();
     const words = qLower.split(/\s+/).filter(Boolean);
@@ -525,7 +647,7 @@
         otherCmds.push(cmd);
       }
     }
-    return [...titlePosts, ...strongCmds, ...bodyPosts, ...otherCmds];
+    return [...titlePosts, ...strongCmds, ...pageHeadings, ...bodyPosts, ...otherCmds];
   }
 
   async function updateResults() {
@@ -535,8 +657,26 @@
       hostedAbort = null;
     }
     const query = input.value.trim();
+
+    if (query.startsWith("#")) {
+      const headingQuery = query.slice(1).trim();
+      syncFullSearchLink(headingQuery);
+      const headings = collectPageHeadings();
+      const matched = filterHeadings(headings, headingQuery, MAX_RESULTS);
+      const msg = !headings.length
+        ? "No sections on this page."
+        : !headingQuery
+          ? headings.length + (headings.length === 1 ? " section on this page" : " sections on this page")
+          : matched.length
+            ? matched.length + (matched.length === 1 ? " section" : " sections") + " on this page"
+            : "No sections match “" + headingQuery + "”.";
+      render(matched, msg, headingQuery);
+      return;
+    }
+
     syncFullSearchLink(query);
     const commands = filterCommands(buildCommands(), query);
+    const pageHeadings = query.length >= 2 ? filterHeadings(collectPageHeadings(), query, 3) : [];
 
     if (query.length >= 2 && dialog.dataset.backend === "babbler") {
       status.textContent = "Searching…";
@@ -545,7 +685,7 @@
       try {
         const hosted = await searchHosted(query, controller.signal);
         if (id !== revision) return;
-        const baseMerged = mergeResults(hosted, commands, query);
+        const baseMerged = mergeResults(hosted, commands, query, pageHeadings);
         const withFull = appendFullSearchAction(baseMerged, query);
         const msg = baseMerged.length
           ? baseMerged.length + (baseMerged.length === 1 ? " result" : " results")
@@ -565,7 +705,7 @@
       const rows = await loadIndex();
       if (id !== revision) return;
       const posts = searchLocal(rows, query);
-      const baseMerged = mergeResults(posts, commands, query);
+      const baseMerged = mergeResults(posts, commands, query, pageHeadings);
       const withFull = query ? appendFullSearchAction(baseMerged, query) : baseMerged;
       const msg = !query
         ? "Quick commands and recent posts"
@@ -577,7 +717,8 @@
       render(withFull, msg, query);
     } catch {
       if (id !== revision) return;
-      const withFull = query ? appendFullSearchAction(commands, query) : commands;
+      const fallbackItems = [...pageHeadings, ...commands];
+      const withFull = query ? appendFullSearchAction(fallbackItems, query) : fallbackItems;
       render(withFull, withFull.length ? "Quick commands (search index unavailable)" : "Search index unavailable.", query);
     }
   }

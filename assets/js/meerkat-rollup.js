@@ -165,15 +165,24 @@
     if (input) {
       input.addEventListener("input", () => apply(true));
       input.addEventListener("keydown", event => {
-        if (event.key !== "Escape") return;
-        if (input.value) {
-          event.preventDefault();
-          input.value = "";
-          apply(true);
-        } else if (activeCat) {
-          event.preventDefault();
-          setCategory("");
-          apply(true);
+        if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (event.key === "Escape") {
+          if (input.value) {
+            event.preventDefault();
+            input.value = "";
+            apply(true);
+          } else if (activeCat) {
+            event.preventDefault();
+            setCategory("");
+            apply(true);
+          }
+        } else if (event.key === "ArrowDown") {
+          const firstVisible = Array.from(list.children).find(el => !el.hidden);
+          const link = firstVisible ? firstVisible.querySelector(".meerkat-project__name a, a") : null;
+          if (link && typeof link.focus === "function") {
+            event.preventDefault();
+            link.focus();
+          }
         }
       });
     }
@@ -199,7 +208,19 @@
         if (input) input.value = "";
         setCategory("");
         apply(true);
-        if (input && typeof input.focus === "function") input.focus();
+        if (input && typeof input.focus === "function") {
+          try {
+            input.focus({ preventScroll: true });
+          } catch (_) {
+            input.focus();
+          }
+        }
+      });
+    }
+
+    if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+      window.addEventListener("pageshow", event => {
+        if (event && event.persisted) apply(false);
       });
     }
 

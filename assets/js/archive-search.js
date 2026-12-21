@@ -524,6 +524,16 @@
 
   results.addEventListener("keydown", event => {
     if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      try {
+        input.focus({ preventScroll: true });
+      } catch (_) {
+        input.focus();
+      }
+      if (typeof input.select === "function") input.select();
+      return;
+    }
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
     const links = Array.from(results.querySelectorAll("a.search-link, a.search-subresult-link"));
     if (!links.length) return;
@@ -557,6 +567,11 @@
     event.preventDefault();
     queue(0, true);
   });
+  if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+    window.addEventListener("pageshow", event => {
+      if (event && event.persisted) queue(0, false);
+    });
+  }
   restoreUrlState();
   queue(0, false);
 })();

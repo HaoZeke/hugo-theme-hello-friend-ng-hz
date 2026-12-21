@@ -14,6 +14,7 @@
     #search-query {
       display: block;
       inline-size: 100%;
+      min-block-size: var(--touch-target);
       font: inherit;
       background: var(--bg);
       color: var(--fg);
@@ -206,9 +207,16 @@
     .search-topics {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.4em 0.9em;
+      align-items: center;
+      gap: 0.15rem 0.9em;
       font: 0.925rem/1.6 var(--font-sans);
       color: var(--fg-secondary);
+    }
+
+    .search-topics a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--touch-target);
     }
 
     .search-result-blurb {

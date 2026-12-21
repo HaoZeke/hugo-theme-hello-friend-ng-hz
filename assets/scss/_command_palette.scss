@@ -225,6 +225,10 @@
     }
 
     &__item {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-block-size: var(--touch-target);
       padding: 0.6rem 0.75rem;
       border-radius: var(--radius-sm);
       cursor: pointer;
@@ -310,6 +314,9 @@
     }
 
     &__full-search {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--touch-target);
       color: var(--link);
       text-decoration: underline;
       text-underline-offset: 0.18em;
