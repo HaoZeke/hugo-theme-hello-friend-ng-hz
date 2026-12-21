@@ -1448,6 +1448,7 @@ function createArchiveSearchHarness({
   sections = ["posts", "snippets"],
   pills = ["fortran", "python"],
   pagefindSearch,
+  babblerSearch,
   fetchImpl,
 } = {}) {
   const historyCalls = [];
@@ -1587,8 +1588,15 @@ function createArchiveSearchHarness({
     if (rec) rec.cancelled = true;
   };
 
-  const windowObj = {};
+  const winListeners = new Map();
+  const windowObj = {
+    addEventListener(type, fn) {
+      if (!winListeners.has(type)) winListeners.set(type, []);
+      winListeners.get(type).push(fn);
+    },
+  };
   if (pagefindSearch) windowObj.pagefindSearch = pagefindSearch;
+  if (babblerSearch) windowObj.babblerSearch = babblerSearch;
 
   vm.runInNewContext(
     ARCHIVE_SEARCH_SRC,
@@ -1608,6 +1616,10 @@ function createArchiveSearchHarness({
     { filename: "archive-search.js" }
   );
 
+  function dispatchWindow(type, event = {}) {
+    for (const fn of winListeners.get(type) || []) fn(event);
+  }
+
   return {
     form,
     input,
@@ -1625,6 +1637,7 @@ function createArchiveSearchHarness({
     historyCalls,
     locationObj,
     documentObj,
+    dispatchWindow,
   };
 }
 
@@ -2327,4 +2340,109 @@ test("algolia-fallback respects includeTags/includeCategories, boosts exact body
   assert.equal(withoutTags.length, 0);
   const withoutCats = await windowObj.searchFallback({ index: "/index.json", includeCategories: false }, "bindings", ["posts"]);
   assert.equal(withoutCats.length, 0);
+});
+
+test("archive-search prefers isoDate for sorting, boosts exact phrases, aligns snippet word boundaries, manages aria-busy, and recovers on online", async () => {
+  const longLead = "Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau ";
+  const longTail = " upsilon phi chi psi omega extra trailing context words beyond two hundred characters for clean word clipping";
+  const localRows = [
+    {
+      link: "/posts/split/",
+      title: "Split terms",
+      section: "posts",
+      date: "non-parseable localized date",
+      isoDate: "2026-09-15",
+      readingTime: 4,
+      contents: "Fortran appears at the start and much later handles show up at the end.",
+      snippet: "Fallback split",
+      tags: [],
+      categories: [],
+      terms: [],
+    },
+    {
+      link: "/posts/phrase/",
+      title: "Contiguous phrase",
+      section: "posts",
+      date: "non-parseable localized date",
+      isoDate: "2024-02-10",
+      readingTime: 6,
+      contents: longLead + "Fortran handles cleanly across ABI boundaries" + longTail,
+      snippet: "Fallback phrase",
+      tags: [],
+      categories: [],
+      terms: [],
+    },
+  ];
+
+  let resolveFetch;
+  const harness = createArchiveSearchHarness({
+    url: "https://example.com/search/?q=fortran%20handles",
+    dataset: { index: "/index.json" },
+    fetchImpl: () =>
+      new Promise(resolve => {
+        resolveFetch = () => resolve({ ok: true, json: async () => localRows });
+      }),
+  });
+
+  await flush();
+  assert.equal(harness.results.getAttribute("aria-busy"), "true");
+  resolveFetch();
+  await flush();
+  assert.equal(harness.results.getAttribute("aria-busy"), null);
+
+  // Relevance sort ranks contiguous phrase above split terms.
+  const relevanceTitles = harness.results.querySelectorAll("a.search-link").map(a => a.textContent);
+  assert.deepEqual(relevanceTitles, ["Contiguous phrase", "Split terms"]);
+
+  // Word-boundary snippet clipping does not start or end mid-word.
+  const blurbs = harness.results.querySelectorAll(".search-result-blurb").map(p => p.textContent);
+  assert.ok(blurbs[0].startsWith("…"));
+  assert.ok(blurbs[0].endsWith("…"));
+  const inner = blurbs[0].slice(1, -1);
+  assert.equal(/^[a-z]/i.test(inner) && !inner.startsWith("eta ") && !inner.startsWith("a "), true);
+  assert.equal(longLead.includes(" " + inner.split(" ")[0] + " "), true);
+
+  // Newest sort uses isoDate even when display date is non-parseable.
+  harness.sortSelect.value = "newest";
+  harness.form.dispatch("change", { target: harness.sortSelect });
+  assert.deepEqual(
+    harness.results.querySelectorAll("a.search-link").map(a => a.textContent),
+    ["Split terms", "Contiguous phrase"]
+  );
+
+  // Hosted Babbler cooldown clears immediately on window online event.
+  let babblerAttempts = 0;
+  const hostedHarness = createArchiveSearchHarness({
+    url: "https://example.com/search/?q=fortran",
+    dataset: { index: "/index.json", backend: "babbler" },
+    babblerSearch: async () => {
+      babblerAttempts += 1;
+      if (babblerAttempts === 1) throw new Error("offline");
+      return [
+        {
+          row: { link: "https://example.com/posts/live/", title: "Live Babbler Hit", section: "posts", date: "2026-12-21" },
+          snippet: "Back online.",
+        },
+      ];
+    },
+    fetchImpl: async () => ({ ok: true, json: async () => localRows }),
+  });
+
+  await flush();
+  assert.equal(babblerAttempts, 1);
+  assert.match(hostedHarness.status.textContent, /Hosted search is unavailable/);
+
+  // Re-running while still inside cooldown skips babbler, until window "online" resets cooldown.
+  hostedHarness.form.dispatch("submit");
+  await flush();
+  assert.equal(babblerAttempts, 1);
+
+  hostedHarness.dispatchWindow("online");
+  await flush();
+  assert.equal(babblerAttempts, 2);
+  assert.deepEqual(
+    hostedHarness.results.querySelectorAll("a.search-link").map(a => a.textContent),
+    ["Live Babbler Hit"]
+  );
+  assert.equal(hostedHarness.results.getAttribute("aria-busy"), null);
 });

@@ -443,6 +443,17 @@
       display: none;
     }
   }
+
+  @media (pointer: coarse) {
+    .meerkat-badges a.meerkat-project__tag,
+    .meerkat-project-detail__table a,
+    .meerkat-project-detail__works a,
+    .meerkat-contrib__who a,
+    .meerkat-contrib .meerkat-project__stats dd a,
+    .meerkat-contrib__packages a {
+      min-block-size: var(--touch-target);
+    }
+  }
 }
 
 @layer utilities {
@@ -450,9 +461,24 @@
     .meerkat-langs__bar {
       appearance: auto;
     }
+
+    .meerkat-fair__state {
+      border: 1px solid CanvasText;
+    }
+
+    .meerkat-project-detail__scroll:focus-visible,
+    .meerkat-fair__summary:focus-visible {
+      outline: 2px solid Highlight;
+    }
   }
 
   @media print {
+    .meerkat-controls,
+    .meerkat-filter-empty,
+    .meerkat-project__links {
+      display: none;
+    }
+
     .meerkat-project-detail__scroll {
       overflow: visible;
       border: 0;
