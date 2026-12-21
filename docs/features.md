@@ -574,7 +574,7 @@ What the theme renders automatically:
 
 ### Opt-In EPUB 3 Series Books (`[params.epub]`)
 
-Generate valid, zero-dependency EPUB 3 anthologies for every series (with embedded raster fallbacks, MathML/SVG declarations, NCX + EPUB 3 nav landmarks, and e-ink CSS) and expose an **EPUB** download pill alongside RSS/JSON on default-language `/series/<slug>/` pages:
+Generate valid, zero-dependency EPUB 3 anthologies for every series (with embedded raster fallbacks, MathML/SVG declarations, NCX + EPUB 3 nav landmarks, and e-ink CSS) and expose **EPUB** download pills on default-language `/series/`, `/series/<slug>/` (alongside RSS/JSON), and in-article series reading lists:
 
 ```toml
 [params.epub]
@@ -956,7 +956,7 @@ Register the `OpenSearch` output format to emit `/opensearch.xml` (`layouts/inde
 
 ### Command Palette, Smart 404, Archive Filter & Keyboard Shortcuts
 
-- **Native `<dialog>` Command Palette (`assets/js/command-palette.js`):** Active whenever `[params.search] enable = true` and DocSearch is not mounted. Opens with `Ctrl+K` / `Cmd+K` (or `/` when single-key shortcuts are enabled) to search posts, navigate sections, or trigger theme/Snapper/shortcuts commands.
+- **Native `<dialog>` Command Palette (`assets/js/command-palette.js`):** Active whenever `[params.search] enable = true` and DocSearch is not mounted. Opens via the header/footer Search triggers or `Ctrl+K` / `Cmd+K` (or `/` when single-key shortcuts are enabled) to search posts, navigate sections, or trigger theme/Snapper/shortcuts commands. Modifier clicks on the header Search link continue opening `/search/` natively, and clicking Search on `/search/` focuses the page query input directly.
 - **Smart 404 Suggestions (`assets/js/smart-404.js`):** On `404.html`, scores the requested URL slug against `/index.json` and surfaces the closest matching pages inside a polite `aria-live` region alongside a site search form.
 - **Client-Side Archive Filter (`assets/js/archive-filter.js`):** Section, taxonomy, and author archive pages with more than one entry display live year counts, text filtering, and **With code** / **In a series** filter chips.
 - **Keyboard Shortcuts Dialog (`assets/js/keyboard-shortcuts.js`):** Press `?` (or use the footer **Shortcuts** button) to inspect available keys (`Ctrl+K`/`/`, `t` theme, `s` Snapper, `?` help, `Esc` close). Includes a persisted WCAG 2.1.4 checkbox (`localStorage["hf-shortcuts"]`) to disable all single-character shortcuts while keeping `Ctrl+K` / `Cmd+K` and button triggers active. Opt out site-wide with `[params] keyboardShortcuts = false`.

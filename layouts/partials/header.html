@@ -7,7 +7,7 @@
         {{ if (eq .Site.Params.Search.Enable true) }}
         {{- $docsearch := and (eq .Site.Params.Search.Backend "docsearch") (reflect.IsMap .Site.Params.Algolia) -}}
         <div class="header__mid">
-        <a class="button" href="{{ "search/" | relLangURL }}"{{ if $docsearch }} data-quick-search aria-keyshortcuts="Control+k Meta+k /"{{ end }}{{ if eq .RelPermalink ("search/" | relLangURL) }} aria-current="page"{{ end }}>
+        <a class="button" href="{{ "search/" | relLangURL }}"{{ if $docsearch }} data-quick-search aria-keyshortcuts="Control+k Meta+k /"{{ else }} data-command-palette-open aria-keyshortcuts="Control+k Meta+k /"{{ end }}{{ if eq .RelPermalink ("search/" | relLangURL) }} aria-current="page"{{ end }}>
             <span class="button__text">{{ i18n "search" | default "Search" }}</span>
         </a>
         </div>

@@ -398,12 +398,31 @@
     }
   }
 
+  function isPlainClick(event) {
+    return (
+      !event.defaultPrevented &&
+      (event.button === undefined || event.button === 0) &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.shiftKey &&
+      !event.altKey
+    );
+  }
+
+  function findVisiblePageSearch() {
+    const pageSearch = document.getElementById("search-query");
+    if (!pageSearch) return null;
+    if (typeof pageSearch.closest === "function" && pageSearch.closest("[hidden]")) return null;
+    return pageSearch;
+  }
+
   function openPalette() {
     if (dialog.open) return;
-    lastTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const active = document.activeElement;
+    lastTrigger = active && typeof active.focus === "function" ? active : null;
     dialog.showModal();
     input.focus();
-    input.select();
+    if (typeof input.select === "function") input.select();
     updateResults();
   }
 
@@ -414,7 +433,13 @@
   for (const btn of document.querySelectorAll("[data-command-palette-open], [data-command-palette-trigger]")) {
     btn.hidden = false;
     btn.addEventListener("click", event => {
+      if (!isPlainClick(event)) return;
       event.preventDefault();
+      const pageSearch = findVisiblePageSearch();
+      if (pageSearch && btn.tagName && btn.tagName.toLowerCase() === "a") {
+        pageSearch.focus();
+        return;
+      }
       openPalette();
     });
   }
@@ -434,8 +459,9 @@
 
   // Prevent Ctrl/Cmd+K and bare "/" from reaching external window keydown listeners (e.g. DocSearch) while open.
   dialog.addEventListener("keydown", event => {
-    const isCtrlCmdK = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k";
-    const isSlash = event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey;
+    const key = String(event.key || "");
+    const isCtrlCmdK = (event.ctrlKey || event.metaKey) && key.toLowerCase() === "k";
+    const isSlash = key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey;
     if (isCtrlCmdK) {
       event.preventDefault();
       event.stopPropagation();
@@ -447,8 +473,9 @@
 
   window.addEventListener("keydown", event => {
     if (!dialog.open) return;
-    const isCtrlCmdK = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k";
-    const isSlash = event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey;
+    const key = String(event.key || "");
+    const isCtrlCmdK = (event.ctrlKey || event.metaKey) && key.toLowerCase() === "k";
+    const isSlash = key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey;
     if (isCtrlCmdK || (isSlash && !isEditableTarget(event.target))) {
       event.preventDefault();
       event.stopPropagation();
@@ -512,17 +539,18 @@
     if (isDocSearchPresent()) return;
     if (document.querySelector("dialog[open], .DocSearch-Modal")) return;
     if (isEditableTarget(event.target)) return;
-    const shortcut = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k";
+    const key = String(event.key || "");
+    const shortcut = (event.ctrlKey || event.metaKey) && key.toLowerCase() === "k";
     const slash =
-      event.key === "/" &&
+      key === "/" &&
       !event.ctrlKey &&
       !event.metaKey &&
       !event.altKey &&
       singleKeyShortcutsEnabled();
     if (!shortcut && !slash) return;
     event.preventDefault();
-    const pageSearch = document.getElementById("search-query");
-    if (pageSearch && !pageSearch.closest("[hidden]")) {
+    const pageSearch = findVisiblePageSearch();
+    if (pageSearch) {
       pageSearch.focus();
       return;
     }
