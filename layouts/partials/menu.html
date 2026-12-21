@@ -2,7 +2,7 @@
   {{- $here := strings.TrimSuffix "/" .RelPermalink -}}
   {{- $base := strings.TrimSuffix "/" ("" | relURL) -}}
   {{- $langPrefix := printf "%s/" site.Language.Lang -}}
-  <ul class="menu__inner">
+  <ul class="menu__inner" role="list">
     {{- range slice .Site.Menus.main .Site.Menus.other }}
       {{- range . }}
         {{- $raw := .URL -}}

@@ -21,22 +21,33 @@
     button.hidden = false;
     button.addEventListener("click", async () => {
       clearTimeout(timer);
+      const text = read();
       try {
-        await navigator.clipboard.writeText(read());
+        if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
+          throw new Error("Clipboard API unavailable");
+        }
+        await navigator.clipboard.writeText(text);
         button.textContent = "Copied";
         announce("Copied to clipboard");
       } catch {
+        const prevFocus = document.activeElement;
         const area = document.createElement("textarea");
-        area.value = read();
+        area.value = text;
         area.setAttribute("readonly", "");
-        area.className = "screen-reader-text";
+        area.setAttribute("aria-hidden", "true");
+        area.tabIndex = -1;
+        area.className = "clipboard-proxy";
         document.body.appendChild(area);
-        area.select();
         let ok = false;
         try {
+          area.focus({ preventScroll: true });
+          area.select();
           ok = document.execCommand("copy");
         } finally {
           area.remove();
+          if (prevFocus && typeof prevFocus.focus === "function" && prevFocus.isConnected) {
+            prevFocus.focus({ preventScroll: true });
+          }
         }
         if (ok) {
           button.textContent = "Copied";

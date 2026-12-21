@@ -181,23 +181,44 @@
       });
       popover.addEventListener("pointerleave", scheduleHoverHide);
 
+      let hadFocusOnClose = false;
+
+      popover.addEventListener("beforetoggle", event => {
+        if (event.newState === "closed") {
+          hadFocusOnClose = popover.contains(document.activeElement);
+        } else {
+          hadFocusOnClose = false;
+        }
+      });
+
       popover.addEventListener("toggle", event => {
         const isOpen = event.newState === "open";
         button.setAttribute("aria-expanded", String(isOpen));
         button.classList.toggle("is-active", isOpen);
         if (isOpen) {
+          hadFocusOnClose = false;
           activePopover = popover;
           activeTrigger = button;
           positionPopover(popover, button);
           if (pinned) popover.focus({ preventScroll: true });
         } else {
-          const hadFocus = popover.contains(document.activeElement);
+          const shouldRestore =
+            hadFocusOnClose || popover.contains(document.activeElement);
+          hadFocusOnClose = false;
           pinned = false;
           if (activePopover === popover) {
             activePopover = null;
             activeTrigger = null;
           }
-          if (hadFocus && typeof button.focus === "function") button.focus();
+          if (
+            shouldRestore &&
+            (!document.activeElement ||
+              document.activeElement === document.body ||
+              popover.contains(document.activeElement)) &&
+            typeof button.focus === "function"
+          ) {
+            button.focus();
+          }
         }
       });
     }

@@ -2,11 +2,7 @@
 (() => {
   function init() {
     if (window.littlefoot && typeof window.littlefoot.default === "function") {
-      window.littlefoot.default({
-        activateOnHover: true,
-        dismissOnUnhover: true,
-        hoverDelay: 250,
-      });
+      window.littlefoot.default();
     }
   }
   if (document.readyState === "loading") {

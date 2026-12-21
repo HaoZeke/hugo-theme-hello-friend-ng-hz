@@ -172,8 +172,10 @@
 
     &__buttons {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: center;
+      gap: 0.5rem 0.625rem;
 
       a {
         text-decoration: none;
@@ -196,10 +198,6 @@
         cursor: pointer;
         appearance: none;
 
-        + .button {
-          margin-inline-start: 0.625rem;
-        }
-
         a {
           display: flex;
           padding: 0.5rem 1rem;
@@ -220,6 +218,20 @@
 
         &.previous .button__icon {
           margin-inline-end: 0.5rem;
+        }
+      }
+
+      @media (max-width: 38rem) {
+        flex-direction: column;
+        align-items: stretch;
+
+        .button {
+          max-inline-size: none;
+
+          a,
+          .button__text {
+            white-space: normal;
+          }
         }
       }
     }
@@ -362,7 +374,7 @@
   }
 
   // Keep the outline in the outer margin when there is space alongside the text.
-  @media (min-width: 75rem) {
+  @media screen and (min-width: 75rem) {
     .article-body:has(.article-contents) {
       display: grid;
       grid-template-columns: minmax(0, 1fr) 0;

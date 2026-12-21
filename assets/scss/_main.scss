@@ -201,6 +201,15 @@
     display: none;
   }
 
+  // Inert offscreen proxy for clipboard fallback (must not reveal on :focus)
+  .clipboard-proxy {
+    position: fixed;
+    inset-block-start: -9999px;
+    inset-inline-start: -9999px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
   // Accessibility: visually hidden skip links & screen-reader text
   .screen-reader-text {
     border: 0;
@@ -214,7 +223,8 @@
     white-space: nowrap;
   }
 
-  .screen-reader-text:focus {
+  .screen-reader-text:focus,
+  .screen-reader-text:focus-within {
     background-color: var(--bg);
     border: 2px solid var(--focus-ring);
     border-radius: var(--radius-sm);
@@ -228,10 +238,20 @@
     inset-block-start: 0.35rem;
     inset-inline-start: 0.35rem;
     line-height: normal;
+    margin: 0;
+    overflow: visible;
     padding: 0.85rem 1.25rem;
+    position: fixed;
     text-decoration: none;
     white-space: normal;
     z-index: 100000;
+  }
+
+  @media (forced-colors: active) {
+    :is(a, button, summary, input, select, textarea, [tabindex]):focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -279,9 +299,31 @@
       color: #111;
     }
 
+    .container {
+      display: block;
+      min-block-size: auto;
+    }
+
+    .post,
+    .posts {
+      max-inline-size: none;
+    }
+
+    .footnotes,
+    .post-series-bottom {
+      content-visibility: visible;
+    }
+
     .header__right,
     .header__mid,
+    .logo__cursor,
     .article-contents,
+    .heading-anchor,
+    .archive-filter,
+    .topic-filter,
+    .topic-jump,
+    .navPagi,
+    .footnote-popover,
     .copy-code-button,
     .post-code__copy,
     .cite-this-page__copy,
@@ -292,6 +334,19 @@
     .webmentions__pagination,
     #comments {
       display: none;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+      break-after: avoid;
+    }
+
+    figure,
+    blockquote,
+    .sidenote {
+      break-inside: avoid;
     }
 
     pre {

@@ -5,7 +5,6 @@ defaultContentLanguage = "en"
 themesDir = "../.."
 theme = "hello-friend-ng-hz"
 
-rssLimit  = 20
 copyright = '<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC 4.0</a>'
 
 buildDrafts  = false
@@ -17,6 +16,9 @@ enableRobotsTXT = true
 enableGitInfo   = false
 enableEmoji     = true
 enableMissingTranslationPlaceholders = false
+
+[services.rss]
+  limit = 20
 
 [permalinks]
   posts = "/posts/:year/:month/:title/"

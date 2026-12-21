@@ -3,7 +3,7 @@
         <div class="footer__line">
             <div class="footer__credits">
                 {{- $authorLabel := "" -}}
-                {{- with or site.Params.author site.Params.Author -}}
+                {{- with site.Params.author -}}
                     {{- if reflect.IsMap . -}}
                         {{- $authorLabel = index . "byline" | default (index . "Byline") | default (index . "name") | default (index . "Name") | default "" -}}
                     {{- else if not (reflect.IsSlice .) -}}

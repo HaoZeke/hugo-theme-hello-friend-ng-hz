@@ -1,10 +1,35 @@
 @layer components {
   .post-content img[data-lightbox-ready="true"] {
     cursor: zoom-in;
+  }
+
+  .post-content .lightbox__trigger {
+    display: inline-block;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    cursor: zoom-in;
+    max-inline-size: 100%;
 
     &:focus-visible {
       outline: 2px solid var(--focus-ring);
       outline-offset: 2px;
+    }
+
+    &:has(> img.center) {
+      display: block;
+      margin-inline: auto;
+    }
+
+    &:has(> img.left) {
+      display: block;
+      margin-inline-end: auto;
+    }
+
+    &:has(> img.right) {
+      display: block;
+      margin-inline-start: auto;
     }
   }
 
@@ -219,7 +244,9 @@
       filter: none;
     }
   }
+}
 
+@layer utilities {
   @media print {
     dialog.lightbox {
       display: none;

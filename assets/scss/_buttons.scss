@@ -13,7 +13,7 @@
     text-align: center;
     font-weight: 500;
     border-radius: var(--radius-md);
-    border: 1px solid transparent;
+    border: 1px solid var(--border-control);
     appearance: none;
     cursor: pointer;
     transition: background-color var(--transition), box-shadow var(--transition);
@@ -41,6 +41,7 @@
 
     &.link {
       background: none;
+      border-color: transparent;
       font-size: 1rem;
     }
 
@@ -78,7 +79,7 @@
       font-size: 0.8125rem;
       font-weight: 500;
       border-radius: var(--radius-md);
-      border: 1px solid transparent;
+      border: 1px solid var(--border-control);
       appearance: none;
       cursor: pointer;
     }

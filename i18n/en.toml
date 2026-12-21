@@ -127,3 +127,78 @@ other = "In a series"
 
 [filterPlaceholder]
 other = "Filter by title or tag…"
+
+[filterByType]
+other = "Filter by type"
+
+[filterEmpty]
+other = "No matching entries on this page."
+
+[filterNoMatches]
+other = "No matches"
+
+[filterShowing]
+other = "Showing {visible} of {total}"
+
+[filterShowingAll]
+other = "Showing all {total} entries"
+
+[allItems]
+other = "All {{ .Title }}"
+
+
+# Pagination
+#
+[pagination]
+other = "Pagination"
+
+[newerPosts]
+other = "Newer posts"
+
+[olderPosts]
+other = "Older posts"
+
+[archivePages]
+other = "Archive pages"
+
+[previousPage]
+other = "Previous page"
+
+[nextPage]
+other = "Next page"
+
+[page]
+other = "Page"
+
+
+# Series
+#
+[youAreHere]
+other = "You are here"
+
+[readingTimeShort]
+other = "{{ .Count }} min"
+
+[codeLabel]
+other = "Code"
+
+[codeFor]
+other = "Code for {{ .Title }}"
+
+[seriesReadingOrder]
+other = "Reading order for {{ .Title }}"
+
+[seriesPartOf]
+other = "Part {{ .Current }} of {{ .Total }}"
+
+[previousPart]
+other = "Previous part"
+
+[previousPartLabel]
+other = "Previous part, {{ .Title }}"
+
+[nextPart]
+other = "Next part"
+
+[nextPartLabel]
+other = "Next part, {{ .Title }}"

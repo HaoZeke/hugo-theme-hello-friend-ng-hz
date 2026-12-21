@@ -15,7 +15,7 @@
     summary.addEventListener("click", () => { userToggled = true; });
   }
   const syncOpenState = () => {
-    if (!userToggled && wideQuery.matches) toc.open = true;
+    if (!userToggled) toc.open = wideQuery.matches;
   };
   syncOpenState();
   wideQuery.addEventListener("change", syncOpenState);
@@ -37,20 +37,37 @@
 
   let activeId = null;
 
+  function scrollTocLinkIntoView(link) {
+    if (!toc.open || !wideQuery.matches) return;
+    if (toc.scrollHeight <= toc.clientHeight) return;
+    const tocRect = toc.getBoundingClientRect();
+    const linkRect = link.getBoundingClientRect();
+    let targetTop = null;
+    if (linkRect.top < tocRect.top) {
+      targetTop = toc.scrollTop + (linkRect.top - tocRect.top);
+    } else if (linkRect.bottom > tocRect.bottom) {
+      targetTop = toc.scrollTop + (linkRect.bottom - tocRect.bottom);
+    }
+    if (targetTop === null) return;
+    const maxTop = Math.max(0, toc.scrollHeight - toc.clientHeight);
+    const clamped = Math.min(maxTop, Math.max(0, targetTop));
+    if (typeof toc.scrollTo === "function") {
+      toc.scrollTo({ top: clamped, behavior: reduceMotion() ? "auto" : "smooth" });
+    } else {
+      toc.scrollTop = clamped;
+    }
+  }
+
   function setActive(id) {
-    if (!id || id === activeId) return;
-    activeId = id;
+    const nextId = id || null;
+    if (nextId === activeId) return;
+    activeId = nextId;
     for (const item of entries) {
-      const current = item.id === id;
+      const current = nextId !== null && item.id === nextId;
       item.link.classList.toggle("is-active", current);
       if (current) {
         item.link.setAttribute("aria-current", "location");
-        if (toc.open && wideQuery.matches && typeof item.link.scrollIntoView === "function") {
-          item.link.scrollIntoView({
-            block: "nearest",
-            behavior: reduceMotion() ? "auto" : "smooth",
-          });
-        }
+        scrollTocLinkIntoView(item.link);
       } else {
         item.link.removeAttribute("aria-current");
       }
@@ -61,7 +78,7 @@
 
   function pickTopmostPassed(useLiveFallback = false) {
     const offset = 120;
-    let current = entries[0].id;
+    let current = null;
     for (const item of entries) {
       const rect = lastRects.get(item.id) || (useLiveFallback ? item.target.getBoundingClientRect() : null);
       if (!rect) continue;

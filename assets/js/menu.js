@@ -4,12 +4,26 @@
   const menu = document.getElementById("menu");
   if (!menuButton || !menu) return;
 
+  const DEFAULT_MEDIA = "(max-width: 900px)";
+  const parseMediaQuery = raw => {
+    const cleaned = (raw || "").trim().replace(/^["']|["']$/g, "").trim();
+    if (!cleaned) return null;
+    const candidate = /^\d+(?:\.\d+)?(?:px|em|rem|vw|ch)$/i.test(cleaned)
+      ? `(max-width: ${cleaned})`
+      : cleaned;
+    if (!candidate.includes("(") || !candidate.includes(")")) return null;
+    const mql = matchMedia(candidate);
+    if (!mql || mql.media === "not all") return null;
+    return mql;
+  };
+
   const header = menu.closest(".header");
   const tokenWidth = getComputedStyle(document.documentElement)
-    .getPropertyValue("--tabletWidth")
-    .trim()
-    .replace(/^["']|["']$/g, "");
-  const narrow = matchMedia(menu.dataset.tabletWidth || tokenWidth || "(max-width: 900px)");
+    .getPropertyValue("--tabletWidth");
+  const narrow =
+    parseMediaQuery(menu.dataset.tabletWidth) ||
+    parseMediaQuery(tokenWidth) ||
+    matchMedia(DEFAULT_MEDIA);
   const setMenu = open => {
     menuButton.hidden = !narrow.matches;
     menu.hidden = narrow.matches && !open;

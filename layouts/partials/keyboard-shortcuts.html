@@ -25,6 +25,12 @@
         <dd>{{ i18n "shortcutCloseDialog" | default "Close open dialog" }}</dd>
       </div>
     </dl>
+    <div class="shortcuts-dialog__prefs">
+      <label class="shortcuts-dialog__toggle" for="single-key-shortcuts-toggle">
+        <input type="checkbox" id="single-key-shortcuts-toggle" data-single-key-toggle checked>
+        <span>{{ i18n "shortcutEnableSingleKey" | default "Enable single-key shortcuts" }}</span>
+      </label>
+    </div>
   </div>
 </dialog>
 {{- end -}}

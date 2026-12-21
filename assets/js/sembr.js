@@ -6,7 +6,8 @@
   var SKIP_TAGS = { CODE: 1, PRE: 1, KBD: 1, SAMP: 1, SCRIPT: 1, STYLE: 1, SVG: 1, MATH: 1, "MJX-CONTAINER": 1, BUTTON: 1 };
   // Standalone TeX and its typeset replacement occupy the same single position.
   var TEX = /\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\\begin\{(align|alignat|eqnarray|equation|flalign|gather|multline)\*?\}[\s\S]*?\\end\{\1\*?\}/g;
-  var SENTENCE_END = /[.!?:。！？؟]["')\]}»›”’]*\s*$/;
+  var SENTENCE_END = /[.!?:。！？؟]["')\]}»›”’」』】》〉）]*\s*$/;
+  var IDEOGRAPHIC_BREAK_END = /[。！？؟]+["')\]}»›”’」』】》〉）]*$/;
   var ABBREV = /^(?:dr|prof|mr|mrs|ms|st|fig|figs|eq|eqs|sec|ch|no|vol|rev|gen|col|lt|sr|jr|vs|etc|al|e\.g|i\.e|cf|ca|ehf|inc|ltd|co|corp|dept|univ|jan|feb|mar|apr|aug|sept|oct|nov|dec|pp|ed|eds|ref|refs|est|approx|viz)$/i;
   var LANG_ABBREV = {
     de: { "z.b": 1, "u.a": 1, usw: 1, bzw: 1, "d.h": 1, nr: 1, str: 1, abs: 1, bsp: 1, ca: 1, ggf: 1, inkl: 1 },
@@ -16,7 +17,7 @@
   };
 
   if (typeof document === "undefined") {
-    module.exports = { collect, rawOffset, maySplit, sentenceBreaks, preparedBreaks, simpleBreaks };
+    module.exports = { collect, rawOffset, maySplit, sentenceBreaks, preparedBreaks, simpleBreaks, splitParagraph };
     return;
   }
 
@@ -151,19 +152,20 @@
     var allowLower = opts.lowercaseStarts;
     var customMap = opts.extraAbbrMap || null;
     var re = useClause
-      ? /([.!?;:。！？؟]["')\]}»›”’]*)(\s+)(?=\S)/g
-      : /([.!?。！？؟]["')\]}»›”’]*)(\s+)(?=\S)/g;
+      ? /(?:([.!?;:]["')\]}»›”’]*)(\s+)|([。！？؟]+["')\]}»›”’」』】》〉）]*)(\s*))(?=\S)/g
+      : /(?:([.!?]["')\]}»›”’]*)(\s+)|([。！？؟]+["')\]}»›”’」』】》〉）]*)(\s*))(?=\S)/g;
     var breaks = [];
     var match;
     while ((match = re.exec(text))) {
-      var punct = match[1][0];
+      var token = match[1] || match[3];
+      var punct = token[0];
       if (punct === ".") {
         var before = text.slice(0, match.index);
         if (/\d$/.test(before) && /^\d/.test(text[re.lastIndex])) continue;
         if (isAbbreviation(before, customMap) || before.endsWith(".")) continue;
         if (allowLower !== true && /^[a-z]/.test(text.slice(re.lastIndex))) continue;
       }
-      breaks.push(match.index + match[1].length);
+      breaks.push(match.index + token.length);
     }
     return breaks;
   }
@@ -173,24 +175,56 @@
   // output is never written back, and a paragraph whose words change is
   // left alone.
   function sentenceBreaks(text, format) {
+    var start = text.search(/\S/);
+    if (start === -1) return [];
     var source = text.trim().replace(/\s+/g, " ");
     var output = format(source).trim();
-    if (output.replace(/\s+/g, " ") !== source) return [];
-    var spaces = output.match(/\s+/g) || [];
-    var gaps = /\s+(?=\S)/g;
-    gaps.lastIndex = text.search(/\S/);
+    var te = text.length;
+    while (te > start && /\s/.test(text[te - 1])) te--;
     var breaks = [];
-    for (var i = 0; i < spaces.length; i++) {
-      var gap = gaps.exec(text);
-      if (!gap) return [];
-      if (spaces[i].indexOf("\n") !== -1) breaks.push(gap.index);
+    var ti = start;
+    var oi = 0;
+    while (ti < te && oi < output.length) {
+      var tSpace = /\s/.test(text[ti]);
+      var oSpace = /\s/.test(output[oi]);
+      if (!tSpace && !oSpace) {
+        if (text[ti] !== output[oi]) return [];
+        ti++;
+        oi++;
+        continue;
+      }
+      if (tSpace && oSpace) {
+        var gapIndex = ti;
+        while (ti < te && /\s/.test(text[ti])) ti++;
+        var hasNewline = false;
+        while (oi < output.length && /\s/.test(output[oi])) {
+          if (output[oi] === "\n") hasNewline = true;
+          oi++;
+        }
+        if (hasNewline) breaks.push(gapIndex);
+        continue;
+      }
+      if (!tSpace && oSpace) {
+        var hasNewlineIns = false;
+        while (oi < output.length && /\s/.test(output[oi])) {
+          if (output[oi] === "\n") hasNewlineIns = true;
+          oi++;
+        }
+        if (!hasNewlineIns) return [];
+        if (!IDEOGRAPHIC_BREAK_END.test(text.slice(0, ti))) return [];
+        breaks.push(ti);
+        continue;
+      }
+      return [];
     }
+    if (ti !== te || oi !== output.length) return [];
     return breaks;
   }
 
   function maySplit(text, clauseBreaks) {
-    if (clauseBreaks === true) return /[.!?;:。！？؟]["')\]}»›”’]*\s+\S/.test(text);
-    return /[.!?:。！？؟]["')\]}»›”’]*\s+\S/.test(text);
+    if (/[。！？؟]+["')\]}»›”’」』】》〉）]*\s*\S/.test(text)) return true;
+    if (clauseBreaks === true) return /[.!?;:]["')\]}»›”’]*\s+\S/.test(text);
+    return /[.!?:]["')\]}»›”’]*\s+\S/.test(text);
   }
 
   // A page can supply the formatter's whitespace offsets at publication.
@@ -202,7 +236,10 @@
     var previous = 0;
     for (var i = 0; i < positions.length; i++) {
       var pos = positions[i];
-      if (pos <= previous || pos >= text.length || !/\S\s/.test(text.slice(pos - 1, pos + 1))) return null;
+      if (pos <= previous || pos >= text.length) return null;
+      var validGap = /\S\s/.test(text.slice(pos - 1, pos + 1));
+      var validIdeographic = !validGap && IDEOGRAPHIC_BREAK_END.test(text.slice(0, pos)) && /\S/.test(text[pos]);
+      if (!validGap && !validIdeographic) return null;
       previous = pos;
     }
     return positions;
@@ -217,6 +254,7 @@
   }
 
   function splitParagraph(p, parts, breaks) {
+    var doc = p.ownerDocument || document;
     p.dataset.snapperDone = "1";
     var preline = p.dataset.snapperPreline === "1";
     var index = 0;
@@ -224,26 +262,30 @@
       var part = parts.nodes[i];
       var value = part.node.data;
       var last = 0;
-      var fragment = document.createDocumentFragment();
+      var changed = false;
+      var fragment = doc.createDocumentFragment();
       while (index < breaks.length && breaks[index] < part.start + part.length) {
-        var offset = rawOffset(part, breaks[index++] - part.start);
+        var breakPos = breaks[index++];
+        var offset = rawOffset(part, breakPos - part.start);
         var match = value.slice(offset).match(/^\s+/);
-        if (!match) continue;
-        var space = match[0];
+        var space = match ? match[0] : "";
+        if (!space && !IDEOGRAPHIC_BREAK_END.test(parts.text.slice(0, breakPos))) continue;
         if (preline && space.indexOf("\n") !== -1) continue;
-        fragment.appendChild(document.createTextNode(value.slice(last, offset)));
-        var br = document.createElement("span");
+        var prefix = value.slice(last, offset);
+        if (prefix) fragment.appendChild(doc.createTextNode(prefix));
+        // Keep the original inter-sentence whitespace as visible text so
+        // screen readers never glue adjacent sentences together.
+        if (space) fragment.appendChild(doc.createTextNode(space));
+        var br = doc.createElement("span");
         br.className = "snapper-br";
         br.setAttribute("aria-hidden", "true");
-        // Keep the exact separator for flowing text, nonbreaking spaces included.
-        var separator = document.createElement("span");
-        separator.textContent = space;
-        br.appendChild(separator);
         fragment.appendChild(br);
         last = offset + space.length;
+        changed = true;
       }
-      if (last) {
-        fragment.appendChild(document.createTextNode(value.slice(last)));
+      if (changed) {
+        var tail = value.slice(last);
+        if (tail) fragment.appendChild(doc.createTextNode(tail));
         part.node.parentNode.replaceChild(fragment, part.node);
       }
     }
@@ -281,6 +323,14 @@
 
   function buildWasmFormatter(api) {
     var config = new api.WasmConfig();
+    if (clauseBreaksOpt === true && typeof config.set_clause_breaks !== "function") {
+      if (typeof config.free === "function") config.free();
+      return null;
+    }
+    if (lowercaseStartsOpt === true && typeof config.set_lowercase_starts !== "function") {
+      if (typeof config.free === "function") config.free();
+      return null;
+    }
     config.set_format(api.WasmFormat.Plaintext);
     if (langOpt && typeof config.set_lang === "function") {
       config.set_lang(langOpt);
@@ -414,7 +464,7 @@
     loadFormatter().then(function (format) {
       if (root.getAttribute("data-sembr") !== "on") return;
       if (!format) {
-        if (engine === "auto") applySimple(pending);
+        if (engine === "auto" || engine === "wasm") applySimple(pending);
         return;
       }
       pending.forEach(function (p) {

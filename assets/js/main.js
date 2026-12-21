@@ -1,10 +1,10 @@
 // Progressive reading enhancements shared across all theme pages.
 (() => {
+  const SCROLL_REGION_SELECTOR =
+    '.post-content .table-scroll, .content .table-scroll, .math-block, mjx-container[display="true"]';
+
   function initScrollRegions() {
-    const regions = document.querySelectorAll(
-      '.post-content .table-scroll, .content .table-scroll, .math-block, mjx-container[display="true"]',
-    );
-    if (!regions.length || !("ResizeObserver" in window)) return;
+    if (!("ResizeObserver" in window)) return;
     const syncBox = box => {
       if (!box) return;
       const overflows = box.scrollWidth > box.clientWidth + 1;
@@ -30,32 +30,73 @@
         syncBox(box);
       }
     });
-    for (const box of regions) {
-      if (box.dataset.tableScrollBound === "1") continue;
-      box.dataset.tableScrollBound = "1";
-      observer.observe(box);
-      const table = box.querySelector("table");
-      if (table) observer.observe(table);
+    const bindBox = box => {
+      if (!box) return;
+      if (box.dataset.tableScrollBound !== "1") {
+        box.dataset.tableScrollBound = "1";
+        observer.observe(box);
+        const table = box.querySelector("table");
+        if (table) observer.observe(table);
+      }
       syncBox(box);
+    };
+    const scan = (root = document) => {
+      if (root.nodeType === 1 && root.matches(SCROLL_REGION_SELECTOR)) {
+        bindBox(root);
+      }
+      if (typeof root.querySelectorAll === "function") {
+        for (const box of root.querySelectorAll(SCROLL_REGION_SELECTOR)) {
+          bindBox(box);
+        }
+      }
+    };
+
+    scan(document);
+    document.addEventListener("mathjax:typeset", () => scan(document));
+
+    if ("MutationObserver" in window) {
+      const targets = document.querySelectorAll(".post-content, .content");
+      const roots = targets.length ? targets : document.querySelectorAll("main");
+      if (roots.length) {
+        const mo = new MutationObserver(mutations => {
+          for (const mutation of mutations) {
+            for (const node of mutation.addedNodes) {
+              if (node.nodeType === 1) scan(node);
+            }
+          }
+        });
+        for (const root of roots) {
+          mo.observe(root, { childList: true, subtree: true });
+        }
+      }
     }
   }
 
   async function copyText(text) {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-      await navigator.clipboard.writeText(text);
-      return;
+      try {
+        await navigator.clipboard.writeText(text);
+        return;
+      } catch (_) {}
     }
+    const prevFocus = document.activeElement;
     const area = document.createElement("textarea");
     area.value = text;
     area.setAttribute("readonly", "");
-    area.className = "screen-reader-text";
+    area.setAttribute("aria-hidden", "true");
+    area.tabIndex = -1;
+    area.className = "clipboard-proxy";
     document.body.appendChild(area);
-    area.select();
     let ok = false;
     try {
+      area.focus({ preventScroll: true });
+      area.select();
       ok = document.execCommand("copy");
     } finally {
       area.remove();
+      if (prevFocus && typeof prevFocus.focus === "function" && prevFocus.isConnected) {
+        prevFocus.focus({ preventScroll: true });
+      }
     }
     if (!ok) throw new Error("Copy command failed");
   }

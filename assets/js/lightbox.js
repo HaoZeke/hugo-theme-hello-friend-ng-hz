@@ -175,7 +175,12 @@
     if (role === "presentation" || role === "none") continue;
     if (img.closest(EXCLUDE_ANCESTOR)) continue;
 
+    const caption = getCaption(img);
+    if (img.hasAttribute("alt") && img.getAttribute("alt").trim() === "" && !caption) continue;
+
     const anchor = img.closest("a[href]");
+    if (!anchor && img.closest("button")) continue;
+
     const imgSrc = resolveImageSrc(img);
     const srcAttr = safeUrl(img.getAttribute("src"));
     const currentSrc = safeUrl(img.currentSrc);
@@ -193,54 +198,92 @@
     if (!initialSrc) continue;
 
     const { kind, noInvert } = detectPresentation(img);
+    const alt = (img.getAttribute("alt") || "").trim();
     const index = items.length;
-    const trigger = anchor || img;
+    let trigger = anchor;
+
+    if (!anchor) {
+      const wrapTarget = img.closest("picture") || img;
+      if (!wrapTarget.parentNode || boundTriggers.has(wrapTarget)) continue;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "lightbox__trigger";
+      btn.setAttribute("aria-haspopup", "dialog");
+      const label = alt || caption;
+      btn.setAttribute("aria-label", label ? "Enlarge image: " + label : "Enlarge image");
+      wrapTarget.parentNode.insertBefore(btn, wrapTarget);
+      btn.appendChild(wrapTarget);
+      boundTriggers.add(wrapTarget);
+      trigger = btn;
+    } else {
+      trigger.setAttribute("aria-haspopup", "dialog");
+    }
+
     boundTriggers.add(trigger);
 
     items.push({
       img,
       anchor,
       trigger,
-      alt: (img.getAttribute("alt") || "").trim(),
-      caption: getCaption(img),
+      alt,
+      caption,
       kind,
       noInvert
     });
 
     img.dataset.lightboxReady = "true";
-    trigger.setAttribute("aria-haspopup", "dialog");
-    if (!anchor) {
-      img.setAttribute("tabindex", "0");
-      img.setAttribute("role", "button");
-      const label = (img.getAttribute("alt") || "").trim();
-      img.setAttribute("aria-label", label ? "Enlarge image: " + label : "Enlarge image");
-    }
 
     trigger.addEventListener("click", event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
       event.preventDefault();
       openAt(index, trigger);
     });
-
-    if (!anchor) {
-      img.addEventListener("keydown", event => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          openAt(index, img);
-        }
-      });
-    }
   }
 
   if (!items.length) return;
+
+  function singleKeyShortcutsEnabled() {
+    if (document.documentElement.dataset.singleKeyShortcuts === "off") return false;
+    try {
+      if (localStorage.getItem("singleKeyShortcuts") === "off") return false;
+    } catch {
+      // Ignore storage access errors; fall back to enabled.
+    }
+    return true;
+  }
+
+  function isDarkModeActive() {
+    if (typeof window.matchMedia === "function" && window.matchMedia("(forced-colors: active)").matches) {
+      return false;
+    }
+    const theme = document.documentElement.dataset.theme;
+    if (theme === "dark" || (document.body && document.body.classList.contains("dark-theme"))) {
+      return true;
+    }
+    if (theme === "auto" && typeof window.matchMedia === "function") {
+      return window.matchMedia("(prefers-color-scheme: dark)").matches;
+    }
+    return false;
+  }
+
+  function isSvgUrl(url) {
+    try {
+      const u = new URL(url, document.baseURI);
+      return /\.svgz?$/i.test(u.pathname);
+    } catch {
+      return false;
+    }
+  }
 
   let dialog = null;
   let imgEl = null;
   let figureEl = null;
   let captionEl = null;
   let counterEl = null;
+  let statusEl = null;
   let rawBtn = null;
   let openLink = null;
+  let closeBtn = null;
   let prevBtn = null;
   let nextBtn = null;
   let current = 0;
@@ -262,9 +305,15 @@
 
     counterEl = document.createElement("span");
     counterEl.className = "lightbox__counter";
-    counterEl.setAttribute("aria-live", "polite");
-    counterEl.setAttribute("aria-atomic", "true");
+    counterEl.setAttribute("aria-hidden", "true");
     bar.appendChild(counterEl);
+
+    statusEl = document.createElement("span");
+    statusEl.className = "screen-reader-text lightbox__status";
+    statusEl.setAttribute("role", "status");
+    statusEl.setAttribute("aria-live", "polite");
+    statusEl.setAttribute("aria-atomic", "true");
+    bar.appendChild(statusEl);
 
     const actions = document.createElement("div");
     actions.className = "lightbox__actions";
@@ -288,9 +337,10 @@
     openLink.textContent = "Open original";
     actions.appendChild(openLink);
 
-    const closeBtn = document.createElement("button");
+    closeBtn = document.createElement("button");
     closeBtn.type = "button";
     closeBtn.className = "lightbox__btn lightbox__close";
+    closeBtn.autofocus = true;
     closeBtn.setAttribute("aria-label", "Close image viewer");
     closeBtn.textContent = "\u00d7";
     closeBtn.addEventListener("click", () => dialog.close());
@@ -346,7 +396,15 @@
       } else if (event.key === "ArrowRight" && items.length > 1) {
         event.preventDefault();
         show(current + 1);
-      } else if (event.key === "c" && !event.ctrlKey && !event.metaKey && !event.altKey && !rawBtn.hidden) {
+      } else if (
+        event.key === "c" &&
+        !event.shiftKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        !rawBtn.hidden &&
+        singleKeyShortcutsEnabled()
+      ) {
         event.preventDefault();
         rawColors = !rawColors;
         syncRawColors();
@@ -354,13 +412,11 @@
     });
 
     dialog.addEventListener("close", () => {
+      if (statusEl) statusEl.textContent = "";
       const restoreTarget = lastTrigger;
       lastTrigger = null;
       if (restoreTarget && restoreTarget.isConnected) {
-        restoreTarget.focus();
-        if (typeof restoreTarget.scrollIntoView === "function") {
-          restoreTarget.scrollIntoView({ block: "nearest" });
-        }
+        restoreTarget.focus({ preventScroll: true });
       }
     });
 
@@ -375,14 +431,22 @@
   }
 
   function show(nextIndex) {
-    current = ((nextIndex % items.length) + items.length) % items.length;
-    const item = items[current];
+    const idx = ((nextIndex % items.length) + items.length) % items.length;
+    const item = items[idx];
     const src = resolveItemSrc(item.img, item.anchor);
+    if (!src) return false;
+
+    current = idx;
     rawColors = false;
 
     imgEl.src = src;
     imgEl.alt = item.alt || item.caption || "";
     openLink.href = src;
+    if (isSvgUrl(src)) {
+      openLink.setAttribute("download", "");
+    } else {
+      openLink.removeAttribute("download");
+    }
 
     const applyPlot = item.kind === "plot" && !item.noInvert;
     const applyDrawing = item.kind === "drawing" && !item.noInvert;
@@ -394,7 +458,11 @@
     figureEl.classList.toggle("no-invert", item.noInvert);
 
     const invertible = applyPlot || applyDrawing;
-    rawBtn.hidden = !invertible;
+    const showRaw = invertible && isDarkModeActive();
+    if (!showRaw && document.activeElement === rawBtn && closeBtn) {
+      closeBtn.focus({ preventScroll: true });
+    }
+    rawBtn.hidden = !showRaw;
     syncRawColors();
 
     if (item.caption) {
@@ -406,9 +474,16 @@
     }
 
     const multi = items.length > 1;
-    counterEl.textContent = multi ? (current + 1) + " / " + items.length : "";
+    const counterText = multi ? (current + 1) + " / " + items.length : "";
+    counterEl.textContent = counterText;
+    const announcement = item.caption || item.alt || "";
+    const statusParts = [];
+    if (counterText) statusParts.push(counterText);
+    if (announcement) statusParts.push(announcement);
+    statusEl.textContent = statusParts.join(": ") || "Image";
     prevBtn.hidden = !multi;
     nextBtn.hidden = !multi;
+    return true;
   }
 
   function openAt(index, trigger) {
@@ -420,7 +495,8 @@
       return;
     }
     lastTrigger = trigger instanceof HTMLElement ? trigger : null;
-    show(index);
+    if (!show(index)) return;
     if (!dlg.open) dlg.showModal();
+    if (closeBtn) closeBtn.focus({ preventScroll: true });
   }
 })();

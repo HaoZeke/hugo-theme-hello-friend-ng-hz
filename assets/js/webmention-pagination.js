@@ -52,6 +52,7 @@
     paginationControls.hidden = false;
 
     const renderPageButtons = page => {
+      const hadPageFocus = pagesGroup.contains(document.activeElement);
       const items = visiblePages(page, totalPages);
       const frag = document.createDocumentFragment();
       let activeBtn = null;
@@ -73,6 +74,7 @@
         frag.appendChild(btn);
       }
       pagesGroup.replaceChildren(frag);
+      if (hadPageFocus && activeBtn) activeBtn.focus();
       return activeBtn;
     };
 

@@ -1,6 +1,43 @@
 (() => {
+  const STORAGE_KEY = "singleKeyShortcuts";
   const dialog = document.getElementById("keyboard-shortcuts-dialog");
+  const toggleInput = dialog ? dialog.querySelector("[data-single-key-toggle]") : null;
   let lastTrigger = null;
+
+  function isSingleKeyEnabled() {
+    try {
+      return localStorage.getItem(STORAGE_KEY) !== "off";
+    } catch {
+      return document.documentElement.dataset.singleKeyShortcuts !== "off";
+    }
+  }
+
+  function syncSingleKeyPreference(enabled, persist) {
+    const val = enabled ? "on" : "off";
+    document.documentElement.dataset.singleKeyShortcuts = val;
+    if (toggleInput) toggleInput.checked = enabled;
+    if (persist) {
+      try {
+        localStorage.setItem(STORAGE_KEY, val);
+      } catch {
+        // Keep in-page preference active even when storage is unavailable.
+      }
+    }
+  }
+
+  syncSingleKeyPreference(isSingleKeyEnabled(), false);
+
+  if (toggleInput) {
+    toggleInput.addEventListener("change", () => {
+      syncSingleKeyPreference(toggleInput.checked, true);
+    });
+  }
+
+  window.addEventListener("storage", event => {
+    if (event.key === STORAGE_KEY || event.key === null) {
+      syncSingleKeyPreference(isSingleKeyEnabled(), false);
+    }
+  });
 
   function isEditableTarget(el) {
     if (!el) return false;
@@ -24,6 +61,7 @@
 
   function openDialog() {
     if (!dialog || typeof dialog.showModal !== "function" || dialog.open) return;
+    syncSingleKeyPreference(isSingleKeyEnabled(), false);
     lastTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialog.showModal();
   }
@@ -56,6 +94,7 @@
     if (event.defaultPrevented || event.isComposing || event.repeat) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (isEditableTarget(event.target)) return;
+    if (!isSingleKeyEnabled()) return;
 
     if (event.key === "?") {
       if (dialog && dialog.open) {
