@@ -1,22 +1,42 @@
 // Progressive reading enhancements shared across all theme pages.
 (() => {
-  function initTableScroll() {
-    const tables = document.querySelectorAll(".post-content .table-scroll, .content .table-scroll");
-    if (!tables.length || !("ResizeObserver" in window)) return;
+  function initScrollRegions() {
+    const regions = document.querySelectorAll(
+      '.post-content .table-scroll, .content .table-scroll, .math-block, mjx-container[display="true"]',
+    );
+    if (!regions.length || !("ResizeObserver" in window)) return;
+    const syncBox = box => {
+      if (!box) return;
+      const overflows = box.scrollWidth > box.clientWidth + 1;
+      if (overflows) {
+        box.tabIndex = 0;
+        if (box.classList.contains("table-scroll")) {
+          box.setAttribute("role", "group");
+          if (box.dataset.scrollLabel && !box.hasAttribute("aria-labelledby")) {
+            box.setAttribute("aria-label", box.dataset.scrollLabel);
+          }
+        }
+      } else {
+        box.removeAttribute("tabindex");
+        if (box.classList.contains("table-scroll") && !box.hasAttribute("aria-labelledby")) {
+          box.removeAttribute("role");
+          box.removeAttribute("aria-label");
+        }
+      }
+    };
     const observer = new ResizeObserver(entries => {
       for (const entry of entries) {
-        const box = entry.target.closest(".table-scroll");
-        if (!box) continue;
-        if (box.scrollWidth > box.clientWidth) box.tabIndex = 0;
-        else box.removeAttribute("tabindex");
+        const box = entry.target.closest('.table-scroll, .math-block, mjx-container[display="true"]') || entry.target;
+        syncBox(box);
       }
     });
-    for (const box of tables) {
+    for (const box of regions) {
       if (box.dataset.tableScrollBound === "1") continue;
       box.dataset.tableScrollBound = "1";
       observer.observe(box);
       const table = box.querySelector("table");
       if (table) observer.observe(table);
+      syncBox(box);
     }
   }
 
@@ -83,7 +103,7 @@
   }
 
   function init() {
-    initTableScroll();
+    initScrollRegions();
     initShareCopy();
   }
 

@@ -17,8 +17,11 @@
   {{- $alertClass := index $classMap $alertType | default "note-alert" -}}
   {{- $i18nKey := index $i18nMap $alertType | default "alertNote" -}}
   {{- $title := .AlertTitle | default (i18n $i18nKey) | default (title $alertType) -}}
-  <aside class="alert {{ $alertClass }}" role="note" aria-label="{{ $title | plainify }}">
-    <p class="alert__title">{{ $title }}</p>
+  {{- $seq := add (int (.Page.Store.Get "alertTitleSeq" | default 0)) 1 -}}
+  {{- .Page.Store.Set "alertTitleSeq" $seq -}}
+  {{- $titleId := printf "alert-%s-%d" (substr (.Page.RelPermalink | md5) 0 8) $seq -}}
+  <aside class="alert {{ $alertClass }}" role="note" aria-labelledby="{{ $titleId }}">
+    <p id="{{ $titleId }}" class="alert__title">{{ $title }}</p>
     {{ .Text }}
   </aside>
 {{- else -}}

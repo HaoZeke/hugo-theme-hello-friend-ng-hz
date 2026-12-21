@@ -1,7 +1,11 @@
 (() => {
   function readPreference() {
-    try { return localStorage.getItem("theme"); }
-    catch { return null; }
+    try {
+      const value = localStorage.getItem("theme");
+      return value === "dark" || value === "light" ? value : null;
+    } catch {
+      return null;
+    }
   }
   const themeToggle = document.getElementById("toggleTheme");
   const metaThemeColors = document.querySelectorAll('meta[name="theme-color"]');

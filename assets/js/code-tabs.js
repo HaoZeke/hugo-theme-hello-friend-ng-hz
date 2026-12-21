@@ -57,7 +57,14 @@
     if (!tabs.length) continue;
 
     for (const panel of container.querySelectorAll(':scope > [role="tabpanel"]')) {
-      if (!panel.hasAttribute("tabindex")) panel.setAttribute("tabindex", "0");
+      const hasFocusable = panel.querySelector(
+        'a[href], button, input, select, textarea, pre[tabindex], [tabindex]:not([tabindex="-1"])',
+      );
+      if (!hasFocusable && !panel.hasAttribute("tabindex")) {
+        panel.setAttribute("tabindex", "0");
+      } else if (hasFocusable && panel.getAttribute("tabindex") === "0") {
+        panel.removeAttribute("tabindex");
+      }
     }
 
     const saved = readPref(groupName);

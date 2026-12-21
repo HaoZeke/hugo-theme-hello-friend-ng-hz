@@ -2,9 +2,19 @@
   figure.html — responsive WebP <picture> override for Hugo's built-in figure shortcode.
   Supports every standard Hugo figure parameter plus fetchpriority, decoding, and sizes.
 */ -}}
+{{- $link := strings.TrimSpace (.Get "link" | default "") -}}
+{{- if findRE `(?i)^(?:javascript|vbscript):|^data:text/html` $link -}}{{- $link = "" -}}{{- end -}}
+{{- $target := strings.TrimSpace (.Get "target" | default "") -}}
+{{- $rel := strings.TrimSpace (.Get "rel" | default "") -}}
+{{- if eq (lower $target) "_blank" -}}
+  {{- $tokens := findRE `\S+` $rel -}}
+  {{- if not (in $tokens "noopener") -}}{{- $tokens = $tokens | append "noopener" -}}{{- end -}}
+  {{- if not (in $tokens "noreferrer") -}}{{- $tokens = $tokens | append "noreferrer" -}}{{- end -}}
+  {{- $rel = delimit $tokens " " -}}
+{{- end -}}
 <figure{{ with .Get "class" }} class="{{ . }}"{{ end }}>
-  {{- if .Get "link" -}}
-    <a href="{{ .Get "link" }}"{{ with .Get "target" }} target="{{ . }}"{{ end }}{{ with .Get "rel" }} rel="{{ . }}"{{ end }}>
+  {{- if $link -}}
+    <a href="{{ $link }}"{{ with $target }} target="{{ . }}"{{ end }}{{ with $rel }} rel="{{ . }}"{{ end }}>
   {{- end -}}
   {{- $alt := "" -}}
   {{- with .Get "alt" -}}
@@ -13,7 +23,7 @@
     {{- $alt = . | markdownify | plainify | strings.TrimSpace -}}
   {{- end -}}
   {{- $fp := .Get "fetchpriority" | default "" -}}
-  {{- $defaultLoading := cond (eq $fp "high") "eager" "lazy" -}}
+  {{- $defaultLoading := cond (eq (lower $fp) "high") "eager" "lazy" -}}
   {{- partial "responsive-image.html" (dict
     "Page" .Page
     "src" (.Get "src")
@@ -26,19 +36,26 @@
     "fetchpriority" $fp
     "sizes" (.Get "sizes")
   ) -}}
-  {{- if .Get "link" }}</a>{{ end -}}
+  {{- if $link }}</a>{{ end -}}
   {{- if or (or (.Get "title") (.Get "caption")) (.Get "attr") -}}
     <figcaption>
       {{- with (.Get "title") -}}
-        <h4>{{ . }}</h4>
+        <p class="figure-title">{{ . }}</p>
       {{- end -}}
-      {{- if or (.Get "caption") (.Get "attr") -}}<p>
-        {{- .Get "caption" | markdownify -}}
-        {{- with .Get "attrlink" }}
-          <a href="{{ . }}">
-        {{- end -}}
-        {{- .Get "attr" | markdownify -}}
-        {{- if .Get "attrlink" }}</a>{{ end }}</p>
+      {{- if or (.Get "caption") (.Get "attr") -}}
+        {{- $cap := .Get "caption" -}}
+        {{- $attr := .Get "attr" -}}
+        {{- $attrLink := strings.TrimSpace (.Get "attrlink" | default "") -}}
+        {{- if findRE `(?i)^(?:javascript|vbscript):|^data:text/html` $attrLink -}}{{- $attrLink = "" -}}{{- end -}}
+        <p>
+          {{- with $cap -}}{{ $.Page.RenderString (dict "display" "inline") . }}{{- end -}}
+          {{- if and $cap $attr }} {{ end -}}
+          {{- with $attr -}}
+            {{- if $attrLink }}<a href="{{ $attrLink }}" rel="noopener noreferrer">{{ end -}}
+            {{ $.Page.RenderString (dict "display" "inline") . }}
+            {{- if $attrLink }}</a>{{ end -}}
+          {{- end -}}
+        </p>
       {{- end }}
     </figcaption>
   {{- end }}

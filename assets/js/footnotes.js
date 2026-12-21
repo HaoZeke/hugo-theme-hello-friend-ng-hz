@@ -11,7 +11,12 @@
   function resolveFootnoteItem(link) {
     const href = link.getAttribute("href") || "";
     if (!href.startsWith("#")) return null;
-    const targetId = decodeURIComponent(href.slice(1));
+    let targetId;
+    try {
+      targetId = decodeURIComponent(href.slice(1));
+    } catch {
+      return null;
+    }
     if (!targetId) return null;
     return document.getElementById(targetId);
   }
@@ -94,6 +99,7 @@
       const popover = document.createElement("aside");
       popover.id = popId;
       popover.className = "footnote-popover";
+      popover.tabIndex = -1;
       popover.setAttribute("popover", "auto");
       popover.setAttribute("role", "note");
       popover.setAttribute("aria-label", "Footnote " + label);
@@ -183,12 +189,15 @@
           activePopover = popover;
           activeTrigger = button;
           positionPopover(popover, button);
+          if (pinned) popover.focus({ preventScroll: true });
         } else {
+          const hadFocus = popover.contains(document.activeElement);
           pinned = false;
           if (activePopover === popover) {
             activePopover = null;
             activeTrigger = null;
           }
+          if (hadFocus && typeof button.focus === "function") button.focus();
         }
       });
     }

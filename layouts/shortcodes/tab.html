@@ -4,7 +4,16 @@
 {{- if .Parent -}}
   {{- $label := strings.TrimSpace (printf "%v" (.Get "label" | default (.Get 0) | default "Tab")) -}}
   {{- $rawKey := strings.TrimSpace (printf "%v" (.Get "key" | default $label)) -}}
-  {{- $key := lower (replaceRE `[^a-zA-Z0-9._-]+` "-" $rawKey) -}}
+  {{- $baseKey := strings.Trim (lower (replaceRE `[^a-zA-Z0-9._-]+` "-" $rawKey)) "-" -}}
+  {{- $existing := .Parent.Scratch.Get "tabs" | default (slice) -}}
+  {{- $idx := len $existing -}}
+  {{- if eq $baseKey "" -}}{{- $baseKey = printf "tab-%d" $idx -}}{{- end -}}
+  {{- $used := slice -}}
+  {{- range $existing -}}{{- $used = $used | append .key -}}{{- end -}}
+  {{- $key := $baseKey -}}
+  {{- if in $used $key -}}
+    {{- $key = printf "%s-%d" $baseKey $idx -}}
+  {{- end -}}
   {{- $rendered := .Page.RenderString (dict "display" "block") (strings.TrimSpace .Inner) -}}
   {{- .Parent.Scratch.Add "tabs" (slice (dict "label" $label "key" $key "html" $rendered)) -}}
 {{- end -}}

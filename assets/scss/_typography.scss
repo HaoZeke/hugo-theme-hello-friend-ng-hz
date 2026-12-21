@@ -206,7 +206,7 @@
       }
     }
 
-    :where(a:not(.heading-anchor):not(:has(> img))) {
+    :where(a:not(.heading-anchor):not(:has(img))) {
       text-decoration: underline;
       text-decoration-color: var(--link-border);
       text-decoration-thickness: 0.11em;
@@ -215,11 +215,11 @@
     }
 
     @if $site-url != "" {
-      :where(a[href^="http"]:not(.heading-anchor, [href*="#{$site-url}"]):not(:has(> img))) {
+      :where(a[href^="http"]:not(.heading-anchor, [href*="#{$site-url}"]):not(:has(img))) {
         text-decoration-color: var(--link-external-border);
       }
     } @else {
-      :where(a[href^="http"]:not(.heading-anchor):not(:has(> img))) {
+      :where(a[href^="http"]:not(.heading-anchor):not(:has(img))) {
         text-decoration-color: var(--link-external-border);
       }
     }

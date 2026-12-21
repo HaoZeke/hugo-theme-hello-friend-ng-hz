@@ -72,6 +72,12 @@
       margin-block-start: 0.45rem;
       color: var(--fg-secondary);
 
+      .figure-title {
+        font-weight: $bold;
+        color: var(--fg);
+        margin-block-end: 0.25rem;
+      }
+
       &.left {
         text-align: start;
       }

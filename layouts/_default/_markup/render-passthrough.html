@@ -23,7 +23,9 @@
       {{- end -}}
     {{- end -}}
     {{- if isset site.Params.math "throwonerror" -}}
-      {{- $throwOnError = not (not (index site.Params.math "throwonerror")) -}}
+      {{- $rawThrow := index site.Params.math "throwonerror" -}}
+      {{- $throwStr := lower (strings.TrimSpace (printf "%v" $rawThrow)) -}}
+      {{- $throwOnError = in (slice "true" "1") $throwStr -}}
     {{- end -}}
   {{- end -}}
   {{- $opts := dict
@@ -42,7 +44,7 @@
   {{- end -}}
 {{- else -}}
   {{- if eq .Type "block" -}}
-    {{- if findRE `^\s*\\begin\{` .Inner -}}
+    {{- if findRE `^\s*\\begin\{(?:align|alignat|equation|eqnarray|flalign|gather|multline)\*?\}` .Inner -}}
 {{ .Inner }}
     {{- else -}}
 \[{{ .Inner }}\]

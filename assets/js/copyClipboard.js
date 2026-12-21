@@ -26,13 +26,32 @@
         button.textContent = "Copied";
         announce("Copied to clipboard");
       } catch {
-        const selection = window.getSelection();
-        const range = document.createRange();
-        range.selectNodeContents(target);
-        selection.removeAllRanges();
-        selection.addRange(range);
-        button.textContent = "Copy manually";
-        announce("Text selected; copy manually");
+        const area = document.createElement("textarea");
+        area.value = read();
+        area.setAttribute("readonly", "");
+        area.className = "screen-reader-text";
+        document.body.appendChild(area);
+        area.select();
+        let ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } finally {
+          area.remove();
+        }
+        if (ok) {
+          button.textContent = "Copied";
+          announce("Copied to clipboard");
+        } else {
+          const selection = window.getSelection();
+          if (selection) {
+            const range = document.createRange();
+            range.selectNodeContents(target);
+            selection.removeAllRanges();
+            selection.addRange(range);
+          }
+          button.textContent = "Copy manually";
+          announce("Text selected; copy manually");
+        }
       }
       timer = setTimeout(() => { button.textContent = label; }, 2500);
     });

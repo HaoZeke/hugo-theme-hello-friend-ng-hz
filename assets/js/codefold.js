@@ -1,6 +1,14 @@
 // Native accessible code block folding without third-party dependencies.
 (() => {
+  const MIN_FOLD_LINES = 18;
   const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function countCodeLines(block) {
+    const code = block.querySelector(".lntd:last-child code") || block.querySelector("pre code") || block.querySelector("pre");
+    if (!code) return 0;
+    const text = (code.textContent || "").replace(/\n$/, "");
+    return text ? text.split("\n").length : 0;
+  }
 
   function init() {
     const blocks = document.querySelectorAll(".highlight");
@@ -11,7 +19,10 @@
 
     blocks.forEach(block => {
       if (block.dataset.codefoldBound === "1" || block.hasAttribute("data-folded")) return;
-      if (block.scrollHeight <= threshold) return;
+      const visibleTooTall = block.scrollHeight > threshold;
+      const hiddenTooLong = block.scrollHeight === 0 && countCodeLines(block) >= MIN_FOLD_LINES;
+      if (!visibleTooTall && !hiddenTooLong) return;
+
       block.dataset.codefoldBound = "1";
       seq += 1;
       if (!block.id) {
@@ -28,16 +39,12 @@
       button.className = "button fold";
       button.setAttribute("aria-controls", block.id);
 
+      const pres = [...block.querySelectorAll("pre")];
+
       function show(expanded) {
         block.toggleAttribute("data-folded", !expanded);
-        if (expanded) {
-          block.removeAttribute("tabindex");
-          block.removeAttribute("role");
-          block.removeAttribute("aria-label");
-        } else {
-          block.tabIndex = 0;
-          block.setAttribute("role", "region");
-          block.setAttribute("aria-label", label);
+        for (const pre of pres) {
+          pre.inert = !expanded;
         }
         const action = expanded ? "Collapse code" : "Expand code";
         button.setAttribute("aria-expanded", String(expanded));

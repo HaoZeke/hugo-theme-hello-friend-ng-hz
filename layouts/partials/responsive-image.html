@@ -11,7 +11,7 @@
     id            Optional id on <img>
     width         Optional explicit width attribute
     height        Optional explicit height attribute
-    loading       "lazy" (default) | "eager" | ""
+    loading       "lazy" (default; "eager" when fetchpriority="high") | "eager" | ""
     decoding      "async" (default) | "sync" | "auto" | ""
     fetchpriority "high" | "low" | "auto" | ""
     sizes         Optional sizes attribute (default from params.responsiveImages.sizes or "(max-width: 768px) 100vw, 44rem")
@@ -41,6 +41,7 @@
             {{- $res = . -}}
           {{- end -}}
         {{- end -}}
+        {{- $srcReplaced := false -}}
         {{- if $res -}}
           {{- if and (not $fromPageBundle) (fileExists (printf "static/%s" $path)) -}}
             {{- $staticPath = $path -}}
@@ -48,14 +49,18 @@
           {{- else -}}
             {{- $src = $res.RelPermalink -}}
           {{- end -}}
+          {{- $srcReplaced = true -}}
         {{- else if hasPrefix $u.Path "/" -}}
           {{- $src = $path | relURL -}}
+          {{- $srcReplaced = true -}}
         {{- end -}}
-        {{- with $u.RawQuery -}}
-          {{- $src = printf "%s?%s" $src . -}}
-        {{- end -}}
-        {{- with $u.Fragment -}}
-          {{- $src = printf "%s#%s" $src . -}}
+        {{- if $srcReplaced -}}
+          {{- with $u.RawQuery -}}
+            {{- $src = printf "%s?%s" $src . -}}
+          {{- end -}}
+          {{- with $u.Fragment -}}
+            {{- $src = printf "%s#%s" $src . -}}
+          {{- end -}}
         {{- end -}}
       {{- end -}}
     {{- end -}}
@@ -76,6 +81,33 @@
   {{- if and (not $width) (not $height) $isRaster -}}
     {{- $width = $res.Width -}}
     {{- $height = $res.Height -}}
+  {{- else if and (not $width) (not $height) $res (eq $res.MediaType.MainType "image") (eq $res.MediaType.SubType "svg+xml") -}}
+    {{- with index (findRE `<svg\b[^>]*>` $res.Content 1) 0 -}}
+      {{- $svgTag := . -}}
+      {{- $wMatch := findRE `\bwidth=["']([0-9]+(?:\.[0-9]+)?)(?:px)?["']` $svgTag 1 -}}
+      {{- $hMatch := findRE `\bheight=["']([0-9]+(?:\.[0-9]+)?)(?:px)?["']` $svgTag 1 -}}
+      {{- if and (gt (len $wMatch) 0) (gt (len $hMatch) 0) -}}
+        {{- $cw := replaceRE `^.*=["']([0-9]+)(?:\.[0-9]+)?(?:px)?["']$` "$1" (index $wMatch 0) -}}
+        {{- $ch := replaceRE `^.*=["']([0-9]+)(?:\.[0-9]+)?(?:px)?["']$` "$1" (index $hMatch 0) -}}
+        {{- if and (ne $cw "0") (ne $ch "0") -}}
+          {{- $width = $cw -}}
+          {{- $height = $ch -}}
+        {{- end -}}
+      {{- else -}}
+        {{- $vbMatch := findRE `\bviewBox=["']\s*-?[0-9]+(?:\.[0-9]+)?[\s,]+-?[0-9]+(?:\.[0-9]+)?[\s,]+([0-9]+(?:\.[0-9]+)?)[\s,]+([0-9]+(?:\.[0-9]+)?)\s*["']` $svgTag 1 -}}
+        {{- if gt (len $vbMatch) 0 -}}
+          {{- $nums := findRE `-?[0-9]+(?:\.[0-9]+)?` (index $vbMatch 0) -}}
+          {{- if ge (len $nums) 4 -}}
+            {{- $cw := replaceRE `\..*$` "" (index $nums 2) -}}
+            {{- $ch := replaceRE `\..*$` "" (index $nums 3) -}}
+            {{- if and (ne $cw "0") (ne $ch "0") -}}
+              {{- $width = $cw -}}
+              {{- $height = $ch -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
   {{- end -}}
 
   {{- $alt := index . "alt" | default "" -}}
@@ -84,7 +116,8 @@
   {{- $id := index . "id" | default (index $attrs "id") -}}
   {{- $style := index . "style" | default "" -}}
 
-  {{- $loading := "lazy" -}}
+  {{- $fetchpriority := lower (strings.TrimSpace (printf "%v" (index . "fetchpriority" | default (index $attrs "fetchpriority") | default ""))) -}}
+  {{- $loading := cond (eq $fetchpriority "high") "eager" "lazy" -}}
   {{- if isset . "loading" -}}
     {{- $loading = printf "%v" (index . "loading") -}}
   {{- else if isset $attrs "loading" -}}
@@ -97,8 +130,6 @@
   {{- else if isset $attrs "decoding" -}}
     {{- $decoding = printf "%v" (index $attrs "decoding") -}}
   {{- end -}}
-
-  {{- $fetchpriority := index . "fetchpriority" | default (index $attrs "fetchpriority") | default "" -}}
 
   {{- /* Check responsive WebP configuration (enabled by default). */ -}}
   {{- $respEnabled := true -}}
@@ -116,15 +147,17 @@
         {{- if reflect.IsSlice . -}}
           {{- $cleanWidths := slice -}}
           {{- range . -}}
-            {{- $w := int . -}}
-            {{- if ge $w 160 -}}{{- $cleanWidths = $cleanWidths | append $w -}}{{- end -}}
+            {{- with try (int .) -}}
+              {{- if and (not .Err) (ge .Value 160) -}}{{- $cleanWidths = $cleanWidths | append .Value -}}{{- end -}}
+            {{- end -}}
           {{- end -}}
           {{- if gt (len $cleanWidths) 0 -}}{{- $widths = sort $cleanWidths -}}{{- end -}}
         {{- end -}}
       {{- end -}}
       {{- with index . "quality" -}}
-        {{- $q := int . -}}
-        {{- if and (ge $q 1) (le $q 100) -}}{{- $quality = $q -}}{{- end -}}
+        {{- with try (int .) -}}
+          {{- if and (not .Err) (ge .Value 1) (le .Value 100) -}}{{- $quality = .Value -}}{{- end -}}
+        {{- end -}}
       {{- end -}}
       {{- with index . "sizes" -}}
         {{- $s := strings.TrimSpace (printf "%v" .) -}}

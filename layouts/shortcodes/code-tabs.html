@@ -11,12 +11,14 @@
 {{- if gt (len $tabs) 0 -}}
   {{- $group := strings.TrimSpace (printf "%v" (.Get "group" | default "default")) -}}
   {{- $ariaLabel := strings.TrimSpace (printf "%v" (.Get "label" | default "Code examples")) -}}
-  {{- $ord := .Ordinal -}}
+  {{- $seq := add (int (.Page.Store.Get "codeTabsSeq" | default 0)) 1 -}}
+  {{- .Page.Store.Set "codeTabsSeq" $seq -}}
+  {{- $pageHash := substr (.Page.RelPermalink | md5) 0 8 -}}
 <div class="code-tabs" data-code-tabs data-tab-group="{{ $group }}">
   <div class="code-tabs__list" role="tablist" aria-label="{{ $ariaLabel }}">
     {{- range $i, $tab := $tabs }}
-      {{- $tabId := printf "ct-%d-%d-tab" $ord $i -}}
-      {{- $panelId := printf "ct-%d-%d-panel" $ord $i -}}
+      {{- $tabId := printf "ct-%s-%d-%d-tab" $pageHash $seq $i -}}
+      {{- $panelId := printf "ct-%s-%d-%d-panel" $pageHash $seq $i -}}
       <button
         type="button"
         class="code-tabs__tab"
@@ -29,14 +31,13 @@
     {{- end }}
   </div>
   {{- range $i, $tab := $tabs }}
-    {{- $tabId := printf "ct-%d-%d-tab" $ord $i -}}
-    {{- $panelId := printf "ct-%d-%d-panel" $ord $i -}}
+    {{- $tabId := printf "ct-%s-%d-%d-tab" $pageHash $seq $i -}}
+    {{- $panelId := printf "ct-%s-%d-%d-panel" $pageHash $seq $i -}}
   <div
     class="code-tabs__panel"
     role="tabpanel"
     id="{{ $panelId }}"
     aria-labelledby="{{ $tabId }}"
-    tabindex="0"
     data-tab-key="{{ $tab.key }}"{{ if ne $i 0 }} hidden{{ end }}>
     {{ $tab.html | safeHTML }}
   </div>
