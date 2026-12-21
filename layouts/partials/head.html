@@ -455,6 +455,12 @@
     {{- end -}}
 {{- end }}
 
+{{- if eq .Layout "blogroll" }}
+  {{- with or (.OutputFormats.Get "OPML") (site.Home.OutputFormats.Get "OPML") }}
+<link href="{{ .Permalink }}" rel="alternate" type="text/x-opml" title="{{ site.Title }} — Blogroll (OPML)" />
+  {{- end }}
+{{- end }}
+
 {{- with partial "babbler-config.html" . -}}
   {{- if and (reflect.IsMap .) (index . "enabled") (index . "rss") -}}
     {{- $bCfg := . -}}

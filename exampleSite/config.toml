@@ -21,14 +21,22 @@ enableMissingTranslationPlaceholders = false
 [permalinks]
   posts = "/posts/:year/:month/:title/"
 
+[mediaTypes]
+  [mediaTypes."text/x-opml"]
+    suffixes = ["opml"]
+
 [outputFormats]
   [outputFormats.JSONFeed]
     mediaType = "application/json"
     baseName = "feed"
     isPlainText = true
+  [outputFormats.OPML]
+    mediaType = "text/x-opml"
+    baseName = "blogroll"
+    isPlainText = true
 
 [outputs]
-  home = ["HTML", "RSS", "JSON", "JSONFeed"]
+  home = ["HTML", "RSS", "JSON", "JSONFeed", "OPML"]
   term = ["HTML", "RSS", "JSONFeed"]
 
 [taxonomies]

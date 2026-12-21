@@ -1,0 +1,129 @@
+{{ define "main" }}
+{{- $roll := site.Data.blogroll | default dict -}}
+{{- $opml := or (.OutputFormats.Get "OPML") (site.Home.OutputFormats.Get "OPML") -}}
+{{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
+{{- $groups := index $roll "groups" | default slice -}}
+{{- $flatFeeds := index $roll "feeds" | default slice -}}
+{{- $feedCount := 0 -}}
+{{- range $groups -}}{{- $feedCount = add $feedCount (len (index . "feeds" | default slice)) -}}{{- end -}}
+{{- $feedCount = add $feedCount (len $flatFeeds) -}}
+
+<main class="posts directory-page" id="main-content" tabindex="-1">
+  <h1>{{ .Title | default (index $roll "title") | default "Blogroll" }}</h1>
+
+  {{- with .Content }}
+    <div class="archive-intro">{{ . }}</div>
+  {{- else }}
+    {{- with index $roll "description" }}
+      <p class="archive-intro">{{ . }}</p>
+    {{- end }}
+  {{- end }}
+
+  {{- if or $opml (gt $feedCount 0) }}
+  <div class="directory-actions">
+    {{- with $opml }}
+      <a class="directory-action" href="{{ .RelPermalink }}" rel="alternate" type="text/x-opml" download="blogroll.opml">Download OPML</a>
+    {{- end }}
+    {{- if gt $feedCount 0 }}
+      <span class="directory-count">{{ $feedCount }} {{ if eq $feedCount 1 }}site{{ else }}sites{{ end }}</span>
+    {{- end }}
+  </div>
+  {{- end }}
+
+  {{- range $groups }}
+    {{- $groupName := strings.TrimSpace (printf "%v" (index . "name" | default "Feeds")) -}}
+    {{- $groupDesc := strings.TrimSpace (printf "%v" (index . "description" | default "")) -}}
+    {{- $feeds := index . "feeds" | default slice -}}
+    {{- if gt (len $feeds) 0 }}
+    <section class="directory-group" aria-labelledby="group-{{ $groupName | anchorize }}">
+      <h2 id="group-{{ $groupName | anchorize }}">{{ $groupName }}</h2>
+      {{- with $groupDesc }}<p class="directory-group__desc">{{ . }}</p>{{ end }}
+      <ul class="directory-list" role="list">
+        {{- range $feeds }}
+          {{- $title := strings.TrimSpace (printf "%v" (index . "title" | default "")) -}}
+          {{- $desc := strings.TrimSpace (printf "%v" (index . "description" | default "")) -}}
+          {{- $htmlRaw := strings.TrimSpace (printf "%v" (or (index . "htmlUrl") (index . "htmlurl") (index . "html_url") (index . "url") "")) -}}
+          {{- $xmlRaw := strings.TrimSpace (printf "%v" (or (index . "xmlUrl") (index . "xmlurl") (index . "xml_url") (index . "feed") "")) -}}
+          {{- $htmlHref := "" -}}
+          {{- if and $htmlRaw (or (hasPrefix $htmlRaw "https://") (hasPrefix $htmlRaw "http://")) (not (findRE $badURLChars $htmlRaw 1)) -}}
+            {{- with try (urls.Parse $htmlRaw) -}}
+              {{- if and (not .Err) .Value.Hostname (not .Value.User) -}}{{- $htmlHref = $htmlRaw -}}{{- end -}}
+            {{- end -}}
+          {{- end -}}
+          {{- $xmlHref := "" -}}
+          {{- if and $xmlRaw (or (hasPrefix $xmlRaw "https://") (hasPrefix $xmlRaw "http://")) (not (findRE $badURLChars $xmlRaw 1)) -}}
+            {{- with try (urls.Parse $xmlRaw) -}}
+              {{- if and (not .Err) .Value.Hostname (not .Value.User) -}}{{- $xmlHref = $xmlRaw -}}{{- end -}}
+            {{- end -}}
+          {{- end -}}
+          {{- if or $htmlHref $xmlHref }}
+          <li class="directory-item">
+            <div class="directory-item__head">
+              {{- if $htmlHref }}
+                <a class="directory-item__title" href="{{ $htmlHref }}" rel="noopener noreferrer">{{ $title | default $htmlHref }}</a>
+              {{- else }}
+                <span class="directory-item__title">{{ $title | default $xmlHref }}</span>
+              {{- end }}
+              {{- if $xmlHref }}
+                <a class="directory-feed-link" href="{{ $xmlHref }}" rel="noopener noreferrer" aria-label="Feed for {{ $title | default $htmlHref | plainify }}">Feed</a>
+              {{- end }}
+            </div>
+            {{- with $desc }}
+              <p class="directory-item__desc">{{ . }}</p>
+            {{- end }}
+          </li>
+          {{- end }}
+        {{- end }}
+      </ul>
+    </section>
+    {{- end }}
+  {{- end }}
+
+  {{- if gt (len $flatFeeds) 0 }}
+    <section class="directory-group" aria-labelledby="group-feeds">
+      <h2 id="group-feeds">Feeds</h2>
+      <ul class="directory-list" role="list">
+        {{- range $flatFeeds }}
+          {{- $title := strings.TrimSpace (printf "%v" (index . "title" | default "")) -}}
+          {{- $desc := strings.TrimSpace (printf "%v" (index . "description" | default "")) -}}
+          {{- $htmlRaw := strings.TrimSpace (printf "%v" (or (index . "htmlUrl") (index . "htmlurl") (index . "html_url") (index . "url") "")) -}}
+          {{- $xmlRaw := strings.TrimSpace (printf "%v" (or (index . "xmlUrl") (index . "xmlurl") (index . "xml_url") (index . "feed") "")) -}}
+          {{- $htmlHref := "" -}}
+          {{- if and $htmlRaw (or (hasPrefix $htmlRaw "https://") (hasPrefix $htmlRaw "http://")) (not (findRE $badURLChars $htmlRaw 1)) -}}
+            {{- with try (urls.Parse $htmlRaw) -}}
+              {{- if and (not .Err) .Value.Hostname (not .Value.User) -}}{{- $htmlHref = $htmlRaw -}}{{- end -}}
+            {{- end -}}
+          {{- end -}}
+          {{- $xmlHref := "" -}}
+          {{- if and $xmlRaw (or (hasPrefix $xmlRaw "https://") (hasPrefix $xmlRaw "http://")) (not (findRE $badURLChars $xmlRaw 1)) -}}
+            {{- with try (urls.Parse $xmlRaw) -}}
+              {{- if and (not .Err) .Value.Hostname (not .Value.User) -}}{{- $xmlHref = $xmlRaw -}}{{- end -}}
+            {{- end -}}
+          {{- end -}}
+          {{- if or $htmlHref $xmlHref }}
+          <li class="directory-item">
+            <div class="directory-item__head">
+              {{- if $htmlHref }}
+                <a class="directory-item__title" href="{{ $htmlHref }}" rel="noopener noreferrer">{{ $title | default $htmlHref }}</a>
+              {{- else }}
+                <span class="directory-item__title">{{ $title | default $xmlHref }}</span>
+              {{- end }}
+              {{- if $xmlHref }}
+                <a class="directory-feed-link" href="{{ $xmlHref }}" rel="noopener noreferrer" aria-label="Feed for {{ $title | default $htmlHref | plainify }}">Feed</a>
+              {{- end }}
+            </div>
+            {{- with $desc }}
+              <p class="directory-item__desc">{{ . }}</p>
+            {{- end }}
+          </li>
+          {{- end }}
+        {{- end }}
+      </ul>
+    </section>
+  {{- end }}
+
+  {{- if eq $feedCount 0 }}
+    <p class="directory-empty">Add entries to <code>data/blogroll.toml</code> to populate this page.</p>
+  {{- end }}
+</main>
+{{ end }}
