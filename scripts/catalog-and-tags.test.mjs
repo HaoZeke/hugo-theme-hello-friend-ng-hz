@@ -10,6 +10,7 @@ const ROOT = join(__dirname, "..");
 const PACKAGES_SRC = readFileSync(join(ROOT, "assets/js/packages-catalog.js"), "utf8");
 const TAG_FILTER_SRC = readFileSync(join(ROOT, "assets/js/tag-filter.js"), "utf8");
 const OOKCITE_SHELF_SRC = readFileSync(join(ROOT, "assets/js/ookcite-shelf.js"), "utf8");
+const COLLECTIONS_FILTER_SRC = readFileSync(join(ROOT, "assets/js/collections-filter.js"), "utf8");
 
 const flush = async () => {
   await new Promise(resolve => setImmediate(resolve));
@@ -264,14 +265,16 @@ class MiniNode {
   }
 }
 
-test("packages-catalog, tag-filter, and ookcite-shelf parse cleanly and never use innerHTML", () => {
+test("packages-catalog, tag-filter, ookcite-shelf, and collections-filter parse cleanly and never use innerHTML", () => {
   assert.doesNotThrow(() => new vm.Script(PACKAGES_SRC, { filename: "packages-catalog.js" }));
   assert.doesNotThrow(() => new vm.Script(TAG_FILTER_SRC, { filename: "tag-filter.js" }));
   assert.doesNotThrow(() => new vm.Script(OOKCITE_SHELF_SRC, { filename: "ookcite-shelf.js" }));
+  assert.doesNotThrow(() => new vm.Script(COLLECTIONS_FILTER_SRC, { filename: "collections-filter.js" }));
   const stripComments = src => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
   assert.equal(/\binnerHTML\b/.test(stripComments(PACKAGES_SRC)), false);
   assert.equal(/\binnerHTML\b/.test(stripComments(TAG_FILTER_SRC)), false);
   assert.equal(/\binnerHTML\b/.test(stripComments(OOKCITE_SHELF_SRC)), false);
+  assert.equal(/\binnerHTML\b/.test(stripComments(COLLECTIONS_FILTER_SRC)), false);
 });
 
 function createPackagesHarness({ url = "https://example.com/packages/", multipleRoots = false, fetchData } = {}) {
@@ -345,8 +348,14 @@ function createPackagesHarness({ url = "https://example.com/packages/", multiple
         "data-summary": "energy landscape exploration",
         "data-ecosystem": "conda-forge conda-forge",
         "data-role": "maintainer",
+        "data-notes": "fortran chemistry toolchain",
       },
     });
+    const rowCfName = new MiniNode("h3", documentObj, { className: "pkg-row__name" });
+    const rowCfLink = new MiniNode("a", documentObj, { attrs: { href: "https://anaconda.org/conda-forge/eon" } });
+    rowCfLink.textContent = "eon";
+    rowCfName.appendChild(rowCfLink);
+    rowCf.appendChild(rowCfName);
     ecoCf.appendChild(rowCf);
 
     const ecoCrates = new MiniNode("section", documentObj, {
@@ -361,8 +370,14 @@ function createPackagesHarness({ url = "https://example.com/packages/", multiple
         "data-summary": "rpc potential interface",
         "data-ecosystem": "crates crates.io",
         "data-role": "owner",
+        "data-notes": "fortran chemistry bridge",
       },
     });
+    const rowCratesName = new MiniNode("h3", documentObj, { className: "pkg-row__name" });
+    const rowCratesLink = new MiniNode("a", documentObj, { attrs: { href: "https://crates.io/crates/rgpot" } });
+    rowCratesLink.textContent = "rgpot";
+    rowCratesName.appendChild(rowCratesLink);
+    rowCrates.appendChild(rowCratesName);
     ecoCrates.appendChild(rowCrates);
 
     const ecoUp = new MiniNode("section", documentObj, {
@@ -383,12 +398,26 @@ function createPackagesHarness({ url = "https://example.com/packages/", multiple
     const waTitle = new MiniNode("h3", documentObj, { attrs: { "data-wa-repos-title": "" } });
     const waMeta = new MiniNode("span", documentObj, { attrs: { "data-wa-repos-meta": "" } });
     const orgFilter = new MiniNode("input", documentObj, { attrs: { "data-wa-org-filter": "" } });
+    const orgSort = new MiniNode("select", documentObj, { attrs: { "data-wa-org-sort": "" }, value: "count" });
+    for (const [val, label] of [["count", "Most repos"], ["alpha", "A–Z"]]) {
+      const opt = new MiniNode("option", documentObj, { value: val });
+      opt.textContent = label;
+      orgSort.appendChild(opt);
+    }
+    const orgEmpty = new MiniNode("div", documentObj, { attrs: { "data-wa-org-empty": "" } });
+    orgEmpty.hidden = true;
+    const orgEmptyMsg = new MiniNode("p", documentObj, { attrs: { "data-wa-org-empty-msg": "" } });
+    const orgClear = new MiniNode("button", documentObj, { attrs: { "data-wa-org-clear": "" } });
+    orgEmpty.appendChild(orgEmptyMsg);
+    orgEmpty.appendChild(orgClear);
     waPanel.appendChild(waTitle);
     waPanel.appendChild(waMeta);
     waPanel.appendChild(waList);
     waDetails.appendChild(notablesHost);
     waDetails.appendChild(orgFilter);
+    waDetails.appendChild(orgSort);
     waDetails.appendChild(waStatus);
+    waDetails.appendChild(orgEmpty);
     waDetails.appendChild(orgsHost);
     waDetails.appendChild(waPanel);
     ecoUp.appendChild(waDetails);
@@ -443,8 +472,10 @@ function createPackagesHarness({ url = "https://example.com/packages/", multiple
       tocRet,
       ecoCf,
       rowCf,
+      rowCfLink,
       ecoCrates,
       rowCrates,
+      rowCratesLink,
       ecoUp,
       waDetails,
       notablesHost,
@@ -453,6 +484,10 @@ function createPackagesHarness({ url = "https://example.com/packages/", multiple
       waList,
       waMeta,
       orgFilter,
+      orgSort,
+      orgEmpty,
+      orgEmptyMsg,
+      orgClear,
       ecoRet,
       retDetails,
       retReg,
@@ -949,4 +984,240 @@ test("ookcite-shelf filters multi-word queries, sorts by year/title/default orde
   assert.equal(esc.defaultPrevented, true);
   assert.equal(input.value, "");
   assert.equal(visibleOrders().length, 4);
+});
+
+test("packages-catalog supports multi-word notes matching, ecosystem breakdown, ArrowDown focus, org A–Z sort, and org zero-match recovery", async () => {
+  const h = createPackagesHarness({
+    url: "https://example.com/packages/",
+    fetchData: {
+      forges: [
+        {
+          id: "github",
+          name: "GitHub",
+          host: "github.com",
+          notables: [],
+          orgs: [
+            { org: "zeta", count: 9, public_count: 9, private_count: 0, url: "https://github.com/zeta", repos: [] },
+            { org: "alpha", count: 2, public_count: 2, private_count: 0, url: "https://github.com/alpha", repos: [] },
+          ],
+        },
+      ],
+    },
+  });
+
+  // Multi-word query across ecosystem + notes ("conda fortran") matches only eon.
+  h.input.value = "conda fortran";
+  h.input.dispatch("input");
+  assert.equal(h.rowCf.hidden, false);
+  assert.equal(h.rowCrates.hidden, true);
+  assert.equal(h.status.textContent, "1 match");
+
+  // Multi-word query matching across 2 ecosystems reports ecosystem count.
+  h.input.value = "fortran chemistry";
+  h.input.dispatch("input");
+  assert.equal(h.rowCf.hidden, false);
+  assert.equal(h.rowCrates.hidden, false);
+  assert.equal(h.status.textContent, "2 matches across 2 ecosystems");
+
+  // ArrowDown moves focus from filter input to first visible package link.
+  h.input.value = "crates bridge";
+  h.input.dispatch("input");
+  const downEv = h.input.dispatch("keydown", { key: "ArrowDown" });
+  assert.equal(downEv.defaultPrevented, true);
+  assert.equal(h.documentObj.activeElement, h.rowCratesLink);
+
+  // Open write-access details and verify org sorting (count -> alpha) and zero-match recovery.
+  h.tocUp.dispatch("click");
+  await flush();
+  const orgNames = () =>
+    h.orgsHost.querySelectorAll("button.wa__org-row .wa__org-name").map(el => el.textContent);
+  assert.deepEqual(orgNames(), ["zeta", "alpha"]);
+
+  h.orgSort.value = "alpha";
+  h.orgSort.dispatch("change");
+  assert.deepEqual(orgNames(), ["alpha", "zeta"]);
+
+  h.orgFilter.value = "nomatchorg";
+  h.orgFilter.dispatch("input");
+  assert.equal(h.orgEmpty.hidden, false);
+  assert.equal(h.orgEmptyMsg.textContent, 'No organizations match "nomatchorg".');
+  assert.deepEqual(orgNames(), []);
+
+  h.orgClear.dispatch("click");
+  assert.equal(h.orgFilter.value, "");
+  assert.equal(h.orgEmpty.hidden, true);
+  assert.deepEqual(orgNames(), ["alpha", "zeta"]);
+  assert.equal(h.documentObj.activeElement, h.orgFilter);
+});
+
+test("collections-filter supports multi-word filtering, recent/entries/reading/alpha sorting, URL sync, ArrowDown, Escape, and empty recovery", () => {
+  const parsed = new URL("https://example.com/series/?sort=entries");
+  const locationObj = {
+    origin: parsed.origin,
+    href: parsed.href,
+    search: parsed.search,
+    pathname: parsed.pathname,
+  };
+  const historyObj = {
+    replaceState(_state, _title, nextUrl) {
+      const next = new URL(String(nextUrl), locationObj.origin);
+      locationObj.href = next.href;
+      locationObj.search = next.search;
+      locationObj.pathname = next.pathname;
+    },
+  };
+  const winListeners = new Map();
+  const windowObj = {
+    addEventListener(type, fn) {
+      if (!winListeners.has(type)) winListeners.set(type, []);
+      winListeners.get(type).push(fn);
+    },
+  };
+  const documentObj = {
+    activeElement: null,
+    createDocumentFragment: () => new MiniNode("#fragment", documentObj),
+  };
+  const body = new MiniNode("body", documentObj);
+  documentObj.querySelector = sel => body.querySelector(sel);
+  documentObj.querySelectorAll = sel => body.querySelectorAll(sel);
+
+  const root = new MiniNode("main", documentObj, { attrs: { "data-collections-root": "" } });
+  const controls = new MiniNode("div", documentObj, {
+    attrs: { "data-collections-controls": "" },
+    dataset: { defaultSort: "recent", singular: "series", plural: "series" },
+  });
+  controls.hidden = true;
+  const input = new MiniNode("input", documentObj, { id: "collection-query", attrs: { "data-collections-filter": "" } });
+  const sortSelect = new MiniNode("select", documentObj, {
+    id: "collection-sort",
+    attrs: { "data-collections-sort": "" },
+    value: "recent",
+  });
+  for (const [val, label] of [
+    ["recent", "Latest updated"],
+    ["entries", "Most entries"],
+    ["reading", "Longest read"],
+    ["alpha", "A–Z"],
+  ]) {
+    const opt = new MiniNode("option", documentObj, { value: val });
+    opt.textContent = label;
+    sortSelect.appendChild(opt);
+  }
+  const countEl = new MiniNode("span", documentObj, { attrs: { "data-collections-count": "" } });
+  controls.appendChild(input);
+  controls.appendChild(sortSelect);
+  controls.appendChild(countEl);
+
+  const emptyBox = new MiniNode("div", documentObj, { attrs: { "data-collections-empty": "" } });
+  emptyBox.hidden = true;
+  const emptyMsg = new MiniNode("p", documentObj, { attrs: { "data-collections-empty-msg": "" } });
+  const clearBtn = new MiniNode("button", documentObj, { attrs: { "data-collections-clear": "" } });
+  emptyBox.appendChild(emptyMsg);
+  emptyBox.appendChild(clearBtn);
+
+  const list = new MiniNode("ul", documentObj, { attrs: { "data-collections-list": "" } });
+  const entries = [
+    { slug: "zig", order: "0", title: "zig workflows", search: "zig workflows build systems", count: "2", minutes: "14", updated: "1700000300" },
+    { slug: "fortran", order: "1", title: "fortran f2py", search: "fortran f2py python bindings", count: "6", minutes: "45", updated: "1700000200" },
+    { slug: "bayes", order: "2", title: "bayesian stats", search: "bayesian stats chemistry priors", count: "4", minutes: "70", updated: "1700000100" },
+  ];
+  const linksBySlug = {};
+  for (const e of entries) {
+    const li = new MiniNode("li", documentObj, {
+      attrs: { "data-collections-item": "" },
+      dataset: {
+        order: e.order,
+        title: e.title,
+        search: e.search,
+        count: e.count,
+        minutes: e.minutes,
+        updated: e.updated,
+      },
+    });
+    const link = new MiniNode("a", documentObj, { className: "collection-link", attrs: { href: `/series/${e.slug}/` } });
+    link.textContent = e.title;
+    linksBySlug[e.slug] = link;
+    li.appendChild(link);
+    list.appendChild(li);
+  }
+
+  root.appendChild(controls);
+  root.appendChild(emptyBox);
+  root.appendChild(list);
+  body.appendChild(root);
+
+  vm.runInNewContext(
+    COLLECTIONS_FILTER_SRC,
+    {
+      window: windowObj,
+      document: documentObj,
+      location: locationObj,
+      history: historyObj,
+      URL,
+      URLSearchParams,
+    },
+    { filename: "collections-filter.js" }
+  );
+
+  const visibleTitles = () => list.children.filter(li => !li.hidden).map(li => li.dataset.title);
+
+  // Restores ?sort=entries from initial URL.
+  assert.equal(controls.hidden, false);
+  assert.equal(sortSelect.value, "entries");
+  assert.deepEqual(visibleTitles(), ["fortran f2py", "bayesian stats", "zig workflows"]);
+  assert.equal(countEl.textContent, "3 series · Most entries");
+
+  // ArrowDown focuses the top visible item in the CURRENTLY sorted order (fortran, not zig).
+  const downEv = input.dispatch("keydown", { key: "ArrowDown" });
+  assert.equal(downEv.defaultPrevented, true);
+  assert.equal(documentObj.activeElement, linksBySlug.fortran);
+
+  // Sort by reading time (longest first).
+  sortSelect.value = "reading";
+  sortSelect.dispatch("change");
+  assert.deepEqual(visibleTitles(), ["bayesian stats", "fortran f2py", "zig workflows"]);
+  assert.equal(locationObj.search, "?sort=reading");
+
+  // Sort A–Z.
+  sortSelect.value = "alpha";
+  sortSelect.dispatch("change");
+  assert.deepEqual(visibleTitles(), ["bayesian stats", "fortran f2py", "zig workflows"]);
+
+  // Multi-word filter + deterministic ?q=...&sort=... URL ordering.
+  input.value = "python fortran";
+  input.dispatch("input");
+  assert.deepEqual(visibleTitles(), ["fortran f2py"]);
+  assert.equal(countEl.textContent, "1 of 3 series");
+  assert.equal(locationObj.search, "?q=python+fortran&sort=alpha");
+
+  // Zero-match recovery + Clear filter.
+  input.value = "nomatchseries";
+  input.dispatch("input");
+  assert.deepEqual(visibleTitles(), []);
+  assert.equal(emptyBox.hidden, false);
+  assert.equal(emptyMsg.textContent, "No series match “nomatchseries”.");
+  assert.equal(countEl.textContent, "No matching series");
+
+  clearBtn.dispatch("click");
+  assert.equal(input.value, "");
+  assert.equal(emptyBox.hidden, true);
+  assert.equal(visibleTitles().length, 3);
+  assert.equal(locationObj.search, "?sort=alpha");
+  assert.equal(documentObj.activeElement, input);
+
+  // Return to default sort drops ?sort=.
+  sortSelect.value = "recent";
+  sortSelect.dispatch("change");
+  assert.deepEqual(visibleTitles(), ["zig workflows", "fortran f2py", "bayesian stats"]);
+  assert.equal(countEl.textContent, "3 series");
+  assert.equal(locationObj.search, "");
+
+  // Escape clears active query.
+  input.value = "zig";
+  input.dispatch("input");
+  assert.deepEqual(visibleTitles(), ["zig workflows"]);
+  const esc = input.dispatch("keydown", { key: "Escape" });
+  assert.equal(esc.defaultPrevented, true);
+  assert.equal(input.value, "");
+  assert.equal(visibleTitles().length, 3);
 });

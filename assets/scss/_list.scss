@@ -77,7 +77,9 @@
     }
 
     .archive-back {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--touch-target);
       padding-block: 0.3rem;
       color: var(--link);
       text-underline-offset: 0.2em;

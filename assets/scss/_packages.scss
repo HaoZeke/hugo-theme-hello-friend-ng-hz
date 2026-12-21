@@ -812,7 +812,16 @@
     }
   }
 
-  .wa__filter {
+  .wa__org-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.75rem;
+    max-inline-size: 100%;
+  }
+
+  .wa__filter,
+  .wa__org-sort {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -828,9 +837,8 @@
     color: var(--fg-secondary);
   }
 
-  .wa__filter-input {
-    inline-size: 11rem;
-    max-inline-size: 100%;
+  .wa__filter-input,
+  .wa__sort-select {
     min-block-size: max(44px, var(--touch-target, 44px));
     padding-block: 0.3rem;
     padding-inline: 0.45rem;
@@ -845,6 +853,57 @@
       outline: 2px solid var(--link);
       outline-offset: 1px;
       border-color: var(--link);
+    }
+  }
+
+  .wa__filter-input {
+    inline-size: 11rem;
+    max-inline-size: 100%;
+  }
+
+  .wa__sort-select {
+    cursor: pointer;
+  }
+
+  .wa__org-empty {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    margin-block: 0.5rem;
+    padding: 0.65rem 0.85rem;
+    border: 1px dashed var(--border);
+    background: var(--bg-secondary);
+
+    &:not([hidden]) {
+      display: flex;
+    }
+  }
+
+  .wa__org-empty-msg {
+    margin: 0;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.82rem;
+    color: var(--fg-secondary);
+  }
+
+  .wa__org-empty-clear {
+    min-block-size: max(44px, var(--touch-target, 44px));
+    margin: 0;
+    padding-block: 0.3rem;
+    padding-inline: 0.7rem;
+    border: 1px solid var(--border-control, var(--border));
+    border-radius: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.78rem;
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--link);
+      color: var(--link);
+      background: var(--highlight);
     }
   }
 
@@ -1209,7 +1268,7 @@
     font-size: 0.78rem;
   }
 
-  .packages-catalog :is(input, button, a, summary):focus-visible {
+  .packages-catalog :is(input, button, a, summary, select):focus-visible {
     outline: 3px solid var(--link);
     outline-offset: 2px;
   }
@@ -1308,6 +1367,8 @@
       .wa__bar-action,
       .wa__forges,
       .wa__filter,
+      .wa__org-sort,
+      .wa__org-empty,
       .retired-reg__toggle {
         display: none;
       }

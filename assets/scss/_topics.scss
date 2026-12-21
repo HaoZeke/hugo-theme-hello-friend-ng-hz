@@ -160,6 +160,96 @@
     white-space: nowrap;
   }
 
+  .collection-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.9rem;
+    margin-block: 0.75rem 1rem;
+    padding-block: 0.5rem;
+
+    &[hidden] {
+      display: none;
+    }
+
+    &__label {
+      font-weight: 600;
+    }
+
+    input {
+      min-inline-size: 0;
+      flex: 1 1 13rem;
+      min-block-size: var(--touch-target);
+      padding: 0.4rem 0.6rem;
+      border: 1px solid var(--border-control);
+      background: var(--bg);
+      color: var(--fg);
+      border-radius: 0.3em;
+    }
+
+    &__sort {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    select {
+      min-block-size: var(--touch-target);
+      padding: 0.35rem 0.6rem;
+      border: 1px solid var(--border-control);
+      border-radius: 0.3em;
+      background: var(--bg);
+      color: var(--fg);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    &__count {
+      font-size: 0.9rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--fg-secondary);
+    }
+  }
+
+  .collection-empty {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-block: 0.75rem 1rem;
+    padding: 0.85rem 1rem;
+    border: 1px dashed var(--border);
+    border-radius: 0.35em;
+    background: var(--bg-secondary);
+
+    &:not([hidden]) {
+      display: flex;
+    }
+
+    p {
+      margin: 0;
+      color: var(--fg-secondary);
+    }
+
+    &__clear {
+      min-block-size: var(--touch-target);
+      padding: 0.35rem 0.75rem;
+      border: 1px solid var(--border-control);
+      border-radius: 0.3em;
+      background: var(--bg);
+      color: var(--fg);
+      font: 600 0.85rem/1 var(--font-sans);
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        border-color: var(--link);
+        color: var(--link);
+        background: var(--highlight);
+      }
+    }
+  }
+
   .collection-list {
     list-style: none;
     padding: 0;
@@ -169,13 +259,18 @@
       border-block-start: 1px solid var(--border);
       padding-block: 0.8rem 1.1rem;
 
+      &[hidden] {
+        display: none;
+      }
+
       > a,
       .collection-link {
         display: flex;
         flex-wrap: wrap;
-        align-items: baseline;
+        align-items: center;
         justify-content: space-between;
         gap: 0.2rem 0.75rem;
+        min-block-size: var(--touch-target);
         padding-block: 0.35rem;
 
         &:is(:hover, :focus-visible) .collection-title {
@@ -224,7 +319,9 @@
     .topic-filter,
     .topic-jump,
     .topic-picks,
-    .topic-empty {
+    .topic-empty,
+    .collection-controls,
+    .collection-empty {
       display: none;
     }
   }

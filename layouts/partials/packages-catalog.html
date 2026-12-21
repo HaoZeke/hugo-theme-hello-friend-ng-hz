@@ -303,7 +303,8 @@
                data-name="{{ $pkg.name | default "" | lower }}"
                data-summary="{{ $pkg.summary | default "" | lower }}"
                data-ecosystem="{{ printf "%v %v" ($eco.id | default "") ($eco.name | default "") | lower | strings.TrimSpace }}"
-               data-role="{{ $pkg.role | default "" | lower }}">
+               data-role="{{ $pkg.role | default "" | lower }}"
+               data-notes="{{ $pkg.notes | default "" | lower }}">
         {{ $hPkgOpen }}
           {{- if $regURL -}}
             <a href="{{ $regURL }}"{{ if or (hasPrefix $regURL "https://") (hasPrefix $regURL "http://") }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $pkg.name }}</a>
@@ -419,13 +420,26 @@
         <div class="wa__block">
           <div class="wa__org-head">
             {{ $hWaLabelOpen }}Organizations{{ $hWaLabelClose }}
-            <label class="wa__filter">
-              <span class="wa__filter-label">Filter organizations</span>
-              <input type="search" class="wa__filter-input" data-wa-org-filter
-                     placeholder="org name…" autocomplete="off" spellcheck="false" />
-            </label>
+            <div class="wa__org-controls">
+              <label class="wa__filter">
+                <span class="wa__filter-label">Filter organizations</span>
+                <input type="search" class="wa__filter-input" data-wa-org-filter
+                       placeholder="org name…" autocomplete="off" spellcheck="false" />
+              </label>
+              <label class="wa__org-sort">
+                <span class="wa__filter-label">Sort</span>
+                <select class="wa__sort-select" data-wa-org-sort>
+                  <option value="count" selected>Most repos</option>
+                  <option value="alpha">A–Z</option>
+                </select>
+              </label>
+            </div>
           </div>
           <p class="wa__status" data-wa-status role="status" aria-live="polite" hidden></p>
+          <div class="wa__org-empty" data-wa-org-empty hidden>
+            <p class="wa__org-empty-msg" data-wa-org-empty-msg role="status" aria-live="polite"></p>
+            <button type="button" class="wa__org-empty-clear" data-wa-org-clear>Clear filter</button>
+          </div>
           <div class="wa__org-table" data-wa-orgs role="group" aria-label="Organizations"></div>
           <div class="wa__repos" data-wa-repos id="{{ $idPrefix }}-wa-repos" hidden>
             <div class="wa__repos-head">
@@ -509,7 +523,8 @@
               <article class="pkg-row retired-reg__row" role="listitem"
                        data-name="{{ $pkg.name | default "" | lower }}"
                        data-summary="{{ $pkg.summary | default "" | lower }} {{ $reg.name | default "" | lower }}"
-                       data-ecosystem="{{ printf "retired %v %v" ($reg.id | default "") ($reg.name | default "") | lower | strings.TrimSpace }}">
+                       data-ecosystem="{{ printf "retired %v %v" ($reg.id | default "") ($reg.name | default "") | lower | strings.TrimSpace }}"
+                       data-notes="{{ $pkg.last_touched_note | default "" | lower }}">
                 {{ $hRetOpen }}
                   {{- if $rRegURL -}}
                     <a href="{{ $rRegURL }}"{{ if or (hasPrefix $rRegURL "https://") (hasPrefix $rRegURL "http://") }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $pkg.name }}</a>

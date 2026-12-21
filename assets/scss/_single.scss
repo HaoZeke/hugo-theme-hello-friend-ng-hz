@@ -202,6 +202,8 @@
 
         a {
           display: flex;
+          align-items: center;
+          min-block-size: var(--touch-target);
           padding: 0.5rem 1rem;
           text-decoration: none;
           text-overflow: ellipsis;
@@ -261,7 +263,8 @@
 
     summary {
       cursor: pointer;
-      padding: 0.55em 0.85em;
+      min-block-size: var(--touch-target);
+      padding: 0.65rem 0.85rem;
       font-family: var(--font-sans);
       font-weight: 600;
       list-style-position: outside;
@@ -534,6 +537,12 @@
 
     .cite-this-page {
       break-inside: avoid;
+    }
+
+    .cite-this-page__bibtex {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      overflow: visible;
     }
   }
 }

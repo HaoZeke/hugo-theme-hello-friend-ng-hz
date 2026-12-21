@@ -144,6 +144,7 @@
     function apply(shouldSyncUrl) {
       var raw = (input.value || '').trim();
       var q = raw.toLowerCase();
+      var words = q ? q.split(/\s+/).filter(Boolean) : [];
       var shown = 0;
 
       rows.forEach(function (row) {
@@ -151,16 +152,20 @@
           (row.getAttribute('data-name') || '') + ' ' +
           (row.getAttribute('data-summary') || '') + ' ' +
           (row.getAttribute('data-ecosystem') || '') + ' ' +
-          (row.getAttribute('data-role') || '')
+          (row.getAttribute('data-role') || '') + ' ' +
+          (row.getAttribute('data-notes') || '')
         ).toLowerCase();
-        var ok = !q || hay.indexOf(q) !== -1;
+        var ok = !words.length || words.every(function (w) { return hay.indexOf(w) !== -1; });
         row.hidden = !ok;
         if (ok) shown += 1;
       });
 
+      var shownEcos = 0;
       ecos.forEach(function (eco) {
         if (eco.getAttribute('data-ecosystem') === 'upstream') return;
-        eco.hidden = !eco.querySelector('.pkg-row:not([hidden])');
+        var hasVisible = Boolean(eco.querySelector('.pkg-row:not([hidden])'));
+        eco.hidden = !hasVisible;
+        if (hasVisible) shownEcos += 1;
       });
 
       retired.forEach(function (group) {
@@ -197,9 +202,15 @@
       }
 
       if (status) {
-        status.textContent = q
-          ? (shown === 0 ? 'No matching packages' : shown + ' match' + (shown === 1 ? '' : 'es'))
-          : '';
+        if (!q) {
+          status.textContent = '';
+        } else if (shown === 0) {
+          status.textContent = 'No matching packages';
+        } else if (shownEcos > 1) {
+          status.textContent = shown + ' match' + (shown === 1 ? '' : 'es') + ' across ' + shownEcos + ' ecosystems';
+        } else {
+          status.textContent = shown + ' match' + (shown === 1 ? '' : 'es');
+        }
       }
 
       if (shouldSyncUrl) updateUrl(raw);
@@ -221,6 +232,13 @@
         event.preventDefault();
         input.value = '';
         apply(true);
+      } else if (event.key === 'ArrowDown') {
+        var firstRow = rows.find(function (row) { return !row.hidden; });
+        var firstLink = firstRow ? firstRow.querySelector('.pkg-row__name a, a') : null;
+        if (firstLink && typeof firstLink.focus === 'function') {
+          event.preventDefault();
+          firstLink.focus();
+        }
       }
     });
     if (clearBtn) {
@@ -255,6 +273,10 @@
     var title = details.querySelector('[data-wa-repos-title]');
     var meta = details.querySelector('[data-wa-repos-meta]');
     var orgFilter = details.querySelector('[data-wa-org-filter]');
+    var orgSort = details.querySelector('[data-wa-org-sort]');
+    var orgEmpty = details.querySelector('[data-wa-org-empty]');
+    var orgEmptyMsg = details.querySelector('[data-wa-org-empty-msg]');
+    var orgClear = details.querySelector('[data-wa-org-clear]');
     var tabs = details.querySelector('[data-wa-forges]');
 
     function allOrgs() {
@@ -276,7 +298,13 @@
           });
         });
       });
+      var sortMode = orgSort && orgSort.value === 'alpha' ? 'alpha' : 'count';
       out.sort(function (a, b) {
+        if (sortMode === 'alpha') {
+          var byName = String(a.org).toLowerCase().localeCompare(String(b.org).toLowerCase());
+          if (byName !== 0) return byName;
+          return b.count - a.count;
+        }
         if (b.count !== a.count) return b.count - a.count;
         return String(a.org).toLowerCase().localeCompare(String(b.org).toLowerCase());
       });
@@ -412,7 +440,7 @@
       });
 
       if (status && dataCache) {
-        if (q) {
+        if (q && (shown > 0 || !orgEmpty)) {
           status.hidden = false;
           status.textContent = shown > 0
             ? 'Showing ' + shown + ' of ' + orgs.length + ' organization' + (orgs.length === 1 ? '' : 's') + ' matching "' + rawFilter + '".'
@@ -420,6 +448,14 @@
         } else {
           status.hidden = true;
           status.textContent = '';
+        }
+      }
+
+      if (orgEmpty) {
+        var noOrgMatch = Boolean(dataCache && q && shown === 0);
+        orgEmpty.hidden = !noOrgMatch;
+        if (orgEmptyMsg) {
+          orgEmptyMsg.textContent = noOrgMatch ? 'No organizations match "' + rawFilter + '".' : '';
         }
       }
     }
@@ -567,6 +603,20 @@
           orgFilter.value = '';
           renderOrgs('');
         }
+      });
+    }
+
+    if (orgSort) {
+      orgSort.addEventListener('change', function () {
+        renderOrgs(orgFilter ? orgFilter.value : '');
+      });
+    }
+
+    if (orgClear) {
+      orgClear.addEventListener('click', function () {
+        if (orgFilter) orgFilter.value = '';
+        renderOrgs('');
+        if (orgFilter) focusWithoutScroll(orgFilter);
       });
     }
 
