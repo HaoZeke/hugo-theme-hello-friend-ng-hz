@@ -36,7 +36,7 @@
   {{- $src := partialCached "static-asset.html" $rawSrc $rawSrc site.BaseURL -}}
   {{- $alt := index $cfg "alt" | default "Written by human, not by AI" -}}
   {{- if $src }}
-<p class="human-author-badge">
+<p class="human-author-badge"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
     <a class="human-author-badge__link" href="{{ $href }}" target="_blank" rel="noopener noreferrer">
         <img id="notbyai" class="human-author-badge__img" src="{{ $src }}" alt="{{ $alt }}" width="131" height="42" loading="lazy" decoding="async">
     </a>

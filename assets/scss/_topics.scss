@@ -315,6 +315,19 @@
 }
 
 @layer utilities {
+  @media (forced-colors: active) {
+    .topic-picks a,
+    .topic-empty__clear,
+    .collection-empty__clear {
+      border: 1px solid ButtonBorder;
+    }
+
+    .topic-empty,
+    .collection-empty {
+      border-color: CanvasText;
+    }
+  }
+
   @media print {
     .topic-filter,
     .topic-jump,

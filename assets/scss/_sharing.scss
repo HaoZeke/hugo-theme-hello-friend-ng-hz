@@ -130,7 +130,23 @@
 }
 
 @layer utilities {
+  @media (prefers-reduced-motion: reduce) {
+    .sharing-icons__item {
+      transition: none;
+    }
+  }
+
   @media (forced-colors: active) {
+    .sharing-icons__item {
+      border: 1px solid ButtonBorder;
+
+      &[data-copied="true"] {
+        background: Highlight;
+        color: HighlightText;
+        border-color: Highlight;
+      }
+    }
+
     .human-author-badge__img {
       border: 1px solid CanvasText;
       filter: none;

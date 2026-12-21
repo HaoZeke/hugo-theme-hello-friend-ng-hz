@@ -356,6 +356,19 @@
 }
 
 @layer utilities {
+  @media (prefers-reduced-motion: reduce) {
+    .archive-feeds__link,
+    .error-404 .btn-404 a {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .archive-feeds__link {
+      border-color: ButtonBorder;
+    }
+  }
+
   @media print {
     .archive-feeds,
     .navPagi {
