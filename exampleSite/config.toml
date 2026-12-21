@@ -99,7 +99,8 @@ enableMissingTranslationPlaceholders = false
   # Reading and code features
   littlefoot = true
   prism = false
-  codefold = false
+  codefold = true
+  postPdf = false
   praiseNetlify = false
   showHumanAuthorBadge = false
 
@@ -122,6 +123,44 @@ enableMissingTranslationPlaceholders = false
 [params.logo]
   logoText     = "cd /home/"
   logoHomeLink = "/"
+
+# Ecosystem integrations (all opt-in; toggle each with `enabled = true|false`)
+[params.snapper]
+  enabled = true
+  default = "off"
+  # wasm = "/snapper-wasm/snapper_fmt.js" # optional browser WASM fallback
+
+[params.meerkat]
+  enabled = true
+  dataFile = "adoption_rollup"
+  statsPage = "/stats/"
+
+[params.ookcite]
+  enabled = true
+  # Set fetchRemoteBib = true on live sites to enrich Pandoc #refs DOI blocks at build time.
+  fetchRemoteBib = false
+
+# Optional: Cookieless analytics via Antics
+# [params.antics]
+#   enabled = true
+#   host = "https://antics-api.turtletech.us"
+#   errors = true
+#   outboundLinks = true
+
+# Optional: Babbler comments (alias: [params.ttechComments])
+# [params.babbler]
+#   enabled = true
+#   host = "https://comments.turtletech.us"
+#   siteID = "your-site-id"
+#   theme = "auto"
+
+# Optional: Toggle footer service badges bar or append custom badges
+# [params.footer]
+#   serviceBadges = true
+# [[params.services]]
+#   name = "Status"
+#   label = "Service status"
+#   url = "https://status.example.com/"
 
 # Optional: add favicon files to static/ and uncomment to emit favicon links.
 # [params.favicon.color]
@@ -213,6 +252,11 @@ enableMissingTranslationPlaceholders = false
       url        = "/tags/"
       weight     = 30
     [[languages.fr.menus.main]]
+      identifier = "stats"
+      name       = "Stats"
+      url        = "/stats/"
+      weight     = 35
+    [[languages.fr.menus.main]]
       identifier = "about"
       name       = "À propos"
       url        = "/about/"
@@ -234,6 +278,11 @@ enableMissingTranslationPlaceholders = false
     name       = "Tags"
     url        = "/tags/"
     weight     = 30
+  [[menus.main]]
+    identifier = "stats"
+    name       = "Stats"
+    url        = "/stats/"
+    weight     = 35
   [[menus.main]]
     identifier = "about"
     name       = "About"

@@ -10,10 +10,14 @@ Every built-in feature of Hello Friend NG-HZ with copy-pasteable TOML, Markdown,
 - [Syntax Highlighting, Copy Button & Code Folding](#syntax-highlighting-copy-button--code-folding)
 - [Reproducible Code Checkout Panels (`data/post_code.toml`)](#reproducible-code-checkout-panels-datapost_codetoml)
 - [BibTeX Citation Box (`Cite this page`)](#bibtex-citation-box-cite-this-page)
+- [OokCite Reading Lists & Bibliography Enrichment](#ookcite-reading-lists--bibliography-enrichment)
+- [Meerkat Open-Source Adoption Rollups](#meerkat-open-source-adoption-rollups)
 - [Multi-Part Series Navigation](#multi-part-series-navigation)
 - [Footnotes & Littlefoot Popovers](#footnotes--littlefoot-popovers)
 - [Dark-Aware Scientific Plots, Diagrams & Drawings](#dark-aware-scientific-plots-diagrams--drawings)
 - [Semantic Line Breaks (Snapper)](#semantic-line-breaks-snapper)
+- [Per-Page Light & Dark PDF Export](#per-page-light--dark-pdf-export)
+- [Footer Service Badges (`site-services`)](#footer-service-badges-site-services)
 - [Full-Text Search (Built-in & Lazy DocSearch)](#full-text-search-built-in--lazy-docsearch)
 - [Tags (`data/tag_titles.toml`) & Multi-Author Support](#tags-datatag_titlestoml--multi-author-support)
 - [Shortcodes & Markdown Render Hooks](#shortcodes--markdown-render-hooks)
@@ -142,14 +146,14 @@ Use Hugo's built-in Chroma highlighter with external theme classes (`noClasses =
 
 ### Optional Code Folding
 
-Enable Readmore.js collapsing on long `.highlight` code blocks in `hugo.toml`:
+Enable native accessible collapsing on tall `.highlight` code blocks (`> 23rem`) in `hugo.toml`:
 
 ```toml
 [params]
   codefold = true
 ```
 
-`readmore.min.js` and `assets/js/codefold.js` are loaded **only** on pages containing `class="highlight"`, and collapse scrolling respects `prefers-reduced-motion: reduce`.
+`assets/js/codefold.js` has **zero third-party CDN dependencies** and loads **only** on pages containing `class="highlight"`. Folded blocks remain keyboard-scrollable (`role="region"`, `tabindex="0"`, `aria-controls`, `aria-expanded`), collapse scrolling respects `prefers-reduced-motion: reduce`, and `@media print` automatically expands all folded code blocks.
 
 ### Optional PrismJS
 
@@ -211,6 +215,96 @@ Post pages (`layouts/posts/single.html`) automatically include a collapsible **C
 - One-click **Copy BibTeX** button wired to `copyClipboard.js`
 
 Authors are pulled from frontmatter `author` (single string or list) and fall back to `params.author.byline` -> `params.author.name` -> `site.Title`.
+
+To hide the card site-wide or on an individual post:
+
+```toml
+[params]
+  citeThisPage = false
+# or inside [params.ookcite]:
+#   citeThisPage = false
+```
+
+```yaml
+---
+title: "Personal Note"
+citeThisPage: false
+---
+```
+
+---
+
+## OokCite Reading Lists & Bibliography Enrichment
+
+Integrate [OokCite](https://ookcite.turtletech.us/) shared reading lists and inline BibTeX copy tools without modifying layouts:
+
+```toml
+[params.ookcite]
+  enabled = true                                  # toggle integration (also emits footer badge)
+  host = "https://ookcite.turtletech.us"          # public web host
+  apiHost = "https://ookcite-api.turtletech.us"   # API host for export.bib & embed script
+  autoDetect = true                               # auto-detect <host>/shared/<token> links in .Content
+  fetchRemoteBib = true                           # fetch export.bib at build time to enrich Pandoc #refs DOIs
+  # embedIntegrity = "sha384-..."                 # SRI hash override (pinned by default for the default apiHost; set "" to disable SRI or update if upstream collection.js rotates)
+  badge = true                                    # show OokCite in the footer service badges bar
+```
+
+### Ways to Attach a Collection
+
+1. **Frontmatter token (with Pandoc `#refs` enrichment):**
+
+   ```yaml
+   ---
+   title: "Literature Review"
+   ookcite: "your_share_token"   # alias: ookciteToken
+   ---
+   ```
+
+   At build time (`layouts/partials/ookcite-bibliography.html`), when `fetchRemoteBib = true`, Hugo fetches `<apiHost>/api/v1/shared/<token>/export.bib`, matches DOIs inside Pandoc `<div id="refs"> <div class="csl-entry">` blocks, attaches accessible inline **Copy BibTeX** / **View BibTeX** controls (`ookcite-copy.html`), and places the **Browse in OokCite / Cite & save / Download .bib** toolbar (`ookcite-tools.html`) directly above `#refs`.
+
+2. **Auto-detected link:** With `autoDetect = true`, linking to `https://ookcite.turtletech.us/shared/<token>` anywhere in a post automatically attaches the toolbar and deep-links the footer OokCite badge to that collection.
+
+3. **Explicit shortcode (`dialog` or `inline` mode):**
+
+   ```markdown
+   {{< ookcite-collection token="your_share_token" title="Further Reading" >}}
+   {{< ookcite-collection token="your_share_token" title="Inline List" mode="inline" >}}
+   ```
+
+`assets/js/ookcite-embed.js` loads **only** on pages with a resolved token or `ookcite-collection` shortcode. The remote `<ookcite-collection>` web component is lazy-loaded only when a reader clicks **Browse in OokCite** (or scrolls near an `inline` list) and stays synced with live light/dark theme toggles.
+
+---
+
+## Meerkat Open-Source Adoption Rollups
+
+Render zero-telemetry build-time open-source package adoption dashboards generated by [Meerkat](https://meerkat.turtletech.us/) (`schema_version` 1 or 2 JSON):
+
+```toml
+[params.meerkat]
+  enabled = true
+  dataFile = "adoption_rollup"   # reads data/adoption_rollup.json
+  statsPage = "/stats/"          # links the footer Meerkat badge to your local dashboard
+  # chart = "/img/adoption.svg"  # optional dark-aware SVG chart above the project cards
+  # url = "https://meerkat.turtletech.us/" # fallback URL when statsPage is unset
+  badge = true                   # show Meerkat in the footer service badges bar
+```
+
+Embed the dashboard on any page with the `meerkat-rollup` shortcode (or call `{{ partial "meerkat-rollup.html" (dict "data" "adoption_rollup") }}` from a custom layout):
+
+```markdown
+{{< meerkat-rollup >}}
+{{< meerkat-rollup data="adoption_rollup" chart="/img/adoption.svg" sort="stars" showLinks="true" >}}
+```
+
+| Parameter | Default | Description |
+| :--- | :--- | :--- |
+| `data` | `params.meerkat.dataFile` or `"adoption_rollup"` | Filename under `data/` (without `.json`) |
+| `chart` | `params.meerkat.chart` | Optional SVG/image path rendered inside `<figure class="plot">` |
+| `sort` | `"downloads"` | Sort order for project cards: `downloads`, `stars`, `citations`, or `name` |
+| `showLinks` | `"true"` | Show Docs, Repository, JSON, and Antics links under each project card |
+| `headingLevel` | `2` | Heading level (`2`–`6`) for project card titles; set `3` when embedding under an `<h2>` |
+
+Everything renders to static HTML at Hugo build time with tabular numerals and zero runtime network calls.
 
 ---
 
@@ -301,19 +395,80 @@ Enabling `[params.snapper]` adds a **"One sentence per line"** toggle button in 
 
 ```toml
 [params.snapper]
-  url = "https://snapper.turtletech.us"     # footer attribution link
+  enabled = true                            # explicitly toggle on/off
+  url = "https://snapper.turtletech.us"     # footer attribution & badge link
   wasm = "/snapper-wasm/snapper_fmt.js"     # optional on-demand browser formatter
-  default = "on"                            # optional: start enabled until toggled
+  default = "off"                           # "on" or "off" initial state
+  badge = true                              # show Snapper in the footer service badges bar
+```
+
+Disable Snapper on an individual page (for example, a structured catalog or data page) in frontmatter:
+
+```yaml
+---
+title: "Package Catalog"
+snapper: false   # alias: sembr: false
+---
 ```
 
 `assets/js/sembr.js` works progressively across three modes:
 
-1. **Build-time offsets (fastest, zero WASM download)**: Pre-compute sentence break offsets into `data-snapper-cuts` attributes on `<p>` elements during site post-processing (for example with [`prepare-reading.mjs`](https://github.com/HaoZeke/haozeke.github.io/blob/src/scripts/prepare-reading.mjs)).
-2. **Pre-snapped source paragraphs**: Paragraphs already written one sentence per line in Markdown/Org work without any WASM module.
-3. **On-demand WebAssembly fallback**: The theme ships no binary. Run the included build helper before Hugo (requires `curl`, `sha256sum`, `tar`, `cargo` with `wasm32-unknown-unknown`, and `wasm-pack`):
+1. **Build-time offsets (fastest, zero WASM download):** Pre-compute sentence break offsets into `data-snapper-cuts` attributes on built HTML paragraphs using the theme's bundled script (requires `parse5` in your site's `devDependencies` and the Snapper WASM artifacts):
 
-```bash
-themes/hello-friend-ng-hz/scripts/fetch-snapper-wasm.sh static/snapper-wasm
+   ```bash
+   node themes/hello-friend-ng-hz/scripts/prepare-snapper.mjs public
+   # or specify a custom WASM directory:
+   node themes/hello-friend-ng-hz/scripts/prepare-snapper.mjs public --wasm static/snapper-wasm
+   ```
+
+2. **Pre-snapped source paragraphs:** Paragraphs already written one sentence per line in Markdown or Org work without any WASM module.
+3. **On-demand WebAssembly fallback:** The theme ships no binary. Run the included build helper before Hugo (requires `curl`, `sha256sum`, `tar`, `cargo` with `wasm32-unknown-unknown`, and `wasm-pack`):
+
+   ```bash
+   themes/hello-friend-ng-hz/scripts/fetch-snapper-wasm.sh static/snapper-wasm
+   ```
+
+---
+
+## Per-Page Light & Dark PDF Export
+
+Enable automatic Light/Dark PDF download controls next to article titles (`layouts/partials/pdf-export.html`):
+
+```toml
+[params]
+  postPdf = true
+```
+
+Place generated PDFs at `static/pdf/<content-base-name>-light.pdf` and/or `static/pdf/<content-base-name>-dark.pdf`. The control renders **only** on pages where at least one matching PDF exists, and hides cleanly in `@media print`.
+
+- **Optional shortlinks or external mirrors:** Add `data/pdf_links.json` mapping each `<slug>` to `{ "light": "https://...", "dark": "https://..." }` (only `https://` or root-relative `/` paths are accepted).
+- **Per-page opt-out:** Set `pdf: false` in frontmatter.
+- **Custom placement:** Set Scratch keys (`pdfExportStyle`, `pdfExportSlug`, `pdfExportLabel`) and call `{{ partial "pdf-export.html" . }}` in a custom layout.
+
+---
+
+## Footer Service Badges (`site-services`)
+
+Whenever one or more ecosystem integrations (`ookcite`, `meerkat`, `snapper`, `antics`) are enabled, `layouts/partials/site-services.html` automatically renders an accessible mascot badge bar in the footer using the bundled SVGs in `assets/img/services/` (subpath-safe and Hugo Modules compatible).
+
+- On pages with an OokCite collection token, the OokCite badge deep-links straight to `/shared/<token>`.
+- When `[params.meerkat] statsPage` is set, the Meerkat badge links to your local rollup page (language-aware).
+- Hide individual badges with `badge = false` under any integration table, or toggle the whole bar globally:
+
+```toml
+[params.footer]
+  serviceBadges = false
+```
+
+You can also append custom items to the bar:
+
+```toml
+[[params.services]]
+  name = "Status"
+  label = "Service status"
+  url = "https://status.example.com/"
+  # icon = "img/services/custom.svg"  # optional SVG with id="mascot" in assets/ or static/
+  # viewBox = "0 0 36 36"
 ```
 
 ---
@@ -492,7 +647,7 @@ comments: true
 ---
 ```
 
-Configure **one** provider in `hugo.toml`. (`layouts/partials/comments.html` evaluates providers in an `if / else if` chain in the order: Disqus -> Utterances -> IntenseDebate -> GraphComments -> CommentBox -> Remarkbox -> Remark42 -> TtechComments.)
+Configure **one** provider in `hugo.toml`. (`layouts/partials/comments.html` evaluates providers in an `if / else if` chain in the order: Disqus -> Utterances -> IntenseDebate -> GraphComments -> CommentBox -> Remarkbox -> Remark42 -> Babbler / TtechComments.)
 
 ### Utterances (GitHub Issues)
 
@@ -514,13 +669,19 @@ Automatically syncs with the active light/dark `data-theme`:
   siteID = "your-site-id"
 ```
 
-### TtechComments (Babbler)
+### Babbler (`[params.babbler]` / `[params.ttechComments]`)
+
+Automatically syncs live theme changes via origin-checked `postMessage` (`type: "ttech-theme"`):
 
 ```toml
-[params.ttechComments]
-  host = "https://comments.turtletech.us"
+[params.babbler] # alias: [params.ttechComments]
+  enabled = true
+  host = "https://comments.turtletech.us" # deploy on a dedicated origin to preserve iframe sandbox isolation
   siteID = "your-site-id"
-  # version = "20260526-embed-cache" # optional cache-bust tag
+  theme = "auto"                          # "auto", "light", or "dark"
+  locale = "en"                           # defaults to site language
+  # widgetIntegrity = "sha384-..."        # optional SRI hash for widget.js
+  # version = "20260526-embed-cache"      # optional cache-bust tag
 ```
 
 ### GraphComments
@@ -568,11 +729,18 @@ All trackers are opt-in in `hugo.toml` and emit zero scripts unless configured (
 
 ### Antics
 
-Includes automatic outbound link tracking (`host` defaults to `"https://antics-api.turtletech.us"`):
+Cookieless analytics rendered by `layouts/partials/antics.html` with configurable error capture and outbound-link events:
 
 ```toml
 [params.antics]
-  host = "https://antics-api.turtletech.us"
+  enabled = true
+  host = "https://antics-api.turtletech.us"        # API origin (https:// or site-relative /)
+  script = "/antics.js?v=2026-04-19-attention"     # optional script path override
+  errors = true                                    # adds data-errors="true" for JS error capture
+  outboundLinks = true                             # emit "Outbound Link" events on external clicks
+  # integrity = "sha384-..."                       # optional SRI hash for the analytics script
+  url = "https://antics.turtletech.us/"            # footer attribution & badge link
+  badge = true                                     # show Antics in the footer service badges bar
 ```
 
 ### Umami
@@ -616,7 +784,7 @@ Loads `script.hash.outbound-links.js`:
   microsoftClarity = "your-clarity-project-id"
 ```
 
-> Enabling Umami, Plausible, or Antics adds a subtle footer credit; set `disableTurtleTechAttribution = true` under `[params]` if you self-host elsewhere and want to omit the provider credit.
+> Enabling Umami, Plausible, Antics, Meerkat, Snapper, OokCite, or Babbler adds a subtle footer credit; set `disableTurtleTechAttribution = true` under `[params]` if you self-host elsewhere and want to omit the provider credit and built-in service badges (custom `[[params.services]]` entries remain visible unless `[params.footer] serviceBadges = false`).
 
 ---
 

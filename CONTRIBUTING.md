@@ -11,7 +11,7 @@ Contributions, bug reports, accessibility improvements, and documentation update
 
 Install the following tools before testing changes locally:
 
-- **Hugo Extended** `>= 0.128.0`
+- **Hugo Extended** `>= 0.141.0`
 - **Node.js** `>= 20` with PostCSS, Autoprefixer, and Dart Sass (`sass-embedded`):
 
 ```bash

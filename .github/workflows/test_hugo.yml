@@ -58,6 +58,7 @@ jobs:
           postcss --version
           hugo version
           hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --minify --gc
+          hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --baseURL "https://example.com/blog/" --destination public-subpath --minify --gc
 
       - name: Verify build outputs
         run: |
@@ -65,8 +66,17 @@ jobs:
           shopt -s nullglob
           test -s exampleSite/public/index.html
           test -s exampleSite/public/posts/index.html
+          test -s exampleSite/public/stats/index.html
+          test -s exampleSite/public/fr/stats/index.html
+          test -s exampleSite/public-subpath/stats/index.html
+          grep -q '/blog/stats/' exampleSite/public-subpath/index.html
           css_files=(exampleSite/public/main.min.*.css)
           if [ "${#css_files[@]}" -eq 0 ] || [ ! -s "${css_files[0]}" ]; then
             echo "Expected non-empty exampleSite/public/main.min.*.css" >&2
             exit 1
           fi
+          if grep -q '!important' "${css_files[0]}"; then
+            echo "Unexpected !important in ${css_files[0]}" >&2
+            exit 1
+          fi
+          node scripts/prepare-snapper.mjs --help >/dev/null

@@ -2,7 +2,7 @@
 
 A fast, accessible Hugo theme built for technical writing, research notes, and long-form engineering blogs.
 
-[![Hugo >= 0.128 Extended](https://img.shields.io/badge/Hugo-%3E%3D%200.128%20Extended-FF4088?logo=hugo&logoColor=white)](https://gohugo.io/)
+[![Hugo >= 0.141 Extended](https://img.shields.io/badge/Hugo-%3E%3D%200.141%20Extended-FF4088?logo=hugo&logoColor=white)](https://gohugo.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-095699.svg)](LICENSE.md)
 [![Live Demo](https://img.shields.io/badge/Demo-rgoswami.me-292a2d)](https://rgoswami.me)
 
@@ -18,7 +18,8 @@ A fast, accessible Hugo theme built for technical writing, research notes, and l
 | :--- | :--- |
 | **Modern CSS architecture** | Canonical cascade layers (`@layer reset, tokens, base, layout, components, utilities`), **zero `!important` overrides**, `color-scheme` + `light-dark()` + `oklch` `color-mix()`, `@container` queries (`post`, `posts`, `footer`), CSS logical properties, `content-visibility: auto`, smooth `<details>` disclosure (`interpolate-size: allow-keywords`), fluid `clamp()` typography, dedicated `@media print` stylesheet, and `prefers-reduced-motion`, `prefers-contrast`, and `forced-colors` support. |
 | **Zero-FOUC dark & light mode** | Inline boot script + `theme.js` honors `localStorage`, follows live OS `prefers-color-scheme` changes, respects `defaultTheme` (`"dark"`, `"light"`, or `"auto"`), and syncs `<meta name="theme-color">`. |
-| **Technical & research writing** | Sticky CSS Grid TOC sidebar (`>= 75rem`), auto-gated **MathJax 3** (never fires inside code blocks), one-click **BibTeX `@online`** "Cite this page", reproducible code checkout panels (`data/post_code.toml`), multi-part **series** navigation, **Littlefoot** footnote popovers (loaded only on pages with footnotes), dark-aware scientific **plots & diagrams**, WCAG-contrast alerts, and **Snapper** semantic line breaks. |
+| **Technical & research writing** | Sticky CSS Grid TOC sidebar (`>= 75rem`), auto-gated **MathJax 3** (never fires inside code blocks), one-click **BibTeX `@online`** "Cite this page", reproducible code checkout panels (`data/post_code.toml`), multi-part **series** navigation, **Littlefoot** footnote popovers (loaded only on pages with footnotes), dark-aware scientific **plots & diagrams**, WCAG-contrast alerts, native dependency-free code folding, and optional per-page **Light/Dark PDF** downloads. |
+| **Ecosystem integrations (opt-in)** | First-class partials, shortcodes, assets, and footer badges for **Antics** (cookieless analytics + error capture + outbound links), **Meerkat** (zero-telemetry build-time OSS adoption rollups via `{{< meerkat-rollup >}}`), **Snapper** (semantic line breaks with build-time `prepare-snapper.mjs` offsets or browser WASM), **OokCite** (`{{< ookcite-collection >}}` modal/inline reading lists + Pandoc `#refs` DOI BibTeX copy controls), and **Babbler** (theme-synced comments). |
 | **Fast by default** | Zero jQuery, deferred SRI-fingerprinted (`sha512`) local JS bundles, built-in zero-dependency full-text search (`/search/`), optional lazy-loaded **Algolia DocSearch** (`Ctrl+K` / `Cmd+K`), lazy-loaded responsive images with intrinsic `width`/`height` via Markdown render hook, and zero third-party network requests on pages that do not opt in. |
 | **Accessible & IndieWeb-ready** | WCAG 2.2 AA contrast across both palettes, `44px` minimum touch targets, semantic landmarks and skip link, keyboard-scrollable tables, accessible heading permalinks and code copy buttons, **microformats2** (`h-entry`, `h-card`), **Webmentions**, **JSON Feed 1.1**, RSS, JSON-LD (`WebSite` / `BlogPosting`), and Zotero metadata (`prism.genre`). |
 
@@ -28,7 +29,7 @@ See it running in production at **[rgoswami.me](https://rgoswami.me)**.
 
 ## Requirements
 
-- **Hugo Extended** `>= 0.128.0` (uses `css.Sass` with Dart Sass and `css.PostCSS`)
+- **Hugo Extended** `>= 0.141.0` (uses `css.Sass` with Dart Sass, `css.PostCSS`, and `try`)
 - **Dart Sass** (`sass-embedded`) available on `PATH`
 - **Node.js** with `postcss`, `postcss-cli`, and `autoprefixer` installed (required by `config/postcss.config.js`)
 
@@ -183,7 +184,7 @@ title: "Search"
 
 ## Documentation
 
-- **[Features Guide](docs/features.md)** — Alerts, sticky TOC, auto-gated MathJax 3, syntax highlighting & code copy/folding, `data/post_code.toml` checkout panels, BibTeX citation box, series navigation, Littlefoot footnotes, dark-aware plots & diagrams, Snapper semantic line breaks, built-in & DocSearch search, `data/tag_titles.toml`, multi-author pages, shortcodes, all 8 comment systems, all 6 analytics trackers, IndieWeb/Webmentions, and all 29 social icons.
+- **[Features Guide](docs/features.md)** — Alerts, sticky TOC, auto-gated MathJax 3, syntax highlighting & native code copy/folding, `data/post_code.toml` checkout panels, BibTeX citation box, **OokCite** reading lists & `#refs` enrichment, **Meerkat** adoption rollups, **Snapper** semantic line breaks (`prepare-snapper.mjs` + WASM), **Antics** analytics, **Babbler** comments, per-page **PDF** downloads, footer **service badges**, series navigation, Littlefoot footnotes, dark-aware plots & diagrams, built-in & DocSearch search, `data/tag_titles.toml`, multi-author pages, shortcodes, IndieWeb/Webmentions, and all 29 social icons.
 - **[Customization Guide](docs/customization.md)** — CSS `@layer` cascade customization (zero `!important` required), complete CSS custom property token reference, light/dark/high-contrast palettes, typography & bundled fonts, Sass variables (`[params.style]`), logo/homepage/favicon options, and Hugo layout/partial override hooks (`extra-head.html`, `customCSS`, `customJS`).
 - **[Contributing Guide](CONTRIBUTING.md)** — Local development environment, testing with `exampleSite`, CSS `@layer` and WCAG 2.2 AA standards, adding new social icons, and PR checklist.
 

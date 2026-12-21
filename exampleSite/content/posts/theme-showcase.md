@@ -39,7 +39,7 @@ All five callout variants use modern CSS `light-dark()` tokens calibrated for WC
 </div>
 
 <div class="alert warning-alert" role="note">
-  <strong>Warning:</strong> Building the theme stylesheets requires Hugo Extended (<code>&gt;= 0.128.0</code>) with Dart Sass available on <code>PATH</code>.
+  <strong>Warning:</strong> Building the theme stylesheets requires Hugo Extended (<code>&gt;= 0.141.0</code>) with Dart Sass available on <code>PATH</code>.
 </div>
 
 <div class="alert error-alert" role="note">
@@ -115,6 +115,28 @@ def rbf_kernel(x: list[float], y: list[float], length_scale: float = 1.0) -> flo
     """Evaluate an isotropic squared-exponential kernel."""
     dist_sq = sum((a - b) ** 2 for a, b in zip(x, y))
     return math.exp(-dist_sq / (2.0 * length_scale**2))
+
+
+def kernel_matrix(
+    points: list[list[float]],
+    length_scale: float = 1.0,
+    noise_variance: float = 1e-6,
+) -> list[list[float]]:
+    """Build a symmetric positive-definite Gram matrix with diagonal jitter."""
+    n = len(points)
+    gram = [[0.0] * n for _ in range(n)]
+    for i in range(n):
+        gram[i][i] = 1.0 + noise_variance
+        for j in range(i + 1, n):
+            val = rbf_kernel(points[i], points[j], length_scale=length_scale)
+            gram[i][j] = val
+            gram[j][i] = val
+    return gram
+
+
+def trace(matrix: list[list[float]]) -> float:
+    """Return the trace of a square matrix."""
+    return sum(matrix[idx][idx] for idx in range(len(matrix)))
 ```
 
 ## Mathematical Typesetting with MathJax
@@ -165,6 +187,18 @@ Every post can bind directly to a pinned repository state and produce ready-to-u
 - **Series navigation:** Posts with a `series` taxonomy display reading-order navigation at both the top and bottom of the page, and appear together under [Series](/series/).
 - **Cite this page:** Open the **Cite this page** card below to copy a formatted plain citation or `@online` BibTeX entry generated from the article's authors, title, date, and permalink.
 - **Feeds and search:** Subscribe via [RSS](/posts/index.xml) or [JSON Feed](/feed.json), or filter all content live on the [Search](/search/) page.
+
+## Ecosystem Integrations
+
+The theme ships opt-in partials, shortcodes, assets, and footer badges for companion publishing tools:
+
+- **OokCite reading lists:** Embed a shared collection with the `ookcite-collection` shortcode (or attach `ookcite: "<token>"` in front matter to auto-enrich Pandoc `#refs` bibliographies):
+
+{{< ookcite-collection token="demo_reading_list" title="Theme Showcase Reading List" >}}
+
+- **Meerkat adoption metrics:** Browse the build-time package rollup on the [Adoption Stats](/stats/) page, generated from `data/adoption_rollup.json` via `{{</* meerkat-rollup */>}}`.
+- **Snapper semantic line breaks:** Toggle **One sentence per line** in the footer to read prose one sentence per line, backed by build-time offsets or on-demand WebAssembly.
+- **Antics, Babbler, and PDF export:** Configure `[params.antics]`, `[params.babbler]`, or `postPdf = true` in `config.toml` to enable cookieless analytics, theme-synced comments, or light/dark PDF downloads.
 
 [^1]: Every interactive enhancement (copy buttons, Littlefoot popovers, full-text search, and theme toggling) degrades gracefully when JavaScript is disabled.
 [^2]: The inline pre-paint script in `baseof.html` reads `localStorage.getItem("theme")` before first paint so light and dark readers never see a flash of unstyled colors.

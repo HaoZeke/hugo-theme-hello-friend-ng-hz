@@ -30,7 +30,7 @@ The theme declares its canonical layer order at the top of `assets/scss/css/mode
 | `tokens` | Design tokens in `_variables.scss` (`:root`, `.dark-theme` / `html[data-theme="dark"]`, `prefers-color-scheme`, `prefers-contrast: more`) |
 | `base` | Root/heading `clamp()` typography, `text-wrap`, blockquotes, images, figures, inline code, `<pre>`, `:focus-visible`, `<details>` transitions |
 | `layout` | Outer CSS Grid `.container`, `.header`, `.menu`, `.homePage`, `.footer` (`@container footer`), `#comments` |
-| `components` | Alerts, buttons, code copy buttons, figures/plots, footnotes, archive lists, logo, `.post-code`, search page, series, single-post layout & sticky TOC, Chroma syntax, tags/topics, webmentions |
+| `components` | Alerts, buttons, code copy & fold buttons, figures/plots, footnotes, archive lists, logo, Meerkat adoption rollups, OokCite reading lists & BibTeX rows, PDF export controls, `.post-code`, search page, series, single-post layout & sticky TOC, Chroma syntax, tags/topics, webmentions |
 | `utilities` | Visibility helpers (`.hidden`, `.hide-on-phone`, `.hide-on-tablet`), Snapper `[data-sembr="on"]` rules, `.screen-reader-text`, `@media (prefers-reduced-motion: reduce)`, `@media print` |
 
 The theme contains **zero `!important` declarations**. Only three small vendor-integration blocks sit outside `@layer` so they can cleanly style third-party stylesheets without `!important`: Littlefoot (`_footnotes.scss`), DocSearch (`_search.scss`), and IntenseDebate (`_layout.scss`).
@@ -80,6 +80,8 @@ If you want your overrides bundled, minified, and SRI-fingerprinted into `main.c
 @use "config";
 // ... keep theme @use lines ...
 @use "topics";
+@use "ookcite";
+@use "ecosystems";
 @use "site_overrides";
 ```
 
@@ -365,7 +367,13 @@ Any file you place in your site's `layouts/` or `i18n/` directory overrides the 
 | :--- | :--- |
 | `layouts/partials/extra-head.html` | Add custom head tags (no shadowing needed) |
 | `layouts/partials/footer.html` | Customize footer credits or links |
+| `layouts/partials/site-services.html` | Customize ecosystem mascot badge links in the footer |
+| `layouts/partials/antics.html` | Customize Antics analytics script or event listeners |
+| `layouts/partials/meerkat-rollup.html` | Customize Meerkat adoption rollup KPIs or project card markup |
+| `layouts/partials/ookcite-tools.html` | Customize OokCite reading-list toolbar or modal dialog |
+| `layouts/partials/pdf-export.html` | Customize per-page Light/Dark PDF download controls |
 | `layouts/partials/article-byline.html` | Change author, date, or reading-time presentation |
 | `layouts/partials/cite-this-page.html` | Customize BibTeX entry fields or citation format |
 | `layouts/partials/comments.html` | Plug in an additional comment provider |
+| `layouts/partials/ttech-comments.html` | Customize Babbler comment iframe embed |
 | `i18n/en.toml` (or `de`, `es`, `fr`, `hi`, `it`, `pt-br`) | Customize UI strings (`readingTime`, `tableOfContents`, `wordCount`, `notFound`, `archives`, `home`, `postAvailable`) |
