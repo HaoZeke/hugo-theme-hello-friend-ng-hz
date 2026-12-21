@@ -24,6 +24,34 @@
     if (hadFocus && menu.hidden) menuButton.focus();
   });
   menuButton.addEventListener("click", () => setMenu(menu.hidden));
+  menuButton.addEventListener("keydown", event => {
+    if (event.key === "ArrowDown" && narrow.matches && !menu.hidden) {
+      const firstLink = menu.querySelector("a[href]");
+      if (firstLink && typeof firstLink.focus === "function") {
+        event.preventDefault();
+        firstLink.focus();
+      }
+    }
+  });
+  menu.addEventListener("click", event => {
+    if (!narrow.matches || menu.hidden) return;
+    const target = event.target;
+    const link = target && typeof target.closest === "function" ? target.closest("a[href]") : null;
+    if (!link) return;
+    const rawHref = link.getAttribute("href") || "";
+    if (rawHref.startsWith("#")) {
+      setMenu(false);
+      return;
+    }
+    try {
+      const parsed = new URL(link.href || rawHref, location.href);
+      if (parsed.origin === location.origin && parsed.pathname === location.pathname && parsed.hash) {
+        setMenu(false);
+      }
+    } catch (_) {
+      // Ignore malformed URLs.
+    }
+  });
   document.addEventListener("keydown", event => {
     if (event.key === "Escape" && narrow.matches && !menu.hidden) {
       setMenu(false);

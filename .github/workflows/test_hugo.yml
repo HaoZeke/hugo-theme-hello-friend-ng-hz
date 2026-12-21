@@ -129,6 +129,10 @@ jobs:
           grep -q 'data-meerkat-filter' exampleSite/public/stats/index.html
           grep -q 'data-meerkat-sort' exampleSite/public/stats/index.html
           grep -q 'data-meerkat-item' exampleSite/public/stats/index.html
+          grep -q 'data-meerkat-controls' exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
+          grep -q 'data-item-noun' exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
+          grep -q 'series-summary' exampleSite/public/series/hugo-101/index.html
+          grep -Eq 'rel="?next"?' exampleSite/public/posts/2014/04/getting-started-with-hugo/index.html
           grep -q 'home-latest-reading-time' exampleSite/public/index.html
           grep -q 'home-latest-summary' exampleSite/public/index.html
           grep -Eq 'id="?tag-empty"?' exampleSite/public/tags/index.html

@@ -88,7 +88,7 @@
 {{- if or $supUrl $supPlain $noteRaw $showAge }}
 <div class="post-freshness{{ if or $supUrl $supPlain }} post-freshness--superseded{{ end }}" role="note" aria-label="Freshness notice" data-pagefind-ignore>
   {{- if $supUrl }}
-  <p><strong>Updated guide available:</strong> This article has been superseded by <a href="{{ $supUrl }}">{{ $supTitle | default "a newer post" }}</a>.</p>
+  <p><strong>Updated guide available:</strong> This article has been superseded by <a href="{{ $supUrl }}"{{ if or (hasPrefix $supUrl "https://") (hasPrefix $supUrl "http://") }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $supTitle | default "a newer post" }}</a>.</p>
   {{- else if $supPlain }}
   <p><strong>Updated guide available:</strong> This article has been superseded by {{ $supPlain }}.</p>
   {{- end }}

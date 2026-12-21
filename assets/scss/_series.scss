@@ -9,12 +9,15 @@
   .series-position {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     gap: 0.25rem 1rem;
     margin-block: 0.75rem;
     color: var(--fg-secondary);
 
     a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--touch-target);
       padding-block: 0.3rem;
       color: var(--link);
       text-decoration: underline;
@@ -28,6 +31,13 @@
     > span {
       margin-inline-end: auto;
     }
+  }
+
+  .series-summary {
+    margin: 0 0 1rem;
+    font: 0.9rem/1.4 var(--font-sans);
+    color: var(--fg-secondary);
+    font-variant-numeric: tabular-nums;
   }
 
   .series-index__head {
@@ -106,6 +116,16 @@
       color: var(--fg-secondary);
       font-variant-numeric: tabular-nums;
       white-space: normal;
+    }
+  }
+}
+
+@layer utilities {
+  @media print {
+    .series-position,
+    .series-index .archive-feeds__link--epub,
+    .collection-list .archive-feeds__link--epub {
+      display: none;
     }
   }
 }
