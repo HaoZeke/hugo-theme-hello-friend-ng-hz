@@ -1,7 +1,10 @@
 {{ define "main" }}
   <main class="posts series-index" id="main-content" tabindex="-1">
     {{ with .Parent }}<a class="archive-back" href="{{ .RelPermalink }}">All {{ lower .Title }}</a>{{ end }}
-    <h1>{{ .Title }}</h1>
+    <div class="archive-head">
+      <h1>{{ .Title }}</h1>
+      {{- partial "feed-links.html" . -}}
+    </div>
     {{ with .Content }}<div class="archive-intro">{{ . }}</div>{{ end }}
     {{ partial "series-list.html" (dict "term" . "current" nil) }}
   </main>

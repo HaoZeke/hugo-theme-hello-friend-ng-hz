@@ -7,14 +7,14 @@
         {{ if (eq .Site.Params.Search.Enable true) }}
         <div class="header__mid">
         <a class="button" href="{{ "search/" | relLangURL }}"{{ if eq .RelPermalink ("search/" | relLangURL) }} aria-current="page"{{ end }}>
-            <span class="button__text">Search</span>
+            <span class="button__text">{{ i18n "search" | default "Search" }}</span>
         </a>
         </div>
        {{ end }}
 
         <div class="header__right">
             {{ if len .Site.Menus }}
-            <button hidden id="toggleMenu" type="button" aria-expanded="false" aria-controls="menu" aria-label="Toggle menu">
+            <button hidden id="toggleMenu" type="button" aria-expanded="false" aria-controls="menu" aria-label="{{ i18n "toggleMenu" | default "Toggle menu" }}">
                 <span class="menu-trigger" aria-hidden="true">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" focusable="false">
                         <path d="M0 0h24v24H0z" fill="none"/>
@@ -25,7 +25,24 @@
             {{ partial "menu.html" . }}
             {{ end }}
 
-            <button hidden type="button" class="theme-toggle" id="toggleTheme" aria-label="Dark theme" aria-pressed="{{ ne .Site.Params.defaultTheme "light" }}">{{ partial "theme-icon.html" . }}</button>
+            {{- if gt (len site.Languages) 1 }}
+            <nav class="lang-switcher" aria-label="{{ i18n "translations" | default "Languages" }}">
+                {{- range site.Home.AllTranslations }}
+                    {{- $lang := .Lang -}}
+                    {{- $target := .RelPermalink -}}
+                    {{- range $.AllTranslations -}}
+                        {{- if eq .Lang $lang -}}{{- $target = .RelPermalink -}}{{- end -}}
+                    {{- end -}}
+                    {{- if eq $lang $.Lang -}}
+                        <span class="lang-switcher__item is-current" aria-current="true" lang="{{ $lang }}">{{ upper $lang }}<span class="screen-reader-text"> ({{ .Language.LanguageName | default $lang }})</span></span>
+                    {{- else -}}
+                        <a class="lang-switcher__item" href="{{ $target }}" hreflang="{{ $lang }}" lang="{{ $lang }}" aria-label="{{ .Language.LanguageName | default $lang }}">{{ upper $lang }}</a>
+                    {{- end -}}
+                {{- end }}
+            </nav>
+            {{- end }}
+
+            <button hidden type="button" class="theme-toggle" id="toggleTheme" aria-label="{{ i18n "darkTheme" | default "Dark theme" }}" aria-pressed="{{ ne .Site.Params.defaultTheme "light" }}">{{ partial "theme-icon.html" . }}</button>
         </div>
     </div>
 </header>

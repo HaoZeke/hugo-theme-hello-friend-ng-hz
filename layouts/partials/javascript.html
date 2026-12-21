@@ -1,10 +1,9 @@
 {{- $sriPattern := `^(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==)(?:\s+(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==))*$` -}}
 {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
 {{- $falsy := slice "false" "0" "no" "off" "" -}}
-{{ $main := resources.Get "js/main.js" }}
-{{ $menu := resources.Get "js/menu.js" }}
-{{ $theme := resources.Get "js/theme.js" }}
-{{ $secureJS := slice $main $menu $theme | resources.Concat "bundle.js" | resources.Minify | resources.Fingerprint "sha512" }}
+{{- $jsOpts := dict "minify" true "target" "es2020" -}}
+
+{{- $secureJS := resources.Get "js/bundle.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script src="{{ $secureJS.RelPermalink }}" integrity="{{ $secureJS.Data.Integrity }}" defer></script>
 
 {{- if partial "snapper-active.html" . }}
@@ -33,27 +32,19 @@
 {{- end }}
 
 {{- $hasFootnotes := and .IsPage (in .Content "footnote-ref") -}}
-{{- if and .Site.Params.littlefoot $hasFootnotes }}
+{{- $fnMode := partial "footnotes-mode.html" . -}}
+{{- if and (eq $fnMode "popover") $hasFootnotes }}
+{{- $fnJS := resources.Get "js/footnotes.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script src="{{ $fnJS.RelPermalink }}" integrity="{{ $fnJS.Data.Integrity }}" defer></script>
+{{- else if and (eq $fnMode "littlefoot") $hasFootnotes }}
 <script src="https://cdn.jsdelivr.net/npm/littlefoot@4.1.2/dist/littlefoot.js" integrity="sha384-f+YQtY2v1+/+qF0HN7s+o9f9SYSsSVLu4CHeEK7as6JBmIeocw4f3qCTxp08XcvU" crossorigin="anonymous" defer></script>
-<script>
-  document.addEventListener("DOMContentLoaded", function () {
-    if (window.littlefoot) littlefoot.default({
-      activateOnHover: true,
-      dismissOnUnhover: true,
-      hoverDelay: 250,
-    });
-  });
-</script>
+{{- $lfInit := resources.Get "js/littlefoot-init.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script src="{{ $lfInit.RelPermalink }}" integrity="{{ $lfInit.Data.Integrity }}" defer></script>
 {{- end }}
 
 {{- if .Site.Params.MicrosoftClarity }}
-<script type="text/javascript">
-    (function(c,l,a,r,i,t,y){
-        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-    })(window, document, "clarity", "script", "{{.Site.Params.MicrosoftClarity}}");
-</script>
+{{- $clarityJS := resources.Get "js/clarity-init.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $clarityJS.RelPermalink }}" integrity="{{ $clarityJS.Data.Integrity }}" data-clarity-id="{{ .Site.Params.MicrosoftClarity }}"></script>
 {{- end }}
 
 {{- if .Site.Params.GoatCounter }}
@@ -86,7 +77,8 @@
     {{- end -}}
     {{- if and $pDomain $pOrigin }}
 <script defer data-domain="{{ $pDomain }}" src="{{ $pOrigin }}/js/script.hash.outbound-links.js"></script>
-<script>window.plausible = window.plausible || function() { (window.plausible.q = window.plausible.q || []).push(arguments) }</script>
+{{- $plausibleInit := resources.Get "js/plausible-init.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $plausibleInit.RelPermalink }}" integrity="{{ $plausibleInit.Data.Integrity }}"></script>
     {{- end -}}
   {{- end -}}
 {{- end }}
@@ -117,7 +109,8 @@
     {{- end -}}
     {{- if and $uSiteID $uOrigin }}
 <script defer src="{{ $uOrigin }}/script.js" data-website-id="{{ $uSiteID }}"></script>
-<script>window.umami=window.umami||{track:function(){}};document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a'):null;if(a&&/^https?:$/.test(a.protocol)&&a.hostname!==location.hostname)umami.track('Outbound Link',{url:a.href})});</script>
+{{- $umamiOut := resources.Get "js/umami-outbound.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $umamiOut.RelPermalink }}" integrity="{{ $umamiOut.Data.Integrity }}"></script>
     {{- end -}}
   {{- end -}}
 {{- end }}
@@ -125,7 +118,8 @@
 {{- partial "antics.html" . -}}
 
 {{- if .Site.Params.Clicky }}
-<script>var clicky_site_ids = clicky_site_ids || []; clicky_site_ids.push({{.Site.Params.Clicky}});</script>
+{{- $clickyInit := resources.Get "js/clicky-init.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $clickyInit.RelPermalink }}" integrity="{{ $clickyInit.Data.Integrity }}" data-clicky-id="{{ .Site.Params.Clicky }}"></script>
 <script async src="https://static.getclicky.com/js"></script>
 {{- end }}
 
@@ -134,28 +128,28 @@
 {{- end }}
 
 {{- if and .Site.Params.Codefold .IsPage (findRE `\bclass="[^"]*\bhighlight\b` .Content 1) }}
-{{- $codefold := resources.Get "js/codefold.js" | resources.Minify | resources.Fingerprint "sha512" }}
+{{- $codefold := resources.Get "js/codefold.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $codefold.RelPermalink }}" integrity="{{ $codefold.Data.Integrity }}"></script>
 {{- end }}
 
 {{- if and .IsPage (or (in (partial "content-sections.html" .) .Section) (partial "post-code-data.html" .) (findRE "<pre" .Content 1)) }}
-{{- $copyClipboard := resources.Get "js/copyClipboard.js" | resources.Minify | resources.Fingerprint "sha512" }}
+{{- $copyClipboard := resources.Get "js/copyClipboard.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $copyClipboard.RelPermalink }}" integrity="{{ $copyClipboard.Data.Integrity }}"></script>
 {{- end }}
 
 {{- $ookDisabled := and (ne .Site.Params.Ookcite nil) (not (partial "integration-enabled.html" .Site.Params.Ookcite)) -}}
 {{- if and (not $ookDisabled) (or (ne (partial "ookcite-token.html" .) "") (.HasShortcode "ookcite-collection") (.HasShortcode "ookcite-work") (.HasShortcode "ookcite-bib") (.HasShortcode "ookcite-reading-list") (in .Content "ook-copy") (in .Content "ook-tools")) }}
-{{- $ookciteJS := resources.Get "js/ookcite-embed.js" | resources.Minify | resources.Fingerprint "sha512" }}
+{{- $ookciteJS := resources.Get "js/ookcite-embed.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $ookciteJS.RelPermalink }}" integrity="{{ $ookciteJS.Data.Integrity }}"></script>
 {{- end }}
 
 {{- if .Scratch.Get "webmentionsNeedsPagination" }}
-{{- $webmentionJS := resources.Get "js/webmention-pagination.js" | resources.Minify | resources.Fingerprint "sha512" }}
+{{- $webmentionJS := resources.Get "js/webmention-pagination.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $webmentionJS.RelPermalink }}" integrity="{{ $webmentionJS.Data.Integrity }}"></script>
 {{- end }}
 
 {{- if and .Site.Params.Search.Enable (eq .Site.Params.Search.Backend "docsearch") .Site.Params.Algolia }}
-{{- $search := resources.Get "js/quick-search.js" | resources.Minify | resources.Fingerprint "sha512" }}
+{{- $search := resources.Get "js/quick-search.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $search.RelPermalink }}" integrity="{{ $search.Data.Integrity }}"></script>
 {{- end }}
 
@@ -177,7 +171,7 @@
     {{- end -}}
     {{- if and $bHost (findRE `^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$` $bSiteID) -}}
       {{- with resources.Get "js/babbler-count.js" -}}
-        {{- $babblerCount := . | resources.Minify | resources.Fingerprint "sha512" }}
+        {{- $babblerCount := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $babblerCount.RelPermalink }}" integrity="{{ $babblerCount.Data.Integrity }}" data-babbler-host="{{ $bHost }}" data-babbler-site="{{ $bSiteID }}"></script>
       {{- end -}}
     {{- end -}}
@@ -186,7 +180,7 @@
 
 {{- if or (.HasShortcode "packages-catalog") (in .Content "data-packages-catalog") -}}
   {{- with resources.Get "js/packages-catalog.js" -}}
-    {{- $packagesJS := . | resources.Minify | resources.Fingerprint "sha512" }}
+    {{- $packagesJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $packagesJS.RelPermalink }}" integrity="{{ $packagesJS.Data.Integrity }}"></script>
   {{- end -}}
 {{- end -}}

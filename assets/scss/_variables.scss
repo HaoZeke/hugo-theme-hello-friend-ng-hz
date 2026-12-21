@@ -9,7 +9,7 @@ $external-link-color: #7434a8;
 $_hugo-vars: meta.module-variables("h");
 $site-url: map.get($_hugo-vars, "site-url") or map.get($_hugo-vars, "site_url") or "";
 
-/* Light theme palette */
+/* Palette constants (kept for downstream Sass consumers) */
 $light-background: #fff;
 $light-background-secondary: #eaeaea;
 $light-color: #222;
@@ -17,7 +17,6 @@ $light-color-secondary: #565760;
 $light-border-color: #dcdcdc;
 $light-highlight: #f3f3f3;
 
-/* Dark theme palette */
 $dark-background: #292a2d;
 $dark-background-secondary: #3b3d42;
 $dark-color: #dfe1e8;
@@ -36,11 +35,11 @@ $md: 768px;
 $lg: 992px;
 $xl: 1200px;
 
-/* Typography */
-$serif: Bookerly, Palatino, "Book Antiqua", Georgia, serif;
-$sans-serif: "geomanist", "Inter UI", -apple-system, BlinkMacSystemFont, "Roboto", "Segoe UI",
-  Helvetica, Arial, sans-serif;
-$mono: Cascadia, Hack, Consolas, Monaco, "Ubuntu Mono", Menlo, monospace;
+/* Typography (with metric-adjusted system fallback faces) */
+$serif: Bookerly, "Bookerly Fallback", Palatino, "Book Antiqua", Georgia, serif;
+$sans-serif: "geomanist", "Geomanist Fallback", "Inter UI", "Inter UI Fallback", -apple-system,
+  BlinkMacSystemFont, "Roboto", "Segoe UI", Helvetica, Arial, sans-serif;
+$mono: Cascadia, "Cascadia Fallback", Hack, Consolas, Monaco, "Ubuntu Mono", Menlo, monospace;
 
 // Weights
 $bold: 800;
@@ -53,52 +52,38 @@ $heading-scale-ratio: 1.333;
 $heading-line-height: 1.22;
 $body-line-height: 1.566;
 
-@mixin dark-tokens {
-  color-scheme: dark;
-  --link: #91cdff;
-  --link-external: #d1afff;
-  --bg: #{$dark-background};
-  --bg-secondary: #{$dark-background-secondary};
-  --fg: #{$dark-color};
-  --fg-secondary: #{$dark-color-secondary};
-  --border: #{$dark-border-color};
-  --border-control: #8e9099;
-  --highlight: #{$dark-highlight};
-  --bg-header: #252627;
-  --bg-blockquote: color-mix(in oklch, #{$dark-background-secondary} 75%, #{$dark-background});
-  --border-blockquote: color-mix(in oklch, #{$dark-color-secondary} 65%, #{$dark-border-color});
-  --link-border: var(--link);
-  --link-external-border: var(--link-external);
-  --shadow-sm: 0 2px 6px rgb(0 0 0 / 32%);
-  --shadow-md: 0 0.5rem 1.25rem rgb(0 0 0 / 45%);
-}
-
-/* Design tokens as CSS custom properties */
+/* Design tokens as modern CSS custom properties unified via light-dark() */
 @layer tokens {
   :root {
     color-scheme: light;
-    --bg: #{$light-background};
-    --bg-secondary: #{$light-background-secondary};
-    --fg: #{$light-color};
-    --fg-secondary: #{$light-color-secondary};
-    --border: #{$light-border-color};
-    --border-control: #767676;
-    --highlight: #{$light-highlight};
-    --bg-header: #fafafa;
-    --bg-blockquote: #f9f9f9;
-    --border-blockquote: #ccc;
-    --link: #{$link-color};
-    --link-external: #{$external-link-color};
-    --link-border: #{$link-color};
-    --link-external-border: #{$external-link-color};
+    --bg: light-dark(#{$light-background}, #{$dark-background});
+    --bg-secondary: light-dark(#{$light-background-secondary}, #{$dark-background-secondary});
+    --fg: light-dark(#{$light-color}, #{$dark-color});
+    --fg-secondary: light-dark(#{$light-color-secondary}, #{$dark-color-secondary});
+    --border: light-dark(#{$light-border-color}, #{$dark-border-color});
+    --border-control: light-dark(#767676, #8e9099);
+    --highlight: light-dark(#{$light-highlight}, #{$dark-highlight});
+    --bg-header: light-dark(#fafafa, #252627);
+    --bg-blockquote: light-dark(
+      #f9f9f9,
+      color-mix(in oklch, #{$dark-background-secondary} 75%, #{$dark-background})
+    );
+    --border-blockquote: light-dark(
+      #ccc,
+      color-mix(in oklch, #{$dark-color-secondary} 65%, #{$dark-border-color})
+    );
+    --link: light-dark(#{$link-color}, #91cdff);
+    --link-external: light-dark(#{$external-link-color}, #d1afff);
+    --link-border: var(--link);
+    --link-external-border: var(--link-external);
     --focus-ring: var(--link);
     --surface-code: #1c1c1c;
     --fg-code: #e2e3ea;
     --radius-sm: 0.25rem;
     --radius-md: 0.5rem;
     --radius-pill: 9999px;
-    --shadow-sm: 0 1px 3px rgb(0 0 0 / 8%), 0 4px 6px rgb(50 50 93 / 11%);
-    --shadow-md: 0 0.5rem 1rem rgb(0 0 0 / 14%);
+    --shadow-sm: 0 2px 6px light-dark(rgb(0 0 0 / 10%), rgb(0 0 0 / 32%));
+    --shadow-md: 0 0.5rem 1.25rem light-dark(rgb(0 0 0 / 14%), rgb(0 0 0 / 45%));
     --measure: 44rem;
     --measure-wide: 48rem;
     --measure-header: 60rem;
@@ -114,12 +99,12 @@ $body-line-height: 1.566;
 
   .dark-theme,
   html[data-theme="dark"] {
-    @include dark-tokens;
+    color-scheme: dark;
   }
 
   @media (prefers-color-scheme: dark) {
     html[data-theme="auto"] {
-      @include dark-tokens;
+      color-scheme: dark;
     }
   }
 
@@ -131,21 +116,32 @@ $body-line-height: 1.566;
 
   @media (prefers-contrast: more) {
     :root {
-      --border: #767676;
-      --border-control: #404040;
+      --border: light-dark(#767676, #8e9099);
+      --border-control: light-dark(#404040, #c1c3ce);
+    }
+  }
+
+  @media (forced-colors: active) {
+    :root {
+      --bg: Canvas;
+      --bg-secondary: Canvas;
+      --bg-header: Canvas;
+      --bg-blockquote: Canvas;
+      --fg: CanvasText;
+      --fg-secondary: CanvasText;
+      --border: ButtonBorder;
+      --border-control: ButtonBorder;
+      --border-blockquote: ButtonBorder;
+      --link: LinkText;
+      --link-external: LinkText;
+      --focus-ring: Highlight;
+      --shadow-sm: none;
+      --shadow-md: none;
     }
 
-    .dark-theme,
-    html[data-theme="dark"] {
-      --border: #8e9099;
-      --border-control: #c1c3ce;
-    }
-
-    @media (prefers-color-scheme: dark) {
-      html[data-theme="auto"] {
-        --border: #8e9099;
-        --border-control: #c1c3ce;
-      }
+    :is(a, button, summary, input, select, textarea):focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
     }
   }
 }

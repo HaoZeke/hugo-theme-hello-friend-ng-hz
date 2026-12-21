@@ -9,6 +9,54 @@ other = "अनुवाद"
 [postAvailable]
 other = "पढ़ें इस भाषा में"
 
+[search]
+other = "खोजें"
+
+[toggleMenu]
+other = "मेनू टॉगल करें"
+
+[darkTheme]
+other = "डार्क थीम बदलें"
+
+[skipToContent]
+other = "मुख्य सामग्री पर जाएँ"
+
+[latestPost]
+other = "नवीनतम लेख"
+
+[readOtherPosts]
+other = "अन्य लेख पढ़ें"
+
+[feeds]
+other = "फ़ीड"
+
+
+# Alerts
+#
+[alertNote]
+other = "टिप्पणी"
+
+[alertTip]
+other = "सुझाव"
+
+[alertImportant]
+other = "महत्वपूर्ण"
+
+[alertWarning]
+other = "चेतावनी"
+
+[alertCaution]
+other = "सावधानी"
+
+
+# Footnotes
+#
+[footnote]
+other = "फ़ुटनोट"
+
+[closeFootnote]
+other = "फ़ुटनोट बंद करें"
+
 
 # 404.html
 #

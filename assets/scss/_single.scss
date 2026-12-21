@@ -104,17 +104,33 @@
       }
     }
 
+    .post-translations {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem 0.6rem;
+      margin-block: 0 0.75rem;
+    }
+
     .translation-link {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-inline-size: var(--touch-target);
       min-block-size: var(--touch-target);
-    }
+      padding: 0.2rem 0.65rem;
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-pill);
+      background: var(--bg-secondary);
+      color: var(--link);
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
 
-    .flag {
-      border-radius: 50%;
-      margin-inline: 0.3rem;
+      &:where(:hover, :focus-visible) {
+        background: var(--highlight);
+        border-color: var(--link);
+      }
     }
   }
 

@@ -23,8 +23,16 @@
                 {{- end -}}
                 <a class="footer__rss" href="{{ $rssHref }}" target="_blank" rel="noopener noreferrer" title="RSS feed" aria-label="RSS feed"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-rss"><path d="M4 11a9 9 0 0 1 9 9"></path><path d="M4 4a16 16 0 0 1 16 16"></path><circle cx="5" cy="19" r="1"></circle></svg></a>
                 {{- if and .Site.Params.Search.Enable (eq .Site.Params.Search.Backend "docsearch") .Site.Params.Algolia }}
-                <div id="docsearch-footer" data-application="{{ .Site.Params.Algolia.appID }}" data-index="{{ .Site.Params.Algolia.indexName }}" data-key="{{ .Site.Params.Algolia.apiKey }}">
-                    <a href="{{ "search/" | relLangURL }}" aria-keyshortcuts="Control+k Meta+k">Search <kbd aria-hidden="true">Ctrl+K</kbd></a>
+                {{- $alg := .Site.Params.Algolia -}}
+                <div id="docsearch-footer"
+                  data-application="{{ $alg.appID }}"
+                  data-index="{{ $alg.indexName }}"
+                  data-key="{{ $alg.apiKey }}"
+                  {{- with index $alg "docsearchcss" }} data-docsearch-css="{{ . }}"{{ end }}
+                  {{- with index $alg "docsearchcssintegrity" }} data-docsearch-css-integrity="{{ . }}"{{ end }}
+                  {{- with index $alg "docsearchjs" }} data-docsearch-js="{{ . }}"{{ end }}
+                  {{- with index $alg "docsearchjsintegrity" }} data-docsearch-js-integrity="{{ . }}"{{ end }}>
+                    <a href="{{ "search/" | relLangURL }}" aria-keyshortcuts="Control+k Meta+k /">{{ i18n "search" | default "Search" }} <kbd aria-hidden="true">Ctrl+K</kbd></a>
                 </div>
                 {{- end }}
                 {{- $snapperOn := partial "integration-enabled.html" .Site.Params.Snapper -}}

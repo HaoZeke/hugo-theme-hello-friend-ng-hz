@@ -1,4 +1,4 @@
-# Translations for Portuguese
+# Translations for Portuguese (Brazil)
 # https://gohugo.io/content-management/multilingual/#translation-of-strings
 
 # Generic
@@ -8,6 +8,54 @@ other = "Traduções"
 
 [postAvailable]
 other = "Também disponível em"
+
+[search]
+other = "Pesquisar"
+
+[toggleMenu]
+other = "Alternar menu"
+
+[darkTheme]
+other = "Alternar tema escuro"
+
+[skipToContent]
+other = "Pular para o conteúdo"
+
+[latestPost]
+other = "Última publicação"
+
+[readOtherPosts]
+other = "Ler outras publicações"
+
+[feeds]
+other = "Feeds"
+
+
+# Alerts
+#
+[alertNote]
+other = "Nota"
+
+[alertTip]
+other = "Dica"
+
+[alertImportant]
+other = "Importante"
+
+[alertWarning]
+other = "Aviso"
+
+[alertCaution]
+other = "Cuidado"
+
+
+# Footnotes
+#
+[footnote]
+other = "Nota de rodapé"
+
+[closeFootnote]
+other = "Fechar nota"
 
 
 # 404.html

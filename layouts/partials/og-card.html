@@ -1,0 +1,36 @@
+{{- /*
+  og-card.html — strictly opt-in build-time Open Graph card generator ([params.ogCard] enable = true).
+  Returns a dict { url, width, height } or false when disabled or base image is unavailable.
+*/ -}}
+{{- $result := false -}}
+{{- $cfg := site.Params.ogCard -}}
+{{- if partial "integration-enabled.html" $cfg -}}
+  {{- $cfgMap := cond (reflect.IsMap $cfg) $cfg dict -}}
+  {{- $basePath := strings.TrimPrefix "/" (strings.TrimSpace (printf "%v" (index $cfgMap "baseimage" | default "img/og-base.png"))) -}}
+  {{- with resources.Get $basePath -}}
+    {{- $title := cond $.IsHome site.Title (partial "topic-title.html" $ | markdownify | plainify | htmlUnescape | strings.TrimSpace) -}}
+    {{- $siteLabel := site.Title -}}
+    {{- $fg := strings.TrimSpace (printf "%v" (index $cfgMap "color" | default "#dfe1e8")) -}}
+    {{- $muted := strings.TrimSpace (printf "%v" (index $cfgMap "mutedcolor" | default "#91cdff")) -}}
+    {{- $titleOpts := dict
+      "color" $fg
+      "size" 54
+      "linespacing" 14
+      "x" 80
+      "y" 160
+    -}}
+    {{- $siteOpts := dict
+      "color" $muted
+      "size" 30
+      "linespacing" 8
+      "x" 80
+      "y" 520
+    -}}
+    {{- $titleText := printf "%s" ($title | truncate 110) -}}
+    {{- $siteText := printf "%s" $siteLabel -}}
+    {{- $filters := slice (images.Text $titleText $titleOpts) (images.Text $siteText $siteOpts) -}}
+    {{- $card := . | images.Filter $filters -}}
+    {{- $result = dict "url" $card.Permalink "width" $card.Width "height" $card.Height -}}
+  {{- end -}}
+{{- end -}}
+{{- return $result -}}

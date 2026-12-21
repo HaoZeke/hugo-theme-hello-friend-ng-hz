@@ -50,6 +50,11 @@ All five callout variants use modern CSS `light-dark()` tokens calibrated for WC
   <strong>Note:</strong> Display labels such as <a href="{{< relref "/tags/cpp" >}}">C++</a> and <a href="{{< relref "/tags/tex" >}}">TeX</a> come from <code>data/tag_titles.toml</code> while keeping clean lowercase URLs.
 </div>
 
+GitHub and Obsidian Markdown alert blockquotes also render natively via `_markup/render-blockquote.html`:
+
+> [!IMPORTANT]
+> Markdown alert callouts (`NOTE`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`) require zero raw HTML and automatically localize their headings via `i18n/*.toml`.
+
 ## Syntax Highlighting and Copy Controls
 
 Code fences render through Chroma with `noClasses = false` and `lineNos = true`. The theme's clipboard script injects a **Copy** button onto every `.highlight` block and strips line-number spans automatically when copying.
@@ -200,6 +205,6 @@ The theme ships opt-in partials, shortcodes, assets, and footer badges for compa
 - **Snapper semantic line breaks:** Toggle **One sentence per line** in the footer to read prose one sentence per line, backed by build-time offsets or on-demand WebAssembly.
 - **Antics, Babbler, and PDF export:** Configure `[params.antics]`, `[params.babbler]`, or `postPdf = true` in `config.toml` to enable cookieless analytics, theme-synced comments, or light/dark PDF downloads.
 
-[^1]: Every interactive enhancement (copy buttons, Littlefoot popovers, full-text search, and theme toggling) degrades gracefully when JavaScript is disabled.
-[^2]: The inline pre-paint script in `baseof.html` reads `localStorage.getItem("theme")` before first paint so light and dark readers never see a flash of unstyled colors.
-[^3]: Enabling `[markup.goldmark.extensions.passthrough]` in `config.toml` passes inline and display TeX delimiters straight through to MathJax 3 without requiring escaped backslashes or underscores.
+[^1]: Every interactive enhancement (copy buttons, native Popover API footnotes, full-text search, and theme toggling) degrades gracefully when JavaScript is disabled.
+[^2]: The external pre-paint script (`assets/js/theme-init.js`) runs synchronously before first paint with SHA-512 SRI (strict-CSP compatible, no `'unsafe-inline'`) so light and dark readers never see a flash of unstyled colors.
+[^3]: Enabling `[markup.goldmark.extensions.passthrough]` in `config.toml` passes inline and display TeX delimiters straight through to MathJax 3 or build-time KaTeX (`[params.math] engine = "katex"`) without requiring escaped backslashes or underscores.

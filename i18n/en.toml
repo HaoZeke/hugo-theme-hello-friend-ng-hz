@@ -9,6 +9,54 @@ other = "Translations"
 [postAvailable]
 other = "Also available in"
 
+[search]
+other = "Search"
+
+[toggleMenu]
+other = "Toggle menu"
+
+[darkTheme]
+other = "Toggle dark theme"
+
+[skipToContent]
+other = "Skip to content"
+
+[latestPost]
+other = "Latest post"
+
+[readOtherPosts]
+other = "Read other posts"
+
+[feeds]
+other = "Feeds"
+
+
+# Alerts
+#
+[alertNote]
+other = "Note"
+
+[alertTip]
+other = "Tip"
+
+[alertImportant]
+other = "Important"
+
+[alertWarning]
+other = "Warning"
+
+[alertCaution]
+other = "Caution"
+
+
+# Footnotes
+#
+[footnote]
+other = "Footnote"
+
+[closeFootnote]
+other = "Close footnote"
+
 
 # 404.html
 #

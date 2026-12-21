@@ -1,0 +1,42 @@
+{{- /*
+  Returns the active footnote enhancement mode for the site:
+    "popover"    Zero-CDN native HTML Popover API footnotes (default)
+    "littlefoot" Legacy opt-in CDN Littlefoot v4.1.2
+    "none"       Static bottom footnotes only (zero JS)
+*/ -}}
+{{- $falsy := slice "false" "0" "no" "off" "" -}}
+{{- $mode := "popover" -}}
+{{- if isset site.Params "footnotes" -}}
+  {{- $cfg := site.Params.footnotes -}}
+  {{- if reflect.IsMap $cfg -}}
+    {{- if isset $cfg "enabled" -}}
+      {{- $v := index $cfg "enabled" -}}
+      {{- if or (eq $v nil) (not $v) (in $falsy (lower (strings.TrimSpace (printf "%v" $v)))) -}}
+        {{- $mode = "none" -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if ne $mode "none" -}}
+      {{- with index $cfg "mode" -}}
+        {{- $m := lower (strings.TrimSpace (printf "%v" .)) -}}
+        {{- if in (slice "popover" "littlefoot" "none") $m -}}
+          {{- $mode = $m -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- else if or (eq $cfg nil) (not $cfg) (in $falsy (lower (strings.TrimSpace (printf "%v" $cfg)))) -}}
+    {{- $mode = "none" -}}
+  {{- else -}}
+    {{- $m := lower (strings.TrimSpace (printf "%v" $cfg)) -}}
+    {{- if in (slice "popover" "littlefoot" "none") $m -}}
+      {{- $mode = $m -}}
+    {{- end -}}
+  {{- end -}}
+{{- else if isset site.Params "littlefoot" -}}
+  {{- $lf := site.Params.littlefoot -}}
+  {{- if or (eq $lf nil) (not $lf) (in $falsy (lower (strings.TrimSpace (printf "%v" $lf)))) -}}
+    {{- $mode = "none" -}}
+  {{- else -}}
+    {{- $mode = "popover" -}}
+  {{- end -}}
+{{- end -}}
+{{- return $mode -}}

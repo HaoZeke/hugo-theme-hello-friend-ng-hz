@@ -9,6 +9,54 @@ other = "Traductions"
 [postAvailable]
 other = "Aussi disponible en"
 
+[search]
+other = "Recherche"
+
+[toggleMenu]
+other = "Afficher le menu"
+
+[darkTheme]
+other = "Basculer le thème sombre"
+
+[skipToContent]
+other = "Aller au contenu"
+
+[latestPost]
+other = "Dernier article"
+
+[readOtherPosts]
+other = "Lire d'autres articles"
+
+[feeds]
+other = "Flux"
+
+
+# Alerts
+#
+[alertNote]
+other = "Note"
+
+[alertTip]
+other = "Astuce"
+
+[alertImportant]
+other = "Important"
+
+[alertWarning]
+other = "Avertissement"
+
+[alertCaution]
+other = "Attention"
+
+
+# Footnotes
+#
+[footnote]
+other = "Note de bas de page"
+
+[closeFootnote]
+other = "Fermer la note"
+
 
 # 404.html
 #

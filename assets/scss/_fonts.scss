@@ -1,4 +1,41 @@
-// Inter UI (woff2 universally supported; relative to root main.css for subpath safety)
+// Metric-matched system fallback faces prevent CLS during webfont swap.
+@font-face {
+  font-family: "Bookerly Fallback";
+  src: local("Georgia"), local("Times New Roman");
+  size-adjust: 98.79%;
+  ascent-override: 106.99%;
+  descent-override: 26.42%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Geomanist Fallback";
+  src: local("Arial"), local("Helvetica Neue"), local("Liberation Sans");
+  size-adjust: 94.22%;
+  ascent-override: 79.6%;
+  descent-override: 26.53%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Inter UI Fallback";
+  src: local("Arial"), local("Helvetica Neue"), local("Liberation Sans");
+  size-adjust: 101.69%;
+  ascent-override: 94.57%;
+  descent-override: 23.05%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Cascadia Fallback";
+  src: local("DejaVu Sans Mono"), local("Menlo"), local("Consolas"), local("Courier New");
+  size-adjust: 97.33%;
+  ascent-override: 95.32%;
+  descent-override: 24.08%;
+  line-gap-override: 0%;
+}
+
+// Inter UI (WOFF2-only; relative to root main.css for subpath safety)
 @font-face {
   font-family: "Inter UI";
   font-style: normal;
@@ -42,67 +79,67 @@
   src: url("fonts/Inter-UI/Inter-UI-BoldItalic.woff2") format("woff2");
 }
 
-// Bookerly
+// Bookerly (WOFF2-only)
 @font-face {
   font-family: "Bookerly";
   font-style: normal;
   font-display: swap;
   font-weight: 400;
-  src: url("fonts/Bookerly/Bookerly-Regular.woff") format("woff");
+  src: url("fonts/Bookerly/Bookerly-Regular.woff2") format("woff2");
 }
 @font-face {
   font-family: "Bookerly";
   font-style: italic;
   font-display: swap;
   font-weight: 400;
-  src: url("fonts/Bookerly/Bookerly-RegularItalic.woff") format("woff");
+  src: url("fonts/Bookerly/Bookerly-RegularItalic.woff2") format("woff2");
 }
 @font-face {
   font-family: "Bookerly";
   font-style: normal;
   font-display: swap;
   font-weight: 700 800;
-  src: url("fonts/Bookerly/Bookerly-Bold.woff") format("woff");
+  src: url("fonts/Bookerly/Bookerly-Bold.woff2") format("woff2");
 }
 @font-face {
   font-family: "Bookerly";
   font-style: italic;
   font-display: swap;
   font-weight: 700 800;
-  src: url("fonts/Bookerly/Bookerly-BoldItalic.woff") format("woff");
+  src: url("fonts/Bookerly/Bookerly-BoldItalic.woff2") format("woff2");
 }
 
-// Hack
+// Hack (WOFF2-only)
 @font-face {
   font-family: "Hack";
   font-style: normal;
   font-display: swap;
   font-weight: 400;
-  src: url("fonts/Hack/Hack-Regular.woff") format("woff");
+  src: url("fonts/Hack/Hack-Regular.woff2") format("woff2");
 }
 @font-face {
   font-family: "Hack";
   font-style: italic;
   font-display: swap;
   font-weight: 400;
-  src: url("fonts/Hack/Hack-Italic.woff") format("woff");
+  src: url("fonts/Hack/Hack-Italic.woff2") format("woff2");
 }
 @font-face {
   font-family: "Hack";
   font-style: normal;
   font-display: swap;
   font-weight: 700 800;
-  src: url("fonts/Hack/Hack-Bold.woff") format("woff");
+  src: url("fonts/Hack/Hack-Bold.woff2") format("woff2");
 }
 @font-face {
   font-family: "Hack";
   font-style: italic;
   font-display: swap;
   font-weight: 700 800;
-  src: url("fonts/Hack/Hack-BoldItalic.woff") format("woff");
+  src: url("fonts/Hack/Hack-BoldItalic.woff2") format("woff2");
 }
 
-// Cascadia
+// Cascadia (WOFF2-only; weights used by theme: 400, 600, 700..800)
 @font-face {
   font-family: "Cascadia";
   font-style: normal;
@@ -125,38 +162,38 @@
   src: url("fonts/Cascadia/CascadiaCodePL-Bold.woff2") format("woff2");
 }
 
-// Geomanist (weights used by theme: 400..800)
+// Geomanist (WOFF2-only; weights used by theme: 400..800)
 @font-face {
   font-family: "geomanist";
-  src: url("fonts/Geomanist/Geomanist-Regular.woff") format("woff");
+  src: url("fonts/Geomanist/Geomanist-Regular.woff2") format("woff2");
   font-display: swap;
   font-weight: 400;
   font-style: normal;
 }
 @font-face {
   font-family: "geomanist";
-  src: url("fonts/Geomanist/Geomanist-Book.woff") format("woff");
+  src: url("fonts/Geomanist/Geomanist-Book.woff2") format("woff2");
   font-display: swap;
   font-weight: 500;
   font-style: normal;
 }
 @font-face {
   font-family: "geomanist";
-  src: url("fonts/Geomanist/Geomanist-Medium.woff") format("woff");
+  src: url("fonts/Geomanist/Geomanist-Medium.woff2") format("woff2");
   font-display: swap;
   font-weight: 600;
   font-style: normal;
 }
 @font-face {
   font-family: "geomanist";
-  src: url("fonts/Geomanist/Geomanist-Bold.woff") format("woff");
+  src: url("fonts/Geomanist/Geomanist-Bold.woff2") format("woff2");
   font-display: swap;
   font-weight: 700;
   font-style: normal;
 }
 @font-face {
   font-family: "geomanist";
-  src: url("fonts/Geomanist/Geomanist-Black.woff") format("woff");
+  src: url("fonts/Geomanist/Geomanist-Black.woff2") format("woff2");
   font-display: swap;
   font-weight: 800;
   font-style: normal;

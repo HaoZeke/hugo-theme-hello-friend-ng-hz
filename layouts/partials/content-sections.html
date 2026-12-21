@@ -1,6 +1,8 @@
 {{- /* Return the site's primary content sections slice. */ -}}
 {{- $sections := slice -}}
-{{- with site.Params.mainSections -}}
+{{- $explicit := false -}}
+{{- with site.Params.contentSections -}}
+  {{- $explicit = true -}}
   {{- if reflect.IsSlice . -}}
     {{- range . -}}
       {{- $s := strings.TrimSpace (printf "%v" .) -}}
@@ -12,6 +14,23 @@
     {{- $s := strings.TrimSpace (printf "%v" .) -}}
     {{- if $s -}}
       {{- $sections = slice $s -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if eq (len $sections) 0 -}}
+  {{- with site.Params.mainSections -}}
+    {{- if reflect.IsSlice . -}}
+      {{- range . -}}
+        {{- $s := strings.TrimSpace (printf "%v" .) -}}
+        {{- if and $s (not (in $sections $s)) -}}
+          {{- $sections = $sections | append $s -}}
+        {{- end -}}
+      {{- end -}}
+    {{- else -}}
+      {{- $s := strings.TrimSpace (printf "%v" .) -}}
+      {{- if $s -}}
+        {{- $sections = slice $s -}}
+      {{- end -}}
     {{- end -}}
   {{- end -}}
 {{- end -}}
@@ -30,18 +49,16 @@
         {{- $sections = slice $s -}}
       {{- end -}}
     {{- end -}}
-    {{- if and (in $sections "posts") (not (in $sections "snippets")) (gt (len (where site.RegularPages "Section" "snippets")) 0) -}}
-      {{- $sections = $sections | append "snippets" -}}
-    {{- end -}}
   {{- end -}}
 {{- end -}}
 {{- if eq (len $sections) 0 -}}
-  {{- if gt (len (where site.RegularPages "Section" "snippets")) 0 -}}
-    {{- $sections = slice "posts" "snippets" -}}
-  {{- else if gt (len (where site.RegularPages "Section" "posts")) 0 -}}
+  {{- if gt (len (where site.RegularPages "Section" "posts")) 0 -}}
     {{- $sections = slice "posts" -}}
   {{- else -}}
     {{- $sections = slice "posts" "snippets" -}}
   {{- end -}}
+{{- end -}}
+{{- if and (not $explicit) (in $sections "posts") (not (in $sections "snippets")) (gt (len (where site.RegularPages "Section" "snippets")) 0) -}}
+  {{- $sections = $sections | append "snippets" -}}
 {{- end -}}
 {{- return $sections -}}

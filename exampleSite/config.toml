@@ -29,6 +29,7 @@ enableMissingTranslationPlaceholders = false
 
 [outputs]
   home = ["HTML", "RSS", "JSON", "JSONFeed"]
+  term = ["HTML", "RSS", "JSONFeed"]
 
 [taxonomies]
   tag      = "tags"
@@ -97,12 +98,30 @@ enableMissingTranslationPlaceholders = false
   themeColor = "#252627"
 
   # Reading and code features
+  # Footnotes default to zero-CDN native HTML Popover API ("popover"); set
+  # [params.footnotes] mode = "littlefoot" for legacy CDN popovers or "none" to disable.
   littlefoot = true
   prism = false
   codefold = true
   postPdf = false
   praiseNetlify = false
   showHumanAuthorBadge = false
+
+  # Optional: Build-time KaTeX math (zero client JS/CDN) via Hugo transform.ToMath:
+  # [params.math]
+  #   engine = "katex" # "mathjax" (default) | "katex"
+
+  # Optional: Adaptive light/dark Chroma syntax highlighting:
+  # [params.syntax]
+  #   theme = "auto"
+
+  # Optional: Build-time Open Graph social cards (1200x630 PNG):
+  # [params.ogCard]
+  #   enable = true
+
+  # Optional: Responsive <picture>/WebP srcset pipeline (enabled by default for asset images):
+  # [params.responsiveImages]
+  #   enabled = true
 
   # Extra site stylesheets or scripts (paths relative to static/)
   customCSS = []
@@ -119,8 +138,11 @@ enableMissingTranslationPlaceholders = false
 [params.search]
   enable = true
   searchableSections = ["posts"]
-  # Optional hosted search backend via Babbler (falls back to local index.json on failure):
-  # backend = "babbler" # "local" | "babbler" | "docsearch"
+  # Optional search backends:
+  # backend = "local"     # default zero-dependency index.json
+  # backend = "docsearch" # lazy-loaded Algolia DocSearch v3.9.0 with SRI ([params.algolia])
+  # backend = "pagefind"  # opt-in Pagefind static search (run `pagefind --site public`)
+  # backend = "babbler"   # hosted Babbler search (falls back to local index.json on failure)
   # babblerHost = "https://comments.turtletech.us"
   # babblerSiteID = "your-site-id"
   # babblerIncludeComments = true

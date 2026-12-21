@@ -14,8 +14,14 @@
 {{- end }}
 {{- end }}
 {{- $sortMode := "" }}
+{{- $fullText := true }}
+{{- $falsy := slice "false" "0" "no" "off" "" }}
 {{- if reflect.IsMap site.Params.rss }}
 {{- $sortMode = lower (strings.TrimSpace (printf "%v" (index site.Params.rss "sort" | default ""))) }}
+{{- if isset site.Params.rss "fulltext" }}
+{{- $v := index site.Params.rss "fulltext" }}
+{{- $fullText = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) }}
+{{- end }}
 {{- end }}
 {{- if or (eq $sortMode "lastmod") (eq $sortMode "bylastmod") }}
 {{- $pages = $pages.ByLastmod.Reverse }}
@@ -28,8 +34,15 @@
 {{- if ge $limit 1 }}
 {{- $pages = $pages | first $limit }}
 {{- end }}
+{{- $origin := strings.TrimSuffix "/" site.BaseURL }}
+{{- with try (urls.Parse site.BaseURL) }}
+  {{- if and (not .Err) .Value.Scheme .Value.Host }}
+    {{- $origin = printf "%s://%s" .Value.Scheme .Value.Host }}
+  {{- end }}
+{{- end }}
 {{- printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>" | safeHTML }}
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+{{- printf "\n<?xml-stylesheet type=\"text/xsl\" href=\"%s\"?>" ("rss.xsl" | relURL | transform.XMLEscape) | safeHTML }}
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
   <channel>
     <title>{{ if eq .Title .Site.Title }}{{ .Site.Title | transform.XMLEscape | safeHTML }}{{ else }}{{ with .Title }}{{ . | transform.XMLEscape | safeHTML }} on {{ end }}{{ .Site.Title | transform.XMLEscape | safeHTML }}{{ end }}</title>
     <link>{{ .Permalink }}</link>
@@ -80,6 +93,12 @@
       {{- end }}
       <guid>{{ .Permalink }}</guid>
       <description>{{ .Summary | transform.XMLEscape | safeHTML }}</description>
+      {{- if $fullText }}
+        {{- $html := replaceRE `(href|src)="/([^/])` (printf `$1="%s/$2` $origin) .Content }}
+        {{- $html = replace $html `href="#` (printf `href="%s#` .Permalink) }}
+        {{- $html = replace $html "]]>" "]]]]><![CDATA[>" }}
+      <content:encoded>{{ printf "<![CDATA[%s]]>" $html | safeHTML }}</content:encoded>
+      {{- end }}
     </item>
     {{- end }}
   </channel>

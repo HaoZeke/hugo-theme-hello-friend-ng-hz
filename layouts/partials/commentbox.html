@@ -1,8 +1,3 @@
 <div class="commentbox"></div>
-<script>
-  document.addEventListener("DOMContentLoaded", function () {
-    if (typeof window.commentBox === "function") {
-      window.commentBox("{{ .Site.Params.CommentBox.AccountID }}");
-    }
-  });
-</script>
+{{- $cbInit := resources.Get "js/commentbox-init.js" | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
+<script defer src="{{ $cbInit.RelPermalink }}" integrity="{{ $cbInit.Data.Integrity }}" data-commentbox-id="{{ .Site.Params.CommentBox.AccountID }}"></script>

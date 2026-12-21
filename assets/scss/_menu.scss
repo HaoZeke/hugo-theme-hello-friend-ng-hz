@@ -154,4 +154,37 @@
   #toggleTheme {
     background: transparent;
   }
+
+  .lang-switcher {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-inline: 0.35rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+
+    &__item {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-inline-size: 2rem;
+      min-block-size: var(--touch-target);
+      padding-inline: 0.45rem;
+      border-radius: var(--radius-sm);
+      color: var(--fg-secondary);
+      text-decoration: none;
+
+      &.is-current {
+        color: var(--fg);
+        font-weight: 700;
+        text-decoration: underline;
+        text-underline-offset: 0.22em;
+      }
+
+      &:is(a):where(:hover, :focus-visible) {
+        color: var(--link);
+        background: var(--highlight);
+      }
+    }
+  }
 }

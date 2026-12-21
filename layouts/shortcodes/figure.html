@@ -1,0 +1,45 @@
+{{- /*
+  figure.html — responsive WebP <picture> override for Hugo's built-in figure shortcode.
+  Supports every standard Hugo figure parameter plus fetchpriority, decoding, and sizes.
+*/ -}}
+<figure{{ with .Get "class" }} class="{{ . }}"{{ end }}>
+  {{- if .Get "link" -}}
+    <a href="{{ .Get "link" }}"{{ with .Get "target" }} target="{{ . }}"{{ end }}{{ with .Get "rel" }} rel="{{ . }}"{{ end }}>
+  {{- end -}}
+  {{- $alt := "" -}}
+  {{- with .Get "alt" -}}
+    {{- $alt = . -}}
+  {{- else with .Get "caption" -}}
+    {{- $alt = . | markdownify | plainify | strings.TrimSpace -}}
+  {{- end -}}
+  {{- $fp := .Get "fetchpriority" | default "" -}}
+  {{- $defaultLoading := cond (eq $fp "high") "eager" "lazy" -}}
+  {{- partial "responsive-image.html" (dict
+    "Page" .Page
+    "src" (.Get "src")
+    "alt" $alt
+    "title" (.Get "title")
+    "width" (.Get "width")
+    "height" (.Get "height")
+    "loading" (.Get "loading" | default $defaultLoading)
+    "decoding" (.Get "decoding" | default "async")
+    "fetchpriority" $fp
+    "sizes" (.Get "sizes")
+  ) -}}
+  {{- if .Get "link" }}</a>{{ end -}}
+  {{- if or (or (.Get "title") (.Get "caption")) (.Get "attr") -}}
+    <figcaption>
+      {{- with (.Get "title") -}}
+        <h4>{{ . }}</h4>
+      {{- end -}}
+      {{- if or (.Get "caption") (.Get "attr") -}}<p>
+        {{- .Get "caption" | markdownify -}}
+        {{- with .Get "attrlink" }}
+          <a href="{{ . }}">
+        {{- end -}}
+        {{- .Get "attr" | markdownify -}}
+        {{- if .Get "attrlink" }}</a>{{ end }}</p>
+      {{- end }}
+    </figcaption>
+  {{- end }}
+</figure>

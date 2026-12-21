@@ -1,4 +1,4 @@
-# Translations for English
+# Translations for Italian
 # https://gohugo.io/content-management/multilingual/#translation-of-strings
 
 # Generic
@@ -8,6 +8,54 @@ other = "Traduzioni"
 
 [postAvailable]
 other = "Disponibile anche in"
+
+[search]
+other = "Cerca"
+
+[toggleMenu]
+other = "Mostra/nascondi menu"
+
+[darkTheme]
+other = "Attiva/disattiva tema scuro"
+
+[skipToContent]
+other = "Vai al contenuto"
+
+[latestPost]
+other = "Ultimo articolo"
+
+[readOtherPosts]
+other = "Leggi altri articoli"
+
+[feeds]
+other = "Feed"
+
+
+# Alerts
+#
+[alertNote]
+other = "Nota"
+
+[alertTip]
+other = "Suggerimento"
+
+[alertImportant]
+other = "Importante"
+
+[alertWarning]
+other = "Avviso"
+
+[alertCaution]
+other = "Attenzione"
+
+
+# Footnotes
+#
+[footnote]
+other = "Nota a piè di pagina"
+
+[closeFootnote]
+other = "Chiudi nota"
 
 
 # 404.html

@@ -6,14 +6,10 @@
 {{- $metaDesc = . | plainify | htmlUnescape | replaceRE `\s+#\s+` " " | replaceRE `\s+#$` "" | replaceRE `\s+` " " | strings.TrimSpace | truncate 155 -}}
 {{- end -}}
 <meta name="description" content="{{ $metaDesc }}" />
-{{- $kw := site.Params.keywords -}}
-{{- if .Params.tags -}}
-  {{- if $kw -}}{{- $kw = printf "%s, %s" $kw (delimit .Params.tags ", ") -}}{{- else -}}{{- $kw = delimit .Params.tags ", " -}}{{- end -}}
-{{- end -}}
-{{- with $kw }}
-<meta name="keywords" content="{{ . }}" />
-{{- end }}
-<meta name="theme-color" content="{{ site.Params.themeColor | default site.Params.favicon.color.theme | default "#252627" }}" />
+{{- $themeColorLight := site.Params.themeColorLight | default "#fafafa" -}}
+{{- $themeColorDark := site.Params.themeColorDark | default site.Params.themeColor | default site.Params.favicon.color.theme | default "#252627" -}}
+<meta name="theme-color" content="{{ $themeColorLight }}" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="{{ $themeColorDark }}" media="(prefers-color-scheme: dark)" />
 <link rel="canonical" href="{{ .Permalink }}" />
 {{ hugo.Generator }}
 {{ block "title" . }}
@@ -26,25 +22,49 @@
 </title>
 {{ end }}
 
+{{- $preloadFonts := slice "/fonts/Bookerly/Bookerly-Regular.woff2" "/fonts/Geomanist/Geomanist-Regular.woff2" -}}
+{{- with site.Params.fonts -}}
+  {{- if and (reflect.IsMap .) (isset . "preload") -}}
+    {{- $p := index . "preload" -}}
+    {{- if reflect.IsSlice $p -}}
+      {{- $preloadFonts = $p -}}
+    {{- else if not $p -}}
+      {{- $preloadFonts = slice -}}
+    {{- else -}}
+      {{- $preloadFonts = slice (printf "%v" $p) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- range $preloadFonts -}}
+  {{- $fp := strings.TrimSpace (printf "%v" .) -}}
+  {{- if $fp -}}
+    {{- with partialCached "static-asset.html" $fp $fp site.BaseURL }}
+<link rel="preload" href="{{ . }}" as="font" type="font/woff2" crossorigin>
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
 {{- $hasFootnotes := and .IsPage (in .Content "footnote-ref") -}}
-{{- $useLittlefoot := and .Site.Params.littlefoot $hasFootnotes -}}
-{{- if .IsTranslated }}
-<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-{{- end }}
+{{- $fnMode := partial "footnotes-mode.html" . -}}
+{{- $useLittlefoot := and (eq $fnMode "littlefoot") $hasFootnotes -}}
 {{- if or $useLittlefoot .Site.Params.Prism }}
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-{{- end }}
-{{- if .IsTranslated }}
-<link href="https://cdnjs.cloudflare.com/ajax/libs/flag-icon-css/3.2.1/css/flag-icon.min.css" rel="stylesheet" integrity="sha384-CNWQIkh7KMOjk+d6zOXpRHiJOaNlfzLNIXDF3oSSErh3SyrCez4BeQjsfUNhUvlz" crossorigin="anonymous">
 {{- end }}
 
 {{- if $useLittlefoot }}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/littlefoot@4.1.2/dist/littlefoot.css" integrity="sha384-/4+nrTKZkQM7ibYgI0INHFMAROiFsVxox13l37ibbVfybpzctGLIdI3EI+bBZktg" crossorigin="anonymous" />
 {{- end }}
 
-{{ $sassVars := merge (dict "site_url" (strings.TrimSuffix "/" site.BaseURL)) (site.Params.style | default dict) }}
-{{ $options := (dict "targetPath" "main.css" "outputStyle" "compressed" "enableSourceMap" true "transpiler" "dartsass" "vars" $sassVars) }}
-{{ $style := resources.Get "scss/main.scss" | css.Sass $options | css.PostCSS (dict "config" "config/postcss.config.js") | resources.Minify | resources.Fingerprint }}
+{{- $logoVars := dict -}}
+{{- with site.Params.Logo -}}
+  {{- if reflect.IsMap . -}}
+    {{- with index . "logocursorcolor" -}}{{- $logoVars = merge $logoVars (dict "logo_cursor_color" (printf "%v" .)) -}}{{- end -}}
+    {{- with index . "logocursoranimate" -}}{{- $logoVars = merge $logoVars (dict "logo_cursor_duration" (printf "%v" .)) -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $sassVars := merge (dict "site_url" (strings.TrimSuffix "/" site.BaseURL)) $logoVars (site.Params.style | default dict) -}}
+{{- $options := (dict "targetPath" "main.css" "outputStyle" "compressed" "enableSourceMap" true "transpiler" "dartsass" "vars" $sassVars) -}}
+{{- $style := resources.Get "scss/main.scss" | css.Sass $options | css.PostCSS (dict "config" "config/postcss.config.js") | resources.Minify | resources.Fingerprint -}}
 <link rel="stylesheet" href="{{ $style.RelPermalink }}" integrity="{{ $style.Data.Integrity }}">
 
 {{- $sriPattern := `^(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==)(?:\s+(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==))*$` -}}
@@ -241,6 +261,8 @@
 {{- partial "favicons.html" . }}
 
 {{- $img := "" -}}
+{{- $imgWidth := 0 -}}
+{{- $imgHeight := 0 -}}
 {{- $hasPageImg := false -}}
 {{- $rawImg := "" -}}
 {{- $fromPage := false -}}
@@ -266,7 +288,12 @@
       {{- $fromPage = true -}}
     {{- end -}}
   {{- else -}}
-    {{- with site.Params.images -}}
+    {{- with partial "og-card.html" . -}}
+      {{- $img = .url -}}
+      {{- $imgWidth = .width -}}
+      {{- $imgHeight = .height -}}
+      {{- $hasPageImg = true -}}
+    {{- else with site.Params.images -}}
       {{- if reflect.IsSlice . -}}
         {{- if gt (len .) 0 -}}
           {{- $rawImg = strings.TrimSpace (printf "%v" (index . 0)) -}}
@@ -277,7 +304,7 @@
     {{- end -}}
   {{- end -}}
 {{- end -}}
-{{- if and $rawImg (not (findRE $badURLChars $rawImg 1)) -}}
+{{- if and (not $img) $rawImg (not (findRE $badURLChars $rawImg 1)) -}}
   {{- if hasPrefix $rawImg "https://" -}}
     {{- with try (urls.Parse $rawImg) -}}
       {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
@@ -289,6 +316,21 @@
     {{- with try (urls.Parse $trimmedImg) -}}
       {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) -}}
         {{- $img = $trimmedImg | absURL -}}
+        {{- with or ($.Resources.Get $trimmedImg) (resources.Get $trimmedImg) -}}
+          {{- if and (eq .MediaType.MainType "image") (in (slice "jpeg" "png" "gif" "webp" "bmp" "tiff") .MediaType.SubType) -}}
+            {{- $imgWidth = .Width -}}
+            {{- $imgHeight = .Height -}}
+          {{- end -}}
+        {{- else -}}
+          {{- if fileExists (printf "static/%s" $trimmedImg) -}}
+            {{- with try (imageConfig (printf "static/%s" $trimmedImg)) -}}
+              {{- if not .Err -}}
+                {{- $imgWidth = .Value.Width -}}
+                {{- $imgHeight = .Value.Height -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
       {{- end -}}
     {{- end -}}
   {{- end -}}
@@ -299,18 +341,6 @@
 {{- $metaTitle := cond .IsHome site.Title (partial "topic-title.html" . | markdownify | plainify | htmlUnescape | strings.TrimSpace) -}}
 {{- $imgAlt := cond $hasPageImg (.Params.coverAlt | default $metaTitle | plainify) site.Title -}}
 {{- $twitterCard := cond $hasPageImg "summary_large_image" "summary" -}}
-
-<meta itemprop="name" content="{{ $metaTitle }}">
-<meta itemprop="description" content="{{ $metaDesc }}">
-{{- if not .PublishDate.IsZero }}
-<meta itemprop="datePublished" content="{{ .PublishDate.Format "2006-01-02T15:04:05Z07:00" }}">
-{{- end }}
-{{- if not .Lastmod.IsZero }}
-<meta itemprop="dateModified" content="{{ .Lastmod.Format "2006-01-02T15:04:05Z07:00" }}">
-{{- end }}
-{{- with $img }}
-<meta itemprop="image" content="{{ . }}">
-{{- end }}
 
 {{- $person := dict "@type" "Person" "@id" $personID "name" $personName "url" $personURL -}}
 {{- if and $authorFullName $authorByline (ne $authorFullName $authorByline) -}}
@@ -388,6 +418,12 @@
 {{- with $img }}
 <meta property="og:image" content="{{ . }}" />
 <meta property="og:image:alt" content="{{ $imgAlt }}" />
+  {{- if gt $imgWidth 0 }}
+<meta property="og:image:width" content="{{ $imgWidth }}" />
+  {{- end }}
+  {{- if gt $imgHeight 0 }}
+<meta property="og:image:height" content="{{ $imgHeight }}" />
+  {{- end }}
 {{- end }}
 
 <meta name="twitter:card" content="{{ $twitterCard }}" />
@@ -401,7 +437,7 @@
 
 {{- $pageRSS := .OutputFormats.Get "rss" -}}
 {{- with $pageRSS -}}
-<link rel="{{ .Rel }}" type="{{ .MediaType.Type }}" href="{{ .Permalink }}" title="{{ site.Title }}" />
+<link rel="{{ .Rel }}" type="{{ .MediaType.Type }}" href="{{ .Permalink }}" title="{{ if $.IsHome }}{{ site.Title }}{{ else }}{{ $metaTitle }} — {{ site.Title }}{{ end }}" />
 {{- end -}}
 {{- with site.Home.OutputFormats.Get "rss" -}}
     {{- if or (not $pageRSS) (ne .Permalink $pageRSS.Permalink) -}}
@@ -409,8 +445,14 @@
     {{- end -}}
 {{- end -}}
 
-{{- with site.Home.OutputFormats.Get "jsonfeed" }}
+{{- $pageJSON := .OutputFormats.Get "jsonfeed" -}}
+{{- with $pageJSON -}}
+<link href="{{ .Permalink }}" rel="alternate" type="application/feed+json" title="{{ if $.IsHome }}{{ site.Title }}{{ else }}{{ $metaTitle }} — {{ site.Title }}{{ end }}" />
+{{- end -}}
+{{- with site.Home.OutputFormats.Get "jsonfeed" -}}
+    {{- if or (not $pageJSON) (ne .Permalink $pageJSON.Permalink) -}}
 <link href="{{ .Permalink }}" rel="alternate" type="application/feed+json" title="{{ site.Title }}" />
+    {{- end -}}
 {{- end }}
 
 {{- with partial "babbler-config.html" . -}}

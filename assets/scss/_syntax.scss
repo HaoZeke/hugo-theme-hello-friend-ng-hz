@@ -1,4 +1,11 @@
 /* Deduplicated Chroma syntax highlighting tokens (WCAG contrast-safe on #1c1c1c). */
+@layer tokens {
+  html[data-syntax-theme="auto"] {
+    --surface-code: light-dark(#f6f7f9, #1c1c1c);
+    --fg-code: light-dark(#24292e, #e2e3ea);
+  }
+}
+
 @layer components {
   .chroma {
     color: #c0c6d0;
@@ -77,6 +84,65 @@
     .gr,
     .gs {
       font-weight: 700;
+    }
+  }
+
+  /* Opt-in adaptive light/dark Chroma palette ([params.syntax] theme = "auto"). */
+  html[data-syntax-theme="auto"] {
+    .chroma {
+      color: light-dark(#24292e, #c0c6d0);
+      background-color: var(--surface-code);
+      border: 1px solid light-dark(var(--border), transparent);
+
+      .hl {
+        background-color: light-dark(#e3effc, #313b43);
+        border-inline-start-color: light-dark(#095699, #91cdff);
+      }
+
+      .lnt,
+      .ln {
+        color: light-dark(#57606a, #c0c6d0);
+      }
+
+      .k, .kp, .ow, .cs, .cp, .cpf, .gi {
+        color: light-dark(#266b1d, #b2dc7f);
+      }
+
+      .x, .kc, .kn, .no, .ni, .gh {
+        color: light-dark(#9a4100, #ffaf73);
+      }
+
+      .kd, .kr, .nb, .bp, .nc, .nd, .nf, .nt, .nv, .gu {
+        color: light-dark(#095699, #8fcfff);
+      }
+
+      .kt, .se, .sr, .gd, .gr {
+        color: light-dark(#a61c1c, #ff968c);
+      }
+
+      .s, .sa, .sc, .dl, .sd, .s2, .sh, .si, .sx, .s1, .ss,
+      .m, .mb, .mf, .mh, .mi, .il, .mo {
+        color: light-dark(#0b6b63, #68dbcf);
+      }
+
+      .sb, .c, .ch, .cm, .c1 {
+        color: light-dark(#545d68, #b7c5d3);
+      }
+
+      .ne {
+        color: light-dark(#7c5100, #ffe08b);
+      }
+    }
+
+    .copy-code-button {
+      color: light-dark(#222, #fff);
+      background-color: light-dark(#eaeaea, #393b46);
+      border-color: light-dark(#767676, #8e9099);
+
+      &:where(:hover, :focus-visible, :active) {
+        color: light-dark(#fff, #222225);
+        background-color: light-dark(#095699, #d8dae2);
+      }
     }
   }
 }

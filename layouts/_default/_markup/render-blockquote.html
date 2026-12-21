@@ -1,0 +1,28 @@
+{{- if eq .Type "alert" -}}
+  {{- $classMap := dict
+    "note" "note-alert"
+    "tip" "success-alert"
+    "important" "important-alert"
+    "warning" "warning-alert"
+    "caution" "error-alert"
+  -}}
+  {{- $i18nMap := dict
+    "note" "alertNote"
+    "tip" "alertTip"
+    "important" "alertImportant"
+    "warning" "alertWarning"
+    "caution" "alertCaution"
+  -}}
+  {{- $alertType := lower .AlertType -}}
+  {{- $alertClass := index $classMap $alertType | default "note-alert" -}}
+  {{- $i18nKey := index $i18nMap $alertType | default "alertNote" -}}
+  {{- $title := .AlertTitle | default (i18n $i18nKey) | default (title $alertType) -}}
+  <aside class="alert {{ $alertClass }}" role="note" aria-label="{{ $title | plainify }}">
+    <p class="alert__title">{{ $title }}</p>
+    {{ .Text }}
+  </aside>
+{{- else -}}
+  <blockquote>
+    {{ .Text }}
+  </blockquote>
+{{- end -}}

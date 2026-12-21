@@ -4,7 +4,7 @@
     catch { return null; }
   }
   const themeToggle = document.getElementById("toggleTheme");
-  const metaThemeColor = document.querySelector("meta[name=theme-color]");
+  const metaThemeColors = document.querySelectorAll('meta[name="theme-color"]');
   const darkQuery = matchMedia("(prefers-color-scheme: dark)");
   const lightQuery = matchMedia("(prefers-color-scheme: light)");
   const defaultTheme = document.documentElement.dataset.defaultTheme || "dark";
@@ -14,9 +14,10 @@
   }
 
   function syncThemeColor() {
-    if (!metaThemeColor) return;
+    if (!metaThemeColors.length) return;
     const color = getComputedStyle(document.body).getPropertyValue("--bg-header").trim();
-    if (color) metaThemeColor.setAttribute("content", color);
+    if (!color) return;
+    for (const tag of metaThemeColors) tag.setAttribute("content", color);
   }
 
   const BABBLER_FRAME_SELECTOR = "#ttech-comments iframe, iframe[data-babbler-frame]";
@@ -139,7 +140,7 @@
     document.body.classList.toggle("dark-theme", dark);
     document.documentElement.dataset.theme = mode;
     if (themeToggle) themeToggle.setAttribute("aria-pressed", String(dark));
-    if (metaThemeColor) requestAnimationFrame(syncThemeColor);
+    if (metaThemeColors.length) requestAnimationFrame(syncThemeColor);
     syncEmbedThemes(mode);
   }
 

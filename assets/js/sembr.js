@@ -112,7 +112,7 @@
       if (
         SKIP_TAGS[tag] ||
         (tag === "SUP" && /^fnref:/.test(id || "")) ||
-        /(?:^|\s)(?:littlefoot|footnote-ref|katex|MathJax|no-sembr|snapper-br)(?:\s|$)/.test(classes || "")
+        /(?:^|\s)(?:littlefoot|footnote-ref|footnote-popover|katex|MathJax|no-sembr|snapper-br)(?:\s|$)/.test(classes || "")
       ) {
         text += "\ufffc";
         return;
@@ -253,7 +253,7 @@
     var all = document.querySelectorAll("article p, .post-content p, .content p, .yue p");
     var keep = [];
     for (var i = 0; i < all.length; i++) {
-      if (!all[i].closest("header, footer, nav, pre, table, figure, .no-sembr, .post-code, .byline, .packages-catalog, .search-container, #search-results, .webmentions-container, .littlefoot-footnote, .littlefoot__popover")) keep.push(all[i]);
+      if (!all[i].closest("header, footer, nav, pre, table, figure, .no-sembr, .post-code, .byline, .packages-catalog, .search-container, #search-results, .webmentions-container, .footnote-popover, .littlefoot-footnote, .littlefoot__popover")) keep.push(all[i]);
     }
     return keep;
   }

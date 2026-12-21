@@ -1,0 +1,18 @@
+{{- /*
+  Returns the configured math engine:
+    "mathjax" (default) — client-side MathJax 3 with AMS numbering & Unicode support
+    "katex"             — zero-CDN, zero-JS build-time MathML via Hugo transform.ToMath
+*/ -}}
+{{- $engine := "mathjax" -}}
+{{- with site.Params.math -}}
+  {{- $raw := "" -}}
+  {{- if reflect.IsMap . -}}
+    {{- $raw = lower (strings.TrimSpace (printf "%v" (index . "engine" | default ""))) -}}
+  {{- else -}}
+    {{- $raw = lower (strings.TrimSpace (printf "%v" .)) -}}
+  {{- end -}}
+  {{- if in (slice "katex" "tomath" "mathml") $raw -}}
+    {{- $engine = "katex" -}}
+  {{- end -}}
+{{- end -}}
+{{- return $engine -}}

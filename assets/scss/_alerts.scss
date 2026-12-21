@@ -20,6 +20,16 @@
       text-decoration-thickness: 0.11em;
       text-underline-offset: 0.18em;
     }
+
+    > :last-child {
+      margin-block-end: 0;
+    }
+  }
+
+  .alert__title {
+    margin: 0 0 0.35rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
   }
 
   /* WCAG 2.2 AA (>= 4.5:1) in both light and dark color schemes */
@@ -31,6 +41,11 @@
   .success-alert {
     color: light-dark(#1b5e00, #d1f2c4);
     background-color: light-dark(#dff2bf, #1a2f18);
+  }
+
+  .important-alert {
+    color: light-dark(#5b21b6, #e2ccff);
+    background-color: light-dark(#f3ebff, #2a1a3d);
   }
 
   .warning-alert {
