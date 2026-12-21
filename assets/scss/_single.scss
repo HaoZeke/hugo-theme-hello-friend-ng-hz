@@ -446,6 +446,26 @@
     }
   }
 
+  .article-revision {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
+    margin-block: 0.65rem 0;
+    font-size: 0.85rem;
+    color: var(--fg-secondary);
+
+    &__label {
+      flex: 0 0 5rem;
+    }
+
+    a {
+      color: var(--link);
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+  }
+
   .word-count {
     margin-block: 0.9rem;
   }

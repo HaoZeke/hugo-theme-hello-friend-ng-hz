@@ -24,6 +24,7 @@ $_logo-cursor-duration: map.get($_logo-vars, "logo-cursor-duration") or map.get(
 
     img {
       block-size: var(--touch-target);
+      inline-size: auto;
     }
 
     &__mark {
