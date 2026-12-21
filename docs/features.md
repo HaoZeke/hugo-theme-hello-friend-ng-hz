@@ -507,6 +507,8 @@ Positional arguments: `0=data`, `1=sort`.
 
 Displays contributor identity (`name`, `@handle`, linked `ORCID`), aggregate KPIs (Merged PRs, Reviewed PRs, Commits, Upstream stars, Upstream downloads, Maintainer roles, Projects), and per-repository cards with role/language badges, highlights, linked merged/reviewed PR counts, contributor rank, stars, and published packages.
 
+When more than one repository is listed, the same progressive `assets/js/meerkat-rollup.js` toolbar (loaded once per page, hidden without JavaScript) adds live multi-word search, role filter pills with counts, dynamic sorting (`Merged PRs`, `Reviewed PRs`, `Commits`, `Upstream stars`, `Upstream downloads`, `Name (A–Z)`), and empty-state filter recovery. Embedded contributions inside `meerkat-rollup` stay interactive without colliding with the primary rollup’s `?q=&cat=&sort=` URL state.
+
 ---
 
 ## Maintained Packages Catalog
@@ -570,9 +572,9 @@ series: ["Modern Hugo Architecture"]
 
 What the theme renders automatically:
 
-- **Top bar** (`series-position.html`): series link, `Part X of Y` counter, and **Previous part** / **Next part** links ordered chronologically.
+- **Top bar** (`series-position.html`): series link, `Part X of Y` counter, and **Previous part** (`rel="prev"`) / **Next part** (`rel="next"`) links ordered chronologically with plainified titles.
 - **Bottom index** (`series.html` / `series-list.html`): complete ordered list of every part in the series with dates, reading times, `aria-current="page"` on the current post, and `Code` badges for entries present in `data/post_code.toml`.
-- **Series archive pages**: `/series/` lists all series with entry counts and "Start with" links; `/series/<slug>/` renders the full ordered reading list.
+- **Series archive pages**: `/series/` lists all series with entry counts, total reading time, and "Start with" links; `/series/<slug>/` renders the part count, total read time, and full ordered reading list.
 
 ### Opt-In EPUB 3 Series Books (`[params.epub]`)
 

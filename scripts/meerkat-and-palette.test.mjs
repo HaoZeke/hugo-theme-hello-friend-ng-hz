@@ -9,6 +9,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
 const MEERKAT_SRC = readFileSync(join(ROOT, "assets/js/meerkat-rollup.js"), "utf8");
 const PALETTE_SRC = readFileSync(join(ROOT, "assets/js/command-palette.js"), "utf8");
+const MENU_SRC = readFileSync(join(ROOT, "assets/js/menu.js"), "utf8");
 
 const flush = async () => {
   await new Promise(resolve => setImmediate(resolve));
@@ -171,6 +172,24 @@ class MiniEl {
     this.scrolled += 1;
   }
 
+  closest(selector) {
+    let cur = this;
+    while (cur) {
+      if (typeof cur.matches === "function" && cur.matches(selector)) return cur;
+      cur = cur.parentElement;
+    }
+    return null;
+  }
+
+  contains(node) {
+    let cur = node;
+    while (cur) {
+      if (cur === this) return true;
+      cur = cur.parentElement;
+    }
+    return false;
+  }
+
   matches(selector) {
     return selector
       .split(",")
@@ -229,12 +248,14 @@ class MiniEl {
   }
 }
 
-test("meerkat-rollup and command-palette parse cleanly and never use innerHTML", () => {
+test("meerkat-rollup, command-palette, and menu parse cleanly and never use innerHTML", () => {
   assert.doesNotThrow(() => new vm.Script(MEERKAT_SRC, { filename: "meerkat-rollup.js" }));
   assert.doesNotThrow(() => new vm.Script(PALETTE_SRC, { filename: "command-palette.js" }));
+  assert.doesNotThrow(() => new vm.Script(MENU_SRC, { filename: "menu.js" }));
   const stripComments = src => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
   assert.equal(/\binnerHTML\b/.test(stripComments(MEERKAT_SRC)), false);
   assert.equal(/\binnerHTML\b/.test(stripComments(PALETTE_SRC)), false);
+  assert.equal(/\binnerHTML\b/.test(stripComments(MENU_SRC)), false);
 });
 
 function createMeerkatHarness({ url = "https://example.com/stats/", multipleRollups = false } = {}) {
@@ -628,4 +649,226 @@ test("command-palette highlights <mark> matches, syncs full-search ?q= links, an
   input.dispatch("keydown", { key: "Enter" });
   assert.equal(dialog.open, false);
   assert.equal(printCalls, 1);
+});
+
+test("meerkat-rollup supports contributions sorting/roles/repositories noun and isolates embedded rollups from primary URL sync", () => {
+  const parsed = new URL("https://example.com/stats/?sort=stars");
+  const locationObj = {
+    origin: parsed.origin,
+    href: parsed.href,
+    search: parsed.search,
+    pathname: parsed.pathname,
+  };
+  const historyObj = {
+    replaceState(_state, _title, nextUrl) {
+      const next = new URL(String(nextUrl), locationObj.origin);
+      locationObj.href = next.href;
+      locationObj.search = next.search;
+      locationObj.pathname = next.pathname;
+    },
+  };
+  const documentObj = {
+    readyState: "complete",
+    activeElement: null,
+    createElement: tag => new MiniEl(tag, documentObj),
+    createDocumentFragment: () => new MiniEl("#fragment", documentObj),
+    addEventListener() {},
+  };
+  const body = new MiniEl("body", documentObj);
+  documentObj.querySelectorAll = sel => body.querySelectorAll(sel);
+  documentObj.querySelector = sel => body.querySelector(sel);
+
+  // Primary adoption rollup (should keep URL sync even with an embedded contributions section).
+  const primaryRoot = new MiniEl("section", documentObj, {
+    attrs: { "data-meerkat-rollup": "projects", "data-default-sort": "downloads" },
+  });
+  const pControls = new MiniEl("div", documentObj, { attrs: { "data-meerkat-controls": "" } });
+  pControls.hidden = true;
+  const pSort = new MiniEl("select", documentObj, { attrs: { "data-meerkat-sort": "" }, value: "downloads" });
+  for (const [val, label] of [["downloads", "Downloads"], ["stars", "Stars"]]) {
+    const o = new MiniEl("option", documentObj, { value: val });
+    o.textContent = label;
+    pSort.appendChild(o);
+  }
+  pControls.append(pSort);
+  const pList = new MiniEl("ul", documentObj, { attrs: { "data-meerkat-list": "" } });
+  pList.append(
+    new MiniEl("li", documentObj, { attrs: { "data-meerkat-item": "" }, dataset: { name: "a", downloads: "100", stars: "2" } }),
+    new MiniEl("li", documentObj, { attrs: { "data-meerkat-item": "" }, dataset: { name: "b", downloads: "50", stars: "20" } }),
+  );
+  primaryRoot.append(pControls, pList);
+
+  // Embedded contributions section (should work interactively with repositories noun, without writing URL).
+  const cRoot = new MiniEl("section", documentObj, {
+    attrs: {
+      "data-meerkat-rollup": "contributions",
+      "data-default-sort": "prs",
+      "data-item-noun": "repositories",
+      "data-meerkat-embedded": "1",
+    },
+  });
+  const cControls = new MiniEl("div", documentObj, { attrs: { "data-meerkat-controls": "" } });
+  cControls.hidden = true;
+  const cInput = new MiniEl("input", documentObj, { attrs: { "data-meerkat-filter": "" } });
+  const cSort = new MiniEl("select", documentObj, { attrs: { "data-meerkat-sort": "" }, value: "prs" });
+  for (const [val, label] of [
+    ["prs", "Merged PRs"],
+    ["reviews", "Reviewed PRs"],
+    ["commits", "Commits"],
+    ["name", "Name (A–Z)"],
+  ]) {
+    const o = new MiniEl("option", documentObj, { value: val });
+    o.textContent = label;
+    cSort.appendChild(o);
+  }
+  const cCount = new MiniEl("span", documentObj, { attrs: { "data-meerkat-count": "" } });
+  const cRoleAll = new MiniEl("button", documentObj, {
+    attrs: { "data-meerkat-cat": "", "data-meerkat-cat-label": "All", "aria-pressed": "true" },
+  });
+  const cRoleMaint = new MiniEl("button", documentObj, {
+    attrs: { "data-meerkat-cat": "maintainer", "data-meerkat-cat-label": "Maintainer", "aria-pressed": "false" },
+  });
+  const cRoleContrib = new MiniEl("button", documentObj, {
+    attrs: { "data-meerkat-cat": "contributor", "data-meerkat-cat-label": "Contributor", "aria-pressed": "false" },
+  });
+  cControls.append(cInput, cSort, cCount, cRoleAll, cRoleMaint, cRoleContrib);
+  const cEmpty = new MiniEl("div", documentObj, { attrs: { "data-meerkat-empty": "" } });
+  cEmpty.hidden = true;
+  const cEmptyMsg = new MiniEl("p", documentObj, { attrs: { "data-meerkat-empty-msg": "" } });
+  const cClear = new MiniEl("button", documentObj, { attrs: { "data-meerkat-clear": "" } });
+  cEmpty.append(cEmptyMsg, cClear);
+  const cList = new MiniEl("ul", documentObj, { attrs: { "data-meerkat-list": "" } });
+  cList.append(
+    new MiniEl("li", documentObj, {
+      attrs: { "data-meerkat-item": "" },
+      dataset: { name: "numerics core", category: "maintainer", search: "numerics core rust maintainer", prs: "36", reviews: "12", commits: "148" },
+    }),
+    new MiniEl("li", documentObj, {
+      attrs: { "data-meerkat-item": "" },
+      dataset: { name: "plot kit", category: "contributor", search: "plot kit typescript contributor", prs: "19", reviews: "80", commits: "62" },
+    }),
+    new MiniEl("li", documentObj, {
+      attrs: { "data-meerkat-item": "" },
+      dataset: { name: "tensor io", category: "contributor", search: "tensor io python contributor", prs: "12", reviews: "18", commits: "290" },
+    }),
+  );
+  cRoot.append(cControls, cEmpty, cList);
+  body.append(primaryRoot, cRoot);
+
+  vm.runInNewContext(
+    MEERKAT_SRC,
+    { document: documentObj, location: locationObj, history: historyObj, URL, URLSearchParams },
+    { filename: "meerkat-rollup.js" }
+  );
+
+  // Primary rollup picked up ?sort=stars from the URL.
+  assert.equal(pSort.value, "stars");
+  assert.deepEqual(pList.children.map(el => el.dataset.name), ["b", "a"]);
+
+  // Embedded contributions kept its own default sort (prs) and does NOT clobber ?sort=stars.
+  assert.equal(cControls.hidden, false);
+  assert.equal(cSort.value, "prs");
+  assert.deepEqual(cList.children.map(el => el.dataset.name), ["numerics core", "plot kit", "tensor io"]);
+
+  cSort.value = "reviews";
+  cSort.dispatch("change");
+  assert.deepEqual(cList.children.map(el => el.dataset.name), ["plot kit", "tensor io", "numerics core"]);
+  assert.equal(cCount.textContent, "3 repositories · sorted by Reviewed PRs");
+  assert.equal(locationObj.search, "?sort=stars");
+
+  cSort.value = "commits";
+  cSort.dispatch("change");
+  assert.deepEqual(cList.children.map(el => el.dataset.name), ["tensor io", "numerics core", "plot kit"]);
+
+  cRoleContrib.dispatch("click");
+  assert.deepEqual(cList.children.filter(el => !el.hidden).map(el => el.dataset.name), ["tensor io", "plot kit"]);
+  assert.equal(cCount.textContent, "2 of 3 repositories");
+
+  cInput.value = "nonexistent";
+  cInput.dispatch("input");
+  assert.equal(cEmpty.hidden, false);
+  assert.equal(cEmptyMsg.textContent, "No repositories in “Contributor” match “nonexistent”.");
+
+  cClear.dispatch("click");
+  assert.equal(cEmpty.hidden, true);
+  assert.equal(cList.children.filter(el => !el.hidden).length, 3);
+  assert.equal(locationObj.search, "?sort=stars");
+});
+
+test("menu.js hands off focus on ArrowDown and closes narrow mobile menu on same-page hash navigation", () => {
+  const docListeners = new Map();
+  const documentObj = {
+    documentElement: {},
+    activeElement: null,
+    getElementById(id) {
+      return byId.get(id) || null;
+    },
+    addEventListener(type, fn) {
+      if (!docListeners.has(type)) docListeners.set(type, []);
+      docListeners.get(type).push(fn);
+    },
+  };
+  const header = new MiniEl("header", documentObj, { className: "header" });
+  const toggleBtn = new MiniEl("button", documentObj, { id: "toggleMenu" });
+  const menu = new MiniEl("nav", documentObj, { id: "menu" });
+  const hashLink = new MiniEl("a", documentObj, { attrs: { href: "#contact" } });
+  const samePathHash = new MiniEl("a", documentObj, { attrs: { href: "/about/#bio" } });
+  const otherPage = new MiniEl("a", documentObj, { attrs: { href: "/posts/" } });
+  menu.append(hashLink, samePathHash, otherPage);
+  header.append(toggleBtn, menu);
+  const byId = new Map([["toggleMenu", toggleBtn], ["menu", menu]]);
+
+  const mq = {
+    matches: true,
+    addEventListener() {},
+  };
+
+  vm.runInNewContext(
+    MENU_SRC,
+    {
+      document: documentObj,
+      location: { origin: "https://example.com", href: "https://example.com/about/", pathname: "/about/" },
+      URL,
+      matchMedia: () => mq,
+      getComputedStyle: () => ({ getPropertyValue: () => "(max-width: 900px)" }),
+    },
+    { filename: "menu.js" }
+  );
+
+  assert.equal(header.classList.contains("has-menu-toggle"), true);
+  assert.equal(toggleBtn.hidden, false);
+  assert.equal(menu.hidden, true);
+
+  // Open menu and press ArrowDown on toggleBtn to focus first link.
+  toggleBtn.dispatch("click");
+  assert.equal(menu.hidden, false);
+  assert.equal(toggleBtn.getAttribute("aria-expanded"), "true");
+  const downEv = toggleBtn.dispatch("keydown", { key: "ArrowDown" });
+  assert.equal(downEv.defaultPrevented, true);
+  assert.equal(hashLink.focused, 1);
+  assert.equal(documentObj.activeElement, hashLink);
+
+  // Clicking a #hash link closes the mobile dropdown.
+  menu.dispatch("click", { target: hashLink });
+  assert.equal(menu.hidden, true);
+  assert.equal(toggleBtn.getAttribute("aria-expanded"), "false");
+
+  // Clicking a same-page /about/#bio link also closes the mobile dropdown.
+  toggleBtn.dispatch("click");
+  assert.equal(menu.hidden, false);
+  menu.dispatch("click", { target: samePathHash });
+  assert.equal(menu.hidden, true);
+
+  // Clicking a different-page link leaves navigation unobstructed (doesn't misclassify as hash-only).
+  toggleBtn.dispatch("click");
+  assert.equal(menu.hidden, false);
+  menu.dispatch("click", { target: otherPage });
+  assert.equal(menu.hidden, false);
+
+  // Escape closes menu and returns focus to toggleBtn.
+  for (const fn of docListeners.get("keydown") || []) {
+    fn({ key: "Escape" });
+  }
+  assert.equal(menu.hidden, true);
+  assert.equal(toggleBtn.focused, 1);
 });

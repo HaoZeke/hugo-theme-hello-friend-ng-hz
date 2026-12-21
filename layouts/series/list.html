@@ -1,5 +1,8 @@
 {{ define "main" }}
   {{- $epubHref := partial "series-epub-href.html" . -}}
+  {{- $count := len .Pages -}}
+  {{- $totalMin := 0 -}}
+  {{- range .Pages }}{{ $totalMin = add $totalMin .ReadingTime }}{{ end -}}
   <main class="posts series-index" id="main-content" tabindex="-1">
     {{ with .Parent }}<a class="archive-back" href="{{ .RelPermalink }}">All {{ lower .Title }}</a>{{ end }}
     <div class="archive-head">
@@ -10,10 +13,13 @@
       <span class="archive-feeds" aria-label="{{ if $epubHref }}{{ i18n "feedsAndDownloads" | default "Feeds and downloads" }}{{ else }}{{ i18n "feeds" | default "Feeds" }}{{ end }}">
         {{- with $rss }}<a class="archive-feeds__link" href="{{ .RelPermalink }}" type="application/rss+xml">RSS</a>{{- end }}
         {{- with $json }}<a class="archive-feeds__link" href="{{ .RelPermalink }}" type="application/feed+json">JSON</a>{{- end }}
-        {{- with $epubHref }}<a class="archive-feeds__link archive-feeds__link--epub" href="{{ . }}" type="application/epub+zip" download aria-label="Download {{ $.Title | plainify }} as EPUB 3">EPUB</a>{{- end }}
+        {{- with $epubHref }}<a class="archive-feeds__link archive-feeds__link--epub" href="{{ . }}" type="application/epub+zip" download aria-label="Download {{ $.Title | markdownify | plainify }} as EPUB 3">EPUB</a>{{- end }}
       </span>
       {{- end }}
     </div>
+    {{- if gt $count 0 }}
+    <p class="series-summary">{{ $count }} {{ if eq $count 1 }}part{{ else }}parts{{ end }}{{ if gt $totalMin 0 }} · {{ $totalMin }} min total read{{ end }}</p>
+    {{- end }}
     {{ with .Content }}<div class="archive-intro">{{ . }}</div>{{ end }}
     {{ partial "series-list.html" (dict "term" . "current" nil) }}
   </main>

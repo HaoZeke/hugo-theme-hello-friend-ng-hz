@@ -1,19 +1,22 @@
 {{- range .GetTerms "series" -}}
   {{- $term := . -}}
+  {{- $termTitle := $term.Title | markdownify | plainify -}}
   {{- $parts := .Pages.ByDate -}}
   {{- range $i, $part := $parts -}}
     {{- if eq $part $ -}}
-      <nav class="series-position" aria-label="Reading order for {{ $term.Title }}"{{ if partial "pagefind-enabled.html" $ }} data-pagefind-ignore{{ end }}>
+      <nav class="series-position" aria-label="Reading order for {{ $termTitle }}"{{ if partial "pagefind-enabled.html" $ }} data-pagefind-ignore{{ end }}>
         <a href="{{ $term.RelPermalink }}">{{ $term.Title }}</a>
         <span>Part {{ add $i 1 }} of {{ len $parts }}</span>
         {{- if gt $i 0 }}
           {{- with index $parts (sub $i 1) }}
-            <a href="{{ .RelPermalink }}" aria-label="Previous part, {{ .Title }}" title="{{ .Title }}"><span aria-hidden="true">← </span>Previous part</a>
+            {{- $prevTitle := .Title | markdownify | plainify -}}
+            <a href="{{ .RelPermalink }}" rel="prev" aria-label="Previous part, {{ $prevTitle }}" title="{{ $prevTitle }}"><span aria-hidden="true">← </span>Previous part</a>
           {{- end }}
         {{- end }}
         {{- if lt (add $i 1) (len $parts) }}
           {{- with index $parts (add $i 1) }}
-            <a href="{{ .RelPermalink }}" aria-label="Next part, {{ .Title }}" title="{{ .Title }}">Next part<span aria-hidden="true"> →</span></a>
+            {{- $nextTitle := .Title | markdownify | plainify -}}
+            <a href="{{ .RelPermalink }}" rel="next" aria-label="Next part, {{ $nextTitle }}" title="{{ $nextTitle }}">Next part<span aria-hidden="true"> →</span></a>
           {{- end }}
         {{- end }}
       </nav>

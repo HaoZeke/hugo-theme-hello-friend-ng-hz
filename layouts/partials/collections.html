@@ -8,6 +8,10 @@
     {{- range $terms }}
       {{- $count := len .Pages -}}
       {{- if $count }}
+        {{- $totalMin := 0 -}}
+        {{- if $series -}}
+          {{- range .Pages }}{{ $totalMin = add $totalMin .ReadingTime }}{{ end -}}
+        {{- end -}}
         {{- $epubHref := "" -}}
         {{- if $series }}{{ $epubHref = partial "series-epub-href.html" . }}{{ end -}}
         <li>
@@ -15,14 +19,14 @@
           <div class="collection-head">
             <a class="collection-link" href="{{ .RelPermalink }}">
               <span class="collection-title">{{ .LinkTitle }}</span>
-              <span class="topic-count">{{ $count }} {{ if eq $count 1 }}entry{{ else }}entries{{ end }}</span>
+              <span class="topic-count">{{ $count }} {{ if eq $count 1 }}entry{{ else }}entries{{ end }}{{ if and $series (gt $totalMin 0) }} · {{ $totalMin }} min{{ end }}</span>
             </a>
-            <a class="archive-feeds__link archive-feeds__link--epub" href="{{ $epubHref }}" type="application/epub+zip" download aria-label="Download {{ .LinkTitle | plainify }} as EPUB 3">EPUB</a>
+            <a class="archive-feeds__link archive-feeds__link--epub" href="{{ $epubHref }}" type="application/epub+zip" download aria-label="Download {{ .LinkTitle | markdownify | plainify }} as EPUB 3">EPUB</a>
           </div>
           {{- else }}
           <a class="collection-link" href="{{ .RelPermalink }}">
             <span class="collection-title">{{ .LinkTitle }}</span>
-            <span class="topic-count">{{ $count }} {{ if eq $count 1 }}entry{{ else }}entries{{ end }}</span>
+            <span class="topic-count">{{ $count }} {{ if eq $count 1 }}entry{{ else }}entries{{ end }}{{ if and $series (gt $totalMin 0) }} · {{ $totalMin }} min{{ end }}</span>
           </a>
           {{- end }}
           {{- if .Content }}

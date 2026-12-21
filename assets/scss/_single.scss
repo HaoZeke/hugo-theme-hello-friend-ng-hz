@@ -505,3 +505,17 @@
     }
   }
 }
+
+@layer utilities {
+  @media print {
+    .post .post-translations,
+    .cite-this-page__copy,
+    .pagination {
+      display: none;
+    }
+
+    .cite-this-page {
+      break-inside: avoid;
+    }
+  }
+}

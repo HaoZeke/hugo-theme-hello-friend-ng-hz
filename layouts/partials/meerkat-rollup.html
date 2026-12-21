@@ -444,7 +444,7 @@
   {{- if and $showContrib (not $catKey) }}
     {{- with $rollup.contributions }}
       {{- if reflect.IsSlice . }}
-  {{ partial "meerkat-contributions.html" (dict "payload" $rollup "headingLevel" $headingLevel) }}
+  {{ partial "meerkat-contributions.html" (dict "payload" $rollup "headingLevel" $headingLevel "page" $pageCtx "embedded" true) }}
       {{- end }}
     {{- end }}
   {{- end }}

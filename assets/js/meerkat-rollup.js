@@ -8,6 +8,9 @@
     "dependents",
     "openssf",
     "fair",
+    "prs",
+    "reviews",
+    "commits",
     "name"
   ]);
 
@@ -60,6 +63,7 @@
       : validSortOptions.has("downloads")
         ? "downloads"
         : (Array.from(validSortOptions)[0] || "downloads");
+    const itemNoun = String(root.dataset.itemNoun || "projects").trim() || "projects";
 
     let activeCat = "";
     let activeSort = defaultSort;
@@ -114,9 +118,9 @@
       const isFiltered = Boolean(rawQuery || activeCat);
       if (countEl) {
         if (isFiltered) {
-          countEl.textContent = `${visible} of ${items.length} projects`;
+          countEl.textContent = `${visible} of ${items.length} ${itemNoun}`;
         } else if (sortKey !== defaultSort && sortSelect && sortSelect.selectedOptions && sortSelect.selectedOptions[0]) {
-          countEl.textContent = `${items.length} projects · sorted by ${sortSelect.selectedOptions[0].textContent.trim()}`;
+          countEl.textContent = `${items.length} ${itemNoun} · sorted by ${sortSelect.selectedOptions[0].textContent.trim()}`;
         } else {
           countEl.textContent = "";
         }
@@ -129,11 +133,11 @@
             ? ((catButtons.find(b => (b.dataset.meerkatCat || "") === activeCat)?.dataset.meerkatCatLabel) || activeCat)
             : "";
           if (rawQuery && catLabel) {
-            emptyMsg.textContent = `No projects in “${catLabel}” match “${rawQuery}”.`;
+            emptyMsg.textContent = `No ${itemNoun} in “${catLabel}” match “${rawQuery}”.`;
           } else if (rawQuery) {
-            emptyMsg.textContent = `No projects match “${rawQuery}”.`;
+            emptyMsg.textContent = `No ${itemNoun} match “${rawQuery}”.`;
           } else {
-            emptyMsg.textContent = `No projects in “${catLabel}”.`;
+            emptyMsg.textContent = `No ${itemNoun} in “${catLabel}”.`;
           }
         }
       }
@@ -204,9 +208,10 @@
 
   function boot() {
     const rollups = Array.from(document.querySelectorAll("[data-meerkat-rollup]"));
-    const syncUrl = rollups.length === 1;
+    const primaryRollups = rollups.filter(el => el.dataset.meerkatEmbedded !== "1");
+    const syncTarget = primaryRollups.length === 1 ? primaryRollups[0] : null;
     for (const root of rollups) {
-      initRollup(root, syncUrl);
+      initRollup(root, root === syncTarget);
     }
   }
 
