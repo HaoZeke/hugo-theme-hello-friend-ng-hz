@@ -2,6 +2,95 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://www.conventionalcommits.org/) for commit guidelines.
 
----
+- - -
+## [v2.0.0] - 2026-12-20
+#### Features
+- (**analytics**) add Plausible support with TurtleTech attribution - ([cf7ccf5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/cf7ccf56b8be48cfb86700f04cb3fc76a72cce6f)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**archives**) group readable links by year and flag articles with code - ([a446865](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a446865aed5be4e2a58694f19ac349b255a5bea3)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**assets**) add integration JS/SCSS, packages catalog, contrast tokens, and service icons - ([b3f4bd7](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b3f4bd7db0c4b1d85939d87e04e9e038fa3a1de0)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**assets**) add layered integration styles, OokCite embed, native code folding, and Snapper pre-annotator - ([79bf42b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/79bf42b742716b45ef10ff0697a525aea0514d09)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**css**) modernize stylesheets with cascade layers, tokens, and container queries - ([f08f22b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f08f22b36faffd339d6285fc44a44418801702e8)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**exampleSite**) add Hugo Module packaging, showcase site, and pinned CI workflow - ([e7068d3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e7068d38ea80911a4809b4c362a7d3c5de4eb1f2)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**feeds**) render JSON Feed separately from the search index - ([a245722](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a245722a8716f486c0e352a483c95df0d0750b5b)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**figures**) give keyboard drawings and handwritten notes a dark treatment - ([5030595](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/5030595df9af04ec58ecd01e466d079542028159)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**figures**) follow the selected colour scheme in diagrams and plots - ([09e4ac8](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/09e4ac82ff6e97eb238df021291548c998a5cbd4)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**integrations**) expand Antics, Babbler, Meerkat, OokCite, OwlRSS, and Snapper partials - ([919e672](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/919e672ec1614ec8c87fe7f785c23b97e65e284c)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**integrations**) add configurable Antics, OokCite, Meerkat, Snapper, Babbler, PDF export, and footer service partials - ([c02515c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c02515c95dc46189a1beb308381bb3a7101c4175)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**js**) modernize scripts with IIFEs, theme parity, and hardened webmention tooling - ([0380d50](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/0380d503d6c18f190a17607bf8bde12aff0f440f)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**navigation**) keep the main menu together and mark the current section - ([e983d75](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e983d755b4eee6843d54ba18bbf9bf4d5e898533)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**posts**) link examples to a revision and copy the checkout commands - ([4e10923](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/4e10923ace15e9e74c6ae5d18c710c57efd296fa)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reading**) use a single native outline, dated byline and taxonomy links - ([4498400](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/4498400c36f7db15755b302fc65df1ed2891ee6c)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**scripts**) add parameterized site checker, post-code verifier, and Snapper CLI options - ([16d7c41](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/16d7c41fa140f08f515fddb7d521ddd6fab32880)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**search**) match text and topics on demand using Hugo term links - ([8fafaaf](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/8fafaafecbeff58988f551411d50a48f9ce233bf)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**search**) add DocSearch footer widget, fix dual container init - ([6303618](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/630361806b3bb766627de79b9731038c5616236a)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**sembr**) split sentences with the Snapper WebAssembly formatter - ([bb191fa](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/bb191fa10cce591d11d43df6d3caf9d3718790b0)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**seo**) page descriptions, JSON-LD, and preconnects in the head - ([34291e5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/34291e589c6f6f3c585da9f26a61a1cb5c784664)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**series**) link each chapter to its checkout and highlight the target - ([519a84f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/519a84f8c21957e69e05fe58ebe72a1fb6362b4c)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**series**) show the whole reading order and link neighbouring parts - ([51d0505](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/51d0505617401e29d4c6b6c8e57ac5fb4479212c)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**snapper**) add semantic line breaks reader toggle - ([138c7aa](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/138c7aa791f8068cf7afe2b457f36b9d04892a5b)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**tags**) use readable topic names across articles, archives and search - ([57ee84d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/57ee84d8468b67d77249b97417fbbd64cd234f96)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**topics**) index tags by letter and give each collection a starting point - ([a19a0ec](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a19a0ecee7cb840a31d38897c5b267053e906ab8)) - [@HaoZeke](https://github.com/HaoZeke)
+- ![BREAKING](https://img.shields.io/badge/BREAKING-red) (**webmention**) overhaul static rendering, validation, and Node fetcher - ([78e444f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/78e444fa93bb019f229fcd98236e80f52ddaa3f0)) - [@HaoZeke](https://github.com/HaoZeke)
+- add a cite-this-page details block as @online - ([53d98ca](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/53d98ca4bd95562d37f2955f36612fb94bcc1dcc)) - [@HaoZeke](https://github.com/HaoZeke)
+- add hover and focus permalinks on h2 and h3 - ([8121880](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/8121880138f73d82871c3cd69a144b19c2036553)) - [@HaoZeke](https://github.com/HaoZeke)
+- gate MathJax, slash-to-search, reduced-motion scroll - ([aa8fcf8](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/aa8fcf837d7f40b6b8f0e6105270a1acaa1602ff)) - [@HaoZeke](https://github.com/HaoZeke)
+- add Antics analytics provider support - ([952caec](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/952caec1b1f275712c672bb42fb2fccf0dd0b1fa)) - [@HaoZeke](https://github.com/HaoZeke)
+- add TurtleTech comments partial (comments.turtletech.us) - ([98152f4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/98152f4af567da4842284313bfd5875c7c922ed6)) - [@HaoZeke](https://github.com/HaoZeke)
+- add remark42 comment provider partial - ([d883c82](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d883c8202bc656ed49663d61c63a406d32107b68)) - [@HaoZeke](https://github.com/HaoZeke)
+- add Bluesky butterfly SVG icon - ([aac9b36](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/aac9b3638f12c889a14d2680d104cd359ec405db)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**a11y**) give comments, highlighted lines and muted text readable contrast - ([80adf73](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/80adf73d2449d8081cef53efbca9e6705043a21c)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**a11y**) skip link, named controls, link underline, focus - ([20eef09](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/20eef09d445937e0e35b35d6b8c0593f366109e9)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**archive**) separate article headings from titles and line up the code links - ([cb9dc6f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/cb9dc6f797ffe5a2dd93ca9009a717011059172d)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**ci**) install PostCSS tools inside checkout root for Hugo npx lookup - ([bf46abd](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/bf46abdd8b668324c4e14ae1d9279ac66748dd25)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**ci**) resolve native dart-sass binary ahead of npm sass shim - ([da3e69d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/da3e69d6d514c79e71b5050497a4e4b73d55a76a)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**citations**) use the article byline in structured data and JSON Feed - ([972933b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/972933bed554d72f7cd400074f13aea64b73cada)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**comments**) render embed frame fallback - ([6300574](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6300574f5b9911623a3c85635bcbd1e495e8abfd)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**comments**) version embed widget script - ([9313769](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/93137693105a128d91ef73e9b95e62c772bef210)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**footer**) load footer styles, fix inline sembr button reset and spacing - ([433bd15](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/433bd15663ac0988572f63730840a60736a845ab)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**layout**) keep dates and durations aligned on phones and size the footer to the text - ([ffcadc1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/ffcadc1b04a6a17aad8b9d70c8a9637a1a5406c2)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**layout**) center homepage text on narrow screens - ([9a8dca9](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9a8dca9ef210148acd5fff04b396fd0fcecedba9)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**layouts**) harden templates, add safe link hook, feeds, robots.txt, and subpath URLs - ([3216f64](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/3216f649f68017ce658982686244e1383913cf8e)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**layouts**) harden templates, add responsive image render hook, and improve accessibility - ([7570c21](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7570c2118485389ac14a793646d51af0f9d469ed)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reading**) keep numbered equations and data tables within narrow columns - ([9eb3b1b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9eb3b1be1406ecd683ac1f18530a8e009e40ba6e)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reading**) keep sentence breaks out of TeX and dark diagrams off paper - ([0f25244](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/0f252445a3b90ef7ae510e728b8a04ce67b6827f)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reading**) contain wide equations and enlarge the footnote controls - ([4990a9a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/4990a9af378d840b7649720b7c4cb9de9804ec0b)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**search**) header always links to search page, not DocSearch widget - ([7bfab5c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7bfab5cf5ebdbcf28d01714aa9b112878586a642)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**sembr**) keep the reader defaults and live updates - ([be47767](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/be47767442a9c531db1c3be1d2ed25f8ba5b2a55)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**theme**) include checkout controls for snippets without code blocks - ([b295f02](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b295f02b1ca884f18dfb3c1d25af927b86024d1b)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**theme**) keep header controls accessible by touch and keyboard - ([9f9e862](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9f9e8625b74646e278d591c42045a7895f8659b8)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**theme**) guard the theme-color meta lookup - ([6329611](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6329611c621293e214799998c59af968340502c7)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**tracker**) version antics script - ([cbc6934](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/cbc693491dc0f605769d36cab2f289559e0544cb)) - [@HaoZeke](https://github.com/HaoZeke)
+- resolve subpath, multilingual, Disqus, webmention, and Sass review findings - ([2a9d617](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2a9d617b6e786c34356b8ebb399f84d44ff8c3e0)) - [@HaoZeke](https://github.com/HaoZeke)
+- mint cite-this-page keys with the OokCite BBT rule - ([03032a2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/03032a2bf3b9ff961511828238ffc004f4641d52)) - [@HaoZeke](https://github.com/HaoZeke)
+- do not flatten #main-content with display contents - ([f603f36](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f603f36140d0286fef2d1c10e965442e3a0fdaa5)) - [@HaoZeke](https://github.com/HaoZeke)
+- pin grid items so posts share one centerline - ([32ab443](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/32ab443daddf19daebae0162a6b37c80e6db90c4)) - [@HaoZeke](https://github.com/HaoZeke)
+- keep skip target on grid items - ([f1631b6](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f1631b6215f99d26c3227545a4b8b038abd72202)) - [@HaoZeke](https://github.com/HaoZeke)
+- stop rendering the stale sharing-icons row - ([ee383e4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/ee383e4181f0ea0eb4d050d1ba2d774e4d266711)) - [@HaoZeke](https://github.com/HaoZeke)
+- add alt text and lazy loading to post cover images - ([4871236](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/4871236ed1c83e097faea57d1c627d268183c363)) - [@HaoZeke](https://github.com/HaoZeke)
+- update antics default host to antics-api domain - ([e46a5a0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e46a5a0635b3573ac633e6de305f48f17a357f73)) - [@HaoZeke](https://github.com/HaoZeke)
+- center search button in nav with flex: 1 - ([04d843d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/04d843dcb53517d73d5d37da6e0e76e146e8ed27)) - [@HaoZeke](https://github.com/HaoZeke)
+- span search widget across full grid with grid-column - ([987d74e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/987d74e590ca3696dbf04ded5260f0265234d08b)) - [@HaoZeke](https://github.com/HaoZeke)
+- force full-width on search widget container - ([c3bfae6](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c3bfae687f099d9fc4f6a93223ef04139f4e86da)) - [@HaoZeke](https://github.com/HaoZeke)
+- center search widget with flexbox - ([4e79c1a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/4e79c1a518225abb6233e85162bca5d2c5d69840)) - [@HaoZeke](https://github.com/HaoZeke)
+- move search widget above footer - ([a7eb58a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a7eb58ad00eb2e3c9b40cfc4d0e69d801ec50dc3)) - [@HaoZeke](https://github.com/HaoZeke)
+- DocSearch accessibility -- placeholder contrast, iframe title - ([71aab40](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/71aab40857e13a1e8edea9667026ba836ad7effb)) - [@HaoZeke](https://github.com/HaoZeke)
+- accessibility -- aria labels on buttons, WCAG contrast for secondary text - ([15e9ec1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/15e9ec198e2f37d675d30dedfee9ee6c0d9edd3d)) - [@HaoZeke](https://github.com/HaoZeke)
+- update TurtleTech turtle SVG (closed arm paths) - ([815e9d6](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/815e9d6d9fa694ae8e9c40499df2da09ac9bb074)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Performance
+- (**reading**) use precomputed sentence boundaries and ignore menu mutations - ([6794193](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/679419338c331163cca12906e64fbfcdb82c3d59)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reading**) load the sentence formatter only for paragraphs it can split - ([7a8da91](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7a8da9101246a4d48c5f1726ba27fd6634680259)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**search**) load the quick search dialog on demand - ([c2bf213](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c2bf213f32c779bab21aa90b165cc3c900ffe7dc)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**exampleSite**) add full integration demos, security policy, guides, and CI checks - ([3b4ebde](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/3b4ebdee804167c1fc42c4e20be309d72974a92c)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**exampleSite**) showcase ecosystem integrations, update guides, and extend CI checks - ([84ffd6e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/84ffd6e2db5583dbb4c9502b0e25dab94c22ec9e)) - [@HaoZeke](https://github.com/HaoZeke)
+- overhaul documentation, guides, and theme showcase screenshots - ([225086a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/225086a74209e95db795fc5f2c5762d050c62789)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Build & Packaging
+- ![BREAKING](https://img.shields.io/badge/BREAKING-red) remove legacy webpack, node2nix, eslint, and getwms submodule - ([ebfa78d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/ebfa78d859c5bcc40de00d262aa0086f14f59cc7)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Refactoring
+- (**analytics**) support GoatCounter, Plausible, Umami with opt-out TurtleTech attribution - ([e0c4599](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e0c459902473a4c12817313f24f9a7c67deb7cbe)) - [@HaoZeke](https://github.com/HaoZeke)
 
-<!-- Releases are managed automatically via Cocogitto (`cog bump`). -->
+
+- - -
+
+Changelog generated by [cocogitto](https://github.com/cocogitto/cocogitto).
