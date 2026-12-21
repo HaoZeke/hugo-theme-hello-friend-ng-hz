@@ -1766,6 +1766,42 @@ test("archive-search supports quick-topic pills, local >30 pagination, and keybo
   assert.equal(harness.locationObj.search, "");
 });
 
+test("archive-search keeps popular topic suggestions visible on zero-result queries for instant recovery", async () => {
+  const localRows = [
+    {
+      link: "/posts/fortran-guide/",
+      title: "Fortran Guide",
+      section: "posts",
+      date: "Dec 20, 2026",
+      readingTime: "5",
+      contents: "Modern Fortran pointers and interoperability",
+      snippet: "Modern Fortran pointers and interoperability",
+      tags: ["fortran"],
+      categories: [],
+      terms: [],
+    },
+  ];
+
+  const harness = createArchiveSearchHarness({
+    url: "https://example.com/search/?q=zzzznonexistent",
+    dataset: { index: "/index.json" },
+    pills: ["fortran", "python"],
+    fetchImpl: async () => ({ ok: true, json: async () => localRows }),
+  });
+
+  await flush();
+  assert.equal(harness.results.childElementCount, 0);
+  assert.equal(harness.status.textContent, "No matches for “zzzznonexistent”.");
+  assert.equal(harness.suggestions.hidden, false);
+
+  // Clicking the recovery pill re-runs search, returns matches, and hides suggestions again.
+  harness.suggestions.dispatch("click", { target: harness.pillButtons[0] });
+  await flush();
+  assert.equal(harness.input.value, "fortran");
+  assert.equal(harness.results.childElementCount, 1);
+  assert.equal(harness.suggestions.hidden, true);
+});
+
 function createCommandPaletteHarness({
   origin = "https://example.com",
   pathname = "/posts/demo/",

@@ -89,6 +89,45 @@
     }
   }
 
+  .topic-empty {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-block: 1rem;
+    padding: 0.85rem 1rem;
+    border: 1px dashed var(--border);
+    border-radius: 0.35em;
+    background: var(--bg-secondary);
+
+    &:not([hidden]) {
+      display: flex;
+    }
+
+    p {
+      margin: 0;
+      color: var(--fg-secondary);
+    }
+
+    &__clear {
+      min-block-size: var(--touch-target);
+      padding: 0.35rem 0.75rem;
+      border: 1px solid var(--border-control);
+      border-radius: 0.3em;
+      background: var(--bg);
+      color: var(--fg);
+      font: 600 0.85rem/1 var(--font-sans);
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        border-color: var(--link);
+        color: var(--link);
+        background: var(--highlight);
+      }
+    }
+  }
+
   .topic-count {
     font-size: 0.84rem;
     font-variant-numeric: tabular-nums;

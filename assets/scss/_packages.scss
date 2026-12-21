@@ -554,6 +554,48 @@
     border: 1px dashed var(--border);
   }
 
+  .packages-filter-empty {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-block: 0 1.6rem;
+    padding: 0.85rem 1rem;
+    border: 1px dashed var(--border);
+    background: var(--bg-secondary);
+
+    &:not([hidden]) {
+      display: flex;
+    }
+  }
+
+  .packages-filter-empty__msg {
+    margin: 0;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.84rem;
+    color: var(--fg-secondary);
+  }
+
+  .packages-filter-empty__clear {
+    min-block-size: max(44px, var(--touch-target, 44px));
+    margin: 0;
+    padding-block: 0.35rem;
+    padding-inline: 0.75rem;
+    border: 1px solid var(--border-control, var(--border));
+    border-radius: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.8rem;
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--link);
+      color: var(--link);
+      background: var(--highlight);
+    }
+  }
+
   // —— write access (collapsed ledger, lazy orgs) ——
   .wa {
     border-block-start: 1px solid var(--border);
@@ -1261,6 +1303,7 @@
 
       .packages-tools,
       .packages-toc,
+      .packages-filter-empty,
       .packages-pdfs,
       .wa__bar-action,
       .wa__forges,

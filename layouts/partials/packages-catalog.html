@@ -177,7 +177,7 @@
       <label class="packages-filter">
         <span class="packages-filter__label">Filter packages</span>
         <input type="search" class="packages-filter__input" data-pkg-filter
-               placeholder="name or summary…" autocomplete="off" spellcheck="false" />
+               placeholder="name, summary, or ecosystem…" autocomplete="off" spellcheck="false" />
       </label>
       <p class="packages-filter__status" data-pkg-filter-status role="status" aria-live="polite" aria-atomic="true"></p>
       {{- $showPdfParam := index $opts "showPdf" -}}
@@ -261,6 +261,10 @@
     </a>
     {{- end }}
   </nav>
+  <div class="packages-filter-empty" data-pkg-filter-empty hidden>
+    <p class="packages-filter-empty__msg" data-pkg-filter-empty-msg></p>
+    <button type="button" class="packages-filter-empty__clear" data-pkg-filter-clear>Clear filter</button>
+  </div>
   {{- else }}
   <p class="packages-empty">No packages listed yet.</p>
   {{- end }}
@@ -297,7 +301,9 @@
       {{- $regURL := partial "inline/packages-catalog-url.html" $pkg.registry_url }}
       <article class="pkg-row" role="listitem"
                data-name="{{ $pkg.name | default "" | lower }}"
-               data-summary="{{ $pkg.summary | default "" | lower }}">
+               data-summary="{{ $pkg.summary | default "" | lower }}"
+               data-ecosystem="{{ printf "%v %v" ($eco.id | default "") ($eco.name | default "") | lower | strings.TrimSpace }}"
+               data-role="{{ $pkg.role | default "" | lower }}">
         {{ $hPkgOpen }}
           {{- if $regURL -}}
             <a href="{{ $regURL }}"{{ if or (hasPrefix $regURL "https://") (hasPrefix $regURL "http://") }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $pkg.name }}</a>
@@ -502,7 +508,8 @@
               {{- $rHomeURL := partial "inline/packages-catalog-url.html" $pkg.homepage }}
               <article class="pkg-row retired-reg__row" role="listitem"
                        data-name="{{ $pkg.name | default "" | lower }}"
-                       data-summary="{{ $pkg.summary | default "" | lower }} {{ $reg.name | default "" | lower }}">
+                       data-summary="{{ $pkg.summary | default "" | lower }} {{ $reg.name | default "" | lower }}"
+                       data-ecosystem="{{ printf "retired %v %v" ($reg.id | default "") ($reg.name | default "") | lower | strings.TrimSpace }}">
                 {{ $hRetOpen }}
                   {{- if $rRegURL -}}
                     <a href="{{ $rRegURL }}"{{ if or (hasPrefix $rRegURL "https://") (hasPrefix $rRegURL "http://") }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $pkg.name }}</a>

@@ -123,6 +123,17 @@ jobs:
           grep -q 'search-sort' exampleSite/public/search/index.html
           grep -q 'data-search-suggestions' exampleSite/public/search/index.html
           grep -q 'search-load-more' exampleSite/public/search/index.html
+          grep -q 'data-pkg-filter-empty' exampleSite/public/packages/index.html
+          grep -q 'data-ecosystem=' exampleSite/public/packages/index.html
+          grep -Eq 'id="?tag-empty"?' exampleSite/public/tags/index.html
+          grep -Eq 'id="?tag-clear"?' exampleSite/public/tags/index.html
+          node -e '
+            const fs = require("node:fs");
+            const feed = JSON.parse(fs.readFileSync("exampleSite/public/feed.json", "utf8"));
+            if (feed.version !== "https://jsonfeed.org/version/1.1") process.exit(1);
+            if (!feed.description || !Array.isArray(feed.authors) || !feed.authors.length) process.exit(1);
+            if (!Array.isArray(feed.items) || !feed.items.length || !feed.items[0].summary) process.exit(1);
+          '
           # Verify Webmentions render in both root and subpath builds, filter wm-private, and gate pagination JS.
           demo_html="exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html"
           demo_sub="exampleSite/public-subpath/posts/2026/11/ecosystem-integrations-demo/index.html"

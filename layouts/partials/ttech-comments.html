@@ -107,6 +107,7 @@
     sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
 </div>
       {{- else -}}
+      {{- $widgetSrc := printf "%s/widget.js?v=%s" $validHost ($version | urlquery) -}}
 <div id="ttech-comments"
   data-site="{{ $siteID }}"
   data-page="{{ $pageURL }}"
@@ -120,7 +121,7 @@
   data-version="{{ $version }}">
   <noscript><p class="ttech-comments__noscript">Comments require JavaScript. <a href="{{ $exportHTML }}" target="_blank" rel="noopener noreferrer">View discussion archive</a>.</p></noscript>
 </div>
-<script defer src="{{ $validHost }}/widget.js?v={{ $version | urlquery }}"{{ with $integrity }} integrity="{{ . }}"{{ end }} crossorigin="anonymous" referrerpolicy="strict-origin-when-cross-origin"
+<script defer src="{{ $widgetSrc }}"{{ with $integrity }} integrity="{{ . }}"{{ end }} crossorigin="anonymous" referrerpolicy="strict-origin-when-cross-origin"
   data-site="{{ $siteID }}"
   data-page="{{ $pageURL }}"
   data-theme="{{ $theme }}"

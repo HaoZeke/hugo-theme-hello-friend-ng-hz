@@ -18,11 +18,32 @@
 <div class="logo">
 <a href="{{ $logoHref }}">
         {{ if .Site.Params.Logo.path }}
-            {{- $logoImg := .Site.Params.Logo.path -}}
-            {{- if not (or (hasPrefix $logoImg "https://") (hasPrefix $logoImg "http://")) -}}
-                {{- $logoImg = strings.TrimPrefix "/" $logoImg | relURL -}}
+            {{- $rawLogo := strings.TrimSpace (printf "%v" .Site.Params.Logo.path) -}}
+            {{- $logoImg := $rawLogo -}}
+            {{- $logoW := 0 -}}
+            {{- $logoH := 0 -}}
+            {{- if not (or (hasPrefix $rawLogo "https://") (hasPrefix $rawLogo "http://")) -}}
+                {{- $cleanLogo := strings.TrimPrefix "/" $rawLogo -}}
+                {{- $logoImg = $cleanLogo | relURL -}}
+                {{- if and $cleanLogo (not (hasPrefix $rawLogo "//")) (not (in $cleanLogo ":")) (not (in $cleanLogo `\`)) (not (in $cleanLogo "..")) (not (strings.HasSuffix (lower $cleanLogo) ".svg")) -}}
+                    {{- with resources.Get $cleanLogo -}}
+                        {{- if and (eq .MediaType.MainType "image") (in (slice "jpeg" "png" "gif" "webp" "bmp" "tiff") .MediaType.SubType) -}}
+                            {{- $logoW = .Width -}}
+                            {{- $logoH = .Height -}}
+                        {{- end -}}
+                    {{- else -}}
+                        {{- if fileExists (printf "static/%s" $cleanLogo) -}}
+                            {{- with try (imageConfig (printf "static/%s" $cleanLogo)) -}}
+                                {{- if not .Err -}}
+                                    {{- $logoW = .Value.Width -}}
+                                    {{- $logoH = .Value.Height -}}
+                                {{- end -}}
+                            {{- end -}}
+                        {{- end -}}
+                    {{- end -}}
+                {{- end -}}
             {{- end -}}
-            <img src="{{ $logoImg }}" alt="{{ .Site.Params.Logo.alt | default .Site.Title }}" />
+            <img src="{{ $logoImg }}" alt="{{ .Site.Params.Logo.alt | default .Site.Title }}"{{ if and (gt $logoW 0) (gt $logoH 0) }} width="{{ $logoW }}" height="{{ $logoH }}"{{ end }} decoding="async" />
         {{ else }}
             <span class="logo__mark" aria-hidden="true">&gt;</span>
             <span class="logo__text">{{ with .Site.Params.Logo.logoText }}{{ . }}{{ else }}hello{{ end }}</span>
