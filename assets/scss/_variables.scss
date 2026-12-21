@@ -1,12 +1,15 @@
+@use "sass:map";
+@use "sass:meta";
 @use "hugo:vars" as h;
 
 /* Common Colors */
 $logo-cursor-color: #002f46;
 $link-color: #095699;
 $external-link-color: #7434a8;
-$site-url: h.$site_url;
+$_hugo-vars: meta.module-variables("h");
+$site-url: map.get($_hugo-vars, "site-url") or map.get($_hugo-vars, "site_url") or "";
 
-/* light theme color */
+/* Light theme palette */
 $light-background: #fff;
 $light-background-secondary: #eaeaea;
 $light-color: #222;
@@ -14,7 +17,7 @@ $light-color-secondary: #565760;
 $light-border-color: #dcdcdc;
 $light-highlight: #f3f3f3;
 
-/* dark theme colors */
+/* Dark theme palette */
 $dark-background: #292a2d;
 $dark-background-secondary: #3b3d42;
 $dark-color: #dfe1e8;
@@ -34,10 +37,10 @@ $lg: 992px;
 $xl: 1200px;
 
 /* Typography */
-$serif: Bookerly, Palatino, Book Antiqua, serif;
+$serif: Bookerly, Palatino, "Book Antiqua", Georgia, serif;
 $sans-serif: "geomanist", "Inter UI", -apple-system, BlinkMacSystemFont, "Roboto", "Segoe UI",
   Helvetica, Arial, sans-serif;
-$mono: Cascadia, Hack, Consolas, Monaco, "Ubuntu Mono", Menlo, Consolas, monospace;
+$mono: Cascadia, Hack, Consolas, Monaco, "Ubuntu Mono", Menlo, monospace;
 
 // Weights
 $bold: 800;
@@ -47,35 +50,10 @@ $heading-base-size: 1.05em;
 $heading-scale-ratio: 1.333;
 
 // Line Heights
-$heading-line-height: 1;
+$heading-line-height: 1.22;
 $body-line-height: 1.566;
 
-/* Design tokens as CSS custom properties */
-:root {
-  color-scheme: light;
-  --bg: #{$light-background};
-  --bg-secondary: #{$light-background-secondary};
-  --fg: #{$light-color};
-  --fg-secondary: #{$light-color-secondary};
-  --border: #{$light-border-color};
-  --highlight: #{$light-highlight};
-  --bg-header: #fafafa;
-  --bg-blockquote: #f9f9f9;
-  --border-blockquote: #ccc;
-  --link: #{$link-color};
-  --link-external: #{$external-link-color};
-  --link-border: #{$link-color};
-  --link-external-border: #{$external-link-color};
-  --font-sans: #{$sans-serif};
-  --font-serif: #{$serif};
-  --font-mono: #{$mono};
-  --phoneWidth: #{$media-size-phone};
-  --tabletWidth: #{$media-size-tablet};
-  --sidebar-width: #{$sidebar-width};
-  --transition: 0.25s ease;
-}
-
-.dark-theme {
+@mixin dark-tokens {
   color-scheme: dark;
   --link: #91cdff;
   --link-external: #d1afff;
@@ -84,10 +62,90 @@ $body-line-height: 1.566;
   --fg: #{$dark-color};
   --fg-secondary: #{$dark-color-secondary};
   --border: #{$dark-border-color};
+  --border-control: #8e9099;
   --highlight: #{$dark-highlight};
   --bg-header: #252627;
-  --bg-blockquote: #{$dark-border-color};
-  --border-blockquote: #f0f0f0;
+  --bg-blockquote: color-mix(in oklch, #{$dark-background-secondary} 75%, #{$dark-background});
+  --border-blockquote: color-mix(in oklch, #{$dark-color-secondary} 65%, #{$dark-border-color});
   --link-border: var(--link);
   --link-external-border: var(--link-external);
+  --shadow-sm: 0 2px 6px rgb(0 0 0 / 32%);
+  --shadow-md: 0 0.5rem 1.25rem rgb(0 0 0 / 45%);
+}
+
+/* Design tokens as CSS custom properties */
+@layer tokens {
+  :root {
+    color-scheme: light;
+    --bg: #{$light-background};
+    --bg-secondary: #{$light-background-secondary};
+    --fg: #{$light-color};
+    --fg-secondary: #{$light-color-secondary};
+    --border: #{$light-border-color};
+    --border-control: #767676;
+    --highlight: #{$light-highlight};
+    --bg-header: #fafafa;
+    --bg-blockquote: #f9f9f9;
+    --border-blockquote: #ccc;
+    --link: #{$link-color};
+    --link-external: #{$external-link-color};
+    --link-border: #{$link-color};
+    --link-external-border: #{$external-link-color};
+    --focus-ring: var(--link);
+    --surface-code: #1c1c1c;
+    --fg-code: #e2e3ea;
+    --radius-sm: 0.25rem;
+    --radius-md: 0.5rem;
+    --radius-pill: 9999px;
+    --shadow-sm: 0 1px 3px rgb(0 0 0 / 8%), 0 4px 6px rgb(50 50 93 / 11%);
+    --shadow-md: 0 0.5rem 1rem rgb(0 0 0 / 14%);
+    --measure: 44rem;
+    --measure-wide: 48rem;
+    --measure-header: 60rem;
+    --touch-target: 44px;
+    --font-sans: #{$sans-serif};
+    --font-serif: #{$serif};
+    --font-mono: #{$mono};
+    --phoneWidth: #{$media-size-phone};
+    --tabletWidth: #{$media-size-tablet};
+    --sidebar-width: #{$sidebar-width};
+    --transition: 0.2s ease;
+  }
+
+  .dark-theme,
+  html[data-theme="dark"] {
+    @include dark-tokens;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html[data-theme="auto"] {
+      @include dark-tokens;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --transition: 0s;
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    :root {
+      --border: #767676;
+      --border-control: #404040;
+    }
+
+    .dark-theme,
+    html[data-theme="dark"] {
+      --border: #8e9099;
+      --border-control: #c1c3ce;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      html[data-theme="auto"] {
+        --border: #8e9099;
+        --border-control: #c1c3ce;
+      }
+    }
+  }
 }

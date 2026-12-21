@@ -1,23 +1,50 @@
-.alert {
-  padding: 15px;
-  margin-bottom: 20px;
-  border: 1px solid transparent;
-  border-radius: 4px;
-}
+@layer components {
+  .alert {
+    padding: 0.95rem 1.05rem;
+    margin-block-end: 1.25rem;
+    border: 1px solid color-mix(in oklch, currentColor 25%, transparent);
+    border-inline-start-width: 4px;
+    border-radius: var(--radius-sm);
 
-.info-alert {
-  color: #059;
-  background-color: #bef;
-}
-.success-alert {
-  color: #270;
-  background-color: #dff2bf;
-}
-.warning-alert {
-  color: #9f6000;
-  background-color: #feefb3;
-}
-.error-alert {
-  color: #d8000c;
-  background-color: #ffbaba;
+    code {
+      background: color-mix(in oklch, currentColor 7%, transparent);
+      color: inherit;
+      padding: 0.1em 0.3em;
+      border-radius: 3px;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: underline;
+      text-decoration-color: currentColor;
+      text-decoration-thickness: 0.11em;
+      text-underline-offset: 0.18em;
+    }
+  }
+
+  /* WCAG 2.2 AA (>= 4.5:1) in both light and dark color schemes */
+  .info-alert {
+    color: light-dark(#059, #c8e8ff);
+    background-color: light-dark(#bef, #142a3a);
+  }
+
+  .success-alert {
+    color: light-dark(#1b5e00, #d1f2c4);
+    background-color: light-dark(#dff2bf, #1a2f18);
+  }
+
+  .warning-alert {
+    color: light-dark(#7a4700, #ffe399);
+    background-color: light-dark(#feefb3, #382b0c);
+  }
+
+  .error-alert {
+    color: light-dark(#8a0008, #ffc7ca);
+    background-color: light-dark(#ffbaba, #3c1619);
+  }
+
+  .note-alert {
+    color: light-dark(#243342, #d5e2f0);
+    background-color: light-dark(#e8eff6, #222b36);
+  }
 }

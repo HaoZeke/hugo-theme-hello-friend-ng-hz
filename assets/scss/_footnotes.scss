@@ -1,88 +1,88 @@
 @use "config" as *;
 
-/* Override Littlefoot's internal variable system */
+@layer components {
+  /* Fallback for standard Hugo footnotes at bottom of page */
+  .footnotes {
+    margin-block-start: 4rem;
+    font-size: 0.85rem;
+    color: var(--fg-secondary);
+    border-block-start: 1px solid var(--border);
+    padding-block-start: 1.5rem;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 200px;
+
+    hr {
+      display: none;
+    }
+
+    ol {
+      padding-inline-start: 1.5rem;
+    }
+
+    li {
+      margin-block-end: 0.5rem;
+    }
+
+    .footnote-backref {
+      text-decoration: none;
+      margin-inline-start: 0.3rem;
+      font-size: 0.85rem;
+      color: var(--link);
+      opacity: 1;
+    }
+  }
+}
+
+/* Unlayered vendor integration for external littlefoot.css (loaded before main.css). */
 .littlefoot {
   --popover-background-color: var(--bg-secondary);
   --popover-text-color: var(--fg);
-  --popover-border: 1px solid var(--border);
+  --popover-border: 1px solid var(--border-control);
 
   --button-background-color: var(--bg-secondary);
   --button-text-color: var(--link);
   --button-active-background-color: var(--link);
-  --button-active-text-color: var(--bg-secondary);
+  --button-active-text-color: var(--bg);
 
-  --popover-font-family: #{$sans-serif};
+  --popover-font-family: var(--font-sans);
   --popover-font-size: 0.95rem;
   --popover-line-height: #{$body-line-height};
 }
 
-/* Force styles on marker buttons to ensure theme persistence */
-.littlefoot__button {
-  min-width: 1.75rem;
-  min-height: 1.75rem;
-  border: 1px solid var(--border) !important;
-  font-family: $mono !important;
-  font-weight: bold !important;
-  transition: var(--transition) !important;
+.littlefoot .littlefoot__button {
+  min-inline-size: 1.75rem;
+  min-block-size: 1.75rem;
+  border: 1px solid var(--border-control);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  transition: background-color var(--transition), color var(--transition), border-color var(--transition);
 
-  &:where(:hover, :focus),
+  &:where(:hover, :focus-visible),
   &.is-active {
-    background-color: var(--link) !important;
-    color: var(--bg) !important;
-    border-color: var(--link) !important;
+    background-color: var(--link);
+    color: var(--bg);
+    border-color: var(--link);
   }
 }
 
-/* Deep overrides for the popover components */
-.littlefoot__popover {
-  background-color: var(--popover-background-color) !important;
+.littlefoot .littlefoot__popover {
+  background-color: var(--popover-background-color);
+  border: var(--popover-border);
 
   .littlefoot__wrapper {
-    background-color: var(--popover-background-color) !important;
-    color: var(--popover-text-color) !important;
-    box-shadow: none !important;
+    background-color: var(--popover-background-color);
+    color: var(--popover-text-color);
+    box-shadow: var(--shadow-md);
   }
 
   .littlefoot__content {
-    background-color: var(--popover-background-color) !important;
-    color: var(--popover-text-color) !important;
-    padding: 14px 20px !important;
+    background-color: var(--popover-background-color);
+    color: var(--popover-text-color);
+    padding: 0.875rem 1.25rem;
   }
 
   .littlefoot__tooltip {
-    background-color: var(--popover-background-color) !important;
-    border: 1px solid var(--border) !important;
-  }
-}
-
-/* Fallback for standard Hugo footnotes at bottom of page */
-.footnotes {
-  margin-top: 4rem;
-  font-size: 0.85rem;
-  color: var(--fg-secondary);
-  border-top: 1px solid var(--border);
-  padding-top: 1.5rem;
-
-  hr {
-    display: none;
-  }
-
-  ol {
-    padding-inline-start: 1.5rem;
-  }
-
-  li {
-    margin-bottom: 0.5rem;
-  }
-
-  .footnote-backref {
-    text-decoration: none;
-    margin-inline-start: 5px;
-    font-size: 0.75rem;
-    opacity: 0.6;
-
-    &:hover {
-      opacity: 1;
-    }
+    background-color: var(--popover-background-color);
+    border: 1px solid var(--border-control);
   }
 }

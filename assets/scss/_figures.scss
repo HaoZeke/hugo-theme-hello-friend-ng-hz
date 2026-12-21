@@ -1,33 +1,55 @@
-/* An embedded SVG inherits its colour scheme from the image element. */
-.post-content figure.diagram img {
-  color-scheme: light;
-}
-
-.post-content figure img {
-  height: auto;
-}
-
-.post-content figure:is(.plot, .drawing) a {
-  cursor: zoom-in;
-  border: 0;
-}
-
-@media screen {
-  .dark-theme .post-content figure.diagram img {
-    color-scheme: dark;
+@layer components {
+  /* An embedded SVG inherits its colour scheme from the image element. */
+  .post-content figure.diagram img {
+    color-scheme: light;
   }
 
-  .dark-theme .post-content figure.drawing img {
-    filter: invert(92%) hue-rotate(180deg);
+  .post-content figure img {
+    block-size: auto;
   }
 
-  .dark-theme .post-content figure.plot img {
-    filter: url("#plot-ink");
+  .post-content figure:is(.plot, .drawing) a {
+    display: block;
+    cursor: zoom-in;
+    border: 0;
   }
-}
 
-@media (forced-colors: active) {
-  .dark-theme .post-content figure:is(.plot, .drawing) img {
-    filter: none;
+  @media screen {
+    .dark-theme .post-content figure.diagram img,
+    html[data-theme="dark"] .post-content figure.diagram img {
+      color-scheme: dark;
+    }
+
+    .dark-theme .post-content figure.drawing img,
+    html[data-theme="dark"] .post-content figure.drawing img {
+      filter: invert(92%) hue-rotate(180deg);
+    }
+
+    .dark-theme .post-content figure.plot img,
+    html[data-theme="dark"] .post-content figure.plot img {
+      filter: url("#plot-ink");
+    }
+
+    @media (prefers-color-scheme: dark) {
+      html[data-theme="auto"] .post-content figure.diagram img {
+        color-scheme: dark;
+      }
+
+      html[data-theme="auto"] .post-content figure.drawing img {
+        filter: invert(92%) hue-rotate(180deg);
+      }
+
+      html[data-theme="auto"] .post-content figure.plot img {
+        filter: url("#plot-ink");
+      }
+    }
+  }
+
+  @media (forced-colors: active), print {
+    .dark-theme .post-content figure:is(.plot, .drawing) img,
+    html[data-theme="dark"] .post-content figure:is(.plot, .drawing) img,
+    html[data-theme="auto"] .post-content figure:is(.plot, .drawing) img {
+      filter: none;
+    }
   }
 }

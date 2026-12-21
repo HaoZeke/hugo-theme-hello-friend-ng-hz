@@ -1,50 +1,51 @@
 @use "config" as *;
 
-.logo {
-  display: flex;
-  align-items: center;
-  text-decoration: none;
-  font-weight: bold;
-  font-display: auto;
-  font-family: monospace, monospace;
+@layer components {
+  .logo {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    font-weight: 700;
+    font-family: var(--font-mono);
 
-  img {
-    height: 44px;
-  }
+    a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--touch-target);
+      text-decoration: none;
+    }
 
-  &__mark {
-    margin-inline-end: 5px;
-  }
+    img {
+      block-size: var(--touch-target);
+    }
 
-  &__text {
-    font-size: 1.125rem;
-  }
+    &__mark {
+      margin-inline-end: 0.3rem;
+    }
 
-  &__cursor {
-    display: inline-block;
-    width: 10px;
-    height: 1rem;
-    background: $logo-cursor-color;
-    margin-inline-start: 5px;
-    border-radius: 1px;
-    animation: cursor 1s infinite;
-  }
+    &__text {
+      font-size: 1.125rem;
+    }
 
-  @media (prefers-reduced-motion: reduce) {
     &__cursor {
-      animation: none;
+      display: inline-block;
+      inline-size: 0.625rem;
+      block-size: 1rem;
+      background: var(--logo-cursor, var(--link));
+      margin-inline-start: 0.3rem;
+      border-radius: 1px;
+      animation: cursor var(--logo-cursor-duration, 1s) infinite;
     }
   }
 }
 
 @keyframes cursor {
-  0% {
-    opacity: 0;
-  }
-  50% {
-    opacity: 1;
-  }
+  0%,
   100% {
     opacity: 0;
+  }
+
+  50% {
+    opacity: 1;
   }
 }

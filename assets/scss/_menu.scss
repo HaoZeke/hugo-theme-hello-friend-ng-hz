@@ -1,98 +1,157 @@
 @use "config" as *;
 
-.header {
-  position: relative;
-  z-index: 3;
-  padding: .6rem clamp(.5rem, 3vw, 2rem);
-  border-block-end: 1px solid var(--border);
+@layer layout {
+  .header {
+    position: relative;
+    z-index: 3;
+    padding: 0.6rem clamp(0.5rem, 3vw, 2rem);
+    border-block-end: 1px solid var(--border);
 
-  &__inner { max-width: 60rem; column-gap: clamp(.25rem, 1vw, 1rem); }
-  &__mid { justify-content: flex-end; }
-  &__right { min-width: 0; }
-  .button {
-    font-size: .94rem;
-    font-weight: inherit;
-    background: transparent;
-    border: 0;
-    box-shadow: none;
-    &:hover { text-decoration: underline; text-underline-offset: .25em; }
+    &__inner {
+      max-inline-size: var(--measure-header);
+      column-gap: clamp(0.25rem, 1vw, 1rem);
+    }
+
+    &__mid {
+      justify-content: flex-end;
+    }
+
+    &__right {
+      min-inline-size: 0;
+    }
+
+    .logo img {
+      display: block;
+      inline-size: auto;
+    }
+
+    @media #{$media-size-tablet} {
+      &__inner {
+        flex-wrap: wrap;
+      }
+
+      &__mid {
+        justify-content: center;
+      }
+
+      &__right {
+        flex-direction: row;
+      }
+
+      &:not(.has-menu-toggle) &__right {
+        inline-size: 100%;
+      }
+
+      &:not(.has-menu-toggle) .menu {
+        inline-size: 100%;
+        border: none;
+        padding: 0;
+      }
+
+      &:not(.has-menu-toggle) .menu__inner {
+        justify-content: center;
+      }
+
+      &.has-menu-toggle .menu {
+        position: absolute;
+        inset-block-start: 100%;
+        inset-inline-end: 0.5rem;
+        padding: 0.5rem;
+        inline-size: min(18rem, calc(100% - 1rem));
+        max-block-size: calc(100dvh - 5rem);
+        overflow: auto;
+        overscroll-behavior: contain;
+        border: 1px solid var(--border-control);
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-md);
+      }
+
+      &.has-menu-toggle .menu__inner {
+        display: block;
+      }
+    }
   }
-  .button[aria-current] { text-decoration: underline; text-underline-offset: .2em; }
 
-  [hidden] { display: none; }
+  .menu {
+    background: var(--bg-header);
+    border-inline-end: 1px solid var(--border);
+    padding-inline-end: 0.5rem;
 
-  .button, button {
-    min-height: 44px;
-    min-width: 44px;
-    margin: 0;
-    padding: .5rem .7rem;
-  }
-
-  .logo img { display: block; width: auto; }
-
-  @media #{$media-size-tablet} {
-    &__inner { flex-wrap: wrap; }
-    &__mid { justify-content: center; }
-    &__right { flex-direction: row; }
-    &:not(.has-menu-toggle) &__right { width: 100%; }
-    &:not(.has-menu-toggle) .menu {
-      width: 100%;
-      border: none;
+    &__inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      margin: 0;
       padding: 0;
-    }
-    &:not(.has-menu-toggle) .menu__inner { justify-content: center; }
-
-    &.has-menu-toggle .menu {
-      position: absolute;
-      top: 100%;
-      inset-inline-end: .5rem;
-      padding: .5rem;
-      width: min(18rem, calc(100% - 1rem));
-      max-height: calc(100dvh - 5rem);
-      overflow: auto;
-      border: 1px solid var(--border);
-      border-radius: .5rem;
-      box-shadow: 0 .5rem 1rem #0002;
+      font-size: 0.94rem;
+      justify-content: flex-end;
+      list-style: none;
     }
 
-    &.has-menu-toggle .menu__inner { display: block; }
-  }
+    &-trigger {
+      inline-size: 24px;
+      block-size: 24px;
+      fill: currentColor;
+    }
 
-  @media (max-width: 360px) {
-    .logo img { height: 36px; }
-    .button { padding-inline: .45rem; }
+    a {
+      display: flex;
+      align-items: center;
+      min-block-size: var(--touch-target);
+      padding: 0.5rem clamp(0.4rem, 0.88vw, 0.8rem);
+      line-height: 1.5;
+      text-decoration: none;
+      text-underline-offset: 0.25em;
+
+      &:hover,
+      &[aria-current] {
+        text-decoration: underline;
+      }
+
+      @media #{$media-size-tablet} {
+        padding-block: 0.65rem;
+      }
+    }
   }
 }
 
-#toggleMenu { background: none; }
+@layer components {
+  .header {
+    .button,
+    button {
+      min-block-size: var(--touch-target);
+      min-inline-size: var(--touch-target);
+      margin: 0;
+      padding: 0.5rem 0.7rem;
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+    }
 
-.menu {
-  background: var(--bg-header);
-  border-inline-end: 1px solid var(--border);
-  padding-inline-end: .5rem;
+    .button {
+      font-size: 0.94rem;
+      font-weight: inherit;
 
-  &__inner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    margin: 0;
-    padding: 0;
-    font-size: .94rem;
-    justify-content: flex-end;
-    list-style: none;
+      &:hover {
+        text-decoration: underline;
+        text-underline-offset: 0.25em;
+      }
+
+      &[aria-current] {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .button {
+        padding-inline: 0.45rem;
+      }
+    }
   }
 
-  &-trigger { width: 24px; height: 24px; fill: currentColor; }
-
-  a {
-    display: block;
-    padding: .5rem clamp(.4rem, .88vw, .8rem);
-    line-height: 1.5;
-    text-decoration: none;
-    text-underline-offset: .25em;
-
-    &:hover, &[aria-current] { text-decoration: underline; }
-
-    @media #{$media-size-tablet} { padding-block: .65rem; }
+  #toggleMenu,
+  #toggleTheme {
+    background: transparent;
   }
 }

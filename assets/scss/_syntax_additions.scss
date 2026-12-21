@@ -1,5 +1,5 @@
-.chroma {
-  .hl {
-    border-inline-start: .16rem solid #91cdff;
+@layer components {
+  .chroma .hl {
+    border-inline-start: 0.16rem solid #91cdff;
   }
 }

@@ -7,7 +7,6 @@ $highlight-margin: 0;
 $highlight-border-radius: 4px;
 
 $chroma-color: #d0d0d0;
-$chroma-bg-color: #212121;
 $chroma-padding: 10px;
 
 $lntd-padding-first: 7px 7px 7px 10px;
@@ -21,81 +20,82 @@ $copy-code-button-width: 65px;
 $copy-code-button-color: #fff;
 $copy-code-button-bg-color: #393b46;
 $copy-code-button-border-color: #232326;
-$copy-code-button-padding: 4px 4px 5px 4px;
-$copy-code-button-margin: 0 0 0 1px;
+$copy-code-button-padding: 4px 8px 5px;
+$copy-code-button-margin: 0;
 $copy-code-button-opacity: 1;
 $copy-code-button-hover-opacity: 1;
 $copy-code-button-hover-color: #222225;
-$copy-code-button-hover-bg-color: #b3b3b3;
+$copy-code-button-hover-bg-color: #d8dae2;
 
-$copyable-text-area-opacity: 0.01;
-
-.highlight-wrapper {
-  display: $highlight-wrapper-display;
-}
-
-.highlight {
-  position: $highlight-position;
-  z-index: $highlight-z-index;
-  padding: $highlight-padding;
-  margin: $highlight-margin;
-  border-radius: $highlight-border-radius;
-
-  &:has(> .copy-code-button) > pre {
-    padding-block-start: 40px;
+@layer components {
+  .highlight-wrapper {
+    display: $highlight-wrapper-display;
+    max-inline-size: 100%;
+    min-inline-size: 0;
   }
 
-  > .chroma {
-    color: $chroma-color;
-    background-color: $chroma-bg-color;
-    padding: $chroma-padding;
+  .highlight {
+    position: $highlight-position;
+    z-index: $highlight-z-index;
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    padding: $highlight-padding;
+    margin: $highlight-margin;
+    border-radius: $highlight-border-radius;
 
-    .lntd {
-      margin: 0;
+    &:has(> .copy-code-button) > :is(pre, .chroma) {
+      padding-block-start: 3.25rem;
+    }
 
-      &:first-child {
-        padding: $lntd-padding-first;
-      }
+    > .chroma {
+      color: $chroma-color;
+      background-color: var(--surface-code);
+      padding: $chroma-padding;
 
-      &:last-child {
-        padding: $lntd-padding-last;
+      .lntd {
+        margin: 0;
+
+        &:first-child {
+          padding: $lntd-padding-first;
+        }
+
+        &:last-child {
+          padding: $lntd-padding-last;
+        }
       }
     }
   }
-}
 
-.copy-code-button {
-  position: absolute;
-  z-index: 2;
-  inset-inline-end: 0;
-  top: 0;
-  font-size: $copy-code-button-font-size;
-  font-weight: $copy-code-button-font-weight;
-  line-height: $copy-code-button-line-height;
-  letter-spacing: $copy-code-button-letter-spacing;
-  min-width: $copy-code-button-width;
-  min-height: 32px;
-  color: $copy-code-button-color;
-  background-color: $copy-code-button-bg-color;
-  border: 1.25px solid $copy-code-button-border-color;
-  border-radius: 4px 0 0 4px;
-  white-space: nowrap;
-  padding: $copy-code-button-padding;
-  margin: $copy-code-button-margin;
-  cursor: pointer;
-  opacity: $copy-code-button-opacity;
+  .copy-code-button {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: 4px;
+    inset-inline-end: 4px;
+    font-size: $copy-code-button-font-size;
+    font-weight: $copy-code-button-font-weight;
+    line-height: $copy-code-button-line-height;
+    letter-spacing: $copy-code-button-letter-spacing;
+    min-inline-size: $copy-code-button-width;
+    min-block-size: var(--touch-target);
+    color: $copy-code-button-color;
+    background-color: $copy-code-button-bg-color;
+    border: 1px solid $copy-code-button-border-color;
+    border-radius: var(--radius-sm);
+    white-space: nowrap;
+    padding: $copy-code-button-padding;
+    margin: $copy-code-button-margin;
+    cursor: pointer;
+    opacity: $copy-code-button-opacity;
 
-  &:where(:hover, :focus, :active) {
-    color: $copy-code-button-hover-color;
-    background-color: $copy-code-button-hover-bg-color;
-    opacity: $copy-code-button-hover-opacity;
+    &:where(:hover, :focus-visible, :active) {
+      color: $copy-code-button-hover-color;
+      background-color: $copy-code-button-hover-bg-color;
+      opacity: $copy-code-button-hover-opacity;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $copy-code-button-hover-color;
+      outline-offset: -3px;
+    }
   }
 }
-
-.copyable-text-area {
-  position: absolute;
-  height: 0;
-  z-index: -1;
-  opacity: $copyable-text-area-opacity;
-}
-

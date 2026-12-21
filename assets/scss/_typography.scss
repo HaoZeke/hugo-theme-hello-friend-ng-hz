@@ -1,202 +1,253 @@
-@use "sass:math";
 @use "config" as *;
 
-html {
-  // Fluid from 18px (1.125rem) at 576px to 22px (1.375rem) at 1200px
-  font-size: clamp(1.125rem, 1rem + 0.4vw, 1.375rem);
-}
+@layer base {
+  html {
+    font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.25rem);
+  }
 
-body,
-input,
-textarea,
-option,
-select {
-  line-height: $body-line-height;
-  text-rendering: optimizeLegibility !important;
-  font-family: $sans-serif;
-  font-feature-settings: "liga", "tnum", "case", "calt", "zero", "ss01", "locl";
-}
+  body,
+  input,
+  textarea,
+  option,
+  select {
+    line-height: $body-line-height;
+    font-family: var(--font-sans);
+    font-kerning: normal;
+    font-feature-settings: "liga", "calt", "zero", "ss01", "locl";
+  }
 
-p,
-input,
-textarea,
-select,
-option {
-  font-size: inherit;
-}
+  p,
+  input,
+  textarea,
+  select,
+  option {
+    font-size: inherit;
+  }
 
-i,
-.i,
-em {
-  font-style: italic;
-}
+  p,
+  figcaption {
+    text-wrap: pretty;
+  }
 
-b,
-.b,
-strong {
-  font-weight: $bold;
-}
+  i,
+  .i,
+  em {
+    font-style: italic;
+  }
 
-a {
-  color: inherit;
-  font-size: inherit;
-  text-decoration: none;
-  border-bottom: none;
-}
+  b,
+  .b,
+  strong {
+    font-weight: $bold;
+  }
 
-@for $index from 1 through 6 {
-  h#{$index} {
-    font-family: $serif;
+  a {
+    color: inherit;
+    font-size: inherit;
+    text-decoration: none;
+    border-block-end: none;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-serif);
     line-height: $heading-line-height;
     font-weight: $bold;
-    font-size: $heading-base-size * math.pow($heading-scale-ratio, calc( 7/2 ) - $index);
-  }
-}
-
-code {
-  font-family: $mono;
-}
-
-// Modified from: https://css-tricks.com/snippets/css/simple-and-nice-blockquote-styling/
-blockquote {
-  background: var(--bg-blockquote);
-  border-inline-start: 10px solid var(--border-blockquote);
-  margin-block: 1.5em;
-  margin-inline: 10px;
-  padding: 0.5em 10px;
-  quotes: "\201C""\201D""\2018""\2019";
-
-  @media #{$media-size-phone} {
-    margin: 10px;
-    padding: 10px;
+    text-wrap: balance;
   }
 
-  &:before {
-    color: var(--border-blockquote);
-    content: open-quote;
-    font-size: 4em;
-    line-height: 0.1em;
-    margin-inline-end: 0.25em;
-    vertical-align: -0.4em;
-  }
-  p {
-    display: inline;
-
-    &:first-of-type {
-      margin-top: 0;
-    }
-
-    &:last-of-type {
-      margin-bottom: 0;
-    }
-  }
-}
-
-.post-content {
-  // MathJax gives numbered equations a minimum width to allow for the tag.
-  // Contain that width at the paragraph, including the number itself.
-  p:has(> mjx-container[display="true"]),
-  mjx-container[display="true"],
-  .table-scroll {
-    max-inline-size: 100%;
-    overflow-x: auto;
+  h1 {
+    font-size: clamp(1.75rem, 1.35rem + 1.4vw, 2.35rem);
   }
 
-  mjx-container[display="true"] { padding-block: .25em; }
-
-  li > mjx-container:not([display]):only-child {
-    display: inline-block;
-    max-inline-size: 100%;
-    padding: .2em;
-    margin-block: -.2em;
-    overflow-x: auto;
-    vertical-align: middle;
+  h2 {
+    font-size: clamp(1.4rem, 1.18rem + 0.75vw, 1.75rem);
   }
 
-  .table-scroll {
-    margin-block: 1em;
-    text-align: start;
-    table {
-      border-collapse: collapse;
-      font-variant-numeric: tabular-nums;
-      overflow-wrap: normal;
-      line-height: 1.4;
-    }
-    td, th {
-      border-block-end: 1px solid var(--border);
-      padding: .45em .65em;
-      vertical-align: baseline;
-    }
-    th { background: var(--highlight); text-align: start; }
-    .cell-left { text-align: left; }
-    .cell-center { text-align: center; }
-    .cell-right { text-align: right; }
-  }
-
-  .button {
-    a {
-      text-decoration: none;
-      border-bottom: none !important;
-    }
-  }
-  a {
-    border-bottom: 0.125em solid var(--link-border);
-
-    &:not([href^="/"]):not([href^="#"]) {
-      border-bottom-color: var(--link-external-border);
-    }
-  }
-
-  h2,
   h3 {
-    scroll-margin-top: 1.25rem;
+    font-size: clamp(1.2rem, 1.08rem + 0.4vw, 1.38rem);
   }
 
-  .heading-anchor {
-    margin-inline-start: 0.35em;
-    font-family: var(--font-sans);
-    font-weight: 600;
-    font-size: 0.7em;
-    vertical-align: middle;
-    color: var(--fg-secondary);
-    border-bottom: none !important;
-    text-decoration: none;
-    opacity: 0;
-    transition: opacity var(--transition);
+  h4 {
+    font-size: 1.12rem;
+  }
 
-    &:hover,
-    &:focus-visible {
-      color: var(--link);
+  h5 {
+    font-size: 1.04rem;
+  }
+
+  h6 {
+    font-size: 1rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  code {
+    font-family: var(--font-mono);
+  }
+
+  blockquote {
+    background: var(--bg-blockquote);
+    border-inline-start: 0.5rem solid var(--border-blockquote);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    margin-block: 1.5em;
+    margin-inline: 0.625rem;
+    padding: 0.65em 0.9em;
+    quotes: "\201C" "\201D" "\2018" "\2019";
+
+    @media #{$media-size-phone} {
+      margin-inline: 0;
+      padding: 0.65em 0.75em;
+    }
+
+    &::before {
+      color: var(--border-blockquote);
+      content: open-quote;
+      font-size: 3.5em;
+      line-height: 0.1em;
+      margin-inline-end: 0.2em;
+      vertical-align: -0.35em;
+    }
+
+    p {
+      display: inline;
+
+      &:first-of-type {
+        margin-block-start: 0;
+      }
+
+      &:last-of-type {
+        margin-block-end: 0;
+      }
+    }
+  }
+
+  @container post (max-width: 36rem) {
+    blockquote {
+      margin-inline: 0;
+      padding: 0.65em 0.75em;
+    }
+  }
+
+  #search-query {
+    color: var(--fg);
+    caret-color: var(--link);
+  }
+}
+
+@layer components {
+  .post-content {
+    // MathJax gives numbered equations a minimum width to allow for the tag.
+    // Contain that width at the paragraph, including the number itself.
+    p:has(> mjx-container[display="true"]),
+    mjx-container[display="true"],
+    .table-scroll {
+      max-inline-size: 100%;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+    }
+
+    mjx-container[display="true"] {
+      padding-block: 0.25em;
+    }
+
+    li > mjx-container:not([display]):only-child {
+      display: inline-block;
+      max-inline-size: 100%;
+      padding: 0.2em;
+      margin-block: -0.2em;
+      overflow-x: auto;
+      vertical-align: middle;
+    }
+
+    .table-scroll {
+      margin-block: 1em;
+      text-align: start;
+
+      table {
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: normal;
+        line-height: 1.4;
+      }
+
+      td,
+      th {
+        border-block-end: 1px solid var(--border);
+        padding: 0.45em 0.65em;
+        vertical-align: baseline;
+      }
+
+      th {
+        background: var(--highlight);
+        text-align: start;
+      }
+
+      .cell-left {
+        text-align: left;
+      }
+
+      .cell-center {
+        text-align: center;
+      }
+
+      .cell-right {
+        text-align: right;
+      }
+    }
+
+    :where(a:not(.heading-anchor):not(:has(> img))) {
+      text-decoration: underline;
+      text-decoration-color: var(--link-border);
+      text-decoration-thickness: 0.11em;
+      text-underline-offset: 0.18em;
+      text-decoration-skip-ink: auto;
+    }
+
+    :where(a:not(.heading-anchor, [href^="/"], [href^="#"]):not(:has(> img))) {
+      text-decoration-color: var(--link-external-border);
+    }
+
+    .button a {
+      text-decoration: none;
+      border-block-end: none;
+    }
+
+    :is(h2, h3, h4) {
+      scroll-margin-block-start: 1.5rem;
+    }
+
+    .heading-anchor {
+      margin-inline-start: 0.35em;
+      font-family: var(--font-sans);
+      font-weight: 600;
+      font-size: 0.7em;
+      vertical-align: middle;
+      color: var(--fg-secondary);
+      border-block-end: none;
+      text-decoration: none;
+      opacity: 0;
+      transition: opacity var(--transition);
+
+      &:hover,
+      &:focus-visible {
+        color: var(--link);
+        opacity: 1;
+      }
+    }
+
+    :is(h2, h3):is(:hover, :focus-within) .heading-anchor {
       opacity: 1;
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--link);
-      outline-offset: 2px;
+    @media (hover: none) {
+      .heading-anchor {
+        opacity: 1;
+      }
     }
   }
-
-  h2:hover .heading-anchor,
-  h3:hover .heading-anchor,
-  h2:focus-within .heading-anchor,
-  h3:focus-within .heading-anchor {
-    opacity: 1;
-  }
-
-  @media (hover: none) {
-    .heading-anchor {
-      opacity: 0.7;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .heading-anchor {
-      transition: none;
-    }
-  }
-}
-
-#search-query {
-  color: var(--fg);
-  caret-color: var(--link);
 }
