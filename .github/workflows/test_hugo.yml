@@ -107,7 +107,11 @@ jobs:
           test -s exampleSite/public-subpath/epub/series-hugo-101.epub
           test -s exampleSite/public-subpath/epub/series-getting-started.epub
           grep -q '/epub/series-hugo-101.epub' exampleSite/public/series/hugo-101/index.html
+          grep -q '/epub/series-hugo-101.epub' exampleSite/public/series/index.html
+          grep -q '/epub/series-hugo-101.epub' exampleSite/public/posts/2014/04/getting-started-with-hugo/index.html
           grep -q '/blog/epub/series-hugo-101.epub' exampleSite/public-subpath/series/hugo-101/index.html
+          grep -q '/blog/epub/series-hugo-101.epub' exampleSite/public-subpath/series/index.html
+          grep -q 'data-command-palette-open' exampleSite/public/index.html
           test -s exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
           test -s exampleSite/public/fr/stats/index.html
           test -s exampleSite/public-subpath/stats/index.html

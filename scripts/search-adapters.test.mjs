@@ -10,6 +10,7 @@ const ROOT = join(__dirname, "..");
 const PAGEFIND_SRC = readFileSync(join(ROOT, "assets/js/pagefind-search.js"), "utf8");
 const QUICK_SEARCH_SRC = readFileSync(join(ROOT, "assets/js/quick-search.js"), "utf8");
 const ARCHIVE_SEARCH_SRC = readFileSync(join(ROOT, "assets/js/archive-search.js"), "utf8");
+const COMMAND_PALETTE_SRC = readFileSync(join(ROOT, "assets/js/command-palette.js"), "utf8");
 
 const toPlain = value => JSON.parse(JSON.stringify(value));
 const flush = async () => {
@@ -458,8 +459,10 @@ test("search adapters parse cleanly, avoid innerHTML sinks, and drop jsdelivr fa
   assert.doesNotThrow(() => new vm.Script(PAGEFIND_SRC, { filename: "pagefind-search.js" }));
   assert.doesNotThrow(() => new vm.Script(QUICK_SEARCH_SRC, { filename: "quick-search.js" }));
   assert.doesNotThrow(() => new vm.Script(ARCHIVE_SEARCH_SRC, { filename: "archive-search.js" }));
+  assert.doesNotThrow(() => new vm.Script(COMMAND_PALETTE_SRC, { filename: "command-palette.js" }));
   assert.equal(PAGEFIND_SRC.includes("innerHTML"), false);
   assert.equal(ARCHIVE_SEARCH_SRC.includes("innerHTML"), false);
+  assert.equal(COMMAND_PALETTE_SRC.includes("innerHTML"), false);
   assert.equal(QUICK_SEARCH_SRC.includes("cdn.jsdelivr.net"), false);
 });
 
@@ -1761,4 +1764,273 @@ test("archive-search supports quick-topic pills, local >30 pagination, and keybo
   assert.equal(harness.suggestions.hidden, false);
   assert.equal(harness.status.textContent, "Type at least two characters.");
   assert.equal(harness.locationObj.search, "");
+});
+
+function createCommandPaletteHarness({
+  origin = "https://example.com",
+  pathname = "/posts/demo/",
+  hasSearchQuery = false,
+  searchQueryHidden = false,
+  shortcuts = "on",
+  indexRows = [
+    { link: "/posts/fortran-guide/", title: "Fortran Guide", section: "posts", date: "Dec 20, 2026", readingTime: 5, contents: "polymorphic dispatch", tags: ["fortran"] },
+    { link: "https://evil.example/phish/", title: "Evil Cross Origin", section: "posts", date: "Dec 19, 2026", contents: "polymorphic phish", tags: [] },
+    { link: "javascript:alert(1)", title: "Evil JS", section: "posts", date: "Dec 18, 2026", contents: "polymorphic xss", tags: [] },
+  ],
+} = {}) {
+  const navigations = [];
+  const docListeners = new Map();
+  const winListeners = new Map();
+  const parsed = new URL(pathname, origin);
+  const locationObj = {
+    origin: parsed.origin,
+    href: parsed.href,
+    pathname: parsed.pathname,
+    assign(target) {
+      navigations.push(String(target));
+    },
+  };
+
+  class PaletteNode extends DomNode {
+    constructor(tagName, ownerDoc, opts = {}) {
+      super(tagName, ownerDoc, opts);
+      this.isConnected = true;
+      this.selected = 0;
+      this.scrolledIntoView = 0;
+      this.lastFocusOpts = undefined;
+      this.classes = new Set((this.className || "").split(/\s+/).filter(Boolean));
+      this.classList = {
+        toggle: (name, force) => {
+          if (force === undefined) {
+            if (this.classes.has(name)) this.classes.delete(name);
+            else this.classes.add(name);
+          } else if (force) {
+            this.classes.add(name);
+          } else {
+            this.classes.delete(name);
+          }
+          this.className = Array.from(this.classes).join(" ");
+        },
+        contains: name => this.classes.has(name),
+      };
+    }
+
+    appendChild(child) {
+      this.append(child);
+      return child;
+    }
+
+    focus(opts) {
+      this.lastFocusOpts = opts;
+      super.focus();
+    }
+
+    select() {
+      this.selected += 1;
+    }
+
+    scrollIntoView() {
+      this.scrolledIntoView += 1;
+    }
+  }
+
+  const documentObj = {
+    activeElement: null,
+    createElement(tag) {
+      return new PaletteNode(tag, documentObj);
+    },
+    createDocumentFragment() {
+      return new PaletteNode("#fragment", documentObj);
+    },
+    addEventListener(type, fn) {
+      if (!docListeners.has(type)) docListeners.set(type, []);
+      docListeners.get(type).push(fn);
+    },
+  };
+
+  const dialog = new PaletteNode("dialog", documentObj, {
+    id: "command-palette",
+    dataset: { index: "/index.json", searchUrl: "/search/", homeUrl: "/" },
+  });
+  dialog.open = false;
+  dialog.showModal = () => {
+    dialog.open = true;
+  };
+  dialog.close = () => {
+    if (!dialog.open) return;
+    dialog.open = false;
+    dialog.dispatch("close");
+  };
+
+  const input = new PaletteNode("input", documentObj, { id: "command-palette-input" });
+  const status = new PaletteNode("p", documentObj, { id: "command-palette-status" });
+  const list = new PaletteNode("ul", documentObj, { id: "command-palette-results" });
+  const closeBtn = new PaletteNode("button", documentObj, { attrs: { "data-dialog-close": "" } });
+  dialog.append(input, status, list, closeBtn);
+
+  const headerLink = new PaletteNode("a", documentObj, {
+    attrs: { href: "/search/", "data-command-palette-open": "" },
+    className: "button",
+  });
+  const footerBtn = new PaletteNode("button", documentObj, {
+    attrs: { "data-command-palette-open": "" },
+    className: "command-palette-trigger",
+  });
+  footerBtn.hidden = true;
+
+  const searchQuery = hasSearchQuery ? new PaletteNode("input", documentObj, { id: "search-query" }) : null;
+  if (searchQuery) {
+    searchQuery.closest = sel => (sel === "[hidden]" && searchQueryHidden ? searchQuery : null);
+  }
+
+  const byId = new Map([
+    ["command-palette", dialog],
+    ["command-palette-input", input],
+    ["command-palette-status", status],
+    ["command-palette-results", list],
+    ["search-query", searchQuery],
+  ]);
+  documentObj.getElementById = id => byId.get(id) || null;
+  documentObj.querySelector = sel => {
+    if (sel === "dialog[open], .DocSearch-Modal") return dialog.open ? dialog : null;
+    return null;
+  };
+  documentObj.querySelectorAll = sel => {
+    if (sel === "[data-command-palette-open], [data-command-palette-trigger]") return [headerLink, footerBtn];
+    return [];
+  };
+  dialog.querySelectorAll = sel => (sel === "[data-dialog-close]" ? [closeBtn] : []);
+
+  const windowObj = {
+    addEventListener(type, fn) {
+      if (!winListeners.has(type)) winListeners.set(type, []);
+      winListeners.get(type).push(fn);
+    },
+  };
+  const storageMap = new Map();
+  if (shortcuts !== undefined) storageMap.set("hf-shortcuts", shortcuts);
+  const localStorageObj = {
+    getItem: key => (storageMap.has(key) ? storageMap.get(key) : null),
+  };
+
+  let nextTimerId = 1;
+  const timers = new Map();
+  const mockSetTimeout = fn => {
+    const id = nextTimerId++;
+    const rec = { cancelled: false, fn };
+    timers.set(id, rec);
+    return id;
+  };
+  const mockClearTimeout = id => {
+    const rec = timers.get(id);
+    if (rec) rec.cancelled = true;
+  };
+
+  vm.runInNewContext(
+    COMMAND_PALETTE_SRC,
+    {
+      window: windowObj,
+      document: documentObj,
+      location: locationObj,
+      localStorage: localStorageObj,
+      HTMLElement: PaletteNode,
+      URL,
+      AbortController,
+      fetch: async () => ({ ok: true, json: async () => indexRows }),
+      setTimeout: mockSetTimeout,
+      clearTimeout: mockClearTimeout,
+    },
+    { filename: "command-palette.js" }
+  );
+
+  function dispatchDocKeydown(overrides = {}) {
+    const event = {
+      defaultPrevented: false,
+      isComposing: false,
+      repeat: false,
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      shiftKey: false,
+      key: "",
+      target: { isContentEditable: false, closest: () => null },
+      preventDefault() {
+        this.defaultPrevented = true;
+      },
+      stopPropagation() {},
+      ...overrides,
+    };
+    for (const fn of docListeners.get("keydown") || []) fn(event);
+    return event;
+  }
+
+  return {
+    dialog,
+    input,
+    status,
+    list,
+    closeBtn,
+    headerLink,
+    footerBtn,
+    searchQuery,
+    navigations,
+    documentObj,
+    dispatchDocKeydown,
+  };
+}
+
+test("command-palette wires header search link, honors modifier clicks, focuses /search/, and filters unsafe URLs", async () => {
+  const harness = createCommandPaletteHarness();
+  assert.equal(harness.footerBtn.hidden, false);
+
+  // Modifier and non-primary clicks on the header link preserve native browser navigation.
+  for (const mod of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
+    const modEv = harness.headerLink.dispatch("click", mod);
+    assert.equal(modEv.defaultPrevented, false);
+    assert.equal(harness.dialog.open, false);
+  }
+
+  // Plain click on header link opens the palette, restores focus on close, and keeps only safe same-origin rows.
+  harness.documentObj.activeElement = harness.headerLink;
+  const openEv = harness.headerLink.dispatch("click", { button: 0 });
+  assert.equal(openEv.defaultPrevented, true);
+  assert.equal(harness.dialog.open, true);
+  assert.equal(harness.input.focused, 1);
+  assert.equal(harness.input.selected, 1);
+  await flush();
+
+  // Search for "polymorphic": only the safe same-origin Fortran Guide post should survive filtering.
+  harness.input.value = "polymorphic";
+  harness.input.dispatch("input");
+  const enterEv = harness.input.dispatch("keydown", { key: "Enter" });
+  assert.equal(enterEv.defaultPrevented, true);
+  await flush();
+  assert.equal(harness.dialog.open, false);
+  assert.deepEqual(harness.navigations, ["https://example.com/posts/fortran-guide/"]);
+  assert.equal(harness.headerLink.focused, 1);
+  assert.deepEqual(toPlain(harness.headerLink.lastFocusOpts), { preventScroll: true });
+
+  // On /search/ with a visible #search-query, header link focuses the page input while footer button still opens palette.
+  const searchPage = createCommandPaletteHarness({ pathname: "/search/", hasSearchQuery: true });
+  const headerOnSearch = searchPage.headerLink.dispatch("click", { button: 0 });
+  assert.equal(headerOnSearch.defaultPrevented, true);
+  assert.equal(searchPage.dialog.open, false);
+  assert.equal(searchPage.searchQuery.focused, 1);
+
+  const footerOnSearch = searchPage.footerBtn.dispatch("click", { button: 0 });
+  assert.equal(footerOnSearch.defaultPrevented, true);
+  assert.equal(searchPage.dialog.open, true);
+  searchPage.closeBtn.dispatch("click", { button: 0 });
+  assert.equal(searchPage.dialog.open, false);
+
+  // Undefined keys never throw, and hf-shortcuts=off disables "/" while keeping Ctrl+K active.
+  const disabledShortcuts = createCommandPaletteHarness({ shortcuts: "off" });
+  assert.doesNotThrow(() => disabledShortcuts.dispatchDocKeydown({ key: undefined, ctrlKey: true }));
+  const slashEv = disabledShortcuts.dispatchDocKeydown({ key: "/" });
+  assert.equal(slashEv.defaultPrevented, false);
+  assert.equal(disabledShortcuts.dialog.open, false);
+
+  const ctrlKEv = disabledShortcuts.dispatchDocKeydown({ key: "k", ctrlKey: true });
+  assert.equal(ctrlKEv.defaultPrevented, true);
+  assert.equal(disabledShortcuts.dialog.open, true);
 });

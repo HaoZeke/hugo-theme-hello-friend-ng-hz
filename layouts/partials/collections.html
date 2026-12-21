@@ -8,11 +8,23 @@
     {{- range $terms }}
       {{- $count := len .Pages -}}
       {{- if $count }}
+        {{- $epubHref := "" -}}
+        {{- if $series }}{{ $epubHref = partial "series-epub-href.html" . }}{{ end -}}
         <li>
-          <a href="{{ .RelPermalink }}">
+          {{- if $epubHref }}
+          <div class="collection-head">
+            <a class="collection-link" href="{{ .RelPermalink }}">
+              <span class="collection-title">{{ .LinkTitle }}</span>
+              <span class="topic-count">{{ $count }} {{ if eq $count 1 }}entry{{ else }}entries{{ end }}</span>
+            </a>
+            <a class="archive-feeds__link archive-feeds__link--epub" href="{{ $epubHref }}" type="application/epub+zip" download aria-label="Download {{ .LinkTitle | plainify }} as EPUB 3">EPUB</a>
+          </div>
+          {{- else }}
+          <a class="collection-link" href="{{ .RelPermalink }}">
             <span class="collection-title">{{ .LinkTitle }}</span>
             <span class="topic-count">{{ $count }} {{ if eq $count 1 }}entry{{ else }}entries{{ end }}</span>
           </a>
+          {{- end }}
           {{- if .Content }}
             <div class="collection-intro">{{ .Content }}</div>
           {{- else }}

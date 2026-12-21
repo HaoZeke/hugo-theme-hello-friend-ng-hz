@@ -105,7 +105,8 @@
       border-block-start: 1px solid var(--border);
       padding-block: 0.8rem 1.1rem;
 
-      > a {
+      > a,
+      .collection-link {
         display: flex;
         flex-wrap: wrap;
         align-items: baseline;
@@ -117,6 +118,22 @@
           text-decoration: underline;
           text-underline-offset: 0.18em;
         }
+      }
+    }
+
+    .collection-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem 0.75rem;
+
+      .collection-link {
+        flex: 1 1 14rem;
+        min-inline-size: 0;
+      }
+
+      .archive-feeds__link {
+        flex-shrink: 0;
       }
     }
 

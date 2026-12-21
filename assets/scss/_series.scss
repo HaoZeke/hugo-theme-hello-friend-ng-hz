@@ -30,6 +30,23 @@
     }
   }
 
+  .series-index__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 0.75rem;
+    margin-block: 1.5rem 0.5rem;
+
+    h2 {
+      margin: 0;
+    }
+
+    .archive-feeds__link {
+      flex-shrink: 0;
+    }
+  }
+
   .series-index .series-parts {
     margin-block: 1.25rem 2rem;
     padding-inline-start: 2.2rem;

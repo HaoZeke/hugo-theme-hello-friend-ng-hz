@@ -1,9 +1,32 @@
-{{- with .Site.Params.favicon.color }}
-    <link rel="apple-touch-icon" sizes="180x180" href="{{"apple-touch-icon.png" | relURL}}">
-    <link rel="icon" type="image/png" sizes="32x32" href="{{"favicon-32x32.png" | relURL}}">
-    <link rel="icon" type="image/png" sizes="16x16" href="{{"favicon-16x16.png" | relURL}}">
-    <link rel="manifest" href="{{"site.webmanifest" | relURL}}">
-    <link rel="mask-icon" href="{{"safari-pinned-tab.svg" | relURL}}" color="{{.mask}}">
-    <link rel="shortcut icon" href="{{"favicon.ico" | relURL}}">
-    <meta name="msapplication-TileColor" content="{{.msapplication}}">
-{{ end }}
+{{- if fileExists "static/favicon.ico" }}
+    <link rel="icon" href="{{ "favicon.ico" | relURL }}" sizes="any">
+{{- end }}
+{{- if fileExists "static/favicon.svg" }}
+    <link rel="icon" type="image/svg+xml" href="{{ "favicon.svg" | relURL }}">
+{{- end }}
+{{- if fileExists "static/favicon-32x32.png" }}
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ "favicon-32x32.png" | relURL }}">
+{{- end }}
+{{- if fileExists "static/favicon-16x16.png" }}
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ "favicon-16x16.png" | relURL }}">
+{{- end }}
+{{- if fileExists "static/apple-touch-icon.png" }}
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ "apple-touch-icon.png" | relURL }}">
+{{- end }}
+{{- if fileExists "static/site.webmanifest" }}
+    <link rel="manifest" href="{{ "site.webmanifest" | relURL }}">
+{{- end }}
+{{- with site.Params.favicon -}}
+  {{- if reflect.IsMap . -}}
+    {{- with .color -}}
+      {{- if reflect.IsMap . -}}
+        {{- if and (fileExists "static/safari-pinned-tab.svg") .mask }}
+    <link rel="mask-icon" href="{{ "safari-pinned-tab.svg" | relURL }}" color="{{ .mask }}">
+        {{- end }}
+        {{- with .msapplication }}
+    <meta name="msapplication-TileColor" content="{{ . }}">
+        {{- end }}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end }}
