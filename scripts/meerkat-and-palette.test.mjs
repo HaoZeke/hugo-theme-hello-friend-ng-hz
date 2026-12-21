@@ -1,0 +1,631 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import vm from "node:vm";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const ROOT = join(__dirname, "..");
+const MEERKAT_SRC = readFileSync(join(ROOT, "assets/js/meerkat-rollup.js"), "utf8");
+const PALETTE_SRC = readFileSync(join(ROOT, "assets/js/command-palette.js"), "utf8");
+
+const flush = async () => {
+  await new Promise(resolve => setImmediate(resolve));
+  await new Promise(resolve => setImmediate(resolve));
+};
+
+class MiniEl {
+  constructor(tagName, ownerDoc, { id = "", attrs = {}, dataset = {}, className = "", value = "" } = {}) {
+    this.nodeType = tagName === "#fragment" ? 11 : 1;
+    this.tagName = tagName.toLowerCase();
+    this.ownerDocument = ownerDoc;
+    this.id = id;
+    this.attrs = new Map(Object.entries(attrs));
+    this.dataset = { ...dataset };
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k.startsWith("data-")) {
+        const camel = k.slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+        if (!(camel in this.dataset)) this.dataset[camel] = String(v);
+      }
+    }
+    this.value = value;
+    this.hidden = false;
+    this.open = false;
+    this.isConnected = true;
+    this.href = attrs.href || "";
+    this.children = [];
+    this.parentElement = null;
+    this.listeners = new Map();
+    this.focused = 0;
+    this.selected = 0;
+    this.scrolled = 0;
+    this.classes = new Set((className || "").split(/\s+/).filter(Boolean));
+    this.classList = {
+      contains: name => this.classes.has(name),
+      add: name => this.classes.add(name),
+      remove: name => this.classes.delete(name),
+      toggle: (name, force) => {
+        const on = force === undefined ? !this.classes.has(name) : Boolean(force);
+        if (on) this.classes.add(name);
+        else this.classes.delete(name);
+        return on;
+      },
+    };
+  }
+
+  get className() {
+    return Array.from(this.classes).join(" ");
+  }
+
+  set className(val) {
+    this.classes = new Set(String(val || "").split(/\s+/).filter(Boolean));
+  }
+
+  get options() {
+    return this.children.filter(c => typeof c !== "string" && c.tagName === "option");
+  }
+
+  get selectedOptions() {
+    return this.options.filter(opt => opt.value === this.value);
+  }
+
+  get textContent() {
+    return this.children.map(c => (typeof c === "string" ? c : c.textContent)).join("");
+  }
+
+  set textContent(val) {
+    this.children = val ? [String(val)] : [];
+  }
+
+  getAttribute(name) {
+    if (name === "id") return this.id || null;
+    if (name === "href" && this.href) return this.href;
+    if (this.attrs.has(name)) return this.attrs.get(name);
+    if (name.startsWith("data-")) {
+      const camel = name.slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+      if (camel in this.dataset) return String(this.dataset[camel]);
+    }
+    return null;
+  }
+
+  setAttribute(name, val) {
+    const str = String(val);
+    this.attrs.set(name, str);
+    if (name === "id") this.id = str;
+    if (name === "href") this.href = str;
+    if (name.startsWith("data-")) {
+      const camel = name.slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+      this.dataset[camel] = str;
+    }
+  }
+
+  removeAttribute(name) {
+    this.attrs.delete(name);
+  }
+
+  append(...items) {
+    for (const item of items) {
+      if (item == null) continue;
+      if (typeof item === "string") {
+        this.children.push(item);
+      } else if (item.nodeType === 11) {
+        const moved = item.children.splice(0, item.children.length);
+        for (const child of moved) this.append(child);
+      } else {
+        item.parentElement = this;
+        this.children.push(item);
+      }
+    }
+  }
+
+  appendChild(child) {
+    this.append(child);
+    return child;
+  }
+
+  replaceChildren(...items) {
+    for (const child of this.children) {
+      if (child && typeof child !== "string") child.parentElement = null;
+    }
+    this.children = [];
+    this.append(...items);
+  }
+
+  addEventListener(type, fn) {
+    if (!this.listeners.has(type)) this.listeners.set(type, []);
+    this.listeners.get(type).push(fn);
+  }
+
+  dispatch(type, overrides = {}) {
+    const event = {
+      defaultPrevented: false,
+      isComposing: false,
+      repeat: false,
+      button: 0,
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      shiftKey: false,
+      target: this,
+      preventDefault() {
+        this.defaultPrevented = true;
+      },
+      stopPropagation() {},
+      ...overrides,
+    };
+    for (const fn of this.listeners.get(type) || []) fn(event);
+    return event;
+  }
+
+  focus() {
+    this.focused += 1;
+    this.ownerDocument.activeElement = this;
+  }
+
+  select() {
+    this.selected += 1;
+  }
+
+  scrollIntoView() {
+    this.scrolled += 1;
+  }
+
+  matches(selector) {
+    return selector
+      .split(",")
+      .map(s => s.trim())
+      .filter(Boolean)
+      .some(sel => this.matchesSimple(sel));
+  }
+
+  matchesSimple(sel) {
+    let rest = sel.trim();
+    if (!rest) return false;
+    const attrs = [];
+    rest = rest.replace(/\[([^\]=]+)(?:="([^"]*)")?\]/g, (_, k, v) => {
+      attrs.push([k.trim(), v]);
+      return "";
+    });
+    let reqId = null;
+    rest = rest.replace(/#([A-Za-z0-9_-]+)/g, (_, id) => {
+      reqId = id;
+      return "";
+    });
+    const classes = [];
+    rest = rest.replace(/\.([A-Za-z0-9_-]+)/g, (_, cls) => {
+      classes.push(cls);
+      return "";
+    });
+    const tag = rest.trim().toLowerCase();
+    if (tag && this.tagName !== tag) return false;
+    if (reqId && this.id !== reqId) return false;
+    for (const cls of classes) {
+      if (!this.classes.has(cls)) return false;
+    }
+    for (const [k, v] of attrs) {
+      const actual = this.getAttribute(k);
+      if (actual === null) return false;
+      if (v !== undefined && actual !== v) return false;
+    }
+    return true;
+  }
+
+  querySelectorAll(selector) {
+    const out = [];
+    const walk = node => {
+      for (const child of node.children) {
+        if (typeof child === "string") continue;
+        if (child.matches(selector)) out.push(child);
+        walk(child);
+      }
+    };
+    walk(this);
+    return out;
+  }
+
+  querySelector(selector) {
+    return this.querySelectorAll(selector)[0] || null;
+  }
+}
+
+test("meerkat-rollup and command-palette parse cleanly and never use innerHTML", () => {
+  assert.doesNotThrow(() => new vm.Script(MEERKAT_SRC, { filename: "meerkat-rollup.js" }));
+  assert.doesNotThrow(() => new vm.Script(PALETTE_SRC, { filename: "command-palette.js" }));
+  const stripComments = src => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+  assert.equal(/\binnerHTML\b/.test(stripComments(MEERKAT_SRC)), false);
+  assert.equal(/\binnerHTML\b/.test(stripComments(PALETTE_SRC)), false);
+});
+
+function createMeerkatHarness({ url = "https://example.com/stats/", multipleRollups = false } = {}) {
+  const parsed = new URL(url);
+  const locationObj = {
+    origin: parsed.origin,
+    href: parsed.href,
+    search: parsed.search,
+    pathname: parsed.pathname,
+  };
+  const historyCalls = [];
+  const historyObj = {
+    replaceState(_state, _title, nextUrl) {
+      const next = new URL(String(nextUrl), locationObj.origin);
+      locationObj.href = next.href;
+      locationObj.search = next.search;
+      locationObj.pathname = next.pathname;
+      historyCalls.push(next.href);
+    },
+  };
+
+  const documentObj = {
+    readyState: "complete",
+    activeElement: null,
+    createElement(tag) {
+      return new MiniEl(tag, documentObj);
+    },
+    createDocumentFragment() {
+      return new MiniEl("#fragment", documentObj);
+    },
+    addEventListener() {},
+  };
+
+  const body = new MiniEl("body", documentObj);
+  documentObj.querySelectorAll = sel => body.querySelectorAll(sel);
+  documentObj.querySelector = sel => body.querySelector(sel);
+
+  function buildRollup() {
+    const root = new MiniEl("section", documentObj, {
+      attrs: { "data-meerkat-rollup": "", "data-default-sort": "downloads" },
+    });
+    const controls = new MiniEl("div", documentObj, { attrs: { "data-meerkat-controls": "" } });
+    controls.hidden = true;
+    const input = new MiniEl("input", documentObj, { attrs: { "data-meerkat-filter": "" } });
+    const sortSelect = new MiniEl("select", documentObj, { attrs: { "data-meerkat-sort": "" }, value: "downloads" });
+    for (const [val, label] of [
+      ["downloads", "Downloads"],
+      ["stars", "Stars"],
+      ["citations", "Citations"],
+      ["views", "30d views"],
+      ["openssf", "OpenSSF score"],
+      ["name", "Name (A–Z)"],
+    ]) {
+      const opt = new MiniEl("option", documentObj, { value: val });
+      opt.textContent = label;
+      sortSelect.appendChild(opt);
+    }
+    const count = new MiniEl("span", documentObj, { attrs: { "data-meerkat-count": "" } });
+    const catAll = new MiniEl("button", documentObj, {
+      attrs: { "data-meerkat-cat": "", "data-meerkat-cat-label": "All", "aria-pressed": "true" },
+    });
+    const catPy = new MiniEl("button", documentObj, {
+      attrs: { "data-meerkat-cat": "python", "data-meerkat-cat-label": "Python", "aria-pressed": "false" },
+    });
+    const catRust = new MiniEl("button", documentObj, {
+      attrs: { "data-meerkat-cat": "rust", "data-meerkat-cat-label": "Rust", "aria-pressed": "false" },
+    });
+    controls.append(input, sortSelect, count, catAll, catPy, catRust);
+
+    const emptyBox = new MiniEl("div", documentObj, { attrs: { "data-meerkat-empty": "" } });
+    emptyBox.hidden = true;
+    const emptyMsg = new MiniEl("p", documentObj, { attrs: { "data-meerkat-empty-msg": "" } });
+    const clearBtn = new MiniEl("button", documentObj, { attrs: { "data-meerkat-clear": "" } });
+    emptyBox.append(emptyMsg, clearBtn);
+
+    const list = new MiniEl("ul", documentObj, { attrs: { "data-meerkat-list": "" } });
+    const rows = [
+      {
+        name: "rgpot",
+        category: "rust",
+        search: "rgpot rust rpc potential maintainer",
+        downloads: "23992",
+        stars: "4",
+        citations: "0",
+        views: "100",
+        openssf: "7.50",
+      },
+      {
+        name: "rgpycrumbs",
+        category: "python",
+        search: "rgpycrumbs python cli utilities",
+        downloads: "13999",
+        stars: "12",
+        citations: "2",
+        views: "1736681",
+        openssf: "8.20",
+      },
+      {
+        name: "chemparseplot",
+        category: "python",
+        search: "chemparseplot python plotting chemistry",
+        downloads: "11854",
+        stars: "3",
+        citations: "7",
+        views: "422574",
+        openssf: "-1.00",
+      },
+    ];
+    for (const r of rows) {
+      const li = new MiniEl("li", documentObj, {
+        attrs: { "data-meerkat-item": "" },
+        dataset: r,
+      });
+      list.appendChild(li);
+    }
+
+    root.append(controls, emptyBox, list);
+    body.appendChild(root);
+    return { root, controls, input, sortSelect, count, catAll, catPy, catRust, emptyBox, emptyMsg, clearBtn, list };
+  }
+
+  const primary = buildRollup();
+  if (multipleRollups) buildRollup();
+
+  vm.runInNewContext(
+    MEERKAT_SRC,
+    {
+      document: documentObj,
+      location: locationObj,
+      history: historyObj,
+      URL,
+      URLSearchParams,
+    },
+    { filename: "meerkat-rollup.js" }
+  );
+
+  return { ...primary, locationObj, historyCalls, documentObj };
+}
+
+test("meerkat-rollup supports URL init, category pills, live metric sorting, empty recovery, and multi-rollup isolation", () => {
+  const h = createMeerkatHarness({ url: "https://example.com/stats/?cat=python&sort=citations" });
+  assert.equal(h.controls.hidden, false);
+  assert.equal(h.catPy.getAttribute("aria-pressed"), "true");
+  assert.equal(h.catAll.getAttribute("aria-pressed"), "false");
+  assert.equal(h.sortSelect.value, "citations");
+
+  const visibleNames = () => h.list.children.filter(el => !el.hidden).map(el => el.dataset.name);
+  assert.deepEqual(visibleNames(), ["chemparseplot", "rgpycrumbs"]);
+  assert.equal(h.count.textContent, "2 of 3 projects");
+
+  // Switching sort to 30d views reorders visible cards and updates URL.
+  h.sortSelect.value = "views";
+  h.sortSelect.dispatch("change");
+  assert.deepEqual(visibleNames(), ["rgpycrumbs", "chemparseplot"]);
+  assert.equal(h.locationObj.search, "?cat=python&sort=views");
+
+  // Clicking active category pill toggles back to All.
+  h.catPy.dispatch("click");
+  assert.equal(h.catAll.getAttribute("aria-pressed"), "true");
+  assert.deepEqual(visibleNames(), ["rgpycrumbs", "chemparseplot", "rgpot"]);
+  assert.equal(h.locationObj.search, "?sort=views");
+  assert.equal(h.count.textContent, "3 projects · sorted by 30d views");
+
+  // Sort by Name (A–Z).
+  h.sortSelect.value = "name";
+  h.sortSelect.dispatch("change");
+  assert.deepEqual(visibleNames(), ["chemparseplot", "rgpot", "rgpycrumbs"]);
+
+  // Multi-word filter + zero-match empty state + Clear filters button.
+  h.input.value = "rust potential";
+  h.input.dispatch("input");
+  assert.deepEqual(visibleNames(), ["rgpot"]);
+  assert.equal(h.emptyBox.hidden, true);
+
+  h.input.value = "rust plotting";
+  h.input.dispatch("input");
+  assert.deepEqual(visibleNames(), []);
+  assert.equal(h.emptyBox.hidden, false);
+  assert.equal(h.emptyMsg.textContent, "No projects match “rust plotting”.");
+
+  h.clearBtn.dispatch("click");
+  assert.equal(h.input.value, "");
+  assert.equal(h.emptyBox.hidden, true);
+  assert.equal(visibleNames().length, 3);
+  assert.equal(h.documentObj.activeElement, h.input);
+
+  // Escape clears text first, then active category.
+  h.catRust.dispatch("click");
+  h.input.value = "rgpot";
+  h.input.dispatch("input");
+  const esc1 = h.input.dispatch("keydown", { key: "Escape" });
+  assert.equal(esc1.defaultPrevented, true);
+  assert.equal(h.input.value, "");
+  assert.equal(h.catRust.getAttribute("aria-pressed"), "true");
+
+  const esc2 = h.input.dispatch("keydown", { key: "Escape" });
+  assert.equal(esc2.defaultPrevented, true);
+  assert.equal(h.catAll.getAttribute("aria-pressed"), "true");
+
+  // Multiple rollups on one page skip URL sync.
+  const multi = createMeerkatHarness({ url: "https://example.com/stats/?q=rgpot&cat=rust", multipleRollups: true });
+  assert.equal(multi.input.value, "");
+  multi.input.value = "python";
+  multi.input.dispatch("input");
+  assert.equal(multi.historyCalls.length, 0);
+});
+
+test("command-palette highlights <mark> matches, syncs full-search ?q= links, and runs TOC, copy-URL, and print commands", async () => {
+  const navigations = [];
+  const copied = [];
+  let printCalls = 0;
+
+  const locationObj = {
+    origin: "https://example.com",
+    href: "https://example.com/posts/demo/",
+    pathname: "/posts/demo/",
+    assign(href) {
+      navigations.push(String(href));
+    },
+  };
+
+  const docListeners = new Map();
+  const documentObj = {
+    activeElement: null,
+    createElement(tag) {
+      return new MiniEl(tag, documentObj);
+    },
+    createDocumentFragment() {
+      return new MiniEl("#fragment", documentObj);
+    },
+    addEventListener(type, fn) {
+      if (!docListeners.has(type)) docListeners.set(type, []);
+      docListeners.get(type).push(fn);
+    },
+  };
+
+  const dialog = new MiniEl("dialog", documentObj, {
+    id: "command-palette",
+    dataset: { index: "/index.json", searchUrl: "/search/", homeUrl: "/" },
+  });
+  dialog.open = false;
+  dialog.showModal = () => {
+    dialog.open = true;
+  };
+  dialog.close = () => {
+    if (!dialog.open) return;
+    dialog.open = false;
+    dialog.dispatch("close");
+  };
+
+  const input = new MiniEl("input", documentObj, { id: "command-palette-input" });
+  const status = new MiniEl("p", documentObj, { id: "command-palette-status" });
+  const list = new MiniEl("ul", documentObj, { id: "command-palette-results" });
+  const fullSearchLink = new MiniEl("a", documentObj, {
+    className: "command-palette__full-search",
+    attrs: { href: "/search/" },
+  });
+  const openBtn = new MiniEl("button", documentObj, { attrs: { "data-command-palette-open": "" } });
+  dialog.append(input, status, list, fullSearchLink);
+
+  const toc = new MiniEl("details", documentObj, { id: "toc" });
+  toc.open = false;
+  const tocSummary = new MiniEl("summary", documentObj);
+  tocSummary.textContent = "Table of Contents";
+  toc.appendChild(tocSummary);
+
+  const byId = new Map([
+    ["command-palette", dialog],
+    ["command-palette-input", input],
+    ["command-palette-status", status],
+    ["command-palette-results", list],
+    ["toc", toc],
+  ]);
+
+  documentObj.getElementById = id => byId.get(id) || null;
+  documentObj.querySelector = sel => (sel === "dialog[open], .DocSearch-Modal" ? (dialog.open ? dialog : null) : null);
+  documentObj.querySelectorAll = sel => {
+    if (sel === "[data-command-palette-open], [data-command-palette-trigger]") return [openBtn];
+    return [];
+  };
+
+  const timers = [];
+  const windowObj = {
+    addEventListener() {},
+    matchMedia: () => ({ matches: true }),
+    print() {
+      printCalls += 1;
+    },
+  };
+
+  const rows = [
+    {
+      title: "Fortran Derived Types in Python",
+      link: "/posts/fortran-derived/",
+      section: "posts",
+      date: "2026-11-10",
+      readingTime: 7,
+      tags: ["fortran", "python"],
+      categories: ["notes"],
+      snippet: "Using bind(c) with Fortran derived types cleanly.",
+      contents: "Using bind(c) with Fortran derived types cleanly. Includes table of contents and print notes.",
+    },
+  ];
+
+  vm.runInNewContext(
+    PALETTE_SRC,
+    {
+      window: windowObj,
+      document: documentObj,
+      location: locationObj,
+      navigator: {
+        clipboard: {
+          writeText: async text => {
+            copied.push(text);
+          },
+        },
+      },
+      URL,
+      AbortController,
+      fetch: async () => ({ ok: true, json: async () => rows }),
+      setTimeout: fn => {
+        timers.push(fn);
+        return timers.length;
+      },
+      clearTimeout: () => {},
+    },
+    { filename: "command-palette.js" }
+  );
+
+  // Open palette and verify <mark> highlighting + dynamic footer full-search ?q= + trailing action.
+  openBtn.dispatch("click", { button: 0 });
+  await flush();
+  assert.equal(dialog.open, true);
+  assert.equal(fullSearchLink.getAttribute("href"), "https://example.com/search/");
+
+  input.value = "fortran";
+  input.dispatch("input");
+  timers.pop()();
+  await flush();
+
+  assert.equal(fullSearchLink.getAttribute("href"), "https://example.com/search/?q=fortran");
+  assert.equal(status.textContent, "1 match");
+  const marks = list.children[0].querySelectorAll("mark");
+  assert.ok(marks.length >= 2);
+  assert.equal(marks[0].textContent, "Fortran");
+  const fullAction = list.children[list.children.length - 1];
+  assert.ok(fullAction.classList.contains("command-palette__item--search"));
+  assert.equal(fullAction.querySelectorAll("mark").length, 0);
+
+  // Zero-match query keeps full-archive fallback active on Enter.
+  input.value = "xyzzzy999";
+  input.dispatch("input");
+  timers.pop()();
+  await flush();
+  assert.equal(status.textContent, "No direct matches for “xyzzzy999” — press Enter for full search");
+  input.dispatch("keydown", { key: "Enter" });
+  assert.deepEqual(navigations, ["https://example.com/search/?q=xyzzzy999"]);
+
+  // Reopen and execute "Copy page URL" (stays open with clipboard confirmation).
+  openBtn.dispatch("click", { button: 0 });
+  await flush();
+  input.value = "copy page url";
+  input.dispatch("input");
+  timers.pop()();
+  await flush();
+  input.dispatch("keydown", { key: "Enter" });
+  await flush();
+  assert.deepEqual(copied, ["https://example.com/posts/demo/"]);
+  assert.equal(dialog.open, true);
+  assert.equal(status.textContent, "Copied page URL to clipboard.");
+
+  // Execute "Jump to table of contents": closes dialog, opens <details id="toc">, scrolls, focuses summary.
+  input.value = "table of contents";
+  input.dispatch("input");
+  timers.pop()();
+  await flush();
+  input.dispatch("keydown", { key: "Enter" });
+  assert.equal(dialog.open, false);
+  assert.equal(toc.open, true);
+  assert.equal(toc.scrolled, 1);
+  assert.equal(tocSummary.focused, 1);
+  assert.equal(documentObj.activeElement, tocSummary);
+
+  // Execute "Print or save as PDF": closes dialog before calling window.print().
+  openBtn.dispatch("click", { button: 0 });
+  await flush();
+  input.value = "print";
+  input.dispatch("input");
+  timers.pop()();
+  await flush();
+  input.dispatch("keydown", { key: "Enter" });
+  assert.equal(dialog.open, false);
+  assert.equal(printCalls, 1);
+});

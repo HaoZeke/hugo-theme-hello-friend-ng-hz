@@ -32,8 +32,31 @@
     <section class="author__bio" aria-labelledby="author-bio-heading">
         <h2 id="author-bio-heading">Bio</h2>
         {{- with .photo }}
-          {{- with partialCached "static-asset.html" . . site.BaseURL }}
-        <img src="{{ . }}" alt="" aria-hidden="true" class="author__img" loading="lazy" decoding="async" />
+          {{- $rawPhoto := strings.TrimSpace (printf "%v" .) -}}
+          {{- with partialCached "static-asset.html" $rawPhoto $rawPhoto site.BaseURL }}
+            {{- $photoW := 0 -}}
+            {{- $photoH := 0 -}}
+            {{- if not (or (hasPrefix $rawPhoto "https://") (hasPrefix $rawPhoto "http://")) -}}
+              {{- $cleanPhoto := strings.TrimPrefix "/" $rawPhoto -}}
+              {{- if and $cleanPhoto (not (hasPrefix $rawPhoto "//")) (not (in $cleanPhoto ":")) (not (in $cleanPhoto `\`)) (not (in $cleanPhoto "..")) (not (strings.HasSuffix (lower $cleanPhoto) ".svg")) -}}
+                {{- with resources.Get $cleanPhoto -}}
+                  {{- if and (eq .MediaType.MainType "image") (in (slice "jpeg" "png" "gif" "webp" "bmp" "tiff") .MediaType.SubType) -}}
+                    {{- $photoW = .Width -}}
+                    {{- $photoH = .Height -}}
+                  {{- end -}}
+                {{- else -}}
+                  {{- if fileExists (printf "static/%s" $cleanPhoto) -}}
+                    {{- with try (imageConfig (printf "static/%s" $cleanPhoto)) -}}
+                      {{- if not .Err -}}
+                        {{- $photoW = .Value.Width -}}
+                        {{- $photoH = .Value.Height -}}
+                      {{- end -}}
+                    {{- end -}}
+                  {{- end -}}
+                {{- end -}}
+              {{- end -}}
+            {{- end }}
+        <img src="{{ . }}" alt="" aria-hidden="true" class="author__img"{{ if and (gt $photoW 0) (gt $photoH 0) }} width="{{ $photoW }}" height="{{ $photoH }}"{{ end }} loading="lazy" decoding="async" />
           {{- end }}
         {{- end }}
         {{- with .bio }}

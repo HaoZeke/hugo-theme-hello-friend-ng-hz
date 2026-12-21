@@ -125,6 +125,12 @@ jobs:
           grep -q 'search-load-more' exampleSite/public/search/index.html
           grep -q 'data-pkg-filter-empty' exampleSite/public/packages/index.html
           grep -q 'data-ecosystem=' exampleSite/public/packages/index.html
+          grep -q 'data-meerkat-controls' exampleSite/public/stats/index.html
+          grep -q 'data-meerkat-filter' exampleSite/public/stats/index.html
+          grep -q 'data-meerkat-sort' exampleSite/public/stats/index.html
+          grep -q 'data-meerkat-item' exampleSite/public/stats/index.html
+          grep -q 'home-latest-reading-time' exampleSite/public/index.html
+          grep -q 'home-latest-summary' exampleSite/public/index.html
           grep -Eq 'id="?tag-empty"?' exampleSite/public/tags/index.html
           grep -Eq 'id="?tag-clear"?' exampleSite/public/tags/index.html
           node -e '

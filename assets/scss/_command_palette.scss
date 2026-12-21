@@ -238,6 +238,26 @@
           color: HighlightText;
         }
       }
+
+      &--search:not(:first-child) {
+        margin-block-start: 0.3rem;
+        padding-block-start: 0.75rem;
+        border-block-start: 1px solid var(--border);
+        border-start-start-radius: 0;
+        border-start-end-radius: 0;
+      }
+
+      mark {
+        padding: 0 0.14em;
+        color: inherit;
+        background: color-mix(in oklch, var(--link) 22%, transparent);
+        border-radius: 2px;
+
+        @media (forced-colors: active) {
+          background: Mark;
+          color: MarkText;
+        }
+      }
     }
 
     &__row {
