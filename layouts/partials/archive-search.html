@@ -2,7 +2,8 @@
 {{- if reflect.IsMap site.Params.search -}}
   {{- $search = site.Params.search -}}
 {{- end -}}
-{{- $backend := printf "%v" ($search.backend | default "") -}}
+{{- $backend := lower (strings.TrimSpace (printf "%v" ($search.backend | default ""))) -}}
+{{- $fallback := lower (strings.TrimSpace (printf "%v" (index $search "fallback" | default ""))) -}}
 {{- $sections := $search.searchableSections | default (partial "content-sections.html" .) -}}
 
 {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
@@ -102,9 +103,11 @@
     {{- end -}}
   {{- end -}}
 {{- end -}}
-{{- $pagefind := eq (lower $backend) "pagefind" -}}
+{{- $usePagefind := partial "pagefind-enabled.html" . -}}
+{{- $pagefindPrimary := and $usePagefind (eq $backend "pagefind") -}}
+{{- $pagefindFallback := and $usePagefind (not $pagefindPrimary) (eq $fallback "pagefind") -}}
 {{- $pagefindBundle := "pagefind/pagefind.js" | relURL -}}
-{{- if $pagefind -}}
+{{- if $usePagefind -}}
   {{- with or (index $search "pagefindbundle") (index $search "pagefindBundle") -}}
     {{- $cand := strings.TrimSpace (printf "%v" .) -}}
     {{- if and $cand (not (hasPrefix $cand "//")) (not (in $cand ":")) (not (in $cand `\`)) (not (in $cand "..")) (not (findRE $badURLChars $cand 1)) -}}
@@ -119,11 +122,16 @@
     <a href="{{ "series/" | relLangURL }}">series</a>.</p>
   <noscript>Searching the full text requires JavaScript.</noscript>
   <form role="search" class="search-container" hidden data-index="{{ "index.json" | relLangURL }}"
-    {{- if $pagefind }} data-backend="pagefind" data-pagefind-bundle="{{ $pagefindBundle }}"
+    {{- if $usePagefind }} data-pagefind-base="{{ "/" | relURL }}"{{ end }}
+    {{- if $pagefindPrimary }} data-backend="pagefind" data-pagefind-bundle="{{ $pagefindBundle }}"
     {{- else if $babbler }} data-backend="babbler" data-babbler-host="{{ $host }}" data-babbler-site="{{ $siteID }}" data-babbler-origin="{{ $origin }}" data-babbler-comments="{{ if $incComments }}true{{ else }}false{{ end }}"
-    {{- else if eq $backend "docsearch" }}
-      {{- with site.Params.algolia }}{{ if reflect.IsMap . }} data-app="{{ .appID }}" data-key="{{ .apiKey }}" data-name="{{ .indexName }}"{{ end }}
+      {{- if $pagefindFallback }} data-fallback="pagefind" data-pagefind-bundle="{{ $pagefindBundle }}"{{ end }}
+    {{- else }}
+      {{- if eq $backend "docsearch" }}
+        {{- with site.Params.algolia }}{{ if reflect.IsMap . }} data-app="{{ .appID }}" data-key="{{ .apiKey }}" data-name="{{ .indexName }}"{{ end }}
+        {{- end }}
       {{- end }}
+      {{- if $pagefindFallback }} data-fallback="pagefind" data-pagefind-bundle="{{ $pagefindBundle }}"{{ end }}
     {{- end }}>
     <label for="search-query">Search titles and text</label>
     <input type="search" id="search-query" name="q" aria-controls="search-results" autocomplete="off" />
@@ -131,7 +139,7 @@
       <fieldset>
         <legend>Search in</legend>
         {{ range $sections }}
-        <label><input type="checkbox" id="search-{{ . }}" name="search-section" value="{{ . }}" checked>
+        <label><input type="checkbox" id="search-section-{{ . | urlize }}" name="search-section" value="{{ . }}" checked>
           {{ . | humanize | title }}</label>
         {{ end }}
       </fieldset>
@@ -156,7 +164,7 @@
   {{- $fallback := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script src="{{ $fallback.RelPermalink }}" integrity="{{ $fallback.Data.Integrity }}" defer></script>
 {{- end }}
-{{- if $pagefind }}
+{{- if $usePagefind }}
   {{- with resources.Get "js/pagefind-search.js" }}
     {{- $pf := . | resources.Minify | resources.Fingerprint "sha512" }}
 <script src="{{ $pf.RelPermalink }}" integrity="{{ $pf.Data.Integrity }}" defer></script>

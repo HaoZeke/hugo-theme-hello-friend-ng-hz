@@ -16,6 +16,10 @@ author: ["Jane Doe"]
 
 Body prose uses a calibrated measure (`--measure: 44rem`) paired with Bookerly headings, Geomanist body text, and Cascadia monospace. Internal links such as the [built-in search page](/search/) use a distinct accent from external links like the [Hugo documentation](https://gohugo.io/documentation/), while the dark/light toggle in the header respects `prefers-color-scheme` without a flash of the wrong theme.[^2]
 
+{{< sidenote label="Margin note" >}}
+Sidenotes float into the outer margin on wide viewports (switching sides automatically when a sticky table of contents occupies the right margin) and collapse into an accessible disclosure on narrow screens.
+{{< /sidenote >}}
+
 > Good technical typography gets out of the reader's way: equations stay legible inside narrow viewports, tables scroll horizontally without breaking the grid, and code blocks copy cleanly without dragging line numbers along.
 
 ### Heading Hierarchy and Permalink Anchors
@@ -166,6 +170,34 @@ p(\mathbf{f}_* \mid X, \mathbf{y}, X_*) &= \mathcal{N}\bigl(\boldsymbol{\mu}_*, 
 
 ## Responsive Tables and Disclosures
 
+Code blocks support filename headers, diff highlighting, and synced tabbed language examples:
+
+```fortran {title="verlet.f90"}
+subroutine step(x, v, a, dt)
+  real, intent(inout) :: x, v
+  real, intent(in) :: a, dt
+  x = x + v * dt + 0.5 * a * dt * dt
+end subroutine step
+```
+
+```diff {title="config.toml"}
+- codefold = false
++ codefold = true
+```
+
+{{< code-tabs group="pkg" label="Install command" >}}
+{{< tab label="Pixi" key="pixi" >}}
+```bash
+pixi add numpy
+```
+{{< /tab >}}
+{{< tab label="uv" key="uv" >}}
+```bash
+uv pip install numpy
+```
+{{< /tab >}}
+{{< /code-tabs >}}
+
 Markdown tables render through `_default/_markup/render-table.html` inside a focusable `.table-scroll` container with column alignment classes and tabular numerals:
 
 | Component | Configuration Key | JS Required | Output Format |
@@ -183,6 +215,13 @@ Native `<details>` disclosures work out of the box for supplementary derivations
   <summary>View reproducible build checklist</summary>
   <p>Pin your Hugo Extended release, commit <code>data/post_code.toml</code> with full 40-character commit hashes, and keep <code>[markup.goldmark.renderer] unsafe = true</code> enabled for accessible HTML callouts and disclosures.</p>
 </details>
+
+<figure class="plot">
+
+![Sample residual convergence curve](images/sample-plot.svg)
+
+<figcaption>Sample plot figure demonstrating dark-mode ink inversion and the native lightbox original-colors toggle.</figcaption>
+</figure>
 
 ## Reproducibility, Search, and Citations
 

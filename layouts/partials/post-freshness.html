@@ -1,0 +1,101 @@
+{{- /* Editorial freshness / supersession notice (opt-in age threshold + explicit frontmatter). */ -}}
+{{- $supRaw := or (index .Params "supersededby") (index .Params "superseded_by") -}}
+{{- $noteRaw := strings.TrimSpace (printf "%v" (or (index .Params "outdatednote") (index .Params "outdated_note") "")) -}}
+{{- $evergreen := or (eq .Params.evergreen true) (eq .Params.freshness false) -}}
+{{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
+
+{{- $supUrl := "" -}}
+{{- $supTitle := "" -}}
+{{- $supPlain := "" -}}
+{{- if $supRaw -}}
+  {{- $cand := "" -}}
+  {{- if reflect.IsMap $supRaw -}}
+    {{- $cand = strings.TrimSpace (printf "%v" (or (index $supRaw "url") (index $supRaw "path") (index $supRaw "href") "")) -}}
+    {{- $supTitle = strings.TrimSpace (printf "%v" (or (index $supRaw "title") (index $supRaw "label") "")) -}}
+  {{- else -}}
+    {{- $cand = strings.TrimSpace (printf "%v" $supRaw) -}}
+  {{- end -}}
+  {{- if $cand -}}
+    {{- if or (hasPrefix $cand "https://") (hasPrefix $cand "http://") -}}
+      {{- if not (findRE $badURLChars $cand 1) -}}
+        {{- with try (urls.Parse $cand) -}}
+          {{- if and (not .Err) (ne .Value.Hostname "") (not .Value.User) -}}
+            {{- $supUrl = $cand -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- else if and (not (hasPrefix $cand "//")) (not (in $cand ":")) (not (in $cand `\`)) (not (in $cand "..")) (not (findRE $badURLChars $cand 1)) -}}
+      {{- $resolved := false -}}
+      {{- with site.GetPage $cand -}}
+        {{- $supUrl = .RelPermalink -}}
+        {{- if not $supTitle -}}{{- $supTitle = .Title -}}{{- end -}}
+        {{- $resolved = true -}}
+      {{- end -}}
+      {{- if and (not $resolved) (not (hasPrefix $cand "/")) .Parent -}}
+        {{- with .Parent.GetPage $cand -}}
+          {{- $supUrl = .RelPermalink -}}
+          {{- if not $supTitle -}}{{- $supTitle = .Title -}}{{- end -}}
+          {{- $resolved = true -}}
+        {{- end -}}
+      {{- end -}}
+      {{- if not $resolved -}}
+        {{- $relTrim := strings.TrimPrefix "/" (replaceRE `[#?].*$` "" $cand) -}}
+        {{- $relNoSlash := strings.TrimRight "/" $relTrim -}}
+        {{- $exists := and $relTrim (or
+          (os.FileExists (printf "static/%s" $relTrim))
+          (os.FileExists (printf "static/%s/index.html" $relNoSlash))
+          (os.FileExists (printf "content/%s" $relTrim))
+          (os.FileExists (printf "content/%s.md" $relNoSlash))
+          (os.FileExists (printf "content/%s/index.md" $relNoSlash))
+          (os.FileExists (printf "content/%s/_index.md" $relNoSlash))
+        ) -}}
+        {{- if $exists -}}
+          {{- $supUrl = strings.TrimPrefix "/" $cand | relLangURL -}}
+        {{- else -}}
+          {{- warnf "post-freshness: superseded_by %q on %s did not resolve to a known page or file; rendering as plain text." $cand .Path -}}
+          {{- $supPlain = $supTitle | default $cand -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $showAge := false -}}
+{{- $ageYears := 0 -}}
+{{- $refYear := "" -}}
+{{- if and (not $supUrl) (not $supPlain) (not $noteRaw) (not $evergreen) .IsPage (not .Date.IsZero) -}}
+  {{- with site.Params.freshness -}}
+    {{- if and (reflect.IsMap .) (partial "integration-enabled.html" .) -}}
+      {{- $maxYears := int (or (index . "maxageyears") (index . "maxAgeYears") (index . "max_age_years") 0) -}}
+      {{- $sections := or (index . "sections") (partial "content-sections.html" $) -}}
+      {{- if and (gt $maxYears 0) (in $sections $.Section) -}}
+        {{- $refTime := $.Date -}}
+        {{- if and (not $.Lastmod.IsZero) ($.Lastmod.After $.Date) -}}
+          {{- $refTime = $.Lastmod -}}
+        {{- end -}}
+        {{- $elapsed := sub now.Unix $refTime.Unix -}}
+        {{- $years := div $elapsed 31557600 -}}
+        {{- if ge $years $maxYears -}}
+          {{- $showAge = true -}}
+          {{- $ageYears = $years -}}
+          {{- $refYear = $refTime.Format "2006" -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if or $supUrl $supPlain $noteRaw $showAge }}
+<div class="post-freshness{{ if or $supUrl $supPlain }} post-freshness--superseded{{ end }}" role="note" aria-label="Freshness notice" data-pagefind-ignore>
+  {{- if $supUrl }}
+  <p><strong>Updated guide available:</strong> This article has been superseded by <a href="{{ $supUrl }}">{{ $supTitle | default "a newer post" }}</a>.</p>
+  {{- else if $supPlain }}
+  <p><strong>Updated guide available:</strong> This article has been superseded by {{ $supPlain }}.</p>
+  {{- end }}
+  {{- if $noteRaw }}
+  <p>{{ .RenderString (dict "display" "inline") $noteRaw }}</p>
+  {{- else if $showAge }}
+  <p><strong>Archival note:</strong> This article was last updated in {{ $refYear }} ({{ $ageYears }} {{ if eq $ageYears 1 }}year{{ else }}years{{ end }} ago); some commands, APIs, or external links may have changed.</p>
+  {{- end }}
+</div>
+{{- end -}}

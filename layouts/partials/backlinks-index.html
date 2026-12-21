@@ -1,0 +1,125 @@
+{{- /*
+  backlinks-index.html — cached O(N) build-time map of internal backlinks
+  using .RawContent (deadlock-free, no recursive .Content evaluation).
+  Returns a map: canonical target path -> slice of referencing Page objects (newest first).
+*/ -}}
+{{- $siteHost := "" -}}
+{{- $basePath := "" -}}
+{{- with try (urls.Parse site.BaseURL) -}}
+  {{- if and (not .Err) .Value -}}
+    {{- $siteHost = lower .Value.Host -}}
+    {{- $basePath = strings.TrimRight "/" .Value.EscapedPath -}}
+  {{- end -}}
+{{- end -}}
+{{- $basePrefix := cond (ne $basePath "") (printf "%s/" $basePath) "" -}}
+
+{{- $known := dict -}}
+{{- $byBaseName := dict -}}
+{{- $allPages := site.RegularPages.ByDate.Reverse -}}
+{{- range $allPages -}}
+  {{- $rel := .RelPermalink -}}
+  {{- if and $basePrefix (hasPrefix $rel $basePrefix) -}}
+    {{- $rel = strings.TrimPrefix $basePath $rel -}}
+  {{- end -}}
+  {{- $norm := printf "/%s/" (strings.Trim $rel "/") -}}
+  {{- if eq $norm "//" -}}{{- $norm = "/" -}}{{- end -}}
+  {{- $normKey := lower $norm -}}
+  {{- $known = merge $known (dict $normKey true) -}}
+  {{- with .File -}}
+    {{- $bn := lower .ContentBaseName -}}
+    {{- if and $bn (not (index $byBaseName $bn)) -}}
+      {{- $byBaseName = merge $byBaseName (dict $bn $normKey) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $index := dict -}}
+{{- $contentSections := partial "content-sections.html" site.Home -}}
+{{- range $src := $allPages -}}
+  {{- if not (in $contentSections $src.Section) -}}{{- continue -}}{{- end -}}
+  {{- $srcRel := $src.RelPermalink -}}
+  {{- if and $basePrefix (hasPrefix $srcRel $basePrefix) -}}
+    {{- $srcRel = strings.TrimPrefix $basePath $srcRel -}}
+  {{- end -}}
+  {{- $srcKey := lower (printf "/%s/" (strings.Trim $srcRel "/")) -}}
+  {{- if eq $srcKey "//" -}}{{- $srcKey = "/" -}}{{- end -}}
+
+  {{- $raw := $src.RawContent -}}
+  {{- $candidates := slice -}}
+
+  {{- /* Markdown links: [text](url) */ -}}
+  {{- range findRE `\]\(\s*[^)\s]+` $raw -}}
+    {{- $u := strings.TrimSpace (strings.TrimPrefix "](" .) -}}
+    {{- $u = strings.TrimRight ")" $u -}}
+    {{- if and $u (not (hasPrefix $u "{{")) -}}{{- $candidates = $candidates | append $u -}}{{- end -}}
+  {{- end -}}
+
+  {{- /* HTML href="..." links */ -}}
+  {{- range findRE `href="[^"\s]+"` $raw -}}
+    {{- $u := strings.TrimSuffix `"` (strings.TrimPrefix `href="` .) -}}
+    {{- if and $u (not (hasPrefix $u "{{")) -}}{{- $candidates = $candidates | append $u -}}{{- end -}}
+  {{- end -}}
+
+  {{- /* Hugo ref / relref shortcodes (including optional #fragment or ?query) */ -}}
+  {{- range findRE `(?:rel)?ref\s+(?:path\s*=\s*)?"[^"]+"` $raw -}}
+    {{- $refRaw := replaceRE `^(?:rel)?ref\s+(?:path\s*=\s*)?"([^"]+)"$` `$1` . -}}
+    {{- $refTarget := strings.TrimSpace (replaceRE `[#?].*$` "" $refRaw) -}}
+    {{- if not $refTarget -}}{{- continue -}}{{- end -}}
+    {{- $resolved := false -}}
+    {{- with try (site.GetPage $refTarget) -}}
+      {{- if and (not .Err) .Value -}}
+        {{- $candidates = $candidates | append .Value.RelPermalink -}}
+        {{- $resolved = true -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and (not $resolved) $src.Parent -}}
+      {{- with try ($src.Parent.GetPage $refTarget) -}}
+        {{- if and (not .Err) .Value -}}
+          {{- $candidates = $candidates | append .Value.RelPermalink -}}
+          {{- $resolved = true -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if not $resolved -}}
+      {{- $cleanRef := lower (strings.TrimSuffix ".md" (strings.Trim $refTarget "/")) -}}
+      {{- with index $byBaseName $cleanRef -}}
+        {{- $candidates = $candidates | append . -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $seenTargets := dict -}}
+  {{- range $cand := $candidates -}}
+    {{- if or (hasPrefix $cand "#") (hasPrefix $cand "mailto:") (hasPrefix $cand "javascript:") (hasPrefix $cand "//") -}}
+      {{- continue -}}
+    {{- end -}}
+    {{- with try (urls.Parse $cand) -}}
+      {{- if and (not .Err) .Value -}}
+        {{- $u := .Value -}}
+        {{- $ep := $u.EscapedPath -}}
+        {{- $isInternal := false -}}
+        {{- if and (not $u.IsAbs) (not $u.Host) (hasPrefix $ep "/") -}}
+          {{- $isInternal = true -}}
+        {{- else if and $u.IsAbs (in (slice "http" "https") (lower $u.Scheme)) (eq (lower $u.Host) $siteHost) -}}
+          {{- $isInternal = true -}}
+        {{- end -}}
+        {{- if $isInternal -}}
+          {{- $p := $ep -}}
+          {{- if and $basePrefix (hasPrefix $p $basePrefix) -}}
+            {{- $p = strings.TrimPrefix $basePath $p -}}
+          {{- end -}}
+          {{- $p = strings.TrimSuffix "/index.html" $p -}}
+          {{- $p = strings.TrimSuffix "index.html" $p -}}
+          {{- $key := lower (printf "/%s/" (strings.Trim $p "/")) -}}
+          {{- if eq $key "//" -}}{{- $key = "/" -}}{{- end -}}
+          {{- if and (ne $key $srcKey) (index $known $key) (not (index $seenTargets $key)) -}}
+            {{- $seenTargets = merge $seenTargets (dict $key true) -}}
+            {{- $existing := index $index $key | default (slice) -}}
+            {{- $index = merge $index (dict $key ($existing | append $src)) -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $index -}}

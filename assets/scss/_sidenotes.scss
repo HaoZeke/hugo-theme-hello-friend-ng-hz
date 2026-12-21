@@ -1,0 +1,119 @@
+@use "config" as *;
+
+@layer components {
+  .post-freshness {
+    margin: 0.9rem 0 1.25rem;
+    padding: 0.7rem 1rem;
+    font: 0.92rem/1.5 var(--font-sans);
+    color: var(--fg);
+    background: color-mix(in oklch, var(--link) 9%, var(--bg));
+    border: 1px solid color-mix(in oklch, var(--link) 30%, var(--border));
+    border-inline-start: 4px solid var(--link);
+    border-radius: var(--radius-sm);
+
+    &--superseded {
+      background: color-mix(in oklch, #d97706 12%, var(--bg));
+      border-color: color-mix(in oklch, #d97706 40%, var(--border));
+      border-inline-start-color: light-dark(#b45309, #f59e0b);
+    }
+
+    p {
+      margin: 0;
+
+      + p {
+        margin-block-start: 0.45rem;
+      }
+    }
+
+    a {
+      color: var(--link);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 0.18em;
+    }
+
+    @media (forced-colors: active) {
+      border: 2px solid CanvasText;
+      border-inline-start-width: 4px;
+    }
+  }
+
+  .sidenote {
+    margin-block: 0.9rem;
+    padding: 0.45rem 0.85rem;
+    font: 0.86rem/1.5 var(--font-sans);
+    color: var(--fg-secondary);
+    background: var(--highlight);
+    border: 1px solid var(--border);
+    border-inline-start: 3px solid var(--border-control);
+    border-radius: var(--radius-sm);
+    overflow-wrap: anywhere;
+
+    &__summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--fg);
+      list-style-position: outside;
+      padding-block: 0.15rem;
+    }
+
+    &__body {
+      margin-block-start: 0.4rem;
+
+      > :first-child {
+        margin-block-start: 0;
+      }
+
+      > :last-child {
+        margin-block-end: 0;
+      }
+    }
+  }
+
+  // Tufte-style outer margin placement on wide viewports; switches to left margin
+  // automatically when the sticky right-hand TOC (.article-contents) is present.
+  @media (min-width: 75rem) {
+    .post-content .sidenote {
+      float: right;
+      clear: right;
+      inline-size: min(15rem, calc(20vw - 2rem));
+      margin-block: 0.15rem 1rem;
+      margin-inline: 1rem calc(-1 * min(15rem, calc(20vw - 2rem)) - 1.5rem);
+      padding: 0.45rem 0.7rem;
+      background: transparent;
+      border: 0;
+      border-inline-start: 2px solid var(--border);
+      border-radius: 0;
+      font-size: 0.82rem;
+    }
+
+    .article-body:has(.article-contents) .post-content .sidenote:not(.sidenote--right),
+    .post-content .sidenote--left {
+      float: left;
+      clear: left;
+      margin-inline: calc(-1 * min(15rem, calc(20vw - 2rem)) - 1.5rem) 1rem;
+      border-inline-start: 0;
+      border-inline-end: 2px solid var(--border);
+      text-align: end;
+    }
+
+    .post-content .sidenote--right {
+      float: right;
+      clear: right;
+      margin-inline: 1rem calc(-1 * min(15rem, calc(20vw - 2rem)) - 1.5rem);
+      border-inline-start: 2px solid var(--border);
+      border-inline-end: 0;
+      text-align: start;
+    }
+  }
+
+  @media print {
+    .post-content .sidenote {
+      float: none;
+      inline-size: auto;
+      margin-inline: 0;
+      border: 1px solid var(--border);
+      text-align: start;
+    }
+  }
+}

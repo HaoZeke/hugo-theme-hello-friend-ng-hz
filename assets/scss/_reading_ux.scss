@@ -1,0 +1,60 @@
+@layer components {
+  .reading-progress {
+    display: none;
+  }
+
+  @supports (animation-timeline: scroll()) {
+    @keyframes reading-progress-fill {
+      from {
+        transform: scaleX(0);
+      }
+
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    .reading-progress {
+      display: block;
+      position: fixed;
+      inset-block-start: 0;
+      inset-inline: 0;
+      block-size: 3px;
+      z-index: 40;
+      pointer-events: none;
+      background: var(--link);
+      transform-origin: 0 50%;
+      transform: scaleX(0);
+      animation: reading-progress-fill linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+
+  .article-contents a {
+    border-inline-start: 2px solid transparent;
+    padding-inline-start: 0.45rem;
+    transition: color var(--transition), border-color var(--transition);
+
+    &:is(.is-active, [aria-current="location"]) {
+      color: var(--link);
+      border-inline-start-color: var(--link);
+      font-weight: 600;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce), print {
+    .reading-progress {
+      display: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .reading-progress {
+      background: Highlight;
+    }
+
+    .article-contents a:is(.is-active, [aria-current="location"]) {
+      border-inline-start-color: Highlight;
+    }
+  }
+}

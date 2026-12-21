@@ -1,0 +1,123 @@
+@use "config" as *;
+
+@layer components {
+  .archive-year__count {
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--fg-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .archive-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.65rem;
+    margin-block: 0 0.85rem;
+    padding-block-end: 0.6rem;
+    border-block-end: 1px solid var(--border);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .archive-filter__chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .archive-filter__chip {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2rem;
+    padding: 0.2rem 0.65rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-secondary);
+    color: var(--fg-secondary);
+    font: inherit;
+    font-size: 0.83rem;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color var(--transition), color var(--transition), border-color var(--transition);
+
+    &[hidden] {
+      display: none;
+    }
+
+    &:hover,
+    &:focus-visible {
+      color: var(--fg);
+      border-color: var(--link);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    &[aria-pressed="true"] {
+      background: var(--link);
+      border-color: var(--link);
+      color: var(--bg);
+      font-weight: 600;
+    }
+  }
+
+  .archive-filter__input {
+    flex: 1 1 11rem;
+    min-inline-size: 0;
+    max-inline-size: 20rem;
+    min-block-size: 2rem;
+    padding: 0.2rem 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--fg);
+    font: inherit;
+    font-size: 0.86rem;
+
+    &::placeholder {
+      color: var(--fg-secondary);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 1px;
+      border-color: var(--link);
+    }
+  }
+
+  .archive-filter__status {
+    font-size: 0.82rem;
+    color: var(--fg-secondary);
+    font-variant-numeric: tabular-nums;
+    margin-inline-start: auto;
+  }
+
+  .archive-filter__empty {
+    margin-block: 1rem;
+    color: var(--fg-secondary);
+    font-style: italic;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .archive-entry[hidden],
+  .archive-year[hidden] {
+    display: none;
+  }
+
+  @media (forced-colors: active) {
+    .archive-filter__chip[aria-pressed="true"] {
+      background: Highlight;
+      color: HighlightText;
+      border-color: Highlight;
+    }
+  }
+}

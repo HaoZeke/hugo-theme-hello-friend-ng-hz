@@ -1,0 +1,10 @@
+{{- /*
+  tab shortcode — child panel for {{< code-tabs >}}.
+*/ -}}
+{{- if .Parent -}}
+  {{- $label := strings.TrimSpace (printf "%v" (.Get "label" | default (.Get 0) | default "Tab")) -}}
+  {{- $rawKey := strings.TrimSpace (printf "%v" (.Get "key" | default $label)) -}}
+  {{- $key := lower (replaceRE `[^a-zA-Z0-9._-]+` "-" $rawKey) -}}
+  {{- $rendered := .Page.RenderString (dict "display" "block") (strings.TrimSpace .Inner) -}}
+  {{- .Parent.Scratch.Add "tabs" (slice (dict "label" $label "key" $key "html" $rendered)) -}}
+{{- end -}}

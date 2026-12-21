@@ -69,6 +69,27 @@ other = "Home"
 [notFound]
 other = "Oops, page not found…"
 
+[searchSite]
+other = "Search this site"
+
+[searchPlaceholder]
+other = "Search posts, tags, or commands…"
+
+[searchButton]
+other = "Search"
+
+[closestMatches]
+other = "Closest matches"
+
+[commandPaletteTitle]
+other = "Quick search and commands"
+
+[keyboardShortcuts]
+other = "Keyboard shortcuts"
+
+[enableSingleKeyShortcuts]
+other = "Enable single-key shortcuts (/, t, s, ?)"
+
 
 # posts/single.html
 #
@@ -82,3 +103,27 @@ other = "Table of Contents"
 [wordCount]
 one   = "One Word"
 other = "{{ .Count }} Words"
+
+[relatedPosts]
+other = "Related posts"
+
+[backlinks]
+other = "Referenced by"
+
+[alsoDiscussedOn]
+other = "Also discussed on"
+
+[filterArchive]
+other = "Filter archive"
+
+[filterAll]
+other = "All"
+
+[filterWithCode]
+other = "With code"
+
+[filterInSeries]
+other = "In a series"
+
+[filterPlaceholder]
+other = "Filter by title or tag…"

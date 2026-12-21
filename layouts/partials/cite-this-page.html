@@ -57,7 +57,7 @@
   {{- $key = "ref" -}}
 {{- end -}}
 {{- $authorField := delimit $authors " and " -}}
-<details class="cite-this-page">
+<details class="cite-this-page"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
   <summary>Cite this page</summary>
   <p class="cite-this-page__plain">{{ $authorField }} ({{ $year }}). <cite>{{ $title }}</cite>. {{ .Permalink }}</p>
   <div class="cite-this-page__toolbar">

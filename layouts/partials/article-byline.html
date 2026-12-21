@@ -1,4 +1,4 @@
-<div class="post-info byline">
+<div class="post-info byline"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
   {{- $authorPage := "" -}}
   {{- $authorByline := "" -}}
   {{- with or site.Params.author site.Params.Author -}}
