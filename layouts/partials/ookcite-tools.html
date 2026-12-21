@@ -140,7 +140,7 @@
   {{- $sameOrigin := and (ne $siteOriginKey "") (eq $apiOriginKey $siteOriginKey) -}}
 <div class="ook-tools no-sembr" role="group" aria-label="Reading list in OokCite"{{ if ne $mode "dialog" }} data-mode="{{ $mode }}"{{ end }}{{ if eq $endpoint "reading-list" }} data-endpoint="reading-list"{{ end }}>
   {{- if and (eq $mode "dialog") (ne $endpoint "reading-list") }}
-  <button type="button" hidden aria-haspopup="dialog">Browse{{ with $opts.count }} all {{ . }}{{ end }} in OokCite</button>
+  <button type="button" data-ook-open hidden aria-haspopup="dialog">Browse{{ with $opts.count }} all {{ . }}{{ end }} in OokCite</button>
   {{- end }}
   <a href="{{ $share }}" target="_blank" rel="noopener noreferrer">Cite &amp; save</a>
   <a href="{{ $api }}/export.bib" download>Download .bib</a>

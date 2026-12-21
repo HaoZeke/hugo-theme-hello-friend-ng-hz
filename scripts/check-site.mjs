@@ -30,6 +30,22 @@ const { parse, parseFragment } = await loadParse5();
 
 const DEFAULT_SECTIONS = ["posts", "snippets"];
 const LABELABLE = new Set(["button", "input", "meter", "output", "progress", "select", "textarea"]);
+const FEED_LINK_TYPES = new Set([
+  "application/rss+xml",
+  "application/atom+xml",
+  "application/feed+json",
+  "text/x-opml",
+]);
+const NON_EXEC_SCRIPT_TYPES = new Set([
+  "application/ld+json",
+  "application/json",
+  "text/plain",
+  "math/tex",
+  "importmap",
+  "speculationrules",
+]);
+const UNSAFE_URL_RE = /^\s*(?:javascript|vbscript):|^\s*data:text\/html/i;
+const RFC3339_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 
 const attr = (node, name) => node.attrs?.find(x => x.name === name)?.value;
 const has = (node, name) => attr(node, "class")?.split(/\s+/).includes(name) ?? false;
@@ -166,6 +182,16 @@ function detectBasePath(locStrings, exists, excludeRootSitemap = false) {
   return common.length ? "/" + common.join("/") + "/" : "/";
 }
 
+function stripCssCommentsAndStrings(css) {
+  return String(css)
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    .replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""');
+}
+
+function hasCssImportant(css) {
+  return /!\s*important\b/i.test(stripCssCommentsAndStrings(css));
+}
+
 // Check prose paragraphs for split TeX display delimiters while leaving code spans alone.
 function splitDisplay(paragraph) {
   const text = node => node.tagName === "code" ? "" :
@@ -285,12 +311,16 @@ function inspect(doc, name, ctx, fragment = false) {
   const ids = new Set();
   const byId = new Map();
   const refs = [];
+  const anchorLinks = [];
+  const stylesheets = new Set();
+  const opmlLinks = new Set();
   const parts = [];
   const positions = new Map();
   const topics = new Map();
   const readingLists = new Map();
   const rows = [];
   const checkboxes = [];
+  const dialogs = [];
   const labelsFor = new Set();
   const wrapped = new Set();
   let hasCheckout = false;
@@ -307,6 +337,53 @@ function inspect(doc, name, ctx, fragment = false) {
       ids.add(id);
       byId.set(id, el);
     }
+
+    for (const a of el.attrs || []) {
+      if (/^on[a-z]+$/i.test(a.name)) {
+        ctx.report(name, `inline event handler ${a.name} on <${tag}>`);
+      }
+      if ((a.name === "href" || a.name === "src" || a.name === "action" || a.name === "formaction") &&
+          UNSAFE_URL_RE.test(a.value || "")) {
+        ctx.report(name, `unsafe URL scheme in ${a.name} on <${tag}>`);
+      }
+    }
+
+    if (tag === "script") {
+      const src = attr(el, "src");
+      if (src) {
+        refs.push(src);
+      } else {
+        const scriptType = (attr(el, "type") || "text/javascript").split(";")[0].trim().toLowerCase();
+        if (!NON_EXEC_SCRIPT_TYPES.has(scriptType)) {
+          ctx.report(name, "inline script without src");
+        }
+      }
+    }
+
+    if (tag === "style" && hasCssImportant(content(el))) {
+      ctx.report(name, "inline <style> uses !important");
+    }
+
+    if (tag === "link") {
+      const relTokens = (attr(el, "rel") || "").toLowerCase().split(/\s+/).filter(Boolean);
+      const href = attr(el, "href");
+      const type = (attr(el, "type") || "").split(";")[0].trim().toLowerCase();
+      if (href) {
+        if (relTokens.includes("stylesheet")) {
+          refs.push(href);
+          const cssPath = resolveSitePath(href, name, ctx.base, ctx.basePath);
+          if (cssPath) stylesheets.add(cssPath);
+        } else if (relTokens.includes("alternate") && FEED_LINK_TYPES.has(type)) {
+          refs.push(href);
+          if (type === "text/x-opml") {
+            const opmlPath = resolveSitePath(href, name, ctx.base, ctx.basePath);
+            if (opmlPath) opmlLinks.add(opmlPath);
+          }
+        }
+      }
+    }
+
+    if (tag === "dialog") dialogs.push(el);
     if (tag === "label" && label(el)) {
       const target = attr(el, "for");
       if (target) {
@@ -326,7 +403,7 @@ function inspect(doc, name, ctx, fragment = false) {
       title = label(el);
       headings++;
     }
-    if (tag === "img" && !attr(el, "alt")?.trim() &&
+    if (tag === "img" && attr(el, "alt") === undefined &&
         !["presentation", "none"].includes(attr(el, "role")) && attr(el, "aria-hidden") !== "true") {
       ctx.report(name, "missing alt for " + attr(el, "src"));
     }
@@ -337,6 +414,14 @@ function inspect(doc, name, ctx, fragment = false) {
         ? attr(el, "src")
         : null;
     if (ref) refs.push(ref);
+    if (tag === "a" && ref) {
+      anchorLinks.push({
+        href: ref,
+        text: label(el),
+        ariaLabel: (attr(el, "aria-label") || "").trim(),
+        sitePath: resolveSitePath(ref, name, ctx.base, ctx.basePath),
+      });
+    }
     if (archive && has(el, "series-part") && tag === "a") {
       parts.push(resolveSitePath(ref, name, ctx.base, ctx.basePath));
     }
@@ -386,13 +471,49 @@ function inspect(doc, name, ctx, fragment = false) {
     if (!named) ctx.report(name, "unlabelled checkbox");
   }
 
+  for (const dialog of dialogs) {
+    const dialogId = attr(dialog, "id") || "";
+    const dialogClass = attr(dialog, "class") || "";
+    const ariaLabel = (attr(dialog, "aria-label") || "").trim();
+    const labelledBy = (attr(dialog, "aria-labelledby") || "").trim().split(/\s+/).filter(Boolean);
+    const hasName = Boolean(
+      ariaLabel ||
+      labelledBy.some(ref => byId.has(ref) && label(byId.get(ref))),
+    );
+    if (!hasName) ctx.report(name, "unlabelled <dialog>");
+    const desc = [...elements(dialog)];
+    const hasCloseButton = desc.some(node =>
+      node.tagName === "button" && Boolean(label(node) || (attr(node, "aria-label") || "").trim()),
+    );
+    if (!hasCloseButton) ctx.report(name, "<dialog> missing labelled close button");
+    if (/shortcut/i.test(dialogId) || /shortcut/i.test(dialogClass)) {
+      if (!desc.some(node => node.tagName === "kbd")) {
+        ctx.report(name, "shortcuts <dialog> missing <kbd> hints");
+      }
+    }
+  }
+
   if (!fragment && (main !== 1 || headings !== 1 || !title)) {
     ctx.report(name, "expected one main and one named h1");
   }
   const authors = !fragment && ctx.isArticle(name)
     ? checkAuthors(doc, name, ctx.strictAuthors, ctx.report)
     : [];
-  return { ids, refs, parts, positions, topics, title, readingLists, rows, hasCheckout, authors };
+  return {
+    ids,
+    refs,
+    anchorLinks,
+    stylesheets,
+    opmlLinks,
+    parts,
+    positions,
+    topics,
+    title,
+    readingLists,
+    rows,
+    hasCheckout,
+    authors,
+  };
 }
 
 function checkOrder(pages, report) {
@@ -490,6 +611,25 @@ function checkFeed(raw, articles, pages, ctx, checkLinks, feedLimit, labelName =
     ctx.report(labelName, "expected items array");
     return 0;
   }
+  if (feed.version !== "https://jsonfeed.org/version/1.1") {
+    ctx.report(labelName, "expected JSON Feed 1.1 version");
+  }
+  if (typeof feed.title !== "string" || !feed.title.trim()) {
+    ctx.report(labelName, "missing feed title");
+  }
+  if (feed.author !== undefined) {
+    ctx.report(labelName, "deprecated JSON Feed 1.0 singular author");
+  }
+  const expectedHome = (ctx.langPrefix || "") + "/";
+  const homePath = resolveSitePath(feed.home_page_url, "/", ctx.base, ctx.basePath);
+  if (homePath !== expectedHome) {
+    ctx.report(labelName, "wrong home_page_url " + feed.home_page_url);
+  }
+  const selfPath = resolveSitePath(feed.feed_url, "/", ctx.base, ctx.basePath);
+  if (selfPath !== "/" + labelName) {
+    ctx.report(labelName, "wrong feed_url " + feed.feed_url);
+  }
+
   const items = feed.items;
   if (feedLimit != null) {
     if (items.length !== Math.min(feedLimit, articles.size)) {
@@ -509,12 +649,20 @@ function checkFeed(raw, articles, pages, ctx, checkLinks, feedLimit, labelName =
     } catch {
       url = null;
     }
-    const date = Date.parse(item?.date_published);
+    const pubStr = typeof item?.date_published === "string" ? item.date_published : "";
+    const date = RFC3339_RE.test(pubStr) ? Date.parse(pubStr) : NaN;
     if (!url || url.origin !== ctx.base.origin || !path || !articles.has(path) || seen.has(path) ||
         item.id !== item.url || !item.title || !item.content_html ||
         !Number.isFinite(date) || date > last) {
       ctx.report(labelName, "invalid entry " + (path ?? item?.url));
       continue;
+    }
+    if (item.author !== undefined) {
+      ctx.report(labelName + " " + path, "deprecated JSON Feed 1.0 singular author");
+    }
+    if (item.tags !== undefined &&
+        (!Array.isArray(item.tags) || item.tags.some(t => typeof t !== "string" || !t.trim()))) {
+      ctx.report(labelName + " " + path, "invalid JSON Feed tags");
     }
     last = date;
     seen.add(path);
@@ -549,7 +697,62 @@ function xmlText(raw) {
   return cdata ? cdata[1].trim() : unescapeXml(trimmed);
 }
 
-function checkRss(xml, feedPath, articles, pages, base, basePath, strictAuthors, report) {
+function checkOpml(xml, opmlPath, report) {
+  if (!/^\s*<\?xml\b/.test(xml)) report(opmlPath, "missing XML declaration");
+  if (!/<opml\b[^>]*\bversion=["']2\.0["']/.test(xml)) report(opmlPath, "expected OPML 2.0");
+  if (!/<head\b[^>]*>[\s\S]*?<title\b[^>]*>[\s\S]*?<\/title>[\s\S]*?<\/head>/.test(xml)) {
+    report(opmlPath, "missing <head><title>");
+  }
+  if (!/<body\b[^>]*>[\s\S]*?<\/body>/.test(xml)) {
+    report(opmlPath, "missing <body>");
+  }
+  const outlines = [...xml.matchAll(/<outline\b([^>]*)\/?>/g)];
+  if (!outlines.length) {
+    report(opmlPath, "no <outline> entries");
+    return;
+  }
+  for (const [, attrsRaw] of outlines) {
+    const textMatch = attrsRaw.match(/\btext=["']([^"']*)["']/);
+    if (!textMatch || !unescapeXml(textMatch[1])) {
+      report(opmlPath, "<outline> missing non-empty text attribute");
+    }
+    for (const urlAttr of ["xmlUrl", "htmlUrl"]) {
+      const m = attrsRaw.match(new RegExp(`\\b${urlAttr}=["']([^"']*)["']`));
+      if (!m) continue;
+      const rawUrl = unescapeXml(m[1]);
+      let ok = false;
+      try {
+        const parsed = new URL(rawUrl);
+        ok = (parsed.protocol === "https:" || parsed.protocol === "http:") && Boolean(parsed.hostname);
+      } catch {
+        ok = false;
+      }
+      if (!ok) report(opmlPath, `invalid ${urlAttr} ${rawUrl}`);
+    }
+  }
+}
+
+function checkRss(xml, feedPath, articles, pages, base, basePath, strictAuthors, read, exists, report) {
+  const piMatch = xml.match(/<\?xml-stylesheet\b([\s\S]*?)\?>/);
+  if (!piMatch) {
+    report(feedPath, "missing <?xml-stylesheet?> XSLT processing instruction");
+  } else {
+    const piAttrs = piMatch[1];
+    const typeMatch = piAttrs.match(/\btype=["']([^"']+)["']/);
+    const hrefMatch = piAttrs.match(/\bhref=["']([^"']+)["']/);
+    if (!typeMatch || typeMatch[1].toLowerCase() !== "text/xsl" || !hrefMatch) {
+      report(feedPath, "invalid <?xml-stylesheet?> attributes");
+    } else {
+      const xslHref = unescapeXml(hrefMatch[1]);
+      const xslPath = resolveSitePath(xslHref, feedPath, base, basePath);
+      if (!xslPath || !exists(xslPath)) {
+        report(feedPath, "missing XSLT stylesheet " + xslHref);
+      } else if (!/<xsl:(?:stylesheet|transform)\b/.test(read(xslPath))) {
+        report(feedPath, "invalid XSLT stylesheet " + xslPath);
+      }
+    }
+  }
+
   const items = [...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/g)];
   if (!items.length) {
     if (articles.size > 0) report(feedPath, "empty RSS feed");
@@ -570,9 +773,21 @@ function checkRss(xml, feedPath, articles, pages, base, basePath, strictAuthors,
       report(feedPath, "invalid item link");
       continue;
     }
-    if (url.origin !== base.origin || !path || !articles.has(path)) continue;
+    if (url.origin !== base.origin || !path) {
+      report(feedPath, "off-origin or invalid item link " + xmlText(linkMatch[1]));
+      continue;
+    }
+    const categories = [...body.matchAll(/<category\b[^>]*>([\s\S]*?)<\/category>/g)].map(m => xmlText(m[1]));
+    if (categories.some(c => !c)) {
+      report(feedPath + " " + path, "empty RSS <category>");
+    }
+    if (!articles.has(path)) continue;
+    const pageInfo = pages.get(path);
+    if (pageInfo?.topics.size > 0 && categories.length === 0) {
+      report(feedPath + " " + path, "missing RSS <category> for tagged article");
+    }
     const creators = [...body.matchAll(/<dc:creator>([\s\S]*?)<\/dc:creator>/g)].map(m => xmlText(m[1]));
-    const expected = pages.get(path)?.authors || [];
+    const expected = pageInfo?.authors || [];
     if (strictAuthors) {
       if (!creators.length || creators.length !== expected.length ||
           creators.some((name, i) => name !== expected[i])) {
@@ -595,6 +810,8 @@ export function checkSite(read, exists, options = {}) {
   const feedLimit = options.feedLimit ?? null;
   const shouldCheckRss = options.checkRss ?? true;
   const strictAuthors = Boolean(options.strictAuthors);
+  const require404 = Boolean(options.require404);
+  const ignoreCssRe = options.ignoreCss ? new RegExp(options.ignoreCss) : null;
 
   const errors = new Set();
   const report = (name, reason) => errors.add(name + ": " + reason);
@@ -602,7 +819,7 @@ export function checkSite(read, exists, options = {}) {
 
   if (!exists("/sitemap.xml")) {
     report("sitemap.xml", "missing sitemap.xml");
-    return { pages: 0, articles: 0, index: 0, feed: 0, rss: 0, basePath: "/", errors: [...errors] };
+    return { pages: 0, articles: 0, index: 0, feed: 0, rss: 0, opml: 0, basePath: "/", errors: [...errors] };
   }
 
   const rootXml = read("/sitemap.xml");
@@ -612,7 +829,7 @@ export function checkSite(read, exists, options = {}) {
   const locStrings = rootElements.filter(el => el.tagName === "loc").map(label).filter(Boolean);
   if (!locStrings.length) {
     report("sitemap.xml", "no URLs in sitemap.xml");
-    return { pages: 0, articles: 0, index: 0, feed: 0, rss: 0, basePath: "/", errors: [...errors] };
+    return { pages: 0, articles: 0, index: 0, feed: 0, rss: 0, opml: 0, basePath: "/", errors: [...errors] };
   }
 
   let origin;
@@ -620,7 +837,7 @@ export function checkSite(read, exists, options = {}) {
     origin = new URL(locStrings[0]).origin;
   } catch {
     report("sitemap.xml", "invalid first URL " + locStrings[0]);
-    return { pages: 0, articles: 0, index: 0, feed: 0, rss: 0, basePath: "/", errors: [...errors] };
+    return { pages: 0, articles: 0, index: 0, feed: 0, rss: 0, opml: 0, basePath: "/", errors: [...errors] };
   }
 
   const basePath = options.basePath !== undefined
@@ -665,6 +882,8 @@ export function checkSite(read, exists, options = {}) {
     groups.push({ source: "sitemap.xml", locs: locStrings });
   }
 
+  const allStylesheets = new Set();
+  const discoveredOpml = new Set();
   const groupStates = [];
   for (const group of groups) {
     const validEntries = [];
@@ -694,6 +913,8 @@ export function checkSite(read, exists, options = {}) {
     for (const path of validEntries) {
       const inspected = inspect(parse(read(path)), path, ctx);
       inspected.langPrefix = langPrefix;
+      for (const cssPath of inspected.stylesheets) allStylesheets.add(cssPath);
+      for (const opmlPath of inspected.opmlLinks) discoveredOpml.add(opmlPath);
       pages.set(path, inspected);
       groupPages.push(path);
     }
@@ -742,10 +963,36 @@ export function checkSite(read, exists, options = {}) {
   for (const [path, page] of pages) checkLinks(path, page.refs, path);
   checkOrder(pages, report);
 
+  // Check /404.html (excluded from sitemap.xml by Hugo).
+  if (exists("/404.html")) {
+    const defaultPrefix = groupStates[0]?.langPrefix || "";
+    const ctx404 = { base, basePath, isArticle: () => false, strictAuthors: false, report, langPrefix: defaultPrefix };
+    const inspected404 = inspect(parse(read("/404.html")), "/404.html", ctx404);
+    for (const cssPath of inspected404.stylesheets) allStylesheets.add(cssPath);
+    checkLinks("/404.html", inspected404.refs, "/404.html");
+    const homeTargets = new Set(["/", defaultPrefix + "/"]);
+    if (!inspected404.anchorLinks.some(a => a.sitePath && homeTargets.has(a.sitePath))) {
+      report("/404.html", "missing recovery link to home");
+    }
+  } else if (require404) {
+    report("/404.html", "missing /404.html");
+  }
+
+  // Verify zero !important in compiled local CSS bundles.
+  for (const cssPath of allStylesheets) {
+    if (ignoreCssRe && ignoreCssRe.test(cssPath)) continue;
+    if (!exists(cssPath)) continue;
+    if (hasCssImportant(read(cssPath))) {
+      report(cssPath, "CSS bundle contains !important");
+    }
+  }
+
   let totalArticles = 0;
   let indexCount = 0;
   let feedCount = 0;
   let rssCount = 0;
+  let opmlCount = 0;
+  const checkedOpml = new Set();
 
   for (const state of groupStates) {
     const { source, langPrefix, ctx, isArticle, paths } = state;
@@ -776,11 +1023,69 @@ export function checkSite(read, exists, options = {}) {
       const rssPaths = [`${langPrefix}/index.xml`, ...sections.map(section => `${langPrefix}/${section}/index.xml`)];
       for (const rssPath of rssPaths) {
         if (exists(rssPath)) {
-          checkRss(read(rssPath), rssPath, articles, pages, base, basePath, strictAuthors, report);
+          checkRss(read(rssPath), rssPath, articles, pages, base, basePath, strictAuthors, read, exists, report);
           rssCount++;
         }
       }
     }
+
+    const opmlCandidates = [
+      `${langPrefix}/blogroll.opml`,
+      `${langPrefix}/index.opml`,
+      `${langPrefix}/feeds/index.opml`,
+      `${langPrefix}/blogroll/blogroll.opml`,
+      `${langPrefix}/blogroll/index.opml`,
+    ];
+    const existingGroupOpml = [];
+    for (const candidate of opmlCandidates) {
+      if (exists(candidate)) {
+        existingGroupOpml.push(candidate);
+        discoveredOpml.add(candidate);
+      }
+    }
+
+    const feedsHubPath = `${langPrefix}/feeds/`;
+    if (pages.has(feedsHubPath)) {
+      const linked = new Set(pages.get(feedsHubPath).anchorLinks.map(a => a.sitePath).filter(Boolean));
+      const rootRss = `${langPrefix}/index.xml`;
+      if (exists(rootRss) && !linked.has(rootRss)) {
+        report(feedsHubPath, "missing link to " + rootRss);
+      }
+      if (exists(feedPath) && !linked.has(feedPath)) {
+        report(feedsHubPath, "missing link to " + feedPath);
+      }
+      if (existingGroupOpml.length && !existingGroupOpml.some(p => linked.has(p))) {
+        report(feedsHubPath, "missing link to OPML feed");
+      }
+    }
+
+    const blogrollPath = `${langPrefix}/blogroll/`;
+    if (pages.has(blogrollPath)) {
+      const blogrollPage = pages.get(blogrollPath);
+      const linked = new Set(blogrollPage.anchorLinks.map(a => a.sitePath).filter(Boolean));
+      for (const a of blogrollPage.anchorLinks) {
+        if (a.sitePath !== null) continue;
+        let ok = false;
+        try {
+          const parsed = new URL(a.href, siteUrl(blogrollPath, base));
+          ok = parsed.protocol === "https:" || parsed.protocol === "http:";
+        } catch {
+          ok = false;
+        }
+        if (!ok) report(blogrollPath, "unsafe external link " + a.href);
+        if (!a.text && !a.ariaLabel) report(blogrollPath, "unlabelled external link " + a.href);
+      }
+      if (existingGroupOpml.length && !existingGroupOpml.some(p => linked.has(p))) {
+        report(blogrollPath, "missing link to OPML export");
+      }
+    }
+  }
+
+  for (const opmlPath of discoveredOpml) {
+    if (checkedOpml.has(opmlPath) || !exists(opmlPath)) continue;
+    checkedOpml.add(opmlPath);
+    checkOpml(read(opmlPath), opmlPath, report);
+    opmlCount++;
   }
 
   return {
@@ -789,6 +1094,7 @@ export function checkSite(read, exists, options = {}) {
     index: indexCount,
     feed: feedCount,
     rss: rssCount,
+    opml: opmlCount,
     basePath,
     errors: [...errors],
   };
@@ -796,7 +1102,7 @@ export function checkSite(read, exists, options = {}) {
 
 const USAGE = `Usage: node scripts/check-site.mjs [publicDir] [options]
 
-Verify HTML, accessibility, internal links, anchors, series order, and feeds
+Verify HTML, accessibility, internal links, anchors, series order, CSS, and feeds
 for a built Hugo site without starting a server.
 
 Options:
@@ -809,6 +1115,8 @@ Options:
   --feed-limit <n>     Expected maximum item count in /feed.json (default: <= article count)
   --check-rss          Validate /index.xml and /<section>/index.xml when present (default)
   --no-rss             Skip RSS XML feed checks
+  --require-404        Require /404.html to exist and pass HTML/link/recovery checks
+  --ignore-css <regex> Skip !important check for local CSS paths matching regex
   --strict-authors     Require h-entry, p-author, meta[name=author], JSON-LD BlogPosting, and feed author parity
   -h, --help           Show this help message`;
 
@@ -821,6 +1129,8 @@ export function parseArgs(argv) {
     feedLimit: null,
     checkRss: true,
     strictAuthors: false,
+    require404: false,
+    ignoreCss: null,
   };
   let indexFlag = null;
   let feedFlag = null;
@@ -851,6 +1161,10 @@ export function parseArgs(argv) {
       if (!/^\d+$/.test(value)) throw Error("--feed-limit must be a non-negative integer");
       options.feedLimit = Number.parseInt(value, 10);
       i = next;
+    } else if (name === "--ignore-css") {
+      const { value, next } = takeValue(arg, i);
+      options.ignoreCss = value;
+      i = next;
     } else if (arg === "--require-index") {
       if (indexFlag === "skip") throw Error("Cannot combine --require-index and --no-index");
       indexFlag = "require";
@@ -871,6 +1185,8 @@ export function parseArgs(argv) {
       options.checkRss = true;
     } else if (arg === "--no-rss") {
       options.checkRss = false;
+    } else if (arg === "--require-404") {
+      options.require404 = true;
     } else if (arg === "--strict-authors") {
       options.strictAuthors = true;
     } else if (arg.startsWith("-")) {
@@ -917,7 +1233,7 @@ function main(argv) {
     const result = checkSite(read, exists, parsed.options);
     console.log(
       `Checked ${result.pages} pages, ${result.articles} articles, ` +
-      `${result.index} search entries, ${result.feed} feed items, ${result.rss} RSS feeds`,
+      `${result.index} search entries, ${result.feed} feed items, ${result.rss} RSS feeds, ${result.opml} OPML feeds`,
     );
     for (const message of result.errors) console.error(message);
     if (result.errors.length) process.exitCode = 1;

@@ -46,6 +46,7 @@
     for (const btn of buttons) {
       if (btn.dataset.shareCopyBound === "1") continue;
       btn.dataset.shareCopyBound = "1";
+      btn.hidden = false;
       const textEl = btn.querySelector(".sharing-icons__text");
       const defaultLabel = textEl ? textEl.textContent : "";
       const container = btn.closest(".sharing-icons");
