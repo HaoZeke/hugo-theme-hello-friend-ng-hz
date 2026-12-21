@@ -16,7 +16,7 @@
     {{- end -}}
 {{- end -}}
 <div class="logo">
-<a href="{{ $logoHref }}">
+<a href="{{ $logoHref }}"{{ if and .IsHome (eq $logoHref site.Home.RelPermalink) }} aria-current="page"{{ end }}>
         {{ if .Site.Params.Logo.path }}
             {{- $rawLogo := strings.TrimSpace (printf "%v" .Site.Params.Logo.path) -}}
             {{- $logoImg := $rawLogo -}}

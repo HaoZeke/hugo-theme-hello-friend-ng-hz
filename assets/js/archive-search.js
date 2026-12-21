@@ -46,7 +46,7 @@
       }).then(rows => rows.map(row => ({
         ...row,
         titleKey: (row.title || "").toLowerCase(),
-        textKey: (row.contents || "").toLowerCase(),
+        textKey: (row.contents || row.snippet || "").toLowerCase(),
         tagsKey: (row.tags || []).join(" ").toLowerCase(),
         categoriesKey: (row.categories || []).join(" ").toLowerCase()
       }))).catch(error => {
@@ -69,6 +69,28 @@
       return "";
     }
     return "";
+  }
+
+  function sliceSnippet(text, offset, maxLen = 205) {
+    const body = String(text || "");
+    if (!body || offset < 0) return "";
+    let from = Math.max(0, offset - 68);
+    if (from > 0) {
+      const nextSpace = body.indexOf(" ", from);
+      if (nextSpace > from && nextSpace < offset && nextSpace - from <= 24) {
+        from = nextSpace + 1;
+      }
+    }
+    let end = Math.min(body.length, from + maxLen);
+    if (end < body.length) {
+      const prevSpace = body.lastIndexOf(" ", end);
+      if (prevSpace > from + Math.floor(maxLen * 0.6)) {
+        end = prevSpace;
+      }
+    }
+    const piece = body.slice(from, end).trim();
+    if (!piece) return "";
+    return (from > 0 ? "…" : "") + piece + (end < body.length ? "…" : "");
   }
 
   function matches(rows, query, sections, include) {
@@ -99,10 +121,14 @@
       }
       if (!score) continue;
       if (row.titleKey.includes(queryLower)) score += 6;
-      const from = Math.max(0, offset - 68);
-      const end = from + 205;
-      const snippet = offset < 0 ? row.snippet :
-        (from ? "…" : "") + row.contents.slice(from, end) + (end < row.contents.length ? "…" : "");
+      if (words.length > 1) {
+        const phrasePos = row.textKey.indexOf(queryLower);
+        if (phrasePos >= 0) {
+          score += 3;
+          offset = phrasePos;
+        }
+      }
+      const snippet = sliceSnippet(row.contents || "", offset, 205) || row.snippet || "";
       found.push({ row, score, snippet });
     }
     return found.sort((a, b) => b.score - a.score);
@@ -142,6 +168,9 @@
   }
 
   function parseDateValue(raw) {
+    if (typeof raw === "number" && Number.isFinite(raw)) {
+      return raw > 1e11 ? raw : raw * 1000;
+    }
     if (!raw) return NaN;
     const ms = Date.parse(String(raw).trim());
     return Number.isFinite(ms) ? ms : NaN;
@@ -153,7 +182,7 @@
       .map((entry, idx) => ({
         entry,
         idx,
-        date: parseDateValue(entry && entry.row ? entry.row.date : "")
+        date: parseDateValue(entry && entry.row ? (entry.row.isoDate || entry.row.date) : "")
       }))
       .sort((a, b) => {
         const aOk = Number.isFinite(a.date);
@@ -223,6 +252,7 @@
       }
     }
     results.replaceChildren(list);
+    results.removeAttribute("aria-busy");
     const shown = results.childElementCount;
     if (suggestions) suggestions.hidden = shown > 0;
     if (emptyActions) emptyActions.hidden = shown > 0 || state.query.length < 2;
@@ -353,6 +383,7 @@
         render(id, found, query, quickNote);
       } catch (_) {
         if (id === revision) {
+          results.removeAttribute("aria-busy");
           resetActions();
           status.textContent = "Couldn’t load the search index. Try again or browse the archives above.";
         }
@@ -379,6 +410,7 @@
 
   async function search(id, query, sections, allSections, include, comments) {
     status.textContent = "Searching…";
+    results.setAttribute("aria-busy", "true");
     resetActions();
     let note = "";
     if (hostedEnabled()) {
@@ -434,6 +466,7 @@
     const comments = form.dataset.babblerComments === "true" && (!commentsBox || data.has("search-comments"));
     state = { id, query, note: "", entries: [], visible: 0, totalCount: 0, backendList: null, loadingMore: false };
     results.replaceChildren();
+    results.removeAttribute("aria-busy");
     resetActions();
     if (suggestions) suggestions.hidden = query.length >= 2;
     if (shouldSyncUrl) syncUrl(query, sections, allSections);
@@ -570,6 +603,12 @@
   if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
     window.addEventListener("pageshow", event => {
       if (event && event.persisted) queue(0, false);
+    });
+    window.addEventListener("online", () => {
+      if (hostedRetryAt > 0) {
+        hostedRetryAt = 0;
+        if (input.value.trim().length >= 2) queue(0, false);
+      }
     });
   }
   restoreUrlState();

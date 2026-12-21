@@ -13,21 +13,36 @@
 {{- $docs := slice -}}
 {{- range site.RegularPages -}}
   {{- if in $sections .Section -}}
-    {{- $content := .Content | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+    {{- $title := .Title | plainify | htmlUnescape | strings.TrimSpace -}}
+    {{- $content := .Content | replaceRE "(?is)<script\\b[^>]*>.*?</script>" "" | replaceRE "(?is)<style\\b[^>]*>.*?</style>" "" | replaceRE "(?is)<a\\b[^>]*class=\"[^\"]*\\bheading-anchor\\b[^\"]*\"[^>]*>.*?</a>" "" | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+    {{- $rawSummary := or .Description .Summary -}}
+    {{- $summary := $rawSummary | replaceRE "(?is)<script\\b[^>]*>.*?</script>" "" | replaceRE "(?is)<style\\b[^>]*>.*?</style>" "" | replaceRE "(?is)<a\\b[^>]*class=\"[^\"]*\\bheading-anchor\\b[^\"]*\"[^>]*>.*?</a>" "" | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace | truncate 200 | htmlUnescape -}}
+    {{- $isoDate := "" -}}
+    {{- if not .Date.IsZero -}}
+      {{- $isoDate = .Date.Format "2006-01-02" -}}
+    {{- end -}}
     {{- $tags := slice -}}
     {{- with .Params.tags -}}
       {{- $tagList := cond (reflect.IsSlice .) . (slice .) -}}
       {{- range $tagList -}}
-        {{- $tags = $tags | append (printf "%v" .) -}}
+        {{- with strings.TrimSpace (printf "%v" .) -}}
+          {{- $tags = $tags | append . -}}
+        {{- end -}}
       {{- end -}}
     {{- end -}}
-    {{- $docs = $docs | append (dict
+    {{- $doc := dict
       "id" .RelPermalink
       "url" .Permalink
-      "title" (.Title | htmlUnescape)
+      "title" $title
       "section" .Section
+      "summary" $summary
       "content" $content
-      "tags" $tags) -}}
+      "readingTime" .ReadingTime
+      "tags" $tags -}}
+    {{- if $isoDate -}}
+      {{- $doc = merge $doc (dict "date" $isoDate) -}}
+    {{- end -}}
+    {{- $docs = $docs | append $doc -}}
   {{- end -}}
 {{- end -}}
 {{- $docs | jsonify -}}

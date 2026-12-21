@@ -154,7 +154,15 @@ jobs:
             if (feed.version !== "https://jsonfeed.org/version/1.1") process.exit(1);
             if (!feed.description || !Array.isArray(feed.authors) || !feed.authors.length) process.exit(1);
             if (!Array.isArray(feed.items) || !feed.items.length || !feed.items[0].summary) process.exit(1);
+            const idx = JSON.parse(fs.readFileSync("exampleSite/public/index.json", "utf8"));
+            if (!Array.isArray(idx) || !idx.length) process.exit(1);
+            if (!idx.every(row => typeof row.isoDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(row.isoDate))) process.exit(1);
+            if (idx.some(row => /&(?:amp|quot|lt|gt|#34|#39|mdash|ldquo|rdquo);/.test(row.snippet || ""))) process.exit(1);
           '
+          grep -Eq 'aria-current="?page"?' exampleSite/public/index.html
+          grep -Eq 'class="?heading-anchor"?[^>]*data-pagefind-ignore|data-pagefind-ignore[^>]*class="?heading-anchor"?' exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
+          grep -Eq 'id="?command-palette"?[^>]*data-pagefind-ignore|data-pagefind-ignore[^>]*id="?command-palette"?' exampleSite/public/index.html
+          grep -Eq 'id="?keyboard-shortcuts-dialog"?[^>]*data-pagefind-ignore|data-pagefind-ignore[^>]*id="?keyboard-shortcuts-dialog"?' exampleSite/public/index.html
           # Verify Webmentions render in both root and subpath builds, filter wm-private, and gate pagination JS.
           demo_html="exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html"
           demo_sub="exampleSite/public-subpath/posts/2026/11/ecosystem-integrations-demo/index.html"

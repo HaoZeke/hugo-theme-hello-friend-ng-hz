@@ -10,16 +10,26 @@
       {{- $links = $links | append (dict "kind" $kind "title" (partial "topic-title.html" .) "path" .RelPermalink) -}}
     {{- end -}}
   {{- end -}}
+  {{- $contents := .Content | replaceRE "(?is)<script\\b[^>]*>.*?</script>" "" | replaceRE "(?is)<style\\b[^>]*>.*?</style>" "" | replaceRE "(?is)<a\\b[^>]*class=\"[^\"]*\\bheading-anchor\\b[^\"]*\"[^>]*>.*?</a>" "" | plainify | htmlUnescape | replaceRE "\\s+" " " | strings.TrimSpace -}}
+  {{- $rawSnippet := or .Description .Summary -}}
+  {{- $snippet := $rawSnippet | replaceRE "(?is)<script\\b[^>]*>.*?</script>" "" | replaceRE "(?is)<style\\b[^>]*>.*?</style>" "" | replaceRE "(?is)<a\\b[^>]*class=\"[^\"]*\\bheading-anchor\\b[^\"]*\"[^>]*>.*?</a>" "" | plainify | htmlUnescape | replaceRE "\\s+" " " | strings.TrimSpace | truncate 160 | htmlUnescape -}}
+  {{- $displayDate := "" -}}
+  {{- $isoDate := "" -}}
+  {{- if not .Date.IsZero -}}
+    {{- $displayDate = .Date.Format "Jan 2, 2006" -}}
+    {{- $isoDate = .Date.Format "2006-01-02" -}}
+  {{- end -}}
   {{- $item := dict
-    "title" (.Title | plainify | htmlUnescape)
+    "title" (.Title | plainify | htmlUnescape | strings.TrimSpace)
     "tags" .Params.tags
     "categories" .Params.categories
     "terms" $links
-    "contents" (.Plain | replaceRE "\\s+" " ")
-    "snippet" (.Summary | plainify | truncate 150)
+    "contents" $contents
+    "snippet" $snippet
     "link" .RelPermalink
     "section" .Section
-    "date" (.Date.Format "Jan 2, 2006")
+    "date" $displayDate
+    "isoDate" $isoDate
     "readingTime" .ReadingTime -}}
   {{- $items = $items | append $item -}}
 {{- end -}}
