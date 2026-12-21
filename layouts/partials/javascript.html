@@ -188,6 +188,13 @@
   {{- end -}}
 {{- end -}}
 
+{{- if and .IsPage (or (.HasShortcode "sidenote") (in .Content "class=\"sidenote")) -}}
+  {{- with resources.Get "js/sidenotes.js" -}}
+    {{- $sidenoteJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $sidenoteJS.RelPermalink }}" integrity="{{ $sidenoteJS.Data.Integrity }}"></script>
+  {{- end -}}
+{{- end -}}
+
 {{- if or (.HasShortcode "packages-catalog") (in .Content "data-packages-catalog") -}}
   {{- with resources.Get "js/packages-catalog.js" -}}
     {{- $packagesJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}

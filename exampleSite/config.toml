@@ -179,6 +179,11 @@ enableMissingTranslationPlaceholders = false
   enabled = true
   networks = ["bluesky", "mastodon", "linkedin", "reddit", "email", "copy"]
 
+# Optional: Editorial freshness / archival notice for older posts
+[params.freshness]
+  enabled = true
+  maxAgeYears = 5
+
 # Optional: Cookieless analytics via Antics (plus {{< antics-badge >}} / {{< antics-widget >}})
 # [params.antics]
 #   enabled = true
