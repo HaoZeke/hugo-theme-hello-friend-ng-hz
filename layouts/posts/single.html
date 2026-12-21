@@ -18,6 +18,7 @@
             </div>
             {{- partial "article-byline.html" . -}}
             {{- partial "series-position.html" . -}}
+            {{- partial "indieweb-context.html" . -}}
             {{- partial "post-code.html" . -}}
 
             {{- with .Params.Cover }}
@@ -48,6 +49,7 @@
                     {{ partial "cite-this-page.html" . }}
                 </div>
             </div>
+            {{- partial "syndication.html" . -}}
         </article>
         {{ partial "article-terms.html" . }}
         <p class="post-info word-count">{{ i18n "wordCount" .WordCount }}</p>

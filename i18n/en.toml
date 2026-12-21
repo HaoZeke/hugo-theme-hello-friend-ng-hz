@@ -103,3 +103,6 @@ other = "Table of Contents"
 [wordCount]
 one   = "One Word"
 other = "{{ .Count }} Words"
+
+[alsoDiscussedOn]
+other = "Also discussed on"

@@ -103,3 +103,6 @@ other = "Inhaltsverzeichnis"
 [wordCount]
 one   = "Ein Wort"
 other = "{{ .Count }} Wörter"
+
+[alsoDiscussedOn]
+other = "Auch diskutiert auf"

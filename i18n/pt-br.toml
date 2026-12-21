@@ -103,3 +103,6 @@ other = "Índice"
 [wordCount]
 one   = "Uma Palavra"
 other = "{{ .Count }} Palavras"
+
+[alsoDiscussedOn]
+other = "Também discutido em"

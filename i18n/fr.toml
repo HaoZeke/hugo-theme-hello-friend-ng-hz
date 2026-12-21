@@ -103,3 +103,6 @@ other = "Table des matières"
 [wordCount]
 one   = "Un Mot"
 other = "{{ .Count }} Mots"
+
+[alsoDiscussedOn]
+other = "Également discuté sur"

@@ -103,3 +103,6 @@ other = "अनुक्रमणिका"
 [wordCount]
 one   = "एक शब्द"
 other = "{{ .Count }} शब्द"
+
+[alsoDiscussedOn]
+other = "इस पर भी चर्चा हुई"
