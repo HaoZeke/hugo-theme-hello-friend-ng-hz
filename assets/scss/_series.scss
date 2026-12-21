@@ -74,13 +74,18 @@
 
     .series-entry {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       gap: 1rem;
     }
 
     .series-source {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-inline-size: var(--touch-target);
+      min-block-size: var(--touch-target);
       color: var(--link);
-      padding: 0.65rem 0.3rem;
+      padding: 0.45rem 0.5rem;
       text-decoration: underline;
       text-underline-offset: 0.18em;
     }
@@ -88,12 +93,13 @@
     .series-part {
       flex: 1;
       min-inline-size: 0;
+      min-block-size: var(--touch-target);
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
+      align-items: center;
       gap: 0.15rem 1.2rem;
       flex-wrap: wrap;
-      padding-block: 0.75rem;
+      padding-block: 0.65rem;
       border-block-end: 0;
       text-decoration: none;
 

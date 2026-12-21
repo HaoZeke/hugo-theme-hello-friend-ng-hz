@@ -1763,6 +1763,14 @@ test("archive-search supports quick-topic pills, local >30 pagination, and keybo
   harness.results.dispatch("keydown", { key: "ArrowUp" });
   assert.equal(harness.documentObj.activeElement, harness.input);
 
+  // Escape while focused on a result link returns focus to the query input without clearing the query.
+  harness.input.dispatch("keydown", { key: "ArrowDown" });
+  assert.equal(harness.documentObj.activeElement, links[0]);
+  const escFromRes = harness.results.dispatch("keydown", { key: "Escape" });
+  assert.equal(escFromRes.defaultPrevented, true);
+  assert.equal(harness.documentObj.activeElement, harness.input);
+  assert.equal(harness.input.value, "python");
+
   // Local Show more expands from 30 to 35 and hides button.
   harness.loadMoreButton.dispatch("click");
   assert.equal(harness.results.childElementCount, 35);

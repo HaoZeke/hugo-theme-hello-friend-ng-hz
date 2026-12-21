@@ -102,6 +102,13 @@
           event.preventDefault();
           input.value = "";
           apply();
+        } else if (event.key === "ArrowDown") {
+          const firstVisible = Array.from(list.children).find(el => !el.hidden);
+          const link = firstVisible ? firstVisible.querySelector(".ook-shelf__item-title a, a") : null;
+          if (link && typeof link.focus === "function") {
+            event.preventDefault();
+            link.focus();
+          }
         }
       });
     }
@@ -114,7 +121,19 @@
       clearBtn.addEventListener("click", () => {
         if (input) input.value = "";
         apply();
-        if (input && typeof input.focus === "function") input.focus();
+        if (input && typeof input.focus === "function") {
+          try {
+            input.focus({ preventScroll: true });
+          } catch (_) {
+            input.focus();
+          }
+        }
+      });
+    }
+
+    if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+      window.addEventListener("pageshow", event => {
+        if (event && event.persisted) apply();
       });
     }
 

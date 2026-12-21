@@ -112,6 +112,7 @@ jobs:
           grep -q '/blog/epub/series-hugo-101.epub' exampleSite/public-subpath/series/hugo-101/index.html
           grep -q '/blog/epub/series-hugo-101.epub' exampleSite/public-subpath/series/index.html
           grep -q 'data-command-palette-open' exampleSite/public/index.html
+          grep -q '<kbd>#</kbd> headings' exampleSite/public/index.html
           test -s exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
           test -s exampleSite/public/fr/stats/index.html
           test -s exampleSite/public-subpath/stats/index.html

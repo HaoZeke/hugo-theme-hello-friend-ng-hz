@@ -925,7 +925,13 @@ test("ookcite-shelf filters multi-word queries, sorts by year/title/default orde
     { order: "3", year: "2016", title: "fair guiding principles", search: "fair guiding principles jordan lee 2016 10.0000/2" },
   ];
   for (const item of items) {
-    list.appendChild(new MiniNode("li", documentObj, { attrs: { "data-ook-shelf-item": "" }, dataset: item }));
+    const li = new MiniNode("li", documentObj, { attrs: { "data-ook-shelf-item": "" }, dataset: item });
+    const h = new MiniNode("h3", documentObj, { className: "ook-shelf__item-title" });
+    const a = new MiniNode("a", documentObj, { attrs: { href: "https://example.org/work/" + item.order } });
+    a.textContent = item.title;
+    h.appendChild(a);
+    li.appendChild(h);
+    list.appendChild(li);
   }
 
   root.appendChild(controls);
@@ -933,7 +939,15 @@ test("ookcite-shelf filters multi-word queries, sorts by year/title/default orde
   root.appendChild(list);
   body.appendChild(root);
 
-  vm.runInNewContext(OOKCITE_SHELF_SRC, { document: documentObj }, { filename: "ookcite-shelf.js" });
+  const winListeners = new Map();
+  const windowObj = {
+    addEventListener(type, fn) {
+      if (!winListeners.has(type)) winListeners.set(type, []);
+      winListeners.get(type).push(fn);
+    },
+  };
+
+  vm.runInNewContext(OOKCITE_SHELF_SRC, { document: documentObj, window: windowObj }, { filename: "ookcite-shelf.js" });
 
   const visibleOrders = () => list.children.filter(li => !li.hidden).map(li => li.dataset.order);
   assert.equal(controls.hidden, false);
@@ -980,10 +994,19 @@ test("ookcite-shelf filters multi-word queries, sorts by year/title/default orde
   input.value = "fair";
   input.dispatch("input");
   assert.deepEqual(visibleOrders(), ["3"]);
+  // ArrowDown moves focus from filter input to first visible work link.
+  const downEv = input.dispatch("keydown", { key: "ArrowDown" });
+  assert.equal(downEv.defaultPrevented, true);
+  assert.equal(documentObj.activeElement.textContent, "fair guiding principles");
   const esc = input.dispatch("keydown", { key: "Escape" });
   assert.equal(esc.defaultPrevented, true);
   assert.equal(input.value, "");
   assert.equal(visibleOrders().length, 4);
+
+  // pageshow (bfcache persisted) re-applies current filter value.
+  input.value = "manifesto";
+  for (const fn of winListeners.get("pageshow") || []) fn({ persisted: true });
+  assert.deepEqual(visibleOrders(), ["0"]);
 });
 
 test("packages-catalog supports multi-word notes matching, ecosystem breakdown, ArrowDown focus, org A–Z sort, and org zero-match recovery", async () => {

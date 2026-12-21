@@ -105,6 +105,10 @@ class MiniEl {
     this.attrs.delete(name);
   }
 
+  hasAttribute(name) {
+    return this.getAttribute(name) !== null;
+  }
+
   append(...items) {
     for (const item of items) {
       if (item == null) continue;
@@ -938,4 +942,275 @@ test("menu.js hands off focus on ArrowDown and closes narrow mobile menu on same
   }
   assert.equal(menu.hidden, true);
   assert.equal(toggleBtn.focused, 1);
+});
+
+test("command-palette supports # on-page heading jump, inline heading matches, series next/prev, and discussion jump", async () => {
+  const navigations = [];
+  const historyCalls = [];
+  const locationObj = {
+    origin: "https://example.com",
+    href: "https://example.com/posts/fortran-part-2/",
+    pathname: "/posts/fortran-part-2/",
+    assign(href) {
+      navigations.push(String(href));
+    },
+  };
+  const historyObj = {
+    replaceState(_state, _title, nextUrl) {
+      historyCalls.push(String(nextUrl));
+    },
+  };
+
+  const documentObj = {
+    activeElement: null,
+    createElement: tag => new MiniEl(tag, documentObj),
+    createDocumentFragment: () => new MiniEl("#fragment", documentObj),
+    addEventListener() {},
+  };
+
+  const dialog = new MiniEl("dialog", documentObj, {
+    id: "command-palette",
+    dataset: { index: "/index.json", searchUrl: "/search/", homeUrl: "/" },
+  });
+  dialog.open = false;
+  dialog.showModal = () => {
+    dialog.open = true;
+  };
+  dialog.close = () => {
+    if (!dialog.open) return;
+    dialog.open = false;
+    dialog.dispatch("close");
+  };
+
+  const input = new MiniEl("input", documentObj, { id: "command-palette-input" });
+  const status = new MiniEl("p", documentObj, { id: "command-palette-status" });
+  const list = new MiniEl("ul", documentObj, { id: "command-palette-results" });
+  const fullSearchLink = new MiniEl("a", documentObj, {
+    className: "command-palette__full-search",
+    attrs: { href: "/search/" },
+  });
+  const openBtn = new MiniEl("button", documentObj, { attrs: { "data-command-palette-open": "" } });
+  dialog.append(input, status, list, fullSearchLink);
+
+  const hOpaque = new MiniEl("h2", documentObj, { id: "opaque-handles" });
+  hOpaque.textContent = "Opaque handles #";
+  const hLayout = new MiniEl("h3", documentObj, { id: "memory-layout" });
+  hLayout.textContent = "Memory layout";
+  const tocLink1 = new MiniEl("a", documentObj, { attrs: { href: "#opaque-handles" } });
+  tocLink1.textContent = "Opaque handles";
+  const tocLink2 = new MiniEl("a", documentObj, { attrs: { href: "#memory-layout" } });
+  tocLink2.textContent = "Memory layout";
+
+  const commentsEl = new MiniEl("div", documentObj, { id: "ttech-comments" });
+  const nextSeries = new MiniEl("a", documentObj, {
+    attrs: { href: "/posts/fortran-part-3/", rel: "next", title: "Part 3: Callbacks" },
+  });
+  nextSeries.textContent = "Next part";
+  const prevSeries = new MiniEl("a", documentObj, {
+    attrs: { href: "/posts/fortran-part-1/", rel: "prev", title: "Part 1: Setup" },
+  });
+  prevSeries.textContent = "Previous part";
+
+  const byId = new Map([
+    ["command-palette", dialog],
+    ["command-palette-input", input],
+    ["command-palette-status", status],
+    ["command-palette-results", list],
+    ["opaque-handles", hOpaque],
+    ["memory-layout", hLayout],
+    ["ttech-comments", commentsEl],
+  ]);
+
+  documentObj.getElementById = id => byId.get(id) || null;
+  documentObj.querySelector = sel => {
+    if (sel === "dialog[open], .DocSearch-Modal") return dialog.open ? dialog : null;
+    if (sel === '.series-position a[rel="next"]') return nextSeries;
+    if (sel === '.series-position a[rel="prev"]') return prevSeries;
+    return null;
+  };
+  documentObj.querySelectorAll = sel => {
+    if (sel === "[data-command-palette-open], [data-command-palette-trigger]") return [openBtn];
+    if (sel === '#toc a[href^="#"]') return [tocLink1, tocLink2];
+    return [];
+  };
+
+  let fetchCalls = 0;
+  const timers = [];
+  const windowObj = {
+    addEventListener() {},
+    matchMedia: () => ({ matches: true }),
+  };
+
+  vm.runInNewContext(
+    PALETTE_SRC,
+    {
+      window: windowObj,
+      document: documentObj,
+      location: locationObj,
+      history: historyObj,
+      URL,
+      AbortController,
+      fetch: async () => {
+        fetchCalls += 1;
+        return {
+          ok: true,
+          json: async () => [
+            {
+              title: "Unrelated Post",
+              link: "/posts/other/",
+              section: "posts",
+              date: "2026-10-01",
+              readingTime: 3,
+              tags: [],
+              categories: [],
+              snippet: "General notes.",
+              contents: "General notes.",
+            },
+          ],
+        };
+      },
+      setTimeout: fn => {
+        timers.push(fn);
+        return timers.length;
+      },
+      clearTimeout: () => {},
+    },
+    { filename: "command-palette.js" }
+  );
+
+  // Open and type "#" to browse all on-page sections without triggering an extra index fetch.
+  openBtn.dispatch("click", { button: 0 });
+  await flush();
+  const fetchesBeforeHash = fetchCalls;
+
+  input.value = "#";
+  input.dispatch("input");
+  timers.pop()();
+  await flush();
+  assert.equal(fetchCalls, fetchesBeforeHash);
+  assert.equal(status.textContent, "2 sections on this page");
+  assert.equal(list.children.length, 2);
+  assert.ok(list.children[0].classList.contains("command-palette__item--heading"));
+  assert.equal(fullSearchLink.getAttribute("href"), "https://example.com/search/");
+
+  // Filter sections with "#memory" and press Enter to jump to #memory-layout.
+  input.value = "#memory";
+  input.dispatch("input");
+  timers.pop()();
+  await flush();
+  assert.equal(status.textContent, "1 section on this page");
+  assert.equal(fullSearchLink.getAttribute("href"), "https://example.com/search/?q=memory");
+  input.dispatch("keydown", { key: "Enter" });
+  assert.equal(dialog.open, false);
+  assert.equal(hLayout.getAttribute("tabindex"), "-1");
+  assert.equal(hLayout.scrolled, 1);
+  assert.equal(hLayout.focused, 1);
+  assert.equal(documentObj.activeElement, hLayout);
+  assert.deepEqual(historyCalls, ["#memory-layout"]);
+
+  // Regular search also surfaces matching on-page headings inline.
+  openBtn.dispatch("click", { button: 0 });
+  await flush();
+  input.value = "opaque";
+  input.dispatch("input");
+  timers.pop()();
+  await flush();
+  assert.ok(list.children[0].classList.contains("command-palette__item--heading"));
+  assert.equal(list.children[0].querySelector(".command-palette__meta").textContent, "On this page");
+
+  // Jump to discussion command focuses #ttech-comments.
+  input.value = "discussion";
+  input.dispatch("input");
+  timers.pop()();
+  await flush();
+  input.dispatch("keydown", { key: "Enter" });
+  assert.equal(dialog.open, false);
+  assert.equal(commentsEl.getAttribute("tabindex"), "-1");
+  assert.equal(commentsEl.scrolled, 1);
+  assert.equal(documentObj.activeElement, commentsEl);
+
+  // Next in series command navigates to the next series part.
+  openBtn.dispatch("click", { button: 0 });
+  await flush();
+  input.value = "callbacks";
+  input.dispatch("input");
+  timers.pop()();
+  await flush();
+  input.dispatch("keydown", { key: "Enter" });
+  assert.deepEqual(navigations, ["https://example.com/posts/fortran-part-3/"]);
+});
+
+test("meerkat-rollup supports ArrowDown focus handoff to first visible link and pageshow bfcache restore", () => {
+  const parsed = new URL("https://example.com/stats/");
+  const locationObj = { origin: parsed.origin, href: parsed.href, search: "", pathname: parsed.pathname };
+  const historyObj = { replaceState() {} };
+  const winListeners = new Map();
+  const windowObj = {
+    addEventListener(type, fn) {
+      if (!winListeners.has(type)) winListeners.set(type, []);
+      winListeners.get(type).push(fn);
+    },
+  };
+  const documentObj = {
+    readyState: "complete",
+    activeElement: null,
+    createElement: tag => new MiniEl(tag, documentObj),
+    createDocumentFragment: () => new MiniEl("#fragment", documentObj),
+    addEventListener() {},
+  };
+  const body = new MiniEl("body", documentObj);
+  documentObj.querySelectorAll = sel => body.querySelectorAll(sel);
+  documentObj.querySelector = sel => body.querySelector(sel);
+
+  const root = new MiniEl("section", documentObj, {
+    attrs: { "data-meerkat-rollup": "", "data-default-sort": "downloads" },
+  });
+  const controls = new MiniEl("div", documentObj, { attrs: { "data-meerkat-controls": "" } });
+  controls.hidden = true;
+  const input = new MiniEl("input", documentObj, { attrs: { "data-meerkat-filter": "" } });
+  const sortSelect = new MiniEl("select", documentObj, { attrs: { "data-meerkat-sort": "" }, value: "downloads" });
+  for (const [val, label] of [["downloads", "Downloads"], ["stars", "Stars"]]) {
+    const o = new MiniEl("option", documentObj, { value: val });
+    o.textContent = label;
+    sortSelect.appendChild(o);
+  }
+  controls.append(input, sortSelect);
+
+  const list = new MiniEl("ul", documentObj, { attrs: { "data-meerkat-list": "" } });
+  const makeItem = (name, downloads, stars) => {
+    const li = new MiniEl("li", documentObj, {
+      attrs: { "data-meerkat-item": "" },
+      dataset: { name, search: name, downloads: String(downloads), stars: String(stars) },
+    });
+    const h = new MiniEl("h3", documentObj, { className: "meerkat-project__name" });
+    const a = new MiniEl("a", documentObj, { attrs: { href: "https://example.org/" + name } });
+    a.textContent = name;
+    h.appendChild(a);
+    li.appendChild(h);
+    return { li, a };
+  };
+  const first = makeItem("alpha", 500, 1);
+  const second = makeItem("beta", 100, 50);
+  list.append(first.li, second.li);
+  root.append(controls, list);
+  body.appendChild(root);
+
+  vm.runInNewContext(
+    MEERKAT_SRC,
+    { window: windowObj, document: documentObj, location: locationObj, history: historyObj, URL, URLSearchParams },
+    { filename: "meerkat-rollup.js" }
+  );
+
+  // Switch sort to stars -> beta becomes first; ArrowDown focuses beta's link.
+  sortSelect.value = "stars";
+  sortSelect.dispatch("change");
+  const downEv = input.dispatch("keydown", { key: "ArrowDown" });
+  assert.equal(downEv.defaultPrevented, true);
+  assert.equal(documentObj.activeElement, second.a);
+
+  // pageshow (bfcache persisted) re-applies current filter text cleanly.
+  input.value = "alpha";
+  for (const fn of winListeners.get("pageshow") || []) fn({ persisted: true });
+  assert.equal(first.li.hidden, false);
+  assert.equal(second.li.hidden, true);
 });
