@@ -572,6 +572,26 @@ What the theme renders automatically:
 - **Bottom index** (`series.html` / `series-list.html`): complete ordered list of every part in the series with dates, reading times, `aria-current="page"` on the current post, and `Code` badges for entries present in `data/post_code.toml`.
 - **Series archive pages**: `/series/` lists all series with entry counts and "Start with" links; `/series/<slug>/` renders the full ordered reading list.
 
+### Opt-In EPUB 3 Series Books (`[params.epub]`)
+
+Generate valid, zero-dependency EPUB 3 anthologies for every series (with embedded raster fallbacks, MathML/SVG declarations, NCX + EPUB 3 nav landmarks, and e-ink CSS) and expose an **EPUB** download pill alongside RSS/JSON on default-language `/series/<slug>/` pages:
+
+```toml
+[params.epub]
+  enabled = true
+  dir = "/epub" # site-relative output directory (default: "/epub")
+```
+
+Run `scripts/build_epub.py` after `hugo` (and before `scripts/check-site.mjs` so every download link is verified):
+
+```bash
+python3 themes/hello-friend-ng-hz/scripts/build_epub.py \
+  --site public --all-series --out-dir public/epub
+# For subpath deployments (e.g. baseURL = "https://example.com/blog/"):
+python3 themes/hello-friend-ng-hz/scripts/build_epub.py \
+  --site public --base-path /blog --all-series --out-dir public/epub
+```
+
 ---
 
 ## Footnotes & Native Popovers

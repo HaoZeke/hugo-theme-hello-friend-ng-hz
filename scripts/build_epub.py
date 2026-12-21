@@ -353,6 +353,21 @@ def _is_same_origin(parsed: urllib.parse.ParseResult, base_origin: str) -> bool:
     )
 
 
+def _normalize_base_path(raw: str) -> str:
+    cleaned = urllib.parse.unquote(raw or "").strip().strip("/")
+    return f"/{cleaned}" if cleaned else ""
+
+
+def _strip_base_path(url_path: str, base_path: str) -> str:
+    if not base_path:
+        return url_path
+    if url_path == base_path or url_path == base_path + "/":
+        return "/"
+    if url_path.startswith(base_path + "/"):
+        return url_path[len(base_path) :]
+    return url_path
+
+
 def _normalize_path(url_path: str) -> str:
     p = urllib.parse.unquote(url_path).strip()
     if not p.startswith("/"):
@@ -393,8 +408,9 @@ class ArticleData:
     body_node: Node
 
 
-def extract_article(site_root: Path, url_path: str) -> ArticleData:
-    norm_path = _normalize_path(url_path)
+def extract_article(site_root: Path, url_path: str, *, base_path: str = "") -> ArticleData:
+    norm_base = _normalize_base_path(base_path)
+    norm_path = _strip_base_path(_normalize_path(url_path), norm_base)
     html_file = resolve_site_file(site_root, norm_path)
     if not html_file.is_file():
         raise FileNotFoundError(f"Article HTML not found: {html_file}")
@@ -480,7 +496,8 @@ def _safe_filename_slug(raw: str) -> str:
     return cleaned or "book"
 
 
-def _read_series_page(html_file: Path, fallback_title: str) -> tuple[str, list[str]]:
+def _read_series_page(html_file: Path, fallback_title: str, *, base_path: str = "") -> tuple[str, list[str]]:
+    norm_base = _normalize_base_path(base_path)
     doc = parse_html(html_file.read_text(encoding="utf-8"))
 
     title = fallback_title
@@ -494,7 +511,7 @@ def _read_series_page(html_file: Path, fallback_title: str) -> tuple[str, list[s
             href = (el.attr("href") or "").strip()
             if href:
                 parsed = urllib.parse.urlparse(href)
-                path = _normalize_path(parsed.path)
+                path = _strip_base_path(_normalize_path(parsed.path), norm_base)
                 if path not in parts:
                     parts.append(path)
     if not parts:
@@ -502,7 +519,7 @@ def _read_series_page(html_file: Path, fallback_title: str) -> tuple[str, list[s
     return title, parts
 
 
-def discover_series(site_root: Path, series_query: str) -> tuple[str, list[str]]:
+def discover_series(site_root: Path, series_query: str, *, base_path: str = "") -> tuple[str, list[str]]:
     """Read a built /series/<slug>/index.html page by slug or title."""
     cleaned = series_query.strip("/")
     series_path = f"/series/{cleaned}/"
@@ -511,7 +528,7 @@ def discover_series(site_root: Path, series_query: str) -> tuple[str, list[str]]
     except ValueError:
         html_file = None
     if html_file is not None and html_file.is_file():
-        return _read_series_page(html_file, cleaned)
+        return _read_series_page(html_file, cleaned, base_path=base_path)
 
     needle = " ".join(series_query.split()).casefold()
     for slug in list_all_series(site_root):
@@ -519,7 +536,7 @@ def discover_series(site_root: Path, series_query: str) -> tuple[str, list[str]]
         if not cand.is_file():
             continue
         try:
-            title, parts = _read_series_page(cand, slug)
+            title, parts = _read_series_page(cand, slug, base_path=base_path)
         except ValueError:
             continue
         if slug.casefold() == needle or title.casefold() == needle:
@@ -536,6 +553,14 @@ def _is_alias_redirect(html_file: Path) -> bool:
     return False
 
 
+def _has_series_parts(html_file: Path) -> bool:
+    doc = parse_html(html_file.read_text(encoding="utf-8"))
+    for el in doc.iter_elements():
+        if el.tag == "a" and "series-part" in el.classes() and (el.attr("href") or "").strip():
+            return True
+    return False
+
+
 def list_all_series(site_root: Path) -> list[str]:
     series_dir = site_root / "series"
     if not series_dir.is_dir():
@@ -543,7 +568,12 @@ def list_all_series(site_root: Path) -> list[str]:
     slugs: list[str] = []
     for child in sorted(series_dir.iterdir()):
         index_html = child / "index.html"
-        if child.is_dir() and index_html.is_file() and not _is_alias_redirect(index_html):
+        if (
+            child.is_dir()
+            and index_html.is_file()
+            and not _is_alias_redirect(index_html)
+            and _has_series_parts(index_html)
+        ):
             slugs.append(child.name)
     return slugs
 
@@ -557,8 +587,9 @@ class BundledAsset:
 
 
 class AssetRegistry:
-    def __init__(self, site_root: Path) -> None:
+    def __init__(self, site_root: Path, *, base_path: str = "") -> None:
         self.site_root = site_root
+        self.base_path = _normalize_base_path(base_path)
         self._by_source: dict[Path, BundledAsset] = {}
         self.assets: list[BundledAsset] = []
 
@@ -571,7 +602,7 @@ class AssetRegistry:
         if not raw_path or raw_path.endswith("/"):
             return None
         if raw_path.startswith("/"):
-            site_rel = raw_path
+            site_rel = _strip_base_path(raw_path, self.base_path)
         else:
             base_dir = page_url_path if page_url_path.endswith("/") else posixpath.dirname(page_url_path) + "/"
             site_rel = posixpath.normpath(posixpath.join(base_dir, raw_path))
@@ -630,6 +661,7 @@ def _serialize_xhtml_node(
     *,
     page_url_path: str,
     base_origin: str,
+    base_path: str = "",
     chapter_map: dict[str, str],
     assets: AssetRegistry,
     headings: list[tuple[str, str]],
@@ -664,6 +696,7 @@ def _serialize_xhtml_node(
                         child,
                         page_url_path=page_url_path,
                         base_origin=base_origin,
+                        base_path=base_path,
                         chapter_map=chapter_map,
                         assets=assets,
                         headings=headings,
@@ -730,7 +763,7 @@ def _serialize_xhtml_node(
             if rewritten_img_src is not None:
                 val = rewritten_img_src
         elif tag == "a" and k == "href":
-            val = _rewrite_href(val, page_url_path, base_origin, chapter_map)
+            val = _rewrite_href(val, page_url_path, base_origin, chapter_map, base_path=base_path)
 
         seen_attrs.add(k)
         attrs_out.append((k, val))
@@ -767,6 +800,7 @@ def _serialize_xhtml_node(
             child,
             page_url_path=page_url_path,
             base_origin=base_origin,
+            base_path=base_path,
             chapter_map=chapter_map,
             assets=assets,
             headings=headings,
@@ -783,6 +817,8 @@ def _rewrite_href(
     page_url_path: str,
     base_origin: str,
     chapter_map: dict[str, str],
+    *,
+    base_path: str = "",
 ) -> str:
     h = href.strip()
     if not h or h.startswith("#") or h.startswith("mailto:") or h.startswith("tel:"):
@@ -790,7 +826,7 @@ def _rewrite_href(
     parsed = urllib.parse.urlparse(h)
     if parsed.scheme.lower() in ("http", "https"):
         if _is_same_origin(parsed, base_origin):
-            norm = _normalize_path(parsed.path)
+            norm = _strip_base_path(_normalize_path(parsed.path), base_path)
             if norm in chapter_map:
                 frag = f"#{parsed.fragment}" if parsed.fragment else ""
                 return chapter_map[norm] + frag
@@ -799,7 +835,7 @@ def _rewrite_href(
         return h
 
     if parsed.path.startswith("/"):
-        target = _normalize_path(parsed.path)
+        target = _strip_base_path(_normalize_path(parsed.path), base_path)
     else:
         base_dir = page_url_path if page_url_path.endswith("/") else posixpath.dirname(page_url_path) + "/"
         target = _normalize_path(posixpath.normpath(posixpath.join(base_dir, parsed.path)))
@@ -808,7 +844,7 @@ def _rewrite_href(
     if target in chapter_map:
         return chapter_map[target] + frag
     if base_origin:
-        return base_origin.rstrip("/") + target + frag
+        return base_origin.rstrip("/") + base_path + target + frag
     return h
 
 
@@ -847,6 +883,7 @@ def _render_chapter_xhtml(
     *,
     chapter_filename: str,
     base_origin: str,
+    base_path: str = "",
     chapter_map: dict[str, str],
     assets: AssetRegistry,
 ) -> tuple[str, list[tuple[str, str]], str]:
@@ -856,6 +893,7 @@ def _render_chapter_xhtml(
             child,
             page_url_path=article.url_path,
             base_origin=base_origin,
+            base_path=base_path,
             chapter_map=chapter_map,
             assets=assets,
             headings=headings,
@@ -1106,11 +1144,13 @@ def build_epub(
     *,
     book_title: str | None = None,
     book_description: str | None = None,
+    base_path: str = "",
 ) -> Path:
     if not article_paths:
         raise ValueError("At least one article path is required")
 
-    articles = [extract_article(site_root, p) for p in article_paths]
+    norm_base = _normalize_base_path(base_path)
+    articles = [extract_article(site_root, p, base_path=norm_base) for p in article_paths]
     base_origin = next((_extract_origin(a.canonical) for a in articles if a.canonical), "")
     title = book_title or articles[0].title
     description = book_description if book_description is not None else articles[0].description
@@ -1123,7 +1163,7 @@ def build_epub(
                 authors.append(a)
 
     chapter_map = {art.url_path: f"ch{i:02d}.xhtml" for i, art in enumerate(articles, start=1)}
-    assets = AssetRegistry(site_root)
+    assets = AssetRegistry(site_root, base_path=norm_base)
     chapter_payloads: list[tuple[str, str, str, str, list[tuple[str, str]], str]] = []
     for i, art in enumerate(articles, start=1):
         filename = chapter_map[art.url_path]
@@ -1131,6 +1171,7 @@ def build_epub(
             art,
             chapter_filename=filename,
             base_origin=base_origin,
+            base_path=norm_base,
             chapter_map=chapter_map,
             assets=assets,
         )
@@ -1196,6 +1237,7 @@ def main(argv: list[str] | None = None) -> int:
     group.add_argument("--all-series", action="store_true", help="Export every series under /series/")
     parser.add_argument("--out", type=Path, help="Output .epub file path (for --post/--slug/--series)")
     parser.add_argument("--out-dir", type=Path, default=Path("epub"), help="Output directory (for --all-series or default)")
+    parser.add_argument("--base-path", default="", help="Optional site baseURL subpath prefix (e.g. /blog)")
     args = parser.parse_args(argv)
 
     site_root = args.site
@@ -1203,26 +1245,28 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Site directory not found: {site_root}", file=sys.stderr)
         return 2
 
+    base_path = _normalize_base_path(args.base_path)
+
     if args.all_series:
         slugs = list_all_series(site_root)
         for slug in slugs:
-            stitle, parts = discover_series(site_root, slug)
+            stitle, parts = discover_series(site_root, slug, base_path=base_path)
             dest = args.out_dir / f"series-{_safe_filename_slug(slug)}.epub"
-            build_epub(site_root, parts, dest, book_title=stitle)
+            build_epub(site_root, parts, dest, book_title=stitle, base_path=base_path)
             print(f"Wrote {dest} ({len(parts)} chapters)")
         return 0
 
     if args.series:
-        stitle, parts = discover_series(site_root, args.series)
+        stitle, parts = discover_series(site_root, args.series, base_path=base_path)
         dest = args.out or (args.out_dir / f"series-{_safe_filename_slug(args.series)}.epub")
-        build_epub(site_root, parts, dest, book_title=stitle)
+        build_epub(site_root, parts, dest, book_title=stitle, base_path=base_path)
         print(f"Wrote {dest} ({len(parts)} chapters)")
         return 0
 
     post_path = args.post or f"/posts/{args.slug.strip('/')}/"
-    slug_name = _safe_filename_slug(post_path.strip("/").split("/")[-1] or "article")
+    slug_name = _safe_filename_slug(_strip_base_path(_normalize_path(post_path), base_path).strip("/").split("/")[-1] or "article")
     dest = args.out or (args.out_dir / f"{slug_name}.epub")
-    build_epub(site_root, [post_path], dest)
+    build_epub(site_root, [post_path], dest, base_path=base_path)
     print(f"Wrote {dest}")
     return 0
 

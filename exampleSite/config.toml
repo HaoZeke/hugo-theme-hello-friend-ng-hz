@@ -278,6 +278,11 @@ enableMissingTranslationPlaceholders = false
   form = true
   perPage = 5
 
+# Optional: EPUB 3 series download badges on /series/<slug>/ (pair with scripts/build_epub.py)
+[params.epub]
+  enabled = true
+  dir = "/epub"
+
 # Optional: Comment systems (uncomment one)
 # [params.utterances]
 #   issue = "pathname"

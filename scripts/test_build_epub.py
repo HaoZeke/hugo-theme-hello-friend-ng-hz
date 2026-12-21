@@ -846,6 +846,123 @@ class TestBuildEpub(unittest.TestCase):
             )
             self.assertEqual(build_epub.list_all_series(root), ["fortran-python"])
 
+    def test_list_all_series_skips_empty_series_pages(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            _write_site(root)
+            empty_dir = root / "series" / "upcoming-draft-series"
+            empty_dir.mkdir(parents=True)
+            (empty_dir / "index.html").write_text(
+                '<!DOCTYPE html><html lang="en"><body><main>'
+                '<h1>Upcoming</h1><ol class="series-parts"></ol>'
+                '</main></body></html>',
+                encoding="utf-8",
+            )
+            self.assertEqual(build_epub.list_all_series(root), ["fortran-python"])
+
+    def test_subpath_base_path_series_and_assets(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "public-subpath"
+            out_dir = Path(tmp) / "epubs"
+            (root / "ox-hugo").mkdir(parents=True)
+            (root / "ox-hugo" / "plot.png").write_bytes(SAMPLE_PNG)
+
+            p1 = root / "posts" / "part-one"
+            p1.mkdir(parents=True)
+            (p1 / "index.html").write_text(
+                """<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Part One :: Ada Lovelace</title>
+  <link rel="canonical" href="https://example.com/blog/posts/part-one/">
+  <meta property="article:published_time" content="2026-06-01T12:00:00Z">
+</head>
+<body>
+  <main id="main-content">
+    <article class="h-entry">
+      <h1 class="post-title p-name">Part One</h1>
+      <span class="p-author">Ada Lovelace</span>
+      <div class="post-content e-content">
+        <p>Read <a href="/blog/posts/part-two/#details">Part Two</a> or <a href="/blog/about/">About</a>.</p>
+        <p><img src="/blog/ox-hugo/plot.png" alt="Subpath plot"></p>
+      </div>
+    </article>
+  </main>
+</body>
+</html>
+""",
+                encoding="utf-8",
+            )
+
+            p2 = root / "posts" / "part-two"
+            p2.mkdir(parents=True)
+            (p2 / "index.html").write_text(
+                """<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Part Two :: Ada Lovelace</title>
+  <link rel="canonical" href="https://example.com/blog/posts/part-two/">
+  <meta property="article:published_time" content="2026-07-01T00:00:00Z">
+</head>
+<body>
+  <main id="main-content">
+    <article class="h-entry">
+      <h1 class="post-title p-name">Part Two</h1>
+      <span class="p-author">Ada Lovelace</span>
+      <div class="post-content e-content">
+        <h2 id="details">Details</h2>
+        <p>Back to <a href="https://example.com/blog/posts/part-one/">Part One</a>.</p>
+      </div>
+    </article>
+  </main>
+</body>
+</html>
+""",
+                encoding="utf-8",
+            )
+
+            s1 = root / "series" / "subpath-guide"
+            s1.mkdir(parents=True)
+            (s1 / "index.html").write_text(
+                """<!doctype html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Subpath Guide</title></head>
+<body>
+  <main>
+    <h1>Subpath Guide</h1>
+    <ol>
+      <li class="series-entry"><a class="series-part" href="/blog/posts/part-one/">Part One</a></li>
+      <li class="series-entry"><a class="series-part" href="/blog/posts/part-two/">Part Two</a></li>
+    </ol>
+  </main>
+</body>
+</html>
+""",
+                encoding="utf-8",
+            )
+
+            rc = build_epub.main(
+                ["--site", str(root), "--base-path", "/blog/", "--all-series", "--out-dir", str(out_dir)]
+            )
+            self.assertEqual(rc, 0)
+            epub_file = out_dir / "series-subpath-guide.epub"
+            self.assertTrue(epub_file.is_file())
+
+            with zipfile.ZipFile(epub_file, "r") as zf:
+                names = set(zf.namelist())
+                img_entries = [n for n in names if n.startswith("OEBPS/images/")]
+                self.assertEqual(len(img_entries), 1)
+                self.assertEqual(zf.read(img_entries[0]), SAMPLE_PNG)
+
+                ch1 = zf.read("OEBPS/ch01.xhtml").decode("utf-8")
+                ch2 = zf.read("OEBPS/ch02.xhtml").decode("utf-8")
+                self.assertIn('href="ch02.xhtml#details"', ch1)
+                self.assertIn('href="https://example.com/blog/about/"', ch1)
+                self.assertIn('src="images/plot-', ch1)
+                self.assertIn('href="ch01.xhtml"', ch2)
+
 
 if __name__ == "__main__":
     unittest.main()
