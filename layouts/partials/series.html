@@ -1,5 +1,5 @@
 {{- range .GetTerms "series" -}}
-  <nav class="series-index" aria-label="All posts in {{ .Title }}">
+  <nav class="series-index" aria-label="All posts in {{ .Title }}"{{ if partial "pagefind-enabled.html" $ }} data-pagefind-ignore{{ end }}>
     <h2><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
     {{ partial "series-list.html" (dict "term" . "current" $) }}
   </nav>

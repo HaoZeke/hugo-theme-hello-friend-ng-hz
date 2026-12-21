@@ -1,0 +1,22 @@
+{{- if gt (len .Pages) 1 }}
+{{- .Scratch.Set "hasArchiveFilter" true -}}
+<div class="archive-filter" hidden data-archive-filter role="region" aria-label="{{ i18n "filterArchive" | default "Filter archive" }}">
+  <div class="archive-filter__chips" role="group" aria-label="{{ i18n "filterArchive" | default "Filter archive" }}">
+    <button type="button" class="archive-filter__chip" data-filter-kind="all" aria-pressed="true">{{ i18n "filterAll" | default "All" }}</button>
+    <button type="button" class="archive-filter__chip" data-filter-kind="code" aria-pressed="false" hidden>{{ i18n "filterWithCode" | default "With code" }}</button>
+    <button type="button" class="archive-filter__chip" data-filter-kind="series" aria-pressed="false" hidden>{{ i18n "filterInSeries" | default "In a series" }}</button>
+  </div>
+  <label class="screen-reader-text" for="archive-filter-input">{{ i18n "filterArchive" | default "Filter archive" }}</label>
+  <input
+    type="search"
+    id="archive-filter-input"
+    class="archive-filter__input"
+    data-archive-filter-input
+    placeholder="{{ i18n "filterPlaceholder" | default "Filter by title or tag…" }}"
+    autocomplete="off"
+    spellcheck="false"
+  />
+  <span class="archive-filter__status" data-archive-filter-status role="status" aria-live="polite"></span>
+</div>
+<p class="archive-filter__empty" data-archive-filter-empty hidden>No matching entries on this page.</p>
+{{- end }}

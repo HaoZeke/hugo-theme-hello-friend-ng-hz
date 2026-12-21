@@ -1,0 +1,52 @@
+{{- $raw := .Params.syndication -}}
+{{- if $raw -}}
+  {{- $list := cond (reflect.IsSlice $raw) $raw (slice $raw) -}}
+  {{- $links := slice -}}
+  {{- range $item := $list -}}
+    {{- $url := "" -}}
+    {{- $label := "" -}}
+    {{- if reflect.IsMap $item -}}
+      {{- $url = strings.TrimSpace (printf "%v" (or (index $item "url") (index $item "href") "")) -}}
+      {{- $label = strings.TrimSpace (printf "%v" (or (index $item "label") (index $item "name") "")) -}}
+    {{- else -}}
+      {{- $url = strings.TrimSpace (printf "%v" $item) -}}
+    {{- end -}}
+    {{- if $url -}}
+      {{- with try (urls.Parse $url) -}}
+        {{- if and (not .Err) (in (slice "http" "https") .Value.Scheme) (ne .Value.Hostname "") (not .Value.User) -}}
+          {{- $host := lower .Value.Hostname -}}
+          {{- if not $label -}}
+            {{- if eq $host "news.ycombinator.com" -}}
+              {{- $label = "Hacker News" -}}
+            {{- else if eq $host "lobste.rs" -}}
+              {{- $label = "Lobsters" -}}
+            {{- else if or (eq $host "bsky.app") (hasSuffix $host ".bsky.app") -}}
+              {{- $label = "Bluesky" -}}
+            {{- else if eq $host "github.com" -}}
+              {{- $label = "GitHub" -}}
+            {{- else if or (eq $host "reddit.com") (hasSuffix $host ".reddit.com") -}}
+              {{- $label = "Reddit" -}}
+            {{- else if or (eq $host "x.com") (eq $host "twitter.com") -}}
+              {{- $label = "X" -}}
+            {{- else if or (eq $host "mathstodon.xyz") (eq $host "fosstodon.org") (eq $host "hachyderm.io") (in $host "mastodon") (findRE `^/@[^/]+/[0-9]+/?$` .Value.Path) -}}
+              {{- $label = "Mastodon" -}}
+            {{- else -}}
+              {{- $label = strings.TrimPrefix "www." $host -}}
+            {{- end -}}
+          {{- end -}}
+          {{- $links = $links | append (dict "url" $url "label" $label) -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if gt (len $links) 0 }}
+<div class="syndication" data-pagefind-ignore>
+  <span id="syndication-label" class="syndication__label">{{ i18n "alsoDiscussedOn" | default "Also discussed on" }}:</span>
+  <ul class="syndication__list" aria-labelledby="syndication-label">
+    {{- range $links }}
+    <li class="syndication__item"><a class="u-syndication" rel="syndication noopener noreferrer" href="{{ .url }}">{{ .label }}</a></li>
+    {{- end }}
+  </ul>
+</div>
+  {{- end -}}
+{{- end -}}

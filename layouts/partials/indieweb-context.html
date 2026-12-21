@@ -1,0 +1,48 @@
+{{- $kinds := slice
+  (dict "keys" (slice "in-reply-to" "inreplyto" "in_reply_to") "class" "u-in-reply-to" "label" "In reply to")
+  (dict "keys" (slice "bookmark-of" "bookmarkof" "bookmark_of") "class" "u-bookmark-of" "label" "Bookmark of")
+  (dict "keys" (slice "like-of" "likeof" "like_of") "class" "u-like-of" "label" "Liked")
+  (dict "keys" (slice "repost-of" "repostof" "repost_of") "class" "u-repost-of" "label" "Reposted")
+-}}
+{{- $entries := slice -}}
+{{- range $kind := $kinds -}}
+  {{- $raw := false -}}
+  {{- range $k := $kind.keys -}}
+    {{- if and (not $raw) (isset $.Params $k) -}}
+      {{- $raw = index $.Params $k -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if $raw -}}
+    {{- $list := cond (reflect.IsSlice $raw) $raw (slice $raw) -}}
+    {{- range $item := $list -}}
+      {{- $url := "" -}}
+      {{- $title := "" -}}
+      {{- if reflect.IsMap $item -}}
+        {{- $url = strings.TrimSpace (printf "%v" (or (index $item "url") (index $item "href") "")) -}}
+        {{- $title = strings.TrimSpace (printf "%v" (or (index $item "title") (index $item "label") (index $item "name") "")) -}}
+      {{- else -}}
+        {{- $url = strings.TrimSpace (printf "%v" $item) -}}
+      {{- end -}}
+      {{- if $url -}}
+        {{- with try (urls.Parse $url) -}}
+          {{- if and (not .Err) (in (slice "http" "https") .Value.Scheme) (ne .Value.Hostname "") (not .Value.User) -}}
+            {{- $display := $title | default (printf "%s%s" (strings.TrimPrefix "www." (lower .Value.Hostname)) (strings.TrimRight "/" .Value.Path)) -}}
+            {{- $entries = $entries | append (dict "class" $kind.class "label" $kind.label "url" $url "display" $display) -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if gt (len $entries) 0 }}
+<div class="indieweb-context" role="group" aria-label="Post context" data-pagefind-ignore>
+  <ul class="indieweb-context__list">
+    {{- range $entries }}
+    <li class="indieweb-context__item">
+      <span class="indieweb-context__kind">{{ .label }}</span>
+      <a class="{{ .class }}" rel="noopener noreferrer" href="{{ .url }}">{{ .display }}</a>
+    </li>
+    {{- end }}
+  </ul>
+</div>
+{{- end -}}

@@ -86,8 +86,9 @@ Configure heading depth in `hugo.toml`:
 ```
 
 - On mobile and tablet viewports (`< 75rem`), the TOC renders as a clean collapsible `<details id="toc" class="article-contents">` disclosure above the article body.
-- On wide viewports (`>= 75rem`), `.article-body:has(.article-contents)` automatically places the TOC into a sticky right-margin CSS Grid sidebar (`inset-block-start: 1rem`) without crowding the `44rem` reading measure.
+- On wide viewports (`>= 75rem`), `.article-body:has(.article-contents)` automatically places the TOC into a sticky right-margin CSS Grid sidebar (`inset-block-start: 1rem`) without crowding the `44rem` reading measure, with deferred `assets/js/toc-scrollspy.js` highlighting the active heading via `IntersectionObserver` (`aria-current="location"`).
 - Pages without nested headings (`<li>`) omit the TOC wrapper automatically.
+- Single articles also display a zero-JS pure-CSS scroll-linked reading progress bar (`layouts/partials/reading-progress.html`, driven by `animation-timeline: scroll(root)` and disabled automatically under `prefers-reduced-motion`). Opt out site-wide with `[params] readingProgress = false` or per page with `readingProgress: false`.
 
 ---
 
@@ -156,6 +157,29 @@ For light-mode-adaptive syntax highlighting (WCAG AA tokens on `#f6f7f9` in ligh
 ```toml
 [params.syntax]
   theme = "auto"
+```
+
+### Filename Headers, Diff Tinting & Synced Code Tabs
+
+`layouts/_default/_markup/render-codeblock.html` enhances Markdown fenced code blocks while preserving `.highlight-wrapper > .highlight` for copy and folding scripts:
+
+- **Filename headers & language badges:** Pass `{title="path/to/file.rs"}` (aliases: `filename`, `file`, `caption`) on any code fence to display a header bar with the filename and language badge.
+- **Diff tinting & focus dimming:** `diff` fences (or `{diff=true}`) tint added/removed lines; `{focus=true}` paired with Chroma's `hl_lines` dims non-highlighted lines.
+- **Synced tabbed examples (`{{< code-tabs >}}` / `{{< tab >}}`):** Render accessible ARIA tablists (`assets/js/code-tabs.js`, loaded only on pages with code tabs) whose selected tab key persists across tab groups with the same `group` via `localStorage`:
+
+```markdown
+{{< code-tabs group="pkg" label="Install command" >}}
+{{< tab label="Pixi" key="pixi" >}}
+```bash
+pixi add numpy
+```
+{{< /tab >}}
+{{< tab label="uv" key="uv" >}}
+```bash
+uv pip install numpy
+```
+{{< /tab >}}
+{{< /code-tabs >}}
 ```
 
 ### Copy-to-Clipboard Button
@@ -596,8 +620,53 @@ Example using Hugo's built-in `figure` shortcode:
 ```
 
 - Linked `figure.plot` and `figure.drawing` elements show `cursor: zoom-in` so readers can inspect the unmodified original.
+- **Native `<dialog>` Lightbox (`assets/js/lightbox.js`):** Single pages containing images or figures automatically enable a keyboard-accessible lightbox (`Esc` to close, `←`/`→` for gallery navigation, live `<picture>`/`srcset` resolution) with an **Original colors** toggle (`c` when single-key shortcuts are enabled) for `.plot` and `.drawing` figures. Opt out site-wide with `[params] lightbox = false`.
 - Under `@media (forced-colors: active)` and `@media print`, `.plot` and `.drawing` filters automatically reset to `none`.
 - **Leave these classes off** photographs, UI screenshots, and plots where greyscale luminance carries numerical meaning.
+
+---
+
+## Editorial Freshness, Margin Sidenotes, Related Posts & Backlinks
+
+### Editorial Freshness & Supersession Notices (`layouts/partials/post-freshness.html`)
+
+Flag superseded guides or archival posts automatically (all notices carry `data-pagefind-ignore`):
+
+```toml
+[params.freshness]
+  enabled = true
+  maxAgeYears = 5 # optional age threshold using max(date, lastmod)
+```
+
+Per-page frontmatter options:
+
+```yaml
+superseded_by: "/posts/newer-guide/" # or { url = "...", title = "..." }
+outdated_note: "API signatures changed in v2; see the migration guide."
+evergreen: true # opt out of age-based archival notices (alias: freshness: false)
+```
+
+Relative `superseded_by` targets are verified via `site.GetPage` and `os.FileExists` (rendering plain text with a build warning if unresolved rather than a broken link).
+
+### Tufte-Style Margin Sidenotes (`{{< sidenote >}}`)
+
+```markdown
+{{< sidenote label="Margin note" side="left" >}}
+Supplementary note rendered as a margin aside on wide viewports (`>= 75rem`) and an accessible `<details>` disclosure on narrow screens.
+{{< /sidenote >}}
+```
+
+`assets/js/sidenotes.js` loads only on pages containing sidenotes and responds live to viewport breakpoint changes.
+
+### Related Posts & Build-Time Internal Backlinks
+
+Opt in via `hugo.toml` (disable per page with `relatedPosts: false` or `backlinks: false`):
+
+```toml
+[params]
+  relatedPosts = true # uses Hugo's [related] indices
+  backlinks = true    # build-time cached scan of internal links & ref/relref shortcodes
+```
 
 ---
 
@@ -804,36 +873,49 @@ To publish a clean JSON document index for Babbler to ingest (`layouts/index.bab
 
 `layouts/index.babblersearch.json` emits a JSON array of `{ id, url, title, section, content, tags }` for `searchableSections` (or all configured content sections). `assets/js/babbler-search.js` validates returned links against the site origin and strips remote markup via `DOMParser` before rendering snippets.
 
-### Optional Lazy-Loaded Algolia DocSearch
+### Optional Lazy-Loaded Algolia DocSearch (Self-Hosted)
 
-To add a command-palette modal triggered by `Ctrl+K` / `Cmd+K` without paying upfront CDN costs on every page load:
+To add a command-palette modal triggered by the header/footer Search buttons or `Ctrl+K` / `Cmd+K` / `/` without paying upfront CDN costs on every page load:
 
 ```toml
 [params.search]
   enable = true
   backend = "docsearch"
+  fallback = "pagefind" # optional: power /search/ with a static Pagefind index offline
   searchableSections = ["posts"]
 
 [params.algolia]
   appID = "YOUR_APP_ID"
   apiKey = "YOUR_SEARCH_ONLY_API_KEY"
   indexName = "your_index_name"
+  # Optional HTTPS CDN overrides (defaults to bundled first-party assets via Hugo Pipes):
+  # docsearchCss = "https://..."
+  # docsearchCssIntegrity = "sha384-..."
+  # docsearchJs = "https://..."
+  # docsearchJsIntegrity = "sha384-..."
 ```
 
-`assets/js/quick-search.js` renders a plain footer link (`Search Ctrl+K`) and downloads pinned `@docsearch/js@3.9.0` + `@docsearch/css@3.9.0` with verified **SHA-384 Subresource Integrity (`integrity`)** **only** when a reader clicks Search or presses `Ctrl+K` / `Cmd+K`. If the CDN fails or JavaScript is disabled, the link navigates cleanly to `/search/`.
+The theme bundles `@docsearch/js@3.9.0` and `@docsearch/css@3.9.0` under `assets/vendor/docsearch/` and fingerprints them via Hugo Pipes with **SHA-384 Subresource Integrity (`integrity`)**. `assets/js/quick-search.js` loads those first-party assets **only** when a reader clicks Search or presses `Ctrl+K` / `Cmd+K` / `/`. When offline (`navigator.onLine === false`), if an asset fails to load, or if JavaScript is disabled, search routes cleanly to `/search/`.
 
-### Optional Pagefind Static Search
+### Optional Pagefind Static Search (Primary or Hybrid Fallback)
 
-For sites without Algolia DocSearch that want pre-indexed chunked static search:
+For pre-indexed chunked static search as either the primary backend (`backend = "pagefind"`) or an offline archive fallback alongside DocSearch or Babbler (`fallback = "pagefind"`):
 
 ```toml
 [params.search]
   enable = true
-  backend = "pagefind"
+  backend = "pagefind" # or pair backend = "docsearch" with fallback = "pagefind"
   # pagefindBundle = "/pagefind/pagefind.js" # optional subpath override
 ```
 
-Articles automatically emit `data-pagefind-body` and `data-pagefind-filter="section:<section>"` when `backend = "pagefind"`. Run `npx pagefind --site public` after `hugo`; if the Pagefind bundle is absent, `/search/` falls back to local `index.json`.
+When either `backend = "pagefind"` or `fallback = "pagefind"` is enabled, articles automatically emit `data-pagefind-body`, `data-pagefind-filter="section:<section>"`, `data-pagefind-meta`, and `data-pagefind-ignore` on non-body chrome (byline, TOC, PDF/code/series/citation, freshness, IndieWeb, syndication, backlinks, and related-posts panels). Run `npx pagefind --site public` after `hugo`; if the Pagefind bundle is absent, `/search/` falls back transparently to local `index.json`.
+
+### Command Palette, Smart 404, Archive Filter & Keyboard Shortcuts
+
+- **Native `<dialog>` Command Palette (`assets/js/command-palette.js`):** Active whenever `[params.search] enable = true` and DocSearch is not mounted. Opens with `Ctrl+K` / `Cmd+K` (or `/` when single-key shortcuts are enabled) to search posts, navigate sections, or trigger theme/Snapper/shortcuts commands.
+- **Smart 404 Suggestions (`assets/js/smart-404.js`):** On `404.html`, scores the requested URL slug against `/index.json` and surfaces the closest matching pages inside a polite `aria-live` region alongside a site search form.
+- **Client-Side Archive Filter (`assets/js/archive-filter.js`):** Section, taxonomy, and author archive pages with more than one entry display live year counts, text filtering, and **With code** / **In a series** filter chips.
+- **Keyboard Shortcuts Dialog (`assets/js/keyboard-shortcuts.js`):** Press `?` (or use the footer **Shortcuts** button) to inspect available keys (`Ctrl+K`/`/`, `t` theme, `s` Snapper, `?` help, `Esc` close). Includes a persisted WCAG 2.1.4 checkbox (`localStorage["hf-shortcuts"]`) to disable all single-character shortcuts while keeping `Ctrl+K` / `Cmd+K` and button triggers active. Opt out site-wide with `[params] keyboardShortcuts = false`.
 
 ---
 
@@ -1189,9 +1271,12 @@ sharing:
 
 ## IndieWeb, Feeds, Discovery & Structured Data
 
-### Microformats2
+### Microformats2, Micro-Post Kinds & Syndication Links
 
 Posts (`layouts/posts/single.html` and `article-byline.html`) emit semantic microformats2 markup out of the box: `h-entry`, `p-name`, `u-url`, `e-content`, `p-author h-card`, `dt-published`, and `dt-updated`.
+
+- **Micro-post context (`layouts/partials/indieweb-context.html`):** Add `in-reply-to`, `bookmark-of`, `like-of`, or `repost-of` in frontmatter (a URL string, `{ url, title }` map, or list) to render validated `u-in-reply-to` / `u-bookmark-of` / `u-like-of` / `u-repost-of` links.
+- **Syndication links (`layouts/partials/syndication.html`):** Add `syndication` URLs in frontmatter to render `rel="syndication"` / `u-syndication` pills with automatic service labels (Hacker News, Lobsters, Bluesky, Mastodon, GitHub, Reddit, X).
 
 ### Webmentions
 
@@ -1223,6 +1308,18 @@ WEBMENTIONS_DOMAIN=example.com WEBMENTIONS_TOKEN="$WEBMENTIONS_TOKEN" \
 ```
 
 Pass `--all` for an initial full backfill, `--since-days 30` (default) or `--since <iso>` for incremental CI builds, `--base-path /blog` for subpath deployments, and `--strict` to fail if credentials are unset. Run `node scripts/fetch-webmentions.mjs --help` for all options.
+
+Send outgoing webmentions from built HTML articles with the zero-dependency, SSRF-hardened sender (`scripts/send-webmentions.mjs`, using single-lookup `node:http`/`node:https` with `net.BlockList`, incremental append-on-send log idempotency, and a 30-day negative cache for non-supporting targets):
+
+```bash
+node themes/hello-friend-ng-hz/scripts/send-webmentions.mjs \
+  --site public --base-url https://example.com --dry-run
+```
+
+### Blogroll, OPML 2.0 Export & `/feeds/` Hub
+
+- **Blogroll + OPML (`layouts/_default/blogroll.html`, `layouts/partials/blogroll-opml.opml`):** Populate `data/blogroll.toml` with grouped or flat feeds, add `content/blogroll.md` with `layout: "blogroll"`, and register `[mediaTypes."text/x-opml"]` + `[outputFormats.OPML]` (added to `outputs.home`) to publish a deterministic `/blogroll.opml` export alongside the HTML directory.
+- **Feeds Directory (`layouts/_default/feeds.html`):** Create `content/feeds.md` with `layout: "feeds"` to publish a single discovery hub listing site-wide, section, series, featured/top tag, category, Babbler comment, and OPML feeds.
 
 ### JSON Feed 1.1 & Configurable RSS (`[params.rss]`)
 

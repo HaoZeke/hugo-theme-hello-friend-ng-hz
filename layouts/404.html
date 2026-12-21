@@ -12,6 +12,19 @@
                 <a href="{{ site.Home.RelPermalink }}"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-home"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>{{ i18n "home" }}</a>
                 <a href="{{ printf "%s/" $archiveSection | relLangURL }}"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-archive"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>{{ i18n "archives" }}</a>
             </p>
+            {{- if .Site.Params.Search.Enable }}
+            <form role="search" class="not-found-search" action="{{ "search/" | relLangURL }}" method="get">
+                <label for="not-found-search-input" class="screen-reader-text">{{ i18n "searchSite" | default "Search this site" }}</label>
+                <input type="search" id="not-found-search-input" name="q" placeholder="{{ i18n "searchPlaceholder" | default "Search posts, tags, or commands…" }}" autocomplete="off">
+                <button type="submit">{{ i18n "searchButton" | default "Search" }}</button>
+            </form>
+            {{- end }}
+            {{- if site.Home.OutputFormats.Get "JSON" }}
+            <section class="not-found-suggestions" id="not-found-suggestions" hidden data-index="{{ "index.json" | relLangURL }}" aria-live="polite">
+                <h2>{{ i18n "closestMatches" | default "Closest matches" }}</h2>
+                <ul class="not-found-suggestions__list" id="not-found-suggestions-list"></ul>
+            </section>
+            {{- end }}
         </div>
     </div>
 </main>

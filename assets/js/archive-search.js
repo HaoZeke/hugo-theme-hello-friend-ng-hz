@@ -153,7 +153,14 @@
   }
 
   function pagefindEnabled() {
-    return form.dataset.backend === "pagefind" && typeof window.pagefindSearch === "function";
+    return (
+      (form.dataset.backend === "pagefind" || form.dataset.fallback === "pagefind") &&
+      typeof window.pagefindSearch === "function"
+    );
+  }
+
+  function allSectionValues() {
+    return Array.from(form.querySelectorAll('input[name="search-section"]'), el => el.value);
   }
 
   async function local(id, query, sections, include, note) {
@@ -181,22 +188,27 @@
     }
   }
 
-  async function search(id, query, sections, include, comments) {
+  async function tryPagefind(id, query, sections, allSections, extraNote) {
+    const found = await window.pagefindSearch(form.dataset, query, sections, allSections);
+    if (id !== revision) return;
+    if (fields) fields.hidden = true;
+    if (babblerFields) babblerFields.hidden = true;
+    render(found, query);
+    if (extraNote) {
+      status.textContent += " " + extraNote;
+    } else if (
+      form.dataset.fallback === "pagefind" &&
+      form.dataset.backend !== "pagefind" &&
+      results.childElementCount > 0
+    ) {
+      status.textContent += " (offline index)";
+    }
+  }
+
+  async function search(id, query, sections, allSections, include, comments) {
     status.textContent = "Searching…";
     let note = "";
-    if (pagefindEnabled()) {
-      try {
-        const found = await window.pagefindSearch(form.dataset, query, sections);
-        if (id !== revision) return;
-        if (fields) fields.hidden = true;
-        if (babblerFields) babblerFields.hidden = true;
-        render(found, query);
-        return;
-      } catch (_) {
-        if (id !== revision) return;
-        note = "(Pagefind index is unavailable, so this used the local index.)";
-      }
-    } else if (hostedEnabled()) {
+    if (hostedEnabled()) {
       if (Date.now() >= hostedRetryAt) {
         const controller = new AbortController();
         pending = controller;
@@ -214,8 +226,26 @@
           if (pending === controller) pending = null;
         }
       }
+      if (pagefindEnabled()) {
+        try {
+          const fallbackNote = "(Hosted search is unavailable, so this used the offline index" +
+            (comments ? "; comments aren’t included" : "") + ".)";
+          await tryPagefind(id, query, sections, allSections, fallbackNote);
+          return;
+        } catch (_) {
+          if (id !== revision) return;
+        }
+      }
       note = "(Hosted search is unavailable, so this used the local index" +
         (comments ? "; comments aren’t included" : "") + ".)";
+    } else if (pagefindEnabled()) {
+      try {
+        await tryPagefind(id, query, sections, allSections, "");
+        return;
+      } catch (_) {
+        if (id !== revision) return;
+        note = "(Pagefind index is unavailable, so this used the local index.)";
+      }
     }
     await local(id, query, sections, include, note);
   }
@@ -227,11 +257,12 @@
     const query = input.value.trim();
     const data = new FormData(form);
     const sections = data.getAll("search-section");
+    const allSections = allSectionValues();
     const comments = form.dataset.babblerComments === "true" && (!commentsBox || data.has("search-comments"));
     results.replaceChildren();
     if (query.length < 2) { status.textContent = hint; return; }
     if (!sections.length) { status.textContent = "Choose a section to search."; return; }
-    timer = setTimeout(() => search(id, query, sections, data.getAll("search-include"), comments), delay);
+    timer = setTimeout(() => search(id, query, sections, allSections, data.getAll("search-include"), comments), delay);
   }
 
   form.hidden = false;

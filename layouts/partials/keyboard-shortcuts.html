@@ -1,0 +1,42 @@
+{{- if ne .Site.Params.keyboardShortcuts false -}}
+<dialog id="keyboard-shortcuts-dialog" class="shortcuts-dialog" aria-labelledby="shortcuts-dialog-title">
+  <div class="shortcuts-dialog__panel">
+    <div class="shortcuts-dialog__header">
+      <h2 id="shortcuts-dialog-title">{{ i18n "keyboardShortcuts" | default "Keyboard shortcuts" }}</h2>
+      <button type="button" class="shortcuts-dialog__close" data-dialog-close aria-label="Close keyboard shortcuts">&times;</button>
+    </div>
+    <dl class="shortcuts-dialog__list">
+      {{- if .Site.Params.Search.Enable }}
+      <div class="shortcuts-dialog__row">
+        <dt><kbd>Ctrl</kbd>+<kbd>K</kbd> / <kbd>/</kbd></dt>
+        <dd>Open search</dd>
+      </div>
+      {{- end }}
+      <div class="shortcuts-dialog__row">
+        <dt><kbd>t</kbd></dt>
+        <dd>Toggle light / dark theme</dd>
+      </div>
+      {{- if partial "snapper-active.html" . }}
+      <div class="shortcuts-dialog__row">
+        <dt><kbd>s</kbd></dt>
+        <dd>Toggle one sentence per line</dd>
+      </div>
+      {{- end }}
+      <div class="shortcuts-dialog__row">
+        <dt><kbd>?</kbd></dt>
+        <dd>Show or hide keyboard shortcuts</dd>
+      </div>
+      <div class="shortcuts-dialog__row">
+        <dt><kbd>Esc</kbd></dt>
+        <dd>Close open dialog</dd>
+      </div>
+    </dl>
+    <div class="shortcuts-dialog__prefs">
+      <label class="shortcuts-dialog__toggle" for="shortcuts-enabled">
+        <input type="checkbox" id="shortcuts-enabled" checked />
+        <span>{{ i18n "enableSingleKeyShortcuts" | default "Enable single-key shortcuts (/, t, s, ?)" }}</span>
+      </label>
+    </div>
+  </div>
+</dialog>
+{{- end -}}

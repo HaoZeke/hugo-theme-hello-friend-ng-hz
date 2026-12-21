@@ -34,6 +34,14 @@ jobs:
           set -euo pipefail
           node --test scripts/*.test.mjs
           node scripts/fetch-webmentions.mjs --help >/dev/null
+          node scripts/send-webmentions.mjs --help >/dev/null
+          bash scripts/build-pagefind.sh --help >/dev/null
+
+      - name: Run Python script unit tests
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s scripts -p 'test_*.py' -v
+          python3 scripts/build_epub.py --help >/dev/null
 
       - name: Install PostCSS, Autoprefixer, Dart Sass, and parse5
         run: |
@@ -67,6 +75,11 @@ jobs:
           hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --minify --gc
           hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --baseURL "https://example.com/blog/" --destination public-subpath --minify --gc
 
+      - name: Build Pagefind index for exampleSite
+        run: |
+          set -euo pipefail
+          bash scripts/build-pagefind.sh exampleSite/public --force-language en
+
       - name: Verify build outputs
         run: |
           set -euo pipefail
@@ -75,6 +88,11 @@ jobs:
           test -s exampleSite/public/posts/index.html
           test -s exampleSite/public/stats/index.html
           test -s exampleSite/public/packages/index.html
+          test -s exampleSite/public/feeds/index.html
+          test -s exampleSite/public/blogroll/index.html
+          test -s exampleSite/public/blogroll.opml
+          test -s exampleSite/public/pagefind/pagefind.js
+          test -s exampleSite/public/pagefind/pagefind-entry.json
           test -s exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
           test -s exampleSite/public/fr/stats/index.html
           test -s exampleSite/public-subpath/stats/index.html

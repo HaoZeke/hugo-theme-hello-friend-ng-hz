@@ -69,6 +69,51 @@ other = "Accueil"
 [notFound]
 other = "Oups, page non trouvée …"
 
+[searchSite]
+other = "Rechercher sur ce site"
+
+[searchPlaceholder]
+other = "Rechercher des articles, étiquettes ou commandes…"
+
+[searchButton]
+other = "Rechercher"
+
+[closestMatches]
+other = "Pages les plus proches"
+
+[commandPaletteTitle]
+other = "Recherche rapide et commandes"
+
+[keyboardShortcuts]
+other = "Raccourcis clavier"
+
+[enableSingleKeyShortcuts]
+other = "Activer les raccourcis à touche unique (/, t, s, ?)"
+
+[relatedPosts]
+other = "Articles connexes"
+
+[backlinks]
+other = "Référencé par"
+
+[alsoDiscussedOn]
+other = "Également discuté sur"
+
+[filterArchive]
+other = "Filtrer les archives"
+
+[filterAll]
+other = "Tous"
+
+[filterWithCode]
+other = "Avec code"
+
+[filterInSeries]
+other = "En série"
+
+[filterPlaceholder]
+other = "Filtrer par titre ou étiquette…"
+
 
 # posts/single.html
 #

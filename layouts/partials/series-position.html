@@ -3,7 +3,7 @@
   {{- $parts := .Pages.ByDate -}}
   {{- range $i, $part := $parts -}}
     {{- if eq $part $ -}}
-      <nav class="series-position" aria-label="Reading order for {{ $term.Title }}">
+      <nav class="series-position" aria-label="Reading order for {{ $term.Title }}"{{ if partial "pagefind-enabled.html" $ }} data-pagefind-ignore{{ end }}>
         <a href="{{ $term.RelPermalink }}">{{ $term.Title }}</a>
         <span>Part {{ add $i 1 }} of {{ len $parts }}</span>
         {{- if gt $i 0 }}

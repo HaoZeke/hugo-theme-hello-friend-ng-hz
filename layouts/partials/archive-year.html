@@ -1,11 +1,33 @@
 <section class="archive-year">
-  <h2>{{ .Key }}</h2>
+  <h2>{{ .Key }} <span class="archive-year__count" data-year-total="{{ len .Pages }}">({{ len .Pages }})</span></h2>
   <ul class="archive-list" role="list">
     {{- range .Pages }}
-      <li class="archive-entry">
+      {{- $hasCode := partial "post-code-data.html" . -}}
+      {{- $seriesList := slice -}}
+      {{- with .Params.series -}}
+        {{- if reflect.IsSlice . -}}{{- $seriesList = . -}}{{- else -}}{{- $seriesList = slice . -}}{{- end -}}
+      {{- end -}}
+      {{- $inSeries := gt (len $seriesList) 0 -}}
+      {{- $terms := slice (.LinkTitle | plainify) -}}
+      {{- with .Params.tags -}}
+        {{- if reflect.IsSlice . -}}
+          {{- range . -}}{{- $terms = $terms | append (printf "%v" .) -}}{{- end -}}
+        {{- else -}}
+          {{- $terms = $terms | append (printf "%v" .) -}}
+        {{- end -}}
+      {{- end -}}
+      {{- with .Params.categories -}}
+        {{- if reflect.IsSlice . -}}
+          {{- range . -}}{{- $terms = $terms | append (printf "%v" .) -}}{{- end -}}
+        {{- else -}}
+          {{- $terms = $terms | append (printf "%v" .) -}}
+        {{- end -}}
+      {{- end -}}
+      {{- range $seriesList -}}{{- $terms = $terms | append (printf "%v" .) -}}{{- end -}}
+      <li class="archive-entry"{{ if $hasCode }} data-has-code="true"{{ end }}{{ if $inSeries }} data-in-series="true"{{ end }} data-filter-text="{{ lower (delimit $terms " ") }}">
         <a class="archive-title" href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>
         <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 Jan" }}</time>
-        {{- if partial "post-code-data.html" . }}
+        {{- if $hasCode }}
           <a class="archive-source" href="{{ .RelPermalink }}#article-code"
              aria-label="Code for {{ .LinkTitle | plainify }}">Code</a>
         {{- end }}

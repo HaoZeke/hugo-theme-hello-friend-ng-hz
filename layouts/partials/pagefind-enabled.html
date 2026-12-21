@@ -1,0 +1,18 @@
+{{- /* Return true when Pagefind indexing and client search are enabled (primary backend or fallback). */ -}}
+{{- $on := false -}}
+{{- if reflect.IsMap site.Params.search -}}
+  {{- $search := site.Params.search -}}
+  {{- $falsy := slice "false" "0" "no" "off" "" -}}
+  {{- $enabled := true -}}
+  {{- if isset $search "enable" -}}
+    {{- $v := index $search "enable" -}}
+    {{- $enabled = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+  {{- else if isset $search "enabled" -}}
+    {{- $v := index $search "enabled" -}}
+    {{- $enabled = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+  {{- end -}}
+  {{- $backend := lower (strings.TrimSpace (printf "%v" (index $search "backend" | default ""))) -}}
+  {{- $fallback := lower (strings.TrimSpace (printf "%v" (index $search "fallback" | default ""))) -}}
+  {{- $on = and $enabled (or (eq $backend "pagefind") (eq $fallback "pagefind")) -}}
+{{- end -}}
+{{- return $on -}}

@@ -1,0 +1,1168 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import vm from "node:vm";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const ROOT = join(__dirname, "..");
+const PAGEFIND_SRC = readFileSync(join(ROOT, "assets/js/pagefind-search.js"), "utf8");
+const QUICK_SEARCH_SRC = readFileSync(join(ROOT, "assets/js/quick-search.js"), "utf8");
+
+const toPlain = value => JSON.parse(JSON.stringify(value));
+const flush = async () => {
+  await new Promise(resolve => setImmediate(resolve));
+  await new Promise(resolve => setImmediate(resolve));
+};
+
+function createPagefindHarness({ origin = "https://example.com", mockImport } = {}) {
+  const parserCalls = [];
+  class MockDOMParser {
+    parseFromString(input, type) {
+      parserCalls.push({ input, type });
+      assert.equal(type, "text/html");
+      const stripped = String(input)
+        .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+        .replace(/<[^>]*>/g, "")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;|&#x27;/g, "'")
+        .replace(/&amp;/g, "&");
+      return { body: { textContent: stripped } };
+    }
+  }
+
+  const windowObj = {};
+  const sandbox = {
+    window: windowObj,
+    location: new URL(origin + "/search/"),
+    URL,
+    DOMParser: MockDOMParser,
+    document: {
+      createElement() {
+        throw new Error("pagefind-search.js must not use document.createElement / innerHTML");
+      },
+    },
+    __mockImport: mockImport || (async () => {
+      throw new Error("unexpected dynamic import");
+    }),
+  };
+
+  let replaced = 0;
+  const patched = PAGEFIND_SRC.replace(/\bimport\(url\)/g, () => {
+    replaced += 1;
+    return "__mockImport(url)";
+  });
+  assert.equal(replaced, 1, "expected exactly one dynamic import(url) in pagefind-search.js");
+  vm.runInNewContext(patched, sandbox, { filename: "pagefind-search.js" });
+  assert.equal(typeof windowObj.pagefindSearch, "function");
+  return { pagefindSearch: windowObj.pagefindSearch, parserCalls };
+}
+
+class MockElement {
+  constructor(tagName, { id = "", attrs = {}, dataset = {}, classes = [] } = {}) {
+    this.tagName = tagName.toLowerCase();
+    this.id = id;
+    this.attrs = new Map(Object.entries(attrs));
+    this.dataset = { ...dataset };
+    this.classes = new Set(classes);
+    this.children = [];
+    this.parent = null;
+    this.isConnected = true;
+    this.listeners = new Map();
+    this.focused = 0;
+    this.lastFocusOpts = undefined;
+    this.clicked = 0;
+    if (attrs.href !== undefined) this.href = attrs.href;
+    if (attrs.src !== undefined) this.src = attrs.src;
+  }
+
+  getAttribute(name) {
+    if (this.attrs.has(name)) return this.attrs.get(name);
+    if (name === "href" && this.href !== undefined) return this.href;
+    if (name === "src" && this.src !== undefined) return this.src;
+    return null;
+  }
+
+  setAttribute(name, value) {
+    this.attrs.set(name, String(value));
+  }
+
+  removeAttribute(name) {
+    this.attrs.delete(name);
+  }
+
+  appendChild(child) {
+    child.parent = this;
+    child.isConnected = true;
+    this.children.push(child);
+    return child;
+  }
+
+  prepend(child) {
+    child.parent = this;
+    child.isConnected = true;
+    this.children.unshift(child);
+  }
+
+  remove() {
+    if (!this.parent) return;
+    const idx = this.parent.children.indexOf(this);
+    if (idx >= 0) this.parent.children.splice(idx, 1);
+    this.parent = null;
+    this.isConnected = false;
+  }
+
+  addEventListener(type, fn) {
+    if (!this.listeners.has(type)) this.listeners.set(type, []);
+    this.listeners.get(type).push(fn);
+  }
+
+  dispatch(type, overrides = {}) {
+    const event = {
+      defaultPrevented: false,
+      button: 0,
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: false,
+      altKey: false,
+      preventDefault() {
+        this.defaultPrevented = true;
+      },
+      ...overrides,
+    };
+    for (const fn of this.listeners.get(type) || []) {
+      fn(event);
+    }
+    return event;
+  }
+
+  focus(opts) {
+    this.focused += 1;
+    this.lastFocusOpts = opts;
+  }
+
+  click() {
+    this.clicked += 1;
+  }
+
+  querySelector(selector) {
+    if (selector === "a") {
+      return this.children.find(child => child.tagName === "a") || null;
+    }
+    if (selector === ".DocSearch-Button") {
+      return this.children.find(child => child.classes.has("DocSearch-Button")) || null;
+    }
+    return null;
+  }
+
+  querySelectorAll(selector) {
+    const wanted = selector.toLowerCase();
+    return this.children.filter(child => child.tagName === wanted);
+  }
+}
+
+function createQuickSearchHarness({
+  origin = "https://example.com",
+  pathname = "/posts/demo/",
+  onLine = true,
+  dataset = {},
+  hasSearchQuery = false,
+  headerHref = "/search/",
+  footerHref = "/search/",
+  shortcuts = "on",
+  dialogOpen = false,
+  popoverOpen = false,
+  ariaModalOpen = false,
+  popoverThrows = false,
+  docsearchInputValue = "",
+  onResourceLoad,
+  setTimeout: customSetTimeout,
+  clearTimeout: customClearTimeout,
+} = {}) {
+  const navigations = [];
+  const docsearchCalls = [];
+  const loadedResources = [];
+  const docListeners = new Map();
+  const winCaptureListeners = new Map();
+  const winBubbleListeners = new Map();
+  const observers = [];
+  let mountedButton = null;
+
+  const parsedLocation = new URL(pathname, origin);
+  const locationObj = {
+    origin: parsedLocation.origin,
+    href: parsedLocation.href,
+    protocol: parsedLocation.protocol,
+    host: parsedLocation.host,
+    hostname: parsedLocation.hostname,
+    pathname: parsedLocation.pathname,
+    assign(target) {
+      navigations.push(String(target));
+    },
+  };
+
+  const container = new MockElement("div", {
+    id: "docsearch-footer",
+    dataset: {
+      application: "APP123",
+      index: "blog-index",
+      key: "SEARCHKEY",
+      searchUrl: footerHref,
+      ...dataset,
+    },
+  });
+  const footerLink = new MockElement("a", { attrs: { href: footerHref } });
+  container.appendChild(footerLink);
+
+  const headerTrigger = new MockElement("a", {
+    attrs: { href: headerHref, "data-quick-search": "" },
+    classes: ["button"],
+  });
+  const searchQuery = hasSearchQuery ? new MockElement("input", { id: "search-query" }) : null;
+
+  const body = new MockElement("body");
+  const bodyClasses = new Set();
+  const notifyBodyClassChange = () => {
+    for (const obs of observers) {
+      if (obs.connected && obs.target === body) {
+        queueMicrotask(() =>
+          obs.callback([{ type: "attributes", attributeName: "class", target: body }], obs)
+        );
+      }
+    }
+  };
+  body.classList = {
+    add(name) {
+      bodyClasses.add(name);
+      notifyBodyClassChange();
+    },
+    remove(name) {
+      bodyClasses.delete(name);
+      notifyBodyClassChange();
+    },
+    contains(name) {
+      return bodyClasses.has(name);
+    },
+  };
+
+  class MockMutationObserver {
+    constructor(callback) {
+      this.callback = callback;
+      this.target = null;
+      this.options = null;
+      this.connected = false;
+    }
+
+    observe(target, options) {
+      this.target = target;
+      this.options = options;
+      this.connected = true;
+      observers.push(this);
+    }
+
+    disconnect() {
+      this.connected = false;
+    }
+  }
+
+  const windowObj = {
+    location: locationObj,
+    addEventListener(type, fn, options) {
+      const capture = typeof options === "boolean" ? options : Boolean(options && options.capture);
+      const map = capture ? winCaptureListeners : winBubbleListeners;
+      if (!map.has(type)) map.set(type, []);
+      map.get(type).push(fn);
+    },
+  };
+  const navigatorObj = { onLine };
+  const storageMap = new Map();
+  if (shortcuts !== undefined) storageMap.set("hf-shortcuts", shortcuts);
+  const localStorageObj = {
+    getItem(key) {
+      return storageMap.has(key) ? storageMap.get(key) : null;
+    },
+    setItem(key, value) {
+      storageMap.set(key, String(value));
+    },
+  };
+
+  const defaultOnResourceLoad = el => {
+    if (el.tagName === "script") {
+      windowObj.docsearch = opts => {
+        docsearchCalls.push(opts);
+        footerLink.parent = null;
+        footerLink.isConnected = false;
+        mountedButton = new MockElement("button", { classes: ["DocSearch-Button"] });
+        container.children = [mountedButton];
+        mountedButton.parent = container;
+      };
+    }
+    if (typeof el.onload === "function") el.onload();
+  };
+
+  const head = new MockElement("head");
+  const origPrepend = head.prepend.bind(head);
+  const origAppendChild = head.appendChild.bind(head);
+  head.prepend = child => {
+    origPrepend(child);
+    loadedResources.push(child);
+    queueMicrotask(() => (onResourceLoad || defaultOnResourceLoad)(child, { windowObj, container }));
+  };
+  head.appendChild = child => {
+    origAppendChild(child);
+    loadedResources.push(child);
+    queueMicrotask(() => (onResourceLoad || defaultOnResourceLoad)(child, { windowObj, container }));
+    return child;
+  };
+
+  const documentObj = {
+    head,
+    body,
+    activeElement: null,
+    getElementById(id) {
+      if (id === "docsearch-footer") return container;
+      if (id === "search-query") return searchQuery;
+      return null;
+    },
+    querySelector(selector) {
+      if (selector === "dialog[open]") return dialogOpen ? {} : null;
+      if (selector.includes(":popover-open")) {
+        if (popoverThrows) throw new SyntaxError("invalid selector :popover-open");
+        if (popoverOpen) return {};
+        if (selector.includes('[aria-modal="true"]') && ariaModalOpen) return {};
+        return null;
+      }
+      if (selector === '[aria-modal="true"]') return ariaModalOpen ? {} : null;
+      if (selector === ".DocSearch-Input") {
+        return docsearchInputValue ? { value: docsearchInputValue } : null;
+      }
+      return null;
+    },
+    querySelectorAll(selector) {
+      if (selector === "[data-quick-search]") return [headerTrigger];
+      return [];
+    },
+    createElement(tag) {
+      return new MockElement(tag);
+    },
+    addEventListener(type, fn) {
+      if (!docListeners.has(type)) docListeners.set(type, []);
+      docListeners.get(type).push(fn);
+    },
+  };
+
+  vm.runInNewContext(
+    QUICK_SEARCH_SRC,
+    {
+      window: windowObj,
+      document: documentObj,
+      location: locationObj,
+      navigator: navigatorObj,
+      localStorage: localStorageObj,
+      MutationObserver: MockMutationObserver,
+      setTimeout: customSetTimeout || globalThis.setTimeout,
+      clearTimeout: customClearTimeout || globalThis.clearTimeout,
+      URL,
+    },
+    { filename: "quick-search.js" }
+  );
+
+  function dispatchKeydown(overrides = {}) {
+    const event = {
+      defaultPrevented: false,
+      propagationStopped: false,
+      immediatePropagationStopped: false,
+      isComposing: false,
+      repeat: false,
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      shiftKey: false,
+      key: "",
+      target: { isContentEditable: false, closest: () => null },
+      preventDefault() {
+        this.defaultPrevented = true;
+      },
+      stopPropagation() {
+        this.propagationStopped = true;
+      },
+      stopImmediatePropagation() {
+        this.immediatePropagationStopped = true;
+        this.propagationStopped = true;
+      },
+      ...overrides,
+    };
+    for (const fn of winCaptureListeners.get("keydown") || []) {
+      if (event.immediatePropagationStopped) break;
+      fn(event);
+    }
+    if (!event.propagationStopped) {
+      for (const fn of docListeners.get("keydown") || []) {
+        if (event.immediatePropagationStopped) break;
+        fn(event);
+      }
+    }
+    if (!event.propagationStopped) {
+      for (const fn of winBubbleListeners.get("keydown") || []) {
+        if (event.immediatePropagationStopped) break;
+        fn(event);
+      }
+    }
+    return event;
+  }
+
+  function dispatchDocumentClick(overrides = {}) {
+    const event = {
+      defaultPrevented: false,
+      button: 0,
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: false,
+      altKey: false,
+      target: { closest: () => null },
+      preventDefault() {
+        this.defaultPrevented = true;
+      },
+      ...overrides,
+    };
+    for (const fn of docListeners.get("click") || []) {
+      fn(event);
+    }
+    return event;
+  }
+
+  return {
+    windowObj,
+    documentObj,
+    body,
+    navigatorObj,
+    localStorageObj,
+    container,
+    footerLink,
+    headerTrigger,
+    searchQuery,
+    navigations,
+    docsearchCalls,
+    loadedResources,
+    getMountedButton: () => mountedButton,
+    dispatchKeydown,
+    dispatchDocumentClick,
+  };
+}
+
+test("search adapters parse cleanly, avoid innerHTML sinks, and drop jsdelivr fallback", () => {
+  assert.doesNotThrow(() => new vm.Script(PAGEFIND_SRC, { filename: "pagefind-search.js" }));
+  assert.doesNotThrow(() => new vm.Script(QUICK_SEARCH_SRC, { filename: "quick-search.js" }));
+  assert.equal(PAGEFIND_SRC.includes("innerHTML"), false);
+  assert.equal(QUICK_SEARCH_SRC.includes("cdn.jsdelivr.net"), false);
+});
+
+test("pagefind-search validates bundle URLs, applies pagefindBase options before init, and rejects unsafe schemes", async () => {
+  const importedUrls = [];
+  const lifecycle = [];
+  const { pagefindSearch } = createPagefindHarness({
+    origin: "https://example.com",
+    mockImport: async url => {
+      importedUrls.push(url);
+      return {
+        async options(opts) {
+          lifecycle.push({ options: toPlain(opts) });
+        },
+        async init() {
+          lifecycle.push("init");
+        },
+        async search() {
+          return { results: [] };
+        },
+      };
+    },
+  });
+
+  await pagefindSearch({}, "fortran", ["posts"], ["posts"]);
+  await pagefindSearch(
+    { pagefindBundle: "/blog/pagefind/pagefind.js", pagefindBase: "/blog/" },
+    "fortran",
+    ["posts"],
+    ["posts"]
+  );
+  await pagefindSearch(
+    { pagefindBundle: "/sub/pagefind/pagefind.js", pagefindBase: "https://evil.example/" },
+    "fortran",
+    ["posts"],
+    ["posts"]
+  );
+  assert.deepEqual(importedUrls, [
+    "https://example.com/pagefind/pagefind.js",
+    "https://example.com/blog/pagefind/pagefind.js",
+    "https://example.com/sub/pagefind/pagefind.js",
+  ]);
+  assert.deepEqual(lifecycle, [
+    "init",
+    { options: { baseUrl: "/blog/" } },
+    "init",
+    "init",
+  ]);
+
+  const badBundles = [
+    "https://evil.example/pagefind.js",
+    "//evil.example/pagefind.js",
+    "javascript:alert(1)",
+    "data:text/javascript,alert(1)",
+    "https://user:pass@example.com/pagefind/pagefind.js",
+    "\\\\evil.example\\pagefind.js",
+  ];
+  for (const bundle of badBundles) {
+    await assert.rejects(
+      () => pagefindSearch({ pagefindBundle: bundle }, "fortran", ["posts"], ["posts"]),
+      /Invalid Pagefind bundle URL/
+    );
+  }
+  assert.equal(importedUrls.length, 3);
+});
+
+test("pagefind-search always passes section filters when sections are selected before slicing to 30 results", async () => {
+  const searchCalls = [];
+  let dataReads = 0;
+
+  const { pagefindSearch } = createPagefindHarness({
+    origin: "https://example.com",
+    mockImport: async () => ({
+      async init() {},
+      async search(query, opts) {
+        searchCalls.push({ query, opts: opts ? toPlain(opts) : undefined });
+        const results = Array.from({ length: 35 }, (_, i) => ({
+          async data() {
+            dataReads += 1;
+            return {
+              url: `/posts/item-${i}/`,
+              excerpt: `Match <mark>${query}</mark> #${i}`,
+              meta: { title: `Post ${i}`, date: "Jan 2, 2026", readingTime: "3" },
+              filters: { section: ["posts"] },
+            };
+          },
+        }));
+        return { results };
+      },
+    }),
+  });
+
+  const single = await pagefindSearch({}, "numpy", ["posts"], ["posts", "snippets"]);
+  assert.equal(single.length, 30);
+  assert.equal(dataReads, 30);
+  assert.deepEqual(searchCalls[0], {
+    query: "numpy",
+    opts: { filters: { section: "posts" } },
+  });
+
+  await pagefindSearch({}, "numpy", ["posts", "notes"], ["posts", "snippets", "notes"]);
+  assert.deepEqual(searchCalls[1], {
+    query: "numpy",
+    opts: { filters: { section: { any: ["posts", "notes"] } } },
+  });
+
+  await pagefindSearch({}, "numpy", ["posts", "snippets"], ["posts", "snippets"]);
+  assert.deepEqual(searchCalls[2], {
+    query: "numpy",
+    opts: { filters: { section: { any: ["posts", "snippets"] } } },
+  });
+
+  const empty = await pagefindSearch({}, "numpy", [], ["posts", "snippets"]);
+  assert.deepEqual(toPlain(empty), []);
+  assert.equal(searchCalls.length, 3);
+
+  await pagefindSearch({}, "numpy", [], []);
+  assert.deepEqual(searchCalls[3], {
+    query: "numpy",
+    opts: undefined,
+  });
+});
+
+test("pagefind-search strips excerpt HTML safely via DOMParser, filters non-selected sections, and normalizes metadata", async () => {
+  const { pagefindSearch, parserCalls } = createPagefindHarness({
+    origin: "https://example.com",
+    mockImport: async () => ({
+      async init() {},
+      async search() {
+        return {
+          results: [
+            {
+              async data() {
+                return {
+                  url: "/posts/2026/demo/",
+                  excerpt:
+                    '<p>Hello <mark>world</mark> &amp; <img src=x onerror="alert(1)"><script>evil()</script> &lt;tag&gt;</p>',
+                  meta: {
+                    title: "Title, with comma: and colon",
+                    date: "Nov 15, 2026",
+                    readingTime: "6",
+                  },
+                  filters: { section: ["posts"] },
+                };
+              },
+            },
+            {
+              async data() {
+                return {
+                  url: "/snippets/tip/",
+                  excerpt: "Plain snippet",
+                  meta: { title: "Tip", readingTime: "0" },
+                  filters: { section: ["snippets"] },
+                };
+              },
+            },
+            {
+              async data() {
+                return {
+                  url: "/packages/",
+                  excerpt: "Maintained packages",
+                  meta: { title: "Packages", readingTime: "0" },
+                  filters: { section: ["page"] },
+                };
+              },
+            },
+            {
+              async data() {
+                return {
+                  url: "https://evil.example/phish/",
+                  excerpt: "Should be dropped",
+                  meta: { title: "Evil" },
+                  filters: { section: ["posts"] },
+                };
+              },
+            },
+            {
+              async data() {
+                return {
+                  url: "javascript:alert(1)",
+                  excerpt: "Should also be dropped",
+                  meta: { title: "XSS" },
+                  filters: { section: ["posts"] },
+                };
+              },
+            },
+          ],
+        };
+      },
+    }),
+  });
+
+  const rows = toPlain(await pagefindSearch({}, "world", ["posts", "snippets"], ["posts", "snippets"]));
+  assert.equal(parserCalls.length, 1);
+  assert.deepEqual(rows, [
+    {
+      row: {
+        link: "https://example.com/posts/2026/demo/",
+        title: "Title, with comma: and colon",
+        section: "posts",
+        date: "Nov 15, 2026",
+        readingTime: "6",
+        terms: [],
+      },
+      snippet: "Hello world & <tag>",
+    },
+    {
+      row: {
+        link: "https://example.com/snippets/tip/",
+        title: "Tip",
+        section: "snippets",
+        date: "",
+        readingTime: "",
+        terms: [],
+      },
+      snippet: "Plain snippet",
+    },
+  ]);
+});
+
+test("pagefind-search clears cached loader after failure, busts module cache with ?r=<n>, and recovers on retry", async () => {
+  const importedUrls = [];
+  let attempts = 0;
+  const { pagefindSearch } = createPagefindHarness({
+    origin: "https://example.com",
+    mockImport: async url => {
+      importedUrls.push(url);
+      attempts += 1;
+      if (attempts === 1) throw new Error("404 missing bundle");
+      if (attempts === 2) {
+        return {
+          async init() {
+            throw new Error("init failed");
+          },
+        };
+      }
+      return {
+        async init() {},
+        async search() {
+          return {
+            results: [
+              {
+                async data() {
+                  return {
+                    url: "/posts/recovered/",
+                    excerpt: "Recovered",
+                    meta: { title: "Recovered" },
+                    filters: { section: ["posts"] },
+                  };
+                },
+              },
+            ],
+          };
+        },
+      };
+    },
+  });
+
+  await assert.rejects(() => pagefindSearch({}, "retry", ["posts"], ["posts"]), /404 missing bundle/);
+  await assert.rejects(() => pagefindSearch({}, "retry", ["posts"], ["posts"]), /init failed/);
+
+  const rows = toPlain(await pagefindSearch({}, "retry", ["posts"], ["posts"]));
+  assert.equal(attempts, 3);
+  assert.deepEqual(importedUrls, [
+    "https://example.com/pagefind/pagefind.js",
+    "https://example.com/pagefind/pagefind.js?r=1",
+    "https://example.com/pagefind/pagefind.js?r=2",
+  ]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].row.link, "https://example.com/posts/recovered/");
+});
+
+test("quick-search loads first-party same-origin DocSearch assets with SRI and no crossOrigin", async () => {
+  const cssSri = "sha384-XMwByx5w8uj/lIF/JzG5ifeDnUBe9BURWnnD/Hk81DBN5iGIbno8pG5acrUlEhoA";
+  const jsSri = "sha384-QhsjJ84XKaqUeM7eZpvYApdPamFboJLQg4BD2CCCSiUOL4cWzLp5caae6oW/oAXh";
+  const harness = createQuickSearchHarness({
+    origin: "https://example.com",
+    dataset: {
+      docsearchCss: "/vendor/docsearch/style.min.abc123.css",
+      docsearchCssIntegrity: cssSri,
+      docsearchJs: "/vendor/docsearch/docsearch.umd.def456.js",
+      docsearchJsIntegrity: jsSri,
+      searchUrl: "/search/",
+    },
+  });
+
+  const ev = harness.headerTrigger.dispatch("click");
+  assert.equal(ev.defaultPrevented, true);
+  await flush();
+
+  assert.equal(harness.loadedResources.length, 2);
+  const link = harness.loadedResources.find(el => el.tagName === "link");
+  const script = harness.loadedResources.find(el => el.tagName === "script");
+  assert.equal(link.href, "https://example.com/vendor/docsearch/style.min.abc123.css");
+  assert.equal(link.integrity, cssSri);
+  assert.equal(link.crossOrigin, undefined);
+  assert.equal(link.referrerPolicy, undefined);
+
+  assert.equal(script.src, "https://example.com/vendor/docsearch/docsearch.umd.def456.js");
+  assert.equal(script.integrity, jsSri);
+  assert.equal(script.crossOrigin, undefined);
+  assert.equal(script.referrerPolicy, undefined);
+
+  assert.equal(harness.docsearchCalls.length, 1);
+  const call = harness.docsearchCalls[0];
+  assert.equal(call.container, "#docsearch-footer");
+  assert.equal(call.placeholder, "Search posts and snippets");
+  assert.equal(call.getMissingResultsUrl({ query: "fortran & f2py" }), "/search/?q=fortran%20%26%20f2py");
+  assert.equal(typeof call.transformSearchClient, "function");
+  assert.equal(call.translations.modal.noResultsScreen.reportMissingResultsText, "Not in Algolia yet?");
+  assert.equal(
+    call.translations.modal.noResultsScreen.reportMissingResultsLinkText,
+    "Search the local offline archive"
+  );
+  assert.equal(call.translations.modal.errorScreen.titleText, "Unable to reach Algolia");
+  assert.equal(harness.getMountedButton().clicked, 1);
+  assert.equal(harness.getMountedButton().focused, 0);
+  assert.equal(harness.container.getAttribute("aria-busy"), null);
+});
+
+test("quick-search loads explicit HTTPS overrides with CORS+SRI, navigates when assets omitted, and rejects unsafe URLs", async () => {
+  const customSri = "sha384-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+  const httpsHarness = createQuickSearchHarness({
+    origin: "https://example.com",
+    dataset: {
+      docsearchCss: "https://cdn.example.net/docsearch.css",
+      docsearchCssIntegrity: customSri,
+      docsearchJs: "https://cdn.example.net/docsearch.js",
+      docsearchJsIntegrity: customSri,
+      searchUrl: "/blog/fr/search/",
+    },
+  });
+
+  httpsHarness.headerTrigger.dispatch("click");
+  await flush();
+
+  const link = httpsHarness.loadedResources.find(el => el.tagName === "link");
+  const script = httpsHarness.loadedResources.find(el => el.tagName === "script");
+  assert.equal(link.href, "https://cdn.example.net/docsearch.css");
+  assert.equal(link.crossOrigin, "anonymous");
+  assert.equal(link.referrerPolicy, "no-referrer");
+  assert.equal(link.integrity, customSri);
+  assert.equal(script.src, "https://cdn.example.net/docsearch.js");
+  assert.equal(script.crossOrigin, "anonymous");
+  assert.equal(script.referrerPolicy, "no-referrer");
+  assert.equal(
+    httpsHarness.docsearchCalls[0].getMissingResultsUrl({ query: "café" }),
+    "/blog/fr/search/?q=caf%C3%A9"
+  );
+
+  const missingAssets = createQuickSearchHarness({ origin: "https://example.com" });
+  missingAssets.headerTrigger.dispatch("click");
+  await flush();
+  assert.equal(missingAssets.loadedResources.length, 0);
+  assert.equal(missingAssets.docsearchCalls.length, 0);
+  assert.deepEqual(missingAssets.navigations, ["https://example.com/search/"]);
+
+  const unsafeCases = [
+    { docsearchCss: "/vendor/docsearch/style.min.css" },
+    { docsearchJs: "/vendor/docsearch/docsearch.umd.js" },
+    { docsearchCss: "/vendor/docsearch/style.min.css", docsearchJs: "javascript:alert(1)" },
+    { docsearchCss: "/vendor/docsearch/style.min.css", docsearchJs: "http://evil.example/docsearch.js" },
+    { docsearchCss: "/vendor/docsearch/style.min.css", docsearchJs: "//evil.example/docsearch.js" },
+    { docsearchCss: "/vendor/docsearch/style.min.css", docsearchJs: "https://user:pass@cdn.example.net/docsearch.js" },
+    { docsearchCss: "data:text/css,body{}", docsearchJs: "/vendor/docsearch/docsearch.umd.js" },
+    {
+      docsearchCss: "/vendor/docsearch/style.min.css",
+      docsearchCssIntegrity: "not-a-valid-sri",
+      docsearchJs: "/vendor/docsearch/docsearch.umd.js",
+    },
+  ];
+
+  for (const overrides of unsafeCases) {
+    const bad = createQuickSearchHarness({
+      origin: "https://example.com",
+      dataset: overrides,
+    });
+    bad.headerTrigger.dispatch("click");
+    await flush();
+    assert.equal(bad.loadedResources.length, 0);
+    assert.equal(bad.docsearchCalls.length, 0);
+    assert.deepEqual(bad.navigations, ["https://example.com/search/"]);
+  }
+});
+
+test("quick-search routes offline clicks and shortcuts straight to /search/ without loading assets", async () => {
+  const harness = createQuickSearchHarness({
+    origin: "https://example.com",
+    onLine: false,
+    dataset: {
+      docsearchCss: "/vendor/docsearch/style.min.css",
+      docsearchJs: "/vendor/docsearch/docsearch.umd.js",
+      searchUrl: "/search/",
+    },
+  });
+
+  harness.headerTrigger.dispatch("click");
+  harness.footerLink.dispatch("click");
+  const keyEv = harness.dispatchKeydown({ key: "k", ctrlKey: true });
+  const slashEv = harness.dispatchKeydown({ key: "/" });
+  await flush();
+
+  assert.equal(keyEv.defaultPrevented, true);
+  assert.equal(slashEv.defaultPrevented, true);
+  assert.equal(harness.loadedResources.length, 0);
+  assert.equal(harness.docsearchCalls.length, 0);
+  assert.deepEqual(harness.navigations, [
+    "https://example.com/search/",
+    "https://example.com/search/",
+    "https://example.com/search/",
+    "https://example.com/search/",
+  ]);
+});
+
+test("quick-search handles repeat clicks on mounted widget, modifier clicks, and /search/ focus", async () => {
+  const harness = createQuickSearchHarness({
+    origin: "https://example.com",
+    dataset: {
+      docsearchCss: "/vendor/docsearch/style.min.css",
+      docsearchJs: "/vendor/docsearch/docsearch.umd.js",
+    },
+  });
+
+  const modEv = harness.headerTrigger.dispatch("click", { ctrlKey: true });
+  assert.equal(modEv.defaultPrevented, false);
+  assert.equal(harness.loadedResources.length, 0);
+
+  harness.headerTrigger.dispatch("click");
+  await flush();
+  assert.equal(harness.docsearchCalls.length, 1);
+  assert.equal(harness.getMountedButton().clicked, 1);
+
+  harness.headerTrigger.dispatch("click");
+  harness.headerTrigger.dispatch("click");
+  harness.dispatchKeydown({ key: "/" });
+  await flush();
+  assert.equal(harness.docsearchCalls.length, 1);
+  assert.equal(harness.getMountedButton().clicked, 4);
+
+  const searchPage = createQuickSearchHarness({
+    origin: "https://example.com",
+    pathname: "/search/",
+    hasSearchQuery: true,
+    dataset: {
+      docsearchCss: "/vendor/docsearch/style.min.css",
+      docsearchJs: "/vendor/docsearch/docsearch.umd.js",
+    },
+  });
+  let docsearchSlashHits = 0;
+  searchPage.windowObj.addEventListener("keydown", ev => {
+    if (ev.key === "/") docsearchSlashHits += 1;
+  });
+
+  const headerEv = searchPage.headerTrigger.dispatch("click");
+  assert.equal(headerEv.defaultPrevented, true);
+  assert.equal(searchPage.searchQuery.focused, 1);
+  assert.equal(searchPage.docsearchCalls.length, 0);
+
+  const slashOnSearch = searchPage.dispatchKeydown({ key: "/" });
+  assert.equal(slashOnSearch.defaultPrevented, true);
+  assert.equal(slashOnSearch.immediatePropagationStopped, true);
+  assert.equal(searchPage.searchQuery.focused, 2);
+  assert.equal(docsearchSlashHits, 0);
+
+  searchPage.footerLink.dispatch("click");
+  await flush();
+  assert.equal(searchPage.docsearchCalls.length, 1);
+});
+
+test("quick-search navigates to /search/ and clears pending when asset load, init, or 8s timeout fails", async () => {
+  const failLoad = createQuickSearchHarness({
+    origin: "https://example.com",
+    dataset: {
+      docsearchCss: "/vendor/docsearch/style.min.css",
+      docsearchJs: "/vendor/docsearch/docsearch.umd.js",
+    },
+    onResourceLoad(el) {
+      if (el.tagName === "script") el.onerror(new Error("network error"));
+      else el.onload();
+    },
+  });
+
+  failLoad.headerTrigger.dispatch("click");
+  await flush();
+  assert.equal(failLoad.container.getAttribute("aria-busy"), null);
+  assert.deepEqual(failLoad.navigations, ["https://example.com/search/"]);
+
+  failLoad.headerTrigger.dispatch("click");
+  await flush();
+  assert.equal(failLoad.navigations.length, 2);
+
+  const missingFn = createQuickSearchHarness({
+    origin: "https://example.com",
+    dataset: {
+      docsearchCss: "/vendor/docsearch/style.min.css",
+      docsearchJs: "/vendor/docsearch/docsearch.umd.js",
+    },
+    onResourceLoad(el) {
+      el.onload();
+    },
+  });
+
+  missingFn.headerTrigger.dispatch("click");
+  await flush();
+  assert.equal(missingFn.container.getAttribute("aria-busy"), null);
+  assert.deepEqual(missingFn.navigations, ["https://example.com/search/"]);
+
+  const scheduled = [];
+  let nextTimerId = 1;
+  const hungLoad = createQuickSearchHarness({
+    origin: "https://example.com",
+    dataset: {
+      docsearchCss: "/vendor/docsearch/style.min.css",
+      docsearchJs: "/vendor/docsearch/docsearch.umd.js",
+    },
+    onResourceLoad() {
+      // Simulate stalled network request that never calls onload/onerror.
+    },
+    setTimeout(fn, ms) {
+      const id = nextTimerId++;
+      scheduled.push({ id, fn, ms, cleared: false });
+      return id;
+    },
+    clearTimeout(id) {
+      const item = scheduled.find(entry => entry.id === id);
+      if (item) item.cleared = true;
+    },
+  });
+
+  hungLoad.headerTrigger.dispatch("click");
+  assert.equal(scheduled.length, 1);
+  assert.equal(scheduled[0].ms, 8000);
+  assert.equal(hungLoad.container.getAttribute("aria-busy"), "true");
+
+  hungLoad.headerTrigger.dispatch("click");
+  assert.equal(scheduled.length, 1);
+
+  scheduled[0].fn();
+  await flush();
+  assert.equal(hungLoad.container.getAttribute("aria-busy"), null);
+  assert.deepEqual(hungLoad.navigations, ["https://example.com/search/"]);
+
+  hungLoad.headerTrigger.dispatch("click");
+  assert.equal(scheduled.length, 2);
+});
+
+test("quick-search transformSearchClient falls back to /search/?q=... on Algolia failure and short-circuits later opens", async () => {
+  const harness = createQuickSearchHarness({
+    origin: "https://example.com",
+    dataset: {
+      docsearchCss: "/vendor/docsearch/style.min.css",
+      docsearchJs: "/vendor/docsearch/docsearch.umd.js",
+      searchUrl: "/blog/search/",
+    },
+  });
+
+  harness.headerTrigger.dispatch("click");
+  await flush();
+  assert.equal(harness.docsearchCalls.length, 1);
+
+  const { transformSearchClient } = harness.docsearchCalls[0];
+  const okClient = transformSearchClient({
+    async search() {
+      return { results: [{ hits: [] }] };
+    },
+  });
+  const okRes = await okClient.search([{ indexName: "blog-index", query: "ok" }]);
+  assert.deepEqual(toPlain(okRes), { results: [{ hits: [] }] });
+  assert.equal(harness.navigations.length, 0);
+
+  const failingClient = transformSearchClient({
+    async search() {
+      throw new Error("blocked by adblocker");
+    },
+  });
+  await assert.rejects(
+    () => failingClient.search([{ indexName: "blog-index", query: "fortran & f2py" }]),
+    /blocked by adblocker/
+  );
+  assert.deepEqual(harness.navigations, ["https://example.com/blog/search/?q=fortran%20%26%20f2py"]);
+
+  const clicksBefore = harness.getMountedButton().clicked;
+  harness.headerTrigger.dispatch("click");
+  harness.dispatchKeydown({ key: "k", ctrlKey: true });
+  await flush();
+
+  assert.equal(harness.getMountedButton().clicked, clicksBefore);
+  assert.deepEqual(harness.navigations, [
+    "https://example.com/blog/search/?q=fortran%20%26%20f2py",
+    "https://example.com/blog/search/",
+    "https://example.com/blog/search/",
+  ]);
+});
+
+test("quick-search restores focus when DocSearch--active closes and intercepts same-origin .DocSearch-Help links", async () => {
+  const harness = createQuickSearchHarness({
+    origin: "https://example.com",
+    dataset: {
+      docsearchCss: "/vendor/docsearch/style.min.css",
+      docsearchJs: "/vendor/docsearch/docsearch.umd.js",
+    },
+  });
+
+  harness.headerTrigger.dispatch("click");
+  await flush();
+  assert.equal(harness.getMountedButton().focused, 0);
+
+  harness.body.classList.add("DocSearch--active");
+  await flush();
+  assert.equal(harness.headerTrigger.focused, 0);
+
+  harness.body.classList.remove("DocSearch--active");
+  await flush();
+  assert.equal(harness.headerTrigger.focused, 1);
+  assert.deepEqual(toPlain(harness.headerTrigger.lastFocusOpts), { preventScroll: true });
+
+  const helpEv = harness.dispatchDocumentClick({
+    target: {
+      closest(selector) {
+        return selector === ".DocSearch-Help a" ? { href: "/search/?q=rust" } : null;
+      },
+    },
+  });
+  assert.equal(helpEv.defaultPrevented, true);
+  assert.deepEqual(harness.navigations, ["https://example.com/search/?q=rust"]);
+
+  const modHelpEv = harness.dispatchDocumentClick({
+    ctrlKey: true,
+    target: {
+      closest(selector) {
+        return selector === ".DocSearch-Help a" ? { href: "/search/?q=rust" } : null;
+      },
+    },
+  });
+  assert.equal(modHelpEv.defaultPrevented, false);
+  assert.equal(harness.navigations.length, 1);
+
+  const externalHelpEv = harness.dispatchDocumentClick({
+    target: {
+      closest(selector) {
+        return selector === ".DocSearch-Help a" ? { href: "https://algolia.com/docsearch" } : null;
+      },
+    },
+  });
+  assert.equal(externalHelpEv.defaultPrevented, false);
+  assert.equal(harness.navigations.length, 1);
+});
+
+test("quick-search respects hf-shortcuts=off, modal/popover guards, and undefined keydown keys", async () => {
+  const disabled = createQuickSearchHarness({
+    origin: "https://example.com",
+    shortcuts: "off",
+    dataset: {
+      docsearchCss: "/vendor/docsearch/style.min.css",
+      docsearchJs: "/vendor/docsearch/docsearch.umd.js",
+    },
+  });
+  let docsearchSlashHits = 0;
+  disabled.windowObj.addEventListener("keydown", ev => {
+    if (ev.key === "/") docsearchSlashHits += 1;
+  });
+
+  assert.doesNotThrow(() => disabled.dispatchKeydown({ key: undefined, ctrlKey: true }));
+  assert.doesNotThrow(() => disabled.dispatchKeydown({ key: undefined }));
+
+  const slashEv = disabled.dispatchKeydown({ key: "/" });
+  assert.equal(slashEv.immediatePropagationStopped, true);
+  assert.equal(docsearchSlashHits, 0);
+  assert.equal(disabled.loadedResources.length, 0);
+
+  const ctrlKEv = disabled.dispatchKeydown({ key: "k", ctrlKey: true });
+  assert.equal(ctrlKEv.defaultPrevented, true);
+  await flush();
+  assert.equal(disabled.docsearchCalls.length, 1);
+
+  const modalHarness = createQuickSearchHarness({
+    origin: "https://example.com",
+    ariaModalOpen: true,
+    popoverThrows: true,
+    dataset: {
+      docsearchCss: "/vendor/docsearch/style.min.css",
+      docsearchJs: "/vendor/docsearch/docsearch.umd.js",
+    },
+  });
+  let modalSlashHits = 0;
+  modalHarness.windowObj.addEventListener("keydown", ev => {
+    if (ev.key === "/") modalSlashHits += 1;
+  });
+
+  const modalSlash = modalHarness.dispatchKeydown({ key: "/" });
+  assert.equal(modalSlash.immediatePropagationStopped, true);
+  assert.equal(modalSlashHits, 0);
+
+  const modalCtrlK = modalHarness.dispatchKeydown({ key: "k", ctrlKey: true });
+  assert.equal(modalCtrlK.defaultPrevented, false);
+  assert.equal(modalHarness.loadedResources.length, 0);
+
+  const popoverHarness = createQuickSearchHarness({
+    origin: "https://example.com",
+    popoverOpen: true,
+    dataset: {
+      docsearchCss: "/vendor/docsearch/style.min.css",
+      docsearchJs: "/vendor/docsearch/docsearch.umd.js",
+    },
+  });
+  const popSlash = popoverHarness.dispatchKeydown({ key: "/" });
+  assert.equal(popSlash.immediatePropagationStopped, true);
+  assert.equal(popoverHarness.loadedResources.length, 0);
+});

@@ -127,6 +127,11 @@
 <script defer src="https://cdn.jsdelivr.net/combine/npm/prismjs@1.29.0,npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" integrity="sha384-xc93350HsCKy2qb+vCQ9KX9YOpMvd0TFDN89lZn2Hc2ifnQyMhpTWrYt9Wr4VmEk" crossorigin="anonymous"></script>
 {{- end }}
 
+{{- if and .IsPage .Params.toc (in .TableOfContents "<li>") }}
+{{- $tocSpy := resources.Get "js/toc-scrollspy.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $tocSpy.RelPermalink }}" integrity="{{ $tocSpy.Data.Integrity }}"></script>
+{{- end }}
+
 {{- if and .Site.Params.Codefold .IsPage (findRE `\bclass="[^"]*\bhighlight\b` .Content 1) }}
 {{- $codefold := resources.Get "js/codefold.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $codefold.RelPermalink }}" integrity="{{ $codefold.Data.Integrity }}"></script>
@@ -148,9 +153,23 @@
 <script defer src="{{ $webmentionJS.RelPermalink }}" integrity="{{ $webmentionJS.Data.Integrity }}"></script>
 {{- end }}
 
-{{- if and .Site.Params.Search.Enable (eq .Site.Params.Search.Backend "docsearch") .Site.Params.Algolia }}
+{{- $useDocSearch := and .Site.Params.Search.Enable (eq .Site.Params.Search.Backend "docsearch") (reflect.IsMap .Site.Params.Algolia) -}}
+{{- if $useDocSearch }}
 {{- $search := resources.Get "js/quick-search.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $search.RelPermalink }}" integrity="{{ $search.Data.Integrity }}"></script>
+{{- else if .Site.Params.Search.Enable }}
+{{- $palette := resources.Get "js/command-palette.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $palette.RelPermalink }}" integrity="{{ $palette.Data.Integrity }}"></script>
+{{- end }}
+
+{{- if and (eq .Kind "404") (site.Home.OutputFormats.Get "JSON") }}
+{{- $smart404 := resources.Get "js/smart-404.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $smart404.RelPermalink }}" integrity="{{ $smart404.Data.Integrity }}"></script>
+{{- end }}
+
+{{- if ne .Site.Params.keyboardShortcuts false }}
+{{- $shortcuts := resources.Get "js/keyboard-shortcuts.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $shortcuts.RelPermalink }}" integrity="{{ $shortcuts.Data.Integrity }}"></script>
 {{- end }}
 
 {{- with partial "babbler-config.html" . -}}
@@ -175,6 +194,34 @@
 <script defer src="{{ $babblerCount.RelPermalink }}" integrity="{{ $babblerCount.Data.Integrity }}" data-babbler-host="{{ $bHost }}" data-babbler-site="{{ $bSiteID }}"></script>
       {{- end -}}
     {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if or (.HasShortcode "code-tabs") (in .Content "data-code-tabs") -}}
+  {{- with resources.Get "js/code-tabs.js" -}}
+    {{- $codeTabsJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $codeTabsJS.RelPermalink }}" integrity="{{ $codeTabsJS.Data.Integrity }}"></script>
+  {{- end -}}
+{{- end -}}
+
+{{- if and .IsPage (ne .Site.Params.lightbox false) (or (in .Content "<img") (in .Content "<figure")) -}}
+  {{- with resources.Get "js/lightbox.js" -}}
+    {{- $lightboxJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $lightboxJS.RelPermalink }}" integrity="{{ $lightboxJS.Data.Integrity }}"></script>
+  {{- end -}}
+{{- end -}}
+
+{{- if and .IsPage (or (.HasShortcode "sidenote") (in .Content "class=\"sidenote")) -}}
+  {{- with resources.Get "js/sidenotes.js" -}}
+    {{- $sidenoteJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $sidenoteJS.RelPermalink }}" integrity="{{ $sidenoteJS.Data.Integrity }}"></script>
+  {{- end -}}
+{{- end -}}
+
+{{- if .Scratch.Get "hasArchiveFilter" -}}
+  {{- with resources.Get "js/archive-filter.js" -}}
+    {{- $archiveFilterJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $archiveFilterJS.RelPermalink }}" integrity="{{ $archiveFilterJS.Data.Integrity }}"></script>
   {{- end -}}
 {{- end -}}
 
