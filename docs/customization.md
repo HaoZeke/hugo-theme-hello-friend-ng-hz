@@ -1,0 +1,371 @@
+# Customization Guide
+
+Hello Friend NG-HZ is built around CSS Cascade Layers (`@layer`) and CSS custom properties so you can adapt palettes, typography, layout widths, and components without fighting specificity or writing `!important`.
+
+## Contents
+
+- [CSS Cascade Layers (`@layer`)](#css-cascade-layers-layer)
+- [CSS Custom Property Reference](#css-custom-property-reference)
+- [Color Palettes & Theme Switching](#color-palettes--theme-switching)
+- [Typography & Fonts](#typography--fonts)
+- [Sass Variables & `[params.style]`](#sass-variables--paramsstyle)
+- [Header, Logo & Navigation](#header-logo--navigation)
+- [Homepage Configuration](#homepage-configuration)
+- [Favicons & Theme Color](#favicons--theme-color)
+- [Templates, Hooks & Partial Overrides](#templates-hooks--partial-overrides)
+
+---
+
+## CSS Cascade Layers (`@layer`)
+
+The theme declares its canonical layer order at the top of `assets/scss/css/modern-normalize.css`:
+
+```css
+@layer reset, tokens, base, layout, components, utilities;
+```
+
+| Layer | Owns |
+| :--- | :--- |
+| `reset` | `modern-normalize.css` (`box-sizing`, `tab-size: 4`, `interpolate-size: allow-keywords`, baseline element normalization) |
+| `tokens` | Design tokens in `_variables.scss` (`:root`, `.dark-theme` / `html[data-theme="dark"]`, `prefers-color-scheme`, `prefers-contrast: more`) |
+| `base` | Root/heading `clamp()` typography, `text-wrap`, blockquotes, images, figures, inline code, `<pre>`, `:focus-visible`, `<details>` transitions |
+| `layout` | Outer CSS Grid `.container`, `.header`, `.menu`, `.homePage`, `.footer` (`@container footer`), `#comments` |
+| `components` | Alerts, buttons, code copy buttons, figures/plots, footnotes, archive lists, logo, `.post-code`, search page, series, single-post layout & sticky TOC, Chroma syntax, tags/topics, webmentions |
+| `utilities` | Visibility helpers (`.hidden`, `.hide-on-phone`, `.hide-on-tablet`), Snapper `[data-sembr="on"]` rules, `.screen-reader-text`, `@media (prefers-reduced-motion: reduce)`, `@media print` |
+
+The theme contains **zero `!important` declarations**. Only three small vendor-integration blocks sit outside `@layer` so they can cleanly style third-party stylesheets without `!important`: Littlefoot (`_footnotes.scss`), DocSearch (`_search.scss`), and IntenseDebate (`_layout.scss`).
+
+### Overriding Without `!important`
+
+In CSS Cascade Layers, **any unlayered rule takes precedence over every `@layer` rule**, regardless of selector specificity. You have two clean ways to customize styles:
+
+#### Option 1: Static Override Stylesheet (`customCSS`)
+
+Place your CSS in `static/css/custom.css` and register it in `hugo.toml`:
+
+```toml
+[params]
+  customCSS = ["/css/custom.css"]
+```
+
+Because `head.html` loads `customCSS` after the compiled `main.css`, unlayered rules in `static/css/custom.css` win cleanly:
+
+```css
+/* static/css/custom.css — unlayered, zero !important needed */
+:root {
+  --link: #0b5cab;
+  --link-external: #6d28d9;
+  --measure: 46rem;
+}
+
+.dark-theme,
+html[data-theme="dark"] {
+  --bg: #1e2024;
+  --bg-header: #181a1e;
+  --link: #7cc4ff;
+}
+
+.post .post-title {
+  letter-spacing: -0.015em;
+}
+```
+
+#### Option 2: Site-Level SCSS Override (`assets/scss/_site_overrides.scss`)
+
+If you want your overrides bundled, minified, and SRI-fingerprinted into `main.css`, create `assets/scss/_site_overrides.scss` and copy `themes/hello-friend-ng-hz/assets/scss/main.scss` into your site's `assets/scss/main.scss` with one extra line at the bottom:
+
+```scss
+// assets/scss/main.scss (site root)
+@use "css/modern-normalize";
+@use "config";
+// ... keep theme @use lines ...
+@use "topics";
+@use "site_overrides";
+```
+
+Anything written unlayered inside `assets/scss/_site_overrides.scss` overrides every theme layer cleanly with no `!important`.
+
+---
+
+## CSS Custom Property Reference
+
+All public tokens are defined in `assets/scss/_variables.scss` inside `@layer tokens`.
+
+### Surfaces & Backgrounds
+
+| Token | Light default (`:root`) | Dark default (`.dark-theme` / `html[data-theme="dark"]`) | Usage |
+| :--- | :--- | :--- | :--- |
+| `--bg` | `#fff` | `#292a2d` | Primary page canvas |
+| `--bg-secondary` | `#eaeaea` | `#3b3d42` | Secondary surface (buttons, inline code, citation box, webmention cards) |
+| `--bg-header` | `#fafafa` | `#252627` | Header bar and dynamic `<meta name="theme-color">` |
+| `--bg-blockquote` | `#f9f9f9` | `color-mix(in oklch, #3b3d42 75%, #292a2d)` | Blockquote background |
+| `--highlight` | `#f3f3f3` | `#333538` | Table header cells, `.post-code` panel, featured tags, subtle hover fills |
+| `--surface-code` | `#1c1c1c` | `#1c1c1c` | `<pre>` code block background |
+
+### Text & Links
+
+| Token | Light default | Dark default | Usage |
+| :--- | :--- | :--- | :--- |
+| `--fg` | `#222` | `#dfe1e8` | Primary body copy |
+| `--fg-secondary` | `#565760` | `#c1c3ce` | Metadata, bylines, captions, footer, counts |
+| `--fg-code` | `#e2e3ea` | `#e2e3ea` | Default `<pre>` foreground text |
+| `--link` | `#095699` | `#91cdff` | Internal links, interactive accents, `<mark>` tint |
+| `--link-external` | `#7434a8` | `#d1afff` | External link accent |
+| `--link-border` | `#095699` | `var(--link)` | Bottom underline for internal links in `.post-content` |
+| `--link-external-border` | `#7434a8` | `var(--link-external)` | Bottom underline for external links in `.post-content` |
+| `--focus-ring` | `var(--link)` | `var(--link)` | Keyboard `:focus-visible` outlines |
+
+### Borders, Radii & Elevation
+
+| Token | Light default | Dark default | Usage |
+| :--- | :--- | :--- | :--- |
+| `--border` | `#dcdcdc` | `#4a4b50` | Structural rules, dividers, table row borders |
+| `--border-control` | `#767676` | `#8e9099` | Interactive input/button borders (WCAG 2.2 >= 3:1 non-text contrast) |
+| `--border-blockquote` | `#ccc` | `color-mix(in oklch, #c1c3ce 65%, #4a4b50)` | Blockquote accent border and opening quote glyph |
+| `--radius-sm` | `0.25rem` | `0.25rem` | Alerts, inline code, copy buttons, pagination items |
+| `--radius-md` | `0.5rem` | `0.5rem` | Code blocks, buttons, cover images, mobile menu, webmention cards |
+| `--radius-pill` | `9999px` | `9999px` | Pill indicators (Snapper toggle state) |
+| `--shadow-sm` | `0 1px 3px rgb(0 0 0 / 8%), 0 4px 6px rgb(50 50 93 / 11%)` | `0 2px 6px rgb(0 0 0 / 32%)` | Subtle card/button shadow |
+| `--shadow-md` | `0 0.5rem 1rem rgb(0 0 0 / 14%)` | `0 0.5rem 1.25rem rgb(0 0 0 / 45%)` | Elevated popovers, mobile menu drawer, skip link |
+
+### Typography, Layout & Motion
+
+| Token | Default | Usage |
+| :--- | :--- | :--- |
+| `--font-sans` | `"geomanist", "Inter UI", -apple-system, BlinkMacSystemFont, "Roboto", "Segoe UI", Helvetica, Arial, sans-serif` | Body text and UI controls |
+| `--font-serif` | `Bookerly, Palatino, "Book Antiqua", Georgia, serif` | Headings (`h1`–`h6`) and featured titles |
+| `--font-mono` | `Cascadia, Hack, Consolas, Monaco, "Ubuntu Mono", Menlo, monospace` | Code, logo prompt, keyboard hints |
+| `--measure` | `44rem` | Single-post reading column width |
+| `--measure-wide` | `48rem` | Archive, taxonomy, and list page width |
+| `--measure-header` | `60rem` | Header inner container width |
+| `--touch-target` | `44px` | Minimum interactive hit target height/width |
+| `--phoneWidth` | `(max-width: 684px)` | Phone breakpoint token |
+| `--tabletWidth` | `(max-width: 900px)` | Tablet/mobile-menu breakpoint token |
+| `--sidebar-width` | `1fr` | Outer container right grid track |
+| `--transition` | `0.2s ease` | Standard hover and disclosure transition timing |
+
+---
+
+## Color Palettes & Theme Switching
+
+### Default Mode & Runtime Behavior
+
+Configure the initial fallback theme in `hugo.toml`:
+
+```toml
+[params]
+  defaultTheme = "dark" # "dark", "light", or "auto"
+```
+
+At page load, a tiny inline script in `layouts/_default/baseof.html` runs before first paint (eliminating flash of wrong theme), followed by `assets/js/theme.js`:
+
+1. If `localStorage.getItem("theme")` is `"dark"` or `"light"`, that explicit reader choice wins.
+2. Otherwise, the theme follows OS `prefers-color-scheme`:
+   - When `defaultTheme = "light"` or `"auto"`, dark mode activates if `(prefers-color-scheme: dark)` matches (with `"auto"` also matching OS preference when JavaScript is disabled via `@media (prefers-color-scheme: dark)`).
+   - When `defaultTheme = "dark"`, dark mode remains active unless `(prefers-color-scheme: light)` matches.
+3. Live OS theme changes update automatically whenever the reader has not set a manual override.
+4. `<meta name="theme-color">` syncs automatically to the computed `--bg-header` color.
+
+### High-Contrast Mode (`prefers-contrast: more`)
+
+The `tokens` layer automatically strengthens structural and control borders for users requesting higher contrast:
+
+- **Light**: `--border: #767676`, `--border-control: #404040`
+- **Dark**: `--border: #8e9099`, `--border-control: #c1c3ce`
+
+When customizing your palette, verify contrast against WCAG 2.2 AA (`>= 4.5:1` for normal text, `>= 3:1` for large text and UI borders) in both light and dark modes, and keep `@media (prefers-contrast: more)` overrides in sync if you change border colors.
+
+### Alert Palettes
+
+Alerts in `assets/scss/_alerts.scss` use CSS `light-dark()` and `color-mix(in oklch, currentColor 25%, transparent)`, so they automatically follow `color-scheme` on `:root` and `.dark-theme` / `html[data-theme="dark"]`. Override `.info-alert`, `.success-alert`, `.warning-alert`, `.error-alert`, or `.note-alert` directly if you want custom callout hues.
+
+---
+
+## Typography & Fonts
+
+### Bundled Self-Hosted Fonts
+
+The theme ships self-hosted font files under `static/fonts/`, declared in `assets/scss/_fonts.scss` with `font-display: swap`:
+
+| Role | Bundled families | Weights & formats |
+| :--- | :--- | :--- |
+| Headings (`--font-serif`) | `Bookerly` | 400, 800 (normal & italic, WOFF) |
+| Body & UI (`--font-sans`) | `geomanist` (primary), `Inter UI` (fallback) | Geomanist 400–800 (WOFF); Inter UI 400, 600, 800 (normal & italic, WOFF2) |
+| Code (`--font-mono`) | `Cascadia` (primary), `Hack` (fallback) | Cascadia 400, 600, 700–800 (WOFF2); Hack 400, 700–800 (normal & italic, WOFF) |
+
+### Switching Font Stacks
+
+Override the font custom properties in your unlayered stylesheet:
+
+```css
+/* Switch to Inter UI + Bookerly + Hack */
+:root {
+  --font-sans: "Inter UI", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: Bookerly, Georgia, serif;
+  --font-mono: Hack, ui-monospace, SFMono-Regular, monospace;
+}
+```
+
+Or use pure system fonts with zero font downloads:
+
+```css
+:root {
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+```
+
+> If you switch away from the bundled fonts and want to avoid emitting unused `@font-face` rules, place an empty (or custom) `assets/scss/_fonts.scss` in your site root to shadow the theme's file.
+
+### Fluid Sizing & OpenType Features
+
+- Root text scales fluidly via `clamp(1.0625rem, 1rem + 0.25vw, 1.25rem)`.
+- Headings `h1`–`h3` scale with `clamp()` and apply `text-wrap: balance`; paragraphs and `<figcaption>` apply `text-wrap: pretty`.
+- Body typography enables OpenType features (`"liga", "calt", "zero", "ss01", "locl"`); tables apply `font-variant-numeric: tabular-nums`, and inline `<code>` resets `font-feature-settings: normal`.
+
+---
+
+## Sass Variables & `[params.style]`
+
+`layouts/partials/head.html` compiles `assets/scss/main.scss` through Dart Sass (`css.Sass` with `transpiler = "dartsass"`) and merges `site.Params.style` on top of a default `site_url` derived from `site.BaseURL`, exposing them to SCSS via `@use "hugo:vars" as h;`:
+
+```toml
+# Optional: override Sass variables passed via hugo:vars
+[params.style]
+  site_url = "example.com"
+```
+
+Compile-time Sass variables in `assets/scss/_variables.scss`:
+
+- **Colors**: `$logo-cursor-color` (`#002f46`), `$link-color` (`#095699`), `$external-link-color` (`#7434a8`), `$light-background`, `$light-background-secondary`, `$light-color`, `$light-color-secondary`, `$light-border-color`, `$light-highlight`, `$dark-background`, `$dark-background-secondary`, `$dark-color`, `$dark-color-secondary`, `$dark-border-color`, `$dark-highlight`
+- **Breakpoints & Layout**: `$media-size-phone` (`"(max-width: 684px)"`), `$media-size-tablet` (`"(max-width: 900px)"`), `$sidebar-width` (`"1fr"`), `$sm` (`576px`), `$md` (`768px`), `$lg` (`992px`), `$xl` (`1200px`)
+- **Typography**: `$serif`, `$sans-serif`, `$mono`, `$bold` (`800`), `$heading-base-size` (`1.05em`), `$heading-scale-ratio` (`1.333`), `$heading-line-height` (`1.22`), `$body-line-height` (`1.566`)
+
+For most customizations, override CSS custom properties in an unlayered stylesheet rather than shadowing `_variables.scss` so you continue receiving upstream token and accessibility updates automatically.
+
+---
+
+## Header, Logo & Navigation
+
+### Text Prompt Logo (Default)
+
+```toml
+[params.logo]
+  logoText = "cd /home/"          # default: "hello"
+  logoHomeLink = "/"              # default: baseURL
+  logoCursorDisabled = false      # set true to hide the blinking cursor
+  logoCursorColor = "#095699"     # CSS hex or named color
+  logoCursorAnimate = "1.5s"      # CSS duration; "0s" disables blink
+```
+
+### Image Logo
+
+Setting `path` replaces the prompt text with an `<img>`:
+
+```toml
+[params.logo]
+  path = "/images/logo.svg"
+  alt = "Site home"
+  logoHomeLink = "/"
+```
+
+### Navigation Menus
+
+`layouts/partials/menu.html` renders `menu.main` followed by `menu.other` in `<nav id="menu" aria-label="Main">`, sets `aria-current="page"` / `aria-current="location"` automatically, and collapses into a keyboard-accessible toggle drawer (`Escape` and outside-click aware) below `900px`:
+
+```toml
+[menu]
+  [[menu.main]]
+    identifier = "about"
+    name = "About"
+    url = "/about/"
+  [[menu.main]]
+    identifier = "posts"
+    name = "Posts"
+    url = "/posts/"
+  [[menu.other]]
+    identifier = "tags"
+    name = "Tags"
+    url = "/tags/"
+```
+
+Setting `[params.search] enable = true` also adds a `Search` link in the center header slot pointing to `/search/`.
+
+---
+
+## Homepage Configuration
+
+`layouts/index.html` renders the centered landing layout controlled by these `[params]` keys:
+
+```toml
+title = "Your Name"
+
+[params]
+  homeSubtitle = "Researcher, programmer, and technical writer"
+  homeAddl = "Explore the [Blog](/posts/), browse by [Series](/series/), or read [About](/about/)."
+  showLatestPost = true
+
+  [[params.social]]
+    name = "github"
+    url = "https://github.com/your-handle"
+```
+
+- `homeSubtitle` renders as plain text beneath the `<h1>`.
+- `homeAddl` renders through `markdownify` below the social icon row.
+- `showLatestPost = true` displays a "Latest post" section pulling the most recent entry from section `"posts"` with its publication date and any series links.
+
+---
+
+## Favicons & Theme Color
+
+Configure browser chrome colors and favicon links in `hugo.toml`:
+
+```toml
+[params]
+  themeColor = "#252627" # falls back to params.favicon.color.theme, then "#252627"
+
+  [params.favicon.color]
+    mask = "#252627"
+    msapplication = "#252627"
+    theme = "#252627"
+```
+
+When `[params.favicon.color]` is set, `layouts/partials/favicons.html` emits links for these files placed in your site's `static/` directory (e.g., generated via [RealFaviconGenerator](https://realfavicongenerator.net/)):
+
+- `apple-touch-icon.png` (180×180)
+- `favicon-32x32.png` and `favicon-16x16.png`
+- `favicon.ico`
+- `safari-pinned-tab.svg`
+- `site.webmanifest` (referencing `android-chrome-192x192.png` and `android-chrome-512x512.png`)
+
+---
+
+## Templates, Hooks & Partial Overrides
+
+### `partials/extra-head.html` Hook
+
+`layouts/partials/head.html` checks `templates.Exists "partials/extra-head.html"` and includes it right before `</head>`. Create `layouts/partials/extra-head.html` in your site to inject custom `<meta>` tags, preconnect hints, or font links without shadowing `head.html`.
+
+### Custom Stylesheets & Scripts
+
+Append site-specific static assets without modifying layouts:
+
+```toml
+[params]
+  customCSS = ["/css/custom.css"]
+  customJS  = ["/js/custom.js"]
+```
+
+### Overriding Theme Partials & Translations
+
+Any file you place in your site's `layouts/` or `i18n/` directory overrides the identically named theme file via Hugo's standard lookup order:
+
+| Theme file | Common reason to override |
+| :--- | :--- |
+| `layouts/partials/extra-head.html` | Add custom head tags (no shadowing needed) |
+| `layouts/partials/footer.html` | Customize footer credits or links |
+| `layouts/partials/article-byline.html` | Change author, date, or reading-time presentation |
+| `layouts/partials/cite-this-page.html` | Customize BibTeX entry fields or citation format |
+| `layouts/partials/comments.html` | Plug in an additional comment provider |
+| `i18n/en.toml` (or `de`, `es`, `fr`, `hi`, `it`, `pt-br`) | Customize UI strings (`readingTime`, `tableOfContents`, `wordCount`, `notFound`, `archives`, `home`, `postAvailable`) |

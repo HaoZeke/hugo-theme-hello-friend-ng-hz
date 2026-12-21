@@ -1,19 +1,92 @@
-# How to contribute
+# Contributing to Hello Friend NG-HZ
 
-If you spot any bugs, please use [Issue Tracker](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/issues) or if you want to add a new feature directly please create a new [Pull Request](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/pulls).
+Contributions, bug reports, accessibility improvements, and documentation updates are welcome.
 
-## Developing
+- Report bugs or propose features on the [Issue Tracker](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/issues).
+- Submit focused, well-described changes via [Pull Requests](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/pulls).
 
-Simply use `nix` as follows to get a development environment.
+---
+
+## Development Setup
+
+Install the following tools before testing changes locally:
+
+- **Hugo Extended** `>= 0.128.0`
+- **Node.js** `>= 20` with PostCSS, Autoprefixer, and Dart Sass (`sass-embedded`):
 
 ```bash
-nix-shell
+npm install --no-save postcss postcss-cli autoprefixer sass-embedded
 ```
 
-## Local tests
+Ensure `postcss` and `sass` (`dart-sass`) are available on `PATH` (for example from a global install or from `node_modules/.bin` and `node_modules/sass-embedded-*/dart-sass`).
 
-You can test changes to the example site in real-time by simply running the following from the theme directory:
+---
+
+## Testing Locally with `exampleSite`
+
+Run the live development server from the theme root directory:
 
 ```bash
-hugo server -s exampleSite --themesDir=../..
+hugo server -s exampleSite --themesDir=../.. -t "$(basename "$PWD")"
 ```
+
+Run a full production build to verify Dart Sass compilation, PostCSS autoprefixing, asset fingerprinting, and templates before opening a PR:
+
+```bash
+hugo --gc --minify -s exampleSite --themesDir=../.. -t "$(basename "$PWD")"
+```
+
+Verify visual and interactive changes across:
+
+- Both **dark** and **light** themes (including toggling `#toggleTheme` and OS `prefers-color-scheme`)
+- Narrow mobile (`<= 684px`), tablet (`<= 900px`), and desktop (`>= 75rem`, where the sticky TOC sidebar activates) viewports
+- Print preview (`@media print`) and reduced-motion mode (`prefers-reduced-motion: reduce`)
+
+---
+
+## Styling, Accessibility & Performance Standards
+
+### CSS Cascade Layers & Zero `!important`
+
+All theme styles must participate in the canonical cascade layer order declared in `assets/scss/css/modern-normalize.css`:
+
+```css
+@layer reset, tokens, base, layout, components, utilities;
+```
+
+- **Do not use `!important`.** The stylesheet is designed so unlayered site overrides beat every theme layer cleanly without specificity escalation.
+- Only minimal third-party vendor integration blocks (such as Littlefoot or DocSearch) may live outside `@layer`, with a brief comment explaining why.
+- Use CSS custom properties from `assets/scss/_variables.scss` (`--bg`, `--fg`, `--fg-secondary`, `--link`, `--border`, `--border-control`, `--touch-target`, `--radius-*`, etc.) instead of hard-coding colors or magic pixels.
+- Prefer CSS logical properties (`inline-size`, `block-size`, `margin-block`, `padding-inline`, `border-inline-start`, `inset-block-start`).
+
+### Accessibility (WCAG 2.2 AA)
+
+- Maintain **>= 4.5:1** contrast for normal text and **>= 3:1** contrast for UI controls, borders, and focus indicators in **both** light and dark themes.
+- Keep interactive controls at `>= 44px` (`var(--touch-target)`).
+- Preserve semantic landmarks (`header`, `nav`, `main#main-content`, `footer`), the `.screen-reader-text` skip link, visible `:focus-visible` outlines, and keyboard interaction (`Tab`, `Enter`, `Escape`).
+- Respect `prefers-reduced-motion`, `prefers-contrast: more`, and `forced-colors: active`.
+
+### Performance & Progressive Enhancement
+
+- Do not introduce jQuery or heavy runtime libraries into the critical bundle.
+- Gate optional scripts and stylesheets strictly to pages that need them (following the existing pattern for MathJax 3, Littlefoot, code folding, copy buttons, `#plot-ink`, and lazy DocSearch).
+- Keep reading, navigation, and fallback links usable when JavaScript is disabled.
+
+---
+
+## Adding a New Social Icon
+
+1. Source a clean, single-color SVG icon (prefer [Feather Icons](https://feathericons.com/) or [Simple Icons](https://simpleicons.org/)) sized `width="32" height="32"` using `currentColor` for `stroke` or `fill` and an accurate `viewBox`.
+2. Add an `{{- else if (eq .name "your-icon") -}}` branch in alphabetical order inside `layouts/partials/svg.html`.
+3. Add the new icon name to the table in [`docs/features.md`](docs/features.md#social-icons-all-29-supported-icons).
+4. Verify rendering, contrast, and hover/focus states in both light and dark themes using `exampleSite`.
+
+---
+
+## Pull Request Checklist
+
+- [ ] `hugo --gc --minify -s exampleSite --themesDir=../.. -t "$(basename "$PWD")"` completes with zero errors or warnings.
+- [ ] Tested in both light and dark modes across mobile, tablet, and desktop viewports.
+- [ ] New SCSS lives in the appropriate `@layer` and introduces zero `!important` rules.
+- [ ] Contrast, touch targets (`44px`), and keyboard focus meet WCAG 2.2 AA.
+- [ ] Documentation (`README.md`, `docs/features.md`, `docs/customization.md`) is updated for any new or changed parameters, tokens, or features.

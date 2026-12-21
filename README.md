@@ -1,362 +1,209 @@
 # Hello Friend NG-HZ
 
-A good way to see the capabilities of this theme [is this site](https://rgoswami.me).
+A fast, accessible Hugo theme built for technical writing, research notes, and long-form engineering blogs.
 
-## General information
+[![Hugo >= 0.128 Extended](https://img.shields.io/badge/Hugo-%3E%3D%200.128%20Extended-FF4088?logo=hugo&logoColor=white)](https://gohugo.io/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-095699.svg)](LICENSE.md)
+[![Live Demo](https://img.shields.io/badge/Demo-rgoswami.me-292a2d)](https://rgoswami.me)
 
-This theme was highly inspired by the excellent [hello-friend](https://github.com/panr/hugo-theme-hello-friend), [hermit](https://github.com/Track3/hermit) and [hello-friend-ng](https://github.com/rhazdon/hugo-theme-hello-friend-ng/) themes.
+| Dark Theme | Light Theme |
+| :---: | :---: |
+| ![Dark theme preview](images/screenshot.png) | ![Light theme preview](images/screenshot-light.png) |
 
-## Features
+---
 
-- Theming: **dark/light mode**, depending on your preferences (dark is default, but you can change it)
-  - Includes colors for external (purple) and internal links (blue)
-  - Alert class styles (`{info,success,warning,error}-alert`)
-  - Uses **dart-sass** (needs `hugo` with `dart-sass-embedded`) for math
-- Great reading experience
-  - (Default stack) [Bookerly](https://en.wikipedia.org/wiki/Bookerly), [Geomanist](https://www.atipofoundry.com/fonts/geomanist) and [Cascadia](https://github.com/microsoft/cascadia-code)
-  - (Alternative) [Bookerly](https://en.wikipedia.org/wiki/Bookerly) with [**Inter UI font**](https://rsms.me/inter/), made by [Rasmus Andersson](https://rsms.me/about/) and [Hack](https://sourcefoundry.org/hack/)
-  - TOC's which use CSS grid to be responsive and unobtrusive at all sizes
-- Hugo native code highlighting
-- An easy way to modify the theme with Hugo tooling
-- Fully responsive
-- Support for social icons
-- Supports multiple authors and listings
-- Includes [Liberapay](https://liberapay.com/)
-- Codefolding 
-  + Has a dependency on Readmore, opt-in in config
-- Copy to clipboard in pure JS
-  + From [here](https://aaronluna.dev/blog/add-copy-button-to-code-blocks-hugo-chroma/) and [here](https://www.dannyguo.com/blog/how-to-add-copy-to-clipboard-buttons-to-code-blocks-in-hugo/), [updated to work with line numbers](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/1ba8b9400fd00f17bff489de6bbc77afc2869fcc)
-- Author specific pages to support multiple authors
-- Categories and tags with counts, filtering and links to the archives
-- Nix build system for hermetic builds
-- Webmention support (**TBD**)
-- Various Comment systems
-  - [Utterances](https://github.com/utterance/utterances)
-  - [Graphcomments](https://graphcomment.com/en/)
-  - [CommentBox](https://commentbox.io/)
-  - [Disqus](https://disqus.com/)
-- Multiple Analytics Trackers
-  - [Google](https://analytics.google.com/analytics/web/)
-  - [Microsoft Clarity](https://clarity.microsoft.com/)
-  - [GoatCounter](https://www.goatcounter.com/)
-  - [Clicky](https://clicky.com/)
-- Multiple Search Back-ends 
-  - [stork](https://github.com/jameslittle230/stork)
-  - [Fuse JS](https://fusejs.io/)
-- Netlify spoiler (optional)
-- Zotero embedded blog-post parsing (via spoofed content generator)
-- [Not-by-AI](https://notbyai.fyi/) badge (optionally)
-  + Needs one to have the `Written-By-Human-Not-By-AI-Badge-white.svg` file in `static/images`
-  + Also the `showHumanAuthorBadge` parameter
+## Why Hello Friend NG-HZ?
 
-## How to start
+| Area | What ships out of the box |
+| :--- | :--- |
+| **Modern CSS architecture** | Canonical cascade layers (`@layer reset, tokens, base, layout, components, utilities`), **zero `!important` overrides**, `color-scheme` + `light-dark()` + `oklch` `color-mix()`, `@container` queries (`post`, `posts`, `footer`), CSS logical properties, `content-visibility: auto`, smooth `<details>` disclosure (`interpolate-size: allow-keywords`), fluid `clamp()` typography, dedicated `@media print` stylesheet, and `prefers-reduced-motion`, `prefers-contrast`, and `forced-colors` support. |
+| **Zero-FOUC dark & light mode** | Inline boot script + `theme.js` honors `localStorage`, follows live OS `prefers-color-scheme` changes, respects `defaultTheme` (`"dark"`, `"light"`, or `"auto"`), and syncs `<meta name="theme-color">`. |
+| **Technical & research writing** | Sticky CSS Grid TOC sidebar (`>= 75rem`), auto-gated **MathJax 3** (never fires inside code blocks), one-click **BibTeX `@online`** "Cite this page", reproducible code checkout panels (`data/post_code.toml`), multi-part **series** navigation, **Littlefoot** footnote popovers (loaded only on pages with footnotes), dark-aware scientific **plots & diagrams**, WCAG-contrast alerts, and **Snapper** semantic line breaks. |
+| **Fast by default** | Zero jQuery, deferred SRI-fingerprinted (`sha512`) local JS bundles, built-in zero-dependency full-text search (`/search/`), optional lazy-loaded **Algolia DocSearch** (`Ctrl+K` / `Cmd+K`), lazy-loaded responsive images with intrinsic `width`/`height` via Markdown render hook, and zero third-party network requests on pages that do not opt in. |
+| **Accessible & IndieWeb-ready** | WCAG 2.2 AA contrast across both palettes, `44px` minimum touch targets, semantic landmarks and skip link, keyboard-scrollable tables, accessible heading permalinks and code copy buttons, **microformats2** (`h-entry`, `h-card`), **Webmentions**, **JSON Feed 1.1**, RSS, JSON-LD (`WebSite` / `BlogPosting`), and Zotero metadata (`prism.genre`). |
 
-You can download the theme manually by going to [https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz.git](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz.git) and pasting it to `themes/hello-friend-ng-hz` in your root directory.
+See it running in production at **[rgoswami.me](https://rgoswami.me)**.
 
-You can also clone it directly to your Hugo folder:
+---
+
+## Requirements
+
+- **Hugo Extended** `>= 0.128.0` (uses `css.Sass` with Dart Sass and `css.PostCSS`)
+- **Dart Sass** (`sass-embedded`) available on `PATH`
+- **Node.js** with `postcss`, `postcss-cli`, and `autoprefixer` installed (required by `config/postcss.config.js`)
+
+---
+
+## Quick Start
+
+### Option A: Hugo Modules (Recommended)
+
+Initialize Hugo Modules in your site root (requires Go):
 
 ```bash
-$ git clone https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz.git themes/hello-friend-ng-hz
+hugo mod init github.com/<your-user>/<your-site>
 ```
 
-If you don't want to make any radical changes, it's the best option, because you can get new updates when they are available. To do so, include it as a git submodule:
-
-```bash
-$ git submodule add https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz.git themes/hello-friend-ng-hz
-```
-
-### Stork Search
-In order to use the `stork` search the build system needs to generate the `stork-posts.st` file.
-
-``` bash
-# exampleSite
-cd exampleSite
-hugo
-stork build --input index.toml --output stork-posts.st
-```
-
-Where the stork installation instructions [are here](https://stork-search.net/).
-
-### Fuse Search
-The search is adopted from [this gist](https://gist.github.com/eddiewebb/735feb48f50f0ddd65ae5606a1cb41ae), along with these subsequent blog posts by [eddturtle](https://makewithhugo.com/add-search-to-a-hugo-site/) and [lonelydev](https://www.softwarecraftsperson.com/posts/2021-05-01-client-side-search-fuse/).
-
-Note that though this requires less setup; it adds some additional weight (like `jquery`). However, it also includes some fuzzy searching logic.
-
-## How to configure
-
-The theme doesn't require any advanced configuration. Just copy the following config file.
-Note: There are more options to configure. Take a look into the `config.toml` in `exampleSite`.
+Import the theme in `hugo.toml` (or `config.toml`):
 
 ```toml
-baseurl = "/"
+[module]
+  [[module.imports]]
+    path = "github.com/HaoZeke/hugo-theme-hello-friend-ng-hz"
+```
+
+Keep the theme updated with `hugo mod get -u`.
+
+### Option B: Git Submodule
+
+Add the theme inside your existing Hugo site:
+
+```bash
+git submodule add https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz.git themes/hello-friend-ng-hz
+```
+
+Then set `theme = "hello-friend-ng-hz"` in `hugo.toml`.
+
+### Try `exampleSite` Locally
+
+Clone the repository and preview the example site in two commands:
+
+```bash
+git clone https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz.git
+hugo server -s hugo-theme-hello-friend-ng-hz/exampleSite --themesDir=../.. -t hugo-theme-hello-friend-ng-hz
+```
+
+> If `postcss`, `autoprefixer`, or Dart Sass are not installed globally, install them with `npm install --no-save postcss postcss-cli autoprefixer sass-embedded` before running Hugo.
+
+---
+
+## Minimal `hugo.toml` Starter
+
+Copy this starter into `hugo.toml` (or `config.toml`) to enable Chroma highlighting, built-in full-text search, RSS + JSON Feed 1.1, series, and dark/light theming:
+
+```toml
+baseURL = "https://example.com/"
 languageCode = "en-us"
-theme = "hello-friend-ng-hz"
+title = "My Technical Blog"
+theme = "hello-friend-ng-hz" # omit if using [[module.imports]]
 
-[params]
-  dateform        = "Jan 2, 2006"
-  dateformShort   = "Jan 2"
-  dateformNum     = "2006-01-02"
-  dateformNumTime = "2006-01-02 15:04 -0700"
+enableEmoji = true
+enableRobotsTXT = true
 
-  # Set disableReadOtherPosts to true in order to hide the links to other posts.
-  disableReadOtherPosts = false
-
-  # Metadata mostly used in document's head
-  description = "My new homepage or blog"
-  keywords = "homepage, blog"
-  images = [""]
-
-  # Directory name of your blog content (default is `content/posts`)
-  contentTypeName = "posts"
-
-  # Default theme "light" or "dark"
-  defaultTheme = "dark"
-  
-# Needed for search
 [outputFormats]
-[outputFormats.TOML]
-mediaType = "application/toml"
+  [outputFormats.JSONFeed]
+    mediaType = "application/json"
+    baseName = "feed"
+    isPlainText = true
 
 [outputs]
-  home = ["HTML", "RSS", "TOML", "JSON"]
+  home = ["HTML", "RSS", "JSON", "JSONFeed"]
 
 [taxonomies]
-  tag      = "tags"
+  tag = "tags"
   category = "categories"
-  author   = "author"
-  search   = "search" # Necessary!
+  author = "author"
+  series = "series"
 
-[params.search]
-  enable = true
-  backend = "fuse" # can be stork or fuse
+[markup]
+  [markup.highlight]
+    codeFences = true
+    guessSyntax = true
+    lineNos = true
+    lineNumbersInTable = false
+    noClasses = false
+  [markup.tableOfContents]
+    startLevel = 2
+    endLevel = 3
+  [markup.goldmark.renderer]
+    unsafe = true # needed if using raw HTML alert blocks in Markdown
 
-[languages]
-  [languages.en]
-    title = "Hello Friend NG HZ"
-    subtitle = "A simple theme for Hugo"
-    keywords = ""
-    copyright = ""
-    readOtherPosts = "Read other posts"
+[params]
+  description = "Technical writing, engineering notes, and research."
+  homeSubtitle = "Engineering notes, tutorials, and long-form essays"
+  defaultTheme = "dark" # "dark", "light", or "auto"
+  showLatestPost = true
+  littlefoot = true
+  readOtherPosts = "Read other posts"
+  disableReadOtherPosts = false
 
-    [languages.en.params.logo]
-      logoText = "hello friend ng hz"
-      logoHomeLink = "/"
-    # or
-    #
-    # path = "/img/your-example-logo.svg"
-    # alt = "Your example logo alt text"
+  [params.author]
+    name = "Jane Doe"
+    byline = "Jane Doe"
+    page = "/about/"
 
-  # And you can even create generic menu
+  [params.logo]
+    logoText = "cd /home/"
+    logoHomeLink = "/"
+
+  [params.search]
+    enable = true
+    searchableSections = ["posts"]
+
+  [[params.social]]
+    name = "github"
+    url = "https://github.com/your-handle"
+
+  [[params.social]]
+    name = "email"
+    url = "mailto:you@example.com"
+
+[menu]
   [[menu.main]]
-    identifier = "blog"
-    name       = "Blog"
-    url        = "/posts"
+    identifier = "about"
+    name = "About"
+    url = "/about/"
+  [[menu.main]]
+    identifier = "posts"
+    name = "Posts"
+    url = "/posts/"
+  [[menu.main]]
+    identifier = "series"
+    name = "Series"
+    url = "/series/"
+  [[menu.other]]
+    identifier = "tags"
+    name = "Tags"
+    url = "/tags/"
+  [[menu.other]]
+    identifier = "categories"
+    name = "Categories"
+    url = "/categories/"
 ```
 
-## How to run your site
+To activate the built-in `/search/` page, create `content/search/_index.md`:
 
-From your Hugo root directory run:
-
-```
-$ hugo server -t hello-friend-ng-hz
-```
-
-and go to `localhost:1313` in your browser. From now on all the changes you make will go live, so you don't need to refresh your browser every single time.
-
-## More things
-
-### Built-in shortcodes
-
-#### `image`
-
-Properties:
-
-- `src` (required)
-- `alt` (optional)
-- `position` (optional, default: `left`, options: [`left`, `center`, `right`])
-- `style`
-
-Example:
-
-```golang
-{{< image src="/img/hello.png" alt="Hello Friend" position="center" style="border-radius: 8px;" >}}
+```markdown
+---
+title: "Search"
+---
 ```
 
-#### `figure`
+---
 
-Properties:
+## Documentation
 
-- `src` (required)
-- `alt` (optional)
-- `position` (optional, default: `left`, options: [`left`, `center`, `right`])
-- `style` (optional)
-- `caption` (optional)
-- `captionPosition` (optional, default: `center`, options: [`left`, `center`, `right`]),
-- `captionStyle` (optional)
+- **[Features Guide](docs/features.md)** — Alerts, sticky TOC, auto-gated MathJax 3, syntax highlighting & code copy/folding, `data/post_code.toml` checkout panels, BibTeX citation box, series navigation, Littlefoot footnotes, dark-aware plots & diagrams, Snapper semantic line breaks, built-in & DocSearch search, `data/tag_titles.toml`, multi-author pages, shortcodes, all 8 comment systems, all 6 analytics trackers, IndieWeb/Webmentions, and all 29 social icons.
+- **[Customization Guide](docs/customization.md)** — CSS `@layer` cascade customization (zero `!important` required), complete CSS custom property token reference, light/dark/high-contrast palettes, typography & bundled fonts, Sass variables (`[params.style]`), logo/homepage/favicon options, and Hugo layout/partial override hooks (`extra-head.html`, `customCSS`, `customJS`).
+- **[Contributing Guide](CONTRIBUTING.md)** — Local development environment, testing with `exampleSite`, CSS `@layer` and WCAG 2.2 AA standards, adding new social icons, and PR checklist.
 
-Example:
+---
 
-```golang
-{{< figure src="/img/hello.png" alt="Hello Friend" position="center" style="border-radius: 8px;" caption="Hello Friend!" captionPosition="right" captionStyle="color: red;" >}}
-```
+## Credits & Third-Party Assets
 
-### Tags
+This theme builds upon the design lineage of [hello-friend](https://github.com/panr/hugo-theme-hello-friend), [hermit](https://github.com/Track3/hermit), and [hello-friend-ng](https://github.com/rhazdon/hugo-theme-hello-friend-ng/).
 
-I would like to type `cpp` in an Org heading and have it show up as C++.
-Set `cpp = "C++"` in `data/tag_titles.toml`.
-Both spellings work in the tag filter and the link stays at `/tags/cpp/`.
-
-### Diagrams and plots
-
-An SVG in a figure with `class="diagram"` can use
-[`prefers-color-scheme`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme#inherited_color_scheme_in_embedded_elements)
-to follow the choice of colours on the site.
-For a plot on white paper I use `class="plot"` and link to the original.
-The dark theme changes the neutral background, axes and grid.
-Leave the class off photographs, screenshots and plots where the grey levels carry the data.
-
-### Code for an article
-
-Quite a few of my posts are about a particular branch of a project.
-Checking out the branch six months down the line can be rather unhelpful.
-For [the post on polymorphism](https://rgoswami.me/posts/f2py-polymorphic-proc-ptrs/) I have the following in `data/post_code.toml`.
-
-```toml
-["f2py-polymorphic-proc-ptrs"]
-repository = "HaoZeke/numpy"
-kind = "tag"
-ref = "post/f2py-polymorphic-proc-ptrs-202612"
-commit = "94d7321d7dcb94ceba682cae88ae708ffb5e8e8e"
-path = "numpy/f2py/tests/src/derived_types"
-label = "Fortran examples"
-submodules = true
-```
-
-The key is the file name without the extension, or the name of the directory for a page bundle.
-The theme marks the entry in the archive and links to the examples at the specified commit.
-For a branch set `kind = "branch"` and give its name as `ref`.
-For just the commit, use `kind = "commit"` and leave out `ref`.
-Add `host = "gitlab.com"` for a project on GitLab.
-The path, link label, note and submodule instructions are optional.
-I use [this script](https://github.com/HaoZeke/haozeke.github.io/blob/src/scripts/check_post_code.py) to check the entries and the commands in the rendered pages.
-
-### Code highlighting
-
-Supported languages: [Take a look here](https://prismjs.com/download.html#themes=prism-tomorrow&languages=markup+css+clike+javascript+abap+actionscript+ada+apacheconf+apl+applescript+c+arff+asciidoc+asm6502+csharp+autohotkey+autoit+bash+basic+batch+bison+brainfuck+bro+cpp+aspnet+arduino+cil+coffeescript+clojure+ruby+csp+css-extras+d+dart+diff+markup-templating+docker+eiffel+elixir+elm+lua+erb+erlang+fsharp+flow+fortran+gcode+gedcom+gherkin+git+glsl+gml+go+graphql+groovy+less+handlebars+haskell+haxe+hcl+http+hpkp+hsts+ichigojam+icon+inform7+ini+io+j+java+scala+php+javastacktrace+jolie+n4js+markdown+json+julia+keyman+kotlin+latex+crystal+scheme+liquid+lisp+livescript+lolcode+makefile+django+matlab+mel+mizar+monkey+n1ql+typescript+nand2tetris-hdl+nasm+nginx+nim+nix+nsis+objectivec+ocaml+opencl+oz+parigp+parser+pascal+perl+php-extras+sql+powershell+processing+prolog+properties+protobuf+scss+puppet+pure+python+q+qore+r+jsx+renpy+reason+vala+rest+rip+roboconf+textile+rust+plsql+sass+stylus+smalltalk+smarty+soy+sas+twig+swift+yaml+tcl+haml+toml+tt2+pug+tsx+visual-basic+vbnet+velocity+verilog+vhdl+vim+wasm+wiki+xeora+xojo+xquery+tap)
-
-By default the theme is using PrismJS to color your code syntax. All you need to do is to wrap you code like this:
-
-<pre>
-``` html
-  // your code here
-```
-</pre>
-
-### Semantic line breaks (Snapper)
-
-Setting `[params.snapper]` adds a footer toggle that shows one sentence per line.
-I use [a small script](https://github.com/HaoZeke/haozeke.github.io/blob/src/scripts/prepare-reading.mjs) to run Snapper on the output of Hugo.
-It records where to break each paragraph in `data-snapper-cuts`.
-That saves downloading the formatter to read a post.
-The browser can also run the same formatter on paragraphs without usable offsets, e.g. with `hugo server`.
-The theme ships no binary.
-Run `scripts/fetch-snapper-wasm.sh DEST` before Hugo to build the pinned release into a static directory, and point the theme at it:
-
-```toml
-[params.snapper]
-  url = "https://snapper.turtletech.us"
-  wasm = "/snapper-wasm/snapper_fmt.js"
-  default = "on"   # optional: start with line breaks on until a reader chooses
-```
-
-The script needs curl, cargo with the wasm32-unknown-unknown target, and wasm-pack.
-Without `wasm`, or when the module fails to load, the toggle still works on paragraphs whose source already has one sentence per line and leaves the rest as written.
-
-### Favicon
-
-Use [RealFaviconGenerator](https://realfavicongenerator.net/) to generate these files, put them into your site's static folder:
-
-- android-chrome-192x192.png
-- android-chrome-512x512.png
-- apple-touch-icon.png
-- favicon-16x16.png
-- favicon-32x32.png
-- favicon.ico
-- mstile-150x150.png
-- safari-pinned-tab.svg
-- site.webmanifest
-
-## Available Social Icons:
-
-- [codechef](https://simpleicons.org/?q=codechef)
-- [codepen](https://simpleicons.org/?q=codepen)
-- [docker](https://simpleicons.org/?q=docker)
-- [email](https://feathericons.com/?query=mail)
-- [facebook](https://simpleicons.org/?q=facebook)
-- gitbook
-- [github](https://feathericons.com/?query=github)
-- [gitlab](https://feathericons.com/?query=gitlab)
-- [instagram](https://feathericons.com/?query=instagram)
-- [kaggle](https://simpleicons.org/?q=kaggle)
-- [keybase](https://simpleicons.org/?q=keybase)
-- [mastodon](https://simpleicons.org/?q=mastodon)
-- [linkedin](https://feathericons.com/?query=linked)
-- [podcasts-apple](https://simpleicons.org/?q=podcast)
-- [podcasts-google](https://simpleicons.org/?q=podcast)
-- [slack](https://simpleicons.org/?q=slack)
-- stackoverflow
-- telegram
-- twitch
-- twitter
-- youtube
-- goodreads
-- calendly
-- google scholar
-- orcid
-- publons
-
-If you need another one, just open an issue or create a pull request with the desired icon. :)
-
-## Known issues
-
-There is a bug in Hugo that sometimes causes the main page not to render correctly. The reason is an empty taxonomy part.
-Related issue tickets: [!14](https://github.com/rhazdon/hugo-theme-hello-friend-ng/issues/14) [!59](https://github.com/rhazdon/hugo-theme-hello-friend-ng/issues/59).
-
-Either you comment it out completely or you write the following in
-
-```toml
-[taxonomies]
-  tag      = "tags"
-  category = "categories"
-```
-
-## How to edit the theme
-
-If you really want to edit the theme, you need to install Node dependencies. To do this, go to the theme directory (from your Hugo root directory):
-
-```
-$ cd themes/hello-friend-ng
-```
-
-and then run:
-
-```{bash}
-nix-shell
-# For setting the right path
-ln -s $NODE_PATH node_modules
-```
-
-## Third Party
+Third-party libraries, icons, and bundled typography:
 
 - [modern-normalize](https://github.com/sindresorhus/modern-normalize)
-- [Feather Open Source Icons](https://github.com/feathericons/feather)
-- [Simple Icons](https://simpleicons.org/)
-- [Flag Icon](https://github.com/lipis/flag-icon-css)
+- [Feather Icons](https://github.com/feathericons/feather) & [Simple Icons](https://simpleicons.org/)
+- [Flag Icon CSS](https://github.com/lipis/flag-icon-css) (loaded only on translated pages)
+- Self-hosted fonts: [Bookerly](https://en.wikipedia.org/wiki/Bookerly), [Geomanist](https://www.atipofoundry.com/fonts/geomanist), [Inter UI](https://rsms.me/inter/), [Cascadia Code](https://github.com/microsoft/cascadia-code), and [Hack](https://sourcefoundry.org/hack/)
 
 ## License
 
-Copyright © 2020--present Rohit Goswami
+Copyright © 2020–present Rohit Goswami  
+Copyright © 2019–2020 Djordje Atlialp  
+Original work Copyright © 2018 Track3 and © 2019 panr
 
-Copyright © 2019-2020 Djordje Atlialp
-
-The theme is released under the MIT License.
+Released under the [MIT License](LICENSE.md).
