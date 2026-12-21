@@ -1,0 +1,30 @@
+{{- if ne .Site.Params.keyboardShortcuts false -}}
+<dialog id="keyboard-shortcuts-dialog" class="shortcuts-dialog" aria-labelledby="shortcuts-dialog-title">
+  <div class="shortcuts-dialog__panel">
+    <div class="shortcuts-dialog__header">
+      <h2 id="shortcuts-dialog-title">{{ i18n "keyboardShortcuts" | default "Keyboard shortcuts" }}</h2>
+      <button type="button" class="shortcuts-dialog__close" data-dialog-close aria-label="{{ i18n "closeShortcuts" | default "Close keyboard shortcuts" }}">&times;</button>
+    </div>
+    <dl class="shortcuts-dialog__list">
+      <div class="shortcuts-dialog__row">
+        <dt><kbd>t</kbd></dt>
+        <dd>{{ i18n "shortcutToggleTheme" | default "Toggle light / dark theme" }}</dd>
+      </div>
+      {{- if partial "snapper-active.html" . }}
+      <div class="shortcuts-dialog__row">
+        <dt><kbd>s</kbd></dt>
+        <dd>{{ i18n "shortcutToggleSnapper" | default "Toggle one sentence per line" }}</dd>
+      </div>
+      {{- end }}
+      <div class="shortcuts-dialog__row">
+        <dt><kbd>?</kbd></dt>
+        <dd>{{ i18n "shortcutShowHelp" | default "Show or hide keyboard shortcuts" }}</dd>
+      </div>
+      <div class="shortcuts-dialog__row">
+        <dt><kbd>Esc</kbd></dt>
+        <dd>{{ i18n "shortcutCloseDialog" | default "Close open dialog" }}</dd>
+      </div>
+    </dl>
+  </div>
+</dialog>
+{{- end -}}

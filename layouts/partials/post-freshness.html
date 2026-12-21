@@ -1,0 +1,70 @@
+{{- /* Editorial freshness / supersession notice (opt-in age threshold + explicit frontmatter). */ -}}
+{{- $supRaw := or (index .Params "supersededby") (index .Params "superseded_by") -}}
+{{- $noteRaw := strings.TrimSpace (printf "%v" (or (index .Params "outdatednote") (index .Params "outdated_note") "")) -}}
+{{- $evergreen := or (eq .Params.evergreen true) (eq .Params.freshness false) -}}
+
+{{- $supUrl := "" -}}
+{{- $supTitle := "" -}}
+{{- if $supRaw -}}
+  {{- $cand := "" -}}
+  {{- if reflect.IsMap $supRaw -}}
+    {{- $cand = strings.TrimSpace (printf "%v" (or (index $supRaw "url") (index $supRaw "path") (index $supRaw "href") "")) -}}
+    {{- $supTitle = strings.TrimSpace (printf "%v" (or (index $supRaw "title") (index $supRaw "label") "")) -}}
+  {{- else -}}
+    {{- $cand = strings.TrimSpace (printf "%v" $supRaw) -}}
+  {{- end -}}
+  {{- if $cand -}}
+    {{- if or (hasPrefix $cand "https://") (hasPrefix $cand "http://") -}}
+      {{- with try (urls.Parse $cand) -}}
+        {{- if and (not .Err) (ne .Value.Hostname "") (not .Value.User) -}}
+          {{- $supUrl = $cand -}}
+        {{- end -}}
+      {{- end -}}
+    {{- else if and (hasPrefix $cand "/") (not (hasPrefix $cand "//")) -}}
+      {{- with site.GetPage $cand -}}
+        {{- $supUrl = .RelPermalink -}}
+        {{- if not $supTitle -}}{{- $supTitle = .Title -}}{{- end -}}
+      {{- else -}}
+        {{- $supUrl = strings.TrimPrefix "/" $cand | relLangURL -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $showAge := false -}}
+{{- $ageYears := 0 -}}
+{{- $refYear := "" -}}
+{{- if and (not $supUrl) (not $noteRaw) (not $evergreen) .IsPage (not .Date.IsZero) -}}
+  {{- with site.Params.freshness -}}
+    {{- if and (reflect.IsMap .) (partial "integration-enabled.html" .) -}}
+      {{- $maxYears := int (or (index . "maxageyears") (index . "maxAgeYears") (index . "max_age_years") 0) -}}
+      {{- $sections := or (index . "sections") (partial "content-sections.html" $) -}}
+      {{- if and (gt $maxYears 0) (in $sections $.Section) -}}
+        {{- $refTime := $.Date -}}
+        {{- if and (not $.Lastmod.IsZero) ($.Lastmod.After $.Date) -}}
+          {{- $refTime = $.Lastmod -}}
+        {{- end -}}
+        {{- $elapsed := sub now.Unix $refTime.Unix -}}
+        {{- $years := div $elapsed 31557600 -}}
+        {{- if ge $years $maxYears -}}
+          {{- $showAge = true -}}
+          {{- $ageYears = $years -}}
+          {{- $refYear = $refTime.Format "2006" -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if or $supUrl $noteRaw $showAge }}
+<aside class="post-freshness{{ if $supUrl }} post-freshness--superseded{{ end }}" role="note" aria-label="Freshness notice">
+  {{- if $supUrl }}
+  <p><strong>Updated guide available:</strong> This article has been superseded by <a href="{{ $supUrl }}">{{ $supTitle | default "a newer post" }}</a>.</p>
+  {{- end }}
+  {{- if $noteRaw }}
+  <p>{{ $noteRaw | .RenderString }}</p>
+  {{- else if $showAge }}
+  <p><strong>Archival note:</strong> This article was last updated in {{ $refYear }} ({{ $ageYears }} {{ if eq $ageYears 1 }}year{{ else }}years{{ end }} ago); some commands, APIs, or external links may have changed.</p>
+  {{- end }}
+</aside>
+{{- end -}}

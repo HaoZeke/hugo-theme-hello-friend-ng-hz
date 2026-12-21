@@ -1,0 +1,85 @@
+{{- $roll := site.Data.blogroll | default dict -}}
+{{- $title := index $roll "title" | default (printf "%s — Blogroll" site.Title) -}}
+{{- $owner := "" -}}
+{{- with or site.Params.author site.Params.Author -}}
+  {{- if reflect.IsMap . -}}
+    {{- $owner = index . "byline" | default (index . "name") | default "" -}}
+  {{- else if not (reflect.IsSlice .) -}}
+    {{- $owner = printf "%v" . -}}
+  {{- end -}}
+{{- end -}}
+{{- $owner = strings.TrimSpace (printf "%v" ($owner | default site.Title)) -}}
+{{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
+{{- printf "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" -}}
+<opml version="2.0">
+  <head>
+    <title>{{ $title | plainify | transform.XMLEscape }}</title>
+    <dateModified>{{ now.UTC.Format "Mon, 02 Jan 2006 15:04:05 GMT" }}</dateModified>
+    {{- with $owner }}
+    <ownerName>{{ . | plainify | transform.XMLEscape }}</ownerName>
+    {{- end }}
+    <ownerId>{{ site.Home.Permalink | transform.XMLEscape }}</ownerId>
+    <docs>http://opml.org/spec2.opml</docs>
+  </head>
+  <body>
+    {{- with index $roll "groups" -}}
+      {{- range . -}}
+        {{- $groupName := strings.TrimSpace (printf "%v" (index . "name" | default "Feeds")) -}}
+        {{- $feeds := index . "feeds" | default slice -}}
+        {{- $validFeeds := slice -}}
+        {{- range $feeds -}}
+          {{- $xmlRaw := strings.TrimSpace (printf "%v" (or (index . "xmlUrl") (index . "xmlurl") (index . "xml_url") (index . "feed") "")) -}}
+          {{- $htmlRaw := strings.TrimSpace (printf "%v" (or (index . "htmlUrl") (index . "htmlurl") (index . "html_url") (index . "url") "")) -}}
+          {{- $xmlOK := false -}}
+          {{- if and $xmlRaw (or (hasPrefix $xmlRaw "https://") (hasPrefix $xmlRaw "http://")) (not (findRE $badURLChars $xmlRaw 1)) -}}
+            {{- with try (urls.Parse $xmlRaw) -}}
+              {{- if and (not .Err) .Value.Hostname (not .Value.User) -}}{{- $xmlOK = true -}}{{- end -}}
+            {{- end -}}
+          {{- end -}}
+          {{- $htmlOK := "" -}}
+          {{- if and $htmlRaw (or (hasPrefix $htmlRaw "https://") (hasPrefix $htmlRaw "http://")) (not (findRE $badURLChars $htmlRaw 1)) -}}
+            {{- with try (urls.Parse $htmlRaw) -}}
+              {{- if and (not .Err) .Value.Hostname (not .Value.User) -}}{{- $htmlOK = $htmlRaw -}}{{- end -}}
+            {{- end -}}
+          {{- end -}}
+          {{- if $xmlOK -}}
+            {{- $validFeeds = $validFeeds | append (dict
+              "title" (strings.TrimSpace (printf "%v" (index . "title" | default $htmlOK | default $xmlRaw)))
+              "xmlUrl" $xmlRaw
+              "htmlUrl" $htmlOK
+              "description" (strings.TrimSpace (printf "%v" (index . "description" | default "")))
+            ) -}}
+          {{- end -}}
+        {{- end -}}
+        {{- if gt (len $validFeeds) 0 }}
+    <outline text="{{ $groupName | plainify | transform.XMLEscape }}" title="{{ $groupName | plainify | transform.XMLEscape }}">
+          {{- range $validFeeds }}
+      <outline type="rss" text="{{ .title | plainify | transform.XMLEscape }}" title="{{ .title | plainify | transform.XMLEscape }}" xmlUrl="{{ .xmlUrl | transform.XMLEscape }}"{{ with .htmlUrl }} htmlUrl="{{ . | transform.XMLEscape }}"{{ end }}{{ with .description }} description="{{ . | plainify | transform.XMLEscape }}"{{ end }} />
+          {{- end }}
+    </outline>
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- with index $roll "feeds" -}}
+      {{- range . -}}
+        {{- $xmlRaw := strings.TrimSpace (printf "%v" (or (index . "xmlUrl") (index . "xmlurl") (index . "xml_url") (index . "feed") "")) -}}
+        {{- $htmlRaw := strings.TrimSpace (printf "%v" (or (index . "htmlUrl") (index . "htmlurl") (index . "html_url") (index . "url") "")) -}}
+        {{- $xmlOK := false -}}
+        {{- if and $xmlRaw (or (hasPrefix $xmlRaw "https://") (hasPrefix $xmlRaw "http://")) (not (findRE $badURLChars $xmlRaw 1)) -}}
+          {{- with try (urls.Parse $xmlRaw) -}}
+            {{- if and (not .Err) .Value.Hostname (not .Value.User) -}}{{- $xmlOK = true -}}{{- end -}}
+          {{- end -}}
+        {{- end -}}
+        {{- $htmlOK := "" -}}
+        {{- if and $htmlRaw (or (hasPrefix $htmlRaw "https://") (hasPrefix $htmlRaw "http://")) (not (findRE $badURLChars $htmlRaw 1)) -}}
+          {{- with try (urls.Parse $htmlRaw) -}}
+            {{- if and (not .Err) .Value.Hostname (not .Value.User) -}}{{- $htmlOK = $htmlRaw -}}{{- end -}}
+          {{- end -}}
+        {{- end -}}
+        {{- if $xmlOK }}
+    <outline type="rss" text="{{ strings.TrimSpace (printf "%v" (index . "title" | default $htmlOK | default $xmlRaw)) | plainify | transform.XMLEscape }}" title="{{ strings.TrimSpace (printf "%v" (index . "title" | default $htmlOK | default $xmlRaw)) | plainify | transform.XMLEscape }}" xmlUrl="{{ $xmlRaw | transform.XMLEscape }}"{{ with $htmlOK }} htmlUrl="{{ . | transform.XMLEscape }}"{{ end }}{{ with index . "description" }} description="{{ strings.TrimSpace (printf "%v" .) | plainify | transform.XMLEscape }}"{{ end }} />
+        {{- end -}}
+      {{- end -}}
+    {{- end }}
+  </body>
+</opml>

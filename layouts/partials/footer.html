@@ -39,6 +39,9 @@
                 {{- if partial "snapper-active.html" . }}
                 <button type="button" hidden class="sembr-toggle" aria-pressed="false" title="Toggle semantic line breaks (one sentence per line)">One sentence per line <span aria-hidden="true" class="sembr-state">off</span></button>
                 {{- end }}
+                {{- if ne .Site.Params.keyboardShortcuts false }}
+                <button type="button" hidden class="shortcuts-trigger" data-shortcuts-open aria-keyshortcuts="?" title="{{ i18n "keyboardShortcuts" | default "Keyboard shortcuts" }}" aria-label="{{ i18n "keyboardShortcuts" | default "Keyboard shortcuts" }}"><kbd aria-hidden="true">?</kbd></button>
+                {{- end }}
             </div>
         </div>
         {{- partial "site-services.html" . -}}

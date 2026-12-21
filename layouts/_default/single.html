@@ -19,6 +19,8 @@
             </div>
             {{- if in (partial "content-sections.html" .) .Section }}{{ partial "article-byline.html" . }}{{ end }}
             {{- partial "series-position.html" . -}}
+            {{- partial "indieweb-context.html" . -}}
+            {{- partial "post-freshness.html" . -}}
             {{- partial "post-code.html" . -}}
             {{- with .Params.Cover }}
                 {{- $coverSrc := cond (or (hasPrefix . "https://") (hasPrefix . "http://") (hasPrefix . "/")) . (printf "/img/%s" .) -}}
@@ -41,6 +43,7 @@
                 </div>
             </div>
             {{- partial "series.html" . -}}
+            {{- partial "syndication.html" . -}}
         </article>
         {{ partial "article-terms.html" . }}
         {{- partial "sharing-icons.html" . -}}

@@ -69,6 +69,27 @@ other = "Startseite"
 [notFound]
 other = "Oops, Seite nicht gefunden …"
 
+[closestMatches]
+other = "Ähnliche Seiten"
+
+[keyboardShortcuts]
+other = "Tastaturkürzel"
+
+[closeShortcuts]
+other = "Tastaturkürzel schließen"
+
+[shortcutToggleTheme]
+other = "Helles / dunkles Design umschalten"
+
+[shortcutToggleSnapper]
+other = "Ein Satz pro Zeile umschalten"
+
+[shortcutShowHelp]
+other = "Tastaturkürzel anzeigen oder ausblenden"
+
+[shortcutCloseDialog]
+other = "Geöffneten Dialog schließen"
+
 
 # posts/single.html
 #
@@ -88,3 +109,21 @@ other = "Ähnliche Beiträge"
 
 [backlinks]
 other = "Verwiesen von"
+
+[alsoDiscussedOn]
+other = "Auch diskutiert auf"
+
+[filterArchive]
+other = "Archiv filtern"
+
+[filterAll]
+other = "Alle"
+
+[filterWithCode]
+other = "Mit Code"
+
+[filterInSeries]
+other = "In einer Reihe"
+
+[filterPlaceholder]
+other = "Nach Titel oder Schlagwort filtern…"

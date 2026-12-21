@@ -10,6 +10,12 @@ tags:
 description: "Walkthrough of Snapper, OokCite, and Meerkat shortcodes using offline example data."
 toc: true
 postPdf: false
+syndication:
+  - "https://mastodon.social/@example/1134567890"
+  - "https://bsky.app/profile/example.com/post/demo"
+bookmark-of:
+  url: "https://indieweb.org/Webmention"
+  title: "IndieWeb Webmention specification"
 ---
 
 This article is a **self-contained integration test** for the Hello Friend NG HZ example site (see also the [theme showcase]({{< relref "theme-showcase" >}})).

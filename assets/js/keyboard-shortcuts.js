@@ -1,0 +1,86 @@
+(() => {
+  const dialog = document.getElementById("keyboard-shortcuts-dialog");
+  let lastTrigger = null;
+
+  function isEditableTarget(el) {
+    if (!el) return false;
+    if (el.isContentEditable) return true;
+    return Boolean(
+      el.closest &&
+      el.closest("input, textarea, select, [contenteditable], [role=textbox], [role=searchbox], [role=combobox]")
+    );
+  }
+
+  function hasOtherOpenModal() {
+    return Boolean(document.querySelector('dialog[open], [aria-modal="true"]'));
+  }
+
+  function openDialog() {
+    if (!dialog || typeof dialog.showModal !== "function" || dialog.open) return;
+    lastTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialog.showModal();
+  }
+
+  function closeDialog() {
+    if (dialog && dialog.open) dialog.close();
+  }
+
+  if (dialog && typeof dialog.showModal === "function") {
+    for (const trigger of document.querySelectorAll("[data-shortcuts-open]")) {
+      trigger.hidden = false;
+      trigger.addEventListener("click", openDialog);
+    }
+    for (const btn of dialog.querySelectorAll("[data-dialog-close]")) {
+      btn.addEventListener("click", closeDialog);
+    }
+    dialog.addEventListener("click", event => {
+      if (event.target === dialog) closeDialog();
+    });
+    dialog.addEventListener("close", () => {
+      if (lastTrigger && lastTrigger.isConnected) {
+        lastTrigger.focus({ preventScroll: true });
+      }
+      lastTrigger = null;
+    });
+    document.addEventListener("shortcuts:open", openDialog);
+  }
+
+  document.addEventListener("keydown", event => {
+    if (event.defaultPrevented || event.isComposing || event.repeat) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (isEditableTarget(event.target)) return;
+
+    if (event.key === "?") {
+      if (dialog && dialog.open) {
+        event.preventDefault();
+        closeDialog();
+        return;
+      }
+      if (hasOtherOpenModal()) return;
+      if (dialog && typeof dialog.showModal === "function") {
+        event.preventDefault();
+        openDialog();
+      }
+      return;
+    }
+
+    if (hasOtherOpenModal()) return;
+
+    if (event.key === "t" && !event.shiftKey) {
+      const themeBtn = document.getElementById("toggleTheme");
+      if (themeBtn) {
+        event.preventDefault();
+        themeBtn.click();
+      }
+    } else if (event.key === "s" && !event.shiftKey) {
+      const sembrBtn = document.querySelector(".sembr-toggle, [data-sembr-toggle]");
+      if (sembrBtn) {
+        event.preventDefault();
+        sembrBtn.click();
+      } else if (typeof window.toggleSembr === "function") {
+        event.preventDefault();
+        window.toggleSembr();
+      }
+    }
+  });
+})();

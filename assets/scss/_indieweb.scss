@@ -1,0 +1,94 @@
+@use "config" as *;
+
+@layer components {
+  .indieweb-context {
+    margin: 0.85rem 0 1.25rem;
+    padding: 0.65rem 0.9rem;
+    font: 0.92rem/1.45 var(--font-sans);
+    background: var(--highlight);
+    border: 1px solid var(--border);
+    border-inline-start: 3px solid var(--link);
+    border-radius: var(--radius-sm);
+
+    &__list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 0.35rem;
+    }
+
+    &__item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.35rem 0.6rem;
+    }
+
+    &__kind {
+      display: inline-block;
+      padding: 0.05rem 0.45rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--fg);
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-pill);
+    }
+
+    a {
+      color: var(--link-external);
+      text-decoration: underline;
+      text-underline-offset: 0.18em;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .syndication {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.65rem;
+    margin: 1.35rem 0 0;
+    padding: 0.7rem 0.9rem;
+    font: 0.9rem/1.4 var(--font-sans);
+    background: var(--highlight);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+
+    &__label {
+      font-weight: 600;
+      color: var(--fg-secondary);
+    }
+
+    &__list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 0.55rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    &__item a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 2rem;
+      padding: 0.15rem 0.6rem;
+      color: var(--link);
+      background: var(--bg);
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-pill);
+      text-decoration: none;
+      transition: background-color var(--transition);
+
+      &:hover,
+      &:focus-visible {
+        background: var(--bg-secondary);
+        text-decoration: underline;
+      }
+    }
+  }
+}

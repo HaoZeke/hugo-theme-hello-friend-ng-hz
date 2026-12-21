@@ -7,12 +7,19 @@
 {{- .Page.Store.Set "hasMath" true -}}
 {{- if eq $engine "katex" -}}
   {{- $output := "mathml" -}}
+  {{- $strict := "ignore" -}}
   {{- $throwOnError := false -}}
   {{- if reflect.IsMap site.Params.math -}}
     {{- with index site.Params.math "output" -}}
       {{- $cand := strings.TrimSpace (printf "%v" .) -}}
       {{- if in (slice "mathml" "html" "htmlAndMathml") $cand -}}
         {{- $output = $cand -}}
+      {{- end -}}
+    {{- end -}}
+    {{- with index site.Params.math "strict" -}}
+      {{- $cand := lower (strings.TrimSpace (printf "%v" .)) -}}
+      {{- if in (slice "ignore" "warn" "error") $cand -}}
+        {{- $strict = $cand -}}
       {{- end -}}
     {{- end -}}
     {{- if isset site.Params.math "throwonerror" -}}
@@ -22,6 +29,7 @@
   {{- $opts := dict
     "displayMode" (eq .Type "block")
     "output" $output
+    "strict" $strict
     "throwOnError" $throwOnError
   -}}
   {{- with try (transform.ToMath .Inner $opts) -}}

@@ -1,0 +1,18 @@
+title = "Blogroll"
+description = "Technical blogs, compiler notes, and open-source feeds worth following."
+
+[[groups]]
+name = "Scientific Computing & Tooling"
+description = "Numerical software, build systems, and reproducible research."
+
+  [[groups.feeds]]
+  title = "Scientific Python Blog"
+  htmlUrl = "https://blog.scientific-python.org/"
+  xmlUrl = "https://blog.scientific-python.org/index.xml"
+  description = "Community announcements, SPECs, and tooling across the scientific Python ecosystem."
+
+  [[groups.feeds]]
+  title = "Hugo News"
+  htmlUrl = "https://gohugo.io/news/"
+  xmlUrl = "https://gohugo.io/news/index.xml"
+  description = "Release notes and architecture updates for the Hugo static site generator."

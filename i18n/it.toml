@@ -69,6 +69,27 @@ other = "Home"
 [notFound]
 other = "Oops, pagina non trovata…"
 
+[closestMatches]
+other = "Pagine più simili"
+
+[keyboardShortcuts]
+other = "Scorciatoie da tastiera"
+
+[closeShortcuts]
+other = "Chiudi scorciatoie da tastiera"
+
+[shortcutToggleTheme]
+other = "Cambia tema chiaro / scuro"
+
+[shortcutToggleSnapper]
+other = "Attiva/disattiva una frase per riga"
+
+[shortcutShowHelp]
+other = "Mostra o nascondi le scorciatoie da tastiera"
+
+[shortcutCloseDialog]
+other = "Chiudi finestra aperta"
+
 
 # posts/single.html
 #
@@ -88,3 +109,21 @@ other = "Articoli correlati"
 
 [backlinks]
 other = "Citato da"
+
+[alsoDiscussedOn]
+other = "Discusso anche su"
+
+[filterArchive]
+other = "Filtra archivio"
+
+[filterAll]
+other = "Tutti"
+
+[filterWithCode]
+other = "Con codice"
+
+[filterInSeries]
+other = "In una serie"
+
+[filterPlaceholder]
+other = "Filtra per titolo o tag…"

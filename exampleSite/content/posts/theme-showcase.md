@@ -16,6 +16,10 @@ author: ["Jane Doe"]
 
 Body prose uses a calibrated measure (`--measure: 44rem`) paired with Bookerly headings, Geomanist body text, and Cascadia monospace. Internal links such as the [built-in search page](/search/) use a distinct accent from external links like the [Hugo documentation](https://gohugo.io/documentation/), while the dark/light toggle in the header respects `prefers-color-scheme` without a flash of the wrong theme.[^2]
 
+{{< sidenote label="Margin note" >}}
+Sidenotes float into the outer margin on wide viewports (switching sides automatically when a sticky table of contents occupies the right margin) and collapse into an accessible disclosure on narrow screens.
+{{< /sidenote >}}
+
 > Good technical typography gets out of the reader's way: equations stay legible inside narrow viewports, tables scroll horizontally without breaking the grid, and code blocks copy cleanly without dragging line numbers along.
 
 ### Heading Hierarchy and Permalink Anchors

@@ -158,6 +158,16 @@
 <script defer src="{{ $search.RelPermalink }}" integrity="{{ $search.Data.Integrity }}"></script>
 {{- end }}
 
+{{- if and (eq .Kind "404") (site.Home.OutputFormats.Get "JSON") }}
+{{- $smart404 := resources.Get "js/smart-404.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $smart404.RelPermalink }}" integrity="{{ $smart404.Data.Integrity }}"></script>
+{{- end }}
+
+{{- if ne .Site.Params.keyboardShortcuts false }}
+{{- $shortcuts := resources.Get "js/keyboard-shortcuts.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $shortcuts.RelPermalink }}" integrity="{{ $shortcuts.Data.Integrity }}"></script>
+{{- end }}
+
 {{- with partial "babbler-config.html" . -}}
   {{- if and (reflect.IsMap .) (index . "enabled") (index . "counts") -}}
     {{- $bRawHost := strings.TrimSpace (printf "%v" (index . "host" | default "")) -}}
@@ -201,6 +211,20 @@
   {{- with resources.Get "js/lightbox.js" -}}
     {{- $lightboxJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $lightboxJS.RelPermalink }}" integrity="{{ $lightboxJS.Data.Integrity }}"></script>
+  {{- end -}}
+{{- end -}}
+
+{{- if and .IsPage (or (.HasShortcode "sidenote") (in .Content "class=\"sidenote")) -}}
+  {{- with resources.Get "js/sidenotes.js" -}}
+    {{- $sidenoteJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $sidenoteJS.RelPermalink }}" integrity="{{ $sidenoteJS.Data.Integrity }}"></script>
+  {{- end -}}
+{{- end -}}
+
+{{- if .Scratch.Get "hasArchiveFilter" -}}
+  {{- with resources.Get "js/archive-filter.js" -}}
+    {{- $archiveFilterJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $archiveFilterJS.RelPermalink }}" integrity="{{ $archiveFilterJS.Data.Integrity }}"></script>
   {{- end -}}
 {{- end -}}
 
