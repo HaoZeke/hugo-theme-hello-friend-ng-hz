@@ -11,8 +11,15 @@
     );
   }
 
+  const MODAL_SELECTOR =
+    'dialog[open], [aria-modal="true"], .DocSearch-Modal, [data-search-modal][open], .pagefind-ui__search-input:focus';
+
   function hasOtherOpenModal() {
-    return Boolean(document.querySelector('dialog[open], [aria-modal="true"]'));
+    if (document.body && document.body.hasAttribute("data-search-open")) {
+      const val = (document.body.dataset.searchOpen || "").trim().toLowerCase();
+      if (val !== "false" && val !== "0") return true;
+    }
+    return Boolean(document.querySelector(MODAL_SELECTOR));
   }
 
   function openDialog() {

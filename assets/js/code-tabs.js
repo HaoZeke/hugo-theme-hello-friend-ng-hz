@@ -56,6 +56,10 @@
     const tabs = [...container.querySelectorAll(':scope > .code-tabs__list [role="tab"]')];
     if (!tabs.length) continue;
 
+    for (const panel of container.querySelectorAll(':scope > [role="tabpanel"]')) {
+      if (!panel.hasAttribute("tabindex")) panel.setAttribute("tabindex", "0");
+    }
+
     const saved = readPref(groupName);
     if (saved) activateInContainer(container, saved, false);
 

@@ -6,7 +6,7 @@
 {{- $enabled := false -}}
 {{- $limit := 4 -}}
 {{- $heading := i18n "relatedPosts" | default "Related posts" -}}
-{{- $sections := partial "content-sections.html" . -}}
+{{- $sections := partialCached "content-sections.html" site.Home "site" site.Language.Lang -}}
 {{- if isset site.Params "relatedposts" -}}
   {{- $cfg := index site.Params "relatedposts" -}}
   {{- $enabled = partial "integration-enabled.html" $cfg -}}

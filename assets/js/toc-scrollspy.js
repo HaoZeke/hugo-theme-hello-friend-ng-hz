@@ -57,11 +57,15 @@
     }
   }
 
-  function pickTopmostPassed() {
+  const lastRects = new Map();
+
+  function pickTopmostPassed(useLiveFallback = false) {
     const offset = 120;
     let current = entries[0].id;
     for (const item of entries) {
-      if (item.target.getBoundingClientRect().top <= offset) {
+      const rect = lastRects.get(item.id) || (useLiveFallback ? item.target.getBoundingClientRect() : null);
+      if (!rect) continue;
+      if (rect.top <= offset) {
         current = item.id;
       } else {
         break;
@@ -75,6 +79,7 @@
     const observer = new IntersectionObserver(
       records => {
         for (const record of records) {
+          lastRects.set(record.target.id, record.boundingClientRect);
           if (record.isIntersecting) visible.add(record.target.id);
           else visible.delete(record.target.id);
         }
@@ -85,14 +90,14 @@
             return;
           }
         }
-        pickTopmostPassed();
+        pickTopmostPassed(false);
       },
       { rootMargin: "0px 0px -70% 0px", threshold: 0 },
     );
     for (const item of entries) observer.observe(item.target);
   }
 
-  pickTopmostPassed();
+  pickTopmostPassed(true);
   window.addEventListener("hashchange", () => {
     let hash = "";
     try {

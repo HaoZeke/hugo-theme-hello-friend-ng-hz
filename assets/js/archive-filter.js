@@ -2,11 +2,15 @@
   const bar = document.querySelector("[data-archive-filter]");
   if (!bar) return;
 
+  if (document.querySelector(".navPagi, .pagination, .pagelist, [data-paginate]")) {
+    bar.hidden = true;
+    return;
+  }
+
   const root = bar.closest("main") || document;
   const entries = Array.from(root.querySelectorAll(".archive-entry"));
-  if (entries.length < 2) return;
-
   const years = Array.from(root.querySelectorAll(".archive-year"));
+  if (entries.length < 2 || !years.length) return;
   const chips = Array.from(bar.querySelectorAll("[data-filter-kind]"));
   const input = bar.querySelector("[data-archive-filter-input]");
   const status = bar.querySelector("[data-archive-filter-status]");

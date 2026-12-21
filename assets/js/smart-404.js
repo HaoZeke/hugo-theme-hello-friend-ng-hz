@@ -12,10 +12,13 @@
     "html", "htm", "amp", "en", "fr", "the", "and", "for", "with"
   ]);
 
-  function safeLocalUrl(raw) {
-    if (typeof raw !== "string" || !raw.trim()) return "";
+  function safeLocalUrl(raw, baseUrl) {
+    if (typeof raw !== "string") return "";
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed.startsWith("//")) return "";
     try {
-      const parsed = new URL(raw.trim(), location.origin);
+      const base = trimmed.startsWith("/") ? location.origin : (baseUrl || location.href);
+      const parsed = new URL(trimmed, base);
       if (parsed.origin === location.origin && /^https?:$/.test(parsed.protocol) && !parsed.username && !parsed.password) {
         return parsed.href;
       }
@@ -127,7 +130,7 @@
 
       const frag = document.createDocumentFragment();
       for (const { row } of ranked) {
-        const href = safeLocalUrl(row.link);
+        const href = safeLocalUrl(row.link, indexUrl);
         if (!href) continue;
         const li = document.createElement("li");
         li.className = "not-found-suggestions__item";

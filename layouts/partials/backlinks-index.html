@@ -34,13 +34,14 @@
 {{- end -}}
 
 {{- $index := dict -}}
-{{- $contentSections := partial "content-sections.html" site.Home -}}
+{{- $contentSections := partialCached "content-sections.html" site.Home "site" site.Language.Lang -}}
 {{- range $src := $allPages -}}
   {{- if not (in $contentSections $src.Section) -}}{{- continue -}}{{- end -}}
   {{- $srcRel := $src.RelPermalink -}}
   {{- if and $basePrefix (hasPrefix $srcRel $basePrefix) -}}
     {{- $srcRel = strings.TrimPrefix $basePath $srcRel -}}
   {{- end -}}
+  {{- $srcDir := path.Dir $srcRel -}}
   {{- $srcKey := lower (printf "/%s/" (strings.Trim $srcRel "/")) -}}
   {{- if eq $srcKey "//" -}}{{- $srcKey = "/" -}}{{- end -}}
 
@@ -88,22 +89,31 @@
 
   {{- $seenTargets := dict -}}
   {{- range $cand := $candidates -}}
-    {{- if or (hasPrefix $cand "#") (hasPrefix $cand "mailto:") (hasPrefix $cand "javascript:") (hasPrefix $cand "//") -}}
+    {{- $lowerCand := lower $cand -}}
+    {{- if or (hasPrefix $cand "#") (hasPrefix $lowerCand "mailto:") (hasPrefix $lowerCand "javascript:") (hasPrefix $cand "//") -}}
       {{- continue -}}
     {{- end -}}
     {{- with try (urls.Parse $cand) -}}
       {{- if and (not .Err) .Value -}}
         {{- $u := .Value -}}
+        {{- $p := $u.Path -}}
+        {{- $resolvedRelative := false -}}
+        {{- if and (not $u.IsAbs) (not $u.Host) (not $u.Scheme) $p (not (hasPrefix $p "/")) -}}
+          {{- $p = path.Clean (printf "%s/%s" $srcDir $p) -}}
+          {{- $resolvedRelative = true -}}
+        {{- end -}}
         {{- $isInternal := false -}}
-        {{- if and (not $u.IsAbs) (not $u.Host) (hasPrefix $u.Path "/") -}}
+        {{- if and (not $u.IsAbs) (not $u.Host) (hasPrefix $p "/") -}}
           {{- $isInternal = true -}}
         {{- else if and $u.IsAbs (in (slice "http" "https") (lower $u.Scheme)) (eq (lower $u.Host) $siteHost) -}}
           {{- $isInternal = true -}}
         {{- end -}}
         {{- if $isInternal -}}
-          {{- $p := $u.Path -}}
-          {{- if and $basePrefix (hasPrefix $p $basePrefix) -}}
+          {{- if and (not $resolvedRelative) $basePrefix (hasPrefix $p $basePrefix) -}}
             {{- $p = strings.TrimPrefix $basePath $p -}}
+          {{- end -}}
+          {{- if hasPrefix $p "/" -}}
+            {{- $p = path.Clean $p -}}
           {{- end -}}
           {{- $p = strings.TrimSuffix "/index.html" $p -}}
           {{- $p = strings.TrimSuffix "index.html" $p -}}
