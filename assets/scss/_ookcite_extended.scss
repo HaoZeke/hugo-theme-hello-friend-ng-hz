@@ -443,6 +443,12 @@
 }
 
 @layer utilities {
+  @media (prefers-reduced-motion: reduce) {
+    .ook-shelf__exports a {
+      transition: none;
+    }
+  }
+
   @media (forced-colors: active) {
     .ook-work,
     .ook-bib,
@@ -451,6 +457,11 @@
     .ook-shelf__item,
     .ook-iframe-wrap {
       border-color: CanvasText;
+    }
+
+    .ook-shelf__exports a,
+    .ook-shelf__filter-empty-clear {
+      border-color: ButtonBorder;
     }
   }
 

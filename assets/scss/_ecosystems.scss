@@ -446,6 +446,25 @@
 }
 
 @layer utilities {
+  @media (prefers-reduced-motion: reduce) {
+    .meerkat-controls__cat {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .meerkat-rollup__kpi,
+    .meerkat-project,
+    .meerkat-filter-empty {
+      border-color: CanvasText;
+    }
+
+    .meerkat-controls__cat,
+    .meerkat-filter-empty__clear {
+      border-color: ButtonBorder;
+    }
+  }
+
   @media print {
     .pdf-export,
     .meerkat-controls,

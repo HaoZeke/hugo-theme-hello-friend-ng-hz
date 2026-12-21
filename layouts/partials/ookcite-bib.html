@@ -49,7 +49,7 @@
       {{- $os := lower (strings.TrimSpace (printf "%v" (index $opts "open"))) -}}
       {{- $open = and (not (not (index $opts "open"))) (not (in $falsy $os)) -}}
     {{- end -}}
-<div class="ook-bib no-sembr" role="region" aria-label="BibTeX citation: {{ $label }}">
+<div class="ook-bib no-sembr" role="region" aria-label="BibTeX citation: {{ $label }}"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
   {{ partial "ookcite-copy.html" (dict "id" $copyID "bib" $bib "doi" $label "label" $label "open" $open) }}
   {{- if $download -}}
     {{- $asset := resources.FromString (printf "ookcite/%s.bib" $slug) (printf "%s\n" $bib) }}

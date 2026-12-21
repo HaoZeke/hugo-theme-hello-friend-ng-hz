@@ -77,6 +77,9 @@
     }
 
     &__link {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--touch-target);
       color: var(--link);
       font-weight: 600;
       text-decoration: underline;
@@ -414,6 +417,12 @@
         accent-color: var(--link);
         cursor: pointer;
       }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .not-found-search button {
+      transition: none;
     }
   }
 

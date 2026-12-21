@@ -86,6 +86,10 @@
     return (doc.body.textContent || "").replace(/\s+/g, " ").trim();
   }
 
+  function cleanTitle(value) {
+    return plain(value).replace(/\s*[#¶§]+$/, "").trim();
+  }
+
   function clip(text, max) {
     if (text.length <= max) return text;
     const cut = text.slice(0, max);
@@ -94,10 +98,49 @@
   }
 
   function isoDay(value) {
+    if (value === null || value === undefined || value === "") return "";
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      const iso = trimmed.match(/^(\d{4}-\d{2}-\d{2})(?:$|[T\s])/);
+      if (iso) return iso[1];
+      if (!/^\d+(?:\.\d+)?$/.test(trimmed)) {
+        const parsed = Date.parse(trimmed);
+        return Number.isFinite(parsed) ? new Date(parsed).toISOString().slice(0, 10) : "";
+      }
+    }
     const n = Number(value);
     if (!Number.isFinite(n) || n <= 0) return "";
     const date = new Date(n > 1e12 ? n : n * 1000);
     return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
+  }
+
+  function extractDay(hit) {
+    const candidates = [hit.date, hit.published_at, hit.created_at, hit.updated_at, hit.lastmod];
+    for (const candidate of candidates) {
+      const day = isoDay(candidate);
+      if (day) return day;
+    }
+    return "";
+  }
+
+  function extractTerms(hit) {
+    const raw = Array.isArray(hit.tags) ? hit.tags : Array.isArray(hit.terms) ? hit.terms : [];
+    const seen = new Set();
+    const terms = [];
+    for (const item of raw) {
+      const clean = plain(item);
+      if (!clean) continue;
+      const key = clean.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      terms.push(clean);
+      if (terms.length >= 8) break;
+    }
+    return terms;
+  }
+
+  function canonicalPath(pathname) {
+    return String(pathname || "/").replace(/\/+$/, "").toLowerCase() || "/";
   }
 
   function knownSections() {
@@ -111,6 +154,7 @@
     const allowed = new Set(sections);
     const found = [];
     const titles = new Map();
+    const seenDocs = new Set();
 
     const docs = Array.isArray(data.hits) ? data.hits : [];
     docs.forEach((hit, position) => {
@@ -119,17 +163,20 @@
       if (!link) return;
       const section = typeof hit.section === "string" ? hit.section : "";
       if (narrowed && !allowed.has(section)) return;
+      const pathKey = canonicalPath(link.pathname);
+      if (seenDocs.has(pathKey)) return;
+      seenDocs.add(pathKey);
       const highlights = hit.highlights && typeof hit.highlights === "object" ? hit.highlights : {};
-      const title = plain(hit.title) || plain(highlights.title) || link.pathname;
+      const title = cleanTitle(hit.title) || cleanTitle(highlights.title) || link.pathname;
       const snippet = clip(plain(highlights.content) || plain(hit.snippet), SNIPPET_MAX);
-      titles.set(link.pathname, title);
+      titles.set(pathKey, title);
       found.push({
         row: {
           title,
           link: link.href,
           section,
-          date: "",
-          terms: [],
+          date: extractDay(hit),
+          terms: extractTerms(hit),
           isComment: false
         },
         score: docs.length - position,
@@ -144,7 +191,7 @@
         const link = safeLink(hit.page_url, origins, COMMENT_FRAGMENT);
         if (!link) continue;
         const author = plain(hit.user_name) || "Anonymous";
-        const page = titles.get(link.pathname) || link.pathname;
+        const page = titles.get(canonicalPath(link.pathname)) || link.pathname;
         found.push({
           row: {
             title: "Comment on " + page,
@@ -168,6 +215,9 @@
     const wantComments = (includeComments === undefined ? true : Boolean(includeComments)) &&
       dataset.babblerComments === "true";
     const url = endpoint(dataset, query, sections, wantComments);
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      throw fail("offline");
+    }
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);

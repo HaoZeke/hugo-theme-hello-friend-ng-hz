@@ -22,7 +22,10 @@
     }
   }
 
+  const inFlight = new Set();
+
   function hydrateCounts() {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
     const nodes = document.querySelectorAll("[data-babbler-count]");
     if (!nodes.length) return;
 
@@ -35,15 +38,17 @@
       if (!base || !SITE_ID_RE.test(site) || !pageUrl) continue;
 
       const key = `${base}\u0000${site}\u0000${pageUrl}`;
+      if (inFlight.has(key)) continue;
       let entry = groups.get(key);
       if (!entry) {
-        entry = { base, site, pageUrl, elements: [] };
+        entry = { key, base, site, pageUrl, elements: [] };
         groups.set(key, entry);
       }
       entry.elements.push(el);
     }
 
-    for (const { base, site, pageUrl, elements } of groups.values()) {
+    for (const { key, base, site, pageUrl, elements } of groups.values()) {
+      inFlight.add(key);
       const endpoint =
         `${base}/api/comments/count?site=${encodeURIComponent(site)}&url=${encodeURIComponent(pageUrl)}`;
       const controller = new AbortController();
@@ -53,15 +58,24 @@
         referrerPolicy: "no-referrer",
         signal: controller.signal
       })
-        .then(response => (response.ok ? response.json() : null))
-        .then(data => {
+        .then(response => {
+          if (response.ok) return response.json().then(data => ({ permanent: true, data }));
+          if (response.status === 400 || response.status === 404) {
+            return { permanent: true, data: null };
+          }
+          return { permanent: false, data: null };
+        })
+        .then(({ permanent, data }) => {
+          if (!permanent) return;
           const count = data && typeof data.count === "number" && Number.isFinite(data.count)
-            ? Math.floor(data.count)
+            ? Math.max(0, Math.floor(data.count))
             : 0;
           for (const el of elements) {
             el.dataset.babblerCountLoaded = "1";
             if (count > 0) {
-              el.textContent = count === 1 ? "1 comment" : `${count} comments`;
+              const label = count === 1 ? "1 comment" : `${count} comments`;
+              el.textContent = label;
+              el.setAttribute("aria-label", label);
               el.hidden = false;
             }
           }
@@ -71,13 +85,21 @@
         })
         .finally(() => {
           clearTimeout(timer);
+          inFlight.delete(key);
         });
     }
   }
+
+  window.babblerHydrateCounts = hydrateCounts;
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", hydrateCounts, { once: true });
   } else {
     hydrateCounts();
   }
+
+  window.addEventListener("online", hydrateCounts);
+  window.addEventListener("pageshow", event => {
+    if (event && event.persisted) hydrateCounts();
+  });
 })();

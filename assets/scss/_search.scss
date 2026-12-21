@@ -146,6 +146,9 @@
     }
 
     .search-subresult-link {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--touch-target);
       font-weight: 600;
       color: var(--link);
       text-decoration: underline;
@@ -311,6 +314,21 @@ button.DocSearch.DocSearch-Button {
 }
 
 @layer utilities {
+  @media (forced-colors: active) {
+    .search-page .search-pill,
+    button.DocSearch.DocSearch-Button {
+      border: 1px solid ButtonBorder;
+    }
+
+    .search-page .search-badge {
+      border: 1px solid CanvasText;
+    }
+
+    .search-page .search-item--comment {
+      border-inline-start: 3px solid CanvasText;
+    }
+  }
+
   @media print {
     .search-page .search-filters,
     .search-page .search-suggestions,
