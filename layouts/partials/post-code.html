@@ -1,6 +1,117 @@
+{{- define "partials/inline/post-code-safe-path.html" -}}
+  {{- $ok := true -}}
+  {{- $s := . -}}
+  {{- if or (eq $s "") (findRE `[\x00-\x1f\x7f\s]` $s 1) -}}
+    {{- $ok = false -}}
+  {{- else -}}
+    {{- range split $s "/" -}}
+      {{- if or (not (findRE `^[A-Za-z0-9_][A-Za-z0-9._-]*$` .)) (in . "..") -}}
+        {{- $ok = false -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- return $ok -}}
+{{- end -}}
 {{- with partial "post-code-data.html" . -}}
   {{- $row := . -}}
-  {{- $host := .host | default "github.com" -}}
+  {{- $valid := reflect.IsMap $row -}}
+  {{- $reason := "" -}}
+  {{- $hostRe := `^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$` -}}
+  {{- $shaRe := `^[0-9a-f]{40}$` -}}
+
+  {{- $host := "github.com" -}}
+  {{- if and $valid (isset $row "host") -}}
+    {{- $rawHost := index $row "host" -}}
+    {{- if or (reflect.IsMap $rawHost) (reflect.IsSlice $rawHost) -}}
+      {{- $valid = false -}}
+      {{- $reason = "host must be a string" -}}
+    {{- else if ne $rawHost nil -}}
+      {{- $candHost := strings.TrimSpace (printf "%v" $rawHost) -}}
+      {{- if ne $candHost "" -}}{{- $host = $candHost -}}{{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and $valid (not (findRE $hostRe $host)) -}}
+    {{- $valid = false -}}
+    {{- $reason = printf "invalid host %q" $host -}}
+  {{- end -}}
+
+  {{- $commit := "" -}}
+  {{- if $valid -}}
+    {{- $rawCommit := index $row "commit" -}}
+    {{- if or (eq $rawCommit nil) (reflect.IsMap $rawCommit) (reflect.IsSlice $rawCommit) -}}
+      {{- $valid = false -}}
+      {{- $reason = "missing or non-string commit" -}}
+    {{- else -}}
+      {{- $commit = strings.TrimSpace (printf "%v" $rawCommit) -}}
+      {{- if not (findRE $shaRe $commit) -}}
+        {{- $valid = false -}}
+        {{- $reason = printf "invalid commit %q" $commit -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $repoPath := "" -}}
+  {{- $repoSegs := slice -}}
+  {{- if $valid -}}
+    {{- $rawRepo := index $row "repository" -}}
+    {{- if or (eq $rawRepo nil) (reflect.IsMap $rawRepo) (reflect.IsSlice $rawRepo) -}}
+      {{- $valid = false -}}
+      {{- $reason = "missing or non-string repository" -}}
+    {{- else -}}
+      {{- $repoPath = strings.TrimSpace (printf "%v" $rawRepo) -}}
+      {{- $repoSegs = split $repoPath "/" -}}
+      {{- if or (lt (len $repoSegs) 2) (strings.HasSuffix (lower $repoPath) ".git") (not (partial "inline/post-code-safe-path.html" $repoPath)) -}}
+        {{- $valid = false -}}
+        {{- $reason = printf "invalid repository %q" $repoPath -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $subPath := "" -}}
+  {{- if and $valid (isset $row "path") -}}
+    {{- $rawPath := index $row "path" -}}
+    {{- if or (reflect.IsMap $rawPath) (reflect.IsSlice $rawPath) -}}
+      {{- $valid = false -}}
+      {{- $reason = "path must be a string" -}}
+    {{- else if ne $rawPath nil -}}
+      {{- $subPath = strings.TrimSpace (printf "%v" $rawPath) -}}
+      {{- if and $subPath (not (partial "inline/post-code-safe-path.html" $subPath)) -}}
+        {{- $valid = false -}}
+        {{- $reason = printf "invalid path %q" $subPath -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $ref := "" -}}
+  {{- if and $valid (isset $row "ref") -}}
+    {{- $rawRef := index $row "ref" -}}
+    {{- if or (reflect.IsMap $rawRef) (reflect.IsSlice $rawRef) -}}
+      {{- $valid = false -}}
+      {{- $reason = "ref must be a string" -}}
+    {{- else if ne $rawRef nil -}}
+      {{- $ref = strings.TrimSpace (printf "%v" $rawRef) -}}
+      {{- if and $ref (not (partial "inline/post-code-safe-path.html" $ref)) -}}
+        {{- $valid = false -}}
+        {{- $reason = printf "invalid ref %q" $ref -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $kind := "" -}}
+  {{- if and $valid (isset $row "kind") -}}
+    {{- $rawKind := index $row "kind" -}}
+    {{- if or (reflect.IsMap $rawKind) (reflect.IsSlice $rawKind) -}}
+      {{- $valid = false -}}
+      {{- $reason = "kind must be a string" -}}
+    {{- else if ne $rawKind nil -}}
+      {{- $kind = strings.TrimSpace (printf "%v" $rawKind) -}}
+      {{- if and $kind (not (in (slice "branch" "tag" "commit") $kind)) -}}
+        {{- $valid = false -}}
+        {{- $reason = printf "invalid kind %q" $kind -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
   {{- $hostLower := lower $host -}}
   {{- $forge := "github" -}}
   {{- if or (eq $hostLower "gitlab.com") (in $hostLower "gitlab") -}}
@@ -8,35 +119,57 @@
   {{- else if or (eq $hostLower "codeberg.org") (in $hostLower "codeberg") (in $hostLower "gitea") (in $hostLower "forgejo") -}}
     {{- $forge = "forgejo" -}}
   {{- end -}}
-  {{- $repo := printf "https://%s/%s" $host .repository -}}
-  {{- $root := cond (eq $forge "gitlab") (printf "%s/-" $repo) $repo -}}
-  {{- $name := index (last 1 (split .repository "/")) 0 -}}
-  {{- $source := cond (eq $forge "forgejo") (printf "%s/src/commit/%s" $root .commit) (printf "%s/tree/%s" $root .commit) -}}
-  {{- with .path }}{{ $source = printf "%s/%s" $source . }}{{ end -}}
-  {{- $refURL := "" -}}
-  {{- with .ref -}}
-    {{- if eq $forge "forgejo" -}}
-      {{- $refURL = printf "%s/src/%s/%s" $root $row.kind . -}}
-    {{- else -}}
-      {{- $refURL = printf "%s/tree/%s" $root . -}}
-    {{- end -}}
+  {{- if and $valid $ref (eq $forge "forgejo") (not (in (slice "branch" "tag") $kind)) -}}
+    {{- $valid = false -}}
+    {{- $reason = printf "forgejo ref requires kind branch or tag, got %q" $kind -}}
   {{- end -}}
-  {{- $command := printf "git clone --filter=blob:none %s.git\ncd %s\ngit switch --detach %s" $repo $name .commit -}}
-  {{- if .submodules }}{{ $command = printf "%s\ngit submodule update --init --recursive" $command }}{{ end -}}
-  <aside class="post-code" id="article-code" tabindex="-1" aria-label="Code for this article" data-code-commit="{{ .commit }}">
+
+  {{- if not $valid -}}
+    {{- warnf "post-code: skipping invalid entry for %s (%s)" $.RelPermalink ($reason | default "invalid row") -}}
+  {{- else -}}
+    {{- $repo := printf "https://%s/%s" $host $repoPath -}}
+    {{- $root := cond (eq $forge "gitlab") (printf "%s/-" $repo) $repo -}}
+    {{- $name := index (last 1 $repoSegs) 0 -}}
+    {{- $source := cond (eq $forge "forgejo") (printf "%s/src/commit/%s" $root $commit) (printf "%s/tree/%s" $root $commit) -}}
+    {{- with $subPath }}{{ $source = printf "%s/%s" $source . }}{{ end -}}
+    {{- $refURL := "" -}}
+    {{- with $ref -}}
+      {{- if eq $forge "forgejo" -}}
+        {{- $refURL = printf "%s/src/%s/%s" $root $kind . -}}
+      {{- else -}}
+        {{- $refURL = printf "%s/tree/%s" $root . -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $command := printf "git clone --filter=blob:none %s.git\ncd %s\ngit switch --detach %s" $repo $name $commit -}}
+    {{- if partial "integration-enabled.html" (index $row "submodules") }}{{ $command = printf "%s\ngit submodule update --init --recursive" $command }}{{ end -}}
+    {{- $label := "Source code" -}}
+    {{- with index $row "label" -}}
+      {{- if and (not (reflect.IsMap .)) (not (reflect.IsSlice .)) -}}
+        {{- $candLabel := strings.TrimSpace (printf "%v" .) -}}
+        {{- if $candLabel -}}{{- $label = $candLabel -}}{{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $note := "" -}}
+    {{- with index $row "note" -}}
+      {{- if and (not (reflect.IsMap .)) (not (reflect.IsSlice .)) -}}
+        {{- $note = strings.TrimSpace (printf "%v" .) -}}
+      {{- end -}}
+    {{- end -}}
+  <aside class="post-code" id="article-code" tabindex="-1" aria-label="Code for this article" data-code-commit="{{ $commit }}">
     <div class="post-code__links">
-      <a class="post-code__source" href="{{ $source }}">{{ .label | default "Source code" }}</a>
-      <span class="post-code__repo">{{ .repository }}</span>
-      {{- with .ref }}
-        <span>{{ $row.kind | title }} <a href="{{ $refURL }}"><code>{{ . }}</code></a></span>
+      <a class="post-code__source" href="{{ $source }}">{{ $label }}</a>
+      <span class="post-code__repo">{{ $repoPath }}</span>
+      {{- with $ref }}
+        <span>{{ $kind | title }} <a href="{{ $refURL }}"><code>{{ . }}</code></a></span>
       {{- end }}
     </div>
-    {{- with .note }}<p>{{ . }}</p>{{ end }}
+    {{- with $note }}<p>{{ . }}</p>{{ end }}
     <details>
       <summary>Check out the code</summary>
-      <p>These commands use <a href="{{ $root }}/commit/{{ .commit }}">commit <code>{{ substr .commit 0 12 }}</code></a>{{ if eq .kind "branch" }}, even if the branch moves{{ end }}.</p>
+      <p>These commands use <a href="{{ $root }}/commit/{{ $commit }}">commit <code>{{ substr $commit 0 12 }}</code></a>{{ if eq $kind "branch" }}, even if the branch moves{{ end }}.</p>
       <pre tabindex="0" aria-label="Git commands"><code data-code-checkout>{{ $command }}</code></pre>
       <button type="button" class="post-code__copy" hidden>Copy commands</button>
     </details>
   </aside>
+  {{- end -}}
 {{- end -}}

@@ -2,8 +2,12 @@
 {{- $row := dict -}}
 {{- with .File -}}
   {{- $key := .ContentBaseName -}}
-  {{- with site.Data.post_code -}}
-    {{- with index . $key -}}{{ $row = . }}{{- end -}}
+  {{- with index (partial "site-data.html" .) "post_code" -}}
+    {{- if reflect.IsMap . -}}
+      {{- with index . $key -}}
+        {{- if reflect.IsMap . -}}{{ $row = . }}{{- end -}}
+      {{- end -}}
+    {{- end -}}
   {{- end -}}
 {{- end -}}
 {{- return $row -}}

@@ -33,6 +33,34 @@
   {{- end -}}
   {{- return $u -}}
 {{- end -}}
+{{- define "partials/inline/meerkat-contrib-int.html" -}}
+  {{- $n := 0 -}}
+  {{- if and (ne . nil) (not (reflect.IsMap .)) (not (reflect.IsSlice .)) -}}
+    {{- $t := printf "%T" . -}}
+    {{- if findRE `^(?:int|uint)` $t 1 -}}
+      {{- with try (int .) -}}{{- if not .Err -}}{{- $n = .Value -}}{{- end -}}{{- end -}}
+    {{- else if findRE `^float` $t 1 -}}
+      {{- with try (float .) -}}
+        {{- if and (not .Err) (eq .Value .Value) (lt .Value 9e18) (gt .Value -9e18) -}}
+          {{- with try (int .Value) -}}{{- if not .Err -}}{{- $n = .Value -}}{{- end -}}{{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- else if or (eq $t "string") (eq $t "json.Number") -}}
+      {{- $s := strings.TrimSpace (printf "%v" .) -}}
+      {{- if findRE `^[+-]?\d+$` $s 1 -}}
+        {{- $norm := replaceRE `^([+-]?)0+(\d)` "$1$2" $s -}}
+        {{- with try (int $norm) -}}{{- if not .Err -}}{{- $n = .Value -}}{{- end -}}{{- end -}}
+      {{- else if findRE `^[+-]?\d+\.\d+$` $s 1 -}}
+        {{- with try (float $s) -}}
+          {{- if and (not .Err) (eq .Value .Value) (lt .Value 9e18) (gt .Value -9e18) -}}
+            {{- with try (int .Value) -}}{{- if not .Err -}}{{- $n = .Value -}}{{- end -}}{{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- return $n -}}
+{{- end -}}
 {{- $cfg := site.Params.Meerkat -}}
 {{- if not (and (ne $cfg nil) (not (partial "integration-enabled.html" $cfg))) -}}
 {{- $opts := cond (reflect.IsMap .) . dict -}}
@@ -41,11 +69,12 @@
 {{- with $opts.payload -}}
   {{- if reflect.IsMap . }}{{ $src = . }}{{ end -}}
 {{- else -}}
-  {{- with index site.Data $dataName -}}
+  {{- $siteData := partial "site-data.html" . -}}
+  {{- with index $siteData $dataName -}}
     {{- if reflect.IsMap . }}{{ $src = . }}{{ end -}}
   {{- else -}}
     {{- if in $dataName "." -}}
-      {{- $node := site.Data -}}
+      {{- $node := $siteData -}}
       {{- range split $dataName "." -}}
         {{- if reflect.IsMap $node }}{{ $node = index $node . | default dict }}{{ else }}{{ $node = dict }}{{ end -}}
       {{- end -}}
@@ -56,11 +85,11 @@
 {{- $sortBy := lower (strings.TrimSpace (printf "%v" ($opts.sort | default "prs"))) -}}
 {{- $h := 2 -}}
 {{- $rawH := index $opts "headingLevel" -}}
+{{- if eq $rawH nil }}{{ $rawH = index $opts "headinglevel" }}{{ end -}}
 {{- if ne $rawH nil -}}
   {{- $hs := strings.TrimSpace (printf "%v" $rawH) -}}
-  {{- if findRE `^-?\d+$` $hs 1 }}{{ $h = int $hs }}{{ end -}}
+  {{- if findRE `^[2-5]$` $hs 1 }}{{ $h = int $hs }}{{ end -}}
 {{- end -}}
-{{- if lt $h 2 }}{{ $h = 2 }}{{ else if gt $h 5 }}{{ $h = 5 }}{{ end -}}
 {{- $list := slice -}}
 {{- if reflect.IsMap $src -}}
   {{- with $src.contributions -}}
@@ -91,11 +120,11 @@
   {{- $maintainers := 0 -}}
   {{- $items := slice -}}
   {{- range $c := $list -}}
-    {{- $m := int ($c.merged_prs | default 0) -}}
-    {{- $r := int ($c.reviewed_prs | default 0) -}}
-    {{- $k := int ($c.commits | default 0) -}}
-    {{- $s := int ($c.stars | default 0) -}}
-    {{- $d := int ($c.ecosystem_downloads | default 0) -}}
+    {{- $m := partial "inline/meerkat-contrib-int.html" $c.merged_prs -}}
+    {{- $r := partial "inline/meerkat-contrib-int.html" $c.reviewed_prs -}}
+    {{- $k := partial "inline/meerkat-contrib-int.html" $c.commits -}}
+    {{- $s := partial "inline/meerkat-contrib-int.html" $c.stars -}}
+    {{- $d := partial "inline/meerkat-contrib-int.html" $c.ecosystem_downloads -}}
     {{- $mergedPRs = add $mergedPRs $m -}}
     {{- $reviewedPRs = add $reviewedPRs $r -}}
     {{- $commits = add $commits $k -}}
@@ -108,16 +137,16 @@
     {{- else if eq $sortBy "stars" }}{{ $key = $s -}}
     {{- else if eq $sortBy "downloads" }}{{ $key = $d -}}
     {{- end -}}
-    {{- $items = $items | append (dict "key" $key "name" (lower (printf "%v" ($c.name | default ""))) "c" $c) -}}
+    {{- $items = $items | append (dict "key" $key "name" (lower (printf "%v" ($c.name | default $c.repo | default ""))) "c" $c) -}}
   {{- end -}}
   {{- $projectCount := len $list -}}
-  {{- with $totals.merged_prs }}{{ $mergedPRs = int . }}{{ end -}}
-  {{- with $totals.reviewed_prs }}{{ $reviewedPRs = int . }}{{ end -}}
-  {{- with $totals.commits }}{{ $commits = int . }}{{ end -}}
-  {{- with $totals.upstream_stars }}{{ $stars = int . }}{{ end -}}
-  {{- with $totals.upstream_ecosystem_downloads }}{{ $downloads = int . }}{{ end -}}
-  {{- with $totals.maintainer_count }}{{ $maintainers = int . }}{{ end -}}
-  {{- with $totals.project_count }}{{ $projectCount = int . }}{{ end -}}
+  {{- with $totals.merged_prs }}{{ $v := partial "inline/meerkat-contrib-int.html" . }}{{ if gt $v 0 }}{{ $mergedPRs = $v }}{{ end }}{{ end -}}
+  {{- with $totals.reviewed_prs }}{{ $v := partial "inline/meerkat-contrib-int.html" . }}{{ if gt $v 0 }}{{ $reviewedPRs = $v }}{{ end }}{{ end -}}
+  {{- with $totals.commits }}{{ $v := partial "inline/meerkat-contrib-int.html" . }}{{ if gt $v 0 }}{{ $commits = $v }}{{ end }}{{ end -}}
+  {{- with $totals.upstream_stars }}{{ $v := partial "inline/meerkat-contrib-int.html" . }}{{ if gt $v 0 }}{{ $stars = $v }}{{ end }}{{ end -}}
+  {{- with $totals.upstream_ecosystem_downloads }}{{ $v := partial "inline/meerkat-contrib-int.html" . }}{{ if gt $v 0 }}{{ $downloads = $v }}{{ end }}{{ end -}}
+  {{- with $totals.maintainer_count }}{{ $v := partial "inline/meerkat-contrib-int.html" . }}{{ if gt $v 0 }}{{ $maintainers = $v }}{{ end }}{{ end -}}
+  {{- with $totals.project_count }}{{ $v := partial "inline/meerkat-contrib-int.html" . }}{{ if gt $v 0 }}{{ $projectCount = $v }}{{ end }}{{ end -}}
   {{- $sorted := sort $items "name" "asc" -}}
   {{- if ne $sortBy "name" }}{{ $sorted = sort $sorted "key" "desc" }}{{ end -}}
   {{- $who := $src.contributor | default dict -}}
@@ -178,15 +207,16 @@
     <ul class="meerkat-rollup__list meerkat-contrib__list">
       {{- range $item := $sorted }}
         {{- $c := $item.c -}}
+        {{- $cName := strings.TrimSpace (printf "%v" ($c.name | default $c.repo | default "")) | default "Unnamed project" -}}
         {{- $repoURL := partial "inline/meerkat-contrib-url.html" $c.repo_url -}}
         {{- $mergedURL := partial "inline/meerkat-contrib-url.html" $c.merged_prs_url -}}
         {{- $reviewedURL := partial "inline/meerkat-contrib-url.html" $c.reviewed_prs_url -}}
-        {{- $merged := int ($c.merged_prs | default 0) -}}
-        {{- $reviewed := int ($c.reviewed_prs | default 0) -}}
-        {{- $commitsCount := int ($c.commits | default 0) -}}
-        {{- $starsCount := int ($c.stars | default 0) -}}
-        {{- $rank := int ($c.contributor_rank | default 0) -}}
-        {{- $ofTotal := int ($c.total_contributors | default 0) -}}
+        {{- $merged := partial "inline/meerkat-contrib-int.html" $c.merged_prs -}}
+        {{- $reviewed := partial "inline/meerkat-contrib-int.html" $c.reviewed_prs -}}
+        {{- $commitsCount := partial "inline/meerkat-contrib-int.html" $c.commits -}}
+        {{- $starsCount := partial "inline/meerkat-contrib-int.html" $c.stars -}}
+        {{- $rank := partial "inline/meerkat-contrib-int.html" $c.contributor_rank -}}
+        {{- $ofTotal := partial "inline/meerkat-contrib-int.html" $c.total_contributors -}}
         {{- $meta := slice -}}
         {{- with $c.area }}{{ $meta = $meta | append (printf "%v" .) }}{{ end -}}
         {{- with $c.since }}{{ $meta = $meta | append (printf "since %v" .) }}{{ end -}}
@@ -195,9 +225,9 @@
         <div class="meerkat-project__head">
           {{ printf `<h%d class="meerkat-project__name">` (add $h 1) | safeHTML }}
             {{- with $repoURL -}}
-              <a href="{{ . }}"{{ if hasPrefix . "https://" }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $c.name }}</a>
+              <a href="{{ . }}"{{ if hasPrefix . "https://" }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $cName }}</a>
             {{- else -}}
-              {{ $c.name }}
+              {{ $cName }}
             {{- end -}}
           {{ printf `</h%d>` (add $h 1) | safeHTML }}
           {{- if or $c.role $c.primary_language }}
@@ -225,15 +255,19 @@
         {{- if or (gt $merged 0) $mergedURL (gt $reviewed 0) $reviewedURL (gt $commitsCount 0) (gt $rank 0) (gt $starsCount 0) }}
         <dl class="meerkat-project__stats">
           {{- if or (gt $merged 0) $mergedURL }}
+          {{- $mergedFmt := lang.FormatNumberCustom 0 $merged -}}
+          {{- $mergedWord := cond (eq $merged 1) "pull request" "pull requests" }}
           <div><dt>Merged PRs</dt><dd>
-            {{- with $mergedURL }}<a href="{{ . }}"{{ if hasPrefix . "https://" }} target="_blank" rel="noopener noreferrer"{{ end }} aria-label="{{ $merged }} merged pull requests to {{ $c.name }}">{{ lang.FormatNumberCustom 0 $merged }}</a>
-            {{- else }}{{ lang.FormatNumberCustom 0 $merged }}{{ end -}}
+            {{- with $mergedURL }}<a href="{{ . }}"{{ if hasPrefix . "https://" }} target="_blank" rel="noopener noreferrer"{{ end }} aria-label="{{ $mergedFmt }} merged {{ $mergedWord }} to {{ $cName }}">{{ $mergedFmt }}</a>
+            {{- else }}{{ $mergedFmt }}{{ end -}}
           </dd></div>
           {{- end }}
           {{- if or (gt $reviewed 0) $reviewedURL }}
+          {{- $reviewedFmt := lang.FormatNumberCustom 0 $reviewed -}}
+          {{- $reviewedWord := cond (eq $reviewed 1) "pull request" "pull requests" }}
           <div><dt>Reviewed PRs</dt><dd>
-            {{- with $reviewedURL }}<a href="{{ . }}"{{ if hasPrefix . "https://" }} target="_blank" rel="noopener noreferrer"{{ end }} aria-label="{{ $reviewed }} reviewed pull requests in {{ $c.name }}">{{ lang.FormatNumberCustom 0 $reviewed }}</a>
-            {{- else }}{{ lang.FormatNumberCustom 0 $reviewed }}{{ end -}}
+            {{- with $reviewedURL }}<a href="{{ . }}"{{ if hasPrefix . "https://" }} target="_blank" rel="noopener noreferrer"{{ end }} aria-label="{{ $reviewedFmt }} reviewed {{ $reviewedWord }} in {{ $cName }}">{{ $reviewedFmt }}</a>
+            {{- else }}{{ $reviewedFmt }}{{ end -}}
           </dd></div>
           {{- end }}
           {{- if gt $commitsCount 0 }}
@@ -249,17 +283,18 @@
         {{- end }}
         {{- with $c.packages }}
           {{- if reflect.IsSlice . }}
-        <ul class="meerkat-contrib__packages" aria-label="Packages from {{ $c.name }}">
+        <ul class="meerkat-contrib__packages" aria-label="Packages from {{ $cName }}">
           {{- range $pkg := . }}
             {{- if reflect.IsMap $pkg }}
+              {{- $pkgName := strings.TrimSpace (printf "%v" ($pkg.name | default "")) | default "Unnamed package" }}
               {{- $pkgURL := partial "inline/meerkat-contrib-url.html" $pkg.url }}
               {{- $pkgVer := strings.TrimSpace (printf "%v" ($pkg.latest_version | default "")) }}
-              {{- $pkgDl := int ($pkg.downloads | default 0) }}
+              {{- $pkgDl := partial "inline/meerkat-contrib-int.html" $pkg.downloads }}
           <li>
             {{- with $pkg.registry }}<span class="meerkat-contrib__registry">{{ . }}</span> {{ end -}}
-            {{- if $pkgURL }}<a href="{{ $pkgURL }}"{{ if hasPrefix $pkgURL "https://" }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $pkg.name }}</a>{{ else }}<span>{{ $pkg.name }}</span>{{ end -}}
+            {{- if $pkgURL }}<a href="{{ $pkgURL }}"{{ if hasPrefix $pkgURL "https://" }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $pkgName }}</a>{{ else }}<span>{{ $pkgName }}</span>{{ end -}}
             {{- if and $pkgVer (ne (lower $pkgVer) "n/a") }} <code>{{ $pkgVer }}</code>{{ end -}}
-            {{- if gt $pkgDl 0 }} <span class="meerkat-contrib__dl">{{ lang.FormatNumberCustom 0 $pkgDl }} downloads</span>{{ end -}}
+            {{- if gt $pkgDl 0 }} <span class="meerkat-contrib__dl">{{ lang.FormatNumberCustom 0 $pkgDl }} {{ if eq $pkgDl 1 }}download{{ else }}downloads{{ end }}</span>{{ end -}}
           </li>
             {{- end }}
           {{- end }}

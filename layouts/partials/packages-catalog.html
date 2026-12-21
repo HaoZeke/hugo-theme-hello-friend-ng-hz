@@ -18,6 +18,12 @@
   All interactive behaviour lives in assets/js/packages-catalog.js, wired via
   data attributes — no inline script, no inline styles, CSP-clean.
 */ -}}
+{{- define "partials/inline/packages-catalog-slug.html" -}}
+  {{- $raw := strings.TrimSpace (printf "%v" (.raw | default "")) -}}
+  {{- $slug := strings.Trim (replaceRE `[^A-Za-z0-9_-]+` "-" $raw) "-" -}}
+  {{- if not $slug -}}{{- $slug = .fallback -}}{{- end -}}
+  {{- return $slug -}}
+{{- end -}}
 {{- define "partials/inline/packages-catalog-relpath.html" -}}
   {{- $u := "" -}}
   {{- with . -}}
@@ -69,7 +75,7 @@
 
 {{- $dataKey := strings.TrimSpace (printf "%v" (index $opts "data" | default "packages")) -}}
 {{- if not $dataKey }}{{ $dataKey = "packages" }}{{ end -}}
-{{- $data := index site.Data $dataKey -}}
+{{- $data := index (partial "site-data.html" .) $dataKey -}}
 
 {{- if not (and $data (reflect.IsMap $data)) -}}
 <p class="packages-empty">Package catalog missing (<code>data/{{ $dataKey }}.yaml</code>).</p>
@@ -83,7 +89,7 @@
 {{- if eq $rawH nil }}{{ $rawH = index $opts "headinglevel" }}{{ end -}}
 {{- if ne $rawH nil -}}
   {{- $hs := strings.TrimSpace (printf "%v" $rawH) -}}
-  {{- if findRE `^-?\d+$` $hs 1 }}{{ $h = int $hs }}{{ end -}}
+  {{- if findRE `^[1-6]$` $hs 1 }}{{ $h = int $hs }}{{ end -}}
 {{- end -}}
 {{- if lt $h 2 -}}{{- $h = 2 -}}{{- end -}}
 {{- if gt $h 4 -}}{{- $h = 4 -}}{{- end -}}
@@ -105,7 +111,7 @@
 {{- $ecoN := len $ecosystems -}}
 {{- $upstream := cond (reflect.IsMap $data.upstream) $data.upstream nil -}}
 {{- $upCount := 0 -}}
-{{- with $upstream -}}{{- $upCount = int (.total | default 0) -}}{{- end -}}
+{{- with $upstream -}}{{- with try (int (.total | default 0)) -}}{{- if not .Err -}}{{- $upCount = .Value -}}{{- end -}}{{- end -}}{{- end -}}
 {{- $retired := cond (reflect.IsMap $data.retired) $data.retired nil -}}
 {{- $retiredCount := 0 -}}
 {{- with $retired -}}
@@ -162,9 +168,10 @@
 
     {{- if gt $total 0 }}
     <nav class="packages-dist" aria-label="Package counts by ecosystem">
-      {{- range $eco := $ecosystems }}
+      {{- range $ecoIdx, $eco := $ecosystems }}
+      {{- $ecoID := partial "inline/packages-catalog-slug.html" (dict "raw" $eco.id "fallback" (printf "eco-%d" $ecoIdx)) }}
       {{- $n := len (cond (reflect.IsSlice $eco.packages) $eco.packages (slice)) }}
-      <a class="packages-dist__row packages-dist__row--{{ $eco.id }}" href="#{{ $idPrefix }}-eco-{{ $eco.id }}">
+      <a class="packages-dist__row packages-dist__row--{{ $ecoID }}" href="#{{ $idPrefix }}-eco-{{ $ecoID }}">
         <span class="packages-dist__name">{{ $eco.name }}</span>
         <progress class="packages-dist__meter" max="{{ $total }}" value="{{ $n }}" aria-hidden="true"></progress>
         <span class="packages-dist__n">{{ $n }}</span>
@@ -242,10 +249,11 @@
 
   {{- if or $ecosystems (gt $upCount 0) (gt $retiredCount 0) }}
   <nav class="packages-toc" aria-label="Jump to section">
-    {{- range $ecosystems }}
-    <a href="#{{ $idPrefix }}-eco-{{ .id }}" class="packages-toc__link packages-toc__link--{{ .id }}">
-      <span class="packages-toc__name">{{ .name }}</span>
-      <span class="packages-toc__n">{{ len (cond (reflect.IsSlice .packages) .packages (slice)) }}</span>
+    {{- range $ecoIdx, $eco := $ecosystems }}
+    {{- $ecoID := partial "inline/packages-catalog-slug.html" (dict "raw" $eco.id "fallback" (printf "eco-%d" $ecoIdx)) }}
+    <a href="#{{ $idPrefix }}-eco-{{ $ecoID }}" class="packages-toc__link packages-toc__link--{{ $ecoID }}">
+      <span class="packages-toc__name">{{ $eco.name }}</span>
+      <span class="packages-toc__n">{{ len (cond (reflect.IsSlice $eco.packages) $eco.packages (slice)) }}</span>
     </a>
     {{- end }}
     {{- if and $upstream (gt $upCount 0) }}
@@ -265,9 +273,10 @@
   <p class="packages-empty">No packages listed yet.</p>
   {{- end }}
 
-  {{- range $eco := $ecosystems }}
+  {{- range $ecoIdx, $eco := $ecosystems }}
+  {{- $ecoID := partial "inline/packages-catalog-slug.html" (dict "raw" $eco.id "fallback" (printf "eco-%d" $ecoIdx)) }}
   {{- $pkgs := cond (reflect.IsSlice $eco.packages) $eco.packages (slice) }}
-  <section class="packages-eco packages-eco--{{ $eco.id }}" id="{{ $idPrefix }}-eco-{{ $eco.id }}" data-ecosystem="{{ $eco.id }}">
+  <section class="packages-eco packages-eco--{{ $ecoID }}" id="{{ $idPrefix }}-eco-{{ $ecoID }}" data-ecosystem="{{ $ecoID }}">
     <header class="packages-eco__head">
       <div class="packages-eco__title-row">
         {{ $hEcoOpen }}{{ $eco.name }}{{ $hEcoClose }}
@@ -465,12 +474,13 @@
         <p class="wa__lede">{{ . }}</p>
         {{- end }}
 
-        {{- range $reg := $retiredRegs }}
+        {{- range $regIdx, $reg := $retiredRegs }}
+        {{- $regID := partial "inline/packages-catalog-slug.html" (dict "raw" $reg.id "fallback" (printf "reg-%d" $regIdx)) }}
         {{- $regPkgs := cond (reflect.IsSlice $reg.packages) $reg.packages (slice) }}
         {{- $regHub := partial "inline/packages-catalog-url.html" $reg.hub_url }}
         <div class="retired-reg-wrap">
           {{ $hRetRegOpen }}{{ $reg.name }}{{ $hRetRegClose }}
-          <details class="retired-reg" id="{{ $idPrefix }}-retired-{{ $reg.id }}">
+          <details class="retired-reg" id="{{ $idPrefix }}-retired-{{ $regID }}">
             <summary class="retired-reg__head">
               <span class="retired-reg__title">{{ $reg.name }}</span>
               {{- if and $reg.label (ne $reg.label $reg.name) }}

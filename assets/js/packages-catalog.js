@@ -292,6 +292,7 @@
         if (href) {
           a = document.createElement('a');
           a.href = href;
+          a.target = '_blank';
           a.rel = 'noopener noreferrer';
         } else {
           a = document.createElement('span');
@@ -383,6 +384,7 @@
         if (href) {
           var a = document.createElement('a');
           a.href = href;
+          a.target = '_blank';
           a.rel = 'noopener noreferrer';
           a.textContent = (host || href.replace(/^https?:\/\//, '').replace(/\/.*$/, '')) + '/' + org.org;
           meta.appendChild(a);
@@ -411,6 +413,7 @@
         if (rhref) {
           ra = document.createElement('a');
           ra.href = rhref;
+          ra.target = '_blank';
           ra.rel = 'noopener noreferrer';
         } else {
           ra = document.createElement('span');

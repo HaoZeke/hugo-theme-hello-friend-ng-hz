@@ -11,15 +11,74 @@ from collections import Counter, defaultdict
 from html.parser import HTMLParser
 from pathlib import Path
 
+DEFAULT_HOST = "github.com"
 DEFAULT_HOSTS = ("github.com", "gitlab.com", "codeberg.org")
 DEFAULT_SECTIONS = ("posts", "snippets")
+DEFAULT_LANGS = (
+    "ar", "bg", "bn", "ca", "cs", "da", "de", "el", "en", "es", "et", "fa",
+    "fi", "fr", "he", "hi", "hr", "hu", "id", "is", "it", "ja", "ko", "lt",
+    "lv", "ml", "mr", "ms", "nb", "nl", "nn", "no", "pl", "pt", "pt-br",
+    "pt-pt", "ro", "ru", "sk", "sl", "sr", "sv", "ta", "te", "th", "tr",
+    "uk", "ur", "vi", "zh", "zh-cn", "zh-hans", "zh-hant", "zh-hk", "zh-tw",
+)
 FIELDS = {"repository", "host", "kind", "ref", "commit", "path", "label", "note", "submodules"}
 COMPONENT = re.compile(r"[a-zA-Z0-9_][a-zA-Z0-9._-]*")
 HOST_RE = re.compile(r"[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?)+")
+LANG_CODE_RE = re.compile(r"[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})*")
 SHA = re.compile(r"[0-9a-f]{40}")
 
 def parse_csv(value):
     return tuple(dict.fromkeys(item.strip().strip("/") for item in value.split(",") if item.strip().strip("/")))
+
+def detect_hugo_langs(base_dir):
+    if base_dir is None:
+        return None
+    for rel_name in ("hugo.toml", "config.toml", "config/_default/hugo.toml", "config/_default/config.toml"):
+        cfg_path = base_dir / rel_name
+        if not cfg_path.is_file():
+            continue
+        try:
+            with cfg_path.open("rb") as handle:
+                data = tomllib.load(handle)
+        except (OSError, tomllib.TOMLDecodeError):
+            continue
+        langs = []
+        default_lang = data.get("defaultContentLanguage")
+        if isinstance(default_lang, str) and default_lang.strip():
+            langs.append(default_lang.strip().lower())
+        languages = data.get("languages")
+        if isinstance(languages, dict):
+            for code in languages:
+                if isinstance(code, str) and code.strip():
+                    langs.append(code.strip().lower())
+        if langs:
+            return tuple(dict.fromkeys(langs))
+    lang_cfg = base_dir / "config/_default/languages.toml"
+    if lang_cfg.is_file():
+        try:
+            with lang_cfg.open("rb") as handle:
+                data = tomllib.load(handle)
+            langs = [
+                code.strip().lower()
+                for code, val in data.items()
+                if isinstance(code, str) and isinstance(val, dict) and LANG_CODE_RE.fullmatch(code.strip())
+            ]
+            if langs:
+                return tuple(dict.fromkeys(langs))
+        except (OSError, tomllib.TOMLDecodeError):
+            pass
+    return None
+
+def resolve_langs(langs, *search_dirs):
+    if langs is not None:
+        return frozenset(code.strip().lower() for code in langs if code and code.strip())
+    for directory in search_dirs:
+        if directory is None:
+            continue
+        detected = detect_hugo_langs(directory)
+        if detected:
+            return frozenset(detected)
+    return frozenset(DEFAULT_LANGS)
 
 def safe_path(value):
     return bool(value) and all(
@@ -36,7 +95,7 @@ def forge_kind(host):
     return "github"
 
 def repository(row, hosts=DEFAULT_HOSTS):
-    host = row.get("host", hosts[0])
+    host = row.get("host", DEFAULT_HOST)
     repo = row.get("repository", "")
     if host not in hosts or not safe_path(repo) or "/" not in repo or repo.endswith(".git"):
         allowed = ", ".join(hosts)
@@ -93,7 +152,6 @@ YAML_ESCAPES = {
 }
 YAML_ESCAPE_RE = re.compile(r'\\(x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|.)')
 MARKDOWN_SUFFIXES = {".md", ".markdown"}
-LANG_SUFFIX_RE = re.compile(r"^(?P<base>.+)\.(?P<lang>[a-z]{2,3}(?:-[a-zA-Z0-9]{2,8})?)$")
 
 def _decode_yaml_escape(match):
     token = match.group(1)
@@ -179,36 +237,40 @@ def parse_front_matter(text, path):
 
     return draft, slug
 
-def _base_stem(md_path):
+def _base_stem(md_path, langs=DEFAULT_LANGS):
     stem = md_path.stem
-    match = LANG_SUFFIX_RE.match(stem)
-    return match.group("base") if match else stem
+    if "." in stem:
+        base, suffix = stem.rsplit(".", 1)
+        if base and suffix.lower() in langs:
+            return base
+    return stem
 
-def _is_leaf_index(md_path):
-    return md_path.suffix.lower() in MARKDOWN_SUFFIXES and _base_stem(md_path) == "index"
+def _is_leaf_index(md_path, langs=DEFAULT_LANGS):
+    return md_path.suffix.lower() in MARKDOWN_SUFFIXES and _base_stem(md_path, langs) == "index"
 
-def _is_branch_index(md_path):
-    return md_path.suffix.lower() in MARKDOWN_SUFFIXES and _base_stem(md_path) == "_index"
+def _is_branch_index(md_path, langs=DEFAULT_LANGS):
+    return md_path.suffix.lower() in MARKDOWN_SUFFIXES and _base_stem(md_path, langs) == "_index"
 
-def _has_leaf_index(directory):
+def _has_leaf_index(directory, langs=DEFAULT_LANGS):
     return any(
-        child.is_file() and _is_leaf_index(child)
+        child.is_file() and _is_leaf_index(child, langs)
         for child in directory.iterdir()
     )
 
-def _inside_leaf_bundle(md_path, section_dir):
+def _inside_leaf_bundle(md_path, section_dir, langs=DEFAULT_LANGS):
     parent = md_path.parent
-    if _is_leaf_index(md_path):
+    if _is_leaf_index(md_path, langs):
         parent = parent.parent
     while parent != section_dir and section_dir in parent.parents:
-        if _has_leaf_index(parent):
+        if _has_leaf_index(parent, langs):
             return True
         parent = parent.parent
     return False
 
-def published_markdown(content_dir, sections=DEFAULT_SECTIONS):
+def published_markdown(content_dir, sections=DEFAULT_SECTIONS, langs=None):
     if not content_dir.is_dir():
         raise ValueError(f"content directory does not exist: {content_dir}")
+    effective_langs = resolve_langs(langs, content_dir.resolve().parent)
     counts = Counter()
     seen_per_content_base = set()
     for section in sections:
@@ -220,21 +282,21 @@ def published_markdown(content_dir, sections=DEFAULT_SECTIONS):
             if p.is_file() and p.suffix.lower() in MARKDOWN_SUFFIXES
         )
         for md_path in md_files:
-            if _is_branch_index(md_path):
+            if _is_branch_index(md_path, effective_langs):
                 continue
-            if _is_leaf_index(md_path) and md_path.parent == section_dir:
+            if _is_leaf_index(md_path, effective_langs) and md_path.parent == section_dir:
                 continue
-            if _inside_leaf_bundle(md_path, section_dir):
+            if _inside_leaf_bundle(md_path, section_dir, effective_langs):
                 continue
             draft, _ = parse_front_matter(md_path.read_text(encoding="utf-8"), md_path)
             if draft:
                 continue
-            # Match Hugo's .File.ContentBaseName semantics (strip optional .<lang> suffix).
-            if _is_leaf_index(md_path):
+            # Match Hugo's .File.ContentBaseName semantics (strip configured .<lang> suffix).
+            if _is_leaf_index(md_path, effective_langs):
                 key = md_path.parent.name
                 canonical_target = md_path.parent
             else:
-                key = _base_stem(md_path)
+                key = _base_stem(md_path, effective_langs)
                 canonical_target = md_path.parent / key
             # Multilingual translations of the same article share one ContentBaseName.
             if (section, canonical_target) in seen_per_content_base:
@@ -250,7 +312,8 @@ def published_org(source):
     for file in sorted(source.rglob("*.org")):
         text = file.read_text(encoding="utf-8").replace("\r\n", "\n")
         front = re.split(r"^\*+ ", text, maxsplit=1, flags=re.M)[0]
-        if re.search(r"^#\+hugo_draft:[ \t]+(?:false|nil)[ \t]*$", front, re.M | re.I):
+        draft_match = re.search(r"^#\+hugo_draft:[ \t]*(\S+)", front, re.M | re.I)
+        if draft_match is None or draft_match.group(1).lower() in ("false", "nil"):
             for key in ("hugo_bundle", "export_file_name"):
                 match = re.search(r"^#\+" + key + r":[ \t]+(\S+)", front, re.M | re.I)
                 if match:
@@ -334,7 +397,7 @@ class CodePanel(HTMLParser):
 
 def expected_urls(row, hosts=DEFAULT_HOSTS):
     repo = repository(row, hosts)
-    host = row.get("host", hosts[0])
+    host = row.get("host", DEFAULT_HOST)
     forge = forge_kind(host)
     sha = row["commit"]
     subpath = "/" + row["path"] if "path" in row else ""
@@ -374,7 +437,8 @@ def check_html(html, row, hosts=DEFAULT_HOSTS):
     ]
     if row.get("submodules"):
         commands.append("git submodule update --init --recursive")
-    if panel.command.strip().splitlines() != commands:
+    actual = [line.strip() for line in panel.command.strip().splitlines() if line.strip()]
+    if actual != commands:
         raise ValueError("checkout commands differ from the recorded revision")
 
 def check_tree(row, directory):
@@ -391,38 +455,53 @@ def check_tree(row, directory):
         if result.returncode or result.stdout.strip() != kind:
             raise ValueError(f"expected {name} to be a {kind} in {directory}")
 
-def find_rendered_pages(site, slug, sections, commit=None):
+def _site_section_dirs(site, sections, langs=None):
+    if not site.is_dir():
+        return []
+    effective_langs = resolve_langs(langs, site.resolve().parent)
+    roots = [site]
+    for child in sorted(site.iterdir()):
+        if not child.is_dir() or child.name in sections:
+            continue
+        if child.name.lower() in effective_langs and any((child / section).is_dir() for section in sections):
+            roots.append(child)
+    dirs = []
+    seen = set()
+    for root in roots:
+        for section in sections:
+            section_dir = root / section
+            if section_dir.is_dir() and section_dir not in seen:
+                seen.add(section_dir)
+                dirs.append(section_dir)
+    return dirs
+
+def find_rendered_pages(site, slug, sections, commit=None, langs=None):
     candidates = tuple(dict.fromkeys((slug.lower(), slug)))
+    section_dirs = _site_section_dirs(site, sections, langs=langs)
     direct = []
-    for section in sections:
+    for section_dir in section_dirs:
         for name in candidates:
-            page = site / section / name / "index.html"
+            page = section_dir / name / "index.html"
             if page.is_file():
                 direct.append(page)
     if direct:
-        return direct
+        return list(dict.fromkeys(p.resolve() for p in direct))
     nested = []
     candidate_set = set(candidates)
-    for section in sections:
-        section_dir = site / section
-        if not section_dir.is_dir():
-            continue
+    for section_dir in section_dirs:
         for page in sorted(section_dir.rglob("index.html")):
             if page.parent != section_dir and page.parent.name in candidate_set:
                 nested.append(page)
     if nested:
         return nested
     if commit:
-        marker = f'data-code-commit="{commit}"'
+        commit_re = re.compile(rf'data-code-commit=(?:"|\')?{re.escape(commit)}(?=["\'\s>])')
         matched = []
-        for section in sections:
-            section_dir = site / section
-            if not section_dir.is_dir():
-                continue
+        for section_dir in section_dirs:
             for page in sorted(section_dir.rglob("index.html")):
                 if page.parent == section_dir:
                     continue
-                if marker in page.read_text(encoding="utf-8", errors="ignore"):
+                if commit_re.search(page.read_text(encoding="utf-8", errors="ignore")):
                     matched.append(page)
         return matched
     return []
@@ -441,17 +520,23 @@ def check(
     no_source_check=False,
     sections=DEFAULT_SECTIONS,
     hosts=DEFAULT_HOSTS,
+    langs=None,
     site=None,
     remote=False,
     checkouts=None,
 ):
+    effective_langs = resolve_langs(
+        langs,
+        content_dir.resolve().parent if content_dir is not None else None,
+        site.resolve().parent if site is not None else None,
+    )
     names = None
     source_label = "source"
     if not no_source_check:
         names = Counter()
         labels = []
         if content_dir is not None:
-            names.update(published_markdown(content_dir, sections))
+            names.update(published_markdown(content_dir, sections, langs=effective_langs))
             labels.append("Markdown")
         if org_dir is not None:
             names.update(published_org(org_dir))
@@ -469,10 +554,18 @@ def check(
             if names is not None and names[slug] != 1:
                 raise ValueError(f"found {names[slug]} published {source_label} entries, expected one")
             if site is not None:
-                pages = find_rendered_pages(site, slug, sections, commit=row.get("commit"))
-                if len(pages) != 1:
-                    raise ValueError(f"expected one rendered page in {site}, found {len(pages)}")
-                check_html(pages[0].read_text(encoding="utf-8"), row, hosts)
+                pages = find_rendered_pages(site, slug, sections, commit=row.get("commit"), langs=effective_langs)
+                if not pages:
+                    raise ValueError(f"expected one rendered page in {site}, found 0")
+                by_root = defaultdict(list)
+                for page in pages:
+                    rel_parts = page.relative_to(site).parts
+                    root_key = "" if (rel_parts and rel_parts[0] in sections) else (rel_parts[0] if rel_parts else "")
+                    by_root[root_key].append(page)
+                for root_pages in by_root.values():
+                    if len(root_pages) != 1:
+                        raise ValueError(f"expected one rendered page in {site}, found {len(root_pages)}")
+                    check_html(root_pages[0].read_text(encoding="utf-8"), row, hosts)
             repo = repository(row, hosts)
             if repo in normalized_checkouts:
                 seen.add(repo)
@@ -526,6 +619,10 @@ def build_parser():
         "--hosts", default=",".join(DEFAULT_HOSTS),
         help="Comma-separated allowed forge hosts (default: github.com,gitlab.com,codeberg.org)",
     )
+    parser.add_argument(
+        "--langs", default=None,
+        help="Comma-separated Hugo language codes (default: auto-detected from hugo.toml/config.toml or common ISO codes)",
+    )
     parser.add_argument("--site", type=Path, help="Hugo rendered output directory (e.g. public)")
     parser.add_argument(
         "--checkout", nargs=2, action="append", metavar=("URL", "DIRECTORY"),
@@ -541,7 +638,7 @@ def build_parser():
     )
     parser.add_argument(
         "--host", default=None,
-        help="Forge host to use with --resolve (defaults to the first entry in --hosts)",
+        help="Forge host to use with --resolve (defaults to github.com when allowed, else the first entry in --hosts)",
     )
     return parser
 
@@ -557,7 +654,13 @@ def main(argv=None):
     if not sections:
         parser.error("--sections must include at least one section name")
 
-    resolve_host = args.host or hosts[0]
+    langs = None
+    if args.langs is not None:
+        langs = tuple(code.lower() for code in parse_csv(args.langs))
+        if not langs or any(not LANG_CODE_RE.fullmatch(code) for code in langs):
+            parser.error(f"invalid --langs value: {args.langs!r}")
+
+    resolve_host = args.host or (DEFAULT_HOST if DEFAULT_HOST in hosts else hosts[0])
     if resolve_host not in hosts:
         parser.error(f"--host {resolve_host!r} must be one of: {', '.join(hosts)}")
 
@@ -589,6 +692,7 @@ def main(argv=None):
             no_source_check=args.no_source_check,
             sections=sections,
             hosts=hosts,
+            langs=langs,
             site=args.site,
             remote=args.check_remote,
             checkouts=dict(args.checkout or []),

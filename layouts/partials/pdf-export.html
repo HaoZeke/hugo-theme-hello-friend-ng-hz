@@ -7,7 +7,11 @@
 */ -}}
 {{- $enabled := partial "integration-enabled.html" site.Params.postPdf -}}
 {{- $pagePdf := true -}}
-{{- if isset .Params "pdf" }}{{ $pagePdf = not (not .Params.pdf) }}{{ end -}}
+{{- if isset .Params "pdf" -}}
+  {{- $falsy := slice "false" "0" "no" "off" "" -}}
+  {{- $v := index .Params "pdf" -}}
+  {{- $pagePdf = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+{{- end -}}
 {{- if and $enabled $pagePdf -}}
   {{- $style := .Scratch.Get "pdfExportStyle" | default "title" -}}
   {{- $slug := .Scratch.Get "pdfExportSlug" | default "" -}}
@@ -30,7 +34,7 @@
     {{- $darkHref := printf "pdf/%s-dark.pdf" $slug | relURL -}}
     {{- $lightExternal := false -}}
     {{- $darkExternal := false -}}
-    {{- with site.Data.pdf_links -}}
+    {{- with index (partial "site-data.html" .) "pdf_links" -}}
       {{- if reflect.IsMap . -}}
         {{- with index . $slug -}}
           {{- if reflect.IsMap . -}}
