@@ -70,6 +70,23 @@
     .search-item {
       padding-block: 1rem;
       border-block-start: 1px solid var(--border);
+
+      &--comment {
+        padding-inline-start: 0.9rem;
+        border-inline-start: 3px solid var(--link-border);
+      }
+    }
+
+    .search-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.1rem 0.5rem;
+      border-radius: var(--radius-pill);
+      background: var(--highlight);
+      border: 1px solid var(--border);
+      color: var(--fg);
+      font-size: 0.8rem;
+      font-weight: 600;
     }
 
     .search-link {

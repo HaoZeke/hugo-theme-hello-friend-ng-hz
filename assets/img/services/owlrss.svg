@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="owlrss-title">
+  <title id="owlrss-title">OwlRSS</title>
+  <g id="mascot">
+    <circle cx="64" cy="64" r="60" fill="#0B1F33"/>
+    <circle cx="92" cy="36" r="14" fill="#C9D6E3" opacity="0.25"/>
+    <ellipse cx="64" cy="78" rx="28" ry="26" fill="#E8A838"/>
+    <circle cx="64" cy="48" r="26" fill="#F0B84A"/>
+    <path d="M40 36 L34 18 L50 30 Z" fill="#E8A838"/>
+    <path d="M88 36 L94 18 L78 30 Z" fill="#E8A838"/>
+    <circle cx="52" cy="48" r="12" fill="#F7F1E3"/>
+    <circle cx="76" cy="48" r="12" fill="#F7F1E3"/>
+    <circle cx="52" cy="48" r="6" fill="#0B1F33"/>
+    <circle cx="76" cy="48" r="6" fill="#0B1F33"/>
+    <circle cx="54" cy="46" r="2" fill="#F7F1E3"/>
+    <circle cx="78" cy="46" r="2" fill="#F7F1E3"/>
+    <path d="M64 54 L58 62 L70 62 Z" fill="#C45C26"/>
+    <path d="M54 84 Q64 74 74 84" fill="none" stroke="#0B1F33" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+    <path d="M50 90 Q64 78 78 90" fill="none" stroke="#0B1F33" stroke-width="2.5" stroke-linecap="round" opacity="0.35"/>
+    <circle cx="64" cy="92" r="3" fill="#0B1F33" opacity="0.7"/>
+  </g>
+</svg>

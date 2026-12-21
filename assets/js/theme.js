@@ -9,24 +9,81 @@
   const lightQuery = matchMedia("(prefers-color-scheme: light)");
   const defaultTheme = document.documentElement.dataset.defaultTheme || "dark";
 
+  function currentTheme() {
+    return document.body.classList.contains("dark-theme") ? "dark" : "light";
+  }
+
   function syncThemeColor() {
     if (!metaThemeColor) return;
     const color = getComputedStyle(document.body).getPropertyValue("--bg-header").trim();
     if (color) metaThemeColor.setAttribute("content", color);
   }
 
-  function syncBabblerFrame(mode) {
-    const hostEl = document.querySelector("#ttech-comments[data-babbler-host]");
-    if (!hostEl || (hostEl.dataset.babblerTheme || "auto") !== "auto") return;
-    const frame = hostEl.querySelector("iframe[data-babbler-frame]");
-    if (!frame || !frame.contentWindow) return;
+  const BABBLER_FRAME_SELECTOR = "#ttech-comments iframe, iframe[data-babbler-frame]";
+
+  function resolveHttpsOrigin(raw) {
+    if (!raw) return null;
     try {
-      const origin = new URL(hostEl.dataset.babblerHost).origin;
-      if (origin.startsWith("https://")) {
-        frame.contentWindow.postMessage({ type: "ttech-theme", theme: mode }, origin);
+      const parsed = new URL(raw);
+      if (parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password) {
+        return null;
       }
+      return parsed.origin;
     } catch {
-      /* Ignore malformed comment host values. */
+      return null;
+    }
+  }
+
+  function getBabblerOrigin(frame) {
+    const hostEl = frame.closest("#ttech-comments");
+    return (
+      resolveHttpsOrigin(frame.dataset.babblerOrigin) ||
+      resolveHttpsOrigin(hostEl && hostEl.dataset.babblerOrigin) ||
+      resolveHttpsOrigin(hostEl && hostEl.dataset.babblerHost) ||
+      resolveHttpsOrigin(frame.src)
+    );
+  }
+
+  function getBabblerThemeFor(frame, mode) {
+    const hostEl = frame.closest("#ttech-comments");
+    const declared = hostEl && hostEl.dataset.babblerTheme ? hostEl.dataset.babblerTheme : "auto";
+    return declared === "light" || declared === "dark" ? declared : mode;
+  }
+
+  function postBabblerTheme(frame, mode, force) {
+    if (!frame || !frame.contentWindow) return;
+    const hostEl = frame.closest("#ttech-comments");
+    const declared = hostEl && hostEl.dataset.babblerTheme ? hostEl.dataset.babblerTheme : "auto";
+    if (!force && declared !== "auto") return;
+    const origin = getBabblerOrigin(frame);
+    if (!origin) return;
+    const theme = getBabblerThemeFor(frame, mode);
+    try {
+      frame.contentWindow.postMessage({ type: "ttech-comments-theme", theme }, origin);
+    } catch {
+      /* ignore transient iframe state */
+    }
+  }
+
+  function syncBabblerFrames(mode) {
+    for (const frame of document.querySelectorAll(BABBLER_FRAME_SELECTOR)) {
+      postBabblerTheme(frame, mode, false);
+    }
+  }
+
+  function syncAnticsWidgets(mode) {
+    for (const frame of document.querySelectorAll('iframe.antics-widget__frame[data-antics-widget-theme="auto"]')) {
+      if (!frame.src) continue;
+      try {
+        const u = new URL(frame.src);
+        if (u.protocol !== "https:" || !u.hostname || u.username || u.password) continue;
+        if (u.searchParams.get("theme") !== mode) {
+          u.searchParams.set("theme", mode);
+          frame.src = u.toString();
+        }
+      } catch {
+        /* ignore invalid iframe src */
+      }
     }
   }
 
@@ -34,15 +91,48 @@
     for (const el of document.querySelectorAll("ookcite-collection")) {
       el.setAttribute("theme", mode);
     }
-    syncBabblerFrame(mode);
+    if (typeof window.__ookciteSyncTheme === "function") {
+      window.__ookciteSyncTheme(mode);
+    }
+    syncBabblerFrames(mode);
+    syncAnticsWidgets(mode);
   }
 
-  const babblerFrame = document.querySelector("#ttech-comments iframe[data-babbler-frame]");
-  if (babblerFrame) {
-    babblerFrame.addEventListener("load", () => {
-      syncBabblerFrame(document.body.classList.contains("dark-theme") ? "dark" : "light");
+  for (const frame of document.querySelectorAll(BABBLER_FRAME_SELECTOR)) {
+    frame.addEventListener("load", () => {
+      postBabblerTheme(frame, currentTheme(), true);
     });
   }
+
+  window.addEventListener("message", event => {
+    if (!event.data || typeof event.data !== "object") return;
+    const type = event.data.type;
+    if (type !== "ttech-comments-theme-request" && type !== "ttech-comments-resize") return;
+
+    let matchedFrame = null;
+    let matchedOrigin = null;
+    for (const frame of document.querySelectorAll(BABBLER_FRAME_SELECTOR)) {
+      if (frame.contentWindow === event.source) {
+        matchedFrame = frame;
+        matchedOrigin = getBabblerOrigin(frame);
+        break;
+      }
+    }
+    if (!matchedFrame || !matchedOrigin || event.origin !== matchedOrigin) return;
+
+    if (type === "ttech-comments-theme-request") {
+      postBabblerTheme(matchedFrame, currentTheme(), true);
+    } else if (type === "ttech-comments-resize") {
+      const raw = event.data.height;
+      if (typeof raw !== "number" && (typeof raw !== "string" || !raw.trim())) return;
+      const rawHeight = Number(raw);
+      if (Number.isFinite(rawHeight)) {
+        const clamped = Math.min(12000, Math.max(120, Math.round(rawHeight)));
+        matchedFrame.height = String(clamped);
+        matchedFrame.style.height = clamped + "px";
+      }
+    }
+  });
 
   function applyTheme(dark) {
     const mode = dark ? "dark" : "light";

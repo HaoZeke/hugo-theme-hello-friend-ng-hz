@@ -1,0 +1,367 @@
+/* Post PDF print stylesheet — Atkinson Hyperlegible, light and dark themes.
+   Font URLs can be rewritten at build time by replacing FONTDIR. */
+
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("FONTDIR/AtkinsonHyperlegible-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("FONTDIR/AtkinsonHyperlegible-Italic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("FONTDIR/AtkinsonHyperlegible-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("FONTDIR/AtkinsonHyperlegible-BoldItalic.ttf") format("truetype");
+  font-weight: 700;
+  font-style: italic;
+}
+
+:root {
+  --font: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --accent: #6b5ce7;
+  --accent-border: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.theme-light {
+  --bg: #fbfaf7;
+  --fg: #1a1a1a;
+  --muted: #5c5c5c;
+  --border: #e4e0d8;
+  --code-bg: #f0ede6;
+  --quote-bar: #6b5ce7;
+  --link: #4a3fc7;
+  --accent: #6b5ce7;
+  --row-alt: #f3f1eb;
+}
+
+.theme-dark {
+  --bg: #16161a;
+  --fg: #ece8e1;
+  --muted: #a39e94;
+  --border: #2e2e36;
+  --code-bg: #25252d;
+  --quote-bar: #9b8cff;
+  --link: #b4a9ff;
+  --accent: #9b8cff;
+  --row-alt: #1e1e24;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Zero page margin so theme background fills the sheet. */
+@page {
+  size: A4;
+  margin: 0;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--fg);
+  line-height: 1.55;
+  font-size: 15px;
+  text-rendering: optimizeLegibility;
+}
+
+.pdf-page {
+  /* Clone the inset at each page break and keep the sheet colour to the edge. */
+  padding: 11mm 11mm 13mm;
+  box-decoration-break: clone;
+  overflow-wrap: anywhere;
+  max-width: none;
+  margin: 0;
+  color: var(--fg);
+  background: transparent;
+}
+
+.pdf-page mjx-container[display="true"] { break-inside: avoid; }
+.pdf-page mjx-container > svg { max-width: 100%; }
+
+.pdf-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding-bottom: 0.65rem;
+  margin-bottom: 1.1rem;
+  border-bottom: 2px solid var(--accent);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.pdf-banner strong {
+  color: var(--fg);
+  font-size: 0.9rem;
+  letter-spacing: -0.01em;
+}
+
+.pdf-page h1 {
+  font-size: 1.75rem;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  margin: 0 0 0.45rem;
+  page-break-after: avoid;
+}
+
+.pdf-page h2 {
+  font-size: 1.2rem;
+  margin: 1.45rem 0 0.55rem;
+  letter-spacing: -0.015em;
+  page-break-after: avoid;
+}
+
+.pdf-page h3 {
+  font-size: 1.02rem;
+  margin: 1.1rem 0 0.4rem;
+  page-break-after: avoid;
+}
+
+.pdf-meta {
+  color: var(--muted);
+  font-size: 0.88rem;
+  margin: 0 0 1.25rem;
+}
+
+.pdf-meta span + span::before {
+  content: "·";
+  margin: 0 0.4rem;
+  opacity: 0.5;
+}
+
+.pdf-page p { margin: 0 0 0.8rem; orphans: 3; widows: 3; }
+.pdf-page a {
+  color: var(--link);
+  text-decoration: none;
+  border-bottom: 1px solid var(--accent-border);
+}
+.pdf-page blockquote {
+  margin: 0.9rem 0;
+  padding: 0.1rem 0 0.1rem 0.85rem;
+  border-left: 3px solid var(--quote-bar);
+  color: var(--muted);
+  font-style: italic;
+}
+.pdf-page code {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  background: var(--code-bg);
+  padding: 0.08em 0.3em;
+  border-radius: 3px;
+}
+.pdf-page pre {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.7rem 0.85rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  page-break-inside: avoid;
+  line-height: 1.45;
+}
+.pdf-page pre code { background: none; padding: 0; }
+.pdf-page dl { margin: 0.7rem 0 1rem; }
+.pdf-page dt { font-weight: 700; margin-top: 0.5rem; page-break-after: avoid; }
+.pdf-page dd { margin: 0.15rem 0 0.35rem 1rem; color: var(--muted); }
+.pdf-page ul, .pdf-page ol { margin: 0 0 0.9rem; padding-left: 1.25rem; }
+.pdf-page li { margin: 0.2rem 0; }
+
+.pdf-footer {
+  margin-top: 1.75rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.75rem;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* Catalog — dense fixed-column ledger */
+.catalog {
+  margin: 0;
+}
+
+.catalog-section {
+  margin: 0 0 0.85rem;
+  page-break-inside: auto;
+}
+
+.catalog-section--retired {
+  margin-top: 1rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--border);
+}
+
+.eco-head {
+  font-size: 0.95rem;
+  letter-spacing: -0.015em;
+  margin: 0 0 0.35rem;
+  page-break-after: avoid;
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+
+.reg-head {
+  font-size: 0.85rem;
+  margin: 0.55rem 0 0.25rem;
+  page-break-after: avoid;
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.eco-n {
+  font-weight: 400;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.catalog-note {
+  margin: 0 0 0.35rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.catalog-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  margin: 0 0 0.55rem;
+}
+
+.catalog-table col.col-name { width: 26%; }
+.catalog-table col.col-ver  { width: 14%; }
+.catalog-table col.col-sum  { width: 60%; }
+
+.catalog-table th,
+.catalog-table td {
+  text-align: left;
+  padding: 0.16rem 0.35rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.catalog-table th {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  border-bottom: 1.5px solid var(--border);
+  padding-bottom: 0.22rem;
+}
+
+.catalog-table tbody tr {
+  page-break-inside: avoid;
+}
+
+.catalog-table tbody tr:nth-child(even) td {
+  background: var(--row-alt);
+}
+
+.catalog-table .pkg-name {
+  font-weight: 700;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+}
+
+.catalog-table .pkg-ver {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  white-space: nowrap;
+}
+
+.catalog-table .pkg-sum {
+  color: var(--fg);
+}
+
+body.kind-catalog .pdf-page h1 {
+  font-size: 1.45rem;
+  margin-bottom: 0.25rem;
+}
+body.kind-catalog .pdf-meta {
+  margin-bottom: 0.85rem;
+  font-size: 0.8rem;
+}
+body.kind-catalog .pdf-banner {
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.45rem;
+}
+
+.catalog-table--wa-repos col.col-name { width: 78%; }
+.catalog-table--wa-repos col.col-ver  { width: 22%; }
+
+.catalog-table--wa-notable col.col-name { width: 58%; }
+.catalog-table--wa-notable col.col-ver  { width: 20%; }
+.catalog-table--wa-notable col.col-sum  { width: 22%; }
+
+.catalog--write-access .reg-head {
+  margin-top: 0.65rem;
+  font-size: 0.8rem;
+}
+.catalog--write-access .catalog-table {
+  margin-bottom: 0.35rem;
+}
+
+/* Embedded figures */
+.pdf-page figure.pdf-figure,
+.pdf-page figure {
+  margin: 0.9rem 0 1.1rem;
+  page-break-inside: avoid;
+  text-align: center;
+}
+.pdf-page figure img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-elev, var(--code-bg));
+}
+.pdf-page figcaption {
+  margin-top: 0.4rem;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--muted);
+  text-align: left;
+}
+
+@media print {
+  html, body {
+    background: var(--bg);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body.theme-dark { background: #16161a; }
+  body.theme-light { background: #fbfaf7; }
+  .pdf-page a,
+  a { border-bottom: none; }
+}

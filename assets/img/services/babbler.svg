@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="babbler-title">
+  <title id="babbler-title">Babbler</title>
+  <g id="mascot">
+    <circle cx="64" cy="64" r="56" fill="#5D4E6D"/>
+    <circle cx="64" cy="64" r="47" fill="none" stroke="#EDE8F0" stroke-width="5.5"/>
+    <g fill="#EDE8F0" stroke="#EDE8F0" stroke-linecap="round" stroke-linejoin="round" transform="translate(58 70) scale(1.15)">
+      <path d="M-16 6 C-22 -2 -20 -14 -10 -16 C-2 -18 6 -12 8 -4 C10 4 6 12 -2 14 C-10 16 -14 12 -16 6Z"/>
+      <circle cx="10" cy="-6" r="7.2"/>
+      <path d="M16 -7 L26 -4.5 L16 -2.2Z" fill="#F0C26B" stroke="#F0C26B"/>
+      <circle cx="12.4" cy="-7.2" r="2.2" fill="#2E2438" stroke="none"/>
+      <circle cx="13.0" cy="-7.7" r="0.75" fill="#EDE8F0" stroke="none"/>
+      <path d="M-14 2 C-26 -8 -30 6 -22 12 C-18 8 -16 6 -14 4Z"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,480 @@
+@layer components {
+  .meerkat-badges {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0;
+
+    a.meerkat-project__tag {
+      min-block-size: max(28px, 1.75rem);
+      color: var(--link);
+      text-decoration: underline;
+      text-underline-offset: 0.16em;
+
+      &:hover,
+      &:focus-visible {
+        color: var(--fg);
+        border-color: var(--link-border);
+      }
+    }
+  }
+
+  .meerkat-project {
+    &__tag--lang {
+      background: var(--bg-secondary);
+    }
+
+    &__tag--role {
+      color: var(--fg);
+      border-color: var(--link-border);
+    }
+
+    &__steward {
+      margin: 0;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--fg-secondary);
+    }
+
+    &__note {
+      margin: 0;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      color: var(--fg-secondary);
+    }
+  }
+
+  .meerkat-project-detail {
+    container: meerkat-detail / inline-size;
+    display: grid;
+    gap: 1.25rem;
+    margin-block: 1.5rem;
+    font-family: var(--font-sans);
+
+    &__head {
+      display: grid;
+      gap: 0.5rem;
+
+      .meerkat-project__links {
+        margin: 0;
+        padding: 0;
+        border: 0;
+      }
+
+      .meerkat-rollup__meta {
+        margin: 0;
+      }
+    }
+
+    &__name,
+    &__subhead {
+      margin: 0;
+      font-family: var(--font-serif);
+    }
+
+    &__subhead {
+      font-size: 1.05rem;
+    }
+
+    .meerkat-rollup__kpis {
+      margin: 0;
+    }
+
+    &__section {
+      display: grid;
+      gap: 0.65rem;
+      min-inline-size: 0;
+    }
+
+    &__muted {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--fg-secondary);
+    }
+
+    &__scroll {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+
+      &:focus-visible {
+        outline: 2px solid var(--link);
+        outline-offset: 2px;
+      }
+    }
+
+    &__table,
+    .meerkat-langs {
+      inline-size: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+
+      th,
+      td {
+        padding: 0.45rem 0.7rem;
+        text-align: start;
+        vertical-align: middle;
+        border-block-end: 1px solid var(--border);
+      }
+
+      thead th {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--fg-secondary);
+        background: var(--bg-secondary);
+      }
+
+      tbody tr:last-child > * {
+        border-block-end: 0;
+      }
+
+      tbody th {
+        font-weight: 600;
+      }
+
+      .meerkat-num {
+        text-align: end;
+        font-variant-numeric: tabular-nums;
+      }
+
+      a {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: 28px;
+        color: var(--link);
+        text-decoration: underline;
+        text-underline-offset: 0.16em;
+      }
+
+      code {
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+      }
+    }
+
+    &__works {
+      display: grid;
+      gap: 0.35rem;
+      margin: 0;
+      padding-inline-start: 1.1rem;
+      font-size: 0.9rem;
+
+      a {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: 28px;
+        color: var(--link);
+        text-decoration: underline;
+        text-underline-offset: 0.16em;
+      }
+    }
+
+    &__chart {
+      margin: 0;
+
+      img {
+        max-inline-size: 100%;
+        block-size: auto;
+      }
+    }
+  }
+
+  .meerkat-langs {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+
+    &__caption {
+      caption-side: top;
+      padding-block-end: 0.4rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-align: start;
+      color: var(--fg-secondary);
+    }
+
+    &__share {
+      white-space: nowrap;
+    }
+
+    &__bar {
+      appearance: none;
+      inline-size: 8rem;
+      max-inline-size: 55%;
+      block-size: 0.6rem;
+      margin-inline-end: 0.5rem;
+      vertical-align: middle;
+      color: var(--link);
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+
+      &::-webkit-progress-bar {
+        background-color: var(--bg-secondary);
+        border-radius: var(--radius-pill);
+      }
+
+      &::-webkit-progress-value {
+        background-color: var(--link);
+        border-radius: var(--radius-pill);
+      }
+
+      &::-moz-progress-bar {
+        background-color: var(--link);
+        border-radius: var(--radius-pill);
+      }
+    }
+
+    &__pct {
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--fg-secondary);
+    }
+  }
+
+  .meerkat-fair {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+
+    &__summary {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-block-size: var(--touch-target);
+      padding: 0.4rem 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: var(--radius-md);
+
+      &:focus-visible {
+        outline: 2px solid var(--link);
+        outline-offset: 2px;
+      }
+    }
+
+    &[open] &__summary {
+      border-block-end: 1px solid var(--border);
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+    }
+
+    &__checks {
+      display: grid;
+      margin: 0;
+      padding: 0.25rem 0.9rem 0.5rem;
+      list-style: none;
+    }
+
+    &__check {
+      display: grid;
+      grid-template-columns: 6rem minmax(0, 1fr);
+      gap: 0.2rem 0.75rem;
+      padding-block: 0.55rem;
+      border-block-end: 1px dashed var(--border);
+
+      &:last-child {
+        border-block-end: 0;
+      }
+    }
+
+    &__state {
+      display: inline-flex;
+      align-items: center;
+      align-self: start;
+      justify-self: start;
+      gap: 0.3rem;
+      padding: 0.05rem 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+    }
+
+    &__check--pass &__state {
+      color: var(--link);
+      border-color: var(--link-border);
+
+      &::before {
+        content: "\2713" / "";
+      }
+    }
+
+    &__check--missing &__state {
+      color: var(--fg);
+      background: var(--highlight);
+      border-style: dashed;
+
+      &::before {
+        content: "\2717" / "";
+      }
+    }
+
+    &__body {
+      display: grid;
+      gap: 0.1rem;
+      min-inline-size: 0;
+    }
+
+    &__id {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--fg-secondary);
+    }
+
+    &__label {
+      font-weight: 600;
+    }
+
+    &__detail {
+      font-size: 0.85rem;
+      color: var(--fg-secondary);
+    }
+  }
+
+  .meerkat-contrib {
+    container: meerkat-contrib / inline-size;
+    margin-block: 1.5rem;
+    font-family: var(--font-sans);
+
+    &__title {
+      margin: 0 0 0.5rem;
+      font-family: var(--font-serif);
+    }
+
+    &__who {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.25rem 0.65rem;
+      margin: 0 0 0.75rem;
+
+      a {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: max(28px, 1.75rem);
+        color: var(--link);
+        text-decoration: underline;
+        text-underline-offset: 0.16em;
+      }
+    }
+
+    &__handle,
+    &__orcid {
+      font-size: 0.85rem;
+    }
+
+    &__handle {
+      font-family: var(--font-mono);
+      color: var(--fg-secondary);
+    }
+
+    &__highlights {
+      display: grid;
+      gap: 0.2rem;
+      margin: 0;
+      padding-inline-start: 1.1rem;
+      font-size: 0.85rem;
+    }
+
+    &__of {
+      font-size: 0.8rem;
+      font-weight: 400;
+      color: var(--fg-secondary);
+    }
+
+    .meerkat-project__stats dd a {
+      display: inline-flex;
+      align-items: center;
+      min-inline-size: 1.5rem;
+      min-block-size: max(28px, 1.75rem);
+      color: var(--link);
+      text-decoration: underline;
+      text-underline-offset: 0.16em;
+
+      &:hover,
+      &:focus-visible {
+        color: var(--fg);
+      }
+    }
+
+    &__packages {
+      display: grid;
+      gap: 0.3rem;
+      margin: 0;
+      padding: 0.45rem 0 0;
+      font-size: 0.85rem;
+      list-style: none;
+      border-block-start: 1px solid var(--border);
+
+      a {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: 28px;
+        color: var(--link);
+        text-decoration: underline;
+        text-underline-offset: 0.16em;
+      }
+
+      code {
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+      }
+    }
+
+    &__registry {
+      font-weight: 600;
+      color: var(--fg-secondary);
+    }
+
+    &__dl {
+      font-variant-numeric: tabular-nums;
+      color: var(--fg-secondary);
+    }
+  }
+
+  @container meerkat-detail (max-width: 30rem) {
+    .meerkat-fair__check {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .meerkat-langs__bar {
+      display: none;
+    }
+  }
+}
+
+@layer utilities {
+  @media (forced-colors: active) {
+    .meerkat-langs__bar {
+      appearance: auto;
+    }
+  }
+
+  @media print {
+    .meerkat-project-detail__scroll {
+      overflow: visible;
+      border: 0;
+    }
+
+    .meerkat-langs__bar {
+      print-color-adjust: exact;
+    }
+
+    .meerkat-fair__summary {
+      border-block-end: 1px solid var(--border);
+    }
+
+    .meerkat-project-detail__section,
+    .meerkat-fair__check,
+    .meerkat-contrib__card {
+      break-inside: avoid;
+    }
+
+    .meerkat-fair::details-content {
+      content-visibility: visible;
+      block-size: auto;
+    }
+  }
+}

@@ -1,0 +1,23 @@
+/* Graphviz and diagram SVG light/dark palette adapting to prefers-color-scheme. */
+.graph > polygon:first-of-type { fill: none; stroke: none; }
+.node [fill="#ff655d"] { fill: #a62a24; }
+.edge text[fill="#ff655d"] { fill: #952a26; }
+@media (prefers-color-scheme: dark) {
+  .graph text { fill: #f4f5f8; }
+  .cluster > polygon, .cluster > path { fill: #232b36; stroke: #859db3; }
+  .node > :is(polygon, path, ellipse, rect) { stroke: #9ad5ce; }
+  .node > :where([fill]:not([fill="none"])) { fill: #25343e; }
+  .node > :is([fill="#004d40"], [fill="#c8e6c9"]) { fill: #10544c; stroke: #8be2cb; }
+  .node > :is([fill="#992c25"], [fill="#ff655d"], [fill="#ffcdd2"]) { fill: #762a37; stroke: #ffa99e; }
+  .node > :is([fill="#fff9c4"], [fill="#ffe0b2"], [fill="#fff3e0"]) { fill: #583e1e; stroke: #ffcf84; }
+  .node > :is([fill="#e1f5fe"], [fill="#b3e5fc"]) { fill: #203e5d; stroke: #9cdfff; }
+  .node > :is([fill="#d1c4e9"], [fill="#e1bee7"]) { fill: #473357; stroke: #d9b9ed; }
+  .node > [fill="#f1db4b"] { fill: #f1db4b; stroke: #f1db4b; }
+  .node > [fill="#f1db4b"] ~ text { fill: #172c2a; }
+  .edge path, .edge polygon { stroke: #9ad5ce; }
+  .edge polygon:where([fill]:not([fill="none"])) { fill: #9ad5ce; }
+  .edge :is([stroke="#992c25"], [stroke="#ff655d"], [stroke="#a62a24"], [stroke="#e53935"]) { stroke: #ffa99e; }
+  .edge :is([fill="#992c25"], [fill="#ff655d"], [fill="#a62a24"], [fill="#e53935"]) { fill: #ffa99e; }
+  .edge :is([stroke="#22713f"], [stroke="#43a047"]) { stroke: #92e4a5; }
+  .edge :is([fill="#22713f"], [fill="#43a047"]) { fill: #92e4a5; }
+}

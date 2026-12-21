@@ -5,16 +5,23 @@
   const results = document.getElementById("search-results");
   if (!form || !input || !status || !results) return;
   const fields = document.getElementById("search-taxonomies");
+  const babblerFields = document.getElementById("search-babbler-options");
+  const commentsBox = document.getElementById("search-comments");
   const params = new URLSearchParams(location.search);
   const hint = "Type at least two characters.";
+  const hostedCooldown = 30000;
   let index;
   let revision = 0;
   let timer;
+  let pending = null;
+  let hostedRetryAt = 0;
 
   // A query can overlap the first download. Share the promise across keystrokes.
   function archive() {
     if (!index) {
-      index = fetch(form.dataset.index).then(response => {
+      const indexUrl = localPath(form.dataset.index);
+      if (!indexUrl) return Promise.reject(new Error("Invalid search index URL"));
+      index = fetch(indexUrl).then(response => {
         if (!response.ok) throw new Error(response.status);
         return response.json();
       }).then(rows => rows.map(row => ({
@@ -32,9 +39,13 @@
   }
 
   function localPath(value) {
+    const raw = typeof value === "string" ? value.trim() : "";
+    if (!raw) return "";
     try {
-      const url = new URL(value, location.origin);
-      if (url.origin === location.origin && /^https?:$/.test(url.protocol)) return url.href;
+      const url = new URL(raw, location.origin);
+      if (url.origin === location.origin && /^https?:$/.test(url.protocol) && !url.username && !url.password) {
+        return url.href;
+      }
     } catch (_) {
       return "";
     }
@@ -110,12 +121,18 @@
     for (const { row, snippet } of found) {
       const href = localPath(row.link);
       if (!href) continue;
-      const item = add(list, "li", "search-item");
+      const item = add(list, "li", row.isComment ? "search-item search-item--comment" : "search-item");
       const title = add(item, "a", "search-link");
       title.href = href;
       highlight(title, row.title, query);
-      const meta = [row.section, row.date, row.readingTime && row.readingTime + " min"];
-      add(item, "div", "search-meta", meta.filter(Boolean).join(" · "));
+      if (row.isComment) {
+        const meta = add(item, "div", "search-meta");
+        add(meta, "span", "search-badge", "Comment by " + (row.author || "Anonymous"));
+        if (row.date) meta.append(" · " + row.date);
+      } else {
+        const meta = [row.section, row.date, row.readingTime && row.readingTime + " min"];
+        add(item, "div", "search-meta", meta.filter(Boolean).join(" · "));
+      }
       if (snippet) highlight(add(item, "p", "search-result-blurb"), snippet, query);
       if (row.terms && row.terms.length) {
         const topics = add(item, "div", "search-topics");
@@ -131,13 +148,18 @@
     status.textContent = n ? n + (n === 1 ? " result" : " results") : "No matches for “" + query + "”.";
   }
 
-  async function search(id, query, sections, include) {
-    status.textContent = "Searching…";
+  function hostedEnabled() {
+    return form.dataset.backend === "babbler" && typeof window.babblerSearch === "function";
+  }
+
+  async function local(id, query, sections, include, note) {
     try {
       const rows = await archive();
       if (id !== revision) return;
       if (fields) fields.hidden = false;
+      if (babblerFields) babblerFields.hidden = true;
       render(matches(rows, query, sections, include), query);
+      if (note) status.textContent += " " + note;
     } catch (_) {
       if (id !== revision) return;
       try {
@@ -145,7 +167,9 @@
         const found = await window.searchFallback(form.dataset, query, sections);
         if (id !== revision) return;
         if (fields) fields.hidden = true;
+        if (babblerFields) babblerFields.hidden = true;
         render(found, query);
+        if (note) status.textContent += " " + note;
         status.textContent += " (Quick search, titles and text only.)";
       } catch (_) {
         if (id === revision) status.textContent = "Couldn’t load the search index. Try again or browse the archives above.";
@@ -153,16 +177,45 @@
     }
   }
 
+  async function search(id, query, sections, include, comments) {
+    status.textContent = "Searching…";
+    let note = "";
+    if (hostedEnabled()) {
+      if (Date.now() >= hostedRetryAt) {
+        const controller = new AbortController();
+        pending = controller;
+        try {
+          const found = await window.babblerSearch(form.dataset, query, sections, comments, controller.signal);
+          if (id !== revision) return;
+          if (fields) fields.hidden = true;
+          if (babblerFields) babblerFields.hidden = false;
+          render(found, query);
+          return;
+        } catch (_) {
+          if (id !== revision) return;
+          hostedRetryAt = Date.now() + hostedCooldown;
+        } finally {
+          if (pending === controller) pending = null;
+        }
+      }
+      note = "(Hosted search is unavailable, so this used the local index" +
+        (comments ? "; comments aren’t included" : "") + ".)";
+    }
+    await local(id, query, sections, include, note);
+  }
+
   function queue(delay) {
     clearTimeout(timer);
+    if (pending) { pending.abort(); pending = null; }
     const id = ++revision;
     const query = input.value.trim();
     const data = new FormData(form);
     const sections = data.getAll("search-section");
+    const comments = form.dataset.babblerComments === "true" && (!commentsBox || data.has("search-comments"));
     results.replaceChildren();
     if (query.length < 2) { status.textContent = hint; return; }
     if (!sections.length) { status.textContent = "Choose a section to search."; return; }
-    timer = setTimeout(() => search(id, query, sections, data.getAll("search-include")), delay);
+    timer = setTimeout(() => search(id, query, sections, data.getAll("search-include"), comments), delay);
   }
 
   form.hidden = false;

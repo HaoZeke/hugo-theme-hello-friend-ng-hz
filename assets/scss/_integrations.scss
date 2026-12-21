@@ -1,0 +1,262 @@
+@layer components {
+  .antics-badge {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    line-height: 1;
+
+    &__link {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--touch-target);
+      padding-block: 0.25rem;
+      border-radius: var(--radius-sm);
+      text-decoration: none;
+
+      &:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+      }
+    }
+
+    &__img {
+      display: block;
+      block-size: 1.25rem;
+      inline-size: auto;
+      max-inline-size: 100%;
+      border-radius: var(--radius-sm);
+    }
+  }
+
+  .antics-widget {
+    margin: 1.5rem 0;
+    padding: 0.75rem;
+    background: var(--highlight);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    font-family: var(--font-sans);
+
+    &__frame {
+      display: block;
+      inline-size: 100%;
+      max-inline-size: 100%;
+      block-size: 220px;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color-scheme: inherit;
+    }
+
+    &--chart .antics-widget__frame {
+      block-size: 220px;
+    }
+
+    &--counter .antics-widget__frame {
+      block-size: 140px;
+    }
+
+    &--today .antics-widget__frame {
+      block-size: 120px;
+    }
+
+    &__caption {
+      display: flex;
+      justify-content: flex-end;
+      margin-block-start: 0.5rem;
+      font-size: 0.85rem;
+      color: var(--fg-secondary);
+    }
+
+    &__link {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--touch-target);
+      padding-inline: 0.25rem;
+      color: var(--link);
+      text-decoration: underline;
+      text-underline-offset: 0.18em;
+
+      &:hover,
+      &:focus-visible {
+        color: var(--fg);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+        border-radius: var(--radius-sm);
+      }
+    }
+  }
+
+  .ttech-comments__frame {
+    display: block;
+    inline-size: 100%;
+    max-inline-size: 100%;
+    min-block-size: 220px;
+    border: 0;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: transparent;
+    color-scheme: inherit;
+  }
+
+  .ttech-comments__noscript {
+    margin-block: 0.75rem;
+    padding: 0.75rem 1rem;
+    background: var(--highlight);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    color: var(--fg-secondary);
+
+    a {
+      color: var(--link);
+      text-decoration: underline;
+      text-underline-offset: 0.18em;
+    }
+  }
+
+  .babbler-exports {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.65rem;
+    margin-block-start: 0.75rem;
+    padding-block-start: 0.65rem;
+    border-block-start: 1px solid var(--border);
+    font-family: var(--font-sans);
+    font-size: 0.85rem;
+    color: var(--fg-secondary);
+
+    &__label {
+      font-weight: 600;
+    }
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-inline-size: var(--touch-target);
+      min-block-size: var(--touch-target);
+      padding-inline: 0.5rem;
+      color: var(--link);
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      text-decoration: underline;
+      text-underline-offset: 0.18em;
+      transition: background var(--transition), border-color var(--transition), color var(--transition);
+
+      &:hover,
+      &:focus-visible {
+        color: var(--fg);
+        background: var(--highlight);
+        border-color: var(--border-control);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  .babbler-count:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1rem 0.55rem;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+    color: var(--fg-secondary);
+    background: var(--highlight);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+  }
+
+  .sembr-inline-toggle {
+    align-items: center;
+    gap: 0.45rem;
+    min-block-size: var(--touch-target);
+    padding: 0.35rem 0.8rem;
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--fg);
+    background: var(--highlight);
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    transition: background var(--transition), border-color var(--transition), color var(--transition);
+
+    &:not([hidden]) {
+      display: inline-flex;
+    }
+
+    &:hover,
+    &:focus-visible {
+      color: var(--link);
+      border-color: var(--link);
+      background: var(--bg);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .sembr-state {
+      display: inline-block;
+      padding: 0 0.5em;
+      font-size: 0.85em;
+      line-height: 1.5;
+      border: 1px solid currentColor;
+      border-radius: var(--radius-pill);
+    }
+
+    &[aria-pressed="true"] .sembr-state {
+      color: var(--bg);
+      background: var(--fg);
+      border-color: var(--fg);
+
+      @media (forced-colors: active) {
+        color: HighlightText;
+        background: Highlight;
+        border-color: Highlight;
+      }
+    }
+  }
+}
+
+@layer utilities {
+  @media (forced-colors: active) {
+    .antics-widget,
+    .ttech-comments__noscript,
+    .babbler-count {
+      border: 1px solid CanvasText;
+    }
+
+    .babbler-exports a {
+      border: 1px solid ButtonBorder;
+    }
+  }
+
+  @media print {
+    .antics-badge,
+    .antics-widget,
+    .babbler-exports,
+    .babbler-count,
+    .sembr-inline-toggle,
+    .sembr-toggle,
+    #ttech-comments,
+    .ttech-comments__frame {
+      display: none;
+    }
+  }
+}

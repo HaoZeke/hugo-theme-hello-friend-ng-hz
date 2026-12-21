@@ -1,19 +1,81 @@
-// The reading toggle consumes sentence boundaries stored on each paragraph.
-// The browser loads Snapper only for prose without usable offsets.
+// The reading toggle consumes sentence boundaries stored on each paragraph,
+// loads Snapper WASM when configured, or falls back to a pure-JS splitter.
 (function () {
   var STORAGE_KEY = "sembr";
+  var TOGGLE_SELECTOR = ".sembr-toggle, [data-sembr-toggle]";
   var SKIP_TAGS = { CODE: 1, PRE: 1, KBD: 1, SAMP: 1, SCRIPT: 1, STYLE: 1, SVG: 1, MATH: 1, "MJX-CONTAINER": 1, BUTTON: 1 };
   // Standalone TeX and its typeset replacement occupy the same single position.
   var TEX = /\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\\begin\{(align|alignat|eqnarray|equation|flalign|gather|multline)\*?\}[\s\S]*?\\end\{\1\*?\}/g;
   var SENTENCE_END = /[.!?:。！？؟]["')\]}»›”’]*\s*$/;
+  var ABBREV = /^(?:dr|prof|mr|mrs|ms|st|fig|figs|eq|eqs|sec|ch|no|vol|rev|gen|col|lt|sr|jr|vs|etc|al|e\.g|i\.e|cf|ca|ehf|inc|ltd|co|corp|dept|univ|jan|feb|mar|apr|aug|sept|oct|nov|dec|pp|ed|eds|ref|refs|est|approx|viz)$/i;
+  var LANG_ABBREV = {
+    de: { "z.b": 1, "u.a": 1, usw: 1, bzw: 1, "d.h": 1, nr: 1, str: 1, abs: 1, bsp: 1, ca: 1, ggf: 1, inkl: 1 },
+    fr: { m: 1, mme: 1, mlle: 1, env: 1, av: 1, bd: 1, "c.-à-d": 1, ex: 1 },
+    is: { "t.d": 1, "o.fl": 1, "o.s.frv": 1, "m.a": 1, "þ.e": 1, bls: 1, gr: 1 },
+    pl: { np: 1, itp: 1, itd: 1, tzw: 1, ok: 1, ul: 1, nr: 1, r: 1, w: 1, tys: 1, mln: 1 }
+  };
+
   if (typeof document === "undefined") {
-    module.exports = { collect, rawOffset, maySplit, sentenceBreaks, preparedBreaks };
+    module.exports = { collect, rawOffset, maySplit, sentenceBreaks, preparedBreaks, simpleBreaks };
     return;
   }
+
   var root = document.documentElement;
   var script = document.currentScript;
-  var wasmSource = script && script.getAttribute("data-snapper-wasm");
-  var defaultOn = !!script && script.getAttribute("data-sembr-default") === "on";
+
+  function readOpt(name) {
+    var val = script && script.getAttribute ? script.getAttribute(name) : null;
+    if (val !== null && val !== undefined && val !== "") return val;
+    val = root.getAttribute(name);
+    return val !== null && val !== undefined && val !== "" ? val : null;
+  }
+
+  function parseBoolOpt(name) {
+    var raw = readOpt(name);
+    if (raw === null) return null;
+    var norm = raw.trim().toLowerCase();
+    if (norm === "true" || norm === "1" || norm === "yes" || norm === "on") return true;
+    if (norm === "false" || norm === "0" || norm === "no" || norm === "off") return false;
+    return null;
+  }
+
+  function parseIntOpt(name) {
+    var raw = readOpt(name);
+    if (raw === null || !/^\d+$/.test(raw.trim())) return null;
+    var num = parseInt(raw.trim(), 10);
+    return Number.isFinite(num) && num >= 0 ? num : null;
+  }
+
+  function parseExtraAbbr(raw) {
+    if (!raw) return [];
+    return raw.split(/[,\s]+/).map(function (item) { return item.trim(); }).filter(Boolean);
+  }
+
+  var wasmSource = readOpt("data-snapper-wasm");
+  var defaultOn = readOpt("data-sembr-default") === "on";
+  var rawEngine = (readOpt("data-snapper-engine") || "auto").trim().toLowerCase();
+  var engine = (rawEngine === "precomputed" || rawEngine === "wasm" || rawEngine === "js" || rawEngine === "auto")
+    ? rawEngine
+    : "auto";
+  var langOpt = (readOpt("data-snapper-lang") || "").trim().toLowerCase();
+  var clauseBreaksOpt = parseBoolOpt("data-snapper-clause-breaks");
+  var lowercaseStartsOpt = parseBoolOpt("data-snapper-lowercase-starts");
+  var maxWidthOpt = parseIntOpt("data-snapper-max-width");
+  var extraAbbrRaw = parseExtraAbbr(readOpt("data-snapper-extra-abbr"));
+  var extraAbbrMap = Object.create(null);
+  (function () {
+    var langKey = langOpt.split(/[-_]/)[0];
+    var langTable = LANG_ABBREV[langKey];
+    if (langTable) {
+      for (var k in langTable) {
+        if (Object.prototype.hasOwnProperty.call(langTable, k)) extraAbbrMap[k] = 1;
+      }
+    }
+    for (var i = 0; i < extraAbbrRaw.length; i++) {
+      var clean = extraAbbrRaw[i].replace(/\.+$/, "").toLowerCase();
+      if (clean) extraAbbrMap[clean] = 1;
+    }
+  })();
   var loading = null;
 
   function attrValue(el, name) {
@@ -70,6 +132,42 @@
     });
   }
 
+  function isAbbreviation(before, customMap) {
+    var match = before.match(/([A-Za-zÀ-ÖØ-öø-ÿ.]+)$/);
+    if (!match) return false;
+    var word = match[1];
+    var normalized = word.replace(/\.+$/, "").toLowerCase();
+    if (ABBREV.test(word) || ABBREV.test(normalized)) return true;
+    if (customMap && customMap[normalized]) return true;
+    if (/^[A-Za-z]$/.test(word)) return true;
+    if (/^(?:[A-Za-z]\.){1,3}[A-Za-z]$/.test(word)) return true;
+    return false;
+  }
+
+  // Pure-JS fallback sentence splitter so semantic line breaks work with zero build step.
+  function simpleBreaks(text, options) {
+    var opts = options || {};
+    var useClause = opts.clauseBreaks === true;
+    var allowLower = opts.lowercaseStarts;
+    var customMap = opts.extraAbbrMap || null;
+    var re = useClause
+      ? /([.!?;:。！？؟]["')\]}»›”’]*)(\s+)(?=\S)/g
+      : /([.!?。！？؟]["')\]}»›”’]*)(\s+)(?=\S)/g;
+    var breaks = [];
+    var match;
+    while ((match = re.exec(text))) {
+      var punct = match[1][0];
+      if (punct === ".") {
+        var before = text.slice(0, match.index);
+        if (/\d$/.test(before) && /^\d/.test(text[re.lastIndex])) continue;
+        if (isAbbreviation(before, customMap) || before.endsWith(".")) continue;
+        if (allowLower !== true && /^[a-z]/.test(text.slice(re.lastIndex))) continue;
+      }
+      breaks.push(match.index + match[1].length);
+    }
+    return breaks;
+  }
+
   // Positions in text where the formatter put a line break. Only its
   // whitespace decisions are used: the formatter sees plain text, so its
   // output is never written back, and a paragraph whose words change is
@@ -90,7 +188,8 @@
     return breaks;
   }
 
-  function maySplit(text) {
+  function maySplit(text, clauseBreaks) {
+    if (clauseBreaks === true) return /[.!?;:。！？؟]["')\]}»›”’]*\s+\S/.test(text);
     return /[.!?:。！？؟]["')\]}»›”’]*\s+\S/.test(text);
   }
 
@@ -135,6 +234,7 @@
         fragment.appendChild(document.createTextNode(value.slice(last, offset)));
         var br = document.createElement("span");
         br.className = "snapper-br";
+        br.setAttribute("aria-hidden", "true");
         // Keep the exact separator for flowing text, nonbreaking spaces included.
         var separator = document.createElement("span");
         separator.textContent = space;
@@ -158,15 +258,48 @@
     return keep;
   }
 
-  function wasmUrl() {
-    if (!wasmSource) return null;
+  function resolveWasmUrl(candidate) {
+    var raw = typeof candidate === "string" ? candidate.trim() : "";
+    if (!raw) return null;
     try {
-      var u = new URL(wasmSource, document.baseURI);
-      if (u.origin !== location.origin || !/^https?:$/.test(u.protocol)) return null;
+      var u = new URL(raw, document.baseURI);
+      if (u.origin !== location.origin || !/^https?:$/.test(u.protocol) || !u.hostname || u.username || u.password) return null;
       return u.href;
     } catch (e) {
       return null;
     }
+  }
+
+  function hasWasmCandidate() {
+    if (window.__snapperWasm) {
+      if (typeof window.__snapperWasm === "function") return true;
+      if (typeof window.__snapperWasm === "object" && typeof window.__snapperWasm.formatText === "function") return true;
+      if (typeof window.__snapperWasm === "string" && resolveWasmUrl(window.__snapperWasm)) return true;
+    }
+    return !!resolveWasmUrl(wasmSource);
+  }
+
+  function buildWasmFormatter(api) {
+    var config = new api.WasmConfig();
+    config.set_format(api.WasmFormat.Plaintext);
+    if (langOpt && typeof config.set_lang === "function") {
+      config.set_lang(langOpt);
+    }
+    if (clauseBreaksOpt !== null && typeof config.set_clause_breaks === "function") {
+      config.set_clause_breaks(clauseBreaksOpt);
+    }
+    if (lowercaseStartsOpt !== null && typeof config.set_lowercase_starts === "function") {
+      config.set_lowercase_starts(lowercaseStartsOpt);
+    }
+    if (maxWidthOpt !== null && typeof config.set_max_width === "function") {
+      config.set_max_width(maxWidthOpt);
+    }
+    if (typeof config.add_abbreviation === "function") {
+      for (var i = 0; i < extraAbbrRaw.length; i++) {
+        config.add_abbreviation(extraAbbrRaw[i]);
+      }
+    }
+    return function (text) { return api.formatText(text, config); };
   }
 
   // Resolves to a function that formats plain text, or to null when the
@@ -174,16 +307,37 @@
   // retried by the next activation.
   function loadFormatter() {
     if (loading) return loading;
-    var url = wasmUrl();
-    if (!url) {
-      loading = Promise.resolve(null);
+    var globalWasm = window.__snapperWasm;
+    if (typeof globalWasm === "function") {
+      loading = Promise.resolve(function (text) {
+        return globalWasm(text, {
+          lang: langOpt || undefined,
+          clauseBreaks: clauseBreaksOpt,
+          lowercaseStarts: lowercaseStartsOpt,
+          maxWidth: maxWidthOpt,
+          extraAbbreviations: extraAbbrRaw.slice()
+        });
+      });
       return loading;
+    }
+    if (globalWasm && typeof globalWasm === "object" && typeof globalWasm.formatText === "function" && globalWasm.WasmConfig) {
+      var initGlobal = typeof globalWasm.default === "function" ? Promise.resolve(globalWasm.default()) : Promise.resolve();
+      loading = initGlobal.then(function () {
+        return buildWasmFormatter(globalWasm);
+      }).catch(function () {
+        loading = null;
+        return null;
+      });
+      return loading;
+    }
+
+    var url = resolveWasmUrl(typeof globalWasm === "string" ? globalWasm : wasmSource);
+    if (!url) {
+      return Promise.resolve(null);
     }
     loading = import(url).then(function (api) {
       return Promise.resolve(api.default()).then(function () {
-        var config = new api.WasmConfig();
-        config.set_format(api.WasmFormat.Plaintext);
-        return function (text) { return api.formatText(text, config); };
+        return buildWasmFormatter(api);
       });
     }).catch(function () {
       loading = null;
@@ -192,20 +346,77 @@
     return loading;
   }
 
+  function applySimple(list) {
+    var jsOpts = {
+      clauseBreaks: clauseBreaksOpt === true,
+      lowercaseStarts: lowercaseStartsOpt,
+      extraAbbrMap: extraAbbrMap
+    };
+    list.forEach(function (p) {
+      if (!p.isConnected || p.dataset.snapperDone === "1") return;
+      var parts = collect(p);
+      splitParagraph(p, parts, simpleBreaks(parts.text, jsOpts));
+    });
+    root.dataset.sembrActiveEngine = "js";
+  }
+
   function applyParagraphs() {
     var pending = [];
+    var usedPrecomputed = false;
     paragraphs().forEach(function (p) {
       if (p.dataset.snapperDone === "1") return;
       var parts = collect(p);
       if (isPreSnapped(parts.text)) p.dataset.snapperPreline = "1";
-      if (!maySplit(parts.text)) return;
-      var positions = preparedBreaks(parts.text, p.dataset.snapperCuts);
-      if (positions) splitParagraph(p, parts, positions);
-      else pending.push(p);
+      if (!p.dataset.snapperCuts && maxWidthOpt === null && !maySplit(parts.text, clauseBreaksOpt === true)) return;
+
+      if (engine === "js") {
+        pending.push(p);
+        return;
+      }
+
+      if (engine === "auto" || engine === "precomputed") {
+        var positions = preparedBreaks(parts.text, p.dataset.snapperCuts);
+        if (positions) {
+          splitParagraph(p, parts, positions);
+          usedPrecomputed = true;
+          return;
+        }
+      }
+
+      if (engine !== "precomputed") pending.push(p);
     });
-    if (!pending.length) return;
+
+    if (engine === "precomputed") {
+      root.dataset.sembrActiveEngine = "precomputed";
+      return;
+    }
+
+    if (engine === "js") {
+      if (pending.length) applySimple(pending);
+      else root.dataset.sembrActiveEngine = "js";
+      return;
+    }
+
+    if (!pending.length) {
+      if (usedPrecomputed) {
+        root.dataset.sembrActiveEngine = "precomputed";
+      } else if (!root.dataset.sembrActiveEngine) {
+        root.dataset.sembrActiveEngine = engine === "wasm" ? "wasm" : (hasWasmCandidate() ? "wasm" : "js");
+      }
+      return;
+    }
+
+    if (engine === "auto" && !hasWasmCandidate()) {
+      applySimple(pending);
+      return;
+    }
+
     loadFormatter().then(function (format) {
-      if (!format || root.getAttribute("data-sembr") !== "on") return;
+      if (root.getAttribute("data-sembr") !== "on") return;
+      if (!format) {
+        if (engine === "auto") applySimple(pending);
+        return;
+      }
       pending.forEach(function (p) {
         if (!p.isConnected || p.dataset.snapperDone === "1") return;
         var parts = collect(p);
@@ -215,11 +426,12 @@
           // Keep the original text when a paragraph cannot be formatted.
         }
       });
+      root.dataset.sembrActiveEngine = "wasm";
     });
   }
 
   function syncButtons(on) {
-    var buttons = document.querySelectorAll(".sembr-toggle");
+    var buttons = document.querySelectorAll(TOGGLE_SELECTOR);
     for (var i = 0; i < buttons.length; i++) {
       buttons[i].hidden = false;
       buttons[i].setAttribute("aria-pressed", on ? "true" : "false");
@@ -244,7 +456,7 @@
   };
 
   function hasRelevantNode(changes) {
-    var selectors = "p, .sembr-toggle";
+    var selectors = "p, " + TOGGLE_SELECTOR;
     for (var i = 0; i < changes.length; i++) {
       var added = changes[i].addedNodes;
       for (var j = 0; j < added.length; j++) {
@@ -265,7 +477,7 @@
     setSembr(saved === "on" || (saved !== "off" && defaultOn), false);
 
     document.addEventListener("click", function (e) {
-      var btn = e.target && e.target.closest ? e.target.closest(".sembr-toggle") : null;
+      var btn = e.target && e.target.closest ? e.target.closest(TOGGLE_SELECTOR) : null;
       if (btn) window.toggleSembr();
     });
 

@@ -1,8 +1,11 @@
-// Load the OokCite collection web component on demand; inline copies use the article's own BibTeX.
+// Load the OokCite collection web component on demand, sync iframes, and wire inline BibTeX copies.
 (() => {
   const DEFAULT_API_HOST = "https://ookcite-api.turtletech.us";
   const TOKEN_RE = /^[A-Za-z0-9_-]{6,64}$/;
   const SRI_RE = /^sha(?:256|384|512)-[A-Za-z0-9+/]+=*(?:\s+sha(?:256|384|512)-[A-Za-z0-9+/]+=*)*$/;
+  const POS_INT_RE = /^[1-9]\d*$/;
+  const MIN_IFRAME_HEIGHT = 160;
+  const MAX_IFRAME_HEIGHT = 4000;
   const loaders = new Map();
 
   function currentTheme() {
@@ -13,11 +16,49 @@
   }
 
   function normalizeHost(raw) {
-    const candidate = (raw || DEFAULT_API_HOST).replace(/\/+$/, "");
+    const candidate = (typeof raw === "string" && raw.trim() ? raw.trim() : DEFAULT_API_HOST).replace(/\/+$/, "");
     const parsed = new URL(candidate);
-    if (parsed.protocol !== "https:") throw new Error("OokCite API host must use https://");
+    if (parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password) {
+      throw new Error("OokCite API host must use https://");
+    }
     return parsed.origin + parsed.pathname.replace(/\/+$/, "");
   }
+
+  function resolveIframeOrigin(frame) {
+    if (!frame) return null;
+    try {
+      const parsed = new URL(frame.dataset.apiHost || DEFAULT_API_HOST);
+      if (parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password) {
+        return null;
+      }
+      return parsed.origin;
+    } catch {
+      return null;
+    }
+  }
+
+  function postIframeTheme(frame, mode) {
+    if (!frame || !frame.contentWindow) return;
+    const origin = resolveIframeOrigin(frame);
+    if (!origin) return;
+    try {
+      frame.contentWindow.postMessage({ type: "ookcite:theme", theme: mode }, origin);
+    } catch {
+      // Ignore transient frame states before initial navigation completes.
+    }
+  }
+
+  function syncAllThemes(theme) {
+    const mode = theme === "dark" ? "dark" : "light";
+    for (const el of document.querySelectorAll("ookcite-collection")) {
+      el.setAttribute("theme", mode);
+    }
+    for (const frame of document.querySelectorAll("iframe[data-ookcite-token]")) {
+      postIframeTheme(frame, mode);
+    }
+  }
+
+  window.__ookciteSyncTheme = syncAllThemes;
 
   function loadOokCite(apiHost, integrity) {
     if (customElements.get("ookcite-collection")) return Promise.resolve();
@@ -58,6 +99,51 @@
     if (!el) return;
     el.textContent = "";
     requestAnimationFrame(() => { el.textContent = message; });
+  }
+
+  function applyCollectionAttributes(list, reader, theme) {
+    const ds = reader.dataset;
+    list.setAttribute("theme", theme);
+
+    const groupBy = ds.ookGroupBy === "year" || ds.ookGroupBy === "none" ? ds.ookGroupBy : "none";
+    list.setAttribute("group-by", groupBy);
+
+    const compact = ds.ookCompact === "true" || ds.ookCompact === "false" ? ds.ookCompact : "true";
+    list.setAttribute("compact", compact);
+
+    const hideHeader = ds.ookHideHeader === "true" || ds.ookHideHeader === "false" ? ds.ookHideHeader : "true";
+    list.setAttribute("hide-header", hideHeader);
+
+    const optionalBooleans = [
+      ["ookSearchable", "searchable"],
+      ["ookShowBibtex", "show-bibtex"],
+      ["ookShowAbstract", "show-abstract"],
+      ["ookShowPdf", "show-pdf"],
+      ["ookShowExport", "show-export"],
+    ];
+    for (const [dataKey, attrName] of optionalBooleans) {
+      const value = ds[dataKey];
+      if (value === "true" || value === "false") {
+        list.setAttribute(attrName, value);
+      }
+    }
+
+    if (ds.ookLimit && POS_INT_RE.test(ds.ookLimit)) {
+      list.setAttribute("limit", ds.ookLimit);
+    }
+
+    const optionalHosts = [
+      ["ookSiteBase", "site-base"],
+      ["ookApiBase", "api-base"],
+    ];
+    for (const [dataKey, attrName] of optionalHosts) {
+      if (!ds[dataKey]) continue;
+      try {
+        list.setAttribute(attrName, normalizeHost(ds[dataKey]));
+      } catch {
+        // Ignore invalid non-HTTPS host overrides.
+      }
+    }
   }
 
   // Keep a single action handler, live region, and persistent link cues on the shadow root.
@@ -130,10 +216,7 @@
     try {
       await loadOokCite(reader.dataset.apiHost, reader.dataset.integrity);
       const list = document.createElement("ookcite-collection");
-      list.setAttribute("theme", theme);
-      list.setAttribute("group-by", "none");
-      list.setAttribute("hide-header", "true");
-      list.setAttribute("compact", "true");
+      applyCollectionAttributes(list, reader, currentTheme());
       reader.replaceChildren(list);
       bindReadingList(list);
       list.setAttribute("token", token);
@@ -152,7 +235,67 @@
     }
   }
 
+  const iframes = [...document.querySelectorAll("iframe[data-ookcite-token]")];
+  if (iframes.length) {
+    const initialMode = currentTheme();
+    for (const frame of iframes) {
+      const origin = resolveIframeOrigin(frame);
+      if (origin && frame.src) {
+        try {
+          const url = new URL(frame.src);
+          const current = url.searchParams.get("theme");
+          if (
+            url.protocol === "https:" &&
+            url.hostname &&
+            !url.username &&
+            !url.password &&
+            url.origin === origin &&
+            current !== null &&
+            current !== initialMode
+          ) {
+            url.searchParams.set("theme", initialMode);
+            frame.src = url.toString();
+          }
+        } catch {
+          // Keep original src if URL parsing fails.
+        }
+      }
+      frame.addEventListener("load", () => {
+        postIframeTheme(frame, currentTheme());
+      });
+    }
+
+    window.addEventListener("message", event => {
+      if (!event.data || typeof event.data !== "object") return;
+      if (event.data.type !== "ookcite:resize") return;
+      const msgToken = typeof event.data.token === "string" ? event.data.token : "";
+      if (!TOKEN_RE.test(msgToken)) return;
+
+      let matchedFrame = null;
+      for (const frame of document.querySelectorAll("iframe[data-ookcite-token]")) {
+        if (frame.contentWindow !== event.source) continue;
+        const frameToken = frame.dataset.ookciteToken || "";
+        if (!TOKEN_RE.test(frameToken) || frameToken !== msgToken) continue;
+        const origin = resolveIframeOrigin(frame);
+        if (!origin || event.origin !== origin) continue;
+        matchedFrame = frame;
+        break;
+      }
+      if (!matchedFrame) return;
+
+      const rawVal = event.data.height;
+      if (typeof rawVal !== "number" && (typeof rawVal !== "string" || !rawVal.trim())) return;
+      const rawHeight = Number(rawVal);
+      if (!Number.isFinite(rawHeight)) return;
+      const clamped = Math.min(MAX_IFRAME_HEIGHT, Math.max(MIN_IFRAME_HEIGHT, Math.round(rawHeight)));
+      matchedFrame.height = String(clamped);
+      matchedFrame.style.blockSize = clamped + "px";
+    });
+  }
+
   for (const tools of document.querySelectorAll(".ook-tools")) {
+    if (tools.dataset.mode === "iframe") continue;
+
     if (tools.dataset.mode === "inline") {
       const reader = tools.querySelector(".ook-reader");
       if (!reader) continue;
