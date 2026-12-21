@@ -57,6 +57,7 @@
         {{- if and .Site.Params.CommentBox .IsPage .Params.comments }}
           <script defer src="https://unpkg.com/commentbox.io/dist/commentBox.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
         {{- end }}
+        {{ partial "keyboard-shortcuts.html" . }}
         {{ partial "javascript.html" . }}
     </body>
 </html>

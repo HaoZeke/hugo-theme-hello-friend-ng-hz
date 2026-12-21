@@ -69,6 +69,27 @@ other = "Início"
 [notFound]
 other = "Oops, página não encontrada…"
 
+[closestMatches]
+other = "Páginas mais próximas"
+
+[keyboardShortcuts]
+other = "Atalhos de teclado"
+
+[closeShortcuts]
+other = "Fechar atalhos de teclado"
+
+[shortcutToggleTheme]
+other = "Alternar tema claro / escuro"
+
+[shortcutToggleSnapper]
+other = "Alternar uma frase por linha"
+
+[shortcutShowHelp]
+other = "Mostrar ou ocultar atalhos de teclado"
+
+[shortcutCloseDialog]
+other = "Fechar diálogo aberto"
+
 
 # posts/single.html
 #

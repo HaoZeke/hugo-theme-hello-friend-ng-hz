@@ -69,6 +69,27 @@ other = "Home"
 [notFound]
 other = "Oops, page not found…"
 
+[closestMatches]
+other = "Closest matches"
+
+[keyboardShortcuts]
+other = "Keyboard shortcuts"
+
+[closeShortcuts]
+other = "Close keyboard shortcuts"
+
+[shortcutToggleTheme]
+other = "Toggle light / dark theme"
+
+[shortcutToggleSnapper]
+other = "Toggle one sentence per line"
+
+[shortcutShowHelp]
+other = "Show or hide keyboard shortcuts"
+
+[shortcutCloseDialog]
+other = "Close open dialog"
+
 
 # posts/single.html
 #

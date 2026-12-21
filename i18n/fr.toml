@@ -69,6 +69,27 @@ other = "Accueil"
 [notFound]
 other = "Oups, page non trouvée …"
 
+[closestMatches]
+other = "Pages les plus proches"
+
+[keyboardShortcuts]
+other = "Raccourcis clavier"
+
+[closeShortcuts]
+other = "Fermer les raccourcis clavier"
+
+[shortcutToggleTheme]
+other = "Basculer entre thème clair et sombre"
+
+[shortcutToggleSnapper]
+other = "Basculer une phrase par ligne"
+
+[shortcutShowHelp]
+other = "Afficher ou masquer les raccourcis clavier"
+
+[shortcutCloseDialog]
+other = "Fermer la boîte de dialogue ouverte"
+
 
 # posts/single.html
 #

@@ -69,6 +69,27 @@ other = "Startseite"
 [notFound]
 other = "Oops, Seite nicht gefunden …"
 
+[closestMatches]
+other = "Ähnliche Seiten"
+
+[keyboardShortcuts]
+other = "Tastaturkürzel"
+
+[closeShortcuts]
+other = "Tastaturkürzel schließen"
+
+[shortcutToggleTheme]
+other = "Helles / dunkles Design umschalten"
+
+[shortcutToggleSnapper]
+other = "Ein Satz pro Zeile umschalten"
+
+[shortcutShowHelp]
+other = "Tastaturkürzel anzeigen oder ausblenden"
+
+[shortcutCloseDialog]
+other = "Geöffneten Dialog schließen"
+
 
 # posts/single.html
 #

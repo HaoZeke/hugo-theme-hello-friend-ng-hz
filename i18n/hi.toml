@@ -69,6 +69,27 @@ other = "घर"
 [notFound]
 other = "क्षमा करें ! पेज़ नहीं मिला…"
 
+[closestMatches]
+other = "सबसे मिलते-जुलते पृष्ठ"
+
+[keyboardShortcuts]
+other = "कीबोर्ड शॉर्टकट"
+
+[closeShortcuts]
+other = "कीबोर्ड शॉर्टकट बंद करें"
+
+[shortcutToggleTheme]
+other = "लाइट / डार्क थीम बदलें"
+
+[shortcutToggleSnapper]
+other = "प्रति पंक्ति एक वाक्य टॉगल करें"
+
+[shortcutShowHelp]
+other = "कीबोर्ड शॉर्टकट दिखाएँ या छिपाएँ"
+
+[shortcutCloseDialog]
+other = "खुला संवाद बंद करें"
+
 
 # posts/single.html
 #
