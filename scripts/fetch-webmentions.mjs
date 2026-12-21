@@ -69,10 +69,35 @@ function sanitizeHttpUrl(raw, { httpsOnly = false, maxLen = 2048 } = {}) {
   }
 }
 
+const NAMED_HTML_ENTITIES = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+};
+
+function decodeHtmlEntities(text) {
+  return text.replace(/&(?:#x([0-9a-fA-F]+)|#([0-9]+)|([a-zA-Z]+));/g, (full, hex, dec, named) => {
+    if (named) {
+      const mapped = NAMED_HTML_ENTITIES[named.toLowerCase()];
+      return mapped !== undefined ? mapped : full;
+    }
+    const cp = hex ? Number.parseInt(hex, 16) : Number.parseInt(dec, 10);
+    if (!Number.isFinite(cp) || cp <= 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) {
+      return "";
+    }
+    return String.fromCodePoint(cp);
+  });
+}
+
 function stripHtml(html) {
-  return String(html)
-    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
+  return decodeHtmlEntities(
+    String(html)
+      .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
+      .replace(/<[^>]+>/g, " "),
+  )
     .replace(/\s+/g, " ")
     .trim();
 }

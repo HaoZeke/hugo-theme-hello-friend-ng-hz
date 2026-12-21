@@ -130,6 +130,20 @@ test("sanitizeMention strips untrusted HTML, bad schemes, and unknown properties
   );
 });
 
+test("sanitizeMention decodes named and numeric HTML character references in stripped HTML", () => {
+  const cleaned = sanitizeMention({
+    "wm-id": 55,
+    "wm-property": "in-reply-to",
+    "wm-target": "https://example.com/posts/demo/",
+    content: {
+      html: "<p>A&nbsp;&amp;&nbsp;B: &lt;code&gt; &quot;hi&quot; &apos;ok&apos; &#39;s&#39; &#65; &#x62; &#x1F422; &amp;lt;safe&amp;gt; &#99999999; &#xD800;</p>",
+    },
+  });
+  assert.deepEqual(cleaned.content, {
+    text: `A & B: <code> "hi" 'ok' 's' A b \u{1F422} &lt;safe&gt;`,
+  });
+});
+
 test("fetchAllWebmentions rejects non-webmention.io endpoints and caps pagination", async () => {
   await assert.rejects(
     () =>

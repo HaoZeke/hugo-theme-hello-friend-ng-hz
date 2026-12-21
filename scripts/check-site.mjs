@@ -319,6 +319,7 @@ function inspect(doc, name, ctx, fragment = false) {
   const topics = new Map();
   const readingLists = new Map();
   const rows = [];
+  const directoryLinks = [];
   const checkboxes = [];
   const dialogs = [];
   const labelsFor = new Set();
@@ -450,6 +451,19 @@ function inspect(doc, name, ctx, fragment = false) {
         next: adjacent("Next part,"),
       });
     }
+    if (has(el, "directory-list")) {
+      for (const a of links(el)) {
+        const href = attr(a, "href");
+        if (href) {
+          directoryLinks.push({
+            href,
+            text: label(a),
+            ariaLabel: (attr(a, "aria-label") || "").trim(),
+            sitePath: resolveSitePath(href, name, ctx.base, ctx.basePath),
+          });
+        }
+      }
+    }
     if (has(el, "article-terms")) {
       for (const a of links(el)) {
         const termPath = resolveSitePath(attr(a, "href"), name, ctx.base, ctx.basePath);
@@ -503,6 +517,7 @@ function inspect(doc, name, ctx, fragment = false) {
     ids,
     refs,
     anchorLinks,
+    directoryLinks,
     stylesheets,
     opmlLinks,
     parts,
@@ -697,9 +712,14 @@ function xmlText(raw) {
   return cdata ? cdata[1].trim() : unescapeXml(trimmed);
 }
 
+function matchXmlAttr(attrsRaw, name) {
+  const m = attrsRaw.match(new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`));
+  return m ? (m[1] ?? m[2] ?? "") : null;
+}
+
 function checkOpml(xml, opmlPath, report) {
   if (!/^\s*<\?xml\b/.test(xml)) report(opmlPath, "missing XML declaration");
-  if (!/<opml\b[^>]*\bversion=["']2\.0["']/.test(xml)) report(opmlPath, "expected OPML 2.0");
+  if (!/<opml\b[^>]*\s+version\s*=\s*(?:"2\.0"|'2\.0')/.test(xml)) report(opmlPath, "expected OPML 2.0");
   if (!/<head\b[^>]*>[\s\S]*?<title\b[^>]*>[\s\S]*?<\/title>[\s\S]*?<\/head>/.test(xml)) {
     report(opmlPath, "missing <head><title>");
   }
@@ -712,14 +732,14 @@ function checkOpml(xml, opmlPath, report) {
     return;
   }
   for (const [, attrsRaw] of outlines) {
-    const textMatch = attrsRaw.match(/\btext=["']([^"']*)["']/);
-    if (!textMatch || !unescapeXml(textMatch[1])) {
+    const textVal = matchXmlAttr(attrsRaw, "text");
+    if (textVal === null || !unescapeXml(textVal)) {
       report(opmlPath, "<outline> missing non-empty text attribute");
     }
     for (const urlAttr of ["xmlUrl", "htmlUrl"]) {
-      const m = attrsRaw.match(new RegExp(`\\b${urlAttr}=["']([^"']*)["']`));
-      if (!m) continue;
-      const rawUrl = unescapeXml(m[1]);
+      const attrVal = matchXmlAttr(attrsRaw, urlAttr);
+      if (attrVal === null) continue;
+      const rawUrl = unescapeXml(attrVal);
       let ok = false;
       try {
         const parsed = new URL(rawUrl);
@@ -738,12 +758,12 @@ function checkRss(xml, feedPath, articles, pages, base, basePath, strictAuthors,
     report(feedPath, "missing <?xml-stylesheet?> XSLT processing instruction");
   } else {
     const piAttrs = piMatch[1];
-    const typeMatch = piAttrs.match(/\btype=["']([^"']+)["']/);
-    const hrefMatch = piAttrs.match(/\bhref=["']([^"']+)["']/);
-    if (!typeMatch || typeMatch[1].toLowerCase() !== "text/xsl" || !hrefMatch) {
+    const typeVal = matchXmlAttr(piAttrs, "type");
+    const hrefVal = matchXmlAttr(piAttrs, "href");
+    if (!typeVal || typeVal.toLowerCase() !== "text/xsl" || !hrefVal) {
       report(feedPath, "invalid <?xml-stylesheet?> attributes");
     } else {
-      const xslHref = unescapeXml(hrefMatch[1]);
+      const xslHref = unescapeXml(hrefVal);
       const xslPath = resolveSitePath(xslHref, feedPath, base, basePath);
       if (!xslPath || !exists(xslPath)) {
         report(feedPath, "missing XSLT stylesheet " + xslHref);
@@ -1063,7 +1083,7 @@ export function checkSite(read, exists, options = {}) {
     if (pages.has(blogrollPath)) {
       const blogrollPage = pages.get(blogrollPath);
       const linked = new Set(blogrollPage.anchorLinks.map(a => a.sitePath).filter(Boolean));
-      for (const a of blogrollPage.anchorLinks) {
+      for (const a of blogrollPage.directoryLinks) {
         if (a.sitePath !== null) continue;
         let ok = false;
         try {
