@@ -2,14 +2,15 @@
 {{- $host := strings.TrimSuffix "/" .Site.Params.TtechComments.Host -}}
 {{- $siteID := .Site.Params.TtechComments.SiteID -}}
 {{- $pageURL := strings.TrimSuffix "/" .Permalink -}}
+{{- $locale := site.Language.Lang | default "en" -}}
 {{- if and $host $siteID (hasPrefix $host "https://") -}}
 <script defer src="{{ $host }}/widget.js?v={{ $version | urlquery }}"
   data-site="{{ $siteID }}"
   data-theme="auto"
-  data-locale="en"></script>
+  data-locale="{{ $locale }}"></script>
 <div id="ttech-comments">
   <iframe
-    src="{{ $host }}/embed.html?site={{ $siteID | urlquery }}&amp;url={{ $pageURL | urlquery }}&amp;theme=auto&amp;locale=en&amp;v=3"
+    src="{{ $host }}/embed.html?site={{ $siteID | urlquery }}&amp;url={{ $pageURL | urlquery }}&amp;theme=auto&amp;locale={{ $locale | urlquery }}&amp;v=3"
     title="Babbler comments"
     data-babbler-frame="1"
     allowtransparency="true"

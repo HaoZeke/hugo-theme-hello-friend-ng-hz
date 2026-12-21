@@ -57,10 +57,12 @@
 <link href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" integrity="sha384-wFjoQjtV1y5jVHbt0p35Ui8aV8GVpEZkyF99OXWqP/eNJDU93D3Ugxkoyh6Y2I4A" crossorigin="anonymous" />
 {{- end }}
 
-{{ if site.Params.Webmention }}
-    <link rel="webmention" href="{{ site.Params.Webmention.webmention }}" />
-    <link rel="pingback" href="{{ site.Params.Webmention.pingback }}" />
-{{ end }}
+{{- with site.Params.Webmention }}
+  {{- if reflect.IsMap . }}
+    {{- with .webmention }}<link rel="webmention" href="{{ . }}" />{{ end }}
+    {{- with .pingback }}<link rel="pingback" href="{{ . }}" />{{ end }}
+  {{- end }}
+{{- end }}
 
 {{- partial "favicons.html" . }}
 

@@ -25,7 +25,11 @@
               {{- $authorName := .author.name | default "Someone" -}}
               {{- $reactionLabel := printf "%s %s" $authorName (cond (eq (index . "wm-property") "like-of") "liked this" "reposted this") -}}
               <a class="webmentions__reactions__item" href="{{ .author.url | default .url }}" title="{{ $reactionLabel }}" aria-label="{{ $reactionLabel }}" target="_blank" rel="noopener noreferrer ugc">
-                <img class="webmentions__reactions__photo" src="{{ .author.photo }}" alt="" aria-hidden="true" referrerpolicy="no-referrer" loading="lazy" decoding="async" width="36" height="36">
+                {{- with .author.photo -}}
+                <img class="webmentions__reactions__photo" src="{{ . }}" alt="" aria-hidden="true" referrerpolicy="no-referrer" loading="lazy" decoding="async" width="36" height="36">
+                {{- else -}}
+                <span class="webmentions__reactions__fallback" aria-hidden="true">{{ substr $authorName 0 1 | upper }}</span>
+                {{- end -}}
               </a>
             {{ end }}
           </div>
@@ -35,14 +39,18 @@
       {{ $conversation := $replies | append $mentions_generic }}
       {{ if gt (len $conversation) 0 }}
         <div class="webmentions__conversation">
-          {{ range sort $conversation ".published" "desc" }}
+          {{ range sort $conversation "published" "desc" }}
+            {{- $authorName := .author.name | default "Someone" -}}
+            {{- $authorUrl := .author.url | default .url -}}
             <article class="webmention">
               <div class="webmention__author">
-                <a href="{{ .author.url | default .url }}" target="_blank" rel="noopener noreferrer ugc">
-                  <img class="webmention__author__photo" src="{{ .author.photo }}" alt="{{ .author.name }}" referrerpolicy="no-referrer" loading="lazy" decoding="async" width="42" height="42">
+                {{- with .author.photo -}}
+                <a href="{{ $authorUrl }}" target="_blank" rel="noopener noreferrer ugc">
+                  <img class="webmention__author__photo" src="{{ . }}" alt="{{ $authorName }}" referrerpolicy="no-referrer" loading="lazy" decoding="async" width="42" height="42">
                 </a>
+                {{- end -}}
                 <div class="webmention__author__meta">
-                  <strong class="webmention__author__name">{{ .author.name }}</strong>
+                  <strong class="webmention__author__name">{{ $authorName }}</strong>
                   <a class="webmention__meta" href="{{ .url }}" target="_blank" rel="noopener noreferrer ugc">
                     {{- with (.published | default (index . "wm-received")) -}}{{ . | time.Format ":date_long" }}{{- end -}}
                   </a>

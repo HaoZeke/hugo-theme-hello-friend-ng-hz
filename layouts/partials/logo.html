@@ -1,7 +1,15 @@
+{{- $logoHref := site.Home.RelPermalink -}}
+{{- with .Site.Params.Logo.LogoHomeLink -}}
+    {{- if or (hasPrefix . "http://") (hasPrefix . "https://") -}}
+        {{- $logoHref = . -}}
+    {{- else -}}
+        {{- $logoHref = . | relLangURL -}}
+    {{- end -}}
+{{- end -}}
 <div class="logo">
-<a href="{{ if .Site.Params.Logo.LogoHomeLink }}{{ .Site.Params.Logo.LogoHomeLink }}{{ else }}{{ .Site.BaseURL }}{{ end }}">
+<a href="{{ $logoHref }}">
         {{ if .Site.Params.Logo.path }}
-            <img src="{{ .Site.Params.Logo.path }}" alt="{{ .Site.Params.Logo.alt | default .Site.Title }}" />
+            <img src="{{ .Site.Params.Logo.path | relURL }}" alt="{{ .Site.Params.Logo.alt | default .Site.Title }}" />
         {{ else }}
             <span class="logo__mark" aria-hidden="true">&gt;</span>
             <span class="logo__text">{{ with .Site.Params.Logo.logoText }}{{ . }}{{ else }}hello{{ end }}</span>

@@ -27,33 +27,8 @@
   {{- end -}}
 {{- end -}}
 {{- if eq (len $authors) 0 -}}
-  {{- $fallbackRaw := "" -}}
-  {{- with or site.Params.author site.Params.Author -}}
-    {{- if reflect.IsMap . -}}
-      {{- $fallbackRaw = index . "name" | default (index . "Name") | default "" -}}
-    {{- else if not (reflect.IsSlice .) -}}
-      {{- $fallbackRaw = printf "%v" . -}}
-    {{- end -}}
-  {{- end -}}
-  {{- if not $fallbackRaw -}}
-    {{- $fallbackRaw = site.Title | default "" -}}
-  {{- end -}}
-  {{- $name := printf "%v" $fallbackRaw | replaceRE `\s*\([^)]*\)` "" | replaceRE `\s+` " " | strings.TrimSpace -}}
-  {{- if $name -}}
-    {{- $parts := split $name " " -}}
-    {{- if gt (len $parts) 1 -}}
-      {{- $family := index $parts (sub (len $parts) 1) -}}
-      {{- $given := delimit (first (sub (len $parts) 1) $parts) " " -}}
-      {{- $authors = slice (printf "%s, %s" $family $given) -}}
-      {{- $familyKey = $family | replaceRE "[^A-Za-z]" "" | lower -}}
-    {{- else -}}
-      {{- $authors = slice $name -}}
-      {{- $familyKey = $name | replaceRE "[^A-Za-z]" "" | lower -}}
-    {{- end -}}
-  {{- else -}}
-    {{- $authors = slice "Unknown" -}}
-    {{- $familyKey = "ref" -}}
-  {{- end -}}
+  {{- $authors = slice "Unknown" -}}
+  {{- $familyKey = "ref" -}}
 {{- end -}}
 {{- if eq $familyKey "" -}}
   {{- $familyKey = "ref" -}}
@@ -91,7 +66,7 @@
   year = {{ "{" }}{{ $year }}{{ "}" }},
   date = {{ "{" }}{{ $date }}{{ "}" }},
   url = {{ "{" }}{{ .Permalink }}{{ "}" }},
-  language = {en}
+  language = {{ "{" }}{{ site.Language.Lang | default "en" }}{{ "}" }}
 }</code></pre>
 </details>
 {{- end -}}

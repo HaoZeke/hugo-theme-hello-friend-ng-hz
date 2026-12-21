@@ -2,10 +2,9 @@
 // The browser loads Snapper only for prose without usable offsets.
 (function () {
   var STORAGE_KEY = "sembr";
-  var STYLE_ID = "snapper-sembr-style";
   var SKIP_TAGS = { CODE: 1, PRE: 1, KBD: 1, SAMP: 1, SCRIPT: 1, STYLE: 1, SVG: 1, MATH: 1, "MJX-CONTAINER": 1, BUTTON: 1 };
   // Standalone TeX and its typeset replacement occupy the same single position.
-  var TEX = /\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\\begin\{(align|equation|gather|multline)\*?\}[\s\S]*?\\end\{\1\*?\}/g;
+  var TEX = /\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\\begin\{(align|alignat|eqnarray|equation|flalign|gather|multline)\*?\}[\s\S]*?\\end\{\1\*?\}/g;
   var SENTENCE_END = /[.!?:。！？؟]["')\]}»›”’]*\s*$/;
   if (typeof document === "undefined") {
     module.exports = { collect, rawOffset, maySplit, sentenceBreaks, preparedBreaks };
@@ -16,17 +15,6 @@
   var wasmSource = script && script.getAttribute("data-snapper-wasm");
   var defaultOn = !!script && script.getAttribute("data-sembr-default") === "on";
   var loading = null;
-
-  function injectStyle() {
-    if (document.getElementById(STYLE_ID)) return;
-    var s = document.createElement("style");
-    s.id = STYLE_ID;
-    s.textContent =
-      '[data-sembr="on"] [data-snapper-preline="1"]{white-space:pre-line;}' +
-      '[data-sembr="on"] .snapper-br{display:block;height:0;overflow:hidden;}' +
-      '[data-sembr="on"] .snapper-br>span{display:none;}';
-    document.head.appendChild(s);
-  }
 
   function attrValue(el, name) {
     if (el.getAttribute) return el.getAttribute(name);
@@ -241,7 +229,6 @@
   }
 
   function setSembr(on, persist) {
-    injectStyle();
     root.setAttribute("data-sembr", on ? "on" : "off");
     if (on) applyParagraphs();
     syncButtons(on);

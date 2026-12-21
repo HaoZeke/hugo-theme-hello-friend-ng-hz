@@ -10,7 +10,7 @@
                         {{- $authorLabel = printf "%v" . -}}
                     {{- end -}}
                 {{- end -}}
-                <span>&copy; {{ now.Format "2006" }}{{- with $authorLabel }} <a href="{{ site.BaseURL }}">{{ . }}</a>{{- end }}</span>
+                <span>&copy; {{ now.Format "2006" }}{{- with $authorLabel }} <a href="{{ site.Home.RelPermalink }}">{{ . }}</a>{{- end }}</span>
                 {{- with .Site.Copyright }}<span>{{ . | safeHTML }}</span>{{- end }}
             </div>
             <div class="footer__tools">

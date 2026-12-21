@@ -49,8 +49,10 @@
 <script>window.umami=window.umami||{track:function(){}};document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a'):null;if(a&&/^https?:$/.test(a.protocol)&&a.hostname!==location.hostname)umami.track('Outbound Link',{url:a.href})});</script>
 {{- end }}
 
-{{- if .Site.Params.Antics }}
-<script defer src="{{ .Site.Params.Antics.host | default "https://antics-api.turtletech.us" }}/antics.js?v=2026-04-19-attention"></script>
+{{- with .Site.Params.Antics }}
+{{- $anticsHost := "https://antics-api.turtletech.us" -}}
+{{- if reflect.IsMap . }}{{- with .host }}{{ $anticsHost = strings.TrimSuffix "/" . }}{{ end }}{{- end -}}
+<script defer src="{{ $anticsHost }}/antics.js?v=2026-04-19-attention"></script>
 <script>window.antics=window.antics||{event:function(){}};document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a'):null;if(a&&/^https?:$/.test(a.protocol)&&a.hostname!==location.hostname)antics.event('Outbound Link',{url:a.href})});</script>
 {{- end }}
 

@@ -1,8 +1,8 @@
 <div class="pagination__title">
     <span class="pagination__title-h">Comments</span>
-    <hr />
+    <hr aria-hidden="true" />
 </div>
-{{- if .Site.Params.DisqusShortname }}
+{{- if or .Site.Config.Services.Disqus.Shortname .Site.Params.DisqusShortname }}
     {{ template "_internal/disqus.html" . }}
 {{- else if .Site.Params.Utterances }}
     {{ partial "utterances.html" . }}

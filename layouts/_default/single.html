@@ -16,7 +16,7 @@
             {{- partial "series-position.html" . -}}
             {{- partial "post-code.html" . -}}
             {{ with .Params.Cover }}
-                <img src="/img/{{ . }}" class="post-cover" alt="{{ $.Params.coverAlt | default (printf "Cover image for %s" ($.Title | plainify)) }}" loading="lazy" decoding="async" />
+                <img src="{{ printf "img/%s" . | relURL }}" class="post-cover" alt="{{ $.Params.coverAlt | default (printf "Cover image for %s" ($.Title | plainify)) }}" loading="lazy" decoding="async" />
             {{ end }}
 
             <div class="article-body">

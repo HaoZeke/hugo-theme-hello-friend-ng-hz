@@ -15,7 +15,8 @@
       const resource = Object.assign(document.createElement(tag), attrs);
       resource.onload = () => { resource.dataset.loaded = "true"; resolve(); };
       resource.onerror = err => { resource.remove(); reject(err); };
-      document.head.appendChild(resource);
+      if (tag === "link") document.head.prepend(resource);
+      else document.head.appendChild(resource);
     });
   }
 

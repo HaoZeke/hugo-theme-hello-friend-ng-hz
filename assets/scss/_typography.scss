@@ -208,8 +208,14 @@
       text-decoration-skip-ink: auto;
     }
 
-    :where(a:not(.heading-anchor, [href^="/"], [href^="#"]):not(:has(> img))) {
-      text-decoration-color: var(--link-external-border);
+    @if $site-url != "" {
+      :where(a[href^="http"]:not(.heading-anchor, [href*="#{$site-url}"]):not(:has(> img))) {
+        text-decoration-color: var(--link-external-border);
+      }
+    } @else {
+      :where(a[href^="http"]:not(.heading-anchor):not(:has(> img))) {
+        text-decoration-color: var(--link-external-border);
+      }
     }
 
     .button a {

@@ -5,7 +5,11 @@
   if (!menuButton || !menu) return;
 
   const header = menu.closest(".header");
-  const narrow = matchMedia(menu.dataset.tabletWidth || "(max-width: 900px)");
+  const tokenWidth = getComputedStyle(document.documentElement)
+    .getPropertyValue("--tabletWidth")
+    .trim()
+    .replace(/^["']|["']$/g, "");
+  const narrow = matchMedia(menu.dataset.tabletWidth || tokenWidth || "(max-width: 900px)");
   const setMenu = open => {
     menuButton.hidden = !narrow.matches;
     menu.hidden = narrow.matches && !open;

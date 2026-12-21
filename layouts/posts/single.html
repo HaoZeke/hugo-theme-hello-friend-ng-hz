@@ -9,7 +9,7 @@
             {{- partial "post-code.html" . -}}
 
             {{ with .Params.Cover }}
-                <img src="/img/{{ . }}" class="post-cover" alt="{{ $.Params.coverAlt | default (printf "Cover image for %s" ($.Title | plainify)) }}" loading="lazy" decoding="async" />
+                <img src="{{ printf "img/%s" . | relURL }}" class="post-cover" alt="{{ $.Params.coverAlt | default (printf "Cover image for %s" ($.Title | plainify)) }}" loading="lazy" decoding="async" />
             {{ end }}
             <div class="article-body">
                 {{ partial "article-contents.html" . }}
@@ -65,8 +65,12 @@
 
         {{ if .IsPage }}
             {{ if site.Params.Webmention }}
+                {{- $wmAction := printf "https://webmention.io/%s/webmention" (urls.Parse site.BaseURL).Host -}}
+                {{- if reflect.IsMap site.Params.Webmention -}}
+                    {{- with site.Params.Webmention.webmention }}{{ $wmAction = . }}{{ end -}}
+                {{- end -}}
                 <div class="webmention-form">
-                    <form action="https://webmention.io/{{ (urls.Parse site.BaseURL).Host }}/webmention" method="post">
+                    <form action="{{ $wmAction }}" method="post">
                         <label for="webmention-source">Did you mention this article on your website? Put the URL of your post here:</label><br/>
                         <input id="webmention-source" name="source" type="url" required />
                         <input name="target" value="{{ .Permalink }}" type="hidden"/>

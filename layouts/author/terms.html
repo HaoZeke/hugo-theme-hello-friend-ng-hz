@@ -1,22 +1,3 @@
 {{ define "main" }}
-    <main class="posts" id="main-content" tabindex="-1">
-        <h1>Authors</h1>
-
-        {{- if .Content }}
-            <div class="content">{{ .Content }}</div>
-        {{- end }}
-
-        {{- if .Pages -}}
-            {{- $pages := .Pages.GroupByDate "2006" -}}
-            {{- with .Site.Params.section.paginate | default .Site.Params.paginate -}}
-                {{- $pages = $.Paginate $pages . -}}
-            {{- else -}}
-                {{- $pages = .Paginate $pages -}}
-            {{- end -}}
-            {{- range $pages.PageGroups -}}
-                {{ partial "archive-year.html" . }}
-            {{- end -}}
-        {{- end }}
-    </main>
-    {{ partial "pagelist.html" . }}
+  {{ partial "collections.html" . }}
 {{ end }}

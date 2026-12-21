@@ -556,8 +556,8 @@ Automatically syncs with the active light/dark `data-theme`:
 ### Disqus
 
 ```toml
-[params]
-  disqusShortname = "your-disqus-shortname"
+[services.disqus]
+  shortname = "your-disqus-shortname"
 ```
 
 ---
