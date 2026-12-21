@@ -836,9 +836,13 @@ title: "Search"
 Features:
 
 - Weighted scoring across titles, exact title phrases, tags/categories, and body text
-- Interactive section and taxonomy (`Tags`, `Categories`) filter checkboxes
-- Highlighted `<mark>` match snippets and tag/category pills
-- Shareable `?q=...` query parameter support
+- Interactive section and taxonomy (`Tags`, `Categories`) filter checkboxes, plus **Sort by** (`Relevance`, `Newest first`, `Oldest first`)
+- Highlighted `<mark>` match snippets, tag/category pills, and Pagefind in-page heading sub-results
+- Progressive `"Show more results"` pagination for large result sets (`Showing X of Y results`)
+- Zero-query quick-topic suggestion pills populated from `params.featuredTags`
+- Keyboard navigation (`ArrowDown`/`ArrowUp` across result and sub-result links, `Escape` to clear)
+- Live shareable `?q=...&section=...&sort=...` URL state synchronization (`history.replaceState`)
+- Automatic Schema.org `WebSite.potentialAction` (`SearchAction`) in home JSON-LD
 - Clean `<noscript>` fallback linking directly to tags, categories, and series
 
 ### Babbler Hosted Search (with Automatic Local Fallback)
@@ -895,7 +899,7 @@ To add a command-palette modal triggered by the header/footer Search buttons or 
   # docsearchJsIntegrity = "sha384-..."
 ```
 
-The theme bundles `@docsearch/js@3.9.0` and `@docsearch/css@3.9.0` under `assets/vendor/docsearch/` and fingerprints them via Hugo Pipes with **SHA-384 Subresource Integrity (`integrity`)**. `assets/js/quick-search.js` loads those first-party assets **only** when a reader clicks Search or presses `Ctrl+K` / `Cmd+K` / `/`. When offline (`navigator.onLine === false`), if an asset fails to load, or if JavaScript is disabled, search routes cleanly to `/search/`.
+The theme bundles `@docsearch/js@3.9.0` and `@docsearch/css@3.9.0` under `assets/vendor/docsearch/` and fingerprints them via Hugo Pipes with **SHA-384 Subresource Integrity (`integrity`)**. `assets/js/quick-search.js` loads those first-party assets **only** when a reader clicks Search or presses `Ctrl+K` / `Cmd+K` / `/`, while `<head>` emits `<link rel="preconnect" href="https://<appID>-dsn.algolia.net" crossorigin>` to warm DNS/TLS ahead of the first query. When offline (`navigator.onLine === false`), if an asset fails to load, or if JavaScript is disabled, search routes cleanly to `/search/`.
 
 ### Optional Pagefind Static Search (Primary or Hybrid Fallback)
 
@@ -908,7 +912,27 @@ For pre-indexed chunked static search as either the primary backend (`backend = 
   # pagefindBundle = "/pagefind/pagefind.js" # optional subpath override
 ```
 
-When either `backend = "pagefind"` or `fallback = "pagefind"` is enabled, articles automatically emit `data-pagefind-body`, `data-pagefind-filter="section:<section>"`, `data-pagefind-meta`, and `data-pagefind-ignore` on non-body chrome (byline, TOC, PDF/code/series/citation, freshness, IndieWeb, syndication, backlinks, and related-posts panels). Run `npx pagefind --site public` after `hugo`; if the Pagefind bundle is absent, `/search/` falls back transparently to local `index.json`.
+When either `backend = "pagefind"` or `fallback = "pagefind"` is enabled, articles automatically emit `data-pagefind-body`, `data-pagefind-filter="section:<section>"`, `data-pagefind-meta`, and `data-pagefind-ignore` on non-body chrome (byline, TOC, PDF/code/series/citation, freshness, IndieWeb, syndication, backlinks, and related-posts panels). Build the pinned Pagefind index with `bash themes/hello-friend-ng-hz/scripts/build-pagefind.sh public --force-language en` after `hugo`; results include up to 3 same-origin in-page heading sub-results per page and lazy batch pagination via `"Show more results"`. If the Pagefind bundle is absent, `/search/` falls back transparently to local `index.json`.
+
+### Optional OpenSearch 1.1 Discovery (`/opensearch.xml`)
+
+Register the `OpenSearch` output format to emit `/opensearch.xml` (`layouts/index.opensearch.xml`) and advertise `<link rel="search" type="application/opensearchdescription+xml">` in `<head>` so browsers can register the site's `/search/?q={searchTerms}` endpoint directly in the address bar:
+
+```toml
+[mediaTypes]
+  [mediaTypes."application/opensearchdescription+xml"]
+    suffixes = ["xml"]
+
+[outputFormats]
+  [outputFormats.OpenSearch]
+    mediaType = "application/opensearchdescription+xml"
+    baseName = "opensearch"
+    isPlainText = true
+    notAlternative = true
+
+[outputs]
+  home = ["HTML", "RSS", "JSON", "JSONFeed", "OpenSearch"]
+```
 
 ### Command Palette, Smart 404, Archive Filter & Keyboard Shortcuts
 

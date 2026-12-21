@@ -7,14 +7,31 @@
   const fields = document.getElementById("search-taxonomies");
   const babblerFields = document.getElementById("search-babbler-options");
   const commentsBox = document.getElementById("search-comments");
+  const sortSelect = document.getElementById("search-sort");
+  const suggestions = document.querySelector("[data-search-suggestions]");
+  const actions = document.getElementById("search-actions");
+  const loadMoreButton = document.getElementById("search-load-more");
   const params = new URLSearchParams(location.search);
   const hint = "Type at least two characters.";
   const hostedCooldown = 30000;
+  const PAGE_SIZE = 30;
+  const MORE_SIZE = 20;
+  const VALID_SORTS = new Set(["relevance", "newest", "oldest"]);
   let index;
   let revision = 0;
   let timer;
   let pending = null;
   let hostedRetryAt = 0;
+  let state = {
+    id: 0,
+    query: "",
+    note: "",
+    entries: [],
+    visible: 0,
+    totalCount: 0,
+    backendList: null,
+    loadingMore: false
+  };
 
   // A query can overlap the first download. Share the promise across keystrokes.
   function archive() {
@@ -116,15 +133,58 @@
     if (cursor < text.length) node.append(text.slice(cursor));
   }
 
-  function render(found, query) {
+  function currentSort() {
+    if (!sortSelect) return "relevance";
+    const val = String(sortSelect.value || "").trim().toLowerCase();
+    return VALID_SORTS.has(val) ? val : "relevance";
+  }
+
+  function parseDateValue(raw) {
+    if (!raw) return NaN;
+    const ms = Date.parse(String(raw).trim());
+    return Number.isFinite(ms) ? ms : NaN;
+  }
+
+  function sortEntries(entries, mode) {
+    if (mode !== "newest" && mode !== "oldest") return entries;
+    return entries
+      .map((entry, idx) => ({
+        entry,
+        idx,
+        date: parseDateValue(entry && entry.row ? entry.row.date : "")
+      }))
+      .sort((a, b) => {
+        const aOk = Number.isFinite(a.date);
+        const bOk = Number.isFinite(b.date);
+        if (aOk && bOk && a.date !== b.date) {
+          return mode === "newest" ? b.date - a.date : a.date - b.date;
+        }
+        if (aOk !== bOk) return aOk ? -1 : 1;
+        return a.idx - b.idx;
+      })
+      .map(item => item.entry);
+  }
+
+  function resetActions() {
+    if (actions) actions.hidden = true;
+    if (loadMoreButton) {
+      loadMoreButton.disabled = false;
+      loadMoreButton.removeAttribute("aria-busy");
+    }
+  }
+
+  function paintResults() {
+    const ordered = sortEntries(state.entries, currentSort());
+    const slice = ordered.slice(0, state.visible);
     const list = document.createDocumentFragment();
-    for (const { row, snippet } of found) {
+    for (const entry of slice) {
+      const { row, snippet, subResults } = entry;
       const href = localPath(row.link);
       if (!href) continue;
       const item = add(list, "li", row.isComment ? "search-item search-item--comment" : "search-item");
       const title = add(item, "a", "search-link");
       title.href = href;
-      highlight(title, row.title, query);
+      highlight(title, row.title, state.query);
       if (row.isComment) {
         const meta = add(item, "div", "search-meta");
         add(meta, "span", "search-badge", "Comment by " + (row.author || "Anonymous"));
@@ -133,7 +193,23 @@
         const meta = [row.section, row.date, row.readingTime && row.readingTime + " min"];
         add(item, "div", "search-meta", meta.filter(Boolean).join(" · "));
       }
-      if (snippet) highlight(add(item, "p", "search-result-blurb"), snippet, query);
+      if (snippet) highlight(add(item, "p", "search-result-blurb"), snippet, state.query);
+      if (Array.isArray(subResults) && subResults.length) {
+        const subList = add(item, "ul", "search-subresults");
+        subList.setAttribute("role", "list");
+        for (const sub of subResults) {
+          const subHref = localPath(sub.link);
+          if (!subHref || !sub.title) continue;
+          const subItem = add(subList, "li", "search-subresult");
+          const subLink = add(subItem, "a", "search-subresult-link");
+          subLink.href = subHref;
+          highlight(subLink, sub.title, state.query);
+          if (sub.snippet) {
+            highlight(add(subItem, "span", "search-subresult-blurb"), sub.snippet, state.query);
+          }
+        }
+        if (!subList.childElementCount) subList.remove();
+      }
       if (row.terms && row.terms.length) {
         const topics = add(item, "div", "search-topics");
         for (const term of row.terms) {
@@ -144,8 +220,55 @@
       }
     }
     results.replaceChildren(list);
-    const n = results.childElementCount;
-    status.textContent = n ? n + (n === 1 ? " result" : " results") : "No matches for “" + query + "”.";
+    const shown = results.childElementCount;
+    const backendMore = Boolean(
+      state.backendList && state.backendList.hasMore && typeof state.backendList.loadMore === "function"
+    );
+    const localMore = state.visible < state.entries.length;
+    const hasMore = backendMore || localMore;
+    const total = Math.max(shown, state.totalCount || shown);
+
+    let msg;
+    if (!shown) {
+      msg = "No matches for “" + state.query + "”.";
+    } else if (hasMore && total > shown) {
+      msg = "Showing " + shown + " of " + total + " results";
+    } else {
+      msg = shown + (shown === 1 ? " result" : " results");
+    }
+    status.textContent = state.note ? msg + " " + state.note : msg;
+
+    if (actions && loadMoreButton) {
+      actions.hidden = !hasMore;
+      if (hasMore) {
+        const remaining = total - shown;
+        loadMoreButton.textContent = remaining > 0
+          ? "Show more results (" + remaining + " remaining)"
+          : "Show more results";
+        loadMoreButton.disabled = state.loadingMore;
+        if (state.loadingMore) loadMoreButton.setAttribute("aria-busy", "true");
+        else loadMoreButton.removeAttribute("aria-busy");
+      }
+    }
+  }
+
+  function render(id, found, query, note = "") {
+    const entries = Array.isArray(found) ? Array.from(found) : [];
+    const hasBackendPager = Boolean(found && typeof found.loadMore === "function");
+    state = {
+      id,
+      query,
+      note: note ? String(note).trim() : "",
+      entries,
+      visible: hasBackendPager ? entries.length : Math.min(PAGE_SIZE, entries.length),
+      totalCount:
+        hasBackendPager && Number.isFinite(found.totalCount)
+          ? found.totalCount
+          : entries.length,
+      backendList: hasBackendPager ? found : null,
+      loadingMore: false
+    };
+    paintResults();
   }
 
   function hostedEnabled() {
@@ -163,14 +286,56 @@
     return Array.from(form.querySelectorAll('input[name="search-section"]'), el => el.value);
   }
 
+  function syncUrl(query, sections, allSections) {
+    try {
+      const url = new URL(location.href);
+      url.searchParams.delete("search-query");
+      if (query) url.searchParams.set("q", query);
+      else url.searchParams.delete("q");
+      if (sections.length > 0 && sections.length < allSections.length) {
+        url.searchParams.set("section", sections.join(","));
+      } else {
+        url.searchParams.delete("section");
+      }
+      const sortMode = currentSort();
+      if (sortMode !== "relevance") url.searchParams.set("sort", sortMode);
+      else url.searchParams.delete("sort");
+      if (url.href !== location.href && typeof history !== "undefined" && typeof history.replaceState === "function") {
+        history.replaceState(null, "", url);
+      }
+    } catch (_) {
+      // Ignore restricted history contexts.
+    }
+  }
+
+  function restoreUrlState() {
+    input.value = params.get("q") || params.get("search-query") || input.value;
+    if (sortSelect) {
+      const rawSort = (params.get("sort") || "").trim().toLowerCase();
+      if (VALID_SORTS.has(rawSort)) sortSelect.value = rawSort;
+    }
+    const rawSections = params
+      .getAll("section")
+      .flatMap(v => String(v || "").split(","))
+      .map(v => v.trim())
+      .filter(Boolean);
+    if (rawSections.length) {
+      const boxes = Array.from(form.querySelectorAll('input[name="search-section"]'));
+      const valid = new Set(boxes.map(el => el.value));
+      const wanted = new Set(rawSections.filter(s => valid.has(s)));
+      if (wanted.size > 0) {
+        for (const box of boxes) box.checked = wanted.has(box.value);
+      }
+    }
+  }
+
   async function local(id, query, sections, include, note) {
     try {
       const rows = await archive();
       if (id !== revision) return;
       if (fields) fields.hidden = false;
       if (babblerFields) babblerFields.hidden = true;
-      render(matches(rows, query, sections, include), query);
-      if (note) status.textContent += " " + note;
+      render(id, matches(rows, query, sections, include), query, note);
     } catch (_) {
       if (id !== revision) return;
       try {
@@ -179,11 +344,13 @@
         if (id !== revision) return;
         if (fields) fields.hidden = true;
         if (babblerFields) babblerFields.hidden = true;
-        render(found, query);
-        if (note) status.textContent += " " + note;
-        status.textContent += " (Quick search, titles and text only.)";
+        const quickNote = (note ? note + " " : "") + "(Quick search, titles and text only.)";
+        render(id, found, query, quickNote);
       } catch (_) {
-        if (id === revision) status.textContent = "Couldn’t load the search index. Try again or browse the archives above.";
+        if (id === revision) {
+          resetActions();
+          status.textContent = "Couldn’t load the search index. Try again or browse the archives above.";
+        }
       }
     }
   }
@@ -193,20 +360,21 @@
     if (id !== revision) return;
     if (fields) fields.hidden = true;
     if (babblerFields) babblerFields.hidden = true;
-    render(found, query);
-    if (extraNote) {
-      status.textContent += " " + extraNote;
-    } else if (
+    let note = extraNote || "";
+    if (
+      !note &&
       form.dataset.fallback === "pagefind" &&
       form.dataset.backend !== "pagefind" &&
-      results.childElementCount > 0
+      found.length > 0
     ) {
-      status.textContent += " (offline index)";
+      note = "(offline index)";
     }
+    render(id, found, query, note);
   }
 
   async function search(id, query, sections, allSections, include, comments) {
     status.textContent = "Searching…";
+    resetActions();
     let note = "";
     if (hostedEnabled()) {
       if (Date.now() >= hostedRetryAt) {
@@ -217,7 +385,7 @@
           if (id !== revision) return;
           if (fields) fields.hidden = true;
           if (babblerFields) babblerFields.hidden = false;
-          render(found, query);
+          render(id, found, query);
           return;
         } catch (_) {
           if (id !== revision) return;
@@ -250,7 +418,7 @@
     await local(id, query, sections, include, note);
   }
 
-  function queue(delay) {
+  function queue(delay, shouldSyncUrl = true) {
     clearTimeout(timer);
     if (pending) { pending.abort(); pending = null; }
     const id = ++revision;
@@ -259,23 +427,114 @@
     const sections = data.getAll("search-section");
     const allSections = allSectionValues();
     const comments = form.dataset.babblerComments === "true" && (!commentsBox || data.has("search-comments"));
+    state = { id, query, note: "", entries: [], visible: 0, totalCount: 0, backendList: null, loadingMore: false };
     results.replaceChildren();
+    resetActions();
+    if (suggestions) suggestions.hidden = query.length >= 2;
+    if (shouldSyncUrl) syncUrl(query, sections, allSections);
     if (query.length < 2) { status.textContent = hint; return; }
     if (!sections.length) { status.textContent = "Choose a section to search."; return; }
     timer = setTimeout(() => search(id, query, sections, allSections, data.getAll("search-include"), comments), delay);
   }
 
+  if (loadMoreButton) {
+    loadMoreButton.addEventListener("click", async () => {
+      if (state.loadingMore) return;
+      const id = state.id;
+      if (id !== revision) return;
+      if (state.backendList && state.backendList.hasMore && typeof state.backendList.loadMore === "function") {
+        state.loadingMore = true;
+        paintResults();
+        try {
+          const next = await state.backendList.loadMore(MORE_SIZE);
+          if (id !== revision) return;
+          if (Array.isArray(next) && next.length) {
+            state.entries.push(...next);
+          }
+          state.visible = state.entries.length;
+          state.totalCount = Number.isFinite(state.backendList.totalCount)
+            ? state.backendList.totalCount
+            : state.entries.length;
+        } catch (_) {
+          if (id !== revision) return;
+        } finally {
+          if (id === revision) {
+            state.loadingMore = false;
+            paintResults();
+          }
+        }
+      } else if (state.visible < state.entries.length) {
+        state.visible = Math.min(state.entries.length, state.visible + MORE_SIZE);
+        paintResults();
+      }
+    });
+  }
+
+  if (suggestions) {
+    suggestions.addEventListener("click", event => {
+      const target = event.target;
+      const pill = target && typeof target.closest === "function"
+        ? target.closest("[data-search-suggest]")
+        : null;
+      if (!pill) return;
+      const topic = (pill.dataset.searchSuggest || pill.textContent || "").trim();
+      if (!topic) return;
+      input.value = topic;
+      queue(0, true);
+      input.focus();
+    });
+  }
+
+  input.addEventListener("keydown", event => {
+    if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === "ArrowDown") {
+      const first = results.querySelector("a.search-link, a.search-subresult-link");
+      if (first) {
+        event.preventDefault();
+        first.focus();
+      }
+    } else if (event.key === "Escape" && input.value) {
+      event.preventDefault();
+      input.value = "";
+      queue(0, true);
+    }
+  });
+
+  results.addEventListener("keydown", event => {
+    if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    const links = Array.from(results.querySelectorAll("a.search-link, a.search-subresult-link"));
+    if (!links.length) return;
+    const active = document.activeElement;
+    const idx = links.indexOf(active);
+    if (idx < 0) return;
+    event.preventDefault();
+    if (event.key === "ArrowDown") {
+      const next = links[Math.min(links.length - 1, idx + 1)];
+      if (next) next.focus();
+    } else if (idx === 0) {
+      input.focus();
+    } else {
+      links[idx - 1].focus();
+    }
+  });
+
   form.hidden = false;
-  input.addEventListener("input", () => queue(150));
-  form.addEventListener("change", event => { if (event.target !== input) queue(0); });
+  input.addEventListener("input", () => queue(150, true));
+  form.addEventListener("change", event => {
+    if (event.target === input) return;
+    if (event.target === sortSelect && state.entries.length > 0 && state.query === input.value.trim()) {
+      const data = new FormData(form);
+      syncUrl(state.query, data.getAll("search-section"), allSectionValues());
+      paintResults();
+      return;
+    }
+    queue(0, true);
+  });
   form.addEventListener("submit", event => {
     event.preventDefault();
-    const url = new URL(location.href);
-    url.searchParams.delete("search-query");
-    url.searchParams.set("q", input.value.trim());
-    history.replaceState(null, "", url);
-    queue(0);
+    queue(0, true);
   });
-  input.value = params.get("q") || params.get("search-query") || input.value;
-  queue(0);
+  restoreUrlState();
+  queue(0, false);
 })();

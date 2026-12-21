@@ -91,13 +91,22 @@ jobs:
           test -s exampleSite/public/feeds/index.html
           test -s exampleSite/public/blogroll/index.html
           test -s exampleSite/public/blogroll.opml
+          test -s exampleSite/public/opensearch.xml
+          test -s exampleSite/public/fr/opensearch.xml
+          test -s exampleSite/public/llms.txt
           test -s exampleSite/public/pagefind/pagefind.js
           test -s exampleSite/public/pagefind/pagefind-entry.json
           test -s exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
           test -s exampleSite/public/fr/stats/index.html
           test -s exampleSite/public-subpath/stats/index.html
           test -s exampleSite/public-subpath/packages/index.html
+          test -s exampleSite/public-subpath/opensearch.xml
           grep -q '/blog/stats/' exampleSite/public-subpath/index.html
+          grep -q 'application/opensearchdescription+xml' exampleSite/public/index.html
+          grep -q 'SearchAction' exampleSite/public/index.html
+          grep -q 'search-sort' exampleSite/public/search/index.html
+          grep -q 'data-search-suggestions' exampleSite/public/search/index.html
+          grep -q 'search-load-more' exampleSite/public/search/index.html
           # Verify Webmentions render in both root and subpath builds, filter wm-private, and gate pagination JS.
           demo_html="exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html"
           demo_sub="exampleSite/public-subpath/posts/2026/11/ecosystem-integrations-demo/index.html"

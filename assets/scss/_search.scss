@@ -55,6 +55,69 @@
         inline-size: 1em;
         block-size: 1em;
       }
+
+      .search-sort-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+
+        label {
+          min-block-size: auto;
+          margin: 0;
+          font-weight: 700;
+          cursor: default;
+        }
+
+        select {
+          font: inherit;
+          color: var(--fg);
+          background: var(--bg);
+          border: 1px solid var(--border-control);
+          border-radius: 0.3rem;
+          min-block-size: var(--touch-target);
+          padding: 0.3rem 0.6rem;
+          cursor: pointer;
+        }
+      }
+    }
+
+    .search-suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem 0.5rem;
+      margin-block: 0.75rem 0.25rem;
+      font: 0.925rem/1.4 var(--font-sans);
+
+      &[hidden] {
+        display: none;
+      }
+
+      &__label {
+        color: var(--fg-secondary);
+        font-weight: 600;
+      }
+    }
+
+    .search-pill {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--touch-target);
+      padding: 0.2rem 0.75rem;
+      margin: 0;
+      font: inherit;
+      color: var(--fg);
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        background: var(--highlight);
+        border-color: var(--link);
+        color: var(--link);
+      }
     }
 
     #search-status {
@@ -65,6 +128,42 @@
     #search-results {
       padding: 0;
       list-style: none;
+    }
+
+    .search-subresults {
+      list-style: none;
+      margin: 0.55rem 0 0.25rem;
+      padding: 0 0 0 0.9rem;
+      border-inline-start: 2px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .search-subresult {
+      font: 0.925rem/1.45 var(--font-sans);
+    }
+
+    .search-subresult-link {
+      font-weight: 600;
+      color: var(--link);
+      text-decoration: underline;
+      text-underline-offset: 0.16em;
+    }
+
+    .search-subresult-blurb {
+      display: block;
+      color: var(--fg-secondary);
+      font-size: 0.875rem;
+      margin-block-start: 0.15rem;
+    }
+
+    .search-actions {
+      margin-block: 1.25rem 0.5rem;
+
+      &[hidden] {
+        display: none;
+      }
     }
 
     .search-item {

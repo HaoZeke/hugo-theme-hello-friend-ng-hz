@@ -50,6 +50,16 @@
 {{- if or $useLittlefoot .Site.Params.Prism }}
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 {{- end }}
+{{- if and (reflect.IsMap site.Params.search) site.Params.search.enable (eq (lower (strings.TrimSpace (printf "%v" (site.Params.search.backend | default "")))) "docsearch") -}}
+  {{- with site.Params.algolia -}}
+    {{- if reflect.IsMap . -}}
+      {{- $algApp := lower (strings.TrimSpace (printf "%v" (.appID | default ""))) -}}
+      {{- if and $algApp (findRE `^[a-z0-9]+$` $algApp) }}
+<link rel="preconnect" href="https://{{ $algApp }}-dsn.algolia.net" crossorigin>
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end }}
 
 {{- if $useLittlefoot }}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/littlefoot@4.1.2/dist/littlefoot.css" integrity="sha384-/4+nrTKZkQM7ibYgI0INHFMAROiFsVxox13l37ibbVfybpzctGLIdI3EI+bBZktg" crossorigin="anonymous" />
@@ -355,6 +365,10 @@
 {{- $website := dict "@type" "WebSite" "@id" (printf "%s#website" $homeTrim) "name" site.Title "url" .Permalink "description" $metaDesc "publisher" (dict "@id" $personID) -}}
 {{- if gt (len $sameAs) 0 -}}{{- $website = merge $website (dict "sameAs" $sameAs) -}}{{- end -}}
 {{- with $img -}}{{- $website = merge $website (dict "image" .) -}}{{- end -}}
+{{- if and (reflect.IsMap site.Params.search) site.Params.search.enable -}}
+  {{- $searchAction := dict "@type" "SearchAction" "target" (dict "@type" "EntryPoint" "urlTemplate" (printf "%s?q={search_term_string}" ("search/" | absLangURL))) "query-input" "required name=search_term_string" -}}
+  {{- $website = merge $website (dict "potentialAction" $searchAction) -}}
+{{- end -}}
 {{- $schema := dict "@context" "https://schema.org" "@graph" (slice $website $person) -}}
 {{ $schema | jsonify | safeJS }}
 </script>
@@ -459,6 +473,9 @@
   {{- with or (.OutputFormats.Get "OPML") (site.Home.OutputFormats.Get "OPML") }}
 <link href="{{ .Permalink }}" rel="alternate" type="text/x-opml" title="{{ site.Title }} — Blogroll (OPML)" />
   {{- end }}
+{{- end }}
+{{- with site.Home.OutputFormats.Get "opensearch" }}
+<link rel="search" type="application/opensearchdescription+xml" href="{{ .Permalink }}" title="{{ site.Title }}" />
 {{- end }}
 
 {{- with partial "babbler-config.html" . -}}

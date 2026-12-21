@@ -90,6 +90,69 @@
     return out;
   }
 
+  const INITIAL_BATCH = 30;
+  const MORE_BATCH = 20;
+  const MAX_SUBRESULTS = 3;
+
+  function extractSubResults(item, parentUrl) {
+    if (!Array.isArray(item.sub_results) || item.sub_results.length === 0) return [];
+    const parentNoHash = parentUrl.split("#")[0];
+    const seen = new Set([parentUrl, parentNoHash]);
+    const subs = [];
+    for (const sub of item.sub_results) {
+      if (!sub || typeof sub !== "object") continue;
+      const subUrl = resolveSameOrigin(sub.url);
+      if (!subUrl || seen.has(subUrl)) continue;
+      const rawSubTitle =
+        sub.title != null
+          ? sub.title
+          : sub.anchor && sub.anchor.text != null
+            ? sub.anchor.text
+            : "";
+      const subTitle = stripHtml(rawSubTitle);
+      if (!subTitle) continue;
+      seen.add(subUrl);
+      subs.push({
+        link: subUrl,
+        title: subTitle,
+        snippet: stripHtml(sub.excerpt || "")
+      });
+      if (subs.length >= MAX_SUBRESULTS) break;
+    }
+    return subs;
+  }
+
+  function mapPagefindItem(item, filterSections, sectionSet) {
+    if (!item || typeof item !== "object") return null;
+    const url = resolveSameOrigin(item.url);
+    if (!url) return null;
+    const meta = item.meta && typeof item.meta === "object" ? item.meta : {};
+    const rawSection =
+      (item.filters && Array.isArray(item.filters.section) && item.filters.section[0]) ||
+      meta.section ||
+      "";
+    const itemSection = String(rawSection).trim();
+    if (filterSections && itemSection && !sectionSet.has(itemSection)) return null;
+    const rawTitle = meta.title != null ? String(meta.title).trim() : "";
+    const date = meta.date != null ? String(meta.date).trim() : "";
+    const rawReadingTime = meta.readingTime != null ? String(meta.readingTime).trim() : "";
+    const readingTime = rawReadingTime && rawReadingTime !== "0" ? rawReadingTime : "";
+    const entry = {
+      row: {
+        link: url,
+        title: rawTitle || String(item.url || "").trim(),
+        section: itemSection,
+        date,
+        readingTime,
+        terms: []
+      },
+      snippet: stripHtml(item.excerpt || "")
+    };
+    const subResults = extractSubResults(item, url);
+    if (subResults.length > 0) entry.subResults = subResults;
+    return entry;
+  }
+
   window.pagefindSearch = async function pagefindSearch(dataset, query, sections, allSections) {
     const selected = normalizeList(sections);
     const all = normalizeList(allSections);
@@ -110,36 +173,33 @@
       : undefined;
     const search = opts ? await pagefind.search(query, opts) : await pagefind.search(query);
     const list = search && Array.isArray(search.results) ? search.results : [];
-    const slice = list.slice(0, 30);
-    const rows = await Promise.all(slice.map(item => item.data()));
-    const out = [];
-    for (const item of rows) {
-      if (!item || typeof item !== "object") continue;
-      const url = resolveSameOrigin(item.url);
-      if (!url) continue;
-      const meta = item.meta && typeof item.meta === "object" ? item.meta : {};
-      const rawSection =
-        (item.filters && Array.isArray(item.filters.section) && item.filters.section[0]) ||
-        meta.section ||
-        "";
-      const itemSection = String(rawSection).trim();
-      if (filterSections && itemSection && !sectionSet.has(itemSection)) continue;
-      const rawTitle = meta.title != null ? String(meta.title).trim() : "";
-      const date = meta.date != null ? String(meta.date).trim() : "";
-      const rawReadingTime = meta.readingTime != null ? String(meta.readingTime).trim() : "";
-      const readingTime = rawReadingTime && rawReadingTime !== "0" ? rawReadingTime : "";
-      out.push({
-        row: {
-          link: url,
-          title: rawTitle || String(item.url || "").trim(),
-          section: itemSection,
-          date,
-          readingTime,
-          terms: []
-        },
-        snippet: stripHtml(item.excerpt || "")
-      });
+    let cursor = 0;
+
+    async function loadBatch(limit) {
+      if (cursor >= list.length) return [];
+      const slice = list.slice(cursor, cursor + limit);
+      cursor += slice.length;
+      const rows = await Promise.all(slice.map(item => item.data()));
+      const batch = [];
+      for (const item of rows) {
+        const mapped = mapPagefindItem(item, filterSections, sectionSet);
+        if (mapped) batch.push(mapped);
+      }
+      return batch;
     }
+
+    const out = await loadBatch(INITIAL_BATCH);
+    let loadedCount = out.length;
+    out.hasMore = cursor < list.length;
+    out.totalCount = out.hasMore ? list.length : loadedCount;
+    out.loadMore = async function loadMore(step) {
+      const limit = Number.isInteger(step) && step > 0 ? step : MORE_BATCH;
+      const batch = await loadBatch(limit);
+      loadedCount += batch.length;
+      out.hasMore = cursor < list.length;
+      out.totalCount = out.hasMore ? list.length : loadedCount;
+      return batch;
+    };
     return out;
   };
 })();

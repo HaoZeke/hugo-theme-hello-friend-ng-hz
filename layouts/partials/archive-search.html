@@ -154,10 +154,34 @@
         <label><input type="checkbox" id="search-comments" name="search-comments" value="true" checked> Comments</label>
       </fieldset>
       {{- end }}
+      <div class="search-sort-group">
+        <label for="search-sort">Sort by</label>
+        <select id="search-sort" name="sort">
+          <option value="relevance">Relevance</option>
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+        </select>
+      </div>
     </div>
   </form>
+  {{- with site.Params.featuredTags }}
+    {{- if and (reflect.IsSlice .) (gt (len .) 0) }}
+  <div class="search-suggestions" role="group" aria-labelledby="search-suggestions-label" data-search-suggestions hidden>
+    <span class="search-suggestions__label" id="search-suggestions-label">Popular topics:</span>
+    {{- range . }}
+      {{- $topic := strings.TrimSpace (printf "%v" .) -}}
+      {{- if $topic }}
+    <button type="button" class="search-pill" data-search-suggest="{{ $topic }}">{{ $topic }}</button>
+      {{- end }}
+    {{- end }}
+  </div>
+    {{- end }}
+  {{- end }}
   <p id="search-status" role="status" aria-atomic="true"></p>
   <ul id="search-results" role="list"></ul>
+  <div class="search-actions" id="search-actions" hidden>
+    <button type="button" id="search-load-more" class="button outline">Show more results</button>
+  </div>
 </main>
 {{- $jsOpts := dict "minify" true "target" "es2020" -}}
 {{- with resources.Get "js/algolia-fallback.js" }}
