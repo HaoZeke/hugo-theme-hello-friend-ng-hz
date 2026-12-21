@@ -9,7 +9,8 @@
     if (!repliesContainer || !paginationControls) return;
 
     const replies = repliesContainer.querySelectorAll(".webmention");
-    const REPLIES_PER_PAGE = 5;
+    const parsedPerPage = Number.parseInt(container.dataset.perPage || "", 10);
+    const REPLIES_PER_PAGE = Number.isInteger(parsedPerPage) && parsedPerPage > 0 ? parsedPerPage : 5;
     const totalPages = Math.ceil(replies.length / REPLIES_PER_PAGE);
 
     if (totalPages <= 1) {

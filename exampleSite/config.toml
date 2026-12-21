@@ -202,10 +202,13 @@ enableMissingTranslationPlaceholders = false
 #   msapplication = "#252627"
 #   theme = "#252627"
 
-# Optional: Webmentions (configure with your own domain)
-# [params.webmention]
-#   webmention = "https://webmention.io/example.com/webmention"
-#   pingback = "https://webmention.io/example.com/xmlrpc"
+# Webmentions (IndieWeb discovery, static display, and submission form)
+[params.webmention]
+  enabled = true
+  webmention = "https://webmention.io/example.com/webmention"
+  pingback = "https://webmention.io/example.com/xmlrpc"
+  form = true
+  perPage = 5
 
 # Optional: Comment systems (uncomment one)
 # [params.utterances]

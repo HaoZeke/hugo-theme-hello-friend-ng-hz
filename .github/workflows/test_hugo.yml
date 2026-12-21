@@ -2,9 +2,9 @@ name: Test theme
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
   workflow_dispatch:
 
 permissions:
@@ -28,6 +28,12 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
+
+      - name: Run Node script unit tests
+        run: |
+          set -euo pipefail
+          node --test scripts/*.test.mjs
+          node scripts/fetch-webmentions.mjs --help >/dev/null
 
       - name: Install PostCSS, Autoprefixer, Dart Sass, and parse5
         run: |
@@ -74,6 +80,24 @@ jobs:
           test -s exampleSite/public-subpath/stats/index.html
           test -s exampleSite/public-subpath/packages/index.html
           grep -q '/blog/stats/' exampleSite/public-subpath/index.html
+          # Verify Webmentions render in both root and subpath builds, filter wm-private, and gate pagination JS.
+          demo_html="exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html"
+          demo_sub="exampleSite/public-subpath/posts/2026/11/ecosystem-integrations-demo/index.html"
+          other_html="exampleSite/public/posts/2026/12/hello-friend-ng-hz-theme-showcase/index.html"
+          test -s "$other_html"
+          grep -Eq 'rel="?webmention"?' "$demo_html"
+          grep -Eq 'rel="?pingback"?' "$demo_html"
+          grep -q '9 interactions' "$demo_html"
+          grep -q '9 interactions' "$demo_sub"
+          grep -q 'webmention-pagination' "$demo_html"
+          if grep -q 'webmention-pagination' "$other_html"; then
+            echo "Unexpected webmention-pagination.js loaded on post without paginated webmentions" >&2
+            exit 1
+          fi
+          if grep -q 'PRIVATE_SENTINEL_MUST_NOT_RENDER' "$demo_html"; then
+            echo "Private webmention leaked into rendered HTML" >&2
+            exit 1
+          fi
           css_files=(exampleSite/public/main.min.*.css)
           if [ "${#css_files[@]}" -eq 0 ] || [ ! -s "${css_files[0]}" ]; then
             echo "Expected non-empty exampleSite/public/main.min.*.css" >&2
@@ -83,7 +107,7 @@ jobs:
             echo "Unexpected !important in ${css_files[0]}" >&2
             exit 1
           fi
-          node scripts/check-site.mjs exampleSite/public --sections=posts
-          node scripts/check-site.mjs exampleSite/public-subpath --base-path=/blog --sections=posts
+          node scripts/check-site.mjs exampleSite/public --sections=posts --strict-authors
+          node scripts/check-site.mjs exampleSite/public-subpath --base-path=/blog --sections=posts --strict-authors
           node scripts/prepare-snapper.mjs --help >/dev/null
           python3 scripts/check_post_code.py --help >/dev/null
