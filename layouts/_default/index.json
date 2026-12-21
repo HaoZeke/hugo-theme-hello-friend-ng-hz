@@ -16,7 +16,7 @@
     "terms" $links
     "contents" (.Plain | replaceRE "\\s+" " ")
     "snippet" (.Summary | plainify | truncate 150)
-    "link" .Permalink
+    "link" .RelPermalink
     "section" .Section
     "date" (.Date.Format "Jan 2, 2006")
     "readingTime" .ReadingTime -}}

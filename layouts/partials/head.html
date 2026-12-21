@@ -2,13 +2,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="author" content="{{ delimit (partial "article-authors.html" .) ", " }}">
 {{- $metaDesc := "" -}}
-{{- with or .Description .Summary site.Params.description -}}
-{{- $metaDesc = . | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace | truncate 155 -}}
+{{- with or .Description .Summary site.Params.description site.Params.summary -}}
+{{- $metaDesc = . | plainify | htmlUnescape | replaceRE `\s+#\s+` " " | replaceRE `\s+#$` "" | replaceRE `\s+` " " | strings.TrimSpace | truncate 155 -}}
 {{- end -}}
 <meta name="description" content="{{ $metaDesc }}" />
-<meta name="keywords" content="{{ site.Params.keywords }}{{ if .Params.tags }}{{ range .Params.tags }}, {{ . }}{{ end }}{{ end }}" />
-<meta name="robots" content="noodp" />
-<meta name="theme-color" content="{{ site.Params.themeColor }}" />
+{{- $kw := site.Params.keywords -}}
+{{- if .Params.tags -}}
+  {{- if $kw -}}{{- $kw = printf "%s, %s" $kw (delimit .Params.tags ", ") -}}{{- else -}}{{- $kw = delimit .Params.tags ", " -}}{{- end -}}
+{{- end -}}
+{{- with $kw }}
+<meta name="keywords" content="{{ . }}" />
+{{- end }}
+<meta name="theme-color" content="{{ site.Params.themeColor | default site.Params.favicon.color.theme | default "#252627" }}" />
 <link rel="canonical" href="{{ .Permalink }}" />
 {{ hugo.Generator }}
 {{ block "title" . }}
@@ -21,28 +26,26 @@
 </title>
 {{ end }}
 
+{{- $hasFootnotes := and .IsPage (in .Content "footnote-ref") -}}
+{{- $useLittlefoot := and .Site.Params.littlefoot $hasFootnotes -}}
+{{- if .IsTranslated }}
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-{{- if .Site.Params.littlefoot }}
-<link rel="preconnect" href="https://unpkg.com">
-<link rel="preconnect" href="https://unpkg.com" crossorigin>
 {{- end }}
-{{- if or .Site.Params.Prism .Site.Params.Codefold (and .Site.Params.Search.Enable (eq .Site.Params.Search.Backend "docsearch")) }}
-<link rel="preconnect" href="https://cdn.jsdelivr.net">
+{{- if or $useLittlefoot .Site.Params.Prism .Site.Params.Codefold }}
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 {{- end }}
-{{- if and .Site.Params.Search.Enable (eq .Site.Params.Search.Backend "docsearch") .Site.Params.Algolia.appID }}
-<link rel="preconnect" href="https://{{ .Site.Params.Algolia.appID | lower }}-dsn.algolia.net" crossorigin>
+{{- if .IsTranslated }}
+<link href="https://cdnjs.cloudflare.com/ajax/libs/flag-icon-css/3.2.1/css/flag-icon.min.css" rel="stylesheet" type="text/css" integrity="sha384-CNWQIkh7KMOjk+d6zOXpRHiJOaNlfzLNIXDF3oSSErh3SyrCez4BeQjsfUNhUvlz" crossorigin="anonymous">
 {{- end }}
-<link href="https://cdnjs.cloudflare.com/ajax/libs/flag-icon-css/3.2.1/css/flag-icon.min.css" rel="stylesheet"
-      type="text/css">
 
-{{- if .Site.Params.littlefoot }}
-<link rel="stylesheet" href="https://unpkg.com/littlefoot/dist/littlefoot.css" />
-{{- end}}
+{{- if $useLittlefoot }}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/littlefoot@4.1.2/dist/littlefoot.css" integrity="sha384-/4+nrTKZkQM7ibYgI0INHFMAROiFsVxox13l37ibbVfybpzctGLIdI3EI+bBZktg" crossorigin="anonymous" />
+{{- end }}
 
-{{ $options := (dict "targetPath" "main.css" "outputStyle" "compressed" "enableSourceMap" true "transpiler" "dartsass" "vars" site.Params.style) }}
-{{ $style := resources.Get "scss/main.scss" |  css.Sass $options | css.PostCSS (dict "config" "config/postcss.config.js") | resources.Minify | resources.Fingerprint }}
-<link rel="stylesheet" href="{{ $style.RelPermalink }}">
+{{ $sassVars := merge (dict "site_url" (strings.TrimSuffix "/" site.BaseURL)) (site.Params.style | default dict) }}
+{{ $options := (dict "targetPath" "main.css" "outputStyle" "compressed" "enableSourceMap" true "transpiler" "dartsass" "vars" $sassVars) }}
+{{ $style := resources.Get "scss/main.scss" | css.Sass $options | css.PostCSS (dict "config" "config/postcss.config.js") | resources.Minify | resources.Fingerprint }}
+<link rel="stylesheet" href="{{ $style.RelPermalink }}" integrity="{{ $style.Data.Integrity }}">
 
 {{ range $val := site.Params.customCSS }}
 {{ if gt (len $val) 0 }}
@@ -51,17 +54,13 @@
 {{ end }}
 
 {{- if site.Params.Prism }}
-<link href="https://cdn.jsdelivr.net/npm/prismjs@1.20.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
-{{- end}}
+<link href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" integrity="sha384-wFjoQjtV1y5jVHbt0p35Ui8aV8GVpEZkyF99OXWqP/eNJDU93D3Ugxkoyh6Y2I4A" crossorigin="anonymous" />
+{{- end }}
 
 {{ if site.Params.Webmention }}
     <link rel="webmention" href="{{ site.Params.Webmention.webmention }}" />
     <link rel="pingback" href="{{ site.Params.Webmention.pingback }}" />
 {{ end }}
-
-{{- if and .Site.Params.Search.Enable (eq .Site.Params.Search.Backend "docsearch") }}
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@docsearch/css@3" />
-{{- end }}
 
 {{- partial "favicons.html" . }}
 
@@ -76,7 +75,15 @@
 {{- $img = index . 0 | absURL -}}
 {{- end -}}
 {{- end -}}
-{{- $schema := dict "@context" "https://schema.org" "@type" "WebSite" "name" site.Title "url" .Permalink "description" $metaDesc "publisher" (dict "@type" "Person" "name" "Rohit Goswami" "url" "https://rgoswami.me") -}}
+{{- $publisherName := site.Title -}}
+{{- with or site.Params.author site.Params.Author -}}
+  {{- if reflect.IsMap . -}}
+    {{- $publisherName = index . "name" | default (index . "Name") | default $publisherName -}}
+  {{- else if not (reflect.IsSlice .) -}}
+    {{- $publisherName = printf "%v" . | default $publisherName -}}
+  {{- end -}}
+{{- end -}}
+{{- $schema := dict "@context" "https://schema.org" "@type" "WebSite" "name" site.Title "url" .Permalink "description" $metaDesc "publisher" (dict "@type" "Person" "name" $publisherName "url" site.BaseURL) -}}
 {{- with $img }}{{ $schema = merge $schema (dict "image" .) }}{{ end }}
 {{ $schema | jsonify | safeJS }}
 </script>
@@ -102,7 +109,7 @@
 {{- end }}
 {{- if not site.Params.isTheme }}
 {{- template "_internal/opengraph.html" . }}
-{{- end}}
+{{- end }}
 {{- template "_internal/twitter_cards.html" . }}
 
 {{ range .Params.categories }}
@@ -113,13 +120,11 @@
 
 {{- $pageRSS := .OutputFormats.Get "rss" -}}
 {{- with $pageRSS -}}
-    {{ printf `<link rel="%s" type="%s" href="%s" title="%s" />` .Rel .MediaType.Type .Permalink site.Title | safeHTML }}
+<link rel="{{ .Rel }}" type="{{ .MediaType.Type }}" href="{{ .Permalink }}" title="{{ site.Title }}" />
 {{- end -}}
 {{- with site.Home.OutputFormats.Get "rss" -}}
-    {{- if not $pageRSS -}}
-    {{ printf `<link rel="%s" type="%s" href="%s" title="%s" />` .Rel .MediaType.Type .Permalink site.Title | safeHTML }}
-    {{- else if ne .Permalink $pageRSS.Permalink -}}
-    {{ printf `<link rel="%s" type="%s" href="%s" title="%s" />` .Rel .MediaType.Type .Permalink site.Title | safeHTML }}
+    {{- if or (not $pageRSS) (ne .Permalink $pageRSS.Permalink) -}}
+<link rel="{{ .Rel }}" type="{{ .MediaType.Type }}" href="{{ .Permalink }}" title="{{ site.Title }}" />
     {{- end -}}
 {{- end -}}
 

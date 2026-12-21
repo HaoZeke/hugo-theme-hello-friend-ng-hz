@@ -6,7 +6,7 @@
       {{- $n := .PageNumber }}
       {{- $offset := sub $n $pager.PageNumber }}
       {{- if eq $n $pager.PageNumber }}
-        <span aria-current="page" aria-label="Page {{ $n }}">{{ $n }}</span>
+        <span aria-current="page"><span class="screen-reader-text">Page </span>{{ $n }}</span>
       {{- else if or (eq $n 1) (eq $n $pager.TotalPages) (and (ge $offset -1) (le $offset 1)) }}
         <a href="{{ .URL }}" aria-label="Page {{ $n }}">{{ $n }}</a>
       {{- else if eq (math.Abs $offset) 2.0 }}

@@ -1,0 +1,44 @@
+{{- $u := urls.Parse .Destination -}}
+{{- $src := .Destination -}}
+{{- $res := false -}}
+{{- if and (not $u.IsAbs) (not $u.Host) $u.Path -}}
+  {{- $path := strings.TrimPrefix "/" $u.Path -}}
+  {{- with or (.PageInner.Resources.Get $u.Path) (.PageInner.Resources.Get $path) (resources.Get $u.Path) (resources.Get $path) -}}
+    {{- $res = . -}}
+    {{- $src = .RelPermalink -}}
+    {{- with $u.RawQuery -}}
+      {{- $src = printf "%s?%s" $src . -}}
+    {{- end -}}
+    {{- with $u.Fragment -}}
+      {{- $src = printf "%s#%s" $src . -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $attrs := .Attributes | default dict -}}
+{{- $rasterTypes := slice "jpeg" "png" "gif" "webp" "bmp" "tiff" -}}
+{{- $width := index $attrs "width" -}}
+{{- $height := index $attrs "height" -}}
+{{- if and (not $width) (not $height) $res -}}
+  {{- if and (eq $res.MediaType.MainType "image") (in $rasterTypes $res.MediaType.SubType) -}}
+    {{- $width = $res.Width -}}
+    {{- $height = $res.Height -}}
+  {{- end -}}
+{{- end -}}
+{{- $loading := index $attrs "loading" | default "lazy" -}}
+{{- $decoding := index $attrs "decoding" | default "async" -}}
+{{- $title := .Title | default (index $attrs "title") -}}
+{{- $allowedAttrs := slice "class" "id" "sizes" "srcset" "fetchpriority" "referrerpolicy" "crossorigin" "role" "tabindex" -}}
+<img src="{{ $src }}" alt="{{ .PlainText }}"
+  {{- with $title }} title="{{ . }}"{{- end }}
+  {{- with $width }} width="{{ . }}"{{- end }}
+  {{- with $height }} height="{{ . }}"{{- end }}
+  {{- with $loading }} loading="{{ . }}"{{- end }}
+  {{- with $decoding }} decoding="{{ . }}"{{- end }}
+  {{- range $k, $v := $attrs -}}
+    {{- $lk := lower $k -}}
+    {{- $isAllowed := or (in $allowedAttrs $lk) (and (or (strings.HasPrefix $lk "aria-") (strings.HasPrefix $lk "data-")) (findRE `^(aria|data)-[a-z][a-z0-9-]*$` $lk)) -}}
+    {{- if $isAllowed -}}
+      {{- printf " %s=\"%s\"" $lk (printf "%v" $v | htmlEscape) | safeHTMLAttr -}}
+    {{- end -}}
+  {{- end -}}
+>{{- /* chomp trailing newline */ -}}

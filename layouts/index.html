@@ -1,22 +1,35 @@
 {{ define "main" }}
-    <section role="main" class="homePage" id="main-content" tabindex="-1">
+    <main class="homePage" id="main-content" tabindex="-1">
         <div>
             <h1>{{ .Site.Title }}</h1>
 
             {{- with .Site.Params.homeSubtitle }}
-                <p>{{.}}</p>
+                <p>{{ . }}</p>
             {{- end }}
 
             {{- with .Site.Params.social }}
-                <div>
+                <nav class="home-social" aria-label="Profiles">
                     {{ partial "social-icons.html" . }}
-                </div>
+                </nav>
             {{- end }}
 
             {{- with .Site.Params.homeAddl }}
                 <p>{{ . | markdownify }}</p>
             {{- end }}
-
         </div>
-    </section>
+        {{- if .Site.Params.showLatestPost }}
+            {{- range first 1 (where site.RegularPages.ByDate.Reverse "Section" "posts") }}
+                <section class="home-latest" aria-labelledby="latest-post">
+                    <h2 id="latest-post">Latest post</h2>
+                    <p class="home-latest-title"><a href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a></p>
+                    <p class="home-latest-meta">
+                        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time>
+                        {{- range .GetTerms "series" }}
+                            <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+                        {{- end }}
+                    </p>
+                </section>
+            {{- end }}
+        {{- end }}
+    </main>
 {{ end }}

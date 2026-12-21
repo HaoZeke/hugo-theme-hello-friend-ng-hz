@@ -1,29 +1,16 @@
 <!DOCTYPE html>
-<html lang="{{ .Site.Language }}" itemscope itemtype="http://schema.org/WebPage">
+{{- $rawDefault := $.Site.Params.defaultTheme | default "dark" -}}
+{{- $defaultTheme := cond (in (slice "light" "dark" "auto") $rawDefault) $rawDefault "dark" -}}
+<html lang="{{ .Site.Language }}" data-theme="{{ $defaultTheme }}" data-default-theme="{{ $defaultTheme }}" itemscope itemtype="http://schema.org/WebPage">
     <head>
         {{ partial "head.html" . }}
     </head>
 
-    <body class="{{ if ne $.Site.Params.defaultTheme "light" -}} dark-theme {{- end -}}">
+    <body class="{{ if eq $defaultTheme "dark" -}} dark-theme {{- end -}}">
+        <script>(function(){var p=null;try{p=localStorage.getItem("theme");}catch(e){}try{var dt=document.documentElement.dataset.defaultTheme;var d=p?p==="dark":(dt==="dark"?!matchMedia("(prefers-color-scheme: light)").matches:matchMedia("(prefers-color-scheme: dark)").matches);document.body.classList.toggle("dark-theme",d);document.documentElement.dataset.theme=d?"dark":"light";}catch(e){}})();</script>
         <a class="screen-reader-text" href="#main-content">Skip to content</a>
         <div class="container">
             {{ partial "header.html" . }}
-            {{- $hasMath := false -}}
-            {{- if .Params.math -}}
-              {{- $hasMath = true -}}
-            {{- else -}}
-              {{- with .RawContent -}}
-                {{- if findRE `(?s)\\\(|\\\[|\\begin\{(align|equation|gather|multline)|\$\$|(^|[^\\$])\$[^$\n]+\$` . -}}
-                  {{- $hasMath = true -}}
-                {{- end -}}
-              {{- end -}}
-            {{- end -}}
-            {{- if $hasMath -}}
-            {{ partial "mathjax.html" }}
-            {{- end -}}
-            {{- if .Site.Params.CommentBox }}
-            <script src="https://unpkg.com/commentbox.io/dist/commentBox.min.js"></script>
-            {{- end }}
             {{- /* .container children are named grid items; do not wrap this block. Skip target lives on .homePage / <main>. */ -}}
             {{ block "main" . }}{{ end }}
             {{ block "footer" . }}
@@ -31,9 +18,24 @@
             {{ end }}
         </div>
 
-        {{ if and .IsPage (in .Content "class=\"plot\"") }}
+        {{ if and .IsPage (findRE `\bclass="[^"]*\bplot\b` .Content 1) }}
           {{ with resources.Get "figures/plot-ink.svg" }}{{ .Content | safeHTML }}{{ end }}
         {{ end }}
+        {{- $hasMath := false -}}
+        {{- if isset .Params "math" -}}
+          {{- $hasMath = .Params.math -}}
+        {{- else if and .IsPage .Content -}}
+          {{- $prose := string .Content | replaceRE `(?is)<pre\b[^>]*>.*?</pre>` "" | replaceRE `(?is)<code\b[^>]*>.*?</code>` "" | replaceRE `(?is)<script\b[^>]*>.*?</script>` "" | replaceRE `(?is)<style\b[^>]*>.*?</style>` "" -}}
+          {{- if findRE `(?s)\\\(|\\\[|\$\$.+?\$\$|\\begin\{(align|alignat|equation|eqnarray|flalign|gather|multline)\*?\}` $prose 1 -}}
+            {{- $hasMath = true -}}
+          {{- end -}}
+        {{- end -}}
+        {{- if $hasMath -}}
+          {{ partial "mathjax.html" . }}
+        {{- end -}}
+        {{- if and .Site.Params.CommentBox .IsPage .Params.comments }}
+          <script defer src="https://unpkg.com/commentbox.io/dist/commentBox.min.js"></script>
+        {{- end }}
         {{ partial "javascript.html" . }}
     </body>
 </html>

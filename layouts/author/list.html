@@ -1,44 +1,35 @@
 {{ define "main" }}
+{{- $author := dict -}}
+{{- if and .Site.Data.authors .Params.Title -}}
+  {{- with index .Site.Data.authors .Params.Title -}}
+    {{- $author = . -}}
+  {{- end -}}
+{{- end -}}
+<main class="posts" id="main-content" tabindex="-1">
+    <h1>{{ $author.name | default .Title }}</h1>
 
-{{ $author := index .Site.Data.authors .Params.Title }}
+    {{- if .Content }}
+        <div class="archive-intro">{{ .Content }}</div>
+    {{- end }}
 
-<script type="text/javascript">
- document.documentElement.style.setProperty("--sidebar-width", "10fr");
-</script>
-
-
-<div class="sidebar">
-    <div class="author__bio">
-    <h2>Bio</h2>
-    {{- if $author.photo }}
-    <img src="{{ $author.photo }}" alt="" class="author__img"/>
-    {{ else }}
-    <img src="https://www.caretechfoundation.org.uk/wp-content/uploads/anonymous-person-221117.jpg" alt="" class="author__img"/>
-    {{- end}}
-    {{ if $author.bio }}
-    {{ $author.bio | markdownify }}
-    {{ else }}
-    {{ "This is a **mistake**." | markdownify }}
-    {{ end }}
-
-    {{ if $author.social.twitter }}
-    <p>
-        Follow on {{$author.name}} Twitter <a href="https://twitter.com/@{{ $author.social.twitter }}"> (@{{ $author.social.twitter }})</a>
-    </p>
-    {{ end }}
-    </div>
-</div>
-
-    <main class="posts" id="main-content" tabindex="-1">
-        <h1> {{ $author.name | or .Title }} </h1>
-<h2>Articles Created</h2>
-
-        {{- if .Content }}
-            <div class="content">{{ .Content }}</div>
-        {{- end }}
-            {{ range (.Paginate (.Data.Pages.GroupByDate "2006")).PageGroups  }}
-                {{ partial "archive-year.html" . }}
-            {{- end }}
-    </main>
+    {{- range (.Paginate (.Data.Pages.GroupByDate "2006")).PageGroups }}
+        {{ partial "archive-year.html" . }}
+    {{- end }}
     {{ partial "pagelist.html" . }}
+
+    {{- with $author }}
+    <aside class="author__bio" aria-label="Author bio">
+        <h2>Bio</h2>
+        {{- with .photo }}
+        <img src="{{ . }}" alt="" aria-hidden="true" class="author__img" loading="lazy" decoding="async" />
+        {{- end }}
+        {{- with .bio }}
+        {{ . | markdownify }}
+        {{- end }}
+        {{- with .social.twitter }}
+        <p>Follow {{ $author.name | default $.Title }} on Twitter (<a href="https://twitter.com/{{ . }}">@{{ . }}</a>).</p>
+        {{- end }}
+    </aside>
+    {{- end }}
+</main>
 {{ end }}

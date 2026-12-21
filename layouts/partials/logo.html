@@ -1,15 +1,16 @@
 <div class="logo">
-<a href="{{ if .Site.Params.Logo.LogoHomeLink }}{{ .Site.Params.Logo.LogoHomeLink }}{{else}}{{ .Site.BaseURL }}{{ end }}" style="text-decoration: none;">
+<a href="{{ if .Site.Params.Logo.LogoHomeLink }}{{ .Site.Params.Logo.LogoHomeLink }}{{ else }}{{ .Site.BaseURL }}{{ end }}">
         {{ if .Site.Params.Logo.path }}
-            <img src="{{ .Site.Params.Logo.path }}" alt="{{ .Site.Params.Logo.alt }}" />
+            <img src="{{ .Site.Params.Logo.path }}" alt="{{ .Site.Params.Logo.alt | default .Site.Title }}" />
         {{ else }}
-            <span class="logo__mark">></span>
+            <span class="logo__mark" aria-hidden="true">&gt;</span>
             <span class="logo__text">{{ with .Site.Params.Logo.logoText }}{{ . }}{{ else }}hello{{ end }}</span>
-            <span class="logo__cursor" style=
-                  "{{ with.Site.Params.Logo.logoCursorDisabled }}visibility:hidden;{{ end }}
-                   {{ with.Site.Params.Logo.logoCursorColor    }}background-color:{{ . }};{{ end }}
-                   {{ with.Site.Params.Logo.logoCursorAnimate  }}animation-duration:{{ . }};{{ end }}">
-            </span>
+            <span class="logo__cursor" aria-hidden="true"
+                {{- if or .Site.Params.Logo.logoCursorDisabled .Site.Params.Logo.logoCursorColor .Site.Params.Logo.logoCursorAnimate }} style="
+                    {{- if .Site.Params.Logo.logoCursorDisabled }}visibility:hidden;{{ end -}}
+                    {{- with .Site.Params.Logo.logoCursorColor }}--logo-cursor:{{ . }};{{ end -}}
+                    {{- with .Site.Params.Logo.logoCursorAnimate }}--logo-cursor-duration:{{ . }};{{ end -}}
+                "{{- end }}></span>
         {{ end }}
 </a>
 </div>

@@ -1,51 +1,47 @@
 <footer class="footer">
-    {{- if and .Site.Params.Search.Enable (eq .Site.Params.Search.Backend "docsearch") .Site.Params.Algolia }}
-    <div id="docsearch-footer"></div>
-    {{- end }}
     <div class="footer__lines">
-        <p class="footer__line">
-            &copy; {{ now.Format "2006" }}
-            {{- if .Site.Params.Author.name }}
-                <span><a href="{{ .Site.BaseURL }}">{{ .Site.Params.Author.name }}</a></span>
+        <div class="footer__line">
+            <div class="footer__credits">
+                {{- $authorLabel := "" -}}
+                {{- with or site.Params.author site.Params.Author -}}
+                    {{- if reflect.IsMap . -}}
+                        {{- $authorLabel = index . "byline" | default (index . "Byline") | default (index . "name") | default (index . "Name") | default "" -}}
+                    {{- else if not (reflect.IsSlice .) -}}
+                        {{- $authorLabel = printf "%v" . -}}
+                    {{- end -}}
+                {{- end -}}
+                <span>&copy; {{ now.Format "2006" }}{{- with $authorLabel }} <a href="{{ site.BaseURL }}">{{ . }}</a>{{- end }}</span>
+                {{- with .Site.Copyright }}<span>{{ . | safeHTML }}</span>{{- end }}
+            </div>
+            <div class="footer__tools">
+                <a class="footer__rss" href="{{ "posts/index.xml" | relLangURL }}" target="_blank" rel="noopener noreferrer" title="RSS feed" aria-label="RSS feed"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-rss"><path d="M4 11a9 9 0 0 1 9 9"></path><path d="M4 4a16 16 0 0 1 16 16"></path><circle cx="5" cy="19" r="1"></circle></svg></a>
+                {{- if and .Site.Params.Search.Enable (eq .Site.Params.Search.Backend "docsearch") .Site.Params.Algolia }}
+                <div id="docsearch-footer" data-application="{{ .Site.Params.Algolia.appID }}" data-index="{{ .Site.Params.Algolia.indexName }}" data-key="{{ .Site.Params.Algolia.apiKey }}">
+                    <a href="{{ "search/" | relLangURL }}" aria-keyshortcuts="Control+k Meta+k">Search <kbd aria-hidden="true">Ctrl+K</kbd></a>
+                </div>
+                {{- end }}
+                {{- if and .Site.Params.Snapper .IsPage (ne .Layout "search") }}
+                <button type="button" hidden class="sembr-toggle" aria-pressed="false" title="Toggle semantic line breaks (one sentence per line)">One sentence per line <span aria-hidden="true" class="sembr-state">off</span></button>
+                {{- end }}
+            </div>
+        </div>
+        <div class="footer__line">
+            <div class="footer__meta">
+                <span>Powered by <a href="https://gohugo.io">Hugo</a> and <a href="https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz">this theme</a>.</span>
+                {{- if (eq .Site.Params.PraiseNetlify true) }}<span>Hosted with <a href="https://www.netlify.com/">Netlify</a>.</span>{{- end }}
+                {{- if .Site.Params.Liberapay }}{{ partial "liberapay.html" . }}{{- end }}
+                {{- if .Site.Params.Umami }}<span>Analytics by <a href="https://umami.is/" target="_blank" rel="noopener noreferrer">Umami</a></span>{{- end }}
+                {{- if .Site.Params.Plausible }}<span>Analytics by <a href="https://plausible.io/" target="_blank" rel="noopener noreferrer">Plausible</a></span>{{- end }}
+                {{- if .Site.Params.Antics }}<span>Analytics by <a href="https://antics.turtletech.us/" target="_blank" rel="noopener noreferrer">Antics</a></span>{{- end }}
+                {{- with .Site.Params.Snapper }}<span>Prose wrapped with <a href="{{ if reflect.IsMap . }}{{ .url | default "https://snapper.turtletech.us" }}{{ else }}https://snapper.turtletech.us{{ end }}" target="_blank" rel="noopener noreferrer">Snapper</a></span>{{- end }}
+            </div>
+            {{- if and (or .Site.Params.Umami .Site.Params.Plausible .Site.Params.Antics) (not .Site.Params.DisableTurtleTechAttribution) }}
+            <span class="footer__brand">
+                <span>provided by</span>
+                <svg xmlns="http://www.w3.org/2000/svg" width="1.35em" height="1.35em" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill-rule="evenodd"><ellipse cx="32" cy="11" fill="#80D25B" rx="7" ry="9"/><path fill="#80D25B" d="M20.3,46c0,0-3.2,9.9.3,13.8c3.5,3.9 6.1,3.4 6.1-6C26.8,44.3 20.3,46 20.3,46Z"/><path fill="#80D25B" d="M38.3,46c0,0-3.2,9.9.4,13.8c3.5,3.9 6.1,3.4 6.1-6C44.8,44.3 38.3,46 38.3,46Z" transform="matrix(-1 0 0 1 81.8 0)"/><path fill="#80D25B" d="M20.6,21.2c0,0-6.7-5.8-10.5-5.2C6.2,16.7 6,22.2 6,24c0,1.8 1.8,13.3 3.8,12.5c2-0.8 4-8.5 4-8.5c1.9,2.3 4.8,2.5 4.8,2.5L20.6,21.2Z"/><path fill="#80D25B" d="M57.6,21.2c0,0-6.6-5.8-10.5-5.2C43.2,16.7 43,22.2 43,24c0,1.8 1.8,13.3 3.8,12.5c2-0.8 4-8.5 4-8.5c1.9,2.3 4.8,2.5 4.8,2.5L57.6,21.2Z" transform="matrix(-1 0 0 1 100.623 0)"/><path fill="#BD7575" stroke="#595959" stroke-linecap="round" stroke-width="2" d="M32,53C40.8,53 48,44.5 48,34C48,23.5 46.7,17 32,17C17.3,17 16,23.5 16,34C16,44.5 23.2,53 32,53Z"/><polygon fill="#BD7575" stroke="#595959" stroke-linecap="round" stroke-width="2" points="32 22 38.9 26 38.9 34 32 38 25.1 34 25.1 26"/><path stroke="#595959" stroke-linecap="round" stroke-width="2" d="M30,8C28.9,8 28,8.9 28,10"/><path stroke="#595959" stroke-linecap="round" stroke-width="2" d="M36,8C34.9,8 34,8.9 34,10" transform="matrix(-1 0 0 1 70 0)"/><path stroke="#595959" stroke-linecap="round" stroke-width="2" d="M32.1,38.2L32.1,52.4M32,21.7L32,17M25.2,26L17.7,23.1M25.1,34.2L16.8,38.9"/><path stroke="#595959" stroke-linecap="round" stroke-width="2" d="M46.2,26L38.7,23.1" transform="matrix(-1 0 0 1 84.951 0)"/><path stroke="#595959" stroke-linecap="round" stroke-width="2" d="M47.1,34.2L38.8,38.9" transform="matrix(-1 0 0 1 85.891 0)"/></g></svg>
+                <a href="https://turtletech.us/" target="_blank" rel="noopener noreferrer">TurtleTech ehf</a>
+            </span>
             {{- end }}
-            {{- with "RSS" }}
-                <a class="footer__rss" href="{{ "posts/index.xml" | relLangURL }}" target="_blank" title="rss" aria-label="RSS feed"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-rss"><path d="M4 11a9 9 0 0 1 9 9"></path><path d="M4 4a16 16 0 0 1 16 16"></path><circle cx="5" cy="19" r="1"></circle></svg></a>
-            {{- end }}
-        </p>
-        <p class="footer__line">
-            {{ .Site.Copyright | safeHTML }}
-            Powered by <a href="https://gohugo.io">Hugo</a> and <a href="https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz">this theme</a>.
-            {{- if (eq .Site.Params.PraiseNetlify true) }}
-            Hosted with <a href="https://www.netlify.com/">Netlify</a>.
-            {{- end }}
-            {{- if .Site.Params.Liberapay }}
-            {{ partial "liberapay.html" . }}
-            {{- end }}
-        </p>
-        {{- if or .Site.Params.Umami .Site.Params.Plausible .Site.Params.Antics }}
-        <p class="footer__line footer__meta">
-            {{- if .Site.Params.Umami }}
-                <span>Analytics by <a href="https://umami.is/" target="_blank" rel="noopener noreferrer">Umami</a></span>
-            {{- end }}
-            {{- if .Site.Params.Plausible }}
-                <span>Analytics by <a href="https://plausible.io/" target="_blank" rel="noopener noreferrer">Plausible</a></span>
-            {{- end }}
-            {{- if .Site.Params.Antics }}
-                <span>Analytics by <a href="https://antics.turtletech.us/" target="_blank" rel="noopener noreferrer">Antics</a></span>
-            {{- end }}
-            {{- if not .Site.Params.DisableTurtleTechAttribution }}
-                <span class="footer__brand">
-                    <span>provided by</span>
-                    <svg xmlns="http://www.w3.org/2000/svg" width="1.35em" height="1.35em" viewBox="0 0 64 64" aria-hidden="true"><g fill-rule="evenodd"><ellipse cx="32" cy="11" fill="#80D25B" rx="7" ry="9"/><path fill="#80D25B" d="M20.3,46c0,0-3.2,9.9.3,13.8c3.5,3.9 6.1,3.4 6.1-6C26.8,44.3 20.3,46 20.3,46Z"/><path fill="#80D25B" d="M38.3,46c0,0-3.2,9.9.4,13.8c3.5,3.9 6.1,3.4 6.1-6C44.8,44.3 38.3,46 38.3,46Z" transform="matrix(-1 0 0 1 81.8 0)"/><path fill="#80D25B" d="M20.6,21.2c0,0-6.7-5.8-10.5-5.2C6.2,16.7 6,22.2 6,24c0,1.8 1.8,13.3 3.8,12.5c2-0.8 4-8.5 4-8.5c1.9,2.3 4.8,2.5 4.8,2.5L20.6,21.2Z"/><path fill="#80D25B" d="M57.6,21.2c0,0-6.6-5.8-10.5-5.2C43.2,16.7 43,22.2 43,24c0,1.8 1.8,13.3 3.8,12.5c2-0.8 4-8.5 4-8.5c1.9,2.3 4.8,2.5 4.8,2.5L57.6,21.2Z" transform="matrix(-1 0 0 1 100.623 0)"/><path fill="#BD7575" stroke="#595959" stroke-linecap="round" stroke-width="2" d="M32,53C40.8,53 48,44.5 48,34C48,23.5 46.7,17 32,17C17.3,17 16,23.5 16,34C16,44.5 23.2,53 32,53Z"/><polygon fill="#BD7575" stroke="#595959" stroke-linecap="round" stroke-width="2" points="32 22 38.9 26 38.9 34 32 38 25.1 34 25.1 26"/><path stroke="#595959" stroke-linecap="round" stroke-width="2" d="M30,8C28.9,8 28,8.9 28,10"/><path stroke="#595959" stroke-linecap="round" stroke-width="2" d="M36,8C34.9,8 34,8.9 34,10" transform="matrix(-1 0 0 1 70 0)"/><path stroke="#595959" stroke-linecap="round" stroke-width="2" d="M32.1,38.2L32.1,52.4M32,21.7L32,17M25.2,26L17.7,23.1M25.1,34.2L16.8,38.9"/><path stroke="#595959" stroke-linecap="round" stroke-width="2" d="M46.2,26L38.7,23.1" transform="matrix(-1 0 0 1 84.951 0)"/><path stroke="#595959" stroke-linecap="round" stroke-width="2" d="M47.1,34.2L38.8,38.9" transform="matrix(-1 0 0 1 85.891 0)"/></g></svg>
-                    <a href="https://turtletech.us/" target="_blank" rel="noopener noreferrer">TurtleTech ehf</a>
-                </span>
-            {{- end }}
-        </p>
-        {{- end }}
-        {{- if .Site.Params.Snapper }}
-        <p class="footer__line footer__sembr">
-            Prose wrapped with <a href="{{ .Site.Params.Snapper.url | default "https://snapper.turtletech.us" }}" target="_blank" rel="noopener noreferrer">Snapper</a> (<button type="button" class="sembr-toggle" aria-pressed="false" title="Toggle semantic line breaks (one sentence per line)">semantic line breaks: <span class="sembr-state">off</span></button>)
-        </p>
-        {{- end }}
+        </div>
     </div>
 </footer>

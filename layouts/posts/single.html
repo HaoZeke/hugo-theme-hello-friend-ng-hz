@@ -9,7 +9,7 @@
             {{- partial "post-code.html" . -}}
 
             {{ with .Params.Cover }}
-                <img src="/img/{{ . }}" class="post-cover" alt="Cover image for {{ $.Title }}" loading="lazy" />
+                <img src="/img/{{ . }}" class="post-cover" alt="{{ $.Params.coverAlt | default (printf "Cover image for %s" ($.Title | plainify)) }}" loading="lazy" decoding="async" />
             {{ end }}
             <div class="article-body">
                 {{ partial "article-contents.html" . }}
@@ -35,17 +35,17 @@
         {{ end }}
 
         {{ if and (not site.Params.DisableReadOtherPosts) (or .NextInSection .PrevInSection) }}
-            <div class="pagination">
+            <nav class="pagination" aria-label="{{ site.Params.ReadOtherPosts | default "Read other posts" }}">
                 <div class="pagination__title">
                     <span class="pagination__title-h">{{ site.Params.ReadOtherPosts }}</span>
-                    <hr />
+                    <hr aria-hidden="true" />
                 </div>
 
                 <div class="pagination__buttons">
                     {{ if .NextInSection }}
                         <span class="button previous">
                             <a href="{{ .NextInSection.Permalink }}">
-                                <span class="button__icon">←</span>
+                                <span class="button__icon" aria-hidden="true">←</span>
                                 <span class="button__text">{{ .NextInSection.Title }}</span>
                             </a>
                         </span>
@@ -55,20 +55,20 @@
                         <span class="button next">
                             <a href="{{ .PrevInSection.Permalink }}">
                                 <span class="button__text">{{ .PrevInSection.Title }}</span>
-                                <span class="button__icon">→</span>
+                                <span class="button__icon" aria-hidden="true">→</span>
                             </a>
                         </span>
                     {{ end }}
                 </div>
-            </div>
+            </nav>
         {{ end }}
 
         {{ if .IsPage }}
             {{ if site.Params.Webmention }}
                 <div class="webmention-form">
                     <form action="https://webmention.io/{{ (urls.Parse site.BaseURL).Host }}/webmention" method="post">
-                        <label>Did you mention this article on your website? Put the URL of your post here:</label><br/>
-                        <input name="source" type="url"/>
+                        <label for="webmention-source">Did you mention this article on your website? Put the URL of your post here:</label><br/>
+                        <input id="webmention-source" name="source" type="url" required />
                         <input name="target" value="{{ .Permalink }}" type="hidden"/>
                         <input value="Send Webmention" type="submit"/>
                     </form>

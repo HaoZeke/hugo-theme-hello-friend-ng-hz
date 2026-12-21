@@ -47,8 +47,8 @@
           </section>
         {{- end }}
       </div>
-      {{ $filter := resources.Get "js/tag-filter.js" | resources.Minify | resources.Fingerprint }}
-      <script src="{{ $filter.RelPermalink }}" defer></script>
+      {{ $filter := resources.Get "js/tag-filter.js" | resources.Minify | resources.Fingerprint "sha512" }}
+      <script src="{{ $filter.RelPermalink }}" integrity="{{ $filter.Data.Integrity }}" defer></script>
     </main>
   {{- else }}
     {{ partial "archive.html" . }}

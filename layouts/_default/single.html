@@ -1,35 +1,37 @@
 {{ define "main" }}
     <main class="post" id="main-content" tabindex="-1">
 
+        {{- if .IsTranslated }}
         <div class="post-info">
-            {{ if .IsTranslated }}
-                {{ i18n "postAvailable" }}
-                {{ range .Translations }}
-                    <a href="{{ .Permalink }}"><span class="flag flag-icon flag-icon-{{ index $.Site.Data.langFlags (.Lang) }} flag-icon-squared"></span></a>
-                {{ end}}
+            {{ i18n "postAvailable" }}
+            {{ range .Translations }}
+                <a class="translation-link" href="{{ .Permalink }}" hreflang="{{ .Lang }}" aria-label="{{ .Language.LanguageName | default .Lang }}"><span aria-hidden="true" class="flag flag-icon flag-icon-{{ index $.Site.Data.langFlags (.Lang) }} flag-icon-squared"></span></a>
             {{ end }}
         </div>
+        {{- end }}
 
         <article class="h-entry">
             <h1 class="post-title"><a href="{{ .Permalink }}">{{ .Title | markdownify }}</a></h1>
             {{- if eq .Section "snippets" }}{{ partial "article-byline.html" . }}{{ end }}
             {{- partial "series-position.html" . -}}
             {{- partial "post-code.html" . -}}
-            {{- partial "article-contents.html" . -}}
             {{ with .Params.Cover }}
-                <img src="/img/{{ . }}" class="post-cover" alt="Cover image for {{ $.Title }}" loading="lazy" />
+                <img src="/img/{{ . }}" class="post-cover" alt="{{ $.Params.coverAlt | default (printf "Cover image for %s" ($.Title | plainify)) }}" loading="lazy" decoding="async" />
             {{ end }}
 
-            <div class="post-content">
-                {{ .Content }}
+            <div class="article-body">
+                {{- partial "article-contents.html" . -}}
+                <div class="post-content">
+                    {{ .Content }}
+                </div>
             </div>
             {{- partial "series.html" . -}}
         </article>
         {{ partial "article-terms.html" . }}
         {{ if .Params.comments }}
           <div id="comments" class="thin">
-      		    {{- partial "comments.html" . -}}
-      		</div>
+            {{- partial "comments.html" . -}}
+          </div>
         {{ end }}
     </main>
 {{ end }}

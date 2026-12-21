@@ -1,27 +1,29 @@
 {{ $main := resources.Get "js/main.js" }}
 {{ $menu := resources.Get "js/menu.js" }}
 {{ $theme := resources.Get "js/theme.js" }}
-{{ $codefold := resources.Get "js/codefold.js" | resources.Minify | resources.Fingerprint "sha512" }}
-{{ $copyClipboard := resources.Get "js/copyClipboard.js" | resources.Minify | resources.Fingerprint "sha512" }}
-{{- $bundle := slice $main $menu $theme }}
-{{- if .Site.Params.Snapper }}
-  {{- $sembr := resources.Get "js/sembr.js" }}
-  {{- $bundle = $bundle | append $sembr }}
-{{- end }}
-{{ $secureJS := $bundle | resources.Concat "bundle.js" | resources.Minify | resources.Fingerprint "sha512" }}
-<script src="{{ $secureJS.RelPermalink }}" defer
-  {{- with .Site.Params.Snapper }}{{ if reflect.IsMap . }}{{ with .wasm }} data-snapper-wasm="{{ . | relURL }}"{{ end }}{{ with .default }} data-sembr-default="{{ . }}"{{ end }}{{ end }}{{ end }}></script>
+{{ $secureJS := slice $main $menu $theme | resources.Concat "bundle.js" | resources.Minify | resources.Fingerprint "sha512" }}
+<script src="{{ $secureJS.RelPermalink }}" integrity="{{ $secureJS.Data.Integrity }}" defer></script>
 
-{{- if .Site.Params.littlefoot }}
-<script src="https://unpkg.com/littlefoot/dist/littlefoot.js"></script>
+{{- $isReadingPage := and .IsPage (ne .Layout "search") -}}
+{{- if and .Site.Params.Snapper $isReadingPage }}
+{{- $sembr := resources.Get "js/sembr.js" | resources.Minify | resources.Fingerprint "sha512" }}
+<script src="{{ $sembr.RelPermalink }}" integrity="{{ $sembr.Data.Integrity }}" defer
+  {{- with .Site.Params.Snapper }}{{ if reflect.IsMap . }}{{ with .wasm }} data-snapper-wasm="{{ . | relURL }}"{{ end }}{{ with .default }} data-sembr-default="{{ . }}"{{ end }}{{ end }}{{ end }}></script>
+{{- end }}
+
+{{- $hasFootnotes := and .IsPage (in .Content "footnote-ref") -}}
+{{- if and .Site.Params.littlefoot $hasFootnotes }}
+<script src="https://cdn.jsdelivr.net/npm/littlefoot@4.1.2/dist/littlefoot.js" integrity="sha384-f+YQtY2v1+/+qF0HN7s+o9f9SYSsSVLu4CHeEK7as6JBmIeocw4f3qCTxp08XcvU" crossorigin="anonymous" defer></script>
 <script>
-  littlefoot.default({
-    activateOnHover: true,
-    dismissOnUnhover: true,
-    hoverDelay: 250,
-  })
+  document.addEventListener("DOMContentLoaded", function () {
+    if (window.littlefoot) littlefoot.default({
+      activateOnHover: true,
+      dismissOnUnhover: true,
+      hoverDelay: 250,
+    });
+  });
 </script>
-{{- end}}
+{{- end }}
 
 {{- if .Site.Params.MicrosoftClarity }}
 <script type="text/javascript">
@@ -31,11 +33,10 @@
         y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
     })(window, document, "clarity", "script", "{{.Site.Params.MicrosoftClarity}}");
 </script>
-{{- end}}
-
+{{- end }}
 
 {{- if .Site.Params.GoatCounter }}
-<script data-goatcounter="https://{{ .Site.Params.GoatCounter }}.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script data-goatcounter="https://{{ .Site.Params.GoatCounter }}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 {{- end }}
 
 {{- if .Site.Params.Plausible }}
@@ -45,77 +46,42 @@
 
 {{- if .Site.Params.Umami }}
 <script defer src="https://{{ .Site.Params.Umami.host }}/script.js" data-website-id="{{ .Site.Params.Umami.websiteId }}"></script>
-<script>window.umami=window.umami||{track:function(){}};document.addEventListener('click',function(e){var a=e.target.closest('a');if(a&&a.hostname!==location.hostname)umami.track('Outbound Link',{url:a.href})});</script>
+<script>window.umami=window.umami||{track:function(){}};document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a'):null;if(a&&/^https?:$/.test(a.protocol)&&a.hostname!==location.hostname)umami.track('Outbound Link',{url:a.href})});</script>
 {{- end }}
 
 {{- if .Site.Params.Antics }}
 <script defer src="{{ .Site.Params.Antics.host | default "https://antics-api.turtletech.us" }}/antics.js?v=2026-04-19-attention"></script>
-<script>window.antics=window.antics||{event:function(){}};document.addEventListener('click',function(e){var a=e.target.closest('a');if(a&&a.hostname!==location.hostname)antics.event('Outbound Link',{url:a.href})});</script>
+<script>window.antics=window.antics||{event:function(){}};document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a'):null;if(a&&/^https?:$/.test(a.protocol)&&a.hostname!==location.hostname)antics.event('Outbound Link',{url:a.href})});</script>
 {{- end }}
 
 {{- if .Site.Params.Clicky }}
 <script>var clicky_site_ids = clicky_site_ids || []; clicky_site_ids.push({{.Site.Params.Clicky}});</script>
 <script async src="https://static.getclicky.com/js"></script>
-{{- end}}
+{{- end }}
 
 {{- if .Site.Params.Prism }}
-<script src="https://cdn.jsdelivr.net/combine/npm/prismjs@1.20.0,npm/prismjs@1.20.0/plugins/autoloader/prism-autoloader.min.js"></script>
-{{- end}}
+<script defer src="https://cdn.jsdelivr.net/combine/npm/prismjs@1.29.0,npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" integrity="sha384-xc93350HsCKy2qb+vCQ9KX9YOpMvd0TFDN89lZn2Hc2ifnQyMhpTWrYt9Wr4VmEk" crossorigin="anonymous"></script>
+{{- end }}
 
-{{- if .Site.Params.Codefold }}
-<script src="https://cdn.jsdelivr.net/npm/readmore-js@3.0.0-beta-1/dist/readmore.min.js"></script>
-<script src="{{ $codefold.RelPermalink }}"></script>
-{{- end}}
+{{- if and .Site.Params.Codefold .IsPage (findRE `\bclass="[^"]*\bhighlight\b` .Content 1) }}
+{{- $codefold := resources.Get "js/codefold.js" | resources.Minify | resources.Fingerprint "sha512" }}
+<script defer src="https://cdn.jsdelivr.net/npm/readmore-js@3.0.0-beta-1/dist/readmore.min.js" integrity="sha384-D0DPnO9psCm6GT+xY5or07fdCsYfCcrICy76yR2te1ntiqKuWaq6JWB+qMF7wHbT" crossorigin="anonymous"></script>
+<script defer src="{{ $codefold.RelPermalink }}" integrity="{{ $codefold.Data.Integrity }}"></script>
+{{- end }}
 
-{{ if and .IsPage (or (eq .Section "posts") (partial "post-code-data.html" .) (findRE "<pre" .Content 1)) }}
-    <script defer src="{{ $copyClipboard.RelPermalink }}"></script>
-{{ end }}
+{{- if and .IsPage (or (eq .Section "posts") (partial "post-code-data.html" .) (findRE "<pre" .Content 1)) }}
+{{- $copyClipboard := resources.Get "js/copyClipboard.js" | resources.Minify | resources.Fingerprint "sha512" }}
+<script defer src="{{ $copyClipboard.RelPermalink }}" integrity="{{ $copyClipboard.Data.Integrity }}"></script>
+{{- end }}
 
-{{- if .Site.Params.Webmention }}
-{{ if .IsPage }} {{/* Only load on content pages */}}
-  {{ $webmentionJS := resources.Get "js/webmention-pagination.js" | js.Build }}
-  <script src="{{ $webmentionJS.RelPermalink }}" defer></script>
-{{ end }}
-{{- end}}
+{{- if and .Site.Params.Webmention .IsPage }}
+{{- $webmentionJS := resources.Get "js/webmention-pagination.js" | resources.Minify | resources.Fingerprint "sha512" }}
+<script defer src="{{ $webmentionJS.RelPermalink }}" integrity="{{ $webmentionJS.Data.Integrity }}"></script>
+{{- end }}
 
 {{- if and .Site.Params.Search.Enable (eq .Site.Params.Search.Backend "docsearch") .Site.Params.Algolia }}
-<script src="https://cdn.jsdelivr.net/npm/@docsearch/js@3"></script>
-<script>
-  var dsOpts = {
-    appId: '{{ .Site.Params.Algolia.appID }}',
-    indexName: '{{ .Site.Params.Algolia.indexName }}',
-    apiKey: '{{ .Site.Params.Algolia.apiKey }}',
-  };
-  if (document.getElementById('docsearch')) {
-    docsearch(Object.assign({ container: '#docsearch' }, dsOpts));
-  }
-  if (document.getElementById('docsearch-footer')) {
-    docsearch(Object.assign({ container: '#docsearch-footer' }, dsOpts));
-  }
-  // Accessibility: title injected iframes
-  setTimeout(function() {
-    document.querySelectorAll('iframe:not([title])').forEach(function(f) {
-      f.setAttribute('title', 'Search widget');
-    });
-  }, 1000);
-  document.addEventListener('keydown', function (e) {
-    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
-    var t = e.target;
-    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-    var ds = document.querySelector('.DocSearch-Button');
-    var box = document.getElementById('search-query');
-    if (ds) {
-      e.preventDefault();
-      ds.click();
-    } else if (box) {
-      e.preventDefault();
-      box.focus();
-    } else {
-      e.preventDefault();
-      window.location.href = {{ "search" | relLangURL | jsonify }};
-    }
-  });
-</script>
+{{- $search := resources.Get "js/quick-search.js" | resources.Minify | resources.Fingerprint "sha512" }}
+<script defer src="{{ $search.RelPermalink }}" integrity="{{ $search.Data.Integrity }}"></script>
 {{- end }}
 
 {{ range $val := $.Site.Params.customJS }}

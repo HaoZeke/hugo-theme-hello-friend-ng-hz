@@ -30,5 +30,5 @@
   <p id="search-status" role="status" aria-atomic="true"></p>
   <ul id="search-results" role="list"></ul>
 </main>
-{{- $script := resources.Get "js/archive-search.js" | resources.Minify | resources.Fingerprint }}
-<script src="{{ $script.RelPermalink }}" defer></script>
+{{- $script := resources.Get "js/archive-search.js" | resources.Minify | resources.Fingerprint "sha512" }}
+<script src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}" defer></script>

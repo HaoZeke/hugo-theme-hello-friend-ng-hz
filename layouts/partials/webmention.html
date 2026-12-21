@@ -11,9 +11,9 @@
   {{ $mentions_generic := where $mentions "wm-property" "mention-of" }}
 
   {{ if gt (len $mentions) 0 }}
-    <section class="webmentions-container" id="webmentions">
+    <section class="webmentions-container" id="webmentions" aria-labelledby="webmentions-title">
       <header class="webmentions__header">
-        <h3 class="webmentions__title">Conversation</h3>
+        <h2 id="webmentions-title" class="webmentions__title">Conversation</h2>
         <span class="webmentions__count">{{ len $mentions }} interactions</span>
       </header>
 
@@ -22,8 +22,10 @@
         <div class="webmentions__reactions">
           <div class="webmentions__reactions__grid">
             {{ range $reactions }}
-              <a class="webmentions__reactions__item" href="{{ .author.url | default .url }}" title="{{ .author.name }} {{ if eq .wm_property "like-of" }}liked this{{ else }}reposted this{{ end }}" target="_blank" rel="noopener noreferrer ugc">
-                <img class="webmentions__reactions__photo" src="{{ .author.photo }}" alt="{{ .author.name }}">
+              {{- $authorName := .author.name | default "Someone" -}}
+              {{- $reactionLabel := printf "%s %s" $authorName (cond (eq (index . "wm-property") "like-of") "liked this" "reposted this") -}}
+              <a class="webmentions__reactions__item" href="{{ .author.url | default .url }}" title="{{ $reactionLabel }}" aria-label="{{ $reactionLabel }}" target="_blank" rel="noopener noreferrer ugc">
+                <img class="webmentions__reactions__photo" src="{{ .author.photo }}" alt="" aria-hidden="true" referrerpolicy="no-referrer" loading="lazy" decoding="async" width="36" height="36">
               </a>
             {{ end }}
           </div>
@@ -37,22 +39,25 @@
             <article class="webmention">
               <div class="webmention__author">
                 <a href="{{ .author.url | default .url }}" target="_blank" rel="noopener noreferrer ugc">
-                  <img class="webmention__author__photo" src="{{ .author.photo }}" alt="{{ .author.name }}">
+                  <img class="webmention__author__photo" src="{{ .author.photo }}" alt="{{ .author.name }}" referrerpolicy="no-referrer" loading="lazy" decoding="async" width="42" height="42">
                 </a>
                 <div class="webmention__author__meta">
                   <strong class="webmention__author__name">{{ .author.name }}</strong>
                   <a class="webmention__meta" href="{{ .url }}" target="_blank" rel="noopener noreferrer ugc">
-                    {{ .published | default .wm_received | time.Format ":date_long" }}
+                    {{- with (.published | default (index . "wm-received")) -}}{{ . | time.Format ":date_long" }}{{- end -}}
                   </a>
                 </div>
               </div>
               <div class="webmention__content">
-                {{ .content.html | default .content.text | safeHTML }}
+                {{- with (.content.text | default (.content.html | plainify | htmlUnescape)) }}
+                  <p>{{ . }}</p>
+                {{- end }}
               </div>
             </article>
           {{ end }}
         </div>
-        <nav class="webmentions__pagination"></nav>
+        <p class="screen-reader-text" role="status" aria-atomic="true" data-webmentions-status></p>
+        <nav class="webmentions__pagination" aria-label="Webmentions pagination" hidden></nav>
       {{ end }}
 
     </section>

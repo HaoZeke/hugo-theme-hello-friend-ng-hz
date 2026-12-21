@@ -1,4 +1,37 @@
-{{$relDef := "me noopener"}}
-{{ range . -}}
-    &nbsp; <a href="{{ .url }}" target="_blank" rel="{{ .rel | default $relDef }}" title="{{ .name | humanize }}" aria-label="{{ .name | humanize }}">{{ partial "svg.html" . }}</a> &nbsp;
+{{- $relDef := "me noopener" -}}
+{{- $labels := dict
+  "bluesky" "Bluesky"
+  "calendly" "Calendly"
+  "codechef" "CodeChef"
+  "codepen" "CodePen"
+  "docker" "Docker Hub"
+  "email" "Email"
+  "facebook" "Facebook"
+  "gitbook" "GitBook"
+  "github" "GitHub"
+  "gitlab" "GitLab"
+  "goodreads" "Goodreads"
+  "googlescholar" "Google Scholar"
+  "gpg" "GPG"
+  "instagram" "Instagram"
+  "kaggle" "Kaggle"
+  "keybase" "Keybase"
+  "linkedin" "LinkedIn"
+  "mastodon" "Mastodon"
+  "orcid" "ORCID"
+  "podcasts-apple" "Apple Podcasts"
+  "podcasts-google" "Google Podcasts"
+  "publons" "Web of Science (Publons)"
+  "slack" "Slack"
+  "stackoverflow" "Stack Overflow"
+  "strava" "Strava"
+  "telegram" "Telegram"
+  "twitch" "Twitch"
+  "twitter" "Twitter"
+  "youtube" "YouTube"
+-}}
+{{- range . -}}
+  {{- $label := index $labels .name | default (.name | humanize) -}}
+  {{- $isMail := hasPrefix .url "mailto:" -}}
+  <a href="{{ .url }}"{{ if not $isMail }} target="_blank"{{ end }} rel="{{ .rel | default $relDef }}" title="{{ $label }}" aria-label="{{ $label }}">{{ partial "svg.html" . }}</a>
 {{- end -}}

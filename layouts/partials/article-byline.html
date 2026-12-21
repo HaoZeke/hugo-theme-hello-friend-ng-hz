@@ -1,8 +1,16 @@
 <div class="post-info byline">
+  {{- $authorPage := "" -}}
+  {{- $authorByline := "" -}}
+  {{- with or site.Params.author site.Params.Author -}}
+    {{- if reflect.IsMap . -}}
+      {{- $authorPage = index . "page" | default (index . "Page") | default "" -}}
+      {{- $authorByline = index . "byline" | default (index . "Byline") | default (index . "name") | default (index . "Name") | default "" -}}
+    {{- end -}}
+  {{- end -}}
   {{- range partial "article-authors.html" . }}
     <span class="p-author h-card">
-      {{- if and site.Params.author.page (eq . site.Params.author.byline) -}}
-        <a class="u-url p-name" rel="author" href="{{ site.Params.author.page | relLangURL }}">{{ . }}</a>
+      {{- if and $authorPage (eq . $authorByline) -}}
+        <a class="u-url p-name" rel="author" href="{{ $authorPage | relLangURL }}">{{ . }}</a>
       {{- else -}}
         <span class="p-name">{{ . }}</span>
       {{- end -}}

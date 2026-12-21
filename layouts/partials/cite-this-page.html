@@ -4,29 +4,59 @@
 {{- $date := .Date.Format "2006-01-02" -}}
 {{- $title := .Title | plainify -}}
 {{- $authors := slice -}}
-{{- $familyKey := "unknown" -}}
+{{- $familyKey := "ref" -}}
 {{- with partial "article-authors.html" . -}}
-  {{- range $i, $raw := . -}}
-    {{- $name := $raw | replaceRE `\s*\([^)]*\)` "" | strings.TrimSpace -}}
-    {{- $parts := split $name " " -}}
-    {{- if gt (len $parts) 1 -}}
-      {{- $family := index $parts (sub (len $parts) 1) -}}
-      {{- $given := delimit (first (sub (len $parts) 1) $parts) " " -}}
-      {{- $authors = $authors | append (printf "%s, %s" $family $given) -}}
-      {{- if eq $i 0 -}}
-        {{- $familyKey = $family | replaceRE "[^A-Za-z]" "" | lower -}}
-      {{- end -}}
-    {{- else -}}
-      {{- $authors = $authors | append $name -}}
-      {{- if eq $i 0 -}}
-        {{- $familyKey = $name | replaceRE "[^A-Za-z]" "" | lower -}}
+  {{- range $raw := . -}}
+    {{- $name := printf "%v" $raw | replaceRE `\s*\([^)]*\)` "" | replaceRE `\s+` " " | strings.TrimSpace -}}
+    {{- if $name -}}
+      {{- $parts := split $name " " -}}
+      {{- if gt (len $parts) 1 -}}
+        {{- $family := index $parts (sub (len $parts) 1) -}}
+        {{- $given := delimit (first (sub (len $parts) 1) $parts) " " -}}
+        {{- if eq (len $authors) 0 -}}
+          {{- $familyKey = $family | replaceRE "[^A-Za-z]" "" | lower -}}
+        {{- end -}}
+        {{- $authors = $authors | append (printf "%s, %s" $family $given) -}}
+      {{- else -}}
+        {{- if eq (len $authors) 0 -}}
+          {{- $familyKey = $name | replaceRE "[^A-Za-z]" "" | lower -}}
+        {{- end -}}
+        {{- $authors = $authors | append $name -}}
       {{- end -}}
     {{- end -}}
   {{- end -}}
 {{- end -}}
 {{- if eq (len $authors) 0 -}}
-  {{- $authors = slice "Goswami, Rohit" -}}
-  {{- $familyKey = "goswami" -}}
+  {{- $fallbackRaw := "" -}}
+  {{- with or site.Params.author site.Params.Author -}}
+    {{- if reflect.IsMap . -}}
+      {{- $fallbackRaw = index . "name" | default (index . "Name") | default "" -}}
+    {{- else if not (reflect.IsSlice .) -}}
+      {{- $fallbackRaw = printf "%v" . -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if not $fallbackRaw -}}
+    {{- $fallbackRaw = site.Title | default "" -}}
+  {{- end -}}
+  {{- $name := printf "%v" $fallbackRaw | replaceRE `\s*\([^)]*\)` "" | replaceRE `\s+` " " | strings.TrimSpace -}}
+  {{- if $name -}}
+    {{- $parts := split $name " " -}}
+    {{- if gt (len $parts) 1 -}}
+      {{- $family := index $parts (sub (len $parts) 1) -}}
+      {{- $given := delimit (first (sub (len $parts) 1) $parts) " " -}}
+      {{- $authors = slice (printf "%s, %s" $family $given) -}}
+      {{- $familyKey = $family | replaceRE "[^A-Za-z]" "" | lower -}}
+    {{- else -}}
+      {{- $authors = slice $name -}}
+      {{- $familyKey = $name | replaceRE "[^A-Za-z]" "" | lower -}}
+    {{- end -}}
+  {{- else -}}
+    {{- $authors = slice "Unknown" -}}
+    {{- $familyKey = "ref" -}}
+  {{- end -}}
+{{- end -}}
+{{- if eq $familyKey "" -}}
+  {{- $familyKey = "ref" -}}
 {{- end -}}
 {{- $stop := dict "a" 1 "an" 1 "the" 1 "and" 1 "or" 1 "of" 1 "in" 1 "on" 1 "at" 1 "to" 1 "for" 1 "with" 1 "by" 1 "from" 1 "its" 1 "is" 1 "are" 1 "was" 1 "were" 1 "be" 1 "been" 1 "being" 1 "has" 1 "have" 1 "had" 1 "do" 1 "does" 1 "did" 1 "but" 1 "not" 1 "no" 1 "nor" 1 "so" 1 "yet" 1 "if" 1 "then" 1 "than" 1 "that" 1 "this" 1 "these" 1 "those" 1 "it" 1 "as" 1 -}}
 {{- $titlePart := "" -}}
@@ -55,7 +85,7 @@
     <span class="cite-this-page__label">BibTeX (<code>@online</code>)</span>
     <button type="button" class="cite-this-page__copy" hidden>Copy BibTeX</button>
   </div>
-  <pre class="cite-this-page__bibtex"><code>@online{ {{- $key -}},
+  <pre class="cite-this-page__bibtex" tabindex="0" aria-label="BibTeX citation"><code>@online{ {{- $key -}},
   title = {{ "{" }}{{ $title }}{{ "}" }},
   author = {{ "{" }}{{ $authorField }}{{ "}" }},
   year = {{ "{" }}{{ $year }}{{ "}" }},

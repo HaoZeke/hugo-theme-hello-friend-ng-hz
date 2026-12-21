@@ -2,7 +2,8 @@
 {{- $host := strings.TrimSuffix "/" .Site.Params.TtechComments.Host -}}
 {{- $siteID := .Site.Params.TtechComments.SiteID -}}
 {{- $pageURL := strings.TrimSuffix "/" .Permalink -}}
-<script src="{{ .Site.Params.TtechComments.Host }}/widget.js?v={{ $version | urlquery }}"
+{{- if and $host $siteID (hasPrefix $host "https://") -}}
+<script defer src="{{ $host }}/widget.js?v={{ $version | urlquery }}"
   data-site="{{ $siteID }}"
   data-theme="auto"
   data-locale="en"></script>
@@ -12,6 +13,9 @@
     title="Babbler comments"
     data-babbler-frame="1"
     allowtransparency="true"
-    loading="eager"
+    loading="lazy"
+    referrerpolicy="strict-origin-when-cross-origin"
+    sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
     style="width:100%;border:none;overflow:hidden;min-height:220px;background:transparent"></iframe>
 </div>
+{{- end -}}
