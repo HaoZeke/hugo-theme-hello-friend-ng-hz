@@ -19,7 +19,7 @@
 
   {{- /* Resolve mentions from site.Data.webmentions (works with Hugo Modules and subpaths). */ -}}
   {{- $rawMentions := slice -}}
-  {{- with site.Data.webmentions -}}
+  {{- with index (partial "site-data.html" .) "webmentions" -}}
     {{- $candidates := slice -}}
     {{- $filterByTarget := false -}}
     {{- if reflect.IsMap . -}}

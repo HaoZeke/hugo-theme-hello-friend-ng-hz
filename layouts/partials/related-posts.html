@@ -12,8 +12,9 @@
   {{- $enabled = partial "integration-enabled.html" $cfg -}}
   {{- if reflect.IsMap $cfg -}}
     {{- with index $cfg "limit" -}}
-      {{- $n := int . -}}
-      {{- if gt $n 0 -}}{{- $limit = $n -}}{{- end -}}
+      {{- with try (int .) -}}
+        {{- if and (not .Err) (gt .Value 0) -}}{{- $limit = .Value -}}{{- end -}}
+      {{- end -}}
     {{- end -}}
     {{- with index $cfg "title" -}}
       {{- $t := strings.TrimSpace (printf "%v" .) -}}
@@ -26,8 +27,7 @@
   {{- $enabled = partial "integration-enabled.html" $pCfg -}}
 {{- end -}}
 {{- if and $enabled .IsPage (in $sections .Section) -}}
-  {{- $pool := where site.RegularPages "Section" "in" $sections -}}
-  {{- $related := $pool.Related . | first $limit -}}
+  {{- $related := where (site.RegularPages.Related .) "Section" "in" $sections | first $limit -}}
   {{- if gt (len $related) 0 -}}
 <aside class="related-posts" aria-labelledby="related-posts-heading">
   <h2 id="related-posts-heading" class="related-posts__heading">{{ $heading }}</h2>
@@ -36,9 +36,11 @@
     <li class="related-posts__item">
       <a class="related-posts__link" href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>
       <span class="related-posts__meta">
+        {{- if not .Date.IsZero }}
         <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format (site.Params.dateform | default "Jan 2, 2006") }}</time>
         <span aria-hidden="true">·</span>
-        <span>{{ .ReadingTime }} min</span>
+        {{- end }}
+        <span>{{ i18n "readingTime" .ReadingTime | default (printf "%d min" .ReadingTime) }}</span>
       </span>
     </li>
     {{- end }}

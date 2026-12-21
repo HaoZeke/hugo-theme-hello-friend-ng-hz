@@ -71,27 +71,8 @@
       {{- if not $pub.IsZero }}
       <pubDate>{{ $pub.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</pubDate>
       {{- end }}
-      {{- $creators := slice }}
-      {{- if and (not .Params.author) .Params.authors }}
-        {{- $items := cond (reflect.IsSlice .Params.authors) .Params.authors (slice .Params.authors) }}
-        {{- range $items }}
-          {{- $val := "" }}
-          {{- if reflect.IsMap . }}
-            {{- $raw := index . "name" | default (index . "Name") | default (index . "byline") | default (index . "Byline") }}
-            {{- if and $raw (not (reflect.IsMap $raw)) (not (reflect.IsSlice $raw)) }}
-              {{- $val = strings.TrimSpace (printf "%v" $raw) }}
-            {{- end }}
-          {{- else if and . (not (reflect.IsSlice .)) }}
-            {{- $val = strings.TrimSpace (printf "%v" .) }}
-          {{- end }}
-          {{- if $val }}{{ $creators = $creators | append $val }}{{ end }}
-        {{- end }}
-      {{- end }}
-      {{- if eq (len $creators) 0 }}
-        {{- $creators = partial "article-authors.html" . }}
-      {{- end }}
-      {{- range $creators }}
-      <dc:creator>{{ . | transform.XMLEscape | safeHTML }}</dc:creator>
+      {{- range partial "article-authors.html" . }}
+      <dc:creator>{{ . | replaceRE `[\x00-\x08\x0B\x0C\x0E-\x1F]` "" | transform.XMLEscape | safeHTML }}</dc:creator>
       {{- end }}
       {{- $cats := slice }}
       {{- with .Params.categories }}

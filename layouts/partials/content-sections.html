@@ -2,51 +2,38 @@
 {{- $sections := slice -}}
 {{- $explicit := false -}}
 {{- with site.Params.contentSections -}}
-  {{- $explicit = true -}}
-  {{- if reflect.IsSlice . -}}
-    {{- range . -}}
-      {{- $s := strings.TrimSpace (printf "%v" .) -}}
-      {{- if and $s (not (in $sections $s)) -}}
-        {{- $sections = $sections | append $s -}}
-      {{- end -}}
+  {{- $items := cond (reflect.IsSlice .) . (slice .) -}}
+  {{- range $items -}}
+    {{- $s := strings.Trim (strings.TrimSpace (printf "%v" .)) "/" -}}
+    {{- if and $s (not (in $sections $s)) -}}
+      {{- $sections = $sections | append $s -}}
     {{- end -}}
-  {{- else -}}
-    {{- $s := strings.TrimSpace (printf "%v" .) -}}
-    {{- if $s -}}
-      {{- $sections = slice $s -}}
-    {{- end -}}
+  {{- end -}}
+  {{- if gt (len $sections) 0 -}}
+    {{- $explicit = true -}}
   {{- end -}}
 {{- end -}}
 {{- if eq (len $sections) 0 -}}
   {{- with site.Params.mainSections -}}
-    {{- if reflect.IsSlice . -}}
-      {{- range . -}}
-        {{- $s := strings.TrimSpace (printf "%v" .) -}}
-        {{- if and $s (not (in $sections $s)) -}}
-          {{- $sections = $sections | append $s -}}
-        {{- end -}}
+    {{- $items := cond (reflect.IsSlice .) . (slice .) -}}
+    {{- range $items -}}
+      {{- $s := strings.Trim (strings.TrimSpace (printf "%v" .)) "/" -}}
+      {{- if and $s (not (in $sections $s)) -}}
+        {{- $sections = $sections | append $s -}}
       {{- end -}}
-    {{- else -}}
-      {{- $s := strings.TrimSpace (printf "%v" .) -}}
-      {{- if $s -}}
-        {{- $sections = slice $s -}}
-      {{- end -}}
+    {{- end -}}
+    {{- if gt (len $sections) 0 -}}
+      {{- $explicit = true -}}
     {{- end -}}
   {{- end -}}
 {{- end -}}
 {{- if eq (len $sections) 0 -}}
   {{- with site.Params.contentTypeName -}}
-    {{- if reflect.IsSlice . -}}
-      {{- range . -}}
-        {{- $s := strings.TrimSpace (printf "%v" .) -}}
-        {{- if and $s (not (in $sections $s)) -}}
-          {{- $sections = $sections | append $s -}}
-        {{- end -}}
-      {{- end -}}
-    {{- else -}}
-      {{- $s := strings.TrimSpace (printf "%v" .) -}}
-      {{- if $s -}}
-        {{- $sections = slice $s -}}
+    {{- $items := cond (reflect.IsSlice .) . (slice .) -}}
+    {{- range $items -}}
+      {{- $s := strings.Trim (strings.TrimSpace (printf "%v" .)) "/" -}}
+      {{- if and $s (not (in $sections $s)) -}}
+        {{- $sections = $sections | append $s -}}
       {{- end -}}
     {{- end -}}
   {{- end -}}

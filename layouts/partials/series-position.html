@@ -1,19 +1,24 @@
 {{- range .GetTerms "series" -}}
   {{- $term := . -}}
+  {{- $termPlain := $term.Title | plainify -}}
   {{- $parts := .Pages.ByDate -}}
   {{- range $i, $part := $parts -}}
     {{- if eq $part $ -}}
-      <nav class="series-position" aria-label="Reading order for {{ $term.Title }}">
+      {{- $partNum := add $i 1 -}}
+      {{- $partTotal := len $parts -}}
+      <nav class="series-position" aria-label="{{ i18n "seriesReadingOrder" (dict "Title" $termPlain) | default (printf "Reading order for %s" $termPlain) }}">
         <a href="{{ $term.RelPermalink }}">{{ $term.Title }}</a>
-        <span>Part {{ add $i 1 }} of {{ len $parts }}</span>
+        <span>{{ i18n "seriesPartOf" (dict "Current" $partNum "Total" $partTotal) | default (printf "Part %d of %d" $partNum $partTotal) }}</span>
         {{- if gt $i 0 }}
           {{- with index $parts (sub $i 1) }}
-            <a href="{{ .RelPermalink }}" aria-label="Previous part, {{ .Title }}" title="{{ .Title }}"><span aria-hidden="true">← </span>Previous part</a>
+            {{- $prevTitle := .Title | plainify -}}
+            <a href="{{ .RelPermalink }}" aria-label="{{ i18n "previousPartLabel" (dict "Title" $prevTitle) | default (printf "Previous part, %s" $prevTitle) }}" title="{{ $prevTitle }}"><span aria-hidden="true">← </span>{{ i18n "previousPart" | default "Previous part" }}</a>
           {{- end }}
         {{- end }}
         {{- if lt (add $i 1) (len $parts) }}
           {{- with index $parts (add $i 1) }}
-            <a href="{{ .RelPermalink }}" aria-label="Next part, {{ .Title }}" title="{{ .Title }}">Next part<span aria-hidden="true"> →</span></a>
+            {{- $nextTitle := .Title | plainify -}}
+            <a href="{{ .RelPermalink }}" aria-label="{{ i18n "nextPartLabel" (dict "Title" $nextTitle) | default (printf "Next part, %s" $nextTitle) }}" title="{{ $nextTitle }}">{{ i18n "nextPart" | default "Next part" }}<span aria-hidden="true"> →</span></a>
           {{- end }}
         {{- end }}
       </nav>

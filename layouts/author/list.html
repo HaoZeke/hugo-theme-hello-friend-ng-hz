@@ -1,13 +1,23 @@
 {{ define "main" }}
+{{- if eq .Kind "taxonomy" }}
+  {{ partial "collections.html" . }}
+{{- else }}
 {{- $author := dict -}}
 {{- $authorKey := or .Params.Title .Title -}}
-{{- if and .Site.Data.authors $authorKey -}}
-  {{- with index .Site.Data.authors $authorKey -}}
-    {{- $author = . -}}
+{{- with index (partial "site-data.html" .) "authors" -}}
+  {{- if reflect.IsMap . -}}
+    {{- $found := or (index . $authorKey) (index . $.Data.Term) (index . (lower $authorKey)) -}}
+    {{- if and $found (reflect.IsMap $found) -}}
+      {{- $author = $found -}}
+    {{- end -}}
   {{- end -}}
 {{- end -}}
 <main class="posts" id="main-content" tabindex="-1">
-    <h1>{{ $author.name | default .Title }}</h1>
+    {{ with .Parent }}<a class="archive-back" href="{{ .RelPermalink }}">{{ i18n "allItems" (dict "Title" (lower .Title)) | default (printf "All %s" (lower .Title)) }}</a>{{ end }}
+    <div class="archive-head">
+      <h1>{{ $author.name | default .Title }}</h1>
+      {{- partial "feed-links.html" . -}}
+    </div>
 
     {{- if .Content }}
         <div class="archive-intro">{{ .Content }}</div>
@@ -30,14 +40,48 @@
 
     {{- with $author }}
     <section class="author__bio" aria-labelledby="author-bio-heading">
-        <h2 id="author-bio-heading">Bio</h2>
+        <h2 id="author-bio-heading">{{ i18n "authorBio" | default "Bio" }}</h2>
         {{- with .photo }}
-          {{- with partialCached "static-asset.html" . . site.BaseURL }}
-        <img src="{{ . }}" alt="" aria-hidden="true" class="author__img" loading="lazy" decoding="async" />
+          {{- $rawPhoto := strings.TrimSpace (printf "%v" .) -}}
+          {{- with partialCached "static-asset.html" $rawPhoto $rawPhoto site.BaseURL }}
+            {{- $safePhoto := . -}}
+            {{- $imgSrc := $safePhoto -}}
+            {{- $imgW := "" -}}
+            {{- $imgH := "" -}}
+            {{- $isAsset := false -}}
+            {{- if not (hasPrefix (lower $rawPhoto) "https://") -}}
+              {{- $cleanPhoto := path.Clean (strings.TrimLeft "/" $rawPhoto) -}}
+              {{- if resources.Get $cleanPhoto -}}
+                {{- $imgSrc = printf "/%s" $cleanPhoto -}}
+                {{- $isAsset = true -}}
+              {{- else if fileExists (printf "static/%s" $cleanPhoto) -}}
+                {{- with try (imageConfig (printf "static/%s" $cleanPhoto)) -}}
+                  {{- if and (not .Err) (gt .Value.Width 0) (gt .Value.Height 0) -}}
+                    {{- $imgW = .Value.Width -}}
+                    {{- $imgH = .Value.Height -}}
+                  {{- end -}}
+                {{- end -}}
+              {{- end -}}
+            {{- end -}}
+            {{- if and (not $isAsset) (not $imgW) (not $imgH) -}}
+              {{- $imgW = 128 -}}
+              {{- $imgH = 128 -}}
+            {{- end -}}
+            {{- partial "responsive-image.html" (dict
+              "Page" $
+              "src" $imgSrc
+              "alt" ""
+              "class" "author__img"
+              "width" $imgW
+              "height" $imgH
+              "sizes" "8rem"
+              "loading" "lazy"
+              "decoding" "async"
+            ) -}}
           {{- end }}
         {{- end }}
         {{- with .bio }}
-        {{ . | markdownify }}
+        {{ $.RenderString (dict "display" "block") (printf "%v" .) }}
         {{- end }}
         {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
         {{- $socialLabels := dict
@@ -61,16 +105,17 @@
             {{- range $k, $v := . -}}
               {{- $key := lower (strings.TrimSpace (printf "%v" $k)) -}}
               {{- $raw := strings.TrimSpace (printf "%v" $v) -}}
+              {{- $rawLower := lower $raw -}}
               {{- $href := "" -}}
               {{- $label := index $socialLabels $key | default ($key | humanize | title) -}}
-              {{- if and (hasPrefix $raw "https://") (not (findRE $badURLChars $raw 1)) -}}
+              {{- if and (hasPrefix $rawLower "https://") (not (findRE $badURLChars $raw 1)) -}}
                 {{- with try (urls.Parse $raw) -}}
-                  {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+                  {{- if and (not .Err) (eq (lower .Value.Scheme) "https") (ne .Value.Hostname "") (not .Value.User) -}}
                     {{- $href = $raw -}}
                   {{- end -}}
                 {{- end -}}
-              {{- else if hasPrefix $raw "mailto:" -}}
-                {{- $addr := strings.TrimSpace (strings.TrimPrefix "mailto:" $raw) -}}
+              {{- else if hasPrefix $rawLower "mailto:" -}}
+                {{- $addr := strings.TrimSpace (substr $raw 7) -}}
                 {{- if and $addr (in $addr "@") (not (findRE `[\s<>]` $addr)) -}}
                   {{- $href = printf "mailto:%s" $addr -}}
                 {{- end -}}
@@ -82,7 +127,7 @@
                 {{- end -}}
               {{- end -}}
               {{- if $href -}}
-                {{- $socialLinks = $socialLinks | append (dict "href" $href "label" $label "isMail" (hasPrefix $href "mailto:")) -}}
+                {{- $socialLinks = $socialLinks | append (dict "href" $href "label" $label "isMail" (hasPrefix (lower $href) "mailto:")) -}}
               {{- end -}}
             {{- end -}}
           {{- else if reflect.IsSlice . -}}
@@ -90,22 +135,23 @@
               {{- if reflect.IsMap . -}}
                 {{- $key := lower (strings.TrimSpace (printf "%v" (index . "name" | default ""))) -}}
                 {{- $raw := strings.TrimSpace (printf "%v" (index . "url" | default "")) -}}
+                {{- $rawLower := lower $raw -}}
                 {{- $href := "" -}}
                 {{- $label := index $socialLabels $key | default ($key | humanize | title) -}}
-                {{- if and (hasPrefix $raw "https://") (not (findRE $badURLChars $raw 1)) -}}
+                {{- if and (hasPrefix $rawLower "https://") (not (findRE $badURLChars $raw 1)) -}}
                   {{- with try (urls.Parse $raw) -}}
-                    {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+                    {{- if and (not .Err) (eq (lower .Value.Scheme) "https") (ne .Value.Hostname "") (not .Value.User) -}}
                       {{- $href = $raw -}}
                     {{- end -}}
                   {{- end -}}
-                {{- else if hasPrefix $raw "mailto:" -}}
-                  {{- $addr := strings.TrimSpace (strings.TrimPrefix "mailto:" $raw) -}}
+                {{- else if hasPrefix $rawLower "mailto:" -}}
+                  {{- $addr := strings.TrimSpace (substr $raw 7) -}}
                   {{- if and $addr (in $addr "@") (not (findRE `[\s<>]` $addr)) -}}
                     {{- $href = printf "mailto:%s" $addr -}}
                   {{- end -}}
                 {{- end -}}
                 {{- if and $href $label -}}
-                  {{- $socialLinks = $socialLinks | append (dict "href" $href "label" $label "isMail" (hasPrefix $href "mailto:")) -}}
+                  {{- $socialLinks = $socialLinks | append (dict "href" $href "label" $label "isMail" (hasPrefix (lower $href) "mailto:")) -}}
                 {{- end -}}
               {{- end -}}
             {{- end -}}
@@ -115,7 +161,7 @@
         <ul class="author__social" role="list">
           {{- range $socialLinks }}
             <li>
-              <a href="{{ .href }}"{{ if not .isMail }} target="_blank"{{ end }} rel="me noopener noreferrer">{{ .label }}</a>
+              <a href="{{ .href }}" rel="{{ if .isMail }}me{{ else }}me noopener noreferrer{{ end }}">{{ .label }}</a>
             </li>
           {{- end }}
         </ul>
@@ -123,4 +169,5 @@
     </section>
     {{- end }}
 </main>
+{{- end }}
 {{ end }}

@@ -1,20 +1,34 @@
 {{ define "main" }}
-{{- $roll := site.Data.blogroll | default dict -}}
+{{- $roll := dict -}}
+{{- with index (partial "site-data.html" .) "blogroll" -}}
+  {{- if reflect.IsMap . -}}{{- $roll = . -}}{{- end -}}
+{{- end -}}
 {{- $opml := or (.OutputFormats.Get "OPML") (site.Home.OutputFormats.Get "OPML") -}}
 {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
-{{- $groups := index $roll "groups" | default slice -}}
-{{- $flatFeeds := index $roll "feeds" | default slice -}}
+{{- $groups := slice -}}
+{{- with index $roll "groups" -}}
+  {{- if reflect.IsSlice . -}}{{- $groups = . -}}{{- end -}}
+{{- end -}}
+{{- $flatFeeds := slice -}}
+{{- with index $roll "feeds" -}}
+  {{- if reflect.IsSlice . -}}{{- $flatFeeds = . -}}{{- end -}}
+{{- end -}}
 
 {{- $validGroups := slice -}}
 {{- $feedCount := 0 -}}
+{{- $xmlCount := 0 -}}
+{{- $defaultGroupName := i18n "feeds" | default "Feeds" -}}
 {{- range $groups -}}
   {{- if reflect.IsMap . -}}
     {{- $rawGroupName := "" -}}
     {{- with index . "name" -}}{{- $rawGroupName = strings.TrimSpace (printf "%v" .) -}}{{- end -}}
-    {{- $groupName := $rawGroupName | default "Feeds" -}}
+    {{- $groupName := $rawGroupName | default $defaultGroupName -}}
     {{- $groupDesc := "" -}}
     {{- with index . "description" -}}{{- $groupDesc = strings.TrimSpace (printf "%v" .) -}}{{- end -}}
-    {{- $rawFeeds := index . "feeds" | default slice -}}
+    {{- $rawFeeds := slice -}}
+    {{- with index . "feeds" -}}
+      {{- if reflect.IsSlice . -}}{{- $rawFeeds = . -}}{{- end -}}
+    {{- end -}}
     {{- $validFeeds := slice -}}
     {{- range $rawFeeds -}}
       {{- if reflect.IsMap . -}}
@@ -37,6 +51,7 @@
           {{- with try (urls.Parse $xmlRaw) -}}
             {{- if and (not .Err) (in (slice "http" "https") (lower .Value.Scheme)) (ne .Value.Hostname "") (not .Value.User) -}}
               {{- $xmlHref = $xmlRaw -}}
+              {{- $xmlCount = add $xmlCount 1 -}}
             {{- end -}}
           {{- end -}}
         {{- end -}}
@@ -83,6 +98,7 @@
       {{- with try (urls.Parse $xmlRaw) -}}
         {{- if and (not .Err) (in (slice "http" "https") (lower .Value.Scheme)) (ne .Value.Hostname "") (not .Value.User) -}}
           {{- $xmlHref = $xmlRaw -}}
+          {{- $xmlCount = add $xmlCount 1 -}}
         {{- end -}}
       {{- end -}}
     {{- end -}}
@@ -97,12 +113,13 @@
   {{- end -}}
 {{- end -}}
 {{- $feedCount = add $feedCount (len $validFlatFeeds) -}}
+{{- $showOpml := and $opml (or (gt $xmlCount 0) (ne (site.Home.OutputFormats.Get "rss") nil)) -}}
 
 {{- $rollTitle := "" -}}
 {{- with index $roll "title" -}}{{- $rollTitle = strings.TrimSpace (printf "%v" .) -}}{{- end -}}
 
 <main class="posts directory-page" id="main-content" tabindex="-1">
-  <h1>{{ strings.TrimSpace .Title | default $rollTitle | default "Blogroll" }}</h1>
+  <h1>{{ strings.TrimSpace .Title | default $rollTitle | default (i18n "blogroll" | default "Blogroll") }}</h1>
 
   {{- with .Content }}
     <div class="archive-intro">{{ . }}</div>
@@ -112,13 +129,13 @@
     {{- end }}
   {{- end }}
 
-  {{- if or $opml (gt $feedCount 0) }}
+  {{- if or $showOpml (gt $feedCount 0) }}
   <div class="directory-actions">
-    {{- with $opml }}
-      <a class="directory-action" href="{{ .RelPermalink }}" rel="alternate" type="text/x-opml" download="blogroll.opml">Download OPML</a>
+    {{- if $showOpml }}
+      <a class="directory-action" href="{{ $opml.RelPermalink }}" rel="alternate" type="text/x-opml" download="blogroll.opml">{{ i18n "downloadOpml" | default "Download OPML" }}</a>
     {{- end }}
     {{- if gt $feedCount 0 }}
-      <span class="directory-count">{{ $feedCount }} {{ if eq $feedCount 1 }}site{{ else }}sites{{ end }}</span>
+      <span class="directory-count">{{ $feedCount }} {{ i18n "siteCountUnit" $feedCount | default (cond (eq $feedCount 1) "site" "sites") }}</span>
     {{- end }}
   </div>
   {{- end }}
@@ -132,6 +149,7 @@
       {{- with $group.desc }}<p class="directory-group__desc">{{ . }}</p>{{ end }}
       <ul class="directory-list" role="list">
         {{- range $group.feeds }}
+          {{- $feedName := .title | default .htmlHref | default .xmlHref }}
           <li class="directory-item">
             <div class="directory-item__head">
               {{- if .htmlHref }}
@@ -140,7 +158,7 @@
                 <span class="directory-item__title">{{ .title | default .xmlHref }}</span>
               {{- end }}
               {{- if .xmlHref }}
-                <a class="directory-feed-link" href="{{ .xmlHref }}" rel="noopener noreferrer" aria-label="Feed for {{ .title | default .htmlHref | default .xmlHref }}">Feed</a>
+                <a class="directory-feed-link" href="{{ .xmlHref }}" rel="noopener noreferrer" aria-label="{{ i18n "feedFor" (dict "Title" $feedName) | default (printf "Feed for %s" $feedName) }}">{{ i18n "feed" | default "Feed" }}</a>
               {{- end }}
             </div>
             {{- with .desc }}
@@ -154,9 +172,10 @@
 
   {{- if gt (len $validFlatFeeds) 0 }}
     <section class="directory-group" aria-labelledby="group-ungrouped-feeds">
-      <h2 id="group-ungrouped-feeds">Feeds</h2>
+      <h2 id="group-ungrouped-feeds">{{ $defaultGroupName }}</h2>
       <ul class="directory-list" role="list">
         {{- range $validFlatFeeds }}
+          {{- $feedName := .title | default .htmlHref | default .xmlHref }}
           <li class="directory-item">
             <div class="directory-item__head">
               {{- if .htmlHref }}
@@ -165,7 +184,7 @@
                 <span class="directory-item__title">{{ .title | default .xmlHref }}</span>
               {{- end }}
               {{- if .xmlHref }}
-                <a class="directory-feed-link" href="{{ .xmlHref }}" rel="noopener noreferrer" aria-label="Feed for {{ .title | default .htmlHref | default .xmlHref }}">Feed</a>
+                <a class="directory-feed-link" href="{{ .xmlHref }}" rel="noopener noreferrer" aria-label="{{ i18n "feedFor" (dict "Title" $feedName) | default (printf "Feed for %s" $feedName) }}">{{ i18n "feed" | default "Feed" }}</a>
               {{- end }}
             </div>
             {{- with .desc }}
@@ -178,7 +197,7 @@
   {{- end }}
 
   {{- if eq $feedCount 0 }}
-    <p class="directory-empty">Add entries to <code>data/blogroll.toml</code> to populate this page.</p>
+    <p class="directory-empty">{{- with i18n "blogrollEmpty" }}{{ . }}{{- else }}Add entries to <code>data/blogroll.toml</code> to populate this page.{{- end }}</p>
   {{- end }}
 </main>
 {{ end }}

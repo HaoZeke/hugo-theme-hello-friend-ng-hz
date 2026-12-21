@@ -1,9 +1,6 @@
-{{ $hourInSec := 3600 }}
-
-{{ if gt .Lastmod (add (time .Date).Unix $hourInSec) }}
-  {{ with .Lastmod }}
-    <span class="post-moddate">
-      ({{ $.Site.Params.LastModDisplay }} {{ .Format ($.Site.Params.DateFormatSingle | default "2006-01-02") }})
-    </span>
-  {{ end }}
-{{ end }}
+{{- $hourInSec := 3600 -}}
+{{- if and (not .Date.IsZero) (not .Lastmod.IsZero) (gt .Lastmod.Unix (add .Date.Unix $hourInSec)) -}}
+  {{- $label := site.Params.lastModDisplay | default (i18n "lastUpdated" | default "Updated") -}}
+  {{- $fmt := site.Params.dateFormatSingle | default site.Params.dateform | default "2006-01-02" -}}
+  <span class="post-moddate">({{ $label }} <time datetime="{{ .Lastmod.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Lastmod.Format $fmt }}</time>)</span>
+{{- end -}}

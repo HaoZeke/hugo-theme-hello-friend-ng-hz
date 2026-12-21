@@ -1,8 +1,12 @@
 {{- $rss := .OutputFormats.Get "rss" -}}
 {{- $json := .OutputFormats.Get "jsonfeed" -}}
 {{- if or $rss $json }}
-<span class="archive-feeds" role="group" aria-label="{{ i18n "feeds" | default "Feeds" }}">
-  {{- with $rss }}<a class="archive-feeds__link" href="{{ .RelPermalink }}" type="application/rss+xml">RSS</a>{{- end }}
-  {{- with $json }}<a class="archive-feeds__link" href="{{ .RelPermalink }}" type="application/feed+json">JSON</a>{{- end }}
+  {{- $label := strings.TrimSpace (printf "%v" (partial "topic-title.html" .) | plainify | htmlUnescape) -}}
+  {{- if not $label -}}{{- $label = strings.TrimSpace (.Title | plainify | htmlUnescape) -}}{{- end -}}
+  {{- $groupLabel := i18n "feeds" | default "Feeds" -}}
+  {{- if $label -}}{{- $groupLabel = i18n "feedsFor" (dict "Title" $label) | default (printf "Feeds for %s" $label) -}}{{- end -}}
+<span class="archive-feeds" role="group" aria-label="{{ $groupLabel }}">
+  {{- with $rss }}<a class="archive-feeds__link" href="{{ .RelPermalink }}" type="application/rss+xml"{{ with $label }} aria-label="{{ . }} RSS"{{ end }}>RSS</a>{{- end }}
+  {{- with $json }}<a class="archive-feeds__link" href="{{ .RelPermalink }}" type="application/feed+json"{{ with $label }} aria-label="{{ . }} JSON"{{ end }}>JSON</a>{{- end }}
 </span>
 {{- end -}}

@@ -6,20 +6,21 @@
         {{- if eq . $current }}
           <span class="series-part" aria-current="page">
             <strong>{{ .LinkTitle }}</strong>
-            <span class="series-meta">You are here</span>
+            <span class="series-meta">{{ i18n "youAreHere" | default "You are here" }}</span>
           </span>
         {{- else }}
           <a class="series-part" href="{{ .RelPermalink }}">
             <span>{{ .LinkTitle }}</span>
             <span class="series-meta">
-              <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 Jan 2006" }}</time>
-              · {{ .ReadingTime }} min
+              {{- if not .Date.IsZero }}<time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 Jan 2006" }}</time> · {{ end -}}
+              {{ i18n "readingTimeShort" .ReadingTime | default (printf "%d min" .ReadingTime) }}
             </span>
           </a>
         {{- end }}
         {{- if partial "post-code-data.html" . -}}
+          {{- $plainTitle := .LinkTitle | plainify -}}
           <a class="series-source" href="{{ .RelPermalink }}#article-code"
-             aria-label="Code for {{ .LinkTitle | plainify }}">Code</a>
+             aria-label="{{ i18n "codeFor" (dict "Title" $plainTitle) | default (printf "Code for %s" $plainTitle) }}">{{ i18n "codeLabel" | default "Code" }}</a>
         {{- end -}}
       </div>
     </li>

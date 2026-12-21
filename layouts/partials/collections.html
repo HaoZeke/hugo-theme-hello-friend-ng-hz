@@ -2,27 +2,41 @@
   <h1>{{ .Title }}</h1>
   {{ with .Content }}<div class="archive-intro">{{ . }}</div>{{ end }}
   {{- $series := eq .Data.Plural "series" -}}
-  {{- $terms := .Pages.ByTitle -}}
-  {{- if $series }}{{ $terms = .Pages.ByDate.Reverse }}{{ end -}}
+  {{- $terms := slice -}}
+  {{- if $series -}}
+    {{- $terms = .Pages.ByDate.Reverse -}}
+  {{- else -}}
+    {{- $terms = .Pages.ByTitle -}}
+  {{- end -}}
+  {{- $nonEmpty := slice -}}
+  {{- range $terms -}}
+    {{- if gt (len .Pages) 0 -}}
+      {{- $nonEmpty = $nonEmpty | append . -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if gt (len $nonEmpty) 0 }}
   <ul class="collection-list" role="list">
-    {{- range $terms }}
+    {{- range $nonEmpty }}
       {{- $count := len .Pages -}}
-      {{- if $count }}
-        <li>
-          <a href="{{ .RelPermalink }}">
-            <span class="collection-title">{{ .LinkTitle }}</span>
-            <span class="topic-count">{{ $count }} {{ if eq $count 1 }}entry{{ else }}entries{{ end }}</span>
-          </a>
-          {{- if .Content }}
-            <div class="collection-intro">{{ .Content }}</div>
-          {{- else }}
-            {{- $item := index .Pages.ByDate.Reverse 0 }}
-            {{- if $series }}{{ $item = index .Pages.ByDate 0 }}{{ end }}
-            <p>{{ if $series }}Start with{{ else }}Latest{{ end }}
-              <a href="{{ $item.RelPermalink }}">{{ $item.LinkTitle }}</a></p>
-          {{- end }}
-        </li>
-      {{- end }}
+      <li>
+        <a href="{{ .RelPermalink }}">
+          <span class="collection-title">{{ .LinkTitle }}</span>
+          <span class="topic-count">{{ $count }} {{ i18n "entryCountUnit" $count | default (cond (eq $count 1) "entry" "entries") }}</span>
+        </a>
+        {{- if .Content }}
+          <div class="collection-intro">{{ .Content }}</div>
+        {{- else }}
+          {{- $item := false -}}
+          {{- if $series -}}
+            {{- $item = index .Pages.ByDate 0 -}}
+          {{- else -}}
+            {{- $item = index .Pages.ByDate.Reverse 0 -}}
+          {{- end -}}
+          <p>{{ if $series }}{{ i18n "collectionStartWith" | default "Start with" }}{{ else }}{{ i18n "collectionLatest" | default "Latest" }}{{ end }}
+            <a href="{{ $item.RelPermalink }}">{{ $item.LinkTitle }}</a></p>
+        {{- end }}
+      </li>
     {{- end }}
   </ul>
+  {{- end }}
 </main>

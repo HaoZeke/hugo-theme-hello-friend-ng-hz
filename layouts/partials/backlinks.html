@@ -11,8 +11,9 @@
   {{- $enabled = partial "integration-enabled.html" $cfg -}}
   {{- if reflect.IsMap $cfg -}}
     {{- with index $cfg "limit" -}}
-      {{- $n := int . -}}
-      {{- if gt $n 0 -}}{{- $limit = $n -}}{{- end -}}
+      {{- with try (int .) -}}
+        {{- if and (not .Err) (gt .Value 0) -}}{{- $limit = .Value -}}{{- end -}}
+      {{- end -}}
     {{- end -}}
     {{- with index $cfg "title" -}}
       {{- $t := strings.TrimSpace (printf "%v" .) -}}
@@ -33,7 +34,12 @@
   {{- end -}}
   {{- $basePrefix := cond (ne $basePath "") (printf "%s/" $basePath) "" -}}
   {{- $rel := .RelPermalink -}}
-  {{- if and $basePrefix (hasPrefix $rel $basePrefix) -}}
+  {{- with try (urls.Parse $rel) -}}
+    {{- if and (not .Err) .Value .Value.Path -}}
+      {{- $rel = .Value.Path -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and $basePath (or (eq $rel $basePath) (hasPrefix $rel $basePrefix)) -}}
     {{- $rel = strings.TrimPrefix $basePath $rel -}}
   {{- end -}}
   {{- $key := lower (printf "/%s/" (strings.Trim $rel "/")) -}}
@@ -44,18 +50,24 @@
   {{- $total := len $refs -}}
   {{- if gt $total 0 -}}
     {{- $shown := $refs | first $limit -}}
+    {{- $shownCount := len $shown -}}
 <aside class="backlinks" aria-labelledby="backlinks-heading">
   <h2 id="backlinks-heading" class="backlinks__heading">{{ $heading }} <span class="backlinks__count">({{ $total }})</span></h2>
   <ul class="backlinks__list" role="list">
     {{- range $shown }}
     <li class="backlinks__item">
       <a class="backlinks__link" href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>
+      {{- if not .Date.IsZero }}
       <span class="backlinks__meta">
         <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format (site.Params.dateform | default "Jan 2, 2006") }}</time>
       </span>
+      {{- end }}
     </li>
     {{- end }}
   </ul>
+  {{- if gt $total $shownCount }}
+  <p class="backlinks__more">{{ i18n "backlinksMore" (dict "Count" (sub $total $shownCount)) | default (printf "and %d more" (sub $total $shownCount)) }}</p>
+  {{- end }}
 </aside>
   {{- end -}}
 {{- end -}}

@@ -1,6 +1,9 @@
 {{ define "main" }}
+  {{- if eq .Kind "taxonomy" }}
+    {{ partial "collections.html" . }}
+  {{- else }}
   <main class="posts series-index" id="main-content" tabindex="-1">
-    {{ with .Parent }}<a class="archive-back" href="{{ .RelPermalink }}">All {{ lower .Title }}</a>{{ end }}
+    {{ with .Parent }}<a class="archive-back" href="{{ .RelPermalink }}">{{ i18n "allItems" (dict "Title" (lower .Title)) | default (printf "All %s" (lower .Title)) }}</a>{{ end }}
     <div class="archive-head">
       <h1>{{ .Title }}</h1>
       {{- partial "feed-links.html" . -}}
@@ -8,4 +11,5 @@
     {{ with .Content }}<div class="archive-intro">{{ . }}</div>{{ end }}
     {{ partial "series-list.html" (dict "term" . "current" nil) }}
   </main>
+  {{- end }}
 {{ end }}

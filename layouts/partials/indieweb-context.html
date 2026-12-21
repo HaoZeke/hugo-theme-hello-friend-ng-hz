@@ -1,9 +1,9 @@
 {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
 {{- $kinds := slice
-  (dict "keys" (slice "in-reply-to" "inreplyto" "in_reply_to") "class" "u-in-reply-to" "label" "In reply to")
-  (dict "keys" (slice "bookmark-of" "bookmarkof" "bookmark_of") "class" "u-bookmark-of" "label" "Bookmark of")
-  (dict "keys" (slice "like-of" "likeof" "like_of") "class" "u-like-of" "label" "Liked")
-  (dict "keys" (slice "repost-of" "repostof" "repost_of") "class" "u-repost-of" "label" "Reposted")
+  (dict "keys" (slice "in-reply-to" "inreplyto" "in_reply_to") "class" "u-in-reply-to" "label" (i18n "inReplyTo" | default "In reply to"))
+  (dict "keys" (slice "bookmark-of" "bookmarkof" "bookmark_of") "class" "u-bookmark-of" "label" (i18n "bookmarkOf" | default "Bookmark of"))
+  (dict "keys" (slice "like-of" "likeof" "like_of") "class" "u-like-of" "label" (i18n "liked" | default "Liked"))
+  (dict "keys" (slice "repost-of" "repostof" "repost_of") "class" "u-repost-of" "label" (i18n "reposted" | default "Reposted"))
 -}}
 {{- $entries := slice -}}
 {{- range $kind := $kinds -}}
@@ -41,8 +41,8 @@
   {{- end -}}
 {{- end -}}
 {{- if gt (len $entries) 0 }}
-<aside class="indieweb-context" aria-label="Post context">
-  <ul class="indieweb-context__list">
+<aside class="indieweb-context" aria-label="{{ i18n "postContext" | default "Post context" }}">
+  <ul class="indieweb-context__list" role="list">
     {{- range $entries }}
     <li class="indieweb-context__item">
       <span class="indieweb-context__kind">{{ .label }}</span>
