@@ -1,11 +1,7 @@
-<!-- https://github.com/mathjax/MathJax/issues/1988#issuecomment-384978927
-     Use plain Javascript to prevent the use of window.eval(). Then
-     'unsafe-eval' won't be needed to be added to script-src CSP.
-
-     Also move the mathjax config to a separate file from the inline script so
-     that 'unsafe-inline can also be removed from script-src CSP.
--->
-<script src="{{ "js/mathjax-config.js" | relURL }}"></script>
-
-<!-- Use MathJax 3 for faster loading -->
-<script id="MathJax-script" async src="https://unpkg.com/mathjax@3.2.2/es5/tex-chtml.js" integrity="sha384-AHAnt9ZhGeHIrydA1Kp1L7FN+2UosbF7RQg6C+9Is/a7kDpQ1684C2iH2VWil6r4" crossorigin="anonymous"></script>
+{{- /*
+  mathjax.html — CSP-safe MathJax 3 loader (external fingerprinted config + SRI).
+  No 'unsafe-inline' or 'unsafe-eval' needed in script-src.
+*/ -}}
+{{- $mjCfg := resources.Get "js/mathjax-config.js" | js.Build (dict "minify" true) | resources.Fingerprint "sha512" }}
+<script src="{{ $mjCfg.RelPermalink }}" integrity="{{ $mjCfg.Data.Integrity }}" defer></script>
+<script id="MathJax-script" defer src="https://unpkg.com/mathjax@3.2.2/es5/tex-chtml.js" integrity="sha384-AHAnt9ZhGeHIrydA1Kp1L7FN+2UosbF7RQg6C+9Is/a7kDpQ1684C2iH2VWil6r4" crossorigin="anonymous" referrerpolicy="no-referrer"></script>

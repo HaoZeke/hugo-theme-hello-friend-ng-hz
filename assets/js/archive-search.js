@@ -152,6 +152,10 @@
     return form.dataset.backend === "babbler" && typeof window.babblerSearch === "function";
   }
 
+  function pagefindEnabled() {
+    return form.dataset.backend === "pagefind" && typeof window.pagefindSearch === "function";
+  }
+
   async function local(id, query, sections, include, note) {
     try {
       const rows = await archive();
@@ -180,7 +184,19 @@
   async function search(id, query, sections, include, comments) {
     status.textContent = "Searching…";
     let note = "";
-    if (hostedEnabled()) {
+    if (pagefindEnabled()) {
+      try {
+        const found = await window.pagefindSearch(form.dataset, query, sections);
+        if (id !== revision) return;
+        if (fields) fields.hidden = true;
+        if (babblerFields) babblerFields.hidden = true;
+        render(found, query);
+        return;
+      } catch (_) {
+        if (id !== revision) return;
+        note = "(Pagefind index is unavailable, so this used the local index.)";
+      }
+    } else if (hostedEnabled()) {
       if (Date.now() >= hostedRetryAt) {
         const controller = new AbortController();
         pending = controller;

@@ -1,0 +1,184 @@
+{{- /*
+  responsive-image.html — renders an accessible <img> or responsive WebP <picture>
+  with intrinsic width/height (zero CLS), lazy/eager loading, and optional fetchpriority.
+
+  Accepts a dict with:
+    Page          Hugo Page context (for page-bundle resource lookup)
+    src           Source path or URL (required)
+    alt           Alt text (string)
+    title         Optional title attribute
+    class         Optional class on <img>
+    id            Optional id on <img>
+    width         Optional explicit width attribute
+    height        Optional explicit height attribute
+    loading       "lazy" (default) | "eager" | ""
+    decoding      "async" (default) | "sync" | "auto" | ""
+    fetchpriority "high" | "low" | "auto" | ""
+    sizes         Optional sizes attribute (default from params.responsiveImages.sizes or "(max-width: 768px) 100vw, 44rem")
+    style         Optional inline CSS (omitted when empty for strict CSP)
+    attrs         Optional map of extra attributes (filtered through safe allowlist)
+*/ -}}
+{{- $page := index . "Page" -}}
+{{- $rawSrc := strings.TrimSpace (printf "%v" (index . "src" | default "")) -}}
+{{- if $rawSrc -}}
+  {{- $src := $rawSrc -}}
+  {{- $res := false -}}
+  {{- $fromPageBundle := false -}}
+  {{- $staticPath := "" -}}
+  {{- with try (urls.Parse $rawSrc) -}}
+    {{- if not .Err -}}
+      {{- $u := .Value -}}
+      {{- if and (not $u.IsAbs) (not $u.Host) $u.Path -}}
+        {{- $path := strings.TrimPrefix "/" $u.Path -}}
+        {{- if $page -}}
+          {{- with or ($page.Resources.Get $u.Path) ($page.Resources.Get $path) -}}
+            {{- $res = . -}}
+            {{- $fromPageBundle = true -}}
+          {{- end -}}
+        {{- end -}}
+        {{- if not $res -}}
+          {{- with or (resources.Get $u.Path) (resources.Get $path) -}}
+            {{- $res = . -}}
+          {{- end -}}
+        {{- end -}}
+        {{- if $res -}}
+          {{- if and (not $fromPageBundle) (fileExists (printf "static/%s" $path)) -}}
+            {{- $staticPath = $path -}}
+            {{- $src = $path | relURL -}}
+          {{- else -}}
+            {{- $src = $res.RelPermalink -}}
+          {{- end -}}
+        {{- else if hasPrefix $u.Path "/" -}}
+          {{- $src = $path | relURL -}}
+        {{- end -}}
+        {{- with $u.RawQuery -}}
+          {{- $src = printf "%s?%s" $src . -}}
+        {{- end -}}
+        {{- with $u.Fragment -}}
+          {{- $src = printf "%s#%s" $src . -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $attrs := dict -}}
+  {{- with index . "attrs" -}}
+    {{- if reflect.IsMap . -}}{{- $attrs = . -}}{{- end -}}
+  {{- end -}}
+
+  {{- $dimensionTypes := slice "jpeg" "png" "gif" "webp" "bmp" "tiff" -}}
+  {{- $resizableTypes := slice "jpeg" "png" "webp" "bmp" "tiff" -}}
+  {{- $isRaster := and $res (eq $res.MediaType.MainType "image") (in $dimensionTypes $res.MediaType.SubType) -}}
+  {{- $isResizable := and $res (eq $res.MediaType.MainType "image") (in $resizableTypes $res.MediaType.SubType) -}}
+
+  {{- $width := index . "width" | default (index $attrs "width") -}}
+  {{- $height := index . "height" | default (index $attrs "height") -}}
+  {{- if and (not $width) (not $height) $isRaster -}}
+    {{- $width = $res.Width -}}
+    {{- $height = $res.Height -}}
+  {{- end -}}
+
+  {{- $alt := index . "alt" | default "" -}}
+  {{- $title := index . "title" | default (index $attrs "title") -}}
+  {{- $class := index . "class" | default (index $attrs "class") -}}
+  {{- $id := index . "id" | default (index $attrs "id") -}}
+  {{- $style := index . "style" | default "" -}}
+
+  {{- $loading := "lazy" -}}
+  {{- if isset . "loading" -}}
+    {{- $loading = printf "%v" (index . "loading") -}}
+  {{- else if isset $attrs "loading" -}}
+    {{- $loading = printf "%v" (index $attrs "loading") -}}
+  {{- end -}}
+
+  {{- $decoding := "async" -}}
+  {{- if isset . "decoding" -}}
+    {{- $decoding = printf "%v" (index . "decoding") -}}
+  {{- else if isset $attrs "decoding" -}}
+    {{- $decoding = printf "%v" (index $attrs "decoding") -}}
+  {{- end -}}
+
+  {{- $fetchpriority := index . "fetchpriority" | default (index $attrs "fetchpriority") | default "" -}}
+
+  {{- /* Check responsive WebP configuration (enabled by default). */ -}}
+  {{- $respEnabled := true -}}
+  {{- $widths := slice 480 800 1200 -}}
+  {{- $quality := 82 -}}
+  {{- $defaultSizes := "(max-width: 768px) 100vw, 44rem" -}}
+  {{- $falsy := slice "false" "0" "no" "off" "" -}}
+  {{- with site.Params.responsiveImages -}}
+    {{- if reflect.IsMap . -}}
+      {{- if isset . "enabled" -}}
+        {{- $v := index . "enabled" -}}
+        {{- $respEnabled = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+      {{- end -}}
+      {{- with index . "widths" -}}
+        {{- if reflect.IsSlice . -}}
+          {{- $cleanWidths := slice -}}
+          {{- range . -}}
+            {{- $w := int . -}}
+            {{- if ge $w 160 -}}{{- $cleanWidths = $cleanWidths | append $w -}}{{- end -}}
+          {{- end -}}
+          {{- if gt (len $cleanWidths) 0 -}}{{- $widths = sort $cleanWidths -}}{{- end -}}
+        {{- end -}}
+      {{- end -}}
+      {{- with index . "quality" -}}
+        {{- $q := int . -}}
+        {{- if and (ge $q 1) (le $q 100) -}}{{- $quality = $q -}}{{- end -}}
+      {{- end -}}
+      {{- with index . "sizes" -}}
+        {{- $s := strings.TrimSpace (printf "%v" .) -}}
+        {{- if $s -}}{{- $defaultSizes = $s -}}{{- end -}}
+      {{- end -}}
+    {{- else -}}
+      {{- $respEnabled = and (ne . nil) (not (not .)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" .))))) -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $sizes := index . "sizes" | default (index $attrs "sizes") | default $defaultSizes -}}
+  {{- $webpSrcset := slice -}}
+  {{- if and $respEnabled $isResizable (not (isset $attrs "srcset")) (ge $res.Width 160) -}}
+    {{- $seenWidths := slice -}}
+    {{- range $w := $widths -}}
+      {{- if and (lt $w $res.Width) (not (in $seenWidths $w)) -}}
+        {{- with $res.Resize (printf "%dx webp q%d" $w $quality) -}}
+          {{- $webpSrcset = $webpSrcset | append (printf "%s %dw" .RelPermalink .Width) -}}
+          {{- $seenWidths = $seenWidths | append $w -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if not (in $seenWidths $res.Width) -}}
+      {{- if eq $res.MediaType.SubType "webp" -}}
+        {{- $fullWebpURL := cond (ne $staticPath "") ($staticPath | relURL) $res.RelPermalink -}}
+        {{- $webpSrcset = $webpSrcset | append (printf "%s %dw" $fullWebpURL $res.Width) -}}
+      {{- else -}}
+        {{- with $res.Resize (printf "%dx webp q%d" $res.Width $quality) -}}
+          {{- $webpSrcset = $webpSrcset | append (printf "%s %dw" .RelPermalink .Width) -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $allowedExtra := slice "sizes" "srcset" "referrerpolicy" "crossorigin" "role" "tabindex" -}}
+  {{- $usePicture := gt (len $webpSrcset) 0 -}}
+  {{- if $usePicture }}<picture><source type="image/webp" srcset="{{ delimit $webpSrcset ", " }}" sizes="{{ $sizes }}">{{ end -}}
+<img src="{{ $src }}" alt="{{ $alt }}"
+  {{- with $title }} title="{{ . }}"{{- end }}
+  {{- with $class }} class="{{ . }}"{{- end }}
+  {{- with $id }} id="{{ . }}"{{- end }}
+  {{- with $width }} width="{{ . }}"{{- end }}
+  {{- with $height }} height="{{ . }}"{{- end }}
+  {{- with $loading }} loading="{{ . }}"{{- end }}
+  {{- with $decoding }} decoding="{{ . }}"{{- end }}
+  {{- with $fetchpriority }} fetchpriority="{{ . }}"{{- end }}
+  {{- with $style }} style="{{ . | safeCSS }}"{{- end }}
+  {{- range $k, $v := $attrs -}}
+    {{- $lk := lower $k -}}
+    {{- $isAllowed := or (in $allowedExtra $lk) (and (or (strings.HasPrefix $lk "aria-") (strings.HasPrefix $lk "data-")) (findRE `^(aria|data)-[a-z][a-z0-9-]*$` $lk)) -}}
+    {{- if $isAllowed -}}
+      {{- printf " %s=\"%s\"" $lk (printf "%v" $v | htmlEscape) | safeHTMLAttr -}}
+    {{- end -}}
+  {{- end -}}
+>
+  {{- if $usePicture }}</picture>{{ end -}}
+{{- end -}}

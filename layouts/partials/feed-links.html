@@ -1,0 +1,8 @@
+{{- $rss := .OutputFormats.Get "rss" -}}
+{{- $json := .OutputFormats.Get "jsonfeed" -}}
+{{- if or $rss $json }}
+<span class="archive-feeds" aria-label="{{ i18n "feeds" | default "Feeds" }}">
+  {{- with $rss }}<a class="archive-feeds__link" href="{{ .RelPermalink }}" type="application/rss+xml">RSS</a>{{- end }}
+  {{- with $json }}<a class="archive-feeds__link" href="{{ .RelPermalink }}" type="application/feed+json">JSON</a>{{- end }}
+</span>
+{{- end -}}

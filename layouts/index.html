@@ -14,14 +14,25 @@
             {{- end }}
 
             {{- with .Site.Params.homeAddl }}
-                <p>{{ $.RenderString (dict "display" "inline") . }}</p>
+                {{- $addl := $.RenderString (dict "display" "inline") . -}}
+                {{- $researchURL := "" -}}
+                {{- with or site.Params.author site.Params.Author -}}
+                    {{- if reflect.IsMap . -}}
+                        {{- $researchURL = strings.TrimRight "/" (strings.TrimSpace (printf "%v" (index . "researchurl" | default ""))) -}}
+                    {{- end -}}
+                {{- end -}}
+                {{- if and $researchURL (hasPrefix $researchURL "https://") -}}
+                    {{- $escaped := replaceRE `([.*+?^${}()|[\]\\])` `\$1` $researchURL -}}
+                    {{- $addl = replaceRE (printf `(href="%s/?")` $escaped) `$1 rel="me"` $addl -}}
+                {{- end -}}
+                <p>{{ $addl | safeHTML }}</p>
             {{- end }}
         </div>
         {{- if .Site.Params.showLatestPost }}
-            {{- $sections := partial "content-sections.html" . -}}
+            {{- $sections := site.Params.latestPostSections | default (partial "content-sections.html" .) -}}
             {{- range first 1 (where site.RegularPages.ByDate.Reverse "Section" "in" $sections) }}
                 <section class="home-latest" aria-labelledby="latest-post">
-                    <h2 id="latest-post">Latest post</h2>
+                    <h2 id="latest-post">{{ i18n "latestPost" | default "Latest post" }}</h2>
                     <p class="home-latest-title"><a href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a></p>
                     <p class="home-latest-meta">
                         <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time>

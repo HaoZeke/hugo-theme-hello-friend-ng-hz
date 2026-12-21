@@ -9,6 +9,54 @@ other = "Übersetzungen"
 [postAvailable]
 other = "Auch verfügbar auf"
 
+[search]
+other = "Suche"
+
+[toggleMenu]
+other = "Menü umschalten"
+
+[darkTheme]
+other = "Dunkles Design umschalten"
+
+[skipToContent]
+other = "Zum Inhalt springen"
+
+[latestPost]
+other = "Neuester Beitrag"
+
+[readOtherPosts]
+other = "Weitere Beiträge lesen"
+
+[feeds]
+other = "Feeds"
+
+
+# Alerts
+#
+[alertNote]
+other = "Hinweis"
+
+[alertTip]
+other = "Tipp"
+
+[alertImportant]
+other = "Wichtig"
+
+[alertWarning]
+other = "Warnung"
+
+[alertCaution]
+other = "Achtung"
+
+
+# Footnotes
+#
+[footnote]
+other = "Fußnote"
+
+[closeFootnote]
+other = "Fußnote schließen"
+
 
 # 404.html
 #
@@ -16,10 +64,10 @@ other = "Auch verfügbar auf"
 other = "Archiv"
 
 [home]
-other = "Home"
+other = "Startseite"
 
 [notFound]
-other = "Oops, Seite nicht gefunden ..."
+other = "Oops, Seite nicht gefunden …"
 
 
 # posts/single.html

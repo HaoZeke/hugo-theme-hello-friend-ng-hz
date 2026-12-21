@@ -1,10 +1,16 @@
-{{ if .Get "src" }}
-    <img
-        src="{{ .Get "src" }}"
-        alt="{{ .Get "alt" | default "" | plainify }}"
-        class="{{ .Get "position" | default "left" }}"
-        {{ with .Get "style" }} style="{{ . | safeCSS }}" {{ end }}
-        loading="lazy"
-        decoding="async"
-    />
-{{ end }}
+{{- with .Get "src" -}}
+  {{- partial "responsive-image.html" (dict
+    "Page" $.Page
+    "src" .
+    "alt" ($.Get "alt" | default "" | plainify)
+    "title" ($.Get "title")
+    "class" ($.Get "position" | default "left")
+    "width" ($.Get "width")
+    "height" ($.Get "height")
+    "loading" ($.Get "loading" | default "lazy")
+    "decoding" ($.Get "decoding" | default "async")
+    "fetchpriority" ($.Get "fetchpriority")
+    "sizes" ($.Get "sizes")
+    "style" ($.Get "style")
+  ) -}}
+{{- end -}}

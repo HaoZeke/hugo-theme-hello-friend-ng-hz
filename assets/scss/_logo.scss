@@ -1,4 +1,11 @@
+@use "sass:map";
+@use "sass:meta";
+@use "hugo:vars" as h;
 @use "config" as *;
+
+$_logo-vars: meta.module-variables("h");
+$_logo-cursor-color: map.get($_logo-vars, "logo-cursor-color") or map.get($_logo-vars, "logo_cursor_color");
+$_logo-cursor-duration: map.get($_logo-vars, "logo-cursor-duration") or map.get($_logo-vars, "logo_cursor_duration");
 
 @layer components {
   .logo {
@@ -31,10 +38,23 @@
       display: inline-block;
       inline-size: 0.625rem;
       block-size: 1rem;
-      background: var(--logo-cursor, var(--link));
       margin-inline-start: 0.3rem;
       border-radius: 1px;
-      animation: cursor var(--logo-cursor-duration, 1s) infinite;
+      @if $_logo-cursor-color {
+        background: var(--logo-cursor, #{$_logo-cursor-color});
+      } @else {
+        background: var(--logo-cursor, var(--link));
+      }
+      @if $_logo-cursor-duration {
+        animation: cursor var(--logo-cursor-duration, #{$_logo-cursor-duration}) infinite;
+      } @else {
+        animation: cursor var(--logo-cursor-duration, 1s) infinite;
+      }
+
+      &--disabled {
+        visibility: hidden;
+        animation: none;
+      }
     }
   }
 }

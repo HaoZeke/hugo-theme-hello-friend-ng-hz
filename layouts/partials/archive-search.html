@@ -102,14 +102,25 @@
     {{- end -}}
   {{- end -}}
 {{- end -}}
+{{- $pagefind := eq (lower $backend) "pagefind" -}}
+{{- $pagefindBundle := "pagefind/pagefind.js" | relURL -}}
+{{- if $pagefind -}}
+  {{- with or (index $search "pagefindbundle") (index $search "pagefindBundle") -}}
+    {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+    {{- if and $cand (not (hasPrefix $cand "//")) (not (in $cand ":")) (not (in $cand `\`)) (not (in $cand "..")) (not (findRE $badURLChars $cand 1)) -}}
+      {{- $pagefindBundle = strings.TrimPrefix "/" $cand | relURL -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
 <main class="posts search-page" id="main-content" tabindex="-1">
-  <h1 class="post-title">{{ .Title | default "Search" }}</h1>
+  <h1 class="post-title">{{ .Title | default (i18n "search" | default "Search") }}</h1>
   <p>Browse <a href="{{ "tags/" | relLangURL }}">tags</a>,
     <a href="{{ "categories/" | relLangURL }}">categories</a> or
     <a href="{{ "series/" | relLangURL }}">series</a>.</p>
   <noscript>Searching the full text requires JavaScript.</noscript>
   <form role="search" class="search-container" hidden data-index="{{ "index.json" | relLangURL }}"
-    {{- if $babbler }} data-backend="babbler" data-babbler-host="{{ $host }}" data-babbler-site="{{ $siteID }}" data-babbler-origin="{{ $origin }}" data-babbler-comments="{{ if $incComments }}true{{ else }}false{{ end }}"
+    {{- if $pagefind }} data-backend="pagefind" data-pagefind-bundle="{{ $pagefindBundle }}"
+    {{- else if $babbler }} data-backend="babbler" data-babbler-host="{{ $host }}" data-babbler-site="{{ $siteID }}" data-babbler-origin="{{ $origin }}" data-babbler-comments="{{ if $incComments }}true{{ else }}false{{ end }}"
     {{- else if eq $backend "docsearch" }}
       {{- with site.Params.algolia }}{{ if reflect.IsMap . }} data-app="{{ .appID }}" data-key="{{ .apiKey }}" data-name="{{ .indexName }}"{{ end }}
       {{- end }}
@@ -140,15 +151,22 @@
   <p id="search-status" role="status" aria-atomic="true"></p>
   <ul id="search-results" role="list"></ul>
 </main>
+{{- $jsOpts := dict "minify" true "target" "es2020" -}}
 {{- with resources.Get "js/algolia-fallback.js" }}
-  {{- $fallback := . | resources.Minify | resources.Fingerprint "sha512" }}
+  {{- $fallback := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script src="{{ $fallback.RelPermalink }}" integrity="{{ $fallback.Data.Integrity }}" defer></script>
+{{- end }}
+{{- if $pagefind }}
+  {{- with resources.Get "js/pagefind-search.js" }}
+    {{- $pf := . | resources.Minify | resources.Fingerprint "sha512" }}
+<script src="{{ $pf.RelPermalink }}" integrity="{{ $pf.Data.Integrity }}" defer></script>
+  {{- end }}
 {{- end }}
 {{- if $babbler }}
   {{- with resources.Get "js/babbler-search.js" }}
-    {{- $hosted := . | resources.Minify | resources.Fingerprint "sha512" }}
+    {{- $hosted := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script src="{{ $hosted.RelPermalink }}" integrity="{{ $hosted.Data.Integrity }}" defer></script>
   {{- end }}
 {{- end }}
-{{- $script := resources.Get "js/archive-search.js" | resources.Minify | resources.Fingerprint "sha512" }}
+{{- $script := resources.Get "js/archive-search.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}" defer></script>

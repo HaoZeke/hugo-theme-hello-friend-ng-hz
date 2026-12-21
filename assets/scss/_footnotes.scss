@@ -31,9 +31,153 @@
       opacity: 1;
     }
   }
+
+  /* Zero-CDN native HTML Popover API footnotes */
+  .footnote-popover__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 1.55em;
+    min-block-size: 1.55em;
+    padding: 0 0.32em;
+    margin-inline: 0.1em;
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-secondary);
+    color: var(--link);
+    font-family: var(--font-mono);
+    font-size: 0.78em;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    vertical-align: baseline;
+    transition: background-color var(--transition), color var(--transition), border-color var(--transition);
+
+    &:where(:hover, :focus-visible),
+    &.is-active {
+      background-color: var(--link);
+      color: var(--bg);
+      border-color: var(--link);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .footnote-popover {
+    position: fixed;
+    inset: auto;
+    left: var(--fn-left, 1rem);
+    top: var(--fn-top, 1rem);
+    margin: 0;
+    padding: 0;
+    inline-size: min(24rem, calc(100vw - 1.5rem));
+    max-block-size: min(55dvh, 22rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+    background-color: var(--bg-secondary);
+    color: var(--fg);
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    font-family: var(--font-sans);
+    font-size: 0.92rem;
+    line-height: #{$body-line-height};
+    opacity: 0;
+    transform: translateY(4px);
+    transition:
+      opacity var(--transition),
+      transform var(--transition),
+      overlay var(--transition) allow-discrete,
+      display var(--transition) allow-discrete;
+
+    &:popover-open {
+      opacity: 1;
+      transform: translateY(0);
+
+      @starting-style {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+    }
+
+    &__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.4rem 0.75rem;
+      border-block-end: 1px solid var(--border);
+      background-color: var(--bg-header);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--fg-secondary);
+    }
+
+    &__title {
+      font-weight: 600;
+    }
+
+    &__close {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-inline-size: 1.75rem;
+      min-block-size: 1.75rem;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--fg-secondary);
+      font-size: 1.15rem;
+      line-height: 1;
+      cursor: pointer;
+
+      &:where(:hover, :focus-visible) {
+        color: var(--fg);
+        background-color: var(--highlight);
+        border-color: var(--border-control);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+      }
+    }
+
+    &__body {
+      padding: 0.75rem 1rem;
+      overflow-wrap: anywhere;
+
+      > :first-child {
+        margin-block-start: 0;
+      }
+
+      > :last-child {
+        margin-block-end: 0;
+      }
+
+      a {
+        color: var(--link);
+        text-decoration: underline;
+        text-underline-offset: 0.18em;
+      }
+    }
+  }
+
+  /* Native build-time MathML (opt-in transform.ToMath) */
+  .math-block {
+    margin-block: 1.25rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    text-align: center;
+    padding-block: 0.25rem;
+  }
 }
 
-/* Unlayered vendor integration for external littlefoot.css (loaded before main.css). */
+/* Unlayered vendor integration for optional legacy littlefoot.css (mode = "littlefoot"). */
 .littlefoot {
   --popover-background-color: var(--bg-secondary);
   --popover-text-color: var(--fg);

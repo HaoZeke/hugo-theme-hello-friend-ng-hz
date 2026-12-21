@@ -113,13 +113,14 @@
     {{- end -}}
   {{- end -}}
   {{- if $src }}
+    {{- $jsOpts := dict "minify" true "target" "es2020" -}}
     {{- if $optOutGlobal }}
-      {{- $optOutJS := resources.Get "js/antics-optout.js" | resources.Minify | resources.Fingerprint "sha512" }}
+      {{- $optOutJS := resources.Get "js/antics-optout.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $optOutJS.RelPermalink }}" integrity="{{ $optOutJS.Data.Integrity }}"></script>
     {{- end }}
 <script defer{{ if $errors }} data-errors="true"{{ end }}{{ with $token }} data-token="{{ . }}"{{ end }}{{ with $api }} data-api="{{ . }}"{{ end }} src="{{ $src }}"{{ with $integrity }} integrity="{{ . }}"{{ end }}{{ if or $isCrossOrigin $integrity }} crossorigin="anonymous"{{ end }} referrerpolicy="strict-origin-when-cross-origin"></script>
     {{- if $outbound }}
-      {{- $outboundJS := resources.Get "js/antics-outbound.js" | resources.Minify | resources.Fingerprint "sha512" }}
+      {{- $outboundJS := resources.Get "js/antics-outbound.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $outboundJS.RelPermalink }}" integrity="{{ $outboundJS.Data.Integrity }}"></script>
     {{- end }}
   {{- end }}

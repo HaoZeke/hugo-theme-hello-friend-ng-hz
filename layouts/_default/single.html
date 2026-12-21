@@ -2,15 +2,16 @@
     <main class="post" id="main-content" tabindex="-1">
 
         {{- if .IsTranslated }}
-        <div class="post-info">
-            {{ i18n "postAvailable" }}
-            {{ range .Translations }}
-                <a class="translation-link" href="{{ .Permalink }}" hreflang="{{ .Lang }}" aria-label="{{ .Language.LanguageName | default .Lang }}"><span aria-hidden="true" class="flag flag-icon flag-icon-{{ index $.Site.Data.langFlags (.Lang) }} flag-icon-squared"></span></a>
-            {{ end }}
-        </div>
+        <nav class="post-info post-translations" aria-label="{{ i18n "translations" | default "Translations" }}">
+            <span>{{ i18n "postAvailable" }}</span>
+            {{- range .Translations }}
+                <a class="translation-link" href="{{ .Permalink }}" hreflang="{{ .Lang }}" lang="{{ .Lang }}">{{ .Language.LanguageName | default (upper .Lang) }}</a>
+            {{- end }}
+        </nav>
         {{- end }}
 
-        <article class="h-entry">
+        {{- $isPagefind := eq (lower (printf "%v" (site.Params.search.backend | default ""))) "pagefind" -}}
+        <article class="h-entry"{{ if $isPagefind }} data-pagefind-body data-pagefind-filter="section:{{ .Section }}"{{ end }}>
             <div class="post-title-with-pdf">
                 <h1 class="post-title p-name"><a class="u-url" href="{{ .Permalink }}">{{ .Title | markdownify }}</a></h1>
                 {{- if not (.HasShortcode "packages-catalog") }}{{- partial "pdf-export.html" . -}}{{ end }}
@@ -18,9 +19,19 @@
             {{- if in (partial "content-sections.html" .) .Section }}{{ partial "article-byline.html" . }}{{ end }}
             {{- partial "series-position.html" . -}}
             {{- partial "post-code.html" . -}}
-            {{ with .Params.Cover }}
-                <img src="{{ printf "img/%s" . | relURL }}" class="post-cover" alt="{{ $.Params.coverAlt | default (printf "Cover image for %s" ($.Title | plainify)) }}" loading="lazy" decoding="async" />
-            {{ end }}
+            {{- with .Params.Cover }}
+                {{- $coverSrc := cond (or (hasPrefix . "https://") (hasPrefix . "http://") (hasPrefix . "/")) . (printf "/img/%s" .) -}}
+                {{- partial "responsive-image.html" (dict
+                  "Page" $
+                  "src" $coverSrc
+                  "class" "post-cover"
+                  "alt" ($.Params.coverAlt | default (printf "Cover image for %s" ($.Title | plainify)))
+                  "loading" "eager"
+                  "decoding" "sync"
+                  "fetchpriority" "high"
+                  "sizes" "(max-width: 768px) 100vw, 44rem"
+                ) -}}
+            {{- end }}
 
             <div class="article-body">
                 {{- partial "article-contents.html" . -}}

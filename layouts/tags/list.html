@@ -47,7 +47,7 @@
           </section>
         {{- end }}
       </div>
-      {{ $filter := resources.Get "js/tag-filter.js" | resources.Minify | resources.Fingerprint "sha512" }}
+      {{ $filter := resources.Get "js/tag-filter.js" | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
       <script src="{{ $filter.RelPermalink }}" integrity="{{ $filter.Data.Integrity }}" defer></script>
     </main>
   {{- else }}

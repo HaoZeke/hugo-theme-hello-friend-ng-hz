@@ -26,12 +26,7 @@
         {{ else }}
             <span class="logo__mark" aria-hidden="true">&gt;</span>
             <span class="logo__text">{{ with .Site.Params.Logo.logoText }}{{ . }}{{ else }}hello{{ end }}</span>
-            <span class="logo__cursor" aria-hidden="true"
-                {{- if or .Site.Params.Logo.logoCursorDisabled .Site.Params.Logo.logoCursorColor .Site.Params.Logo.logoCursorAnimate }} style="
-                    {{- if .Site.Params.Logo.logoCursorDisabled }}visibility:hidden;{{ end -}}
-                    {{- with .Site.Params.Logo.logoCursorColor }}--logo-cursor:{{ . }};{{ end -}}
-                    {{- with .Site.Params.Logo.logoCursorAnimate }}--logo-cursor-duration:{{ . }};{{ end -}}
-                "{{- end }}></span>
+            <span class="logo__cursor{{ if .Site.Params.Logo.logoCursorDisabled }} logo__cursor--disabled{{ end }}" aria-hidden="true"></span>
         {{ end }}
 </a>
 </div>

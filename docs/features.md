@@ -59,7 +59,9 @@ Ensure `[markup.goldmark.renderer] unsafe = true` is set in `hugo.toml` when emb
 </div>
 ```
 
-Available alert classes: `.info-alert`, `.success-alert`, `.warning-alert`, `.error-alert`, and `.note-alert` (paired with `.alert`). Inline `<code>` and `<a>` inside alerts inherit high-contrast styling automatically. A lightweight `.notice--info` helper class is also available for subtle left-bordered notes.
+Available alert classes: `.info-alert`, `.success-alert`, `.important-alert`, `.warning-alert`, `.error-alert`, and `.note-alert` (paired with `.alert`). Inline `<code>` and `<a>` inside alerts inherit high-contrast styling automatically. A lightweight `.notice--info` helper class is also available for subtle left-bordered notes.
+
+GitHub / Obsidian Markdown alert blockquotes (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`) also render automatically via `layouts/_default/_markup/render-blockquote.html` with localized headings from `i18n/*.toml` and zero raw HTML.
 
 ---
 
@@ -108,7 +110,18 @@ math: false   # force disable
 
 Or force-enable with `math: true`.
 
-MathJax configuration lives in `static/js/mathjax-config.js` (loading the `[tex]/ams` and `[tex]/unicode` packages with `tags: "ams"` for numbered equations, externalized from inline `<script>` for strict CSP compatibility). Wide display equations scroll horizontally inside `.post-content` without breaking mobile page layout.
+MathJax configuration lives in `assets/js/mathjax-config.js` (bundled with `js.Build` and SHA-512 SRI, loading the `[tex]/ams` and `[tex]/unicode` packages with `tags: "ams"` for numbered equations, externalized from inline `<script>` for strict CSP compatibility). Wide display equations scroll horizontally inside `.post-content` without breaking mobile page layout.
+
+### Opt-In Build-Time KaTeX (`transform.ToMath`)
+
+For zero-CDN, zero-client-JS MathML rendered at Hugo build time, enable Goldmark passthrough and set `[params.math] engine = "katex"` (requires Hugo `>= 0.141`):
+
+```toml
+[params.math]
+  engine = "katex" # "mathjax" (default) | "katex"
+```
+
+`layouts/_default/_markup/render-passthrough.html` compiles inline and display TeX delimiters via Hugo's native `transform.ToMath` directly to MathML with zero runtime requests.
 
 For clean LaTeX authoring in Markdown (preventing Goldmark from escaping underscores or backslashes inside equations), enable Hugo's Goldmark passthrough extension in `hugo.toml`:
 
@@ -136,6 +149,13 @@ Use Hugo's built-in Chroma highlighter with external theme classes (`noClasses =
   lineNumbersInTable = false
   noClasses = false
   tabWidth = 2
+```
+
+For light-mode-adaptive syntax highlighting (WCAG AA tokens on `#f6f7f9` in light mode and `#1c1c1c` in dark mode via `light-dark()`), opt in with:
+
+```toml
+[params.syntax]
+  theme = "auto"
 ```
 
 ### Copy-to-Clipboard Button
@@ -530,19 +550,19 @@ What the theme renders automatically:
 
 ---
 
-## Footnotes & Littlefoot Popovers
+## Footnotes & Native Popovers
 
 Standard Markdown footnotes work out of the box with Goldmark (`[markup.goldmark.extensions] footnote = true`) and clean fallback `.footnotes` styling.
 
-Enable interactive hover/click footnote popovers via [Littlefoot](https://littlefoot.js.org/) in `hugo.toml`:
+Interactive hover/click footnote popovers are powered by the zero-CDN **native HTML Popover API** (`assets/js/footnotes.js`) by default whenever `littlefoot = true` or `[params.footnotes] mode = "popover"`:
 
 ```toml
-[params]
-  littlefoot = true
+[params.footnotes]
+  mode = "popover" # "popover" (default, zero-CDN) | "littlefoot" (legacy CDN) | "none"
 ```
 
-- Littlefoot 4.1.2 CSS and JS are loaded **only** on pages whose rendered HTML contains `footnote-ref`.
-- Popovers are configured with `activateOnHover: true`, `dismissOnUnhover: true`, and `hoverDelay: 250`, and inherit theme custom properties (`--bg-secondary`, `--fg`, `--link`, `--border-control`, `--shadow-md`) in both light and dark modes.
+- `assets/js/footnotes.js` loads **only** on pages whose rendered HTML contains `footnote-ref`, keeps `<sup id="fnref:...">` intact for Snapper parity, supports keyboard Escape / light-dismiss / hover reveal, and positions via CSS custom properties (`--fn-left`, `--fn-top`) for strict CSP compliance.
+- Setting `mode = "littlefoot"` opts back into Littlefoot 4.1.2 from jsDelivr with SHA-384 SRI. Setting `mode = "none"` (or omitting `littlefoot`) uses plain accessible anchor jumps.
 
 ---
 
@@ -800,7 +820,20 @@ To add a command-palette modal triggered by `Ctrl+K` / `Cmd+K` without paying up
   indexName = "your_index_name"
 ```
 
-`assets/js/quick-search.js` renders a plain footer link (`Search Ctrl+K`) and downloads `@docsearch/js@3` + `@docsearch/css@3` **only** when a reader clicks Search or presses `Ctrl+K` / `Cmd+K`. If the CDN fails or JavaScript is disabled, the link navigates cleanly to `/search/`.
+`assets/js/quick-search.js` renders a plain footer link (`Search Ctrl+K`) and downloads pinned `@docsearch/js@3.9.0` + `@docsearch/css@3.9.0` with verified **SHA-384 Subresource Integrity (`integrity`)** **only** when a reader clicks Search or presses `Ctrl+K` / `Cmd+K`. If the CDN fails or JavaScript is disabled, the link navigates cleanly to `/search/`.
+
+### Optional Pagefind Static Search
+
+For sites without Algolia DocSearch that want pre-indexed chunked static search:
+
+```toml
+[params.search]
+  enable = true
+  backend = "pagefind"
+  # pagefindBundle = "/pagefind/pagefind.js" # optional subpath override
+```
+
+Articles automatically emit `data-pagefind-body` and `data-pagefind-filter="section:<section>"` when `backend = "pagefind"`. Run `npx pagefind --site public` after `hugo`; if the Pagefind bundle is absent, `/search/` falls back to local `index.json`.
 
 ---
 
@@ -899,7 +932,8 @@ Standard [Hugo `figure` shortcode](https://gohugo.io/shortcodes/figure/) works d
 
 - **Headings** (`layouts/_default/_markup/render-heading.html`): adds an accessible `#` permalink anchor to every `h2` and `h3` (`aria-label="Permalink: ..."`), revealed on hover, keyboard focus, and touch screens.
 - **Tables** (`layouts/_default/_markup/render-table.html`): wraps Markdown tables in a keyboard-focusable `<div class="table-scroll" role="group" tabindex="0">` with `scope="col"` headers, alignment classes, and `font-variant-numeric: tabular-nums`.
-- **Images** (`layouts/_default/_markup/render-image.html`): resolves relative paths against page bundle resources and global `assets/`, automatically emits intrinsic `width` and `height` for raster images (`jpeg`, `png`, `gif`, `webp`, `bmp`, `tiff`) to prevent layout shift, adds `loading="lazy"` and `decoding="async"` by default, and preserves `title`, query/fragment parts, and safe Markdown image attributes.
+- **Images** (`layouts/_default/_markup/render-image.html` + `layouts/partials/responsive-image.html` + `layouts/shortcodes/figure.html`): resolves relative and mounted paths against page bundle resources and global `assets/`, generates responsive WebP `<picture><source type="image/webp" srcset="480w, 800w, 1200w, orig">` variants without upscaling (opt out via `[params.responsiveImages] enabled = false`), emits intrinsic `width` and `height` to prevent layout shift, adds `loading="lazy"` and `decoding="async"` by default (and `loading="eager" decoding="sync" fetchpriority="high"` on cover hero images), and preserves `title`, query/fragment parts, and safe Markdown image attributes.
+- **Alert blockquotes** (`layouts/_default/_markup/render-blockquote.html`): turns GitHub/Obsidian `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, and `[!CAUTION]` blockquotes into WCAG AA `<aside class="alert ...">` callouts with localized headings.
 
 ### Cover Images
 
@@ -1203,13 +1237,15 @@ Enable JSON Feed 1.1 (`layouts/home.jsonfeed.json`) alongside RSS (`layouts/_def
 
 [outputs]
   home = ["HTML", "RSS", "JSON", "JSONFeed"]
+  term = ["HTML", "RSS", "JSONFeed"]
 
 [params.rss]
   sort = "publishDate" # "publishDate" (default), "date", or "lastmod"
 ```
 
-- `layouts/_default/rss.xml` filters the home feed to configured content sections (`content-sections.html`), sorts items by `publishDate`, `date`, or `lastmod` (also accepting `byDate` / `byLastmod`), and emits multi-author `<dc:creator>` elements.
-- `head.html` automatically links both `application/rss+xml` and `application/feed+json`, and the footer provides a direct RSS feed icon pointing to `posts/index.xml`.
+- `layouts/_default/rss.xml` attaches `static/rss.xsl` for readable browser previews, emits full-text `<content:encoded>` alongside `<description>`, filters the home feed to configured content sections (`content-sections.html`), sorts items by `publishDate`, `date`, or `lastmod` (also accepting `byDate` / `byLastmod`), and emits multi-author `<dc:creator>` elements.
+- `layouts/_default/list.jsonfeed.json` enables per-tag and per-series JSON Feed 1.1 alongside RSS whenever `term = ["HTML", "RSS", "JSONFeed"]` is configured, with discoverable RSS/JSON pills next to taxonomy headings (`layouts/partials/feed-links.html`).
+- `head.html` automatically links both `application/rss+xml` and `application/feed+json` (page-level and site-wide), emits `og:image:width`/`height` for local images, and supports opt-in build-time Open Graph social cards (`[params.ogCard] enable = true`).
 
 ### `robots.txt` (`[params.robots]`)
 

@@ -9,6 +9,54 @@ other = "Traducciones"
 [postAvailable]
 other = "También disponible en"
 
+[search]
+other = "Buscar"
+
+[toggleMenu]
+other = "Alternar menú"
+
+[darkTheme]
+other = "Alternar tema oscuro"
+
+[skipToContent]
+other = "Saltar al contenido"
+
+[latestPost]
+other = "Última publicación"
+
+[readOtherPosts]
+other = "Leer otras publicaciones"
+
+[feeds]
+other = "Canales"
+
+
+# Alerts
+#
+[alertNote]
+other = "Nota"
+
+[alertTip]
+other = "Consejo"
+
+[alertImportant]
+other = "Importante"
+
+[alertWarning]
+other = "Advertencia"
+
+[alertCaution]
+other = "Precaución"
+
+
+# Footnotes
+#
+[footnote]
+other = "Nota al pie"
+
+[closeFootnote]
+other = "Cerrar nota al pie"
+
 
 # 404.html
 #
@@ -16,7 +64,7 @@ other = "También disponible en"
 other = "Archivo"
 
 [home]
-other = "Home"
+other = "Inicio"
 
 [notFound]
 other = "Oops, página no encontrada…"

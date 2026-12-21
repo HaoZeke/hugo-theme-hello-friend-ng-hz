@@ -1,7 +1,10 @@
 // Keep the ordinary search link available if the widget or its stylesheet fails.
+// Pins Algolia DocSearch to exact v3.9.0 with verified SHA-384 Subresource Integrity hashes.
 (() => {
-  const DEFAULT_CSS = "https://cdn.jsdelivr.net/npm/@docsearch/css@3";
-  const DEFAULT_JS = "https://cdn.jsdelivr.net/npm/@docsearch/js@3";
+  const DEFAULT_CSS = "https://cdn.jsdelivr.net/npm/@docsearch/css@3.9.0/dist/style.min.css";
+  const DEFAULT_CSS_SRI = "sha384-XMwByx5w8uj/lIF/JzG5ifeDnUBe9BURWnnD/Hk81DBN5iGIbno8pG5acrUlEhoA";
+  const DEFAULT_JS = "https://cdn.jsdelivr.net/npm/@docsearch/js@3.9.0/dist/umd/index.js";
+  const DEFAULT_JS_SRI = "sha384-QhsjJ84XKaqUeM7eZpvYApdPamFboJLQg4BD2CCCSiUOL4cWzLp5caae6oW/oAXh";
   const SRI_RE = /^sha(?:256|384|512)-[A-Za-z0-9+/]+=*(?:\s+sha(?:256|384|512)-[A-Za-z0-9+/]+=*)*$/;
   const container = document.getElementById("docsearch-footer");
   const fallback = container ? container.querySelector("a") : null;
@@ -22,9 +25,9 @@
     }
   }
 
-  function resolveIntegrity(raw) {
+  function resolveIntegrity(raw, fallbackIntegrity) {
     const trimmed = typeof raw === "string" ? raw.trim() : "";
-    if (!trimmed) return "";
+    if (!trimmed) return fallbackIntegrity || "";
     return SRI_RE.test(trimmed) ? trimmed : null;
   }
 
@@ -52,10 +55,18 @@
 
   function openSearch() {
     if (!container || !fallback || pending) return;
-    const cssUrl = resolveHttpsUrl(container.dataset.docsearchCss, DEFAULT_CSS);
-    const jsUrl = resolveHttpsUrl(container.dataset.docsearchJs, DEFAULT_JS);
-    const cssIntegrity = resolveIntegrity(container.dataset.docsearchCssIntegrity);
-    const jsIntegrity = resolveIntegrity(container.dataset.docsearchJsIntegrity);
+    const customCss = (container.dataset.docsearchCss || "").trim();
+    const customJs = (container.dataset.docsearchJs || "").trim();
+    const cssUrl = resolveHttpsUrl(customCss, DEFAULT_CSS);
+    const jsUrl = resolveHttpsUrl(customJs, DEFAULT_JS);
+    const cssIntegrity = resolveIntegrity(
+      container.dataset.docsearchCssIntegrity,
+      customCss ? "" : DEFAULT_CSS_SRI
+    );
+    const jsIntegrity = resolveIntegrity(
+      container.dataset.docsearchJsIntegrity,
+      customJs ? "" : DEFAULT_JS_SRI
+    );
     if (!cssUrl || !jsUrl || cssIntegrity === null || jsIntegrity === null) {
       window.location.assign(fallback.href);
       return;

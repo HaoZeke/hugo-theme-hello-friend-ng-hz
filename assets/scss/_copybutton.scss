@@ -48,7 +48,7 @@ $copy-code-button-hover-bg-color: #d8dae2;
     }
 
     > .chroma {
-      color: $chroma-color;
+      color: var(--fg-code, #{$chroma-color});
       background-color: var(--surface-code);
       padding: $chroma-padding;
 
