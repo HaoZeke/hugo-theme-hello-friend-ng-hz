@@ -1,0 +1,205 @@
+@layer components {
+  .ook-tools,
+  .ook-copy,
+  .ook-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem 1rem;
+    flex-wrap: wrap;
+    font: 600 0.94rem/1.35 var(--font-sans);
+    text-indent: 0;
+    color: var(--fg);
+  }
+
+  .ook-tools {
+    margin-block: 1rem;
+
+    > button {
+      font: inherit;
+      color: light-dark(#fff, #30170d);
+      background: light-dark(#76351c, #ffb48e);
+      border: 1px solid transparent;
+      border-radius: var(--radius-md);
+      min-block-size: var(--touch-target);
+      padding: 0.45rem 0.9rem;
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+      }
+    }
+
+    > a,
+    .ook-bar a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--touch-target);
+      padding-block: 0.35rem;
+      color: var(--link);
+      text-decoration: underline;
+      text-underline-offset: 0.22em;
+    }
+
+    dialog {
+      inline-size: min(52rem, 94vw);
+      max-inline-size: 94vw;
+      padding: 0;
+      border: 1px solid var(--border-control);
+      border-radius: 0.8rem;
+      background: var(--bg);
+      color: var(--fg);
+      box-shadow: var(--shadow-md);
+
+      &::backdrop {
+        background: rgb(0 0 0 / 60%);
+      }
+    }
+  }
+
+  .ook-bar {
+    justify-content: space-between;
+    padding: 0.5rem 1rem;
+    border-block-end: 1px solid var(--border);
+
+    form {
+      margin: 0;
+    }
+
+    button {
+      font: inherit;
+      min-block-size: var(--touch-target);
+      padding: 0.45rem 0.9rem;
+      color: var(--fg);
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        background: var(--highlight);
+        text-decoration: underline;
+      }
+    }
+  }
+
+  .ook-reader {
+    max-block-size: 72vh;
+    max-block-size: 72dvh;
+    overflow: auto;
+    overscroll-behavior: contain;
+    font-weight: 400;
+    line-height: 1.5;
+
+    > p {
+      padding: 0.8rem 1rem;
+      margin: 0;
+    }
+
+    &--inline {
+      flex: 1 0 100%;
+      max-block-size: 36rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+    }
+  }
+
+  .ook-copy {
+    margin-block: 0.45rem 0;
+    gap: 0.25rem 0.9rem;
+
+    button {
+      font: inherit;
+      min-block-size: var(--touch-target);
+      padding: 0.45rem 0.85rem;
+      color: var(--fg);
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        background: var(--highlight);
+        text-decoration: underline;
+      }
+    }
+
+    details {
+      min-inline-size: 0;
+      margin: 0;
+
+      &[open] {
+        order: 2;
+        flex: 1 0 100%;
+      }
+    }
+
+    summary {
+      display: list-item;
+      min-block-size: var(--touch-target);
+      padding-block: 0.55rem;
+      color: var(--fg-secondary);
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        color: var(--fg);
+        text-decoration: underline;
+      }
+    }
+
+    textarea {
+      inline-size: 100%;
+      box-sizing: border-box;
+      padding: 0.8rem;
+      font: 400 0.88rem/1.5 var(--font-mono);
+      color: var(--fg);
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-sm);
+      resize: vertical;
+    }
+
+    [role="status"] {
+      color: var(--fg-secondary);
+      font-weight: 500;
+    }
+  }
+
+  #refs .csl-entry {
+    border-block-start: 1px solid color-mix(in oklch, currentColor 24%, transparent);
+    padding-block: 1.15rem;
+    margin: 0;
+    text-indent: 0;
+    scroll-margin-block-start: 4rem;
+
+    > p {
+      margin: 0;
+    }
+
+    &:target {
+      border-inline-start: 3px solid currentColor;
+      padding-inline-start: 1rem;
+    }
+  }
+}
+
+@layer utilities {
+  @media print {
+    .ook-tools,
+    .ook-copy,
+    .ook-tools dialog {
+      display: none;
+    }
+
+    #refs .csl-entry {
+      break-inside: avoid;
+      border: 0;
+      padding-block: 0.4rem;
+    }
+  }
+}

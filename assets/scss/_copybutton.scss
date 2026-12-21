@@ -19,7 +19,7 @@ $copy-code-button-letter-spacing: 0.5px;
 $copy-code-button-width: 65px;
 $copy-code-button-color: #fff;
 $copy-code-button-bg-color: #393b46;
-$copy-code-button-border-color: #232326;
+$copy-code-button-border-color: #8e9099;
 $copy-code-button-padding: 4px 8px 5px;
 $copy-code-button-margin: 0;
 $copy-code-button-opacity: 1;
@@ -96,6 +96,37 @@ $copy-code-button-hover-bg-color: #d8dae2;
     &:focus-visible {
       outline: 2px solid $copy-code-button-hover-color;
       outline-offset: -3px;
+    }
+  }
+
+  .highlight[data-folded] {
+    max-block-size: 21rem;
+    overflow: auto;
+  }
+
+  .button.fold {
+    margin-block: 0.35rem 1rem;
+    border: 1px solid var(--border-control);
+    color: var(--fg);
+    background: var(--bg-secondary);
+
+    &:hover,
+    &:focus-visible {
+      background: var(--highlight);
+      color: var(--link);
+    }
+  }
+}
+
+@layer utilities {
+  @media print {
+    .highlight[data-folded] {
+      max-block-size: none;
+      overflow: visible;
+    }
+
+    .fold {
+      display: none;
     }
   }
 }

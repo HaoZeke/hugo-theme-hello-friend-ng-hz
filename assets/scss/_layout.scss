@@ -188,6 +188,13 @@
     inline-size: 100%;
     max-inline-size: 100%;
   }
+
+  #ttech-comments iframe {
+    border: 0;
+    overflow: hidden;
+    min-block-size: 220px;
+    background: transparent;
+  }
 }
 
 /* Unlayered vendor override for IntenseDebate comment inputs. */

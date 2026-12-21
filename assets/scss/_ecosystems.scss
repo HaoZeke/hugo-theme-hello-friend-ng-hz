@@ -1,0 +1,297 @@
+@layer components {
+  .meerkat-rollup {
+    container: meerkat / inline-size;
+    margin-block: 1.5rem;
+    font-family: var(--font-sans);
+
+    &__lede {
+      margin-block: 0 1rem;
+      color: var(--fg-secondary);
+    }
+
+    &__kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr));
+      gap: 0.65rem;
+      margin: 0 0 1rem;
+      padding: 0;
+    }
+
+    &__kpi {
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 0.15rem;
+      padding: 0.75rem 0.9rem;
+      background: var(--highlight);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+
+      dt {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--fg-secondary);
+      }
+
+      dd {
+        margin: 0;
+        font-size: 1.35rem;
+        font-weight: 700;
+        line-height: 1.2;
+        color: var(--fg);
+        font-variant-numeric: tabular-nums;
+      }
+    }
+
+    &__meta {
+      margin-block: 0 1.25rem;
+      font-size: 0.85rem;
+      color: var(--fg-secondary);
+
+      a {
+        color: var(--link);
+        text-decoration: underline;
+        text-underline-offset: 0.18em;
+      }
+    }
+
+    &__chart {
+      margin-block: 1rem 1.5rem;
+    }
+
+    &__list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
+      gap: 0.85rem;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+
+      > li {
+        display: flex;
+        min-inline-size: 0;
+      }
+    }
+
+    &__empty {
+      padding: 0.85rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--fg-secondary);
+    }
+  }
+
+  .meerkat-project {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.65rem;
+    min-inline-size: 0;
+    padding: 0.95rem 1rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+
+    &__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    &__name {
+      margin: 0;
+      font-size: 1.08rem;
+      font-family: var(--font-serif);
+
+      a {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: var(--touch-target);
+        color: var(--fg);
+        text-decoration: underline;
+        text-decoration-color: var(--link-border);
+        text-underline-offset: 0.18em;
+
+        &:hover,
+        &:focus-visible {
+          color: var(--link);
+        }
+      }
+    }
+
+    &__tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.12rem 0.55rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--fg-secondary);
+      background: var(--highlight);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+    }
+
+    &__stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem 1.15rem;
+      margin: 0;
+      padding: 0;
+
+      div {
+        display: flex;
+        flex-direction: column-reverse;
+      }
+
+      dt {
+        font-size: 0.74rem;
+        color: var(--fg-secondary);
+      }
+
+      dd {
+        margin: 0;
+        font-size: 0.98rem;
+        font-weight: 700;
+        color: var(--fg);
+        font-variant-numeric: tabular-nums;
+      }
+    }
+
+    &__links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.2rem 0.65rem;
+      margin-block-start: auto;
+      padding-block-start: 0.35rem;
+      border-block-start: 1px solid var(--border);
+
+      a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-inline-size: var(--touch-target);
+        min-block-size: var(--touch-target);
+        padding-inline: 0.35rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--link);
+        text-decoration: underline;
+        text-underline-offset: 0.18em;
+
+        &:hover,
+        &:focus-visible {
+          color: var(--fg);
+        }
+      }
+    }
+  }
+
+  .post-title-with-pdf {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.5rem 1rem;
+    margin-block-end: 1.25rem;
+
+    .post-title {
+      flex: 1 1 24rem;
+      min-inline-size: 0;
+      margin: 0;
+    }
+  }
+
+  .pdf-export {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.1rem 0.55rem;
+    font: 600 0.87rem/1.4 var(--font-sans);
+    color: var(--fg-secondary);
+
+    &__label,
+    &__menu,
+    &__menu a {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    &__icon {
+      inline-size: 1em;
+      block-size: 1em;
+    }
+
+    &__menu {
+      gap: 0.1rem;
+
+      a {
+        padding: 0.35rem 0.45rem;
+        min-block-size: var(--touch-target);
+        color: var(--link);
+        text-decoration: underline;
+        text-underline-offset: 0.16em;
+        border-radius: var(--radius-sm);
+
+        &:is(:hover, :focus-visible) {
+          background: var(--highlight);
+          text-decoration-thickness: 0.12em;
+        }
+      }
+    }
+
+    &__dot {
+      inline-size: 0.65rem;
+      block-size: 0.65rem;
+      border-radius: 50%;
+      border: 1px solid var(--border-control);
+      forced-color-adjust: none;
+
+      &--light {
+        background: #fbfaf7;
+      }
+
+      &--dark {
+        background: #16161a;
+      }
+    }
+
+    &--catalog {
+      flex: 1 1 16rem;
+      justify-content: space-between;
+    }
+  }
+
+  @media (min-width: 62rem) {
+    .pdf-export--title {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      align-items: flex-end;
+      padding-block-start: 0.35rem;
+    }
+  }
+
+  @media (max-width: 22rem) {
+    .pdf-export {
+      column-gap: 0.25rem;
+    }
+
+    .pdf-export__icon {
+      display: none;
+    }
+  }
+}
+
+@layer utilities {
+  @media print {
+    .pdf-export,
+    .meerkat-project__links {
+      display: none;
+    }
+
+    .meerkat-project {
+      break-inside: avoid;
+    }
+  }
+}
