@@ -11,8 +11,8 @@
   .archive-feeds__link {
     display: inline-flex;
     align-items: center;
-    min-block-size: 32px;
-    padding: 0.15rem 0.55rem;
+    min-block-size: var(--touch-target);
+    padding: 0.2rem 0.6rem;
     font-family: var(--font-mono);
     font-size: 0.78rem;
     line-height: 1.2;
@@ -349,6 +349,15 @@
 
     @media (max-width: 26rem) {
       gap: 0.12rem;
+    }
+  }
+}
+
+@layer utilities {
+  @media print {
+    .archive-feeds,
+    .navPagi {
+      display: none;
     }
   }
 }

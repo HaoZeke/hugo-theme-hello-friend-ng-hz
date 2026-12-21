@@ -9,6 +9,8 @@
   const commentsBox = document.getElementById("search-comments");
   const sortSelect = document.getElementById("search-sort");
   const suggestions = document.querySelector("[data-search-suggestions]");
+  const emptyActions = document.getElementById("search-empty-actions");
+  const resetButton = document.getElementById("search-reset");
   const actions = document.getElementById("search-actions");
   const loadMoreButton = document.getElementById("search-load-more");
   const params = new URLSearchParams(location.search);
@@ -167,6 +169,7 @@
 
   function resetActions() {
     if (actions) actions.hidden = true;
+    if (emptyActions) emptyActions.hidden = true;
     if (loadMoreButton) {
       loadMoreButton.disabled = false;
       loadMoreButton.removeAttribute("aria-busy");
@@ -222,6 +225,7 @@
     results.replaceChildren(list);
     const shown = results.childElementCount;
     if (suggestions) suggestions.hidden = shown > 0;
+    if (emptyActions) emptyActions.hidden = shown > 0 || state.query.length < 2;
     const backendMore = Boolean(
       state.backendList && state.backendList.hasMore && typeof state.backendList.loadMore === "function"
     );
@@ -434,8 +438,25 @@
     if (suggestions) suggestions.hidden = query.length >= 2;
     if (shouldSyncUrl) syncUrl(query, sections, allSections);
     if (query.length < 2) { status.textContent = hint; return; }
-    if (!sections.length) { status.textContent = "Choose a section to search."; return; }
+    if (!sections.length) {
+      status.textContent = "Choose a section to search.";
+      if (emptyActions) emptyActions.hidden = false;
+      return;
+    }
     timer = setTimeout(() => search(id, query, sections, allSections, data.getAll("search-include"), comments), delay);
+  }
+
+  if (resetButton) {
+    resetButton.addEventListener("click", () => {
+      input.value = "";
+      for (const box of form.querySelectorAll('input[name="search-section"], input[name="search-include"]')) {
+        box.checked = true;
+      }
+      if (commentsBox) commentsBox.checked = true;
+      if (sortSelect) sortSelect.value = "relevance";
+      queue(0, true);
+      input.focus();
+    });
   }
 
   if (loadMoreButton) {

@@ -1,14 +1,21 @@
 @layer components {
   .topics {
-    #tag-list ul {
+    #tag-list ul,
+    .topic-ranked:not([hidden]) {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
       gap: 0 1.25rem;
       margin: 0;
+      padding: 0;
       list-style: none;
     }
 
+    .topic-ranked[hidden] {
+      display: none;
+    }
+
     #tag-list a,
+    .topic-ranked a,
     .topic-jump a,
     .topic-picks a {
       display: flex;
@@ -23,7 +30,8 @@
       }
     }
 
-    #tag-list a {
+    #tag-list a,
+    .topic-ranked a {
       justify-content: space-between;
       gap: 0.6rem;
       border-block-end: 1px solid var(--border);
@@ -81,6 +89,23 @@
       background: var(--bg);
       color: var(--fg);
       border-radius: 0.3em;
+    }
+
+    &__sort {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    select {
+      min-block-size: var(--touch-target);
+      padding: 0.35rem 0.6rem;
+      border: 1px solid var(--border-control);
+      border-radius: 0.3em;
+      background: var(--bg);
+      color: var(--fg);
+      font: inherit;
+      cursor: pointer;
     }
 
     #tag-count {
@@ -190,6 +215,17 @@
         text-decoration: underline;
         text-underline-offset: 0.15em;
       }
+    }
+  }
+}
+
+@layer utilities {
+  @media print {
+    .topic-filter,
+    .topic-jump,
+    .topic-picks,
+    .topic-empty {
+      display: none;
     }
   }
 }

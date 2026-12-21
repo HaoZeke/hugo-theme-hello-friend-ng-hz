@@ -121,6 +121,7 @@ jobs:
           grep -q 'application/opensearchdescription+xml' exampleSite/public/index.html
           grep -q 'SearchAction' exampleSite/public/index.html
           grep -q 'search-sort' exampleSite/public/search/index.html
+          grep -Eq 'id="?search-reset"?' exampleSite/public/search/index.html
           grep -q 'data-search-suggestions' exampleSite/public/search/index.html
           grep -q 'search-load-more' exampleSite/public/search/index.html
           grep -q 'data-pkg-filter-empty' exampleSite/public/packages/index.html
@@ -131,12 +132,17 @@ jobs:
           grep -q 'data-meerkat-item' exampleSite/public/stats/index.html
           grep -q 'data-meerkat-controls' exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
           grep -q 'data-item-noun' exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
+          grep -q 'data-ook-shelf-controls' exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
+          grep -q 'data-ook-shelf-sort' exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
+          grep -q 'article-contents__count' exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
           grep -q 'series-summary' exampleSite/public/series/hugo-101/index.html
           grep -Eq 'rel="?next"?' exampleSite/public/posts/2014/04/getting-started-with-hugo/index.html
           grep -q 'home-latest-reading-time' exampleSite/public/index.html
           grep -q 'home-latest-summary' exampleSite/public/index.html
           grep -Eq 'id="?tag-empty"?' exampleSite/public/tags/index.html
           grep -Eq 'id="?tag-clear"?' exampleSite/public/tags/index.html
+          grep -Eq 'id="?tag-sort"?' exampleSite/public/tags/index.html
+          grep -Eq 'id="?tag-ranked"?' exampleSite/public/tags/index.html
           node -e '
             const fs = require("node:fs");
             const feed = JSON.parse(fs.readFileSync("exampleSite/public/feed.json", "utf8"));

@@ -22,7 +22,14 @@
       {{- end }}
       <div class="topic-filter" hidden>
         <label for="tag-query">Filter {{ len .Pages }} tags</label>
-        <input id="tag-query" type="search" autocomplete="off" spellcheck="false" aria-controls="tag-list">
+        <input id="tag-query" type="search" autocomplete="off" spellcheck="false" aria-controls="tag-list tag-ranked">
+        <div class="topic-filter__sort">
+          <label for="tag-sort">Sort by</label>
+          <select id="tag-sort" aria-controls="tag-list tag-ranked">
+            <option value="alpha" selected>A–Z</option>
+            <option value="count">Most entries</option>
+          </select>
+        </div>
         <span role="status" aria-atomic="true" id="tag-count"></span>
       </div>
       <div class="topic-empty" id="tag-empty" hidden>
@@ -34,13 +41,14 @@
           <a href="#letter-{{ . | anchorize }}">{{ . }}</a>
         {{- end }}
       </nav>
+      <ul id="tag-ranked" class="topic-ranked" role="list" hidden></ul>
       <div id="tag-list">
         {{- range sort $letters }}
           <section class="posts-group">
             <h2 class="post-year" tabindex="-1" id="letter-{{ . | anchorize }}">{{ . }}</h2>
             <ul role="list">
               {{- range sort ($groups.Get .) "name" }}
-                <li>
+                <li data-count="{{ len .term.Pages }}" data-name="{{ lower .name }}">
                   <a href="{{ .term.RelPermalink }}" data-tag="{{ .term.Data.Term }}">
                     <span>{{ .name }}</span>
                     <span class="topic-count">{{ len .term.Pages }}<span class="screen-reader-text"> {{ if eq (len .term.Pages) 1 }}entry{{ else }}entries{{ end }}</span></span>

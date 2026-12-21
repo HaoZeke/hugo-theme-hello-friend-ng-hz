@@ -9,6 +9,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
 const PACKAGES_SRC = readFileSync(join(ROOT, "assets/js/packages-catalog.js"), "utf8");
 const TAG_FILTER_SRC = readFileSync(join(ROOT, "assets/js/tag-filter.js"), "utf8");
+const OOKCITE_SHELF_SRC = readFileSync(join(ROOT, "assets/js/ookcite-shelf.js"), "utf8");
 
 const flush = async () => {
   await new Promise(resolve => setImmediate(resolve));
@@ -74,6 +75,14 @@ class MiniNode {
       : null;
   }
 
+  get options() {
+    return this.children.filter(c => typeof c !== "string" && c.tagName === "option");
+  }
+
+  get selectedOptions() {
+    return this.options.filter(opt => opt.value === this.value);
+  }
+
   get textContent() {
     return this.children.map(c => (typeof c === "string" ? c : c.textContent)).join("");
   }
@@ -101,7 +110,17 @@ class MiniNode {
   }
 
   appendChild(child) {
-    if (typeof child !== "string") child.parentElement = this;
+    if (typeof child !== "string") {
+      if (child.tagName === "#fragment") {
+        const moved = child.children.splice(0, child.children.length);
+        for (const item of moved) this.appendChild(item);
+        return child;
+      }
+      if (child.parentElement) {
+        child.parentElement.removeChild(child);
+      }
+      child.parentElement = this;
+    }
     this.children.push(child);
     return child;
   }
@@ -245,12 +264,14 @@ class MiniNode {
   }
 }
 
-test("packages-catalog and tag-filter parse cleanly and never use innerHTML", () => {
+test("packages-catalog, tag-filter, and ookcite-shelf parse cleanly and never use innerHTML", () => {
   assert.doesNotThrow(() => new vm.Script(PACKAGES_SRC, { filename: "packages-catalog.js" }));
   assert.doesNotThrow(() => new vm.Script(TAG_FILTER_SRC, { filename: "tag-filter.js" }));
+  assert.doesNotThrow(() => new vm.Script(OOKCITE_SHELF_SRC, { filename: "ookcite-shelf.js" }));
   const stripComments = src => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
   assert.equal(/\binnerHTML\b/.test(stripComments(PACKAGES_SRC)), false);
   assert.equal(/\binnerHTML\b/.test(stripComments(TAG_FILTER_SRC)), false);
+  assert.equal(/\binnerHTML\b/.test(stripComments(OOKCITE_SHELF_SRC)), false);
 });
 
 function createPackagesHarness({ url = "https://example.com/packages/", multipleRoots = false, fetchData } = {}) {
@@ -634,15 +655,26 @@ function createTagFilterHarness({ url = "https://example.com/tags/" } = {}) {
       locationObj.pathname = next.pathname;
     },
   };
-  const documentObj = { activeElement: null };
+  const documentObj = {
+    activeElement: null,
+    createDocumentFragment: () => new MiniNode("#fragment", documentObj),
+  };
   const body = new MiniNode("body", documentObj);
 
-  const browse = new MiniNode("nav", documentObj, { attrs: { "data-tag-browse": "" } });
+  const picks = new MiniNode("nav", documentObj, { className: "topic-picks", attrs: { "data-tag-browse": "" } });
+  const browse = new MiniNode("nav", documentObj, { className: "topic-jump", attrs: { "data-tag-browse": "" } });
   const topicFilter = new MiniNode("div", documentObj, { className: "topic-filter" });
   topicFilter.hidden = true;
   const field = new MiniNode("input", documentObj, { id: "tag-query" });
+  const sortSelect = new MiniNode("select", documentObj, { id: "tag-sort", value: "alpha" });
+  for (const [val, label] of [["alpha", "A–Z"], ["count", "Most entries"]]) {
+    const opt = new MiniNode("option", documentObj, { value: val });
+    opt.textContent = label;
+    sortSelect.appendChild(opt);
+  }
   const count = new MiniNode("span", documentObj, { id: "tag-count" });
   topicFilter.appendChild(field);
+  topicFilter.appendChild(sortSelect);
   topicFilter.appendChild(count);
 
   const emptyBox = new MiniNode("div", documentObj, { id: "tag-empty", className: "topic-empty" });
@@ -652,12 +684,17 @@ function createTagFilterHarness({ url = "https://example.com/tags/" } = {}) {
   emptyBox.appendChild(emptyMsg);
   emptyBox.appendChild(clearBtn);
 
+  const rankedList = new MiniNode("ul", documentObj, { id: "tag-ranked", className: "topic-ranked" });
+  rankedList.hidden = true;
+
   const tagList = new MiniNode("div", documentObj, { id: "tag-list" });
   const makeGroup = items => {
     const section = new MiniNode("section", documentObj);
     const ul = new MiniNode("ul", documentObj);
-    for (const { slug, label } of items) {
-      const li = new MiniNode("li", documentObj);
+    for (const { slug, label, count: n = 1 } of items) {
+      const li = new MiniNode("li", documentObj, {
+        dataset: { count: String(n), name: label.toLowerCase() },
+      });
       const a = new MiniNode("a", documentObj, {
         attrs: { href: `/tags/${slug}/` },
         dataset: { tag: slug },
@@ -673,12 +710,18 @@ function createTagFilterHarness({ url = "https://example.com/tags/" } = {}) {
     return section;
   };
 
-  const secC = makeGroup([{ slug: "cpp", label: "C++" }]);
-  const secF = makeGroup([{ slug: "fortran", label: "Fortran" }]);
+  const secC = makeGroup([{ slug: "cpp", label: "C++", count: 4 }]);
+  const secF = makeGroup([
+    { slug: "fortran", label: "Fortran", count: 12 },
+    { slug: "f2py", label: "f2py", count: 12 },
+  ]);
+  const secN = makeGroup([{ slug: "nix", label: "Nix", count: 2 }]);
 
-  body.appendChild(browse);
+  body.appendChild(picks);
   body.appendChild(topicFilter);
   body.appendChild(emptyBox);
+  body.appendChild(browse);
+  body.appendChild(rankedList);
   body.appendChild(tagList);
 
   documentObj.querySelector = sel => body.querySelector(sel);
@@ -700,15 +743,20 @@ function createTagFilterHarness({ url = "https://example.com/tags/" } = {}) {
   );
 
   return {
+    picks,
     browse,
     topicFilter,
     field,
+    sortSelect,
     count,
     emptyBox,
     emptyMsg,
     clearBtn,
+    rankedList,
+    tagList,
     secC,
     secF,
+    secN,
     locationObj,
     documentObj,
   };
@@ -756,4 +804,149 @@ test("tag-filter supports ?q= URL sync, empty state + clear, Escape, and ArrowDo
   assert.equal(h.field.value, "");
   assert.equal(h.secC.hidden, false);
   assert.equal(h.locationObj.search, "");
+});
+
+test("tag-filter supports popularity sort (?sort=count), tie-breaks alphabetically, filters in ranked mode, and restores alpha sections", () => {
+  const h = createTagFilterHarness({ url: "https://example.com/tags/?sort=count" });
+  assert.equal(h.sortSelect.value, "count");
+  assert.equal(h.tagList.hidden, true);
+  assert.equal(h.rankedList.hidden, false);
+  assert.equal(h.browse.hidden, true);
+  assert.equal(h.picks.hidden, false);
+  assert.equal(h.count.textContent, "Sorted by most entries");
+
+  // Ranked descending by count (12, 12, 4, 2) with alphabetical tie-break ("f2py" before "fortran").
+  const rankedSlugs = () =>
+    h.rankedList.children.filter(li => !li.hidden).map(li => li.querySelector("a").dataset.tag);
+  assert.deepEqual(rankedSlugs(), ["f2py", "fortran", "cpp", "nix"]);
+
+  // ArrowDown focuses top-ranked tag.
+  h.field.dispatch("keydown", { key: "ArrowDown" });
+  assert.equal(h.documentObj.activeElement, h.rankedList.children[0].querySelector("a"));
+
+  // Filtering inside ranked mode keeps ?sort=count in URL and shows count.
+  h.field.value = "f";
+  h.field.dispatch("input");
+  assert.deepEqual(rankedSlugs(), ["f2py", "fortran"]);
+  assert.equal(h.count.textContent, "2 matching tags");
+  assert.equal(h.locationObj.search, "?q=f&sort=count");
+
+  // Switching back to A–Z returns items to their original alphabetical sections and drops ?sort=.
+  h.sortSelect.value = "alpha";
+  h.sortSelect.dispatch("change");
+  assert.equal(h.rankedList.hidden, true);
+  assert.equal(h.tagList.hidden, false);
+  assert.equal(h.secC.querySelectorAll("li").length, 1);
+  assert.equal(h.secF.querySelectorAll("li").length, 2);
+  assert.equal(h.secN.querySelectorAll("li").length, 1);
+  assert.equal(h.secC.hidden, true);
+  assert.equal(h.secF.hidden, false);
+  assert.equal(h.locationObj.search, "?q=f");
+});
+
+test("ookcite-shelf filters multi-word queries, sorts by year/title/default order, and recovers from empty state", () => {
+  const documentObj = {
+    readyState: "complete",
+    activeElement: null,
+    createDocumentFragment: () => new MiniNode("#fragment", documentObj),
+    addEventListener() {},
+  };
+  const body = new MiniNode("body", documentObj);
+  documentObj.querySelectorAll = sel => body.querySelectorAll(sel);
+  documentObj.querySelector = sel => body.querySelector(sel);
+
+  const root = new MiniNode("section", documentObj, { attrs: { "data-ook-shelf": "" } });
+  const controls = new MiniNode("div", documentObj, { attrs: { "data-ook-shelf-controls": "" } });
+  controls.hidden = true;
+  const input = new MiniNode("input", documentObj, { attrs: { "data-ook-shelf-filter": "" } });
+  const sortSelect = new MiniNode("select", documentObj, { attrs: { "data-ook-shelf-sort": "" }, value: "order" });
+  for (const [val, label] of [
+    ["order", "Default order"],
+    ["year-desc", "Newest first"],
+    ["year-asc", "Oldest first"],
+    ["title-asc", "Title (A–Z)"],
+  ]) {
+    const opt = new MiniNode("option", documentObj, { value: val });
+    opt.textContent = label;
+    sortSelect.appendChild(opt);
+  }
+  const countEl = new MiniNode("span", documentObj, { attrs: { "data-ook-shelf-count": "" } });
+  controls.appendChild(input);
+  controls.appendChild(sortSelect);
+  controls.appendChild(countEl);
+
+  const emptyBox = new MiniNode("div", documentObj, { attrs: { "data-ook-shelf-empty": "" } });
+  emptyBox.hidden = true;
+  const emptyMsg = new MiniNode("p", documentObj, { attrs: { "data-ook-shelf-empty-msg": "" } });
+  const clearBtn = new MiniNode("button", documentObj, { attrs: { "data-ook-shelf-clear": "" } });
+  emptyBox.appendChild(emptyMsg);
+  emptyBox.appendChild(clearBtn);
+
+  const list = new MiniNode("ol", documentObj, { attrs: { "data-ook-shelf-list": "" } });
+  const items = [
+    { order: "0", year: "2012", title: "manifesto for reproducible research", search: "manifesto alex rivera 2012 10.0000/1" },
+    { order: "1", year: "0", title: "undated preprint notes", search: "undated preprint notes morgan" },
+    { order: "2", year: "2024", title: "accessible scientific writing", search: "accessible scientific writing jane doe 2024 10.0000/3" },
+    { order: "3", year: "2016", title: "fair guiding principles", search: "fair guiding principles jordan lee 2016 10.0000/2" },
+  ];
+  for (const item of items) {
+    list.appendChild(new MiniNode("li", documentObj, { attrs: { "data-ook-shelf-item": "" }, dataset: item }));
+  }
+
+  root.appendChild(controls);
+  root.appendChild(emptyBox);
+  root.appendChild(list);
+  body.appendChild(root);
+
+  vm.runInNewContext(OOKCITE_SHELF_SRC, { document: documentObj }, { filename: "ookcite-shelf.js" });
+
+  const visibleOrders = () => list.children.filter(li => !li.hidden).map(li => li.dataset.order);
+  assert.equal(controls.hidden, false);
+  assert.equal(countEl.textContent, "4 works");
+  assert.deepEqual(visibleOrders(), ["0", "1", "2", "3"]);
+
+  // Sort newest first (undated last).
+  sortSelect.value = "year-desc";
+  sortSelect.dispatch("change");
+  assert.deepEqual(visibleOrders(), ["2", "3", "0", "1"]);
+  assert.equal(countEl.textContent, "4 works · Newest first");
+
+  // Sort oldest first (undated still last).
+  sortSelect.value = "year-asc";
+  sortSelect.dispatch("change");
+  assert.deepEqual(visibleOrders(), ["0", "3", "2", "1"]);
+
+  // Sort title A–Z.
+  sortSelect.value = "title-asc";
+  sortSelect.dispatch("change");
+  assert.deepEqual(visibleOrders(), ["2", "3", "0", "1"]);
+
+  // Multi-word filter by author + DOI.
+  input.value = "rivera 10.0000/1";
+  input.dispatch("input");
+  assert.deepEqual(visibleOrders(), ["0"]);
+  assert.equal(countEl.textContent, "1 of 4 works");
+
+  // Zero-match recovery + Clear filter.
+  input.value = "nonexistent-doi";
+  input.dispatch("input");
+  assert.deepEqual(visibleOrders(), []);
+  assert.equal(emptyBox.hidden, false);
+  assert.equal(emptyMsg.textContent, "No works match “nonexistent-doi”.");
+  assert.equal(countEl.textContent, "No matching works");
+
+  clearBtn.dispatch("click");
+  assert.equal(input.value, "");
+  assert.equal(emptyBox.hidden, true);
+  assert.equal(visibleOrders().length, 4);
+  assert.equal(documentObj.activeElement, input);
+
+  // Escape clears active query.
+  input.value = "fair";
+  input.dispatch("input");
+  assert.deepEqual(visibleOrders(), ["3"]);
+  const esc = input.dispatch("keydown", { key: "Escape" });
+  assert.equal(esc.defaultPrevented, true);
+  assert.equal(input.value, "");
+  assert.equal(visibleOrders().length, 4);
 });

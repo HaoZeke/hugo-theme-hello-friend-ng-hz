@@ -85,7 +85,7 @@ Configure heading depth in `hugo.toml`:
   ordered = false
 ```
 
-- On mobile and tablet viewports (`< 75rem`), the TOC renders as a clean collapsible `<details id="toc" class="article-contents">` disclosure above the article body.
+- On mobile and tablet viewports (`< 75rem`), the TOC renders as a clean collapsible `<details id="toc" class="article-contents">` disclosure above the article body with a heading count badge (`.article-contents__count`) and `44px` touch target.
 - On wide viewports (`>= 75rem`), `.article-body:has(.article-contents)` automatically places the TOC into a sticky right-margin CSS Grid sidebar (`inset-block-start: 1rem`) without crowding the `44rem` reading measure, with deferred `assets/js/toc-scrollspy.js` highlighting the active heading via `IntersectionObserver` (`aria-current="location"`).
 - Pages without nested headings (`<li>`) omit the TOC wrapper automatically.
 - Single articles also display a zero-JS pure-CSS scroll-linked reading progress bar (`layouts/partials/reading-progress.html`, driven by `animation-timeline: scroll(root)` and disabled automatically under `prefers-reduced-motion`). Opt out site-wide with `[params] readingProgress = false` or per page with `readingProgress: false`.
@@ -421,6 +421,8 @@ Positional arguments: `0=data`, `1=title`, `2=token`.
 | `interactive` | `false` | Append `ookcite-tools.html` below the static list when `token` is set |
 | `mode` | `"dialog"` | Mode forwarded to `ookcite-tools.html` when `interactive = true` (`"dialog"`, `"inline"`, or `"iframe"`) |
 | `headingLevel` | `2` | Shelf heading level (`2`–`5`, alias `heading_level`; items use `headingLevel + 1`) |
+
+When a shelf contains more than one work, `assets/js/ookcite-shelf.js` progressively enhances it (loaded once per page via SRI-fingerprinted script, hidden without JavaScript) with live multi-word filtering across title, authors, venue, year, DOI, and notes, dynamic sorting (`Default order`, `Newest first`, `Oldest first`, `Title (A–Z)`), `Escape` reset, and an empty-state **Clear filter** recovery bar.
 
 ---
 
@@ -863,7 +865,7 @@ Features:
 - Interactive section and taxonomy (`Tags`, `Categories`) filter checkboxes, plus **Sort by** (`Relevance`, `Newest first`, `Oldest first`)
 - Highlighted `<mark>` match snippets, tag/category pills, and Pagefind in-page heading sub-results
 - Progressive `"Show more results"` pagination for large result sets (`Showing X of Y results`)
-- Quick-topic suggestion pills populated from `params.featuredTags` on zero-query and zero-result states for instant recovery
+- Quick-topic suggestion pills populated from `params.featuredTags` plus a one-click **Reset search and filters** recovery button on zero-result or empty-section states
 - Keyboard navigation (`ArrowDown`/`ArrowUp` across result and sub-result links, `Escape` to clear)
 - Live shareable `?q=...&section=...&sort=...` URL state synchronization (`history.replaceState`)
 - Automatic Schema.org `WebSite.potentialAction` (`SearchAction`) in home JSON-LD
@@ -960,7 +962,7 @@ Register the `OpenSearch` output format to emit `/opensearch.xml` (`layouts/inde
 
 ### Command Palette, Smart 404, Archive Filter & Keyboard Shortcuts
 
-- **Native `<dialog>` Command Palette (`assets/js/command-palette.js`):** Active whenever `[params.search] enable = true` and DocSearch is not mounted. Opens via the header/footer Search triggers or `Ctrl+K` / `Cmd+K` (or `/` when single-key shortcuts are enabled) to search posts with highlighted `<mark>` matches, hand queries off to `/search/?q=<query>` via the dynamic footer link or trailing **Search full archive** action, navigate sections, or trigger contextual page commands (theme toggle, Snapper toggle, jump to table of contents, copy page URL, print / save as PDF, keyboard shortcuts). Modifier clicks on the header Search link continue opening `/search/` natively, and clicking Search on `/search/` focuses the page query input directly.
+- **Native `<dialog>` Command Palette (`assets/js/command-palette.js`):** Active whenever `[params.search] enable = true` and DocSearch is not mounted. Opens via the header/footer Search triggers or `Ctrl+K` / `Cmd+K` (or `/` when single-key shortcuts are enabled) to search posts with highlighted `<mark>` matches, navigate rapidly (`↑`/`↓`, `PageUp`/`PageDown`, `Home`/`End`), hand queries off to `/search/?q=<query>` via the dynamic footer link or trailing **Search full archive** action, navigate sections, or trigger contextual page commands (theme toggle, Snapper toggle, jump to table of contents, jump to source code, cite this page, copy page URL, print / save as PDF, keyboard shortcuts). Modifier clicks on the header Search link continue opening `/search/` natively, and clicking Search on `/search/` focuses the page query input directly.
 - **Smart 404 Suggestions (`assets/js/smart-404.js`):** On `404.html`, scores the requested URL slug against `/index.json` and surfaces the closest matching pages inside a polite `aria-live` region alongside a site search form.
 - **Client-Side Archive Filter (`assets/js/archive-filter.js`):** Section, taxonomy, and author archive pages with more than one entry display live year counts, text filtering, and **With code** / **In a series** filter chips.
 - **Keyboard Shortcuts Dialog (`assets/js/keyboard-shortcuts.js`):** Press `?` (or use the footer **Shortcuts** button) to inspect available keys (`Ctrl+K`/`/`, `t` theme, `s` Snapper, `?` help, `Esc` close). Includes a persisted WCAG 2.1.4 checkbox (`localStorage["hf-shortcuts"]`) to disable all single-character shortcuts while keeping `Ctrl+K` / `Cmd+K` and button triggers active. Opt out site-wide with `[params] keyboardShortcuts = false`.
@@ -992,7 +994,7 @@ Pin frequently visited tags as quick-pick pills at the top of `/tags/`:
   featuredTags = ["fortran", "python", "nix", "hpc"]
 ```
 
-`/tags/` also provides alphabetical A–Z jump links and instant client-side filtering (`assets/js/tag-filter.js`) with `?q=` URL synchronization, `Escape` to clear, `ArrowDown` keyboard jump to the first visible tag, and a zero-match **Clear filter** state.
+`/tags/` also provides alphabetical A–Z jump links, popularity sorting (`A–Z` vs `Most entries`, synced to `?sort=count`), and instant client-side filtering (`assets/js/tag-filter.js`) with `?q=` URL synchronization, `Escape` to clear, `ArrowDown` keyboard jump to the first visible tag, and a zero-match **Clear filter** state.
 
 ### Multi-Author Support & Author Bios
 

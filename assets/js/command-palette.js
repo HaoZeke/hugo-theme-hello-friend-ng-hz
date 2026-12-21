@@ -182,6 +182,24 @@
     if (cursor < text.length) node.append(text.slice(cursor));
   }
 
+  function jumpToElement(target, { openDetails = false, focusSelector = "" } = {}) {
+    lastTrigger = null;
+    if (dialog.open) dialog.close();
+    if (openDetails && "open" in target) target.open = true;
+    const reduce =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (typeof target.scrollIntoView === "function") {
+      target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    }
+    const focusTarget =
+      (focusSelector && typeof target.querySelector === "function" && target.querySelector(focusSelector)) || target;
+    if (focusTarget && typeof focusTarget.focus === "function") {
+      focusTarget.focus({ preventScroll: true });
+    }
+  }
+
   function buildCommands() {
     const cmds = [];
     const themeBtn = document.getElementById("toggleTheme");
@@ -211,22 +229,27 @@
         title: "Jump to table of contents",
         meta: "Navigate",
         keywords: "toc table of contents outline headings sections jump",
-        run: () => {
-          lastTrigger = null;
-          if (dialog.open) dialog.close();
-          if ("open" in toc) toc.open = true;
-          const reduce =
-            typeof window !== "undefined" &&
-            typeof window.matchMedia === "function" &&
-            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-          if (typeof toc.scrollIntoView === "function") {
-            toc.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-          }
-          const focusTarget = (typeof toc.querySelector === "function" && toc.querySelector("summary")) || toc;
-          if (focusTarget && typeof focusTarget.focus === "function") {
-            focusTarget.focus({ preventScroll: true });
-          }
-        }
+        run: () => jumpToElement(toc, { openDetails: true, focusSelector: "summary" })
+      });
+    }
+    const codePanel = document.getElementById("article-code");
+    if (codePanel) {
+      cmds.push({
+        kind: "command",
+        title: "Jump to source code",
+        meta: "Navigate",
+        keywords: "code source repository git checkout commit article-code jump",
+        run: () => jumpToElement(codePanel)
+      });
+    }
+    const citeBox = document.querySelector(".cite-this-page");
+    if (citeBox) {
+      cmds.push({
+        kind: "command",
+        title: "Cite this page (BibTeX)",
+        meta: "Action",
+        keywords: "cite citation bibtex reference quote academic",
+        run: () => jumpToElement(citeBox, { openDetails: true, focusSelector: "summary" })
       });
     }
     if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
@@ -477,6 +500,7 @@
 
     list.replaceChildren(frag);
     status.textContent = statusText;
+    input.setAttribute("aria-expanded", nextItems.length ? "true" : "false");
     setActive(nextItems.length ? 0 : -1);
   }
 
@@ -651,6 +675,7 @@
       hostedAbort.abort();
       hostedAbort = null;
     }
+    input.setAttribute("aria-expanded", "false");
     if (lastTrigger && lastTrigger.isConnected) {
       lastTrigger.focus({ preventScroll: true });
     }
@@ -672,6 +697,12 @@
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       setActive(activeIndex - 1);
+    } else if (event.key === "PageDown" && items.length) {
+      event.preventDefault();
+      setActive(Math.min(items.length - 1, Math.max(0, activeIndex) + 5));
+    } else if (event.key === "PageUp" && items.length) {
+      event.preventDefault();
+      setActive(Math.max(0, activeIndex - 5));
     } else if (event.key === "Home" && items.length) {
       event.preventDefault();
       setActive(0);
