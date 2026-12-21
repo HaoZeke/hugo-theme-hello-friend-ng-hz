@@ -1,0 +1,210 @@
+{{ define "main" }}
+{{- $homeRSS := site.Home.OutputFormats.Get "rss" -}}
+{{- $homeJSON := site.Home.OutputFormats.Get "jsonfeed" -}}
+{{- $opml := site.Home.OutputFormats.Get "OPML" -}}
+{{- $sections := partial "content-sections.html" . -}}
+{{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
+{{- $babbler := partial "babbler-config.html" . -}}
+{{- $babblerFeed := "" -}}
+{{- if and (reflect.IsMap $babbler) (index $babbler "enabled") (index $babbler "rss") -}}
+  {{- $bHost := strings.TrimRight "/" (strings.TrimSpace (printf "%v" (index $babbler "host" | default ""))) -}}
+  {{- $bSiteID := strings.TrimSpace (printf "%v" (or (index $babbler "siteid") (index $babbler "siteID") "")) -}}
+  {{- if and (hasPrefix $bHost "https://") (not (findRE $badURLChars $bHost 1)) (findRE `^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$` $bSiteID) -}}
+    {{- with try (urls.Parse $bHost) -}}
+      {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) (eq .Value.RawQuery "") (eq .Value.Fragment "") -}}
+        {{- $babblerFeed = printf "https://%s%s/api/sites/%s/rss" .Value.Host (strings.TrimRight "/" .Value.Path) ($bSiteID | urlquery) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $owlCfg := site.Params.Owlrss -}}
+{{- $owlDisabled := and (ne $owlCfg nil) (not (partial "integration-enabled.html" $owlCfg)) -}}
+{{- $showOwl := and (not site.Params.DisableTurtleTechAttribution) (not $owlDisabled) -}}
+{{- $owlURL := "https://owlrss.turtletech.us/" -}}
+{{- if reflect.IsMap $owlCfg -}}
+  {{- with index $owlCfg "url" -}}
+    {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+    {{- if and (hasPrefix $cand "https://") (not (findRE $badURLChars $cand 1)) -}}
+      {{- with try (urls.Parse $cand) -}}
+        {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+          {{- $owlURL = $cand -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+<main class="posts directory-page feeds-hub" id="main-content" tabindex="-1">
+  <h1>{{ .Title | default (i18n "feeds" | default "Feeds") }}</h1>
+
+  {{- with .Content }}
+    <div class="archive-intro">{{ . }}</div>
+  {{- end }}
+
+  {{- $blogrollPage := site.GetPage "/blogroll" -}}
+  {{- if or $showOwl $blogrollPage $opml }}
+  <div class="directory-actions">
+    {{- if $showOwl }}
+      <a class="directory-action" href="{{ $owlURL }}" rel="noopener noreferrer">Open with OwlRSS</a>
+    {{- end }}
+    {{- with $blogrollPage }}
+      <a class="directory-action" href="{{ .RelPermalink }}">Blogroll</a>
+    {{- end }}
+    {{- with $opml }}
+      <a class="directory-action" href="{{ .RelPermalink }}" rel="alternate" type="text/x-opml">Blogroll OPML</a>
+    {{- end }}
+  </div>
+  {{- end }}
+
+  <section class="directory-group" aria-labelledby="feeds-site">
+    <h2 id="feeds-site">Site-wide feeds</h2>
+    <ul class="directory-list" role="list">
+      {{- with $homeRSS }}
+      <li class="directory-item">
+        <div class="directory-item__head">
+          <span class="directory-item__title">All recent writing (RSS 2.0)</span>
+          <a class="directory-feed-link" href="{{ .RelPermalink }}" type="application/rss+xml">{{ .RelPermalink }}</a>
+        </div>
+        <p class="directory-item__desc">Full syndication across sections with an XSLT stylesheet for browser previews.</p>
+      </li>
+      {{- end }}
+      {{- with $homeJSON }}
+      <li class="directory-item">
+        <div class="directory-item__head">
+          <span class="directory-item__title">All recent writing (JSON Feed 1.1)</span>
+          <a class="directory-feed-link" href="{{ .RelPermalink }}" type="application/feed+json">{{ .RelPermalink }}</a>
+        </div>
+        <p class="directory-item__desc">Structured JSON Feed with full HTML content, authors, timestamps, and tags.</p>
+      </li>
+      {{- end }}
+      {{- with $babblerFeed }}
+      <li class="directory-item">
+        <div class="directory-item__head">
+          <span class="directory-item__title">Comments (RSS 2.0)</span>
+          <a class="directory-feed-link" href="{{ . }}" rel="noopener noreferrer">Comments RSS</a>
+        </div>
+        <p class="directory-item__desc">Recent reader comments across the site via Babbler.</p>
+      </li>
+      {{- end }}
+    </ul>
+  </section>
+
+  {{- if gt (len $sections) 0 }}
+  <section class="directory-group" aria-labelledby="feeds-sections">
+    <h2 id="feeds-sections">Sections</h2>
+    <ul class="directory-list" role="list">
+      {{- range $sections }}
+        {{- with site.GetPage (printf "/%s" .) }}
+          {{- if or (.OutputFormats.Get "rss") (.OutputFormats.Get "jsonfeed") }}
+          <li class="directory-item">
+            <div class="directory-item__head">
+              <a class="directory-item__title" href="{{ .RelPermalink }}">{{ .Title }}</a>
+              <span class="directory-item__meta">
+                <span>{{ len .RegularPages }} {{ if eq (len .RegularPages) 1 }}entry{{ else }}entries{{ end }}</span>
+                {{- partial "feed-links.html" . -}}
+              </span>
+            </div>
+          </li>
+          {{- end }}
+        {{- end }}
+      {{- end }}
+    </ul>
+  </section>
+  {{- end }}
+
+  {{- with site.Taxonomies.series }}
+    {{- if gt (len .) 0 }}
+    <section class="directory-group" aria-labelledby="feeds-series">
+      <h2 id="feeds-series">Series</h2>
+      <ul class="directory-list" role="list">
+        {{- range .Alphabetical }}
+          {{- $p := .Page -}}
+          {{- if or ($p.OutputFormats.Get "rss") ($p.OutputFormats.Get "jsonfeed") }}
+          <li class="directory-item">
+            <div class="directory-item__head">
+              <a class="directory-item__title" href="{{ $p.RelPermalink }}">{{ partial "topic-title.html" $p }}</a>
+              <span class="directory-item__meta">
+                <span>{{ .Count }} {{ if eq .Count 1 }}part{{ else }}parts{{ end }}</span>
+                {{- partial "feed-links.html" $p -}}
+              </span>
+            </div>
+          </li>
+          {{- end }}
+        {{- end }}
+      </ul>
+    </section>
+    {{- end }}
+  {{- end }}
+
+  {{- with site.Taxonomies.tags }}
+    {{- if gt (len .) 0 }}
+    <section class="directory-group" aria-labelledby="feeds-tags">
+      <h2 id="feeds-tags">Topic feeds</h2>
+      <p class="directory-group__desc">
+        Every tag has its own feed.
+        {{- with site.GetPage "/tags" }} Browse <a href="{{ .RelPermalink }}">all {{ len site.Taxonomies.tags }} tags</a> for the complete index.{{ end }}
+      </p>
+      {{- $shown := slice -}}
+      <ul class="directory-list" role="list">
+        {{- range (site.Params.featuredTags | default slice) }}
+          {{- with site.GetPage (printf "/tags/%s" .) }}
+            {{- $p := . -}}
+            {{- if and (or ($p.OutputFormats.Get "rss") ($p.OutputFormats.Get "jsonfeed")) (not (in $shown $p.RelPermalink)) }}
+              {{- $shown = $shown | append $p.RelPermalink -}}
+              <li class="directory-item">
+                <div class="directory-item__head">
+                  <a class="directory-item__title" href="{{ $p.RelPermalink }}">{{ partial "topic-title.html" $p }}</a>
+                  <span class="directory-item__meta">
+                    <span>{{ len $p.Pages }} {{ if eq (len $p.Pages) 1 }}entry{{ else }}entries{{ end }}</span>
+                    {{- partial "feed-links.html" $p -}}
+                  </span>
+                </div>
+              </li>
+            {{- end }}
+          {{- end }}
+        {{- end }}
+        {{- range first 12 .ByCount }}
+          {{- $p := .Page -}}
+          {{- if and (or ($p.OutputFormats.Get "rss") ($p.OutputFormats.Get "jsonfeed")) (not (in $shown $p.RelPermalink)) }}
+            {{- $shown = $shown | append $p.RelPermalink -}}
+            <li class="directory-item">
+              <div class="directory-item__head">
+                <a class="directory-item__title" href="{{ $p.RelPermalink }}">{{ partial "topic-title.html" $p }}</a>
+                <span class="directory-item__meta">
+                  <span>{{ .Count }} {{ if eq .Count 1 }}entry{{ else }}entries{{ end }}</span>
+                  {{- partial "feed-links.html" $p -}}
+                </span>
+              </div>
+            </li>
+          {{- end }}
+        {{- end }}
+      </ul>
+    </section>
+    {{- end }}
+  {{- end }}
+
+  {{- with site.Taxonomies.categories }}
+    {{- if gt (len .) 0 }}
+    <section class="directory-group" aria-labelledby="feeds-categories">
+      <h2 id="feeds-categories">Categories</h2>
+      <ul class="directory-list" role="list">
+        {{- range .Alphabetical }}
+          {{- $p := .Page -}}
+          {{- if or ($p.OutputFormats.Get "rss") ($p.OutputFormats.Get "jsonfeed") }}
+          <li class="directory-item">
+            <div class="directory-item__head">
+              <a class="directory-item__title" href="{{ $p.RelPermalink }}">{{ partial "topic-title.html" $p }}</a>
+              <span class="directory-item__meta">
+                <span>{{ .Count }} {{ if eq .Count 1 }}entry{{ else }}entries{{ end }}</span>
+                {{- partial "feed-links.html" $p -}}
+              </span>
+            </div>
+          </li>
+          {{- end }}
+        {{- end }}
+      </ul>
+    </section>
+    {{- end }}
+  {{- end }}
+</main>
+{{ end }}

@@ -37,6 +37,7 @@ enableMissingTranslationPlaceholders = false
 
 [outputs]
   home = ["HTML", "RSS", "JSON", "JSONFeed", "OPML"]
+  section = ["HTML", "RSS", "JSONFeed"]
   term = ["HTML", "RSS", "JSONFeed"]
 
 [taxonomies]

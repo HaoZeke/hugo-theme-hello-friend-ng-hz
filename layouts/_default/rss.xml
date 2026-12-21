@@ -91,6 +91,28 @@
       {{- range $creators }}
       <dc:creator>{{ . | transform.XMLEscape | safeHTML }}</dc:creator>
       {{- end }}
+      {{- $cats := slice }}
+      {{- with .Params.categories }}
+        {{- range cond (reflect.IsSlice .) . (slice .) }}
+          {{- $c := strings.TrimSpace (printf "%v" .) }}
+          {{- if and $c (not (in $cats $c)) }}{{- $cats = $cats | append $c -}}{{- end }}
+        {{- end }}
+      {{- end }}
+      {{- with .Params.tags }}
+        {{- range cond (reflect.IsSlice .) . (slice .) }}
+          {{- $c := strings.TrimSpace (printf "%v" .) }}
+          {{- if and $c (not (in $cats $c)) }}{{- $cats = $cats | append $c -}}{{- end }}
+        {{- end }}
+      {{- end }}
+      {{- with .Params.series }}
+        {{- range cond (reflect.IsSlice .) . (slice .) }}
+          {{- $c := strings.TrimSpace (printf "%v" .) }}
+          {{- if and $c (not (in $cats $c)) }}{{- $cats = $cats | append $c -}}{{- end }}
+        {{- end }}
+      {{- end }}
+      {{- range $cats }}
+      <category>{{ . | transform.XMLEscape | safeHTML }}</category>
+      {{- end }}
       <guid>{{ .Permalink }}</guid>
       <description>{{ .Summary | transform.XMLEscape | safeHTML }}</description>
       {{- if $fullText }}
