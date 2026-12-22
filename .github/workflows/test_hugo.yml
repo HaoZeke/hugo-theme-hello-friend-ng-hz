@@ -86,6 +86,21 @@ jobs:
           python3 scripts/build_epub.py --site exampleSite/public --all-series --out-dir exampleSite/public/epub
           python3 scripts/build_epub.py --site exampleSite/public-subpath --base-path /blog --all-series --out-dir exampleSite/public-subpath/epub
 
+      - name: Verify that series pages link to their books
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts"
+          printf '%s\n' 'baseURL = "https://example.com/"' 'taxonomies.series = "series"' 'params.epub = true' > "$site/hugo.toml"
+          for name in 'C' 'C#' '入門' '応用'; do
+            printf '%s\n' '---' "title: '$name'" 'date: 2026-01-01' "series: ['$name']" '---' 'Text.' > "$site/content/posts/$name.md"
+          done
+          hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
+          python3 scripts/build_epub.py --site "$site/public" --all-series --out-dir "$site/public/epub"
+          grep -oE '/epub/series-[^"]+\.epub' "$site/public/series/index.html" | sort -u > "$site/links.txt"
+          test "$(wc -l < "$site/links.txt")" -eq 4
+          while read -r link; do test -s "$site/public$link"; done < "$site/links.txt"
+
       - name: Verify build outputs
         run: |
           set -euo pipefail

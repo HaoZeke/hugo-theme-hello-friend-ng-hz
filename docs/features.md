@@ -599,7 +599,9 @@ python3 themes/hello-friend-ng-hz/scripts/build_epub.py \
   --site public --base-path /blog --all-series --out-dir public/epub
 ```
 
-A book has to work offline: images from the site itself are packed into it, while images on other sites and embedded videos or slides become links.
+A book has to work offline: images from the site itself are packed into it, while images on other sites and embedded videos, audio, or slides become links. A link to something the book leaves out, such as the comments below a post, leads to the web page.
+
+The book of `/series/hugo-101/` is called `series-hugo-101.epub`. A folder name with anything but unaccented letters, digits, and `._+-` also gets a short hash (`/series/c#/` becomes `series-c-951a4d36.epub`), so that no two series share a book.
 
 ---
 
