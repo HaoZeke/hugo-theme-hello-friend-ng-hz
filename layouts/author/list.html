@@ -24,7 +24,6 @@
     {{- end }}
 
     {{- if .Data.Pages }}
-        {{ partial "archive-filter.html" . }}
         {{ partial "archive-years.html" (dict "page" . "groups" (.Data.Pages.GroupByDate "2006")) }}
     {{- end }}
 

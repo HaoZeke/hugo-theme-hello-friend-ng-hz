@@ -119,6 +119,7 @@ jobs:
             grep -q 'data-year-total="3">(3)<' "$site/public/$list/page/2/index.html"
             grep -q 'data-year-total="1">(1)<' "$site/public/$list/page/2/index.html"
             grep -q 'class="navPagi"' "$site/public/$list/index.html"
+            if grep -q 'archive-filter' "$site/public/$list/index.html"; then exit 1; fi
           done
           for list in tags author; do
             grep -q 'data-year-total="6">(6)<' "$site/public/$list/demo/page/3/index.html"
