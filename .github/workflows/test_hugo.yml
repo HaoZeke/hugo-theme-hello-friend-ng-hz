@@ -162,14 +162,14 @@ jobs:
           build=(hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")")
           "${build[@]}"
           for list in posts notes; do
-            grep -q 'data-year-total="3">(3)<' "$site/public/$list/index.html"
-            grep -q 'data-year-total="3">(3)<' "$site/public/$list/page/2/index.html"
-            grep -q 'data-year-total="1">(1)<' "$site/public/$list/page/2/index.html"
+            grep -q 'class="archive-year__count">(3)<' "$site/public/$list/index.html"
+            grep -q 'class="archive-year__count">(3)<' "$site/public/$list/page/2/index.html"
+            grep -q 'class="archive-year__count">(1)<' "$site/public/$list/page/2/index.html"
             grep -q 'class="navPagi"' "$site/public/$list/index.html"
             if grep -q 'archive-filter' "$site/public/$list/index.html"; then exit 1; fi
           done
           for list in tags author; do
-            grep -q 'data-year-total="6">(6)<' "$site/public/$list/demo/page/3/index.html"
+            grep -q 'class="archive-year__count">(6)<' "$site/public/$list/demo/page/3/index.html"
           done
           whole() {
             test "$(grep -o '<li class="archive-entry"' "$1/index.html" | wc -l)" -eq 4

@@ -18,7 +18,7 @@ const ARCHIVE = `
     </div>
     <p data-archive-filter-empty hidden>No matching entries on this page.</p>
     <section class="archive-year">
-      <h2>2026 <span class="archive-year__count" data-year-total="2">(2)</span></h2>
+      <h2>2026 <span class="archive-year__count">(2)</span></h2>
       <ul class="archive-list" role="list">
         <li class="archive-entry" data-has-code="true" data-in-series="true" data-filter-text="zig from python zig ffi">
           <a class="archive-title" href="/posts/zig/">Zig from Python</a>
@@ -28,7 +28,7 @@ const ARCHIVE = `
       </ul>
     </section>
     <section class="archive-year">
-      <h2>2025 <span class="archive-year__count" data-year-total="1">(1)</span></h2>
+      <h2>2025 <span class="archive-year__count">(1)</span></h2>
       <ul class="archive-list" role="list">
         <li class="archive-entry" data-has-code="true" data-filter-text="python packaging python tools">
           <a class="archive-title" href="/posts/packaging/">Python packaging</a></li>

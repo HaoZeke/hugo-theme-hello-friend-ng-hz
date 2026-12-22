@@ -1,7 +1,7 @@
 {{- $total := len .Pages -}}
 {{- if reflect.IsMap . -}}{{- $total = .Total | default $total -}}{{- end -}}
 <section class="archive-year">
-  <h2>{{ .Key }} <span class="archive-year__count" data-year-total="{{ $total }}">({{ $total }})</span></h2>
+  <h2>{{ .Key }} <span class="archive-year__count">({{ $total }})</span></h2>
   <ul class="archive-list" role="list">
     {{- range .Pages }}
       {{- $hasCode := partial "post-code-data.html" . -}}
