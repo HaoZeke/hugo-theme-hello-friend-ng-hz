@@ -15,9 +15,9 @@ function parse(value: unknown, base?: string): URL | null {
   }
 }
 
-/** The address of any website, or "". */
-export function webUrl(value: unknown): string {
-  return parse(value)?.href ?? "";
+/** The address of any website, or "". A relative one needs a base. */
+export function webUrl(value: unknown, base?: string): string {
+  return parse(value, base)?.href ?? "";
 }
 
 /** The origin of a service that is reached over HTTPS, or "". */

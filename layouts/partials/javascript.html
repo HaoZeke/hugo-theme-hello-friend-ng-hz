@@ -296,7 +296,7 @@
   {{- $lightboxEnabled = partial "integration-enabled.html" (index .Params "lightbox") -}}
 {{- end -}}
 {{- if and $lightboxEnabled .IsPage (or (in .Content "<img") (in .Content "<figure") (in .Content "<picture")) -}}
-  {{- with resources.Get "js/lightbox.js" -}}
+  {{- with resources.Get "js/lightbox.ts" -}}
     {{- $lightboxJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $lightboxJS.RelPermalink }}" integrity="{{ $lightboxJS.Data.Integrity }}"></script>
   {{- end -}}
