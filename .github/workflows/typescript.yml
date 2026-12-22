@@ -78,10 +78,9 @@ jobs:
       - name: Read the packed data files with the script that the pages name
         run: SITE=exampleSite/public npm run test:packed-files
 
-      - name: Build exampleSite with DocSearch and Pagefind
+      - name: Build exampleSite with DocSearch, Pagefind and only JSON data files
         env:
           HUGO_ENVIRONMENT: production
-          HUGO_PARAMS_DATAFORMAT: capnp
           HUGO_PARAMS_SEARCH_BACKEND: docsearch
           HUGO_PARAMS_SEARCH_FALLBACK: pagefind
           HUGO_PARAMS_ALGOLIA_APPID: EXAMPLE
@@ -90,7 +89,6 @@ jobs:
         run: |
           set -euo pipefail
           hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --destination public-docsearch --minify --gc
-          node scripts/encode-site-data.ts exampleSite/public-docsearch data/write-access.json
           bash scripts/build-pagefind.sh exampleSite/public-docsearch --force-language en
 
       - name: Open the site with the command palette in Chrome
