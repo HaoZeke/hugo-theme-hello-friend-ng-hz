@@ -212,7 +212,7 @@
 {{- end }}
 
 {{- if and .IsPage .Params.toc (in .TableOfContents "<li>") }}
-{{- $tocSpy := resources.Get "js/toc-scrollspy.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $tocSpy := resources.Get "js/toc-scrollspy.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $tocSpy.RelPermalink }}" integrity="{{ $tocSpy.Data.Integrity }}"></script>
 {{- end }}
 
