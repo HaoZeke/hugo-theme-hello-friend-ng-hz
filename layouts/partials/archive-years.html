@@ -1,0 +1,25 @@
+{{- /*
+  The entries of an archive by year, with a filter if all of them are on one page, and
+  with links to the other pages if not. Takes the page of the archive and its entries in
+  groups of a year. The number beside a year counts all of its entries, also when some of
+  them are on another page. The archive's own `paginate` goes before the page size of the
+  site.
+*/ -}}
+{{- $totals := dict -}}
+{{- range .groups -}}
+  {{- $totals = merge $totals (dict .Key (len .Pages)) -}}
+{{- end -}}
+{{- $size := or .page.Params.paginate site.Params.section.paginate site.Params.paginate -}}
+{{- $pager := false -}}
+{{- with $size -}}
+  {{- $pager = $.page.Paginate $.groups . -}}
+{{- else -}}
+  {{- $pager = .page.Paginate .groups -}}
+{{- end -}}
+{{- if eq $pager.TotalPages 1 }}
+  {{ partial "archive-filter.html" .page }}
+{{- end }}
+{{- range $pager.PageGroups }}
+  {{ partial "archive-year.html" (dict "Key" .Key "Pages" .Pages "Total" (index $totals .Key)) }}
+{{- end }}
+{{ partial "pagelist.html" .page }}

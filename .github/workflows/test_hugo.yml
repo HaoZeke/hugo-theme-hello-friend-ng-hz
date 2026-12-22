@@ -101,6 +101,50 @@ jobs:
           test "$(wc -l < "$site/links.txt")" -eq 4
           while read -r link; do test -s "$site/public$link"; done < "$site/links.txt"
 
+      - name: Verify archives with several pages, and with one
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts" "$site/content/notes"
+          printf '%s\n' 'baseURL = "https://example.com/"' 'params.section.paginate = 2' \
+            'taxonomies.tag = "tags"' 'taxonomies.author = "author"' 'taxonomies.series = "series"' > "$site/hugo.toml"
+          for date in 2025-05-01 2026-01-01 2026-01-02 2026-01-03; do
+            printf '%s\n' '---' "title: 'Entry of $date'" "date: $date" 'tags: [demo]' 'author: [demo]' '---' 'Text.' \
+              | tee "$site/content/posts/$date.md" > "$site/content/notes/$date.md"
+          done
+          sed -i '2i series: [demo]' "$site/content/notes/2026-01-03.md"
+          build=(hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")")
+          "${build[@]}"
+          for list in posts notes; do
+            grep -q 'data-year-total="3">(3)<' "$site/public/$list/index.html"
+            grep -q 'data-year-total="3">(3)<' "$site/public/$list/page/2/index.html"
+            grep -q 'data-year-total="1">(1)<' "$site/public/$list/page/2/index.html"
+            grep -q 'class="navPagi"' "$site/public/$list/index.html"
+            if grep -q 'archive-filter' "$site/public/$list/index.html"; then exit 1; fi
+          done
+          for list in tags author; do
+            grep -q 'data-year-total="6">(6)<' "$site/public/$list/demo/page/3/index.html"
+          done
+          whole() {
+            test "$(grep -o '<li class="archive-entry"' "$1/index.html" | wc -l)" -eq 4
+            grep -q 'class="archive-filter"' "$1/index.html"
+            if grep -q 'class="navPagi"' "$1/index.html"; then return 1; fi
+          }
+          printf '%s\n' '[[cascade]]' 'params.paginate = 1000' 'target.path = "/posts"' >> "$site/hugo.toml"
+          "${build[@]}" --destination one
+          whole "$site/one/posts"
+          grep -Eq 'class="archive-filter__chips"[^>]* hidden>' "$site/one/posts/index.html"
+          grep -q 'class="navPagi"' "$site/one/notes/index.html"
+          printf '%s\n' '---' 'title: Notes' 'paginate: 1000' '---' > "$site/content/notes/_index.md"
+          "${build[@]}" --destination both
+          whole "$site/both/notes"
+          grep -q 'data-filter-kind="series" aria-pressed="false">' "$site/both/notes/index.html"
+          grep -q 'data-filter-kind="code" aria-pressed="false" hidden>' "$site/both/notes/index.html"
+          grep -q 'class="navPagi"' "$site/both/tags/demo/index.html"
+          printf '%s\n' '---' 'title: Notes' 'paginate: false' '---' > "$site/content/notes/_index.md"
+          "${build[@]}" --destination off
+          test "$(grep -o '<li class="archive-entry"' "$site/off/notes/index.html" | wc -l)" -eq 2
+
       - name: Verify build outputs
         run: |
           set -euo pipefail

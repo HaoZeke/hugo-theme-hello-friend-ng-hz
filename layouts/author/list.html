@@ -24,18 +24,7 @@
     {{- end }}
 
     {{- if .Data.Pages }}
-        {{ partial "archive-filter.html" . }}
-        {{- $groups := .Data.Pages.GroupByDate "2006" -}}
-        {{- $pager := false -}}
-        {{- with .Site.Params.section.paginate | default .Site.Params.paginate -}}
-            {{- $pager = $.Paginate $groups . -}}
-        {{- else -}}
-            {{- $pager = .Paginate $groups -}}
-        {{- end -}}
-        {{- range $pager.PageGroups }}
-            {{ partial "archive-year.html" . }}
-        {{- end }}
-        {{ partial "pagelist.html" . }}
+        {{ partial "archive-years.html" (dict "page" . "groups" (.Data.Pages.GroupByDate "2006")) }}
     {{- end }}
 
     {{- with $author }}

@@ -27,6 +27,7 @@
     display: inline-flex;
     align-items: center;
     min-block-size: var(--touch-target);
+    margin: 0;
     padding: 0.2rem 0.65rem;
     border: 1px solid var(--border-control);
     border-radius: var(--radius-sm);
@@ -70,6 +71,10 @@
     font: inherit;
     font-size: 0.86rem;
 
+    @media (max-width: 30rem) {
+      max-inline-size: none;
+    }
+
     &::placeholder {
       color: var(--fg-secondary);
     }
@@ -86,6 +91,11 @@
     color: var(--fg-secondary);
     font-variant-numeric: tabular-nums;
     margin-inline-start: auto;
+
+    // An empty status would still take a gap in its row.
+    &:empty {
+      position: absolute;
+    }
   }
 
   .archive-filter__empty {
@@ -99,6 +109,16 @@
       background: Highlight;
       color: HighlightText;
       border-color: Highlight;
+    }
+  }
+}
+
+@layer utilities {
+  // The filter keeps its place until its script runs, so that the list does not move.
+  @media screen and (scripting: enabled) {
+    .posts:not(:has(.navPagi)) .archive-filter[hidden] {
+      display: flex;
+      visibility: hidden;
     }
   }
 }

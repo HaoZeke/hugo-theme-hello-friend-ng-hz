@@ -28,6 +28,9 @@
     if (kind === "code") chip.hidden = !hasCode;
     if (kind === "series") chip.hidden = !hasSeries;
   }
+  // "All" on its own would be a button that does nothing.
+  const group = bar.querySelector(".archive-filter__chips");
+  if (group) group.hidden = !hasCode && !hasSeries;
 
   bar.hidden = false;
 
