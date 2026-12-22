@@ -75,6 +75,9 @@ other = "Páginas más cercanas"
 [keyboardShortcuts]
 other = "Atajos de teclado"
 
+[shortcutOpenSearch]
+other = "Abrir la búsqueda"
+
 [closeShortcuts]
 other = "Cerrar atajos de teclado"
 

@@ -1,26 +1,29 @@
 {{- $current := .current -}}
 <ol class="series-parts">
   {{- range .term.Pages.ByDate }}
+    {{- $titlePlain := .LinkTitle | markdownify | plainify | strings.TrimSpace -}}
     <li>
       <div class="series-entry">
         {{- if eq . $current }}
           <span class="series-part" aria-current="page">
-            <strong>{{ .LinkTitle }}</strong>
+            <strong>{{ .LinkTitle | markdownify }}</strong>
             <span class="series-meta">{{ i18n "youAreHere" | default "You are here" }}</span>
           </span>
         {{- else }}
           <a class="series-part" href="{{ .RelPermalink }}">
-            <span>{{ .LinkTitle }}</span>
+            <span>{{ .LinkTitle | markdownify }}</span>
+            {{- if or (not .Date.IsZero) (gt .ReadingTime 0) }}
             <span class="series-meta">
-              {{- if not .Date.IsZero }}<time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 Jan 2006" }}</time> · {{ end -}}
-              {{ i18n "readingTimeShort" .ReadingTime | default (printf "%d min" .ReadingTime) }}
+              {{- if not .Date.IsZero }}<time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 Jan 2006" }}</time>{{ end -}}
+              {{- if and (not .Date.IsZero) (gt .ReadingTime 0) }} · {{ end -}}
+              {{- if gt .ReadingTime 0 }}{{ i18n "readingTimeShort" .ReadingTime | default (printf "%d min" .ReadingTime) }}{{ end -}}
             </span>
+            {{- end }}
           </a>
         {{- end }}
         {{- if partial "post-code-data.html" . -}}
-          {{- $plainTitle := .LinkTitle | plainify -}}
           <a class="series-source" href="{{ .RelPermalink }}#article-code"
-             aria-label="{{ i18n "codeFor" (dict "Title" $plainTitle) | default (printf "Code for %s" $plainTitle) }}">{{ i18n "codeLabel" | default "Code" }}</a>
+             aria-label="{{ i18n "codeFor" (dict "Title" $titlePlain) | default (printf "Code for %s" $titlePlain) }}">{{ i18n "codeLabel" | default "Code" }}</a>
         {{- end -}}
       </div>
     </li>

@@ -71,7 +71,8 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 0.2rem 0.5rem;
+      min-block-size: var(--touch-target);
+      padding: 0.2rem 0.6rem;
       margin-block-end: 0.3rem;
       background: var(--bg-secondary);
       text-decoration: none;
@@ -82,6 +83,29 @@
       border: 1px solid var(--border-control);
       appearance: none;
       cursor: pointer;
+    }
+  }
+}
+
+@layer utilities {
+  @media (prefers-reduced-motion: reduce) {
+    button,
+    .button {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    button,
+    .button,
+    .code-toolbar .toolbar-item a {
+      border-color: ButtonBorder;
+    }
+  }
+
+  @media print {
+    .code-toolbar .toolbar-item {
+      display: none;
     }
   }
 }

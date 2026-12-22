@@ -11,10 +11,15 @@
         </nav>
         {{- end }}
 
-        {{- $isPagefind := eq (lower (printf "%v" (site.Params.search.backend | default ""))) "pagefind" -}}
-        <article class="h-entry"{{ if $isPagefind }} data-pagefind-body data-pagefind-filter="section:{{ .Section }}"{{ end }}>
+        {{- $isPagefind := partial "pagefind-enabled.html" . -}}
+        {{- $pfDate := cond (not .Date.IsZero) (.Date.Format "Jan 2, 2006") "" -}}
+        {{- $pfRead := cond (gt .ReadingTime 0) (printf "%d" .ReadingTime) "" -}}
+        {{- $pfMeta := slice -}}
+        {{- if $pfDate }}{{- $pfMeta = $pfMeta | append "date[data-pf-date]" -}}{{- end -}}
+        {{- if $pfRead }}{{- $pfMeta = $pfMeta | append "readingTime[data-pf-reading-time]" -}}{{- end -}}
+        <article class="h-entry"{{ if $isPagefind }} data-pagefind-body data-pagefind-filter="section:{{ .Section | default "page" }}"{{ with $pfDate }} data-pf-date="{{ . }}"{{ end }}{{ with $pfRead }} data-pf-reading-time="{{ . }}"{{ end }}{{ if gt (len $pfMeta) 0 }} data-pagefind-meta="{{ delimit $pfMeta ", " }}"{{ end }}{{ end }}>
             <div class="post-title-with-pdf">
-                <h1 class="post-title p-name"><a class="u-url" href="{{ .Permalink }}">{{ .Title | markdownify }}</a></h1>
+                <h1 class="post-title p-name"{{ if $isPagefind }} data-pagefind-meta="title"{{ end }}><a class="u-url" href="{{ .Permalink }}">{{ .Title | markdownify }}</a></h1>
                 {{- if not (.HasShortcode "packages-catalog") }}{{- partial "pdf-export.html" . -}}{{ end }}
             </div>
             {{- if in (partial "content-sections.html" .) .Section }}{{ partial "article-byline.html" . }}{{ end }}

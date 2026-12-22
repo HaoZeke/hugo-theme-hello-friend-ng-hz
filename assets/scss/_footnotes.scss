@@ -124,8 +124,8 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-inline-size: 1.75rem;
-      min-block-size: 1.75rem;
+      min-inline-size: var(--touch-target);
+      min-block-size: var(--touch-target);
       padding: 0;
       border: 1px solid transparent;
       border-radius: var(--radius-sm);
@@ -228,5 +228,20 @@
   .littlefoot__tooltip {
     background-color: var(--popover-background-color);
     border: 1px solid var(--border-control);
+  }
+}
+
+@layer utilities {
+  @media (forced-colors: active) {
+    .footnote-popover {
+      border-color: CanvasText;
+    }
+  }
+
+  @media print {
+    .footnote-popover,
+    .footnotes .footnote-backref {
+      display: none;
+    }
   }
 }

@@ -69,11 +69,26 @@ other = "Home"
 [notFound]
 other = "Oops, page not found…"
 
+[searchSite]
+other = "Search this site"
+
+[searchPlaceholder]
+other = "Search posts, tags, or commands…"
+
+[searchButton]
+other = "Search"
+
 [closestMatches]
 other = "Closest matches"
 
+[commandPaletteTitle]
+other = "Quick search and commands"
+
 [keyboardShortcuts]
 other = "Keyboard shortcuts"
+
+[shortcutOpenSearch]
+other = "Open search"
 
 [closeShortcuts]
 other = "Close keyboard shortcuts"
@@ -89,6 +104,9 @@ other = "Show or hide keyboard shortcuts"
 
 [shortcutCloseDialog]
 other = "Close open dialog"
+
+[enableSingleKeyShortcuts]
+other = "Enable single-key shortcuts (/, t, s, ?)"
 
 
 # posts/single.html

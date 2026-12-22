@@ -8,6 +8,7 @@
 {{- with try (urls.Parse site.BaseURL) -}}
   {{- if and (not .Err) .Value -}}
     {{- $siteHost = lower .Value.Host -}}
+    {{- /* Paths are compared decoded throughout. */ -}}
     {{- $basePath = strings.TrimRight "/" .Value.Path -}}
   {{- end -}}
 {{- end -}}
@@ -77,9 +78,9 @@
     {{- if and $u (not (hasPrefix $u "{{")) -}}{{- $candidates = $candidates | append $u -}}{{- end -}}
   {{- end -}}
 
-  {{- /* Hugo ref / relref shortcodes */ -}}
-  {{- range findRE `(?:rel)?ref\s+(?:"[^"]+"|'[^']+')` $raw -}}
-    {{- $refRaw := replaceRE `^(?:rel)?ref\s+["'](.*)["']$` `$1` . -}}
+  {{- /* Hugo ref / relref shortcodes, with an optional path= name, #fragment or ?query */ -}}
+  {{- range findRE `(?:rel)?ref\s+(?:path\s*=\s*)?(?:"[^"]+"|'[^']+')` $raw -}}
+    {{- $refRaw := replaceRE `^(?:rel)?ref\s+(?:path\s*=\s*)?["'](.*)["']$` `$1` . -}}
     {{- $refTarget := strings.TrimSpace (replaceRE `[#?].*$` "" $refRaw) -}}
     {{- if not $refTarget -}}{{- continue -}}{{- end -}}
     {{- $resolved := false -}}

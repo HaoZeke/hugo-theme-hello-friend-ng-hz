@@ -1,0 +1,111 @@
+{{- $useDocSearch := and .Site.Params.Search.Enable (eq .Site.Params.Search.Backend "docsearch") (reflect.IsMap .Site.Params.Algolia) -}}
+{{- if and .Site.Params.Search.Enable (not $useDocSearch) -}}
+{{- $search := cond (reflect.IsMap site.Params.search) site.Params.search dict -}}
+{{- $backend := printf "%v" ($search.backend | default "") -}}
+{{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
+{{- $siteIDPattern := `^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$` -}}
+{{- $falsy := slice "false" "0" "no" "off" "" -}}
+{{- $babbler := false -}}
+{{- $host := "" -}}
+{{- $siteID := "" -}}
+{{- $origin := "" -}}
+{{- $incComments := false -}}
+{{- if eq $backend "babbler" -}}
+  {{- $cfg := dict -}}
+  {{- if templates.Exists "partials/babbler-config.html" -}}
+    {{- $rawCfg := partial "babbler-config.html" . -}}
+    {{- if reflect.IsMap $rawCfg -}}{{- $cfg = $rawCfg -}}{{- end -}}
+  {{- end -}}
+  {{- $enabled := true -}}
+  {{- if isset $cfg "enabled" -}}
+    {{- $v := index $cfg "enabled" -}}
+    {{- $enabled = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+  {{- end -}}
+  {{- $host = printf "%v" ($cfg.host | default "") -}}
+  {{- $siteID = printf "%v" (or (index $cfg "siteid") (index $cfg "siteID") "") -}}
+  {{- with or (index $search "babblerhost") (index $search "babblerHost") -}}
+    {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+    {{- if $cand -}}{{- $host = $cand -}}{{- end -}}
+  {{- end -}}
+  {{- with or (index $search "babblersiteid") (index $search "babblerSiteID") (index $search "babbler_site_id") -}}
+    {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+    {{- if $cand -}}{{- $siteID = $cand -}}{{- end -}}
+  {{- end -}}
+  {{- if isset $search "babblerincludecomments" -}}
+    {{- $v := index $search "babblerincludecomments" -}}
+    {{- $incComments = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+  {{- else if isset $search "babblerIncludeComments" -}}
+    {{- $v := index $search "babblerIncludeComments" -}}
+    {{- $incComments = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+  {{- end -}}
+  {{- $host = strings.TrimSpace $host -}}
+  {{- $siteID = strings.TrimSpace $siteID -}}
+  {{- if and $enabled (hasPrefix $host "https://") (not (findRE $badURLChars $host 1)) (findRE $siteIDPattern $siteID) -}}
+    {{- with try (urls.Parse $host) -}}
+      {{- if not .Err -}}
+        {{- with .Value -}}
+          {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (eq .RawQuery "") (eq .Fragment "") -}}
+            {{- $babbler = true -}}
+            {{- $host = printf "https://%s%s" .Host (strings.TrimRight "/" .Path) -}}
+            {{- with try (urls.Parse site.Home.Permalink) -}}
+              {{- if not .Err -}}
+                {{- with .Value -}}
+                  {{- if and (in (slice "http" "https") .Scheme) (ne .Hostname "") (not .User) -}}
+                    {{- $origin = printf "%s://%s" .Scheme .Host -}}
+                  {{- end -}}
+                {{- end -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+<dialog
+  id="command-palette"
+  class="command-palette"
+  aria-labelledby="command-palette-title"
+  data-index="{{ "index.json" | relLangURL }}"
+  data-search-url="{{ "search/" | relLangURL }}"
+  data-home-url="{{ site.Home.RelPermalink }}"
+  {{- if $babbler }}
+  data-backend="babbler"
+  data-babbler-host="{{ $host }}"
+  data-babbler-site="{{ $siteID }}"
+  data-babbler-origin="{{ $origin }}"
+  data-babbler-comments="{{ if $incComments }}true{{ else }}false{{ end }}"
+  {{- end }}
+>
+  <div class="command-palette__panel">
+    <div class="command-palette__header">
+      <h2 id="command-palette-title" class="screen-reader-text">{{ i18n "commandPaletteTitle" | default "Quick search and commands" }}</h2>
+      <label for="command-palette-input" class="screen-reader-text">{{ i18n "searchSite" | default "Search this site" }}</label>
+      <input
+        type="search"
+        id="command-palette-input"
+        class="command-palette__input"
+        role="combobox"
+        aria-expanded="true"
+        aria-controls="command-palette-results"
+        aria-autocomplete="list"
+        placeholder="{{ i18n "searchPlaceholder" | default "Search posts, tags, or commands…" }}"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button type="button" class="command-palette__close" data-dialog-close aria-label="Close search"><kbd aria-hidden="true">Esc</kbd></button>
+    </div>
+    <p id="command-palette-status" class="command-palette__status" role="status" aria-live="polite"></p>
+    <ul id="command-palette-results" class="command-palette__results" role="listbox" aria-label="Search results"></ul>
+    <div class="command-palette__footer">
+      <span class="command-palette__hints">
+        <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
+        <span><kbd>↵</kbd> open</span>
+        <span><kbd>#</kbd> headings</span>
+        <span><kbd>Esc</kbd> close</span>
+      </span>
+      <a class="command-palette__full-search" href="{{ "search/" | relLangURL }}">Full search</a>
+    </div>
+  </div>
+</dialog>
+{{- end -}}

@@ -235,6 +235,13 @@
 }
 
 @layer utilities {
+  @media (prefers-reduced-motion: reduce) {
+    .babbler-exports a,
+    .sembr-inline-toggle {
+      transition: none;
+    }
+  }
+
   @media (forced-colors: active) {
     .antics-widget,
     .ttech-comments__noscript,
@@ -242,7 +249,8 @@
       border: 1px solid CanvasText;
     }
 
-    .babbler-exports a {
+    .babbler-exports a,
+    .sembr-inline-toggle {
       border: 1px solid ButtonBorder;
     }
   }

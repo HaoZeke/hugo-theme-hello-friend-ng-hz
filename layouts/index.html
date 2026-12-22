@@ -34,12 +34,23 @@
                 <section class="home-latest" aria-labelledby="latest-post">
                     <h2 id="latest-post">{{ i18n "latestPost" | default "Latest post" }}</h2>
                     <p class="home-latest-title"><a href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a></p>
+                    {{- if or (not .Date.IsZero) (gt .ReadingTime 0) (.GetTerms "series") }}
                     <p class="home-latest-meta">
-                        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time>
+                        {{- if not .Date.IsZero }}
+                            <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time>
+                        {{- end }}
+                        {{- if gt .ReadingTime 0 }}
+                            <span class="home-latest-reading-time">{{ i18n "readingTime" .ReadingTime }}</span>
+                        {{- end }}
                         {{- range .GetTerms "series" }}
-                            <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+                            <a href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a>
                         {{- end }}
                     </p>
+                    {{- end }}
+                    {{- $latestSummary := or .Description .Params.summary | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+                    {{- with $latestSummary }}
+                        <p class="home-latest-summary">{{ . | truncate 160 }}</p>
+                    {{- end }}
                 </section>
             {{- end }}
         {{- end }}

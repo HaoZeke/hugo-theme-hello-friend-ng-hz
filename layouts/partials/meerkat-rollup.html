@@ -2,10 +2,10 @@
   Meerkat zero-telemetry OSS adoption rollup ([params.meerkat]).
   Accepts a dict with optional keys:
     data, chart, charts, chartClass, category, sort, showLinks,
-    showContributions, headingLevel.
+    showContributions, headingLevel, page.
   Embedded contributions render only when no category filter is set.
   Reads site.Data.<data> matching Meerkat rollup JSON (schema_version 1 or 2).
-  sort: downloads (default) | stars | citations | dependents | openssf | code | name
+  sort: downloads (default) | stars | citations | views | dependents | openssf | code | fair | name
   chartClass: plot (default) | diagram | none
 */ -}}
 {{- define "partials/inline/meerkat-rollup-url.html" -}}
@@ -153,6 +153,14 @@
   {{- $depRepos := 0 -}}
   {{- $maintainers := 0 -}}
   {{- $dois := 0 -}}
+  {{- $hasCitations := false -}}
+  {{- $hasViews := false -}}
+  {{- $hasCode := false -}}
+  {{- $hasDependents := false -}}
+  {{- $hasOpenSSF := false -}}
+  {{- $hasFair := false -}}
+  {{- $catCounts := dict -}}
+  {{- $catLabels := dict -}}
   {{- $items := slice -}}
   {{- range $p := $projects -}}
     {{- if or (not (isset $p "status")) (eq $p.status "ok") }}{{ $okCount = add $okCount 1 }}{{ end -}}
@@ -162,17 +170,44 @@
     {{- $downloads := partial "inline/meerkat-rollup-int.html" $p.all_downloads -}}
     {{- $stars := partial "inline/meerkat-rollup-int.html" $p.stars -}}
     {{- $citations := partial "inline/meerkat-rollup-int.html" $p.citations -}}
+    {{- $views := partial "inline/meerkat-rollup-int.html" $p.antics_pageviews -}}
     {{- $code := partial "inline/meerkat-rollup-int.html" $p.total_code -}}
     {{- $depPkg := partial "inline/meerkat-rollup-int.html" $p.dependent_packages -}}
     {{- $depRep := partial "inline/meerkat-rollup-int.html" $p.dependent_repos -}}
     {{- $dependents := add $depPkg $depRep -}}
+    {{- $fairTotal := partial "inline/meerkat-rollup-int.html" $p.fair_total -}}
+    {{- $fairPassed := partial "inline/meerkat-rollup-int.html" $p.fair_passed -}}
     {{- $ossf := -1.0 -}}
     {{- $rawScore := index $p "openssf_score" -}}
     {{- if findRE `^(float|int|uint)` (printf "%T" $rawScore) 1 }}{{ $ossf = float $rawScore }}{{ end -}}
+    {{- if gt $citations 0 }}{{ $hasCitations = true }}{{ end -}}
+    {{- if gt $views 0 }}{{ $hasViews = true }}{{ end -}}
+    {{- if gt $code 0 }}{{ $hasCode = true }}{{ end -}}
+    {{- if gt $dependents 0 }}{{ $hasDependents = true }}{{ end -}}
+    {{- if ge $ossf 0.0 }}{{ $hasOpenSSF = true }}{{ end -}}
+    {{- if gt $fairTotal 0 }}{{ $hasFair = true }}{{ end -}}
+    {{- $rawCatLabel := strings.TrimSpace (printf "%v" ($p.category_name | default $p.category | default "")) -}}
+    {{- $pCatKey := urlize (lower (strings.TrimSpace (printf "%v" ($p.category | default $rawCatLabel)))) -}}
+    {{- if and $pCatKey $rawCatLabel -}}
+      {{- $catCounts = merge $catCounts (dict $pCatKey (add (int (index $catCounts $pCatKey | default 0)) 1)) -}}
+      {{- if not (index $catLabels $pCatKey) -}}
+        {{- $catLabels = merge $catLabels (dict $pCatKey $rawCatLabel) -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $searchParts := slice
+      (printf "%v" ($p.name | default $p.repo | default ""))
+      $rawCatLabel
+      (printf "%v" ($p.category | default ""))
+      (printf "%v" ($p.primary_language | default ""))
+      (printf "%v" ($st.role | default ""))
+      (printf "%v" ($st.area | default ""))
+      (printf "%v" ($st.note | default ""))
+    -}}
+    {{- $searchText := lower (strings.TrimSpace (replaceRE `\s+` " " (delimit $searchParts " "))) -}}
     {{- $totalDownloads = add $totalDownloads $downloads -}}
     {{- $totalStars = add $totalStars $stars -}}
     {{- $totalCitations = add $totalCitations $citations -}}
-    {{- $totalViews = add $totalViews (partial "inline/meerkat-rollup-int.html" $p.antics_pageviews) -}}
+    {{- $totalViews = add $totalViews $views -}}
     {{- $totalVisitors = add $totalVisitors (partial "inline/meerkat-rollup-int.html" $p.antics_visitor_days) -}}
     {{- $totalCode = add $totalCode $code -}}
     {{- $totalFiles = add $totalFiles (partial "inline/meerkat-rollup-int.html" $p.total_files) -}}
@@ -181,12 +216,37 @@
     {{- $key := float $downloads -}}
     {{- if eq $sortBy "stars" }}{{ $key = float $stars -}}
     {{- else if eq $sortBy "citations" }}{{ $key = float $citations -}}
+    {{- else if eq $sortBy "views" }}{{ $key = float $views -}}
     {{- else if eq $sortBy "dependents" }}{{ $key = float $dependents -}}
     {{- else if eq $sortBy "openssf" }}{{ $key = $ossf -}}
     {{- else if eq $sortBy "code" }}{{ $key = float $code -}}
+    {{- else if eq $sortBy "fair" }}{{ $key = float $fairPassed -}}
     {{- end -}}
-    {{- $items = $items | append (dict "key" $key "name" (lower (printf "%v" ($p.name | default $p.repo | default ""))) "p" $p "st" $st "ossf" $ossf) -}}
+    {{- $items = $items | append (dict
+      "key" $key
+      "name" (lower (printf "%v" ($p.name | default $p.repo | default "")))
+      "p" $p
+      "st" $st
+      "ossf" $ossf
+      "downloads" $downloads
+      "stars" $stars
+      "citations" $citations
+      "views" $views
+      "code" $code
+      "dependentPackages" $depPkg
+      "dependentRepos" $depRep
+      "dependents" $dependents
+      "fairPassed" $fairPassed
+      "fairTotal" $fairTotal
+      "catKey" $pCatKey
+      "searchText" $searchText
+    ) -}}
   {{- end -}}
+  {{- $catList := slice -}}
+  {{- range $k, $cnt := $catCounts -}}
+    {{- $catList = $catList | append (dict "key" $k "label" (index $catLabels $k | default $k) "count" $cnt) -}}
+  {{- end -}}
+  {{- $catList = sort (sort $catList "label" "asc") "count" "desc" -}}
   {{- if not $catKey -}}
     {{- with $rollup.totals -}}
       {{- if reflect.IsMap . -}}
@@ -208,7 +268,25 @@
   {{- if ne $sortBy "name" }}{{ $sorted = sort $sorted "key" "desc" }}{{ end -}}
   {{- $meta := cond (reflect.IsMap $rollup.rollup) $rollup.rollup dict -}}
   {{- $title := $meta.title | default "Adoption rollup" -}}
-  <section class="meerkat-rollup no-sembr" aria-label="{{ $title }}{{ with $category }} ({{ . }}){{ end }}">
+  {{- $pageCtx := index $opts "page" -}}
+  {{- $idPrefix := printf "meerkat-rollup-%s" (urlize (printf "%s-%s" $dataName $catKey)) -}}
+  {{- if $pageCtx -}}
+    {{- $idx := add (int ($pageCtx.Scratch.Get "meerkatRollupIndex" | default 0)) 1 -}}
+    {{- $pageCtx.Scratch.Set "meerkatRollupIndex" $idx -}}
+    {{- $idPrefix = cond (eq $idx 1) "meerkat-rollup" (printf "meerkat-rollup-%d" $idx) -}}
+  {{- end -}}
+  {{- $sortOptions := slice
+    (dict "value" "downloads" "label" "Downloads" "show" true)
+    (dict "value" "stars" "label" "Stars" "show" true)
+    (dict "value" "citations" "label" "Citations" "show" (or $hasCitations (eq $sortBy "citations")))
+    (dict "value" "views" "label" "30d views" "show" (or $hasViews (eq $sortBy "views")))
+    (dict "value" "code" "label" "Lines of code" "show" (or $hasCode (eq $sortBy "code")))
+    (dict "value" "dependents" "label" "Dependents" "show" (or $hasDependents (eq $sortBy "dependents")))
+    (dict "value" "openssf" "label" "OpenSSF score" "show" (or $hasOpenSSF (eq $sortBy "openssf")))
+    (dict "value" "fair" "label" "FAIR checks" "show" (or $hasFair (eq $sortBy "fair")))
+    (dict "value" "name" "label" "Name (A–Z)" "show" true)
+  -}}
+  <section class="meerkat-rollup no-sembr" data-meerkat-rollup data-default-sort="{{ $sortBy }}" aria-label="{{ $title }}{{ with $category }} ({{ . }}){{ end }}">
     {{- with $meta.description }}
     <p class="meerkat-rollup__lede">{{ . }}</p>
     {{- end }}
@@ -265,7 +343,40 @@
     {{- if not $projects }}
     <p class="meerkat-rollup__empty">No projects{{ with $category }} in category <q>{{ . }}</q>{{ end }}.</p>
     {{- else }}
-    <ul class="meerkat-rollup__list">
+    {{- if gt (len $projects) 1 }}
+    <div class="meerkat-controls" data-meerkat-controls hidden>
+      <div class="meerkat-controls__row">
+        <label class="meerkat-controls__field" for="{{ $idPrefix }}-filter">
+          <span class="meerkat-controls__label">Filter</span>
+          <input id="{{ $idPrefix }}-filter" type="search" class="meerkat-controls__input" data-meerkat-filter placeholder="name, category, or language…" autocomplete="off" spellcheck="false" />
+        </label>
+        <label class="meerkat-controls__field meerkat-controls__field--sort" for="{{ $idPrefix }}-sort">
+          <span class="meerkat-controls__label">Sort by</span>
+          <select id="{{ $idPrefix }}-sort" class="meerkat-controls__select" data-meerkat-sort>
+            {{- range $sortOptions }}
+              {{- if .show }}
+            <option value="{{ .value }}"{{ if eq $sortBy .value }} selected{{ end }}>{{ .label }}</option>
+              {{- end }}
+            {{- end }}
+          </select>
+        </label>
+        <span class="meerkat-controls__count" data-meerkat-count role="status" aria-live="polite" aria-atomic="true"></span>
+      </div>
+      {{- if and (not $catKey) (gt (len $catList) 1) }}
+      <div class="meerkat-controls__cats" role="group" aria-label="Filter by category" data-meerkat-cats>
+        <button type="button" class="meerkat-controls__cat" data-meerkat-cat="" data-meerkat-cat-label="All" aria-pressed="true">All <span class="meerkat-controls__cat-n">{{ len $projects }}</span></button>
+        {{- range $catList }}
+        <button type="button" class="meerkat-controls__cat" data-meerkat-cat="{{ .key }}" data-meerkat-cat-label="{{ .label }}" aria-pressed="false">{{ .label }} <span class="meerkat-controls__cat-n">{{ .count }}</span></button>
+        {{- end }}
+      </div>
+      {{- end }}
+    </div>
+    <div class="meerkat-filter-empty" data-meerkat-empty hidden>
+      <p class="meerkat-filter-empty__msg" data-meerkat-empty-msg></p>
+      <button type="button" class="meerkat-filter-empty__clear" data-meerkat-clear>Clear filters</button>
+    </div>
+    {{- end }}
+    <ul class="meerkat-rollup__list" data-meerkat-list>
       {{- range $item := $sorted }}
         {{- $p := $item.p -}}
         {{- $st := $item.st -}}
@@ -275,12 +386,23 @@
         {{- $jsonURL := partial "inline/meerkat-rollup-url.html" $p.stats_json_url -}}
         {{- $capnpURL := partial "inline/meerkat-rollup-url.html" $p.stats_capnp_url -}}
         {{- $anticsURL := partial "inline/meerkat-rollup-url.html" $p.antics_dashboard_url -}}
-        {{- $fairTotal := partial "inline/meerkat-rollup-int.html" $p.fair_total -}}
+        {{- $fairTotal := $item.fairTotal -}}
         {{- $steward := slice -}}
         {{- with $st.role }}{{ $steward = $steward | append (strings.FirstUpper (printf "%v" .)) }}{{ end -}}
         {{- with $st.area }}{{ $steward = $steward | append (printf "%v" .) }}{{ end -}}
         {{- with $st.since }}{{ $steward = $steward | append (printf "since %v" .) }}{{ end -}}
-      <li>
+      <li class="meerkat-rollup__item" data-meerkat-item
+          data-name="{{ $item.name }}"
+          data-category="{{ $item.catKey }}"
+          data-search="{{ $item.searchText }}"
+          data-downloads="{{ $item.downloads }}"
+          data-stars="{{ $item.stars }}"
+          data-citations="{{ $item.citations }}"
+          data-views="{{ $item.views }}"
+          data-code="{{ $item.code }}"
+          data-dependents="{{ $item.dependents }}"
+          data-openssf="{{ printf "%.2f" $item.ossf }}"
+          data-fair="{{ $item.fairPassed }}">
       <article class="meerkat-project">
         <div class="meerkat-project__head">
           {{ $hOpen }}
@@ -306,15 +428,15 @@
         <p class="meerkat-project__note">{{ . }}</p>
         {{- end }}
         <dl class="meerkat-project__stats">
-          <div><dt>Downloads</dt><dd>{{ lang.FormatNumberCustom 0 (partial "inline/meerkat-rollup-int.html" $p.all_downloads) }}</dd></div>
-          <div><dt>Stars</dt><dd>{{ lang.FormatNumberCustom 0 (partial "inline/meerkat-rollup-int.html" $p.stars) }}</dd></div>
+          <div><dt>Downloads</dt><dd>{{ lang.FormatNumberCustom 0 $item.downloads }}</dd></div>
+          <div><dt>Stars</dt><dd>{{ lang.FormatNumberCustom 0 $item.stars }}</dd></div>
           {{- range slice
-            (slice "Citations" (partial "inline/meerkat-rollup-int.html" $p.citations))
-            (slice "30d views" (partial "inline/meerkat-rollup-int.html" $p.antics_pageviews))
-            (slice "Lines of code" (partial "inline/meerkat-rollup-int.html" $p.total_code))
+            (slice "Citations" $item.citations)
+            (slice "30d views" $item.views)
+            (slice "Lines of code" $item.code)
             (slice "Files" (partial "inline/meerkat-rollup-int.html" $p.total_files))
-            (slice "Dependent pkgs" (partial "inline/meerkat-rollup-int.html" $p.dependent_packages))
-            (slice "Dependent repos" (partial "inline/meerkat-rollup-int.html" $p.dependent_repos))
+            (slice "Dependent pkgs" $item.dependentPackages)
+            (slice "Dependent repos" $item.dependentRepos)
             (slice "Bus factor" (partial "inline/meerkat-rollup-int.html" $p.bus_factor))
           }}
             {{- if gt (index . 1) 0 }}
@@ -325,7 +447,7 @@
           <div><dt>OpenSSF</dt><dd>{{ lang.FormatNumberCustom 1 $item.ossf }}/10</dd></div>
           {{- end }}
           {{- if gt $fairTotal 0 }}
-          <div><dt>FAIR</dt><dd>{{ partial "inline/meerkat-rollup-int.html" $p.fair_passed }}/{{ $fairTotal }}</dd></div>
+          <div><dt>FAIR</dt><dd>{{ $item.fairPassed }}/{{ $fairTotal }}</dd></div>
           {{- end }}
         </dl>
         {{- if and $showLinks (or $docsURL $repoURL $jsonURL $capnpURL $anticsURL) }}
@@ -341,12 +463,28 @@
       </li>
       {{- end }}
     </ul>
+    {{- if gt (len $projects) 1 }}
+      {{- $emitJs := true -}}
+      {{- if $pageCtx -}}
+        {{- if $pageCtx.Scratch.Get "meerkatRollupJsLoaded" -}}
+          {{- $emitJs = false -}}
+        {{- else -}}
+          {{- $pageCtx.Scratch.Set "meerkatRollupJsLoaded" true -}}
+        {{- end -}}
+      {{- end -}}
+      {{- if $emitJs -}}
+        {{- with resources.Get "js/meerkat-rollup.js" -}}
+          {{- $js := . | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
+    <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
+        {{- end -}}
+      {{- end -}}
+    {{- end }}
     {{- end }}
   </section>
   {{- if and $showContrib (not $catKey) }}
     {{- with $rollup.contributions }}
       {{- if reflect.IsSlice . }}
-  {{ partial "meerkat-contributions.html" (dict "payload" $rollup "headingLevel" $headingLevel) }}
+  {{ partial "meerkat-contributions.html" (dict "payload" $rollup "headingLevel" $headingLevel "page" $pageCtx "embedded" true) }}
       {{- end }}
     {{- end }}
   {{- end }}

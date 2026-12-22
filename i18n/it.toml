@@ -75,6 +75,9 @@ other = "Pagine più simili"
 [keyboardShortcuts]
 other = "Scorciatoie da tastiera"
 
+[shortcutOpenSearch]
+other = "Apri la ricerca"
+
 [closeShortcuts]
 other = "Chiudi scorciatoie da tastiera"
 

@@ -54,6 +54,7 @@
         {{- if and $hasMath (eq (partial "math-engine.html" .) "mathjax") -}}
           {{ partial "mathjax.html" . }}
         {{- end -}}
+        {{ partial "command-palette.html" . }}
         {{ partial "keyboard-shortcuts.html" . }}
         {{ partial "javascript.html" . }}
     </body>

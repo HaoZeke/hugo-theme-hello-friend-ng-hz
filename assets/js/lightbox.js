@@ -243,13 +243,13 @@
   if (!items.length) return;
 
   function singleKeyShortcutsEnabled() {
+    // keyboard-shortcuts.js mirrors the preference on <html>, which also covers blocked storage.
     if (document.documentElement.dataset.singleKeyShortcuts === "off") return false;
     try {
-      if (localStorage.getItem("singleKeyShortcuts") === "off") return false;
+      return localStorage.getItem("hf-shortcuts") !== "off";
     } catch {
-      // Ignore storage access errors; fall back to enabled.
+      return true;
     }
-    return true;
   }
 
   function isDarkModeActive() {
@@ -289,6 +289,7 @@
   let current = 0;
   let rawColors = false;
   let lastTrigger = null;
+  let backdropDown = false;
 
   function ensureDialog() {
     if (dialog) return dialog;
@@ -385,9 +386,25 @@
     panel.appendChild(stage);
     dialog.appendChild(panel);
 
-    dialog.addEventListener("click", event => {
-      if (event.target === dialog) dialog.close();
+    // Close only when the press also started on the backdrop, so a drag out of the panel keeps it open.
+    dialog.addEventListener("pointerdown", event => {
+      backdropDown = event.target === dialog;
     });
+    dialog.addEventListener("click", event => {
+      if (event.target === dialog && backdropDown) dialog.close();
+      backdropDown = false;
+    });
+
+    // Search shortcuts must not open a second modal on top of the viewer.
+    window.addEventListener("keydown", event => {
+      if (!dialog.open) return;
+      const plain = !event.ctrlKey && !event.metaKey && !event.altKey;
+      const key = String(event.key || "").toLowerCase();
+      if ((key === "k" && (event.ctrlKey || event.metaKey)) || (key === "/" && plain)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }, true);
 
     dialog.addEventListener("keydown", event => {
       if (event.key === "ArrowLeft" && items.length > 1) {

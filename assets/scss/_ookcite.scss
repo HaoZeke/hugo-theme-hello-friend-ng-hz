@@ -189,6 +189,21 @@
 }
 
 @layer utilities {
+  @media (forced-colors: active) {
+    .ook-tools > button,
+    .ook-bar button,
+    .ook-copy button {
+      background: ButtonFace;
+      color: ButtonText;
+      border-color: ButtonBorder;
+    }
+
+    .ook-tools dialog,
+    .ook-reader--inline {
+      border: 2px solid CanvasText;
+    }
+  }
+
   @media print {
     .ook-tools,
     .ook-copy,

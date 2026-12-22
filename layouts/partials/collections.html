@@ -1,42 +1,125 @@
-<main class="posts" id="main-content" tabindex="-1">
+{{- $series := eq .Data.Plural "series" -}}
+{{- $terms := .Pages.ByTitle -}}
+{{- if $series }}{{ $terms = .Pages.ByDate.Reverse }}{{ end -}}
+{{- $startWith := i18n "collectionStartWith" | default "Start with" -}}
+{{- $latestWord := i18n "collectionLatest" | default "Latest" -}}
+{{- $prepared := slice -}}
+{{- $hasMinutes := false -}}
+{{- range $terms -}}
+  {{- $count := len .Pages -}}
+  {{- if gt $count 0 -}}
+    {{- $totalMin := 0 -}}
+    {{- if $series -}}
+      {{- range .Pages }}{{ $totalMin = add $totalMin .ReadingTime }}{{ end -}}
+      {{- if gt $totalMin 0 }}{{ $hasMinutes = true }}{{ end -}}
+    {{- end -}}
+    {{- $latest := index .Pages.ByDate.Reverse 0 -}}
+    {{- $updated := 0 -}}
+    {{- if and $latest (not $latest.Date.IsZero) }}{{ $updated = $latest.Date.Unix }}{{ end -}}
+    {{- $item := cond $series (index .Pages.ByDate 0) $latest -}}
+    {{- $epubHref := cond $series (partial "series-epub-href.html" .) "" -}}
+    {{- $titlePlain := .LinkTitle | markdownify | plainify | strings.TrimSpace -}}
+    {{- $introPlain := "" -}}
+    {{- if .Content -}}
+      {{- $introPlain = .Content | plainify -}}
+    {{- else if $item -}}
+      {{- $introPlain = printf "%s %s" (cond $series $startWith $latestWord) ($item.LinkTitle | markdownify | plainify) -}}
+    {{- end -}}
+    {{- $searchText := lower (replaceRE `\s+` " " (strings.TrimSpace (printf "%s %s" $titlePlain $introPlain))) -}}
+    {{- $prepared = $prepared | append (dict
+      "page" .
+      "count" $count
+      "totalMin" $totalMin
+      "updated" $updated
+      "item" $item
+      "epubHref" $epubHref
+      "titlePlain" $titlePlain
+      "searchText" $searchText
+    ) -}}
+  {{- end -}}
+{{- end -}}
+{{- $defaultSort := cond $series "recent" "alpha" -}}
+{{- $pluralRaw := lower (strings.TrimSpace (.Data.Plural | default "collections")) -}}
+{{- $singular := "collection" -}}
+{{- $pluralNoun := "collections" -}}
+{{- if eq $pluralRaw "series" -}}
+  {{- $singular = "series" -}}
+  {{- $pluralNoun = "series" -}}
+{{- else if eq $pluralRaw "categories" -}}
+  {{- $singular = "category" -}}
+  {{- $pluralNoun = "categories" -}}
+{{- else if or (eq $pluralRaw "author") (eq $pluralRaw "authors") -}}
+  {{- $singular = "author" -}}
+  {{- $pluralNoun = "authors" -}}
+{{- end -}}
+<main class="posts" id="main-content" tabindex="-1" data-collections-root>
   <h1>{{ .Title }}</h1>
   {{ with .Content }}<div class="archive-intro">{{ . }}</div>{{ end }}
-  {{- $series := eq .Data.Plural "series" -}}
-  {{- $terms := slice -}}
-  {{- if $series -}}
-    {{- $terms = .Pages.ByDate.Reverse -}}
-  {{- else -}}
-    {{- $terms = .Pages.ByTitle -}}
-  {{- end -}}
-  {{- $nonEmpty := slice -}}
-  {{- range $terms -}}
-    {{- if gt (len .Pages) 0 -}}
-      {{- $nonEmpty = $nonEmpty | append . -}}
-    {{- end -}}
-  {{- end -}}
-  {{- if gt (len $nonEmpty) 0 }}
-  <ul class="collection-list" role="list">
-    {{- range $nonEmpty }}
-      {{- $count := len .Pages -}}
-      <li>
-        <a href="{{ .RelPermalink }}">
-          <span class="collection-title">{{ .LinkTitle }}</span>
-          <span class="topic-count">{{ $count }} {{ i18n "entryCountUnit" $count | default (cond (eq $count 1) "entry" "entries") }}</span>
-        </a>
-        {{- if .Content }}
-          <div class="collection-intro">{{ .Content }}</div>
-        {{- else }}
-          {{- $item := false -}}
-          {{- if $series -}}
-            {{- $item = index .Pages.ByDate 0 -}}
-          {{- else -}}
-            {{- $item = index .Pages.ByDate.Reverse 0 -}}
-          {{- end -}}
-          <p>{{ if $series }}{{ i18n "collectionStartWith" | default "Start with" }}{{ else }}{{ i18n "collectionLatest" | default "Latest" }}{{ end }}
-            <a href="{{ $item.RelPermalink }}">{{ $item.LinkTitle }}</a></p>
+  {{- if ge (len $prepared) 2 }}
+  <div class="collection-controls" data-collections-controls hidden data-default-sort="{{ $defaultSort }}" data-singular="{{ $singular }}" data-plural="{{ $pluralNoun }}">
+    <label class="collection-controls__label" for="collection-query">Filter {{ $pluralNoun }}</label>
+    <input id="collection-query" type="search" data-collections-filter placeholder="Type to filter…" autocomplete="off" spellcheck="false" />
+    <div class="collection-controls__sort">
+      <label class="collection-controls__label" for="collection-sort">Sort</label>
+      <select id="collection-sort" data-collections-sort>
+        {{- if $series }}
+        <option value="recent" selected>Latest updated</option>
+        <option value="entries">Most entries</option>
+        {{- if $hasMinutes }}
+        <option value="reading">Longest read</option>
         {{- end }}
-      </li>
+        <option value="alpha">A–Z</option>
+        {{- else }}
+        <option value="alpha" selected>A–Z</option>
+        <option value="entries">Most entries</option>
+        <option value="recent">Latest updated</option>
+        {{- end }}
+      </select>
+    </div>
+    <span id="collection-count" class="collection-controls__count" data-collections-count role="status" aria-live="polite"></span>
+  </div>
+  <div class="collection-empty" data-collections-empty hidden>
+    <p data-collections-empty-msg></p>
+    <button type="button" class="collection-empty__clear" data-collections-clear>Clear filter</button>
+  </div>
+  {{- end }}
+  {{- if gt (len $prepared) 0 }}
+  <ul class="collection-list" role="list" data-collections-list>
+    {{- range $idx, $entry := $prepared }}
+      {{- $term := $entry.page -}}
+      {{- $count := $entry.count -}}
+      {{- $totalMin := $entry.totalMin -}}
+      {{- $epubHref := $entry.epubHref -}}
+      {{- $item := $entry.item -}}
+        <li data-collections-item data-order="{{ $idx }}" data-title="{{ lower $entry.titlePlain }}" data-search="{{ $entry.searchText }}" data-count="{{ $count }}" data-minutes="{{ $totalMin }}" data-updated="{{ $entry.updated }}">
+          {{- if $epubHref }}
+          <div class="collection-head">
+            <a class="collection-link" href="{{ $term.RelPermalink }}">
+              <span class="collection-title">{{ $term.LinkTitle | markdownify }}</span>
+              <span class="topic-count">{{ $count }} {{ i18n "entryCountUnit" $count | default (cond (eq $count 1) "entry" "entries") }}{{ if and $series (gt $totalMin 0) }} · {{ i18n "readingTimeShort" $totalMin | default (printf "%d min" $totalMin) }}{{ end }}</span>
+            </a>
+            <a class="archive-feeds__link archive-feeds__link--epub" href="{{ $epubHref }}" type="application/epub+zip" download aria-label="Download {{ $entry.titlePlain }} as EPUB 3">EPUB</a>
+          </div>
+          {{- else }}
+          <a class="collection-link" href="{{ $term.RelPermalink }}">
+            <span class="collection-title">{{ $term.LinkTitle | markdownify }}</span>
+            <span class="topic-count">{{ $count }} {{ i18n "entryCountUnit" $count | default (cond (eq $count 1) "entry" "entries") }}{{ if and $series (gt $totalMin 0) }} · {{ i18n "readingTimeShort" $totalMin | default (printf "%d min" $totalMin) }}{{ end }}</span>
+          </a>
+          {{- end }}
+          {{- if $term.Content }}
+            <div class="collection-intro">{{ $term.Content }}</div>
+          {{- else if $item }}
+            <p>{{ if $series }}{{ $startWith }}{{ else }}{{ $latestWord }}{{ end }}
+              <a href="{{ $item.RelPermalink }}">{{ $item.LinkTitle | markdownify }}</a></p>
+          {{- end }}
+        </li>
     {{- end }}
   </ul>
   {{- end }}
+  {{- if ge (len $prepared) 2 -}}
+    {{- with resources.Get "js/collections-filter.js" -}}
+      {{- $js := . | js.Build (dict "minify" true) | fingerprint "sha512" -}}
+  <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
+    {{- end -}}
+  {{- end -}}
 </main>

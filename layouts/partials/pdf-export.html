@@ -88,7 +88,7 @@
     {{- end -}}
     {{- if or $hasLight $hasDark -}}
       {{- $title := cond (eq $style "catalog") $label (.Title | markdownify | plainify) -}}
-<div role="group" aria-label="{{ $label }}" class="pdf-export pdf-export--{{ $style }}" data-pdf-slug="{{ $slug }}">
+<div role="group" aria-label="{{ $label }}" class="pdf-export pdf-export--{{ $style }}" data-pdf-slug="{{ $slug }}"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
   <span class="pdf-export__label">
     <svg class="pdf-export__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>

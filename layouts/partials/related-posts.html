@@ -29,22 +29,30 @@
 {{- if and $enabled .IsPage (in $sections .Section) -}}
   {{- $related := where (site.RegularPages.Related .) "Section" "in" $sections | first $limit -}}
   {{- if gt (len $related) 0 -}}
-<aside class="related-posts" aria-labelledby="related-posts-heading">
+<section class="related-posts" aria-labelledby="related-posts-heading" data-pagefind-ignore>
   <h2 id="related-posts-heading" class="related-posts__heading">{{ $heading }}</h2>
   <ul class="related-posts__list" role="list">
     {{- range $related }}
+    {{- $hasDate := not .Date.IsZero -}}
+    {{- $hasTime := gt .ReadingTime 0 -}}
     <li class="related-posts__item">
       <a class="related-posts__link" href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>
+      {{- if or $hasDate $hasTime }}
       <span class="related-posts__meta">
-        {{- if not .Date.IsZero }}
+        {{- if $hasDate }}
         <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format (site.Params.dateform | default "Jan 2, 2006") }}</time>
+        {{- end }}
+        {{- if and $hasDate $hasTime }}
         <span aria-hidden="true">·</span>
         {{- end }}
+        {{- if $hasTime }}
         <span>{{ i18n "readingTime" .ReadingTime | default (printf "%d min" .ReadingTime) }}</span>
+        {{- end }}
       </span>
+      {{- end }}
     </li>
     {{- end }}
   </ul>
-</aside>
+</section>
   {{- end -}}
 {{- end -}}

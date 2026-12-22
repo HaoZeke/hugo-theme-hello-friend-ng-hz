@@ -30,7 +30,7 @@
               {{- $label = "Reddit" -}}
             {{- else if or (eq $bareHost "x.com") (eq $bareHost "twitter.com") -}}
               {{- $label = "X" -}}
-            {{- else if or (findRE `(^|\.)(mastodon|mathstodon|fosstodon|hachyderm|mstdn)\.` $bareHost 1) (in (slice "infosec.exchange" "tech.lgbt" "fosstodon.org" "hachyderm.io" "mathstodon.xyz" "mastodon.social" "mastodon.online" "mastodon.world") $bareHost) (hasPrefix $bareHost "social.") (in $bareHost ".social.") -}}
+            {{- else if or (findRE `(^|\.)(mastodon|mathstodon|fosstodon|hachyderm|mstdn)\.` $bareHost 1) (in (slice "infosec.exchange" "tech.lgbt" "fosstodon.org" "hachyderm.io" "mathstodon.xyz" "mastodon.social" "mastodon.online" "mastodon.world") $bareHost) (hasPrefix $bareHost "social.") (in $bareHost ".social.") (findRE `^/@[^/]+/[0-9]+/?$` .Value.Path 1) -}}
               {{- $label = "Mastodon" -}}
             {{- else -}}
               {{- $label = $bareHost -}}
@@ -42,13 +42,13 @@
     {{- end -}}
   {{- end -}}
   {{- if gt (len $links) 0 }}
-<aside class="syndication" aria-label="{{ i18n "alsoDiscussedOn" | default "Also discussed on" }}">
-  <span class="syndication__label">{{ i18n "alsoDiscussedOn" | default "Also discussed on" }}:</span>
-  <ul class="syndication__list" role="list">
+<div class="syndication" data-pagefind-ignore>
+  <span id="syndication-label" class="syndication__label">{{ i18n "alsoDiscussedOn" | default "Also discussed on" }}:</span>
+  <ul class="syndication__list" role="list" aria-labelledby="syndication-label">
     {{- range $links }}
-    <li class="syndication__item"><a class="u-syndication" rel="syndication noopener noreferrer" href="{{ .url }}">{{ .label }}</a></li>
+    <li class="syndication__item"><a class="u-syndication" target="_blank" rel="syndication noopener noreferrer" href="{{ .url }}">{{ .label }}</a></li>
     {{- end }}
   </ul>
-</aside>
+</div>
   {{- end -}}
 {{- end -}}

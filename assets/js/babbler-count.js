@@ -23,7 +23,9 @@
     }
   }
 
-  function fetchOne({ base, site, pageUrl, elements }) {
+  const inFlight = new Set();
+
+  function fetchOne({ key, base, site, pageUrl, elements }) {
     const endpoint =
       `${base}/api/comments/count?site=${encodeURIComponent(site)}&url=${encodeURIComponent(pageUrl)}`;
     const controller = new AbortController();
@@ -33,16 +35,22 @@
       referrerPolicy: "no-referrer",
       signal: controller.signal
     })
-      .then(response => (response.ok ? response.json() : null))
+      .then(response => {
+        if (response.ok) return response.json();
+        // 400 and 404 are final answers for this page. Other failures stay open for a retry.
+        return response.status === 400 || response.status === 404 ? { count: 0 } : null;
+      })
       .then(data => {
         if (!data || typeof data !== "object") return;
         const count = typeof data.count === "number" && Number.isFinite(data.count)
-          ? Math.floor(data.count)
+          ? Math.max(0, Math.floor(data.count))
           : 0;
         for (const el of elements) {
           el.dataset.babblerCountLoaded = "1";
           if (count > 0) {
-            el.textContent = count === 1 ? "1 comment" : `${count} comments`;
+            const label = count === 1 ? "1 comment" : `${count} comments`;
+            el.textContent = label;
+            el.setAttribute("aria-label", label);
             el.hidden = false;
           }
         }
@@ -52,10 +60,12 @@
       })
       .finally(() => {
         clearTimeout(timer);
+        inFlight.delete(key);
       });
   }
 
   function hydrateCounts() {
+    if (navigator.onLine === false) return;
     const nodes = document.querySelectorAll("[data-babbler-count]");
     if (!nodes.length) return;
 
@@ -85,7 +95,9 @@
       const key = `${base}\u0000${site}\u0000${pageUrl}`;
       let entry = groups.get(key);
       if (!entry) {
-        entry = { base, site, pageUrl, elements: [] };
+        if (inFlight.has(key)) continue;
+        inFlight.add(key);
+        entry = { key, base, site, pageUrl, elements: [] };
         groups.set(key, entry);
       }
       entry.elements.push(el);
@@ -106,9 +118,16 @@
     }
   }
 
+  window.babblerHydrateCounts = hydrateCounts;
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", hydrateCounts, { once: true });
   } else {
     hydrateCounts();
   }
+
+  window.addEventListener("online", hydrateCounts);
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) hydrateCounts();
+  });
 })();

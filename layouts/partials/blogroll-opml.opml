@@ -35,15 +35,25 @@
   {{- end -}}
 {{- end -}}
 {{- $owner = $owner | default $siteTitle -}}
-{{- $modTime := site.Lastmod -}}
-{{- if $modTime.IsZero -}}{{- $modTime = now -}}{{- end -}}
+{{- $lastmod := site.Lastmod -}}
+{{- if $lastmod.IsZero -}}
+  {{- range first 1 site.RegularPages.ByLastmod.Reverse -}}
+    {{- if not .Lastmod.IsZero -}}
+      {{- $lastmod = .Lastmod -}}
+    {{- else if not .Date.IsZero -}}
+      {{- $lastmod = .Date -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
 {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
 {{- $emittedCount := 0 -}}
 {{- printf "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" -}}
 <opml version="2.0">
   <head>
     <title>{{ $title | transform.XMLEscape }}</title>
-    <dateModified>{{ $modTime.UTC.Format "Mon, 02 Jan 2006 15:04:05 GMT" }}</dateModified>
+    {{- if not $lastmod.IsZero }}
+    <dateModified>{{ $lastmod.UTC.Format "Mon, 02 Jan 2006 15:04:05 GMT" }}</dateModified>
+    {{- end }}
     {{- with $owner }}
     <ownerName>{{ . | transform.XMLEscape }}</ownerName>
     {{- end }}

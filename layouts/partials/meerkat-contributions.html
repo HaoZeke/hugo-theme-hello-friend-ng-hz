@@ -6,6 +6,8 @@
                  carrying contributions / contributions_totals / contributor)
     sort         prs (default) | reviews | commits | stars | downloads | name
     headingLevel 2..5 (default 2); repository cards use headingLevel + 1
+    page         optional Page context for unique IDs & single script emission
+    embedded     optional bool; suppresses URL query sync when embedded inside a rollup
 */ -}}
 {{- define "partials/inline/meerkat-contrib-url.html" -}}
   {{- $u := "" -}}
@@ -118,6 +120,13 @@
   {{- $stars := 0 -}}
   {{- $downloads := 0 -}}
   {{- $maintainers := 0 -}}
+  {{- $hasMerged := false -}}
+  {{- $hasReviewed := false -}}
+  {{- $hasCommits := false -}}
+  {{- $hasStars := false -}}
+  {{- $hasDownloads := false -}}
+  {{- $roleCounts := dict -}}
+  {{- $roleLabels := dict -}}
   {{- $items := slice -}}
   {{- range $c := $list -}}
     {{- $m := partial "inline/meerkat-contrib-int.html" $c.merged_prs -}}
@@ -130,15 +139,69 @@
     {{- $commits = add $commits $k -}}
     {{- $stars = add $stars $s -}}
     {{- $downloads = add $downloads $d -}}
-    {{- if in (lower (printf "%v" ($c.role | default ""))) "maintainer" }}{{ $maintainers = add $maintainers 1 }}{{ end -}}
+    {{- if gt $m 0 }}{{ $hasMerged = true }}{{ end -}}
+    {{- if gt $r 0 }}{{ $hasReviewed = true }}{{ end -}}
+    {{- if gt $k 0 }}{{ $hasCommits = true }}{{ end -}}
+    {{- if gt $s 0 }}{{ $hasStars = true }}{{ end -}}
+    {{- if gt $d 0 }}{{ $hasDownloads = true }}{{ end -}}
+    {{- $rawRole := strings.TrimSpace (printf "%v" ($c.role | default "")) -}}
+    {{- if in (lower $rawRole) "maintainer" }}{{ $maintainers = add $maintainers 1 }}{{ end -}}
+    {{- $roleKey := urlize (lower $rawRole) -}}
+    {{- $roleLabel := cond (ne $rawRole "") (strings.FirstUpper $rawRole) "" -}}
+    {{- if and $roleKey $roleLabel -}}
+      {{- $roleCounts = merge $roleCounts (dict $roleKey (add (int (index $roleCounts $roleKey | default 0)) 1)) -}}
+      {{- if not (index $roleLabels $roleKey) -}}
+        {{- $roleLabels = merge $roleLabels (dict $roleKey $roleLabel) -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $searchParts := slice
+      (printf "%v" ($c.name | default ""))
+      (printf "%v" ($c.repo | default ""))
+      $rawRole
+      (printf "%v" ($c.area | default ""))
+      (printf "%v" ($c.primary_language | default ""))
+      (printf "%v" ($c.note | default ""))
+    -}}
+    {{- with $c.highlights -}}
+      {{- if reflect.IsSlice . -}}
+        {{- range . }}{{ with . }}{{ $searchParts = $searchParts | append (printf "%v" .) }}{{ end }}{{ end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- with $c.packages -}}
+      {{- if reflect.IsSlice . -}}
+        {{- range . -}}
+          {{- if reflect.IsMap . -}}
+            {{- with .name }}{{ $searchParts = $searchParts | append (printf "%v" .) }}{{ end -}}
+            {{- with .registry }}{{ $searchParts = $searchParts | append (printf "%v" .) }}{{ end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $searchText := lower (strings.TrimSpace (replaceRE `\s+` " " (delimit $searchParts " "))) -}}
     {{- $key := $m -}}
     {{- if eq $sortBy "reviews" }}{{ $key = $r -}}
     {{- else if eq $sortBy "commits" }}{{ $key = $k -}}
     {{- else if eq $sortBy "stars" }}{{ $key = $s -}}
     {{- else if eq $sortBy "downloads" }}{{ $key = $d -}}
     {{- end -}}
-    {{- $items = $items | append (dict "key" $key "name" (lower (printf "%v" ($c.name | default $c.repo | default ""))) "c" $c) -}}
+    {{- $items = $items | append (dict
+      "key" $key
+      "name" (lower (printf "%v" ($c.name | default $c.repo | default "")))
+      "c" $c
+      "prs" $m
+      "reviews" $r
+      "commits" $k
+      "stars" $s
+      "downloads" $d
+      "roleKey" $roleKey
+      "searchText" $searchText
+    ) -}}
   {{- end -}}
+  {{- $roleList := slice -}}
+  {{- range $rk, $rc := $roleCounts -}}
+    {{- $roleList = $roleList | append (dict "key" $rk "label" (index $roleLabels $rk | default $rk) "count" $rc) -}}
+  {{- end -}}
+  {{- $roleList = sort (sort $roleList "label" "asc") "count" "desc" -}}
   {{- $projectCount := len $list -}}
   {{- with $totals.merged_prs }}{{ $v := partial "inline/meerkat-contrib-int.html" . }}{{ if gt $v 0 }}{{ $mergedPRs = $v }}{{ end }}{{ end -}}
   {{- with $totals.reviewed_prs }}{{ $v := partial "inline/meerkat-contrib-int.html" . }}{{ if gt $v 0 }}{{ $reviewedPRs = $v }}{{ end }}{{ end -}}
@@ -157,7 +220,23 @@
     {{- $o := strings.TrimPrefix "https://orcid.org/" (strings.TrimSpace (printf "%v" .)) -}}
     {{- if findRE `^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$` $o 1 }}{{ $orcid = $o }}{{ end -}}
   {{- end -}}
-  <section class="meerkat-contrib no-sembr">
+  {{- $pageCtx := index $opts "page" -}}
+  {{- $embedded := not (not (index $opts "embedded")) -}}
+  {{- $idPrefix := printf "meerkat-contrib-%s" (urlize $dataName) -}}
+  {{- if $pageCtx -}}
+    {{- $idx := add (int ($pageCtx.Scratch.Get "meerkatContribIndex" | default 0)) 1 -}}
+    {{- $pageCtx.Scratch.Set "meerkatContribIndex" $idx -}}
+    {{- $idPrefix = cond (eq $idx 1) "meerkat-contrib" (printf "meerkat-contrib-%d" $idx) -}}
+  {{- end -}}
+  {{- $sortOptions := slice
+    (dict "value" "prs" "label" "Merged PRs" "show" (or $hasMerged (eq $sortBy "prs")))
+    (dict "value" "reviews" "label" "Reviewed PRs" "show" (or $hasReviewed (eq $sortBy "reviews")))
+    (dict "value" "commits" "label" "Commits" "show" (or $hasCommits (eq $sortBy "commits")))
+    (dict "value" "stars" "label" "Upstream stars" "show" (or $hasStars (eq $sortBy "stars")))
+    (dict "value" "downloads" "label" "Upstream downloads" "show" (or $hasDownloads (eq $sortBy "downloads")))
+    (dict "value" "name" "label" "Name (A–Z)" "show" true)
+  -}}
+  <section class="meerkat-contrib no-sembr" data-meerkat-rollup="contributions" data-default-sort="{{ $sortBy }}" data-item-noun="repositories"{{ if $embedded }} data-meerkat-embedded="1"{{ end }}>
     {{ printf `<h%d class="meerkat-contrib__title">` $h | safeHTML }}{{ $title }}{{ printf `</h%d>` $h | safeHTML }}
     {{- if or $who.name $who.handle $orcid }}
     <p class="meerkat-contrib__who">
@@ -204,23 +283,65 @@
       {{- end }}
     {{- end }}
 
-    <ul class="meerkat-rollup__list meerkat-contrib__list">
+    {{- if gt (len $list) 1 }}
+    <div class="meerkat-controls" data-meerkat-controls hidden>
+      <div class="meerkat-controls__row">
+        <label class="meerkat-controls__field" for="{{ $idPrefix }}-filter">
+          <span class="meerkat-controls__label">Filter</span>
+          <input id="{{ $idPrefix }}-filter" type="search" class="meerkat-controls__input" data-meerkat-filter placeholder="repository, role, area, or language…" autocomplete="off" spellcheck="false" />
+        </label>
+        <label class="meerkat-controls__field meerkat-controls__field--sort" for="{{ $idPrefix }}-sort">
+          <span class="meerkat-controls__label">Sort by</span>
+          <select id="{{ $idPrefix }}-sort" class="meerkat-controls__select" data-meerkat-sort>
+            {{- range $sortOptions }}
+              {{- if .show }}
+            <option value="{{ .value }}"{{ if eq $sortBy .value }} selected{{ end }}>{{ .label }}</option>
+              {{- end }}
+            {{- end }}
+          </select>
+        </label>
+        <span class="meerkat-controls__count" data-meerkat-count role="status" aria-live="polite" aria-atomic="true"></span>
+      </div>
+      {{- if gt (len $roleList) 1 }}
+      <div class="meerkat-controls__cats" role="group" aria-label="Filter by role" data-meerkat-cats>
+        <button type="button" class="meerkat-controls__cat" data-meerkat-cat="" data-meerkat-cat-label="All" aria-pressed="true">All <span class="meerkat-controls__cat-n">{{ len $list }}</span></button>
+        {{- range $roleList }}
+        <button type="button" class="meerkat-controls__cat" data-meerkat-cat="{{ .key }}" data-meerkat-cat-label="{{ .label }}" aria-pressed="false">{{ .label }} <span class="meerkat-controls__cat-n">{{ .count }}</span></button>
+        {{- end }}
+      </div>
+      {{- end }}
+    </div>
+    <div class="meerkat-filter-empty" data-meerkat-empty hidden>
+      <p class="meerkat-filter-empty__msg" data-meerkat-empty-msg></p>
+      <button type="button" class="meerkat-filter-empty__clear" data-meerkat-clear>Clear filters</button>
+    </div>
+    {{- end }}
+
+    <ul class="meerkat-rollup__list meerkat-contrib__list" data-meerkat-list>
       {{- range $item := $sorted }}
         {{- $c := $item.c -}}
         {{- $cName := strings.TrimSpace (printf "%v" ($c.name | default $c.repo | default "")) | default "Unnamed project" -}}
         {{- $repoURL := partial "inline/meerkat-contrib-url.html" $c.repo_url -}}
         {{- $mergedURL := partial "inline/meerkat-contrib-url.html" $c.merged_prs_url -}}
         {{- $reviewedURL := partial "inline/meerkat-contrib-url.html" $c.reviewed_prs_url -}}
-        {{- $merged := partial "inline/meerkat-contrib-int.html" $c.merged_prs -}}
-        {{- $reviewed := partial "inline/meerkat-contrib-int.html" $c.reviewed_prs -}}
-        {{- $commitsCount := partial "inline/meerkat-contrib-int.html" $c.commits -}}
-        {{- $starsCount := partial "inline/meerkat-contrib-int.html" $c.stars -}}
+        {{- $merged := $item.prs -}}
+        {{- $reviewed := $item.reviews -}}
+        {{- $commitsCount := $item.commits -}}
+        {{- $starsCount := $item.stars -}}
         {{- $rank := partial "inline/meerkat-contrib-int.html" $c.contributor_rank -}}
         {{- $ofTotal := partial "inline/meerkat-contrib-int.html" $c.total_contributors -}}
         {{- $meta := slice -}}
         {{- with $c.area }}{{ $meta = $meta | append (printf "%v" .) }}{{ end -}}
         {{- with $c.since }}{{ $meta = $meta | append (printf "since %v" .) }}{{ end -}}
-      <li>
+      <li class="meerkat-rollup__item" data-meerkat-item
+          data-name="{{ $item.name }}"
+          data-category="{{ $item.roleKey }}"
+          data-search="{{ $item.searchText }}"
+          data-prs="{{ $item.prs }}"
+          data-reviews="{{ $item.reviews }}"
+          data-commits="{{ $item.commits }}"
+          data-stars="{{ $item.stars }}"
+          data-downloads="{{ $item.downloads }}">
       <article class="meerkat-project meerkat-contrib__card">
         <div class="meerkat-project__head">
           {{ printf `<h%d class="meerkat-project__name">` (add $h 1) | safeHTML }}
@@ -305,6 +426,22 @@
       </li>
       {{- end }}
     </ul>
+    {{- if gt (len $list) 1 }}
+      {{- $emitJs := true -}}
+      {{- if $pageCtx -}}
+        {{- if $pageCtx.Scratch.Get "meerkatRollupJsLoaded" -}}
+          {{- $emitJs = false -}}
+        {{- else -}}
+          {{- $pageCtx.Scratch.Set "meerkatRollupJsLoaded" true -}}
+        {{- end -}}
+      {{- end -}}
+      {{- if $emitJs -}}
+        {{- with resources.Get "js/meerkat-rollup.js" -}}
+          {{- $js := . | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
+    <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
+        {{- end -}}
+      {{- end -}}
+    {{- end }}
   </section>
 {{- end -}}
 {{- end -}}

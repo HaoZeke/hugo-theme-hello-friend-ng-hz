@@ -153,6 +153,14 @@
         font-size: 0.9rem;
       }
 
+      .home-latest-summary {
+        margin-block-start: 0.55rem;
+        color: var(--fg-secondary);
+        font-size: 0.95rem;
+        line-height: 1.5;
+        text-wrap: pretty;
+      }
+
       a {
         color: var(--link);
         text-decoration: underline;
@@ -188,4 +196,19 @@
   background: var(--bg);
   color: var(--fg-secondary);
   font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.25rem);
+}
+
+@layer utilities {
+  @media (prefers-reduced-motion: reduce) {
+    .homePage .home-social a {
+      transition: none;
+    }
+  }
+
+  @media print {
+    #comments,
+    .homePage .home-social {
+      display: none;
+    }
+  }
 }

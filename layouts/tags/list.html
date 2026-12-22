@@ -49,8 +49,19 @@
       {{- if gt (len $sortedLetters) 0 }}
       <div class="topic-filter" hidden>
         <label for="tag-query">{{ i18n "filterTags" (dict "Count" (len .Pages)) | default (printf "Filter %d tags" (len .Pages)) }}</label>
-        <input id="tag-query" type="search" autocomplete="off" spellcheck="false" aria-controls="tag-list">
+        <input id="tag-query" type="search" autocomplete="off" spellcheck="false" aria-controls="tag-list tag-ranked">
+        <div class="topic-filter__sort">
+          <label for="tag-sort">Sort by</label>
+          <select id="tag-sort" aria-controls="tag-list tag-ranked">
+            <option value="alpha" selected>A–Z</option>
+            <option value="count">Most entries</option>
+          </select>
+        </div>
         <span role="status" aria-atomic="true" id="tag-count"></span>
+      </div>
+      <div class="topic-empty" id="tag-empty" hidden>
+        <p id="tag-empty-msg"></p>
+        <button type="button" class="topic-empty__clear" id="tag-clear">Clear filter</button>
       </div>
       <nav class="topic-jump" aria-label="{{ i18n "jumpToLetter" | default "Jump to a letter" }}" data-tag-browse>
         {{- range $sortedLetters }}
@@ -58,6 +69,7 @@
           <a href="#{{ $letterID }}">{{ . }}</a>
         {{- end }}
       </nav>
+      <ul id="tag-ranked" class="topic-ranked" role="list" hidden></ul>
       <div id="tag-list">
         {{- range $sortedLetters }}
           {{- $letterID := cond (eq . "#") "letter-other" (printf "letter-%s" (. | anchorize)) }}
@@ -66,7 +78,7 @@
             <ul role="list">
               {{- range sort ($groups.Get .) "sortKey" }}
                 {{- $count := len .term.Pages }}
-                <li>
+                <li data-count="{{ $count }}" data-name="{{ .sortKey }}">
                   <a href="{{ .term.RelPermalink }}" data-tag="{{ .term.Data.Term }}">
                     <span>{{ .name }}</span>
                     <span class="topic-count">{{ $count }}<span class="screen-reader-text"> {{ i18n "entryCountUnit" $count | default (cond (eq $count 1) "entry" "entries") }}</span></span>

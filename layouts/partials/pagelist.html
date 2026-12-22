@@ -1,6 +1,6 @@
 {{- $pager := .Paginator -}}
 {{- if gt $pager.TotalPages 1 }}
-  <nav aria-label="{{ i18n "archivePages" | default "Archive pages" }}" class="navPagi">
+  <nav aria-label="{{ i18n "archivePages" | default "Archive pages" }}" class="navPagi"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
     {{ if $pager.HasPrev }}<a href="{{ $pager.Prev.URL }}" rel="prev" aria-label="{{ i18n "previousPage" | default "Previous page" }}"><span aria-hidden="true">←</span></a>{{ end }}
     {{- range $pager.Pagers }}
       {{- $n := .PageNumber }}

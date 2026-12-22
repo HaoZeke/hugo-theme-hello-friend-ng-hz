@@ -26,6 +26,8 @@ enableMissingTranslationPlaceholders = false
 [mediaTypes]
   [mediaTypes."text/x-opml"]
     suffixes = ["opml"]
+  [mediaTypes."application/opensearchdescription+xml"]
+    suffixes = ["xml"]
 
 [outputFormats]
   [outputFormats.JSONFeed]
@@ -36,9 +38,19 @@ enableMissingTranslationPlaceholders = false
     mediaType = "text/x-opml"
     baseName = "blogroll"
     isPlainText = true
+  [outputFormats.OpenSearch]
+    mediaType = "application/opensearchdescription+xml"
+    baseName = "opensearch"
+    isPlainText = true
+    notAlternative = true
+  [outputFormats.LLMsTxt]
+    mediaType = "text/plain"
+    baseName = "llms"
+    isPlainText = true
+    notAlternative = true
 
 [outputs]
-  home = ["HTML", "RSS", "JSON", "JSONFeed", "OPML"]
+  home = ["HTML", "RSS", "JSON", "JSONFeed", "OPML", "OpenSearch", "LLMsTxt"]
   section = ["HTML", "RSS", "JSONFeed"]
   term = ["HTML", "RSS", "JSONFeed"]
 
@@ -172,9 +184,10 @@ enableMissingTranslationPlaceholders = false
   searchableSections = ["posts"]
   # Optional search backends:
   # backend = "local"     # default zero-dependency index.json
-  # backend = "docsearch" # lazy-loaded Algolia DocSearch v3.9.0 with SRI ([params.algolia])
+  # backend = "docsearch" # lazy-loaded self-hosted Algolia DocSearch v3.9.0 with SHA-384 SRI ([params.algolia])
+  # fallback = "pagefind" # optional Pagefind offline index on /search/ alongside docsearch or babbler
   # backend = "pagefind"  # opt-in Pagefind static search (run `pagefind --site public`)
-  # backend = "babbler"   # hosted Babbler search (falls back to local index.json on failure)
+  # backend = "babbler"   # hosted Babbler search (falls back to Pagefind when configured, then local index.json)
   # babblerHost = "https://comments.turtletech.us"
   # babblerSiteID = "your-site-id"
   # babblerIncludeComments = true
@@ -268,6 +281,11 @@ enableMissingTranslationPlaceholders = false
   pingback = "https://webmention.io/example.com/xmlrpc"
   form = true
   perPage = 5
+
+# Optional: EPUB 3 series download badges on /series/<slug>/ (pair with scripts/build_epub.py)
+[params.epub]
+  enabled = true
+  dir = "/epub"
 
 # Optional: Comment systems (uncomment one)
 # [params.utterances]

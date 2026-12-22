@@ -1,0 +1,20 @@
+{{- $desc := site.Params.description | default site.Params.summary | default site.Params.homeSubtitle | default (printf "Search %s" site.Title) | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace | truncate 1024 -}}
+{{- $shortName := site.Title | default "Search" | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace | truncate 16 "" -}}
+{{- $searchBase := "search/" | absLangURL -}}
+{{- printf "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" -}}
+<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
+  <ShortName>{{ $shortName | transform.XMLEscape }}</ShortName>
+  <Description>{{ $desc | transform.XMLEscape }}</Description>
+  <InputEncoding>UTF-8</InputEncoding>
+  <OutputEncoding>UTF-8</OutputEncoding>
+  {{- if fileExists "static/favicon.ico" }}
+  <Image width="16" height="16" type="image/x-icon">{{ "favicon.ico" | absURL | transform.XMLEscape }}</Image>
+  {{- end }}
+  {{- if fileExists "static/favicon-32x32.png" }}
+  <Image width="32" height="32" type="image/png">{{ "favicon-32x32.png" | absURL | transform.XMLEscape }}</Image>
+  {{- end }}
+  <Url type="text/html" method="get" template="{{ printf "%s?q={searchTerms}" $searchBase | transform.XMLEscape }}" />
+  {{- with site.Home.OutputFormats.Get "opensearch" }}
+  <Url type="application/opensearchdescription+xml" rel="self" template="{{ .Permalink | transform.XMLEscape }}" />
+  {{- end }}
+</OpenSearchDescription>

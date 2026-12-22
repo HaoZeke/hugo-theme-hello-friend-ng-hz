@@ -167,7 +167,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-inline-size: 2rem;
+      min-inline-size: var(--touch-target);
       min-block-size: var(--touch-target);
       padding-inline: 0.45rem;
       border-radius: var(--radius-sm);
@@ -185,6 +185,29 @@
         color: var(--link);
         background: var(--highlight);
       }
+    }
+  }
+}
+
+@layer utilities {
+  @media (forced-colors: active) {
+    .header.has-menu-toggle .menu {
+      border: 2px solid CanvasText;
+    }
+
+    .lang-switcher__item.is-current {
+      border: 1px solid CanvasText;
+    }
+  }
+
+  @media print {
+    .header__mid,
+    .header__right,
+    #toggleMenu,
+    #toggleTheme,
+    .menu,
+    .lang-switcher {
+      display: none;
     }
   }
 }

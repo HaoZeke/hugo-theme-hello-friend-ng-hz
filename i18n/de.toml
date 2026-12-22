@@ -75,6 +75,9 @@ other = "Ähnliche Seiten"
 [keyboardShortcuts]
 other = "Tastaturkürzel"
 
+[shortcutOpenSearch]
+other = "Suche öffnen"
+
 [closeShortcuts]
 other = "Tastaturkürzel schließen"
 

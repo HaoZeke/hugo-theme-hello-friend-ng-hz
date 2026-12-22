@@ -295,7 +295,7 @@
     var all = document.querySelectorAll("article p, .post-content p, .content p, .yue p");
     var keep = [];
     for (var i = 0; i < all.length; i++) {
-      if (!all[i].closest("header, footer, nav, pre, table, figure, .no-sembr, .post-code, .byline, .packages-catalog, .search-container, #search-results, .webmentions-container, .footnote-popover, .littlefoot-footnote, .littlefoot__popover")) keep.push(all[i]);
+      if (!all[i].closest("header, footer, nav, pre, table, figure, .no-sembr, .post-code, .byline, .packages-catalog, .search-container, #search-results, .webmentions-container, .footnote-popover, .littlefoot-footnote, .littlefoot__popover, .meerkat-rollup, .meerkat-filter-empty, .ook-shelf, .collections-controls, .collections-empty, .command-palette, .post-freshness, .cite-this-page")) keep.push(all[i]);
     }
     return keep;
   }
@@ -519,17 +519,31 @@
     return false;
   }
 
-  function init() {
+  function readSavedState() {
     var saved = null;
     try {
       saved = window.localStorage.getItem(STORAGE_KEY);
     } catch (e) {}
-    setSembr(saved === "on" || (saved !== "off" && defaultOn), false);
+    return saved === "on" || (saved !== "off" && defaultOn);
+  }
+
+  function init() {
+    setSembr(readSavedState(), false);
 
     document.addEventListener("click", function (e) {
       var btn = e.target && e.target.closest ? e.target.closest(TOGGLE_SELECTOR) : null;
       if (btn) window.toggleSembr();
     });
+
+    if (typeof window.addEventListener === "function") {
+      window.addEventListener("storage", function (e) {
+        if (!e || (e.key !== null && e.key !== STORAGE_KEY)) return;
+        setSembr(readSavedState(), false);
+      });
+      window.addEventListener("pageshow", function (e) {
+        if (e && e.persisted) setSembr(readSavedState(), false);
+      });
+    }
 
     // Pages that swap content or the footer in place keep working.
     if (typeof MutationObserver !== "undefined" && document.body) {

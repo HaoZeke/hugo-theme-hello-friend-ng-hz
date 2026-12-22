@@ -181,7 +181,7 @@
           {{- end -}}
         {{- end -}}
       {{- end -}}
-<figure class="antics-widget antics-widget--{{ $mode }} no-sembr">
+<figure class="antics-widget antics-widget--{{ $mode }} no-sembr"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
   <iframe
     class="antics-widget__frame"
     src="{{ $finalSrc }}"

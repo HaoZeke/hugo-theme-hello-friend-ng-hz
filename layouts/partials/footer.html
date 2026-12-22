@@ -22,25 +22,60 @@
                     {{- $rssHref = printf "%s/index.xml" $rssSection | relLangURL -}}
                 {{- end -}}
                 <a class="footer__rss" href="{{ $rssHref }}" target="_blank" rel="noopener noreferrer" title="RSS feed" aria-label="RSS feed"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-rss"><path d="M4 11a9 9 0 0 1 9 9"></path><path d="M4 4a16 16 0 0 1 16 16"></path><circle cx="5" cy="19" r="1"></circle></svg></a>
-                {{- if and .Site.Params.Search.Enable (eq .Site.Params.Search.Backend "docsearch") .Site.Params.Algolia }}
-                {{- $alg := .Site.Params.Algolia -}}
+                {{- $alg := dict -}}
+                {{- $algApp := "" -}}
+                {{- $algIndex := "" -}}
+                {{- $algKey := "" -}}
+                {{- if reflect.IsMap .Site.Params.Algolia -}}
+                  {{- $alg = .Site.Params.Algolia -}}
+                  {{- $algApp = strings.TrimSpace (printf "%v" ($alg.appID | default "")) -}}
+                  {{- $algIndex = strings.TrimSpace (printf "%v" ($alg.indexName | default "")) -}}
+                  {{- $algKey = strings.TrimSpace (printf "%v" ($alg.apiKey | default "")) -}}
+                {{- end -}}
+                {{- if and .Site.Params.Search.Enable (eq .Site.Params.Search.Backend "docsearch") $algApp $algIndex $algKey }}
+                {{- $dsCssUrl := strings.TrimSpace (printf "%v" (index $alg "docsearchcss" | default "")) -}}
+                {{- $dsCssSri := strings.TrimSpace (printf "%v" (index $alg "docsearchcssintegrity" | default "")) -}}
+                {{- if not $dsCssUrl -}}
+                  {{- with resources.Get "vendor/docsearch/style.min.css" -}}
+                    {{- $dsCSS := . | resources.Fingerprint "sha384" -}}
+                    {{- $dsCssUrl = $dsCSS.RelPermalink -}}
+                    {{- $dsCssSri = $dsCSS.Data.Integrity -}}
+                  {{- else -}}
+                    {{- errorf "missing assets/vendor/docsearch/style.min.css" -}}
+                  {{- end -}}
+                {{- end -}}
+                {{- $dsJsUrl := strings.TrimSpace (printf "%v" (index $alg "docsearchjs" | default "")) -}}
+                {{- $dsJsSri := strings.TrimSpace (printf "%v" (index $alg "docsearchjsintegrity" | default "")) -}}
+                {{- if not $dsJsUrl -}}
+                  {{- with resources.Get "vendor/docsearch/docsearch.umd.js" -}}
+                    {{- $dsJS := . | resources.Fingerprint "sha384" -}}
+                    {{- $dsJsUrl = $dsJS.RelPermalink -}}
+                    {{- $dsJsSri = $dsJS.Data.Integrity -}}
+                  {{- else -}}
+                    {{- errorf "missing assets/vendor/docsearch/docsearch.umd.js" -}}
+                  {{- end -}}
+                {{- end -}}
+                {{- $searchUrl := "search/" | relLangURL -}}
                 <div id="docsearch-footer"
-                  data-application="{{ $alg.appID }}"
-                  data-index="{{ $alg.indexName }}"
-                  data-key="{{ $alg.apiKey }}"
-                  {{- with index $alg "docsearchcss" }} data-docsearch-css="{{ . }}"{{ end }}
-                  {{- with index $alg "docsearchcssintegrity" }} data-docsearch-css-integrity="{{ . }}"{{ end }}
-                  {{- with index $alg "docsearchjs" }} data-docsearch-js="{{ . }}"{{ end }}
-                  {{- with index $alg "docsearchjsintegrity" }} data-docsearch-js-integrity="{{ . }}"{{ end }}>
-                    <a href="{{ "search/" | relLangURL }}" aria-keyshortcuts="Control+k Meta+k /">{{ i18n "search" | default "Search" }} <kbd aria-hidden="true">Ctrl+K</kbd></a>
+                  data-application="{{ $algApp }}"
+                  data-index="{{ $algIndex }}"
+                  data-key="{{ $algKey }}"
+                  data-search-url="{{ $searchUrl }}"
+                  {{- with $dsCssUrl }} data-docsearch-css="{{ . }}"{{ end }}
+                  {{- with $dsCssSri }} data-docsearch-css-integrity="{{ . }}"{{ end }}
+                  {{- with $dsJsUrl }} data-docsearch-js="{{ . }}"{{ end }}
+                  {{- with $dsJsSri }} data-docsearch-js-integrity="{{ . }}"{{ end }}>
+                    <a href="{{ $searchUrl }}" aria-keyshortcuts="Control+k Meta+k /">{{ i18n "search" | default "Search" }} <kbd aria-hidden="true">Ctrl+K</kbd></a>
                 </div>
+                {{- else if .Site.Params.Search.Enable }}
+                <button type="button" hidden class="command-palette-trigger" data-command-palette-open aria-keyshortcuts="Control+k Meta+k /">{{ i18n "search" | default "Search" }} <kbd aria-hidden="true">Ctrl+K</kbd></button>
+                {{- end }}
+                {{- if ne .Site.Params.keyboardShortcuts false }}
+                <button type="button" hidden class="shortcuts-trigger" data-shortcuts-open aria-haspopup="dialog">{{ i18n "keyboardShortcuts" | default "Keyboard shortcuts" }} <kbd aria-hidden="true">?</kbd></button>
                 {{- end }}
                 {{- $snapperOn := partial "integration-enabled.html" .Site.Params.Snapper -}}
                 {{- if partial "snapper-active.html" . }}
                 <button type="button" hidden class="sembr-toggle" aria-pressed="false" title="Toggle semantic line breaks (one sentence per line)">One sentence per line <span aria-hidden="true" class="sembr-state">off</span></button>
-                {{- end }}
-                {{- if ne .Site.Params.keyboardShortcuts false }}
-                <button type="button" hidden class="shortcuts-trigger" data-shortcuts-open aria-keyshortcuts="?" title="{{ i18n "keyboardShortcuts" | default "Keyboard shortcuts" }}" aria-label="{{ i18n "keyboardShortcuts" | default "Keyboard shortcuts" }}"><kbd aria-hidden="true">?</kbd></button>
                 {{- end }}
             </div>
         </div>

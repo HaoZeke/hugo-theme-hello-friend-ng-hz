@@ -200,6 +200,8 @@
 
         a {
           display: flex;
+          align-items: center;
+          min-block-size: var(--touch-target);
           padding: 0.5rem 1rem;
           text-decoration: none;
           text-overflow: ellipsis;
@@ -273,7 +275,8 @@
 
     summary {
       cursor: pointer;
-      padding: 0.55em 0.85em;
+      min-block-size: var(--touch-target);
+      padding: 0.65rem 0.85rem;
       font-family: var(--font-sans);
       font-weight: 600;
       list-style-position: outside;
@@ -339,7 +342,23 @@
     summary {
       cursor: pointer;
       font-weight: 600;
-      padding: 0.55rem 0.25rem;
+      min-block-size: var(--touch-target);
+      padding: 0.65rem 0.25rem;
+    }
+
+    &__count {
+      display: inline-flex;
+      align-items: center;
+      margin-inline-start: 0.35rem;
+      padding: 0.05rem 0.42rem;
+      font-size: 0.78em;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--fg-secondary);
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      vertical-align: middle;
     }
 
     ul {
@@ -365,6 +384,12 @@
       &:hover,
       &:focus-visible {
         text-decoration: underline;
+      }
+
+      @media (max-width: 74.999rem), (pointer: coarse) {
+        display: flex;
+        align-items: center;
+        min-block-size: var(--touch-target);
       }
     }
   }
@@ -450,8 +475,33 @@
     }
 
     a {
-      display: inline-block;
-      padding-block: 0.3rem;
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--touch-target);
+      padding-block: 0.25rem;
+      color: var(--link);
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+  }
+
+  .article-revision {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    margin-block: 0.65rem 0;
+    font-size: 0.85rem;
+    color: var(--fg-secondary);
+
+    &__label {
+      flex: 0 0 5rem;
+    }
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--touch-target);
       color: var(--link);
       text-decoration: underline;
       text-underline-offset: 0.2em;
@@ -494,6 +544,26 @@
       .button.next {
         justify-content: flex-end;
       }
+    }
+  }
+}
+
+@layer utilities {
+  @media print {
+    .post .post-translations,
+    .cite-this-page__copy,
+    .pagination {
+      display: none;
+    }
+
+    .cite-this-page {
+      break-inside: avoid;
+    }
+
+    .cite-this-page__bibtex {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      overflow: visible;
     }
   }
 }

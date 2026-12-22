@@ -41,7 +41,7 @@
   {{- end -}}
 {{- end -}}
 {{- if gt (len $entries) 0 }}
-<aside class="indieweb-context" aria-label="{{ i18n "postContext" | default "Post context" }}">
+<div class="indieweb-context" role="group" aria-label="{{ i18n "postContext" | default "Post context" }}" data-pagefind-ignore>
   <ul class="indieweb-context__list" role="list">
     {{- range $entries }}
     <li class="indieweb-context__item">
@@ -50,5 +50,5 @@
     </li>
     {{- end }}
   </ul>
-</aside>
+</div>
 {{- end -}}

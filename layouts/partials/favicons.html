@@ -1,25 +1,33 @@
-{{- with .Site.Params.favicon -}}
-  {{- if reflect.IsMap . -}}
-    {{- with index . "color" -}}
-      {{- if reflect.IsMap . }}
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ "apple-touch-icon.png" | relURL }}">
+{{- if fileExists "static/favicon.ico" }}
+    <link rel="icon" href="{{ "favicon.ico" | relURL }}" sizes="any">
+{{- end }}
+{{- if fileExists "static/favicon.svg" }}
+    <link rel="icon" type="image/svg+xml" href="{{ "favicon.svg" | relURL }}">
+{{- end }}
+{{- if fileExists "static/favicon-32x32.png" }}
     <link rel="icon" type="image/png" sizes="32x32" href="{{ "favicon-32x32.png" | relURL }}">
+{{- end }}
+{{- if fileExists "static/favicon-16x16.png" }}
     <link rel="icon" type="image/png" sizes="16x16" href="{{ "favicon-16x16.png" | relURL }}">
+{{- end }}
+{{- if fileExists "static/apple-touch-icon.png" }}
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ "apple-touch-icon.png" | relURL }}">
+{{- end }}
+{{- if fileExists "static/site.webmanifest" }}
     <link rel="manifest" href="{{ "site.webmanifest" | relURL }}">
-        {{- with .mask -}}
-          {{- $mask := strings.TrimSpace (printf "%v" .) -}}
-          {{- if $mask }}
+{{- end }}
+{{- with site.Params.favicon -}}
+  {{- if reflect.IsMap . -}}
+    {{- with .color -}}
+      {{- if reflect.IsMap . -}}
+        {{- $mask := strings.TrimSpace (printf "%v" (.mask | default "")) -}}
+        {{- if and $mask (fileExists "static/safari-pinned-tab.svg") }}
     <link rel="mask-icon" href="{{ "safari-pinned-tab.svg" | relURL }}" color="{{ $mask }}">
-          {{- end -}}
         {{- end }}
-    <link rel="shortcut icon" href="{{ "favicon.ico" | relURL }}">
-        {{- with .msapplication -}}
-          {{- $tile := strings.TrimSpace (printf "%v" .) -}}
-          {{- if $tile }}
-    <meta name="msapplication-TileColor" content="{{ $tile }}">
-          {{- end -}}
-        {{- end -}}
+        {{- with strings.TrimSpace (printf "%v" (.msapplication | default "")) }}
+    <meta name="msapplication-TileColor" content="{{ . }}">
+        {{- end }}
       {{- end -}}
     {{- end -}}
   {{- end -}}
-{{- end -}}
+{{- end }}

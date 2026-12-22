@@ -98,7 +98,7 @@
         {{- with $font }}{{ $iframeSrc = printf "%s&font=%s" $iframeSrc (. | urlquery) }}{{ end -}}
         {{- with $size }}{{ $iframeSrc = printf "%s&size=%s" $iframeSrc (. | urlquery) }}{{ end -}}
         {{- with $canvas }}{{ $iframeSrc = printf "%s&canvas=%s" $iframeSrc (. | urlquery) }}{{ end -}}
-<div id="ttech-comments" data-site="{{ $siteID }}" data-page="{{ $pageURL }}" data-host="{{ $validHost }}" data-babbler-host="{{ $validHost }}" data-babbler-origin="{{ $origin }}" data-babbler-theme="{{ $theme }}">
+<div id="ttech-comments" data-site="{{ $siteID }}" data-page="{{ $pageURL }}" data-host="{{ $validHost }}" data-babbler-host="{{ $validHost }}" data-babbler-origin="{{ $origin }}" data-babbler-theme="{{ $theme }}"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
   <iframe
     class="ttech-comments__frame"
     src="{{ $iframeSrc }}"
@@ -110,6 +110,7 @@
     sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
 </div>
       {{- else -}}
+      {{- $widgetSrc := printf "%s/widget.js?v=%s" $validHost ($version | urlquery) -}}
 <div id="ttech-comments"
   data-site="{{ $siteID }}"
   data-page="{{ $pageURL }}"
@@ -120,10 +121,10 @@
   {{- with $font }} data-font="{{ . }}"{{ end -}}
   {{- with $size }} data-size="{{ . }}"{{ end -}}
   {{- with $canvas }} data-canvas="{{ . }}"{{ end }}
-  data-version="{{ $version }}">
+  data-version="{{ $version }}"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
   <noscript><p class="ttech-comments__noscript">Comments require JavaScript. <a href="{{ $exportHTML }}" target="_blank" rel="noopener noreferrer">View discussion archive</a>.</p></noscript>
 </div>
-<script defer src="{{ $validHost }}/widget.js?v={{ $version | urlquery }}"{{ with $integrity }} integrity="{{ . }}"{{ end }} crossorigin="anonymous" referrerpolicy="strict-origin-when-cross-origin"
+<script defer src="{{ $widgetSrc }}"{{ with $integrity }} integrity="{{ . }}"{{ end }} crossorigin="anonymous" referrerpolicy="strict-origin-when-cross-origin"
   data-site="{{ $siteID }}"
   data-page="{{ $pageURL }}"
   data-theme="{{ $theme }}"
@@ -135,7 +136,7 @@
       {{- end -}}
 
       {{- if or $exports $rss }}
-<nav class="babbler-exports no-sembr" aria-label="Comment exports">
+<nav class="babbler-exports no-sembr" aria-label="Comment exports"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
   <span class="babbler-exports__label">Discussion:</span>
   {{- if $exports }}
   <a href="{{ $exportHTML }}" target="_blank" rel="noopener noreferrer">HTML</a>

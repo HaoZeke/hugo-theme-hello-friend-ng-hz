@@ -88,7 +88,7 @@
 {{- $bibTitle := partial "inline/bib-escape.html" $title -}}
 {{- $bibAuthor := partial "inline/bib-escape.html" $authorField -}}
 {{- $bibURL := replace (replace (replace .Permalink `\` `\textbackslash{}`) `{` `\{`) `}` `\}` -}}
-<details class="cite-this-page">
+<details class="cite-this-page"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
   <summary>Cite this page</summary>
   <p class="cite-this-page__plain">{{ $authorField }} ({{ cond $hasDate $year "n.d." }}). <cite>{{ $title }}</cite>. {{ .Permalink }}</p>
   <div class="cite-this-page__toolbar">

@@ -1,8 +1,9 @@
 (() => {
-  const STORAGE_KEY = "singleKeyShortcuts";
+  const STORAGE_KEY = "hf-shortcuts";
   const dialog = document.getElementById("keyboard-shortcuts-dialog");
-  const toggleInput = dialog ? dialog.querySelector("[data-single-key-toggle]") : null;
+  const toggleInput = document.getElementById("shortcuts-enabled");
   let lastTrigger = null;
+  let backdropDown = false;
 
   function isSingleKeyEnabled() {
     try {
@@ -78,9 +79,24 @@
     for (const btn of dialog.querySelectorAll("[data-dialog-close]")) {
       btn.addEventListener("click", closeDialog);
     }
-    dialog.addEventListener("click", event => {
-      if (event.target === dialog) closeDialog();
+    // Close only when the press also started on the backdrop, so a drag out of the panel keeps it open.
+    dialog.addEventListener("pointerdown", event => {
+      backdropDown = event.target === dialog;
     });
+    dialog.addEventListener("click", event => {
+      if (event.target === dialog && backdropDown) closeDialog();
+      backdropDown = false;
+    });
+    // Search shortcuts must not open a second modal on top of this dialog.
+    window.addEventListener("keydown", event => {
+      if (!dialog.open) return;
+      const plain = !event.ctrlKey && !event.metaKey && !event.altKey;
+      const key = String(event.key || "").toLowerCase();
+      if ((key === "k" && (event.ctrlKey || event.metaKey)) || (key === "/" && plain)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }, true);
     dialog.addEventListener("close", () => {
       if (lastTrigger && lastTrigger.isConnected) {
         lastTrigger.focus({ preventScroll: true });

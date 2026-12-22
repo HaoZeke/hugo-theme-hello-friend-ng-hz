@@ -2,12 +2,19 @@
   {{- if eq .Kind "taxonomy" }}
     {{ partial "collections.html" . }}
   {{- else }}
+  {{- $epubHref := partial "series-epub-href.html" . -}}
+  {{- $count := len .Pages -}}
+  {{- $totalMin := 0 -}}
+  {{- range .Pages }}{{ $totalMin = add $totalMin .ReadingTime }}{{ end -}}
   <main class="posts series-index" id="main-content" tabindex="-1">
     {{ with .Parent }}<a class="archive-back" href="{{ .RelPermalink }}">{{ i18n "allItems" (dict "Title" (lower .Title)) | default (printf "All %s" (lower .Title)) }}</a>{{ end }}
     <div class="archive-head">
       <h1>{{ .Title }}</h1>
-      {{- partial "feed-links.html" . -}}
+      {{- partial "feed-links.html" (dict "page" . "epub" $epubHref) -}}
     </div>
+    {{- if gt $count 0 }}
+    <p class="series-summary">{{ $count }} {{ if eq $count 1 }}part{{ else }}parts{{ end }}{{ if gt $totalMin 0 }} · {{ $totalMin }} min total read{{ end }}</p>
+    {{- end }}
     {{ with .Content }}<div class="archive-intro">{{ . }}</div>{{ end }}
     {{ partial "series-list.html" (dict "term" . "current" nil) }}
   </main>

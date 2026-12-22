@@ -34,6 +34,14 @@ jobs:
           set -euo pipefail
           node --test scripts/*.test.mjs
           node scripts/fetch-webmentions.mjs --help >/dev/null
+          node scripts/send-webmentions.mjs --help >/dev/null
+          bash scripts/build-pagefind.sh --help >/dev/null
+
+      - name: Run Python script unit tests
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s scripts -p 'test_*.py' -v
+          python3 scripts/build_epub.py --help >/dev/null
 
       - name: Install PostCSS, Autoprefixer, Dart Sass, and parse5
         run: |
@@ -67,6 +75,17 @@ jobs:
           hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --minify --gc
           hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --baseURL "https://example.com/blog/" --destination public-subpath --minify --gc
 
+      - name: Build Pagefind index for exampleSite
+        run: |
+          set -euo pipefail
+          bash scripts/build-pagefind.sh exampleSite/public --force-language en
+
+      - name: Build EPUB 3 series books for exampleSite
+        run: |
+          set -euo pipefail
+          python3 scripts/build_epub.py --site exampleSite/public --all-series --out-dir exampleSite/public/epub
+          python3 scripts/build_epub.py --site exampleSite/public-subpath --base-path /blog --all-series --out-dir exampleSite/public-subpath/epub
+
       - name: Verify build outputs
         run: |
           set -euo pipefail
@@ -75,11 +94,67 @@ jobs:
           test -s exampleSite/public/posts/index.html
           test -s exampleSite/public/stats/index.html
           test -s exampleSite/public/packages/index.html
+          test -s exampleSite/public/feeds/index.html
+          test -s exampleSite/public/blogroll/index.html
+          test -s exampleSite/public/blogroll.opml
+          test -s exampleSite/public/opensearch.xml
+          test -s exampleSite/public/fr/opensearch.xml
+          test -s exampleSite/public/llms.txt
+          test -s exampleSite/public/pagefind/pagefind.js
+          test -s exampleSite/public/pagefind/pagefind-entry.json
+          test -s exampleSite/public/epub/series-hugo-101.epub
+          test -s exampleSite/public/epub/series-getting-started.epub
+          test -s exampleSite/public-subpath/epub/series-hugo-101.epub
+          test -s exampleSite/public-subpath/epub/series-getting-started.epub
+          grep -q '/epub/series-hugo-101.epub' exampleSite/public/series/hugo-101/index.html
+          grep -q '/epub/series-hugo-101.epub' exampleSite/public/series/index.html
+          grep -q '/epub/series-hugo-101.epub' exampleSite/public/posts/2014/04/getting-started-with-hugo/index.html
+          grep -q '/blog/epub/series-hugo-101.epub' exampleSite/public-subpath/series/hugo-101/index.html
+          grep -q '/blog/epub/series-hugo-101.epub' exampleSite/public-subpath/series/index.html
+          grep -q 'data-command-palette-open' exampleSite/public/index.html
+          grep -q '<kbd>#</kbd> headings' exampleSite/public/index.html
           test -s exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
           test -s exampleSite/public/fr/stats/index.html
           test -s exampleSite/public-subpath/stats/index.html
           test -s exampleSite/public-subpath/packages/index.html
+          test -s exampleSite/public-subpath/opensearch.xml
           grep -q '/blog/stats/' exampleSite/public-subpath/index.html
+          grep -q 'application/opensearchdescription+xml' exampleSite/public/index.html
+          grep -q 'SearchAction' exampleSite/public/index.html
+          grep -q 'search-sort' exampleSite/public/search/index.html
+          grep -Eq 'id="?search-reset"?' exampleSite/public/search/index.html
+          grep -q 'data-search-suggestions' exampleSite/public/search/index.html
+          grep -q 'search-load-more' exampleSite/public/search/index.html
+          grep -q 'data-pkg-filter-empty' exampleSite/public/packages/index.html
+          grep -q 'data-ecosystem=' exampleSite/public/packages/index.html
+          grep -q 'data-notes=' exampleSite/public/packages/index.html
+          grep -q 'data-collections-controls' exampleSite/public/series/index.html
+          grep -q 'data-collections-sort' exampleSite/public/series/index.html
+          grep -q 'collections-filter\.' exampleSite/public/series/index.html
+          grep -q 'data-meerkat-controls' exampleSite/public/stats/index.html
+          grep -q 'data-meerkat-filter' exampleSite/public/stats/index.html
+          grep -q 'data-meerkat-sort' exampleSite/public/stats/index.html
+          grep -q 'data-meerkat-item' exampleSite/public/stats/index.html
+          grep -q 'data-meerkat-controls' exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
+          grep -q 'data-item-noun' exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
+          grep -q 'data-ook-shelf-controls' exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
+          grep -q 'data-ook-shelf-sort' exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
+          grep -q 'article-contents__count' exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
+          grep -q 'series-summary' exampleSite/public/series/hugo-101/index.html
+          grep -Eq 'rel="?next"?' exampleSite/public/posts/2014/04/getting-started-with-hugo/index.html
+          grep -q 'home-latest-reading-time' exampleSite/public/index.html
+          grep -q 'home-latest-summary' exampleSite/public/index.html
+          grep -Eq 'id="?tag-empty"?' exampleSite/public/tags/index.html
+          grep -Eq 'id="?tag-clear"?' exampleSite/public/tags/index.html
+          grep -Eq 'id="?tag-sort"?' exampleSite/public/tags/index.html
+          grep -Eq 'id="?tag-ranked"?' exampleSite/public/tags/index.html
+          node -e '
+            const fs = require("node:fs");
+            const feed = JSON.parse(fs.readFileSync("exampleSite/public/feed.json", "utf8"));
+            if (feed.version !== "https://jsonfeed.org/version/1.1") process.exit(1);
+            if (!feed.description || !Array.isArray(feed.authors) || !feed.authors.length) process.exit(1);
+            if (!Array.isArray(feed.items) || !feed.items.length || !feed.items[0].summary) process.exit(1);
+          '
           # Verify Webmentions render in both root and subpath builds, filter wm-private, and gate pagination JS.
           demo_html="exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html"
           demo_sub="exampleSite/public-subpath/posts/2026/11/ecosystem-integrations-demo/index.html"

@@ -155,18 +155,18 @@
         {{- $note = strings.TrimSpace (printf "%v" .) -}}
       {{- end -}}
     {{- end -}}
-  <aside class="post-code" id="article-code" tabindex="-1" aria-label="Code for this article" data-code-commit="{{ $commit }}">
+  <aside class="post-code" id="article-code" tabindex="-1" aria-label="Code for this article" data-code-commit="{{ $commit }}"{{ if partial "pagefind-enabled.html" $ }} data-pagefind-ignore{{ end }}>
     <div class="post-code__links">
-      <a class="post-code__source" href="{{ $source }}">{{ $label }}</a>
+      <a class="post-code__source" href="{{ $source }}" target="_blank" rel="noopener noreferrer">{{ $label }}</a>
       <span class="post-code__repo">{{ $repoPath }}</span>
       {{- with $ref }}
-        <span>{{ $kind | title }} <a href="{{ $refURL }}"><code>{{ . }}</code></a></span>
+        <span>{{ $kind | title }} <a href="{{ $refURL }}" target="_blank" rel="noopener noreferrer"><code>{{ . }}</code></a></span>
       {{- end }}
     </div>
     {{- with $note }}<p>{{ . }}</p>{{ end }}
     <details>
       <summary>Check out the code</summary>
-      <p>These commands use <a href="{{ $root }}/commit/{{ $commit }}">commit <code>{{ substr $commit 0 12 }}</code></a>{{ if eq $kind "branch" }}, even if the branch moves{{ end }}.</p>
+      <p>These commands use <a href="{{ $root }}/commit/{{ $commit }}" target="_blank" rel="noopener noreferrer">commit <code>{{ substr $commit 0 12 }}</code></a>{{ if eq $kind "branch" }}, even if the branch moves{{ end }}.</p>
       <pre tabindex="0" aria-label="Git commands"><code data-code-checkout>{{ $command }}</code></pre>
       <button type="button" class="post-code__copy" hidden>Copy commands</button>
     </details>

@@ -236,9 +236,13 @@
 <script defer src="{{ $webmentionJS.RelPermalink }}" integrity="{{ $webmentionJS.Data.Integrity }}"></script>
 {{- end }}
 
-{{- if and .Site.Params.Search.Enable (eq .Site.Params.Search.Backend "docsearch") .Site.Params.Algolia }}
+{{- $useDocSearch := and .Site.Params.Search.Enable (eq .Site.Params.Search.Backend "docsearch") (reflect.IsMap .Site.Params.Algolia) -}}
+{{- if $useDocSearch }}
 {{- $search := resources.Get "js/quick-search.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $search.RelPermalink }}" integrity="{{ $search.Data.Integrity }}"></script>
+{{- else if .Site.Params.Search.Enable }}
+{{- $palette := resources.Get "js/command-palette.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $palette.RelPermalink }}" integrity="{{ $palette.Data.Integrity }}"></script>
 {{- end }}
 
 {{- if and (eq .Kind "404") (site.Home.OutputFormats.Get "JSON") }}

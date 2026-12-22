@@ -2,6 +2,7 @@
   const section = document.getElementById("not-found-suggestions");
   const list = document.getElementById("not-found-suggestions-list");
   const status = document.getElementById("not-found-suggestions-status");
+  const input = document.getElementById("not-found-search-input");
   if (!section || !list) return;
 
   const rawIndex = (section.dataset.index || "").trim();
@@ -101,12 +102,7 @@
     const linkText = rawLink.toLowerCase();
     const slugTokens = new Set(tokenize(linkText));
     const titleTokens = new Set(tokenize(titleText));
-    const tags = Array.isArray(row.tags) ? row.tags : [];
-    const categories = Array.isArray(row.categories) ? row.categories : [];
-    const taxTokens = new Set([
-      ...tokenize(tags.join(" ")),
-      ...tokenize(categories.join(" "))
-    ]);
+    const taxTokens = new Set([row.tags, row.categories].flat().flatMap(tokenize));
     const bodyText = String(row.contents || "").toLowerCase();
 
     let score = 0;
@@ -132,6 +128,7 @@
 
   const queryTokens = extractQueryTokens(location.pathname);
   if (!queryTokens.length) return;
+  if (input && !input.value.trim()) input.value = queryTokens.join(" ");
 
   const indexUrl = safeLocalUrl(rawIndex);
   if (!indexUrl) return;
@@ -190,6 +187,6 @@
       }
     })
     .catch(() => {
-      // Progressive enhancement: leave fallback 404 navigation links intact.
+      // Progressive enhancement: leave the search form and navigation links intact.
     });
 })();

@@ -74,6 +74,7 @@
       display: inline-flex;
       gap: 0.6em;
       align-items: center;
+      min-block-size: var(--touch-target);
       padding-block: 0.4em;
     }
 
@@ -193,6 +194,15 @@
         background: Highlight;
         border-color: Highlight;
       }
+    }
+  }
+}
+
+@layer utilities {
+  @media print {
+    .footer__tools,
+    .site-services {
+      display: none;
     }
   }
 }

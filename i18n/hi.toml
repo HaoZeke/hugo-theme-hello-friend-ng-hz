@@ -75,6 +75,9 @@ other = "सबसे मिलते-जुलते पृष्ठ"
 [keyboardShortcuts]
 other = "कीबोर्ड शॉर्टकट"
 
+[shortcutOpenSearch]
+other = "खोज खोलें"
+
 [closeShortcuts]
 other = "कीबोर्ड शॉर्टकट बंद करें"
 

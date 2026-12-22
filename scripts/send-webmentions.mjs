@@ -20,10 +20,21 @@ const DEFAULT_HOST_DELAY_MS = 250;
 const DEFAULT_MAX_DURATION_MS = 5 * 60 * 1000;
 const MAX_REDIRECTS = 3;
 export const NO_ENDPOINT_COOLDOWN_DAYS = 30;
+const NO_ENDPOINT_MARK = "NO_ENDPOINT";
 const MS_PER_DAY = 86_400_000;
 
 const GET_REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
-const POST_REDIRECT_STATUSES = new Set([307, 308]);
+// 307 and 308 repeat the POST. 303 answers it and points at a receipt to GET.
+// 301 and 302 would turn the POST into a GET that delivers nothing.
+const POST_REDIRECT_STATUSES = new Set([303, 307, 308]);
+
+// Failures that will not clear up by the next run. Anything else is retried.
+const PERMANENT_DISCOVERY_ERRORS = new Set([
+  "ENOTFOUND",
+  "ERR_BLOCKED_URL",
+  "ERR_INVALID_URL",
+  "ERR_TOO_MANY_REDIRECTS",
+]);
 
 const RAW_TEXT_TAGS = new Set([
   "script",
@@ -54,7 +65,8 @@ Options:
   --public-dir <dir>       Built Hugo output directory (default: public)
   --site-url <url>         Canonical site base URL, e.g. https://rgoswami.me (or env SITE_URL)
   --sections <list>        Comma-separated section prefixes (default: posts,snippets)
-  --log <file>             Persistent TSV log of sent (source, target) pairs (default: .sent_webmentions.log)
+  --log <file>             Persistent TSV log of sent (source, target) pairs and of targets
+                           without an endpoint (default: .sent_webmentions.log)
   --max-targets <n>        Maximum new Webmentions to attempt per run (default: 50)
   --max-per-host <n>       Maximum target attempts per host per run, 0 to disable (default: 10)
   --host-delay-ms <n>      Minimum delay in ms between repeated requests to the same host (default: 250)
@@ -62,6 +74,12 @@ Options:
   --timeout-ms <n>         Per-request network timeout in milliseconds (default: 10000)
   --dry-run                Discover endpoints and report without sending or updating the log
   -h, --help               Show this help message`;
+
+function codedError(code, message) {
+  const err = new Error(message);
+  err.code = code;
+  return err;
+}
 
 function parseSiteUrl(rawValue, label) {
   const trimmed = String(rawValue || "").trim();
@@ -312,16 +330,16 @@ export async function assertSafePublicUrl(rawUrl, lookupImpl = dnsLookup) {
   try {
     parsed = new URL(rawUrl);
   } catch {
-    throw new Error(`Invalid URL: ${rawUrl}`);
+    throw codedError("ERR_INVALID_URL", `Invalid URL: ${rawUrl}`);
   }
   if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-    throw new Error(`Unsupported scheme: ${parsed.protocol}`);
+    throw codedError("ERR_BLOCKED_URL", `Unsupported scheme: ${parsed.protocol}`);
   }
   if (parsed.username || parsed.password) {
-    throw new Error("URLs with credentials are not allowed");
+    throw codedError("ERR_BLOCKED_URL", "URLs with credentials are not allowed");
   }
   if (parsed.port !== "" && parsed.port !== "80" && parsed.port !== "443") {
-    throw new Error(`Blocked non-standard port: ${parsed.port}`);
+    throw codedError("ERR_BLOCKED_URL", `Blocked non-standard port: ${parsed.port}`);
   }
 
   const rawHost = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
@@ -334,28 +352,25 @@ export async function assertSafePublicUrl(rawUrl, lookupImpl = dnsLookup) {
     host.endsWith(".internal") ||
     host.endsWith(".arpa")
   ) {
-    throw new Error(`Blocked host: ${rawHost || host}`);
+    throw codedError("ERR_BLOCKED_URL", `Blocked host: ${rawHost || host}`);
   }
 
   const literalFamily = isIP(host);
   if (literalFamily) {
-    if (!isPublicIp(host)) throw new Error(`Blocked non-public IP: ${host}`);
+    if (!isPublicIp(host)) throw codedError("ERR_BLOCKED_URL", `Blocked non-public IP: ${host}`);
     return { url: parsed, addresses: [{ address: host, family: literalFamily }] };
   }
 
   const records = await lookupImpl(host, { all: true });
   const list = Array.isArray(records) ? records : records ? [records] : [];
-  if (!list.length) throw new Error(`DNS returned no records for ${host}`);
+  if (!list.length) throw codedError("ENOTFOUND", `DNS returned no records for ${host}`);
   const addresses = [];
   const seen = new Set();
   for (const rec of list) {
     const addr = typeof rec === "string" ? rec : rec?.address;
-    if (!addr || !isPublicIp(addr)) {
-      throw new Error(`Blocked non-public resolved IP for ${host}: ${addr}`);
-    }
-    const family = isIP(addr);
-    if (family !== 4 && family !== 6) {
-      throw new Error(`Blocked non-public resolved IP for ${host}: ${addr}`);
+    const family = isIP(addr || "");
+    if (!family || !isPublicIp(addr)) {
+      throw codedError("ERR_BLOCKED_URL", `Blocked non-public resolved IP for ${host}: ${addr}`);
     }
     if (!seen.has(addr)) {
       seen.add(addr);
@@ -1157,9 +1172,9 @@ async function safeFetchWithRedirects(
     onRequestHost,
   },
 ) {
-  const redirectStatuses = method === "POST" ? POST_REDIRECT_STATUSES : GET_REDIRECT_STATUSES;
   const usePinned = !fetchImpl || fetchImpl === pinnedFetch;
   let current = url;
+  let request = { method, headers, body };
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const { url: parsed, addresses } = await assertSafePublicUrl(current, lookupImpl);
@@ -1172,34 +1187,39 @@ async function safeFetchWithRedirects(
         : undefined;
     const res = usePinned
       ? await pinnedFetch(parsed.href, {
-          method,
-          headers,
-          body,
+          ...request,
           redirect: "manual",
           signal,
           addresses,
         })
       : await fetchImpl(current, {
-          method,
-          headers,
-          body,
+          ...request,
           redirect: "manual",
           signal,
         });
 
+    const redirectStatuses =
+      request.method === "POST" ? POST_REDIRECT_STATUSES : GET_REDIRECT_STATUSES;
     if (redirectStatuses.has(res.status)) {
       const loc = res.headers?.get?.("location");
       if (!loc) return { res, finalUrl: current };
       await cancelBody(res);
-      if (hop === MAX_REDIRECTS) {
-        throw new Error("Too many redirects");
+      if (hop === MAX_REDIRECTS) break;
+      if (res.status === 303 && request.method === "POST") {
+        request = {
+          method: "GET",
+          headers: Object.fromEntries(
+            Object.entries(headers).filter(([name]) => !/^content-/i.test(name)),
+          ),
+          body: undefined,
+        };
       }
       current = new URL(loc, current).href;
       continue;
     }
     return { res, finalUrl: current };
   }
-  throw new Error("Too many redirects");
+  throw codedError("ERR_TOO_MANY_REDIRECTS", "Too many redirects");
 }
 
 async function discoverWebmentionEndpointDetailed(
@@ -1262,48 +1282,38 @@ export async function discoverWebmentionEndpoint(targetUrl, options = {}) {
   return result.endpoint;
 }
 
+// Each log line is either "source<TAB>target" for a delivered mention, or
+// "NO_ENDPOINT<TAB>epoch-ms<TAB>target" for a target that takes none.
 export async function loadSentLog(
   logPath,
   { now = new Date(), cooldownDays = NO_ENDPOINT_COOLDOWN_DAYS } = {},
 ) {
-  const nowMs = now instanceof Date ? now.getTime() : Date.parse(String(now));
+  const nowMs = new Date(now).getTime();
   const cooldownMs = Math.max(0, cooldownDays) * MS_PER_DAY;
-  const permanentSent = new Set();
-  const noEndpointLatest = new Map();
+  const sent = new Set();
+  const noEndpoint = new Map();
 
+  let raw = "";
   try {
-    const raw = await readFile(logPath, "utf8");
-    for (const line of raw.split(/\r?\n/)) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith("#")) continue;
-      const cols = trimmed.split("\t");
-      if (cols.length < 2 || !cols[0] || !cols[1]) continue;
-      const pairKey = `${cols[0]}\t${cols[1]}`;
-      if (cols.length === 2 || cols[2] === "sent") {
-        permanentSent.add(pairKey);
-      } else if (cols[2] === "no_endpoint" && cols[3]) {
-        const ts = Date.parse(cols[3]);
-        if (Number.isFinite(ts)) {
-          const prev = noEndpointLatest.get(pairKey);
-          if (prev === undefined || ts > prev) {
-            noEndpointLatest.set(pairKey, ts);
-          }
-        }
-      }
-    }
+    raw = await readFile(logPath, "utf8");
   } catch (err) {
     if (err?.code !== "ENOENT") throw err;
   }
 
-  const skipSet = new Set(permanentSent);
-  if (Number.isFinite(nowMs)) {
-    for (const [pairKey, ts] of noEndpointLatest.entries()) {
-      if (!skipSet.has(pairKey) && nowMs - ts < cooldownMs) {
-        skipSet.add(pairKey);
-      }
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const cols = trimmed.split("\t");
+    if (cols[0] === NO_ENDPOINT_MARK) {
+      const checkedMs = /^\d+$/.test(cols[1] || "") ? Number(cols[1]) : NaN;
+      const target = cols[2];
+      if (!target || !(nowMs - checkedMs < cooldownMs)) continue;
+      if (checkedMs > (noEndpoint.get(target) ?? -Infinity)) noEndpoint.set(target, checkedMs);
+    } else if (cols.length === 2 && cols[0] && cols[1]) {
+      sent.add(trimmed);
     }
   }
-  return skipSet;
+  return { sent, noEndpoint };
 }
 
 export async function appendSentLog(logPath, entries) {
@@ -1368,9 +1378,11 @@ export async function collectArticlePages(publicDir, siteUrl, sections = DEFAULT
       } catch {
         publishedMs = null;
       }
+      // Escape the directory name the way the published URL spells it.
+      const path = encodeURI(rel).replace(/[?#]/g, encodeURIComponent);
       pages.push({
         filePath,
-        sourceUrl: `${base}/${rel}/`,
+        sourceUrl: new URL(`${path}/`, `${base}/`).href,
         publishedMs,
       });
     }
@@ -1416,13 +1428,13 @@ export async function sendWebmentions({
   const parsedSiteUrl = parseSiteUrl(siteUrl, "siteUrl");
   const normalizedSiteUrl = parsedSiteUrl.href.replace(/\/+$/, "");
   const siteOrigin = parsedSiteUrl.origin;
-  const nowDate = now instanceof Date ? now : new Date(now);
-  const todayIso = nowDate.toISOString().slice(0, 10);
+  const nowMs = new Date(now).getTime();
+  if (!Number.isFinite(nowMs)) throw new Error(`Invalid date: ${now}`);
   const deadline = maxDurationMs > 0 ? Date.now() + maxDurationMs : Infinity;
 
   const pages = await collectArticlePages(publicDir, normalizedSiteUrl, sections);
-  const sentSet = await loadSentLog(logFile, {
-    now: nowDate,
+  const { sent: sentPairs, noEndpoint: noEndpointTargets } = await loadSentLog(logFile, {
+    now: nowMs,
     cooldownDays: noEndpointCooldownDays,
   });
   const endpointCache = new Map();
@@ -1455,6 +1467,7 @@ export async function sendWebmentions({
 
   let pairsChecked = 0;
   let skippedExisting = 0;
+  let skippedNoEndpoint = 0;
   let skippedHostCap = 0;
   let sent = 0;
   let noEndpoint = 0;
@@ -1472,8 +1485,12 @@ export async function sendWebmentions({
 
       for (const target of targets) {
         const pairKey = `${page.sourceUrl}\t${target}`;
-        if (sentSet.has(pairKey)) {
+        if (sentPairs.has(pairKey)) {
           skippedExisting++;
+          continue;
+        }
+        if (noEndpointTargets.has(target)) {
+          skippedNoEndpoint++;
           continue;
         }
         const targetHost = new URL(target).hostname.toLowerCase();
@@ -1500,8 +1517,13 @@ export async function sendWebmentions({
               timeoutMs: remainingTimeoutMs(),
               onRequestHost: throttleHost,
             });
-          } catch {
-            discovery = { endpoint: null, terminalNoEndpoint: false, transientError: true };
+          } catch (err) {
+            const permanent = PERMANENT_DISCOVERY_ERRORS.has(err?.code);
+            discovery = {
+              endpoint: null,
+              terminalNoEndpoint: permanent,
+              transientError: !permanent,
+            };
           }
           endpointCache.set(target, discovery);
         }
@@ -1512,11 +1534,9 @@ export async function sendWebmentions({
           } else {
             noEndpoint++;
             if (discovery.terminalNoEndpoint) {
-              sentSet.add(pairKey);
-              if (!dryRun) {
-                pendingLog.push(`${pairKey}\tno_endpoint\t${todayIso}`);
-                await flushPendingLog();
-              }
+              noEndpointTargets.set(target, nowMs);
+              pendingLog.push(`${NO_ENDPOINT_MARK}\t${nowMs}\t${target}`);
+              await flushPendingLog();
             }
           }
           continue;
@@ -1549,7 +1569,7 @@ export async function sendWebmentions({
           await cancelBody(res);
           if (res.status >= 200 && res.status < 300) {
             sent++;
-            sentSet.add(pairKey);
+            sentPairs.add(pairKey);
             pendingLog.push(pairKey);
             await flushPendingLog();
           } else {
@@ -1569,6 +1589,7 @@ export async function sendWebmentions({
     pairsChecked,
     sent,
     skippedExisting,
+    skippedNoEndpoint,
     skippedHostCap,
     noEndpoint,
     failed,
@@ -1601,7 +1622,10 @@ export async function run(argv = process.argv.slice(2), env = process.env) {
   console.log(
     `Webmentions${mode}: scanned ${summary.scannedPages} page(s), checked ${summary.pairsChecked} new target(s), ` +
       `sent ${summary.sent}, skipped ${summary.skippedExisting} already sent, ` +
-      `${summary.noEndpoint} without endpoint, ${summary.failed} failed.`,
+      `${summary.skippedNoEndpoint} known to have no endpoint and ` +
+      `${summary.skippedHostCap} over the per-host limit, ` +
+      `${summary.noEndpoint} without endpoint, ${summary.failed} failed.` +
+      (summary.timedOut ? " Stopped at the run deadline." : ""),
   );
   return 0;
 }

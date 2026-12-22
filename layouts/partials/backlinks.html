@@ -51,7 +51,7 @@
   {{- if gt $total 0 -}}
     {{- $shown := $refs | first $limit -}}
     {{- $shownCount := len $shown -}}
-<aside class="backlinks" aria-labelledby="backlinks-heading">
+<section class="backlinks" aria-labelledby="backlinks-heading" data-pagefind-ignore>
   <h2 id="backlinks-heading" class="backlinks__heading">{{ $heading }} <span class="backlinks__count">({{ $total }})</span></h2>
   <ul class="backlinks__list" role="list">
     {{- range $shown }}
@@ -68,6 +68,6 @@
   {{- if gt $total $shownCount }}
   <p class="backlinks__more">{{ i18n "backlinksMore" (dict "Count" (sub $total $shownCount)) | default (printf "and %d more" (sub $total $shownCount)) }}</p>
   {{- end }}
-</aside>
+</section>
   {{- end -}}
 {{- end -}}

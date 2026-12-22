@@ -1,4 +1,40 @@
 @layer components {
+  .archive-feeds {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .archive-feeds__link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--touch-target);
+    padding: 0.2rem 0.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 1.2;
+    color: var(--link);
+    text-decoration: none;
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-sm);
+    background: var(--bg-secondary);
+    transition: border-color var(--transition), background-color var(--transition);
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--link);
+      background: var(--highlight);
+      text-decoration: underline;
+      text-underline-offset: 0.18em;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
   .posts {
     container: posts / inline-size;
     inline-size: 100%;
@@ -27,42 +63,6 @@
       }
     }
 
-    .archive-feeds {
-      display: inline-flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.4rem;
-    }
-
-    .archive-feeds__link {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 32px;
-      padding: 0.15rem 0.55rem;
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      line-height: 1.2;
-      color: var(--link);
-      text-decoration: none;
-      border: 1px solid var(--border-control);
-      border-radius: var(--radius-sm);
-      background: var(--bg-secondary);
-      transition: border-color var(--transition), background-color var(--transition);
-
-      &:hover,
-      &:focus-visible {
-        border-color: var(--link);
-        background: var(--highlight);
-        text-decoration: underline;
-        text-underline-offset: 0.18em;
-      }
-
-      &:focus-visible {
-        outline: 2px solid var(--focus-ring);
-        outline-offset: 2px;
-      }
-    }
-
     .archive-intro {
       max-inline-size: 67ch;
       margin-block-end: 1.5rem;
@@ -75,7 +75,9 @@
     }
 
     .archive-back {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--touch-target);
       padding-block: 0.3rem;
       color: var(--link);
       text-underline-offset: 0.2em;
@@ -346,6 +348,28 @@
 
     @media (max-width: 26rem) {
       gap: 0.12rem;
+    }
+  }
+}
+
+@layer utilities {
+  @media (prefers-reduced-motion: reduce) {
+    .archive-feeds__link,
+    .error-404 .btn-404 a {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .archive-feeds__link {
+      border-color: ButtonBorder;
+    }
+  }
+
+  @media print {
+    .archive-feeds,
+    .navPagi {
+      display: none;
     }
   }
 }

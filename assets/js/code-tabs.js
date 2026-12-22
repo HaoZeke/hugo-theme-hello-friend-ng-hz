@@ -29,6 +29,7 @@
     for (const tab of tabs) {
       const selected = tab === target;
       tab.setAttribute("aria-selected", String(selected));
+      tab.classList.toggle("is-active", selected);
       tab.tabIndex = selected ? 0 : -1;
     }
     for (const panel of panels) {
@@ -68,7 +69,10 @@
     }
 
     const saved = readPref(groupName);
-    if (saved) activateInContainer(container, saved, false);
+    if (!saved || !activateInContainer(container, saved, false)) {
+      const initial = tabs.find(t => t.getAttribute("aria-selected") === "true") || tabs[0];
+      activateInContainer(container, initial.dataset.tabKey, false);
+    }
 
     tabs.forEach((tab, index) => {
       tab.addEventListener("click", () => {

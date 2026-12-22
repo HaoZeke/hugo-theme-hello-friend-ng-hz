@@ -16,10 +16,16 @@
 
     &__links {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       flex-wrap: wrap;
       column-gap: 1rem;
       row-gap: 0.25rem;
+
+      a {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: var(--touch-target);
+      }
     }
 
     &__source {
@@ -49,7 +55,8 @@
 
     summary {
       inline-size: fit-content;
-      padding-block: 0.35rem;
+      min-block-size: var(--touch-target);
+      padding-block: 0.65rem;
       cursor: pointer;
     }
 
@@ -79,6 +86,24 @@
     button {
       min-block-size: var(--touch-target);
       border-color: var(--border-control);
+    }
+  }
+}
+
+@layer utilities {
+  @media print {
+    .post-code {
+      break-inside: avoid;
+
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        overflow: visible;
+      }
+    }
+
+    .post-code__copy {
+      display: none;
     }
   }
 }

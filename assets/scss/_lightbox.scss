@@ -1,4 +1,8 @@
 @layer components {
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
   .post-content img[data-lightbox-ready="true"] {
     cursor: zoom-in;
   }

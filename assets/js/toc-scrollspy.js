@@ -39,22 +39,24 @@
 
   function scrollTocLinkIntoView(link) {
     if (!toc.open || !wideQuery.matches) return;
-    if (toc.scrollHeight <= toc.clientHeight) return;
-    const tocRect = toc.getBoundingClientRect();
+    const scroller = nav.scrollHeight > nav.clientHeight ? nav : toc;
+    if (scroller.scrollHeight <= scroller.clientHeight) return;
+    const view = scroller.getBoundingClientRect();
     const linkRect = link.getBoundingClientRect();
-    let targetTop = null;
-    if (linkRect.top < tocRect.top) {
-      targetTop = toc.scrollTop + (linkRect.top - tocRect.top);
-    } else if (linkRect.bottom > tocRect.bottom) {
-      targetTop = toc.scrollTop + (linkRect.bottom - tocRect.bottom);
+    const pad = 16;
+    let delta = 0;
+    if (linkRect.top < view.top + pad) {
+      delta = linkRect.top - view.top - pad;
+    } else if (linkRect.bottom > view.bottom - pad) {
+      delta = linkRect.bottom - view.bottom + pad;
     }
-    if (targetTop === null) return;
-    const maxTop = Math.max(0, toc.scrollHeight - toc.clientHeight);
-    const clamped = Math.min(maxTop, Math.max(0, targetTop));
-    if (typeof toc.scrollTo === "function") {
-      toc.scrollTo({ top: clamped, behavior: reduceMotion() ? "auto" : "smooth" });
+    if (!delta) return;
+    const maxTop = scroller.scrollHeight - scroller.clientHeight;
+    const top = Math.min(maxTop, Math.max(0, scroller.scrollTop + delta));
+    if (typeof scroller.scrollTo === "function") {
+      scroller.scrollTo({ top, behavior: reduceMotion() ? "auto" : "smooth" });
     } else {
-      toc.scrollTop = clamped;
+      scroller.scrollTop = top;
     }
   }
 
@@ -116,9 +118,10 @@
 
   pickTopmostPassed(true);
   window.addEventListener("hashchange", () => {
+    if (!location.hash) return;
     let hash = "";
     try {
-      hash = location.hash ? decodeURIComponent(location.hash.slice(1)) : "";
+      hash = decodeURIComponent(location.hash.slice(1));
     } catch {
       return;
     }

@@ -326,7 +326,15 @@ title = "Your Name"
 
 ## Favicons & Theme Color
 
-Configure browser chrome colors and favicon links in `hugo.toml`:
+`layouts/partials/favicons.html` automatically detects standard favicon and manifest files placed in your site's `static/` directory (e.g., generated via [RealFaviconGenerator](https://realfavicongenerator.net/)) and emits `<link>` tags only for files that exist:
+
+- `favicon.ico` (`sizes="any"`)
+- `favicon.svg` (`type="image/svg+xml"`)
+- `favicon-32x32.png` and `favicon-16x16.png`
+- `apple-touch-icon.png` (180×180)
+- `site.webmanifest` (referencing `android-chrome-192x192.png` and `android-chrome-512x512.png`)
+
+Optionally configure browser chrome colors, Safari pinned-tab mask color (emitted only when `static/safari-pinned-tab.svg` also exists), and Windows tile color in `hugo.toml`:
 
 ```toml
 [params]
@@ -337,14 +345,6 @@ Configure browser chrome colors and favicon links in `hugo.toml`:
     msapplication = "#252627"
     theme = "#252627"
 ```
-
-When `[params.favicon.color]` is set, `layouts/partials/favicons.html` emits links for these files placed in your site's `static/` directory (e.g., generated via [RealFaviconGenerator](https://realfavicongenerator.net/)):
-
-- `apple-touch-icon.png` (180×180)
-- `favicon-32x32.png` and `favicon-16x16.png`
-- `favicon.ico`
-- `safari-pinned-tab.svg`
-- `site.webmanifest` (referencing `android-chrome-192x192.png` and `android-chrome-512x512.png`)
 
 ---
 

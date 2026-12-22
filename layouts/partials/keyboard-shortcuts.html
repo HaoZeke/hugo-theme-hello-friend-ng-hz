@@ -6,6 +6,12 @@
       <button type="button" class="shortcuts-dialog__close" data-dialog-close aria-label="{{ i18n "closeShortcuts" | default "Close keyboard shortcuts" }}">&times;</button>
     </div>
     <dl class="shortcuts-dialog__list">
+      {{- if .Site.Params.Search.Enable }}
+      <div class="shortcuts-dialog__row">
+        <dt><kbd>Ctrl</kbd>+<kbd>K</kbd> / <kbd>/</kbd></dt>
+        <dd>{{ i18n "shortcutOpenSearch" | default "Open search" }}</dd>
+      </div>
+      {{- end }}
       <div class="shortcuts-dialog__row">
         <dt><kbd>t</kbd></dt>
         <dd>{{ i18n "shortcutToggleTheme" | default "Toggle light / dark theme" }}</dd>
@@ -26,9 +32,9 @@
       </div>
     </dl>
     <div class="shortcuts-dialog__prefs">
-      <label class="shortcuts-dialog__toggle" for="single-key-shortcuts-toggle">
-        <input type="checkbox" id="single-key-shortcuts-toggle" data-single-key-toggle checked>
-        <span>{{ i18n "shortcutEnableSingleKey" | default "Enable single-key shortcuts" }}</span>
+      <label class="shortcuts-dialog__toggle" for="shortcuts-enabled">
+        <input type="checkbox" id="shortcuts-enabled" checked>
+        <span>{{ i18n "enableSingleKeyShortcuts" | default "Enable single-key shortcuts (/, t, s, ?)" }}</span>
       </label>
     </div>
   </div>

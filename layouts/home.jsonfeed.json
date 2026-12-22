@@ -1,3 +1,4 @@
+{{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
 {{- $items := slice -}}
 {{- $origin := strings.TrimSuffix "/" site.BaseURL -}}
 {{- with try (urls.Parse site.BaseURL) -}}
@@ -9,6 +10,7 @@
 {{- $limit := site.Config.Services.RSS.Limit -}}
 {{- if lt $limit 1 -}}{{- $limit = 20 -}}{{- end -}}
 {{- range first $limit $pages.ByDate.Reverse -}}
+  {{- $page := . -}}
   {{- $html := partial "feed-abs-html.html" (dict "html" .Content "page" . "origin" $origin) -}}
   {{- $authors := slice -}}
   {{- range partial "article-authors.html" . -}}
@@ -24,22 +26,133 @@
     {{- end -}}
   {{- end -}}
   {{- $pub := cond (not .PublishDate.IsZero) .PublishDate .Date -}}
-  {{- $summary := or .Description .Summary | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace | truncate 280 -}}
+  {{- $itemTitle := .Title | plainify | htmlUnescape | strings.TrimSpace -}}
+  {{- if not $itemTitle -}}{{- $itemTitle = .Title -}}{{- end -}}
+  {{- $itemSummary := "" -}}
+  {{- with or .Description .Summary -}}
+    {{- $itemSummary = . | plainify | htmlUnescape | replaceRE `\s+#\s+` " " | replaceRE `\s+#$` "" | replaceRE `\s+` " " | strings.TrimSpace | truncate 280 -}}
+  {{- end -}}
+  {{- $itemImg := "" -}}
+  {{- $rawImg := "" -}}
+  {{- with .Params.images -}}
+    {{- if reflect.IsSlice . -}}
+      {{- if gt (len .) 0 -}}{{- $rawImg = strings.TrimSpace (printf "%v" (index . 0)) -}}{{- end -}}
+    {{- else -}}
+      {{- $rawImg = strings.TrimSpace (printf "%v" .) -}}
+    {{- end -}}
+  {{- else with .Params.cover -}}
+    {{- $cov := "" -}}
+    {{- if and (not (reflect.IsMap .)) (not (reflect.IsSlice .)) -}}{{- $cov = strings.TrimSpace (printf "%v" .) -}}{{- end -}}
+    {{- if $cov -}}
+      {{- if or (hasPrefix $cov "https://") (hasPrefix $cov "/") -}}
+        {{- $rawImg = $cov -}}
+      {{- else if and (not (hasPrefix $cov "//")) (not (findRE $badURLChars $cov 1)) (not (in $cov ":")) (not (in $cov `\`)) (not (in $cov "..")) -}}
+        {{- $rawImg = cond (ne ($page.Resources.Get $cov) nil) $cov (printf "/img/%s" $cov) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and $rawImg (not (findRE $badURLChars $rawImg 1)) -}}
+    {{- if hasPrefix $rawImg "https://" -}}
+      {{- with try (urls.Parse $rawImg) -}}
+        {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+          {{- $itemImg = $rawImg -}}
+        {{- end -}}
+      {{- end -}}
+    {{- else if and (hasPrefix $rawImg "/") (not (hasPrefix $rawImg "//")) (not (in $rawImg ":")) (not (in $rawImg `\`)) (not (in $rawImg "..")) -}}
+      {{- $trimmedImg := strings.TrimPrefix "/" $rawImg -}}
+      {{- with try (urls.Parse $trimmedImg) -}}
+        {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) -}}
+          {{- $itemImg = $trimmedImg | absURL -}}
+        {{- end -}}
+      {{- end -}}
+    {{- else if and (not (hasPrefix $rawImg "//")) (not (in $rawImg ":")) (not (in $rawImg `\`)) (not (in $rawImg "..")) -}}
+      {{- with $page.Resources.Get $rawImg -}}{{- $itemImg = .Permalink -}}{{- end -}}
+    {{- end -}}
+  {{- end -}}
   {{- $item := dict
         "id" .Permalink
         "url" .Permalink
-        "title" .Title
+        "title" $itemTitle
         "content_html" $html -}}
   {{- if gt (len $authors) 0 -}}{{- $item = merge $item (dict "authors" $authors) -}}{{- end -}}
-  {{- if $summary -}}{{- $item = merge $item (dict "summary" $summary) -}}{{- end -}}
+  {{- with $itemSummary -}}{{- $item = merge $item (dict "summary" .) -}}{{- end -}}
+  {{- with $itemImg -}}{{- $item = merge $item (dict "image" .) -}}{{- end -}}
   {{- if not $pub.IsZero -}}{{- $item = merge $item (dict "date_published" ($pub.Format "2006-01-02T15:04:05Z07:00")) -}}{{- end -}}
   {{- if not .Lastmod.IsZero -}}{{- $item = merge $item (dict "date_modified" (.Lastmod.Format "2006-01-02T15:04:05Z07:00")) -}}{{- end -}}
   {{- if gt (len $tags) 0 -}}{{- $item = merge $item (dict "tags" $tags) -}}{{- end -}}
   {{- $items = $items | append $item -}}
 {{- end -}}
-{{- dict "version" "https://jsonfeed.org/version/1.1"
-         "title" site.Title
-         "home_page_url" site.Home.Permalink
-         "feed_url" (.OutputFormats.Get "jsonfeed").Permalink
-         "language" (site.Language.LanguageCode | default site.Language.Lang | default "en")
-         "items" $items | jsonify -}}
+{{- $feed := dict
+      "version" "https://jsonfeed.org/version/1.1"
+      "title" site.Title
+      "home_page_url" site.Home.Permalink
+      "feed_url" (.OutputFormats.Get "jsonfeed").Permalink
+      "language" (site.Language.LanguageCode | default site.Language.Lang | default "en")
+      "items" $items -}}
+{{- with or site.Params.description site.Params.summary site.Params.homeSubtitle -}}
+  {{- $desc := . | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+  {{- if $desc -}}{{- $feed = merge $feed (dict "description" $desc) -}}{{- end -}}
+{{- end -}}
+{{- $feedAuthorName := "" -}}
+{{- $feedAuthorURL := site.Home.Permalink -}}
+{{- with or site.Params.author site.Params.Author -}}
+  {{- if reflect.IsMap . -}}
+    {{- $feedAuthorName = strings.TrimSpace (printf "%v" (index . "byline" | default (index . "Byline") | default (index . "name") | default (index . "Name") | default "")) -}}
+    {{- $rawURL := strings.TrimSpace (printf "%v" (index . "researchurl" | default (index . "url") | default (index . "page") | default "")) -}}
+    {{- if and $rawURL (not (findRE $badURLChars $rawURL 1)) -}}
+      {{- if hasPrefix $rawURL "https://" -}}
+        {{- with try (urls.Parse $rawURL) -}}
+          {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+            {{- $feedAuthorURL = $rawURL -}}
+          {{- end -}}
+        {{- end -}}
+      {{- else if and (not (hasPrefix $rawURL "//")) (not (in $rawURL ":")) (not (in $rawURL `\`)) (not (in $rawURL "..")) -}}
+        {{- $trimmed := strings.TrimPrefix "/" $rawURL -}}
+        {{- with try (urls.Parse $trimmed) -}}
+          {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) -}}
+            {{- $feedAuthorURL = $trimmed | absURL -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- else if not (reflect.IsSlice .) -}}
+    {{- $feedAuthorName = strings.TrimSpace (printf "%v" .) -}}
+  {{- end -}}
+{{- end -}}
+{{- if $feedAuthorName -}}
+  {{- $feed = merge $feed (dict "authors" (slice (dict "name" $feedAuthorName "url" $feedAuthorURL))) -}}
+{{- end -}}
+{{- $icon := "" -}}
+{{- range slice "android-chrome-512x512.png" "android-chrome-384x384.png" "apple-touch-icon.png" "android-chrome-192x192.png" -}}
+  {{- if and (not $icon) (fileExists (printf "static/%s" .)) -}}
+    {{- $icon = . | absURL -}}
+  {{- end -}}
+{{- end -}}
+{{- if not $icon -}}
+  {{- with site.Params.images -}}
+    {{- $cand := cond (reflect.IsSlice .) (cond (gt (len .) 0) (strings.TrimSpace (printf "%v" (index . 0))) "") (strings.TrimSpace (printf "%v" .)) -}}
+    {{- if and $cand (not (findRE $badURLChars $cand 1)) -}}
+      {{- if hasPrefix $cand "https://" -}}
+        {{- with try (urls.Parse $cand) -}}
+          {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+            {{- $icon = $cand -}}
+          {{- end -}}
+        {{- end -}}
+      {{- else if and (hasPrefix $cand "/") (not (hasPrefix $cand "//")) (not (in $cand ":")) (not (in $cand `\`)) (not (in $cand "..")) -}}
+        {{- $trimmed := strings.TrimPrefix "/" $cand -}}
+        {{- if fileExists (printf "static/%s" $trimmed) -}}
+          {{- $icon = $trimmed | absURL -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- with $icon -}}{{- $feed = merge $feed (dict "icon" .) -}}{{- end -}}
+{{- $favicon := "" -}}
+{{- range slice "favicon-32x32.png" "favicon-16x16.png" "favicon.ico" -}}
+  {{- if and (not $favicon) (fileExists (printf "static/%s" .)) -}}
+    {{- $favicon = . | absURL -}}
+  {{- end -}}
+{{- end -}}
+{{- with $favicon -}}{{- $feed = merge $feed (dict "favicon" .) -}}{{- end -}}
+{{- $feed | jsonify -}}

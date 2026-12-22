@@ -116,7 +116,14 @@ test("isPublicIp and assertSafePublicUrl block private, special-purpose IPv6/IPv
     "169.254.169.254",
     "100.64.0.1",
     "0.0.0.0",
+    "192.0.0.1",
+    "192.0.2.1",
     "192.88.99.1",
+    "198.18.0.1",
+    "198.51.100.1",
+    "203.0.113.1",
+    "224.0.0.1",
+    "240.0.0.1",
     // Non-public / special-purpose IPv6 (compressed, expanded, embedded, NAT64, 6to4, Teredo, ORCHID, doc, site-local, zone)
     "::",
     "::1",
@@ -144,6 +151,9 @@ test("isPublicIp and assertSafePublicUrl block private, special-purpose IPv6/IPv
     "fe80::1%eth0",
     "fec0::1",
     "ff02::1",
+    // Not addresses at all
+    "not-an-ip",
+    "",
   ]) {
     assert.equal(isPublicIp(blocked), false, `expected ${blocked} to be rejected`);
   }
@@ -311,6 +321,20 @@ test("discoverEndpointFromHtml honors <base href>, > inside quoted attrs, self-c
   );
 });
 
+test("discoverEndpointFromHtml stays linear on unclosed comments, scripts, tags, and quotes", () => {
+  const link = '<link rel="webmention" href="/wm">';
+  for (const opener of ["<!--", "<script>", "<![CDATA[", "<template>", "<a ", "</a", '<a title="']) {
+    const started = performance.now();
+    assert.equal(
+      discoverEndpointFromHtml(link + opener.repeat(250_000), "https://peer.example/post"),
+      "https://peer.example/wm",
+    );
+    const elapsed = performance.now() - started;
+    // A quadratic scan of this input takes minutes.
+    assert.ok(elapsed < 5000, `${opener}: ${Math.round(elapsed)} ms`);
+  }
+});
+
 test("readTextLimited streams up to maxBytes without failing on Content-Length and slices oversized chunks", async () => {
   const largeFirst = '<link rel="webmention" href="/wm">' + "A".repeat(500);
   const { res, wasCancelled } = makeStreamResponse([largeFirst, "B".repeat(500)], {
@@ -452,7 +476,56 @@ test("collectArticlePages sorts newest-first and skips nested pagination directo
   }
 });
 
-test("sendWebmentions discovers endpoints, sends POSTs, handles POST 303/308, respects dry-run, and persists idempotent log with no_endpoint cooldown", async () => {
+test("collectArticlePages percent-encodes directory names like the published URL", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "collect-wm-test-"));
+  try {
+    for (const name of ["café notes", "a+b", "what?"]) {
+      await mkdir(join(dir, "posts", "2026", name), { recursive: true });
+      await writeFile(join(dir, "posts", "2026", name, "index.html"), "<article></article>", "utf8");
+    }
+    const pages = await collectArticlePages(dir, "https://example.org/blog/", ["posts"]);
+    assert.deepEqual(pages.map(p => p.sourceUrl).sort(), [
+      "https://example.org/blog/posts/2026/a+b/",
+      "https://example.org/blog/posts/2026/caf%C3%A9%20notes/",
+      "https://example.org/blog/posts/2026/what%3F/",
+    ]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("loadSentLog reads delivered pairs and drops NO_ENDPOINT entries after the cooldown", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "log-wm-test-"));
+  const logFile = join(dir, ".sent_webmentions.log");
+  const day = 86_400_000;
+  const now = Date.UTC(2026, 11, 21);
+  try {
+    assert.deepEqual(await loadSentLog(logFile, { now }), { sent: new Set(), noEndpoint: new Map() });
+
+    await writeFile(
+      logFile,
+      [
+        "# comment",
+        "https://rgoswami.me/posts/a/\thttps://peer.example.org/post",
+        `NO_ENDPOINT\t${now - 40 * day}\thttps://stale.example.org/`,
+        `NO_ENDPOINT\t${now - 40 * day}\thttps://rechecked.example.org/`,
+        `NO_ENDPOINT\t${now - 2 * day}\thttps://rechecked.example.org/`,
+        "NO_ENDPOINT\tnot-a-time\thttps://broken.example.org/",
+        "NO_ENDPOINT\t123",
+        "one-column",
+        "",
+      ].join("\r\n"),
+      "utf8",
+    );
+    const { sent, noEndpoint } = await loadSentLog(logFile, { now: new Date(now) });
+    assert.deepEqual([...sent], ["https://rgoswami.me/posts/a/\thttps://peer.example.org/post"]);
+    assert.deepEqual([...noEndpoint], [["https://rechecked.example.org/", now - 2 * day]]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("sendWebmentions discovers endpoints, follows POST redirects by status, respects dry-run, and logs as it goes", async () => {
   const dir = await mkdtemp(join(tmpdir(), "send-wm-test-"));
   const publicDir = join(dir, "public");
   const postDir = join(publicDir, "posts", "2026", "12", "demo");
@@ -468,12 +541,15 @@ test("sendWebmentions discovers endpoints, sends POSTs, handles POST 303/308, re
         <a href="https://peer3.example.org/fail">Peer 3</a>
         <a href="https://peer4.example.org/see-other">Peer 4</a>
         <a href="https://peer5.example.org/perm-redir">Peer 5</a>
+        <a href="https://peer6.example.org/found">Peer 6</a>
       </article>`,
       "utf8",
     );
 
     const posts = [];
+    const receipts = [];
     const cancelledBodies = [];
+    let logBeforeLastPost = "";
     const fakeLookup = async () => [{ address: "93.184.216.34" }];
     const fakeFetch = async (url, init = {}) => {
       const method = init.method || "GET";
@@ -484,6 +560,15 @@ test("sendWebmentions discovers endpoints, sends POSTs, handles POST 303/308, re
           const r = makeStreamResponse(["see other"], {
             status: 303,
             headers: { location: "https://peer4.example.org/receipt" },
+          });
+          cancelledBodies.push(r.wasCancelled);
+          return r.res;
+        }
+        if (url.includes("peer6")) {
+          logBeforeLastPost = await readFile(logFile, "utf8");
+          const r = makeStreamResponse(["found"], {
+            status: 302,
+            headers: { location: "https://peer6.example.org/login" },
           });
           cancelledBodies.push(r.wasCancelled);
           return r.res;
@@ -541,6 +626,20 @@ test("sendWebmentions discovers endpoints, sends POSTs, handles POST 303/308, re
           },
         };
       }
+      if (url === "https://peer4.example.org/receipt") {
+        receipts.push(init);
+        return { status: 200, ok: true, headers: new Headers() };
+      }
+      if (url === "https://peer6.example.org/found") {
+        return {
+          status: 200,
+          ok: true,
+          headers: new Headers({ "content-type": "text/html" }),
+          async text() {
+            return '<link rel="webmention" href="https://peer6.example.org/wm">';
+          },
+        };
+      }
       if (url === "https://peer5.example.org/perm-redir") {
         return {
           status: 200,
@@ -567,9 +666,10 @@ test("sendWebmentions discovers endpoints, sends POSTs, handles POST 303/308, re
       lookupImpl: fakeLookup,
     });
     assert.equal(dry.scannedPages, 1);
-    assert.equal(dry.sent, 4);
+    assert.equal(dry.sent, 5);
     assert.equal(dry.noEndpoint, 1);
     assert.equal(posts.length, 0);
+    await assert.rejects(() => readFile(logFile, "utf8"), { code: "ENOENT" });
 
     const first = await sendWebmentions({
       publicDir,
@@ -580,23 +680,31 @@ test("sendWebmentions discovers endpoints, sends POSTs, handles POST 303/308, re
       fetchImpl: fakeFetch,
       lookupImpl: fakeLookup,
     });
-    assert.equal(first.sent, 2); // peer1 + peer5 (via 308)
+    assert.equal(first.sent, 3); // peer1, peer4 (receipt after 303), peer5 (308)
     assert.equal(first.noEndpoint, 1); // peer2
-    assert.equal(first.failed, 2); // peer3 (500) + peer4 (303 not treated as delivered)
-    assert.equal(posts.some(p => p.url === "https://peer4.example.org/receipt"), false);
+    assert.equal(first.failed, 2); // peer3 (500), peer6 (302 would drop the POST)
     assert.equal(posts.some(p => p.url === "https://peer5.example.org/wm-new"), true);
+    assert.equal(posts.some(p => p.url === "https://peer4.example.org/receipt"), false);
+    assert.equal(posts.some(p => p.url === "https://peer6.example.org/login"), false);
+    assert.equal(receipts.length, 1);
+    assert.equal(receipts[0].method, "GET");
+    assert.equal(receipts[0].body, undefined);
+    assert.deepEqual(Object.keys(receipts[0].headers), ["User-Agent"]);
     assert.equal(cancelledBodies.every(fn => fn()), true);
     assert.equal(posts[0].url, "https://peer1.example.org/webmention");
     assert.match(posts[0].body, /source=https%3A%2F%2Frgoswami\.me%2Fposts%2F2026%2F12%2Fdemo%2F/);
 
-    const logLines = (await readFile(logFile, "utf8")).trim().split("\n");
-    assert.deepEqual(logLines, [
+    const log = await readFile(logFile, "utf8");
+    assert.deepEqual(log.trim().split("\n"), [
       "https://rgoswami.me/posts/2026/12/demo/\thttps://peer1.example.org/post",
-      "https://rgoswami.me/posts/2026/12/demo/\thttps://peer2.example.org/no-wm\tno_endpoint\t2026-12-21",
+      `NO_ENDPOINT\t${runDate.getTime()}\thttps://peer2.example.org/no-wm`,
+      "https://rgoswami.me/posts/2026/12/demo/\thttps://peer4.example.org/see-other",
       "https://rgoswami.me/posts/2026/12/demo/\thttps://peer5.example.org/perm-redir",
     ]);
+    // Every result was on disk before the next request, so a crash loses nothing.
+    assert.equal(logBeforeLastPost, log);
 
-    // Second run within 30-day cooldown skips sent (peer1, peer5) AND no_endpoint (peer2).
+    // Second run within the cooldown skips the delivered pairs and the known non-supporter.
     const second = await sendWebmentions({
       publicDir,
       siteUrl: "https://rgoswami.me",
@@ -607,14 +715,15 @@ test("sendWebmentions discovers endpoints, sends POSTs, handles POST 303/308, re
       lookupImpl: fakeLookup,
     });
     assert.equal(second.skippedExisting, 3);
-    assert.equal(second.pairsChecked, 2); // only peer3 + peer4 retried
+    assert.equal(second.skippedNoEndpoint, 1);
+    assert.equal(second.pairsChecked, 2); // only peer3 + peer6 retried
     assert.equal(second.sent, 0);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
 });
 
-test("no_endpoint cooldown prevents maxTargets starvation and expires after 30 days", async () => {
+test("NO_ENDPOINT cooldown prevents maxTargets starvation and expires after 30 days", async () => {
   const dir = await mkdtemp(join(tmpdir(), "starve-wm-test-"));
   const publicDir = join(dir, "public");
   const logFile = join(dir, ".sent_webmentions.log");
@@ -669,7 +778,7 @@ test("no_endpoint cooldown prevents maxTargets starvation and expires after 30 d
     };
 
     const day0 = new Date("2026-12-21T00:00:00Z");
-    // Run 1: maxTargets=2 checks the newest post's two no_endpoint links first and persists them.
+    // Run 1: maxTargets=2 checks the newest post's two links first and records both.
     const run1 = await sendWebmentions({
       publicDir,
       siteUrl: "https://rgoswami.me",
@@ -684,7 +793,7 @@ test("no_endpoint cooldown prevents maxTargets starvation and expires after 30 d
     assert.equal(run1.noEndpoint, 2);
     assert.equal(run1.sent, 0);
 
-    // Run 2 (1 day later): skips the two cached no_endpoint links and reaches the older post's valid target!
+    // Run 2 (1 day later): skips the two recorded links and reaches the older post's target.
     const run2 = await sendWebmentions({
       publicDir,
       siteUrl: "https://rgoswami.me",
@@ -695,15 +804,76 @@ test("no_endpoint cooldown prevents maxTargets starvation and expires after 30 d
       fetchImpl: fakeFetch,
       lookupImpl: fakeLookup,
     });
-    assert.equal(run2.skippedExisting, 2);
+    assert.equal(run2.skippedExisting, 0);
+    assert.equal(run2.skippedNoEndpoint, 2);
     assert.equal(run2.pairsChecked, 1);
     assert.equal(run2.sent, 1);
 
-    // After 30+ days, no_endpoint entries expire while sent entries stay permanent.
+    // After 30+ days the NO_ENDPOINT entries expire while delivered pairs stay.
     const expiredDate = new Date(day0.getTime() + (NO_ENDPOINT_COOLDOWN_DAYS + 1) * 86_400_000);
     const loaded = await loadSentLog(logFile, { now: expiredDate });
-    assert.equal(loaded.has("https://rgoswami.me/posts/2024/01/old-post/\thttps://valid.example.org/target"), true);
-    assert.equal(loaded.has("https://rgoswami.me/posts/2026/12/new-post/\thttps://no-wm-1.example.org/a"), false);
+    assert.equal(loaded.sent.has("https://rgoswami.me/posts/2024/01/old-post/\thttps://valid.example.org/target"), true);
+    assert.equal(loaded.noEndpoint.size, 0);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("sendWebmentions records permanent discovery failures once per target and retries transient ones", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "perm-wm-test-"));
+  const publicDir = join(dir, "public");
+  const logFile = join(dir, ".sent_webmentions.log");
+  const links = [
+    "https://gone.example.org/a",
+    "https://private.example.org/b",
+    "https://loop.example.org/c",
+    "https://missing.example.org/d",
+    "https://flaky.example.org/e",
+    "https://busy.example.org/f",
+  ];
+  try {
+    // Both posts link to the same targets.
+    for (const slug of ["one", "two"]) {
+      await mkdir(join(publicDir, "posts", slug), { recursive: true });
+      await writeFile(
+        join(publicDir, "posts", slug, "index.html"),
+        `<article>${links.map(href => `<a href="${href}">x</a>`).join("")}</article>`,
+        "utf8",
+      );
+    }
+    const fakeLookup = async (host) => {
+      if (host === "gone.example.org") {
+        throw Object.assign(new Error("getaddrinfo ENOTFOUND"), { code: "ENOTFOUND" });
+      }
+      if (host === "flaky.example.org") {
+        throw Object.assign(new Error("getaddrinfo EAI_AGAIN"), { code: "EAI_AGAIN" });
+      }
+      return [{ address: host === "private.example.org" ? "10.0.0.5" : "93.184.216.34" }];
+    };
+    const fakeFetch = async (url) => {
+      if (url.includes("loop.")) {
+        return { status: 302, ok: false, headers: new Headers({ location: url }) };
+      }
+      const status = url.includes("busy.") ? 503 : 404;
+      return { status, ok: false, headers: new Headers() };
+    };
+    const now = Date.UTC(2026, 11, 21);
+    const summary = await sendWebmentions({
+      publicDir,
+      siteUrl: "https://rgoswami.me",
+      logFile,
+      hostDelayMs: 0,
+      now,
+      fetchImpl: fakeFetch,
+      lookupImpl: fakeLookup,
+    });
+    assert.equal(summary.noEndpoint, 4);
+    assert.equal(summary.skippedNoEndpoint, 4); // the second post reuses the first result
+    assert.equal(summary.failed, 4); // flaky + busy, once per post
+    assert.deepEqual(
+      (await readFile(logFile, "utf8")).trim().split("\n"),
+      links.slice(0, 4).map(href => `NO_ENDPOINT\t${now}\t${href}`),
+    );
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

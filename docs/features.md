@@ -85,9 +85,10 @@ Configure heading depth in `hugo.toml`:
   ordered = false
 ```
 
-- On mobile and tablet viewports (`< 75rem`), the TOC renders as a clean collapsible `<details id="toc" class="article-contents">` disclosure above the article body.
-- On wide viewports (`>= 75rem`), `.article-body:has(.article-contents)` automatically places the TOC into a sticky right-margin CSS Grid sidebar (`inset-block-start: 1rem`) without crowding the `44rem` reading measure.
+- On mobile and tablet viewports (`< 75rem`), the TOC renders as a clean collapsible `<details id="toc" class="article-contents">` disclosure above the article body with a heading count badge (`.article-contents__count`) and `44px` touch target.
+- On wide viewports (`>= 75rem`), `.article-body:has(.article-contents)` automatically places the TOC into a sticky right-margin CSS Grid sidebar (`inset-block-start: 1rem`) without crowding the `44rem` reading measure, with deferred `assets/js/toc-scrollspy.js` highlighting the active heading via `IntersectionObserver` (`aria-current="location"`).
 - Pages without nested headings (`<li>`) omit the TOC wrapper automatically.
+- Single articles also display a zero-JS pure-CSS scroll-linked reading progress bar (`layouts/partials/reading-progress.html`, driven by `animation-timeline: scroll(root)` and disabled automatically under `prefers-reduced-motion`). Opt out site-wide with `[params] readingProgress = false` or per page with `readingProgress: false`.
 
 ---
 
@@ -156,6 +157,29 @@ For light-mode-adaptive syntax highlighting (WCAG AA tokens on `#f6f7f9` in ligh
 ```toml
 [params.syntax]
   theme = "auto"
+```
+
+### Filename Headers, Diff Tinting & Synced Code Tabs
+
+`layouts/_default/_markup/render-codeblock.html` enhances Markdown fenced code blocks while preserving `.highlight-wrapper > .highlight` for copy and folding scripts:
+
+- **Filename headers & language badges:** Pass `{title="path/to/file.rs"}` (aliases: `filename`, `file`, `caption`) on any code fence to display a header bar with the filename and language badge.
+- **Diff tinting & focus dimming:** `diff` fences (or `{diff=true}`) tint added/removed lines; `{focus=true}` paired with Chroma's `hl_lines` dims non-highlighted lines.
+- **Synced tabbed examples (`{{< code-tabs >}}` / `{{< tab >}}`):** Render accessible ARIA tablists (`assets/js/code-tabs.js`, loaded only on pages with code tabs) whose selected tab key persists across tab groups with the same `group` via `localStorage`:
+
+```markdown
+{{< code-tabs group="pkg" label="Install command" >}}
+{{< tab label="Pixi" key="pixi" >}}
+```bash
+pixi add numpy
+```
+{{< /tab >}}
+{{< tab label="uv" key="uv" >}}
+```bash
+uv pip install numpy
+```
+{{< /tab >}}
+{{< /code-tabs >}}
 ```
 
 ### Copy-to-Clipboard Button
@@ -398,6 +422,8 @@ Positional arguments: `0=data`, `1=title`, `2=token`.
 | `mode` | `"dialog"` | Mode forwarded to `ookcite-tools.html` when `interactive = true` (`"dialog"`, `"inline"`, or `"iframe"`) |
 | `headingLevel` | `2` | Shelf heading level (`2`–`5`, alias `heading_level`; items use `headingLevel + 1`) |
 
+When a shelf contains more than one work, `assets/js/ookcite-shelf.js` progressively enhances it (loaded once per page via SRI-fingerprinted script, hidden without JavaScript) with live multi-word filtering across title, authors, venue, year, DOI, and notes, dynamic sorting (`Default order`, `Newest first`, `Oldest first`, `Title (A–Z)`), `Escape` reset, and an empty-state **Clear filter** recovery bar.
+
 ---
 
 ## Meerkat Dashboards (Rollups, Projects & Contributions)
@@ -432,12 +458,14 @@ Positional arguments: `0=data`, `1=chart`, `2=sort`.
 | `charts` | — | Additional chart path(s) (slice in partials or comma-separated string in shortcodes; deduplicated with `chart`) |
 | `chartClass` | `"plot"` | `<figure>` theme class for charts: `"plot"`, `"diagram"`, or `"none"` |
 | `category` | — | Filter projects by `category` or `category_name` (when set, embedded contributions are omitted) |
-| `sort` | `"downloads"` | Project card sort order: `"downloads"`, `"stars"`, `"citations"`, `"dependents"`, `"openssf"`, `"code"`, or `"name"` |
+| `sort` | `"downloads"` | Initial project card sort order: `"downloads"`, `"stars"`, `"citations"`, `"views"`, `"dependents"`, `"openssf"`, `"code"`, `"fair"`, or `"name"` |
 | `showLinks` | `true` | Show Docs, Repository, JSON, Cap’n Proto, and Antics links under each project card |
 | `showContributions` | `true` | Automatically render embedded `rollup.contributions` via `meerkat-contributions.html` when `category` is unset |
 | `headingLevel` | `2` | Heading level (`2`–`5`) for project card titles |
 
 Supported v2 KPIs include Downloads, Stars, Citations, Unique DOIs, Lines of code, Source files, Dependent packages, Dependent repositories, Maintained projects, Docs views (30d), Visitor-days (30d), and Projects (`ok/total`), plus per-project stewardship (`role`, `area`, `since`, `note`), category & primary language badges, Bus factor, OpenSSF (`X.X/10`), and FAIR (`passed/total`) checks.
+
+When more than one project is present, `assets/js/meerkat-rollup.js` progressively enhances the rollup (loaded once per page via SRI-fingerprinted script, hidden without JavaScript) with live multi-word filtering, category filter pills with counts, dynamic metric sorting (`Downloads`, `Stars`, `Citations`, `30d views`, `Lines of code`, `Dependents`, `OpenSSF score`, `FAIR checks`, `Name (A–Z)`), an empty-state **Clear filters** recovery bar, `Escape` reset, and shareable `?q=&cat=&sort=` URL synchronization when a single rollup is on the page.
 
 ### `meerkat-project` (Single-Project `StatsSnapshot`)
 
@@ -481,6 +509,8 @@ Positional arguments: `0=data`, `1=sort`.
 
 Displays contributor identity (`name`, `@handle`, linked `ORCID`), aggregate KPIs (Merged PRs, Reviewed PRs, Commits, Upstream stars, Upstream downloads, Maintainer roles, Projects), and per-repository cards with role/language badges, highlights, linked merged/reviewed PR counts, contributor rank, stars, and published packages.
 
+When more than one repository is listed, the same progressive `assets/js/meerkat-rollup.js` toolbar (loaded once per page, hidden without JavaScript) adds live multi-word search, role filter pills with counts, dynamic sorting (`Merged PRs`, `Reviewed PRs`, `Commits`, `Upstream stars`, `Upstream downloads`, `Name (A–Z)`), and empty-state filter recovery. Embedded contributions inside `meerkat-rollup` stay interactive without colliding with the primary rollup’s `?q=&cat=&sort=` URL state.
+
 ---
 
 ## Maintained Packages Catalog
@@ -512,9 +542,9 @@ Positional argument: `0=data`.
 Built-in capabilities:
 
 - **CSP-clean interactive script (`assets/js/packages-catalog.js`)** loads **only** on pages containing the catalog (zero inline scripts or styles).
-- **Live filtering:** Filters active and retired packages by name or summary with a polite `aria-live` status readout, hides non-matching ecosystems and jump links, automatically opens/restores retired `<details>` panels during search, and restores filter state across back/forward cache navigation.
+- **Live filtering:** Filters active and retired packages by multi-word queries across name, summary, ecosystem, role, and maintainer notes with a polite `aria-live` status readout (including matched ecosystem counts), shareable `?q=` URL synchronization (when a single catalog is present), `ArrowDown` jump to the first visible package link, `Escape` to clear, an explicit empty state with a **Clear filter** recovery button, hidden non-matching ecosystems and jump links, automatic open/restore of retired `<details>` panels during search or hash/jump navigation, and filter state restoration across back/forward cache navigation.
 - **Native `<progress>` distribution meters:** Renders per-ecosystem package count bars and jump links above the ledger.
-- **Lazy multi-forge write-access ledger:** When `upstream.data_url` points to a same-origin JSON manifest, expanding the **Write access** `<details>` panel fetches it once on demand and renders forge filter tabs, live organization filtering, and public repository tables.
+- **Lazy multi-forge write-access ledger:** When `upstream.data_url` points to a same-origin JSON manifest, expanding the **Write access** `<details>` panel fetches it once on demand and renders forge filter tabs, live organization filtering with zero-match clear recovery, **Most repos** / **A–Z** organization sorting, and public repository tables.
 - **Retired registries:** Collapsible **Retired** section grouped into per-registry `<details>` disclosures with `last_touched` metadata.
 - **Single-page ergonomics:** Pages using `{{< packages-catalog >}}` automatically suppress the Snapper toggle (`snapper-active.html`) and avoid duplicating header PDF buttons (`layouts/_default/single.html`).
 
@@ -544,9 +574,29 @@ series: ["Modern Hugo Architecture"]
 
 What the theme renders automatically:
 
-- **Top bar** (`series-position.html`): series link, `Part X of Y` counter, and **Previous part** / **Next part** links ordered chronologically.
+- **Top bar** (`series-position.html`): series link, `Part X of Y` counter, and **Previous part** (`rel="prev"`) / **Next part** (`rel="next"`) links ordered chronologically with plainified titles.
 - **Bottom index** (`series.html` / `series-list.html`): complete ordered list of every part in the series with dates, reading times, `aria-current="page"` on the current post, and `Code` badges for entries present in `data/post_code.toml`.
-- **Series archive pages**: `/series/` lists all series with entry counts and "Start with" links; `/series/<slug>/` renders the full ordered reading list.
+- **Series & collection archive pages** (`collections.html` + `assets/js/collections-filter.js`): `/series/`, `/categories/`, and `/author/` list all populated terms with entry counts, total reading time (for series), and "Start with" / "Latest" links; taxonomies with 2+ entries progressively enable a CSP-clean interactive filter & sort toolbar (**Latest updated**, **Most entries**, **Longest read**, **A–Z**) with shareable `?q=&sort=` URL sync, `ArrowDown` / `Escape` keyboard shortcuts, and empty-state recovery; `/series/<slug>/` renders the part count, total read time, and full ordered reading list.
+
+### Opt-In EPUB 3 Series Books (`[params.epub]`)
+
+Generate valid, zero-dependency EPUB 3 anthologies for every series (with embedded raster fallbacks, MathML/SVG declarations, NCX + EPUB 3 nav landmarks, and e-ink CSS) and expose **EPUB** download pills on default-language `/series/`, `/series/<slug>/` (alongside RSS/JSON), and in-article series reading lists:
+
+```toml
+[params.epub]
+  enabled = true
+  dir = "/epub" # site-relative output directory (default: "/epub")
+```
+
+Run `scripts/build_epub.py` after `hugo` (and before `scripts/check-site.mjs` so every download link is verified):
+
+```bash
+python3 themes/hello-friend-ng-hz/scripts/build_epub.py \
+  --site public --all-series --out-dir public/epub
+# For subpath deployments (e.g. baseURL = "https://example.com/blog/"):
+python3 themes/hello-friend-ng-hz/scripts/build_epub.py \
+  --site public --base-path /blog --all-series --out-dir public/epub
+```
 
 ---
 
@@ -596,8 +646,53 @@ Example using Hugo's built-in `figure` shortcode:
 ```
 
 - Linked `figure.plot` and `figure.drawing` elements show `cursor: zoom-in` so readers can inspect the unmodified original.
+- **Native `<dialog>` Lightbox (`assets/js/lightbox.js`):** Single pages containing images or figures automatically enable a keyboard-accessible lightbox (`Esc` to close, `←`/`→` for gallery navigation, live `<picture>`/`srcset` resolution) with an **Original colors** toggle (`c` when single-key shortcuts are enabled) for `.plot` and `.drawing` figures. Opt out site-wide with `[params] lightbox = false` or per page with `lightbox: false`.
 - Under `@media (forced-colors: active)` and `@media print`, `.plot` and `.drawing` filters automatically reset to `none`.
 - **Leave these classes off** photographs, UI screenshots, and plots where greyscale luminance carries numerical meaning.
+
+---
+
+## Editorial Freshness, Margin Sidenotes, Related Posts & Backlinks
+
+### Editorial Freshness & Supersession Notices (`layouts/partials/post-freshness.html`)
+
+Flag superseded guides or archival posts automatically (all notices carry `data-pagefind-ignore`):
+
+```toml
+[params.freshness]
+  enabled = true
+  maxAgeYears = 5 # optional age threshold using max(date, lastmod)
+```
+
+Per-page frontmatter options:
+
+```yaml
+superseded_by: "/posts/newer-guide/" # or { url = "...", title = "..." }
+outdated_note: "API signatures changed in v2; see the migration guide."
+evergreen: true # opt out of age-based archival notices (alias: freshness: false)
+```
+
+Relative `superseded_by` targets are verified via `site.GetPage` and `os.FileExists` (rendering plain text with a build warning if unresolved rather than a broken link).
+
+### Tufte-Style Margin Sidenotes (`{{< sidenote >}}`)
+
+```markdown
+{{< sidenote label="Margin note" side="left" >}}
+Supplementary note rendered as a margin aside on wide viewports (`>= 75rem`) and an accessible `<details>` disclosure on narrow screens.
+{{< /sidenote >}}
+```
+
+`assets/js/sidenotes.js` loads only on pages containing sidenotes and responds live to viewport breakpoint changes.
+
+### Related Posts & Build-Time Internal Backlinks
+
+Opt in via `hugo.toml` (disable per page with `relatedPosts: false` or `backlinks: false`):
+
+```toml
+[params]
+  relatedPosts = true # uses Hugo's [related] indices
+  backlinks = true    # build-time cached scan of internal links & ref/relref shortcodes
+```
 
 ---
 
@@ -767,9 +862,13 @@ title: "Search"
 Features:
 
 - Weighted scoring across titles, exact title phrases, tags/categories, and body text
-- Interactive section and taxonomy (`Tags`, `Categories`) filter checkboxes
-- Highlighted `<mark>` match snippets and tag/category pills
-- Shareable `?q=...` query parameter support
+- Interactive section and taxonomy (`Tags`, `Categories`) filter checkboxes, plus **Sort by** (`Relevance`, `Newest first`, `Oldest first`)
+- Highlighted `<mark>` match snippets, tag/category pills, and Pagefind in-page heading sub-results
+- Progressive `"Show more results"` pagination for large result sets (`Showing X of Y results`)
+- Quick-topic suggestion pills populated from `params.featuredTags` plus a one-click **Reset search and filters** recovery button on zero-result or empty-section states
+- Keyboard navigation (`ArrowDown`/`ArrowUp` across result and sub-result links, `Escape` to clear)
+- Live shareable `?q=...&section=...&sort=...` URL state synchronization (`history.replaceState`)
+- Automatic Schema.org `WebSite.potentialAction` (`SearchAction`) in home JSON-LD
 - Clean `<noscript>` fallback linking directly to tags, categories, and series
 
 ### Babbler Hosted Search (with Automatic Local Fallback)
@@ -804,36 +903,69 @@ To publish a clean JSON document index for Babbler to ingest (`layouts/index.bab
 
 `layouts/index.babblersearch.json` emits a JSON array of `{ id, url, title, section, content, tags }` for `searchableSections` (or all configured content sections). `assets/js/babbler-search.js` validates returned links against the site origin and strips remote markup via `DOMParser` before rendering snippets.
 
-### Optional Lazy-Loaded Algolia DocSearch
+### Optional Lazy-Loaded Algolia DocSearch (Self-Hosted)
 
-To add a command-palette modal triggered by `Ctrl+K` / `Cmd+K` without paying upfront CDN costs on every page load:
+To add a command-palette modal triggered by the header/footer Search buttons or `Ctrl+K` / `Cmd+K` / `/` without paying upfront CDN costs on every page load:
 
 ```toml
 [params.search]
   enable = true
   backend = "docsearch"
+  fallback = "pagefind" # optional: power /search/ with a static Pagefind index offline
   searchableSections = ["posts"]
 
 [params.algolia]
   appID = "YOUR_APP_ID"
   apiKey = "YOUR_SEARCH_ONLY_API_KEY"
   indexName = "your_index_name"
+  # Optional HTTPS CDN overrides (defaults to bundled first-party assets via Hugo Pipes):
+  # docsearchCss = "https://..."
+  # docsearchCssIntegrity = "sha384-..."
+  # docsearchJs = "https://..."
+  # docsearchJsIntegrity = "sha384-..."
 ```
 
-`assets/js/quick-search.js` renders a plain footer link (`Search Ctrl+K`) and downloads pinned `@docsearch/js@3.9.0` + `@docsearch/css@3.9.0` with verified **SHA-384 Subresource Integrity (`integrity`)** **only** when a reader clicks Search or presses `Ctrl+K` / `Cmd+K`. If the CDN fails or JavaScript is disabled, the link navigates cleanly to `/search/`.
+The theme bundles `@docsearch/js@3.9.0` and `@docsearch/css@3.9.0` under `assets/vendor/docsearch/` and fingerprints them via Hugo Pipes with **SHA-384 Subresource Integrity (`integrity`)**. `assets/js/quick-search.js` loads those first-party assets **only** when a reader clicks Search or presses `Ctrl+K` / `Cmd+K` / `/`, while `<head>` emits `<link rel="preconnect" href="https://<appID>-dsn.algolia.net" crossorigin>` to warm DNS/TLS ahead of the first query. When offline (`navigator.onLine === false`), if an asset fails to load, or if JavaScript is disabled, search routes cleanly to `/search/`.
 
-### Optional Pagefind Static Search
+### Optional Pagefind Static Search (Primary or Hybrid Fallback)
 
-For sites without Algolia DocSearch that want pre-indexed chunked static search:
+For pre-indexed chunked static search as either the primary backend (`backend = "pagefind"`) or an offline archive fallback alongside DocSearch or Babbler (`fallback = "pagefind"`):
 
 ```toml
 [params.search]
   enable = true
-  backend = "pagefind"
+  backend = "pagefind" # or pair backend = "docsearch" with fallback = "pagefind"
   # pagefindBundle = "/pagefind/pagefind.js" # optional subpath override
 ```
 
-Articles automatically emit `data-pagefind-body` and `data-pagefind-filter="section:<section>"` when `backend = "pagefind"`. Run `npx pagefind --site public` after `hugo`; if the Pagefind bundle is absent, `/search/` falls back to local `index.json`.
+When either `backend = "pagefind"` or `fallback = "pagefind"` is enabled, articles automatically emit `data-pagefind-body`, `data-pagefind-filter="section:<section>"`, `data-pagefind-meta`, and `data-pagefind-ignore` on non-body chrome (byline, TOC, PDF/code/series/citation, freshness, IndieWeb, syndication, backlinks, and related-posts panels). Build the pinned Pagefind index with `bash themes/hello-friend-ng-hz/scripts/build-pagefind.sh public --force-language en` after `hugo`; results include up to 3 same-origin in-page heading sub-results per page and lazy batch pagination via `"Show more results"`. If the Pagefind bundle is absent, `/search/` falls back transparently to local `index.json`.
+
+### Optional OpenSearch 1.1 Discovery (`/opensearch.xml`)
+
+Register the `OpenSearch` output format to emit `/opensearch.xml` (`layouts/index.opensearch.xml`) and advertise `<link rel="search" type="application/opensearchdescription+xml">` in `<head>` so browsers can register the site's `/search/?q={searchTerms}` endpoint directly in the address bar:
+
+```toml
+[mediaTypes]
+  [mediaTypes."application/opensearchdescription+xml"]
+    suffixes = ["xml"]
+
+[outputFormats]
+  [outputFormats.OpenSearch]
+    mediaType = "application/opensearchdescription+xml"
+    baseName = "opensearch"
+    isPlainText = true
+    notAlternative = true
+
+[outputs]
+  home = ["HTML", "RSS", "JSON", "JSONFeed", "OpenSearch"]
+```
+
+### Command Palette, Smart 404, Archive Filter & Keyboard Shortcuts
+
+- **Native `<dialog>` Command Palette (`assets/js/command-palette.js`):** Active whenever `[params.search] enable = true` and DocSearch is not mounted. Opens via the header/footer Search triggers or `Ctrl+K` / `Cmd+K` (or `/` when single-key shortcuts are enabled) to search posts with highlighted `<mark>` matches, jump straight to on-page article headings (prefix `#` for dedicated section-outline filtering, or match headings inline during normal queries), navigate rapidly (`↑`/`↓`, `PageUp`/`PageDown`, `Home`/`End`), hand queries off to `/search/?q=<query>` via the dynamic footer link or trailing **Search full archive** action, navigate sections, or trigger contextual page commands (theme toggle, Snapper toggle, jump to table of contents, jump to source code, jump to discussion, next/previous series part, cite this page, copy page URL, print / save as PDF, keyboard shortcuts). Modifier clicks on the header Search link continue opening `/search/` natively, and clicking Search on `/search/` focuses the page query input directly.
+- **Smart 404 Suggestions (`assets/js/smart-404.js`):** On `404.html`, scores the requested URL slug against `/index.json` and surfaces the closest matching pages inside a polite `aria-live` region alongside a site search form.
+- **Client-Side Archive Filter (`assets/js/archive-filter.js`):** Section, taxonomy, and author archive pages with more than one entry display live year counts, text filtering, and **With code** / **In a series** filter chips.
+- **Keyboard Shortcuts Dialog (`assets/js/keyboard-shortcuts.js`):** Press `?` (or use the footer **Keyboard shortcuts** button) to inspect available keys (`Ctrl+K`/`/`, `t` theme, `s` Snapper, `?` help, `Esc` close). Includes a persisted WCAG 2.1.4 checkbox (`localStorage["hf-shortcuts"]`) to disable all single-character shortcuts while keeping `Ctrl+K` / `Cmd+K` and button triggers active. Opt out site-wide with `[params] keyboardShortcuts = false`.
 
 ---
 
@@ -862,7 +994,7 @@ Pin frequently visited tags as quick-pick pills at the top of `/tags/`:
   featuredTags = ["fortran", "python", "nix", "hpc"]
 ```
 
-`/tags/` also provides alphabetical A–Z jump links and instant client-side filtering (`assets/js/tag-filter.js`).
+`/tags/` also provides alphabetical A–Z jump links, popularity sorting (`A–Z` vs `Most entries`, synced to `?sort=count`), and instant client-side filtering (`assets/js/tag-filter.js`) with `?q=` URL synchronization, `Escape` to clear, `ArrowDown` keyboard jump to the first visible tag, and a zero-match **Clear filter** state.
 
 ### Multi-Author Support & Author Bios
 
@@ -1189,9 +1321,12 @@ sharing:
 
 ## IndieWeb, Feeds, Discovery & Structured Data
 
-### Microformats2
+### Microformats2, Micro-Post Kinds & Syndication Links
 
 Posts (`layouts/posts/single.html` and `article-byline.html`) emit semantic microformats2 markup out of the box: `h-entry`, `p-name`, `u-url`, `e-content`, `p-author h-card`, `dt-published`, and `dt-updated`.
+
+- **Micro-post context (`layouts/partials/indieweb-context.html`):** Add `in-reply-to`, `bookmark-of`, `like-of`, or `repost-of` in frontmatter (a URL string, `{ url, title }` map, or list) to render validated `u-in-reply-to` / `u-bookmark-of` / `u-like-of` / `u-repost-of` links.
+- **Syndication links (`layouts/partials/syndication.html`):** Add `syndication` URLs in frontmatter to render `rel="syndication"` / `u-syndication` pills with automatic service labels (Hacker News, Lobsters, Bluesky, Mastodon, GitHub, Reddit, X).
 
 ### Webmentions
 
@@ -1224,6 +1359,18 @@ WEBMENTIONS_DOMAIN=example.com WEBMENTIONS_TOKEN="$WEBMENTIONS_TOKEN" \
 
 Pass `--all` for an initial full backfill, `--since-days 30` (default) or `--since <iso>` for incremental CI builds, `--base-path /blog` for subpath deployments, and `--strict` to fail if credentials are unset. Run `node scripts/fetch-webmentions.mjs --help` for all options.
 
+Send outgoing webmentions from built HTML articles with the zero-dependency, SSRF-hardened sender (`scripts/send-webmentions.mjs`). It connects only to the public addresses it has just validated, limits requests per host and per run, appends every delivery to its log at once so a rerun never repeats it, and leaves targets without an endpoint alone for 30 days:
+
+```bash
+node themes/hello-friend-ng-hz/scripts/send-webmentions.mjs \
+  --public-dir public --site-url https://example.com --dry-run
+```
+
+### Blogroll, OPML 2.0 Export & `/feeds/` Hub
+
+- **Blogroll + OPML (`layouts/_default/blogroll.html`, `layouts/partials/blogroll-opml.opml`):** Populate `data/blogroll.toml` with grouped or flat feeds, add `content/blogroll.md` with `layout: "blogroll"`, and register `[mediaTypes."text/x-opml"]` + `[outputFormats.OPML]` (added to `outputs.home`) to publish a deterministic `/blogroll.opml` export alongside the HTML directory.
+- **Feeds Directory (`layouts/_default/feeds.html`):** Create `content/feeds.md` with `layout: "feeds"` to publish a single discovery hub listing site-wide, section, series, featured/top tag, category, Babbler comment, and OPML feeds.
+
 ### JSON Feed 1.1 & Configurable RSS (`[params.rss]`)
 
 Enable JSON Feed 1.1 (`layouts/home.jsonfeed.json`) alongside RSS (`layouts/_default/rss.xml`) in `hugo.toml`:
@@ -1244,6 +1391,7 @@ Enable JSON Feed 1.1 (`layouts/home.jsonfeed.json`) alongside RSS (`layouts/_def
 ```
 
 - `layouts/_default/rss.xml` attaches `static/rss.xsl` for readable browser previews, emits full-text `<content:encoded>` alongside `<description>`, filters the home feed to configured content sections (`content-sections.html`), sorts items by `publishDate`, `date`, or `lastmod` (also accepting `byDate` / `byLastmod`), and emits multi-author `<dc:creator>` elements.
+- `layouts/home.jsonfeed.json` publishes a complete JSON Feed 1.1 home feed with `description`, site `authors`, auto-detected `icon`/`favicon`, `rssLimit` support, plainified item titles, `summary`, and per-item `image` metadata.
 - `layouts/_default/list.jsonfeed.json` enables per-tag and per-series JSON Feed 1.1 alongside RSS whenever `term = ["HTML", "RSS", "JSONFeed"]` is configured, with discoverable RSS/JSON pills next to taxonomy headings (`layouts/partials/feed-links.html`).
 - `head.html` automatically links both `application/rss+xml` and `application/feed+json` (page-level and site-wide), emits `og:image:width`/`height` for local images, and supports opt-in build-time Open Graph social cards (`[params.ogCard] enable = true`).
 

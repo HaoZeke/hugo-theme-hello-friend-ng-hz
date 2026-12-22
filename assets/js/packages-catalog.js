@@ -101,9 +101,12 @@
 
   /* ——— live package filter ——— */
 
-  function initFilter(root) {
+  function initFilter(root, syncUrl) {
     var input = root.querySelector('[data-pkg-filter]');
     var status = root.querySelector('[data-pkg-filter-status]');
+    var emptyBox = root.querySelector('[data-pkg-filter-empty]');
+    var emptyMsg = root.querySelector('[data-pkg-filter-empty-msg]');
+    var clearBtn = root.querySelector('[data-pkg-filter-clear]');
     if (!input) return;
 
     var rows = toArray(root.querySelectorAll('.pkg-row'));
@@ -124,20 +127,45 @@
       }
     }
 
-    function apply() {
-      var q = (input.value || '').trim().toLowerCase();
+    function updateUrl(raw) {
+      if (!syncUrl) return;
+      try {
+        var url = new URL(window.location.href);
+        if (raw) url.searchParams.set('q', raw);
+        else url.searchParams.delete('q');
+        if (url.href !== window.location.href && window.history && typeof window.history.replaceState === 'function') {
+          window.history.replaceState(null, '', url.href);
+        }
+      } catch (e) {
+        /* ignore restricted history contexts */
+      }
+    }
+
+    function apply(shouldSyncUrl) {
+      var raw = (input.value || '').trim();
+      var q = raw.toLowerCase();
+      var words = q ? q.split(/\s+/).filter(Boolean) : [];
       var shown = 0;
 
       rows.forEach(function (row) {
-        var hay = ((row.getAttribute('data-name') || '') + ' ' + (row.getAttribute('data-summary') || '')).toLowerCase();
-        var ok = !q || hay.indexOf(q) !== -1;
+        var hay = (
+          (row.getAttribute('data-name') || '') + ' ' +
+          (row.getAttribute('data-summary') || '') + ' ' +
+          (row.getAttribute('data-ecosystem') || '') + ' ' +
+          (row.getAttribute('data-role') || '') + ' ' +
+          (row.getAttribute('data-notes') || '')
+        ).toLowerCase();
+        var ok = !words.length || words.every(function (w) { return hay.indexOf(w) !== -1; });
         row.hidden = !ok;
         if (ok) shown += 1;
       });
 
+      var shownEcos = 0;
       ecos.forEach(function (eco) {
         if (eco.getAttribute('data-ecosystem') === 'upstream') return;
-        eco.hidden = !eco.querySelector('.pkg-row:not([hidden])');
+        var hasVisible = Boolean(eco.querySelector('.pkg-row:not([hidden])'));
+        eco.hidden = !hasVisible;
+        if (hasVisible) shownEcos += 1;
       });
 
       retired.forEach(function (group) {
@@ -165,15 +193,65 @@
         if (section) link.hidden = section.hidden;
       });
 
-      if (!status) return;
-      status.textContent = q ? shown + ' match' + (shown === 1 ? '' : 'es') : '';
+      if (emptyBox) {
+        var noMatch = Boolean(q) && shown === 0;
+        emptyBox.hidden = !noMatch;
+        if (emptyMsg) {
+          emptyMsg.textContent = noMatch ? 'No packages match "' + raw + '".' : '';
+        }
+      }
+
+      if (status) {
+        if (!q) {
+          status.textContent = '';
+        } else if (shown === 0) {
+          status.textContent = 'No matching packages';
+        } else if (shownEcos > 1) {
+          status.textContent = shown + ' match' + (shown === 1 ? '' : 'es') + ' across ' + shownEcos + ' ecosystems';
+        } else {
+          status.textContent = shown + ' match' + (shown === 1 ? '' : 'es');
+        }
+      }
+
+      if (shouldSyncUrl) updateUrl(raw);
     }
 
-    input.addEventListener('input', apply);
-    window.addEventListener('pageshow', function (event) {
-      if (event.persisted) apply();
+    if (syncUrl && !input.value) {
+      try {
+        var initialQ = new URLSearchParams(window.location.search).get('q');
+        if (initialQ) input.value = initialQ;
+      } catch (e) {
+        /* ignore malformed query string */
+      }
+    }
+
+    input.addEventListener('input', function () { apply(true); });
+    input.addEventListener('keydown', function (event) {
+      if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key === 'Escape' && input.value) {
+        event.preventDefault();
+        input.value = '';
+        apply(true);
+      } else if (event.key === 'ArrowDown') {
+        var firstRow = rows.find(function (row) { return !row.hidden; });
+        var firstLink = firstRow ? firstRow.querySelector('.pkg-row__name a, a') : null;
+        if (firstLink && typeof firstLink.focus === 'function') {
+          event.preventDefault();
+          firstLink.focus();
+        }
+      }
     });
-    apply();
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function () {
+        input.value = '';
+        apply(true);
+        focusWithoutScroll(input);
+      });
+    }
+    window.addEventListener('pageshow', function (event) {
+      if (event.persisted) apply(false);
+    });
+    apply(false);
   }
 
   /* ——— lazy multi-forge write-access ledger ——— */
@@ -195,6 +273,10 @@
     var title = details.querySelector('[data-wa-repos-title]');
     var meta = details.querySelector('[data-wa-repos-meta]');
     var orgFilter = details.querySelector('[data-wa-org-filter]');
+    var orgSort = details.querySelector('[data-wa-org-sort]');
+    var orgEmpty = details.querySelector('[data-wa-org-empty]');
+    var orgEmptyMsg = details.querySelector('[data-wa-org-empty-msg]');
+    var orgClear = details.querySelector('[data-wa-org-clear]');
     var tabs = details.querySelector('[data-wa-forges]');
 
     function allOrgs() {
@@ -216,7 +298,13 @@
           });
         });
       });
+      var sortMode = orgSort && orgSort.value === 'alpha' ? 'alpha' : 'count';
       out.sort(function (a, b) {
+        if (sortMode === 'alpha') {
+          var byName = String(a.org).toLowerCase().localeCompare(String(b.org).toLowerCase());
+          if (byName !== 0) return byName;
+          return b.count - a.count;
+        }
         if (b.count !== a.count) return b.count - a.count;
         return String(a.org).toLowerCase().localeCompare(String(b.org).toLowerCase());
       });
@@ -352,7 +440,7 @@
       });
 
       if (status && dataCache) {
-        if (q) {
+        if (q && (shown > 0 || !orgEmpty)) {
           status.hidden = false;
           status.textContent = shown > 0
             ? 'Showing ' + shown + ' of ' + orgs.length + ' organization' + (orgs.length === 1 ? '' : 's') + ' matching "' + rawFilter + '".'
@@ -360,6 +448,14 @@
         } else {
           status.hidden = true;
           status.textContent = '';
+        }
+      }
+
+      if (orgEmpty) {
+        var noOrgMatch = Boolean(dataCache && q && shown === 0);
+        orgEmpty.hidden = !noOrgMatch;
+        if (orgEmptyMsg) {
+          orgEmptyMsg.textContent = noOrgMatch ? 'No organizations match "' + rawFilter + '".' : '';
         }
       }
     }
@@ -500,6 +596,34 @@
       orgFilter.addEventListener('input', function () {
         renderOrgs(orgFilter.value);
       });
+      orgFilter.addEventListener('keydown', function (event) {
+        if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (event.key === 'Escape' && orgFilter.value) {
+          event.preventDefault();
+          orgFilter.value = '';
+          renderOrgs('');
+        } else if (event.key === 'ArrowDown' && orgsHost) {
+          var firstOrg = orgsHost.querySelector('button.wa__org-row');
+          if (firstOrg && typeof firstOrg.focus === 'function') {
+            event.preventDefault();
+            focusWithoutScroll(firstOrg);
+          }
+        }
+      });
+    }
+
+    if (orgSort) {
+      orgSort.addEventListener('change', function () {
+        renderOrgs(orgFilter ? orgFilter.value : '');
+      });
+    }
+
+    if (orgClear) {
+      orgClear.addEventListener('click', function () {
+        if (orgFilter) orgFilter.value = '';
+        renderOrgs('');
+        if (orgFilter) focusWithoutScroll(orgFilter);
+      });
     }
 
     if (tabs) {
@@ -524,15 +648,80 @@
       if (details.open) loadWriteAccess();
     });
     if (details.open) loadWriteAccess();
+    return loadWriteAccess;
   }
 
-  function initCatalog(root) {
-    initFilter(root);
-    toArray(root.querySelectorAll('details[data-write-access]')).forEach(initWriteAccess);
+  function openDetailsForHash(root, rawHash, onOpenDetails) {
+    if (!rawHash || rawHash.charAt(0) !== '#') return;
+    var id;
+    try {
+      id = decodeURIComponent(rawHash.slice(1));
+    } catch (e) {
+      id = rawHash.slice(1);
+    }
+    if (!id) return;
+    var esc = window.CSS && typeof window.CSS.escape === 'function'
+      ? window.CSS.escape(id)
+      : id.replace(/([^\w-])/g, '\\$1');
+    var target = null;
+    try {
+      target = root.querySelector('#' + esc);
+    } catch (e) {
+      return;
+    }
+    if (!target) return;
+    var opened = [];
+    if (target.tagName && target.tagName.toLowerCase() === 'details') {
+      target.open = true;
+      opened.push(target);
+    } else {
+      var childDetails = target.querySelector('details');
+      if (childDetails && childDetails.parentElement === target) {
+        childDetails.open = true;
+        opened.push(childDetails);
+      }
+    }
+    var cur = target.parentElement;
+    while (cur && cur !== root) {
+      if (cur.tagName && cur.tagName.toLowerCase() === 'details') {
+        cur.open = true;
+        opened.push(cur);
+      }
+      cur = cur.parentElement;
+    }
+    if (typeof onOpenDetails === 'function') {
+      opened.forEach(onOpenDetails);
+    }
+  }
+
+  function initCatalog(root, syncUrl) {
+    initFilter(root, syncUrl);
+    var loaders = new Map();
+    toArray(root.querySelectorAll('details[data-write-access]')).forEach(function (details) {
+      loaders.set(details, initWriteAccess(details));
+    });
+    function onOpenDetails(el) {
+      var load = loaders.get(el);
+      if (typeof load === 'function') load();
+    }
+    toArray(root.querySelectorAll('.packages-toc__link, .packages-dist__row')).forEach(function (link) {
+      link.addEventListener('click', function () {
+        var href = link.getAttribute('href') || '';
+        if (href.charAt(0) === '#') openDetailsForHash(root, href, onOpenDetails);
+      });
+    });
+    window.addEventListener('hashchange', function () {
+      openDetailsForHash(root, window.location.hash, onOpenDetails);
+    });
+    if (window.location && window.location.hash) {
+      openDetailsForHash(root, window.location.hash, onOpenDetails);
+    }
   }
 
   function boot() {
-    toArray(document.querySelectorAll('[data-packages-catalog]')).forEach(initCatalog);
+    var roots = toArray(document.querySelectorAll('[data-packages-catalog]'));
+    var syncUrl = roots.length === 1;
+    roots.forEach(function (root) { initCatalog(root, syncUrl); });
   }
 
   if (document.readyState === 'loading') {

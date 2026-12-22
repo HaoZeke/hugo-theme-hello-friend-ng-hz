@@ -69,7 +69,7 @@
           match = false;
         }
         if (match && tokens.length > 0) {
-          const hay = entry.dataset.filterText || "";
+          const hay = (entry.dataset.filterText || entry.textContent || "").toLowerCase();
           for (const tok of tokens) {
             if (!hay.includes(tok)) {
               match = false;

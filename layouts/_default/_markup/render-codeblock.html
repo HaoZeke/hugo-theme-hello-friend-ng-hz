@@ -12,7 +12,7 @@
 {{- $extraClass := strings.TrimSpace (printf "%v" (index $attrs "class" | default "")) -}}
 {{- $id := strings.TrimSpace (printf "%v" (index $attrs "id" | default "")) -}}
 
-{{- $highlighted := transform.Highlight .Inner $lang .Options -}}
+{{- $highlighted := transform.Highlight .Inner ($lang | default "text") .Options -}}
 {{- if not (strings.Contains (printf "%s" $highlighted) "<div class=\"highlight\">") -}}
   {{- $highlighted = printf "<div class=\"highlight\">%s</div>" $highlighted | safeHTML -}}
 {{- end -}}

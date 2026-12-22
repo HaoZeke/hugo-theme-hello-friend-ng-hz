@@ -69,11 +69,26 @@ other = "Accueil"
 [notFound]
 other = "Oups, page non trouvée …"
 
+[searchSite]
+other = "Rechercher sur ce site"
+
+[searchPlaceholder]
+other = "Rechercher des articles, étiquettes ou commandes…"
+
+[searchButton]
+other = "Rechercher"
+
 [closestMatches]
 other = "Pages les plus proches"
 
+[commandPaletteTitle]
+other = "Recherche rapide et commandes"
+
 [keyboardShortcuts]
 other = "Raccourcis clavier"
+
+[shortcutOpenSearch]
+other = "Ouvrir la recherche"
 
 [closeShortcuts]
 other = "Fermer les raccourcis clavier"
@@ -90,22 +105,11 @@ other = "Afficher ou masquer les raccourcis clavier"
 [shortcutCloseDialog]
 other = "Fermer la boîte de dialogue ouverte"
 
-
-# posts/single.html
-#
-[readingTime]
-one   = "Une minute"
-other = "{{ .Count }} minutes"
-
-[tableOfContents]
-other = "Table des matières"
-
-[wordCount]
-one   = "Un Mot"
-other = "{{ .Count }} Mots"
+[enableSingleKeyShortcuts]
+other = "Activer les raccourcis à touche unique (/, t, s, ?)"
 
 [relatedPosts]
-other = "Articles similaires"
+other = "Articles connexes"
 
 [backlinks]
 other = "Référencé par"
@@ -127,3 +131,17 @@ other = "En série"
 
 [filterPlaceholder]
 other = "Filtrer par titre ou étiquette…"
+
+
+# posts/single.html
+#
+[readingTime]
+one   = "Une minute"
+other = "{{ .Count }} minutes"
+
+[tableOfContents]
+other = "Table des matières"
+
+[wordCount]
+one   = "Un Mot"
+other = "{{ .Count }} Mots"
