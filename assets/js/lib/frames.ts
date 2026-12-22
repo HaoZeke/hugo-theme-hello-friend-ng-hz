@@ -34,5 +34,8 @@ export function setThemeInAddress(frame: HTMLIFrameElement, theme: string): void
   const url = new URL(frame.src);
   if (url.searchParams.get("theme") === theme) return;
   url.searchParams.set("theme", theme);
-  frame.src = url.href;
+  // A new address in a frame that has loaded adds a step to the Back button. A new frame does not.
+  const next = frame.cloneNode() as HTMLIFrameElement;
+  next.src = url.href;
+  frame.replaceWith(next);
 }

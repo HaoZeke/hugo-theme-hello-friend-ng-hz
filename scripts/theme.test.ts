@@ -129,6 +129,7 @@ test("an Antics widget without a theme of its own is loaded again with that of t
       widget("auto", "http://antics.example/w?site=c&theme=dark"),
     { chosen: "dark" },
   );
+  const [first, second] = document.querySelectorAll("iframe");
   click(find("#toggleTheme"));
   await settle();
   assert.deepEqual(addresses(), [
@@ -136,6 +137,10 @@ test("an Antics widget without a theme of its own is loaded again with that of t
     "https://antics.example/w?site=b&theme=light",
     "http://antics.example/w?site=c&theme=dark",
   ]);
+  const [next, same] = document.querySelectorAll("iframe");
+  assert.equal(next?.getAttribute("height"), "220");
+  assert.notEqual(next, first, "A new address in the same frame would add a step to the Back button");
+  assert.equal(same, second);
 });
 
 /** Stands in for the page that a frame has loaded. */
