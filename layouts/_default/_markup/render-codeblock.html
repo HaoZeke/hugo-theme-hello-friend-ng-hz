@@ -1,8 +1,12 @@
 {{- /*
   render-codeblock.html — enhanced Markdown fenced code blocks with optional
   filename headers ({title="..."} / {filename="..."} / {file="..."}),
-  language badges, diff tinting, and focus-line dimming.
+  language labels, diff tinting, and focus-line dimming. {diff=true} highlights the
+  code as a diff, whatever its language, because only that lexer marks changed lines.
   Preserves .highlight-wrapper > .highlight structure for copyClipboard.js and codefold.js.
+
+  Plain text gets no label, because "text" tells the reader nothing. A single line
+  gets no number, unless the fence asks for one with linenos.
 */ -}}
 {{- $lang := strings.TrimSpace (.Type | default "") -}}
 {{- $attrs := .Attributes | default dict -}}
@@ -12,18 +16,39 @@
 {{- $extraClass := strings.TrimSpace (printf "%v" (index $attrs "class" | default "")) -}}
 {{- $id := strings.TrimSpace (printf "%v" (index $attrs "id" | default "")) -}}
 
+{{- $label := $lang -}}
+{{- if in (slice "text" "plaintext" "plain" "txt") (lower $lang) -}}{{- $label = "" -}}{{- end -}}
+{{- $isOneLine := not (strings.Contains (strings.TrimRight "\r\n" .Inner) "\n") -}}
+{{- $options := .Options | default dict -}}
+{{- if $isOneLine -}}{{- $options = merge (dict "linenos" false) $options -}}{{- end -}}
+
+{{- $lexer := cond $isDiff "diff" ($lang | default "text") -}}
+{{- $highlighted := transform.Highlight .Inner $lexer $options -}}
+{{- if not (strings.Contains (printf "%s" $highlighted) "<div class=\"highlight\">") -}}
+  {{- $highlighted = printf "<div class=\"highlight\">%s</div>" $highlighted | safeHTML -}}
+{{- end -}}
+{{- /*
+  A single line wraps, so its flags are marked as parts that must not break. A flag that is
+  too long for a phone is only marked up to one of its hyphens. With inline styles
+  (noClasses), Chroma makes the line a flex box, which cannot wrap around the label.
+*/ -}}
+{{- if $isOneLine -}}
+  {{- $html := replaceRE `(^|[\s>])(--?[A-Za-z][\w-]{0,27})\b` `${1}<span class="code-flag">${2}</span>` (printf "%s" $highlighted) -}}
+  {{- $highlighted = replace $html `style="display:flex;` `style="display:block;` | safeHTML -}}
+{{- end -}}
+{{- $hasHighlight := gt (len (findRE `class="[^"]*\bhl\b[^"]*"` (printf "%s" $highlighted) 1)) 0 -}}
 {{- $classes := slice "highlight-wrapper" "code-block" -}}
 {{- if $title -}}{{- $classes = $classes | append "code-block--titled" -}}{{- end -}}
+{{- if $isOneLine -}}{{- $classes = $classes | append "code-block--oneline" -}}{{- end -}}
 {{- if $isDiff -}}{{- $classes = $classes | append "code-block--diff" -}}{{- end -}}
-{{- if $isFocus -}}{{- $classes = $classes | append "code-block--focus" -}}{{- end -}}
+{{- if and $isFocus $hasHighlight -}}{{- $classes = $classes | append "code-block--focus" -}}{{- end -}}
 {{- if $extraClass -}}{{- $classes = $classes | append $extraClass -}}{{- end -}}
 
-{{- $highlighted := transform.Highlight .Inner ($lang | default "text") .Options -}}
 <div class="{{ delimit $classes " " }}"{{ with $id }} id="{{ . }}"{{ end }}{{ with $lang }} data-lang="{{ lower . }}"{{ end }}>
-  {{- if or $title $lang }}
+  {{- if or $title $label }}
   <div class="code-block__header">
-    {{- with $title }}<span class="code-block__title">{{ . }}</span>{{ end }}
-    {{- with $lang }}<span class="code-block__lang">{{ . }}</span>{{ end }}
+    {{- with $title }}<span class="code-block__title">{{ . }}</span> {{ end }}
+    {{- with $label }}<span class="code-block__lang">{{ . }}</span>{{ end }}
   </div>
   {{- end }}
   {{ $highlighted }}

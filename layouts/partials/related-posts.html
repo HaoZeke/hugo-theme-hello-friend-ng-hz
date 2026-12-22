@@ -6,14 +6,15 @@
 {{- $enabled := false -}}
 {{- $limit := 4 -}}
 {{- $heading := i18n "relatedPosts" | default "Related posts" -}}
-{{- $sections := partial "content-sections.html" . -}}
+{{- $sections := partialCached "content-sections.html" site.Home "site" site.Language.Lang -}}
 {{- if isset site.Params "relatedposts" -}}
   {{- $cfg := index site.Params "relatedposts" -}}
   {{- $enabled = partial "integration-enabled.html" $cfg -}}
   {{- if reflect.IsMap $cfg -}}
     {{- with index $cfg "limit" -}}
-      {{- $n := int . -}}
-      {{- if gt $n 0 -}}{{- $limit = $n -}}{{- end -}}
+      {{- with try (int .) -}}
+        {{- if and (not .Err) (gt .Value 0) -}}{{- $limit = .Value -}}{{- end -}}
+      {{- end -}}
     {{- end -}}
     {{- with index $cfg "title" -}}
       {{- $t := strings.TrimSpace (printf "%v" .) -}}
@@ -26,8 +27,7 @@
   {{- $enabled = partial "integration-enabled.html" $pCfg -}}
 {{- end -}}
 {{- if and $enabled .IsPage (in $sections .Section) -}}
-  {{- $pool := where site.RegularPages "Section" "in" $sections -}}
-  {{- $related := $pool.Related . | first $limit -}}
+  {{- $related := where (site.RegularPages.Related .) "Section" "in" $sections | first $limit -}}
   {{- if gt (len $related) 0 -}}
 <section class="related-posts" aria-labelledby="related-posts-heading" data-pagefind-ignore>
   <h2 id="related-posts-heading" class="related-posts__heading">{{ $heading }}</h2>
@@ -46,7 +46,7 @@
         <span aria-hidden="true">·</span>
         {{- end }}
         {{- if $hasTime }}
-        <span>{{ .ReadingTime }} min</span>
+        <span>{{ i18n "readingTime" .ReadingTime | default (cond (eq .ReadingTime 1) "One minute" (printf "%d minutes" .ReadingTime)) }}</span>
         {{- end }}
       </span>
       {{- end }}

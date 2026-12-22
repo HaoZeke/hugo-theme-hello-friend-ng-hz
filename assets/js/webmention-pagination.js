@@ -1,4 +1,18 @@
 (() => {
+  function visiblePages(current, total) {
+    if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+    const keep = new Set([1, total, current - 1, current, current + 1].filter(p => p >= 1 && p <= total));
+    if (current <= 3) { keep.add(2); keep.add(3); keep.add(4); }
+    if (current >= total - 2) { keep.add(total - 3); keep.add(total - 2); keep.add(total - 1); }
+    const sorted = [...keep].sort((a, b) => a - b);
+    const out = [];
+    for (let i = 0; i < sorted.length; i++) {
+      if (i > 0 && sorted[i] - sorted[i - 1] > 1) out.push("ellipsis");
+      out.push(sorted[i]);
+    }
+    return out;
+  }
+
   function init() {
     const container = document.getElementById("webmentions");
     if (!container) return;
@@ -19,9 +33,6 @@
     }
 
     let currentPage = 1;
-    let prevButton;
-    let nextButton;
-    const pageButtons = [];
 
     const makeButton = (text, attrs) => {
       const btn = document.createElement("button");
@@ -32,6 +43,41 @@
       return btn;
     };
 
+    const prevButton = makeButton("← Newer", { "data-prev": "", "aria-label": "Newer webmentions" });
+    const nextButton = makeButton("Older →", { "data-next": "", "aria-label": "Older webmentions" });
+    const pagesGroup = document.createElement("div");
+    pagesGroup.className = "webmentions__pagination__pages";
+
+    paginationControls.replaceChildren(prevButton, pagesGroup, nextButton);
+    paginationControls.hidden = false;
+
+    const renderPageButtons = page => {
+      const hadPageFocus = pagesGroup.contains(document.activeElement);
+      const items = visiblePages(page, totalPages);
+      const frag = document.createDocumentFragment();
+      let activeBtn = null;
+      for (const item of items) {
+        if (item === "ellipsis") {
+          const gap = document.createElement("span");
+          gap.className = "webmentions__pagination__ellipsis";
+          gap.setAttribute("aria-hidden", "true");
+          gap.textContent = "…";
+          frag.appendChild(gap);
+          continue;
+        }
+        const btn = makeButton(String(item), { "data-page": String(item), "aria-label": `Page ${item}` });
+        if (item === page) {
+          btn.classList.add("button--active");
+          btn.setAttribute("aria-current", "page");
+          activeBtn = btn;
+        }
+        frag.appendChild(btn);
+      }
+      pagesGroup.replaceChildren(frag);
+      if (hadPageFocus && activeBtn) activeBtn.focus();
+      return activeBtn;
+    };
+
     const showPage = (page, announce = false) => {
       const start = (page - 1) * REPLIES_PER_PAGE;
       const end = start + REPLIES_PER_PAGE;
@@ -40,19 +86,14 @@
         reply.hidden = index < start || index >= end;
       });
 
-      pageButtons.forEach((button, idx) => {
-        const active = idx + 1 === page;
-        button.classList.toggle("button--active", active);
-        if (active) button.setAttribute("aria-current", "page");
-        else button.removeAttribute("aria-current");
-      });
+      const activeBtn = renderPageButtons(page);
 
       const disablePrev = page === 1;
       const disableNext = page === totalPages;
-      if (disablePrev && document.activeElement === prevButton) {
-        pageButtons[0].focus();
-      } else if (disableNext && document.activeElement === nextButton) {
-        pageButtons[totalPages - 1].focus();
+      if (disablePrev && document.activeElement === prevButton && activeBtn) {
+        activeBtn.focus();
+      } else if (disableNext && document.activeElement === nextButton && activeBtn) {
+        activeBtn.focus();
       }
       prevButton.disabled = disablePrev;
       nextButton.disabled = disableNext;
@@ -61,22 +102,6 @@
         statusRegion.textContent = `Showing webmentions page ${page} of ${totalPages}`;
       }
     };
-
-    const fragment = document.createDocumentFragment();
-    prevButton = makeButton("← Newer", { "data-prev": "", "aria-label": "Newer webmentions" });
-    nextButton = makeButton("Older →", { "data-next": "", "aria-label": "Older webmentions" });
-
-    const pagesGroup = document.createElement("div");
-    pagesGroup.className = "webmentions__pagination__pages";
-    for (let i = 1; i <= totalPages; i++) {
-      const btn = makeButton(String(i), { "data-page": String(i), "aria-label": `Page ${i}` });
-      pageButtons.push(btn);
-      pagesGroup.appendChild(btn);
-    }
-
-    fragment.append(prevButton, pagesGroup, nextButton);
-    paginationControls.replaceChildren(fragment);
-    paginationControls.hidden = false;
 
     paginationControls.addEventListener("click", (e) => {
       const btn = e.target.closest("button");

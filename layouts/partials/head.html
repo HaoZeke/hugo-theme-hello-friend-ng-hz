@@ -1,24 +1,35 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="author" content="{{ delimit (partial "article-authors.html" .) ", " }}">
-{{- $metaDesc := "" -}}
-{{- with or .Description .Summary site.Params.description site.Params.summary -}}
-{{- $metaDesc = . | plainify | htmlUnescape | replaceRE `\s+#\s+` " " | replaceRE `\s+#$` "" | replaceRE `\s+` " " | strings.TrimSpace | truncate 155 -}}
-{{- end -}}
-<meta name="description" content="{{ $metaDesc }}" />
+{{- $metaDesc := partial "plain-text.html" (dict "html" (or .Description .Summary site.Params.description site.Params.summary) "length" 155) -}}
+{{- with $metaDesc }}
+<meta name="description" content="{{ . }}" />
+{{- end }}
 {{- $themeColorLight := site.Params.themeColorLight | default "#fafafa" -}}
-{{- $themeColorDark := site.Params.themeColorDark | default site.Params.themeColor | default site.Params.favicon.color.theme | default "#252627" -}}
+{{- $faviconThemeColor := "" -}}
+{{- with site.Params.favicon -}}
+  {{- if reflect.IsMap . -}}
+    {{- with index . "color" -}}
+      {{- if reflect.IsMap . -}}
+        {{- with index . "theme" -}}
+          {{- $faviconThemeColor = strings.TrimSpace (printf "%v" .) -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $themeColorDark := site.Params.themeColorDark | default site.Params.themeColor | default $faviconThemeColor | default "#252627" -}}
 <meta name="theme-color" content="{{ $themeColorLight }}" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="{{ $themeColorDark }}" media="(prefers-color-scheme: dark)" />
 <link rel="canonical" href="{{ .Permalink }}" />
 {{ hugo.Generator }}
 {{ block "title" . }}
 <title>
-    {{ if .IsHome }}
-    {{ site.Title }} {{ with site.Params.Subtitle }} — {{ . }} {{ end }}
-    {{ else }}
-    {{ partial "topic-title.html" . }} :: {{ site.Title }} {{ with site.Params.Subtitle }} — {{ . }}{{ end }}
-    {{ end }}
+    {{- if .IsHome -}}
+    {{ site.Title }}{{ with site.Params.Subtitle }} — {{ . }}{{ end }}
+    {{- else -}}
+    {{ partial "topic-title.html" . | markdownify | plainify | htmlUnescape | strings.TrimSpace }} :: {{ site.Title }}{{ with site.Params.Subtitle }} — {{ . }}{{ end }}
+    {{- end -}}
 </title>
 {{ end }}
 
@@ -47,7 +58,8 @@
 {{- $hasFootnotes := and .IsPage (in .Content "footnote-ref") -}}
 {{- $fnMode := partial "footnotes-mode.html" . -}}
 {{- $useLittlefoot := and (eq $fnMode "littlefoot") $hasFootnotes -}}
-{{- if or $useLittlefoot .Site.Params.Prism }}
+{{- $usePrism := partial "integration-enabled.html" site.Params.Prism -}}
+{{- if or $useLittlefoot $usePrism }}
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 {{- end }}
 {{- if and (reflect.IsMap site.Params.search) site.Params.search.enable (eq (lower (strings.TrimSpace (printf "%v" (site.Params.search.backend | default "")))) "docsearch") -}}
@@ -62,7 +74,7 @@
 {{- end }}
 
 {{- if $useLittlefoot }}
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/littlefoot@4.1.2/dist/littlefoot.css" integrity="sha384-/4+nrTKZkQM7ibYgI0INHFMAROiFsVxox13l37ibbVfybpzctGLIdI3EI+bBZktg" crossorigin="anonymous" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/littlefoot@4.1.2/dist/littlefoot.css" integrity="sha384-/4+nrTKZkQM7ibYgI0INHFMAROiFsVxox13l37ibbVfybpzctGLIdI3EI+bBZktg" crossorigin="anonymous" referrerpolicy="no-referrer" />
 {{- end }}
 
 {{- $logoVars := dict -}}
@@ -115,14 +127,17 @@
     {{- if $match -}}
       {{- with partialCached "static-asset.html" $path $path site.BaseURL }}
         {{- $isExt := hasPrefix . "https://" }}
+        {{- if and $isExt (not $integrity) -}}
+          {{- warnf "customCSS: external stylesheet %q has no integrity SRI hash" . -}}
+        {{- end }}
 <link rel="stylesheet" href="{{ . }}"{{ with $integrity }} integrity="{{ . }}"{{ end }}{{ if $isExt }} crossorigin="anonymous" referrerpolicy="no-referrer"{{ else if $integrity }} crossorigin="anonymous"{{ end }}>
       {{- end -}}
     {{- end -}}
   {{- end -}}
 {{- end -}}
 
-{{- if site.Params.Prism }}
-<link href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" integrity="sha384-wFjoQjtV1y5jVHbt0p35Ui8aV8GVpEZkyF99OXWqP/eNJDU93D3Ugxkoyh6Y2I4A" crossorigin="anonymous" />
+{{- if $usePrism }}
+<link href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" integrity="sha384-wFjoQjtV1y5jVHbt0p35Ui8aV8GVpEZkyF99OXWqP/eNJDU93D3Ugxkoyh6Y2I4A" crossorigin="anonymous" referrerpolicy="no-referrer" />
 {{- end }}
 
 {{- with partial "webmention-config.html" . }}
@@ -273,6 +288,7 @@
 {{- $img := "" -}}
 {{- $imgWidth := 0 -}}
 {{- $imgHeight := 0 -}}
+{{- $imgType := "" -}}
 {{- $hasPageImg := false -}}
 {{- $rawImg := "" -}}
 {{- $fromPage := false -}}
@@ -288,20 +304,31 @@
   {{- end -}}
 {{- else -}}
   {{- with .Params.cover -}}
-    {{- $cov := strings.TrimSpace (printf "%v" .) -}}
-    {{- if $cov -}}
-      {{- if or (hasPrefix $cov "https://") (hasPrefix $cov "/") -}}
-        {{- $rawImg = $cov -}}
-      {{- else if and (not (hasPrefix $cov "//")) (not (findRE $badURLChars $cov 1)) (not (in $cov ":")) (not (in $cov `\`)) (not (in $cov "..")) -}}
-        {{- $rawImg = printf "/img/%s" $cov -}}
+    {{- if and (not (reflect.IsMap .)) (not (reflect.IsSlice .)) -}}
+      {{- $cov := strings.TrimSpace (printf "%v" .) -}}
+      {{- if $cov -}}
+        {{- if or (hasPrefix $cov "https://") (hasPrefix $cov "/") -}}
+          {{- $rawImg = $cov -}}
+        {{- else if and (not (hasPrefix $cov "//")) (not (findRE $badURLChars $cov 1)) (not (in $cov ":")) (not (in $cov `\`)) (not (in $cov "..")) -}}
+          {{- if $.Resources.Get $cov -}}
+            {{- $rawImg = $cov -}}
+          {{- else -}}
+            {{- $rawImg = printf "/img/%s" $cov -}}
+          {{- end -}}
+        {{- end -}}
+        {{- $fromPage = true -}}
       {{- end -}}
-      {{- $fromPage = true -}}
     {{- end -}}
   {{- else -}}
-    {{- with partial "og-card.html" . -}}
+    {{- $ogCard := false -}}
+    {{- if or .IsPage .IsHome -}}
+      {{- $ogCard = partial "og-card.html" . -}}
+    {{- end -}}
+    {{- with $ogCard -}}
       {{- $img = .url -}}
       {{- $imgWidth = .width -}}
       {{- $imgHeight = .height -}}
+      {{- $imgType = .type | default "" -}}
       {{- $hasPageImg = true -}}
     {{- else with site.Params.images -}}
       {{- if reflect.IsSlice . -}}
@@ -327,6 +354,7 @@
       {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) -}}
         {{- $img = $trimmedImg | absURL -}}
         {{- with or ($.Resources.Get $trimmedImg) (resources.Get $trimmedImg) -}}
+          {{- $imgType = .MediaType.Type -}}
           {{- if and (eq .MediaType.MainType "image") (in (slice "jpeg" "png" "gif" "webp" "bmp" "tiff") .MediaType.SubType) -}}
             {{- $imgWidth = .Width -}}
             {{- $imgHeight = .Height -}}
@@ -343,6 +371,15 @@
         {{- end -}}
       {{- end -}}
     {{- end -}}
+  {{- else if and (not (hasPrefix $rawImg "//")) (not (in $rawImg ":")) (not (in $rawImg `\`)) (not (in $rawImg "..")) -}}
+    {{- with $.Resources.Get $rawImg -}}
+      {{- $img = .Permalink -}}
+      {{- $imgType = .MediaType.Type -}}
+      {{- if and (eq .MediaType.MainType "image") (in (slice "jpeg" "png" "gif" "webp" "bmp" "tiff") .MediaType.SubType) -}}
+        {{- $imgWidth = .Width -}}
+        {{- $imgHeight = .Height -}}
+      {{- end -}}
+    {{- end -}}
   {{- end -}}
 {{- end -}}
 {{- if and $img $fromPage -}}
@@ -351,6 +388,7 @@
 {{- $metaTitle := cond .IsHome site.Title (partial "topic-title.html" . | markdownify | plainify | htmlUnescape | strings.TrimSpace) -}}
 {{- $imgAlt := cond $hasPageImg (.Params.coverAlt | default $metaTitle | plainify) site.Title -}}
 {{- $twitterCard := cond $hasPageImg "summary_large_image" "summary" -}}
+{{- $inLang := site.Language.LanguageCode | default site.Language.Lang | default "en" -}}
 
 {{- $person := dict "@type" "Person" "@id" $personID "name" $personName "url" $personURL -}}
 {{- if and $authorFullName $authorByline (ne $authorFullName $authorByline) -}}
@@ -362,7 +400,8 @@
 {{- $contentSections := partial "content-sections.html" . -}}
 {{- if .IsHome }}
 <script type="application/ld+json">
-{{- $website := dict "@type" "WebSite" "@id" (printf "%s#website" $homeTrim) "name" site.Title "url" .Permalink "description" $metaDesc "publisher" (dict "@id" $personID) -}}
+{{- $website := dict "@type" "WebSite" "@id" (printf "%s#website" $homeTrim) "name" site.Title "url" .Permalink "inLanguage" $inLang "publisher" (dict "@id" $personID) -}}
+{{- with $metaDesc -}}{{- $website = merge $website (dict "description" .) -}}{{- end -}}
 {{- if gt (len $sameAs) 0 -}}{{- $website = merge $website (dict "sameAs" $sameAs) -}}{{- end -}}
 {{- with $img -}}{{- $website = merge $website (dict "image" .) -}}{{- end -}}
 {{- if and (reflect.IsMap site.Params.search) site.Params.search.enable -}}
@@ -385,7 +424,9 @@
 {{- end -}}
 {{- $pubDate := cond (not .PublishDate.IsZero) .PublishDate .Date -}}
 {{- $modDate := cond (not .Lastmod.IsZero) .Lastmod $pubDate -}}
-{{- $posting := dict "@type" "BlogPosting" "headline" $metaTitle "description" $metaDesc "url" .Permalink "mainEntityOfPage" (dict "@type" "WebPage" "@id" .Permalink) "author" $authors "publisher" (dict "@id" $personID) -}}
+{{- $posting := dict "@type" "BlogPosting" "headline" ($metaTitle | truncate 110 | htmlUnescape) "url" .Permalink "inLanguage" $inLang "isPartOf" (dict "@id" (printf "%s#website" $homeTrim)) "mainEntityOfPage" (dict "@type" "WebPage" "@id" .Permalink) "author" $authors "publisher" (dict "@id" $personID) -}}
+{{- with $metaDesc -}}{{- $posting = merge $posting (dict "description" .) -}}{{- end -}}
+{{- if gt .WordCount 0 -}}{{- $posting = merge $posting (dict "wordCount" .WordCount) -}}{{- end -}}
 {{- if not $pubDate.IsZero -}}{{- $posting = merge $posting (dict "datePublished" ($pubDate.Format "2006-01-02T15:04:05Z07:00")) -}}{{- end -}}
 {{- if not $modDate.IsZero -}}{{- $posting = merge $posting (dict "dateModified" ($modDate.Format "2006-01-02T15:04:05Z07:00")) -}}{{- end -}}
 {{- with $img -}}{{- $posting = merge $posting (dict "image" .) -}}{{- end -}}
@@ -406,7 +447,9 @@
 <meta property="og:url" content="{{ .Permalink }}" />
 <meta property="og:site_name" content="{{ site.Title }}" />
 <meta property="og:title" content="{{ $metaTitle }}" />
-<meta property="og:description" content="{{ $metaDesc }}" />
+{{- with $metaDesc }}
+<meta property="og:description" content="{{ . }}" />
+{{- end }}
 <meta property="og:locale" content="{{ $ogLocale }}" />
 <meta property="og:type" content="{{ if .IsPage }}article{{ else }}website{{ end }}" />
 {{- if .IsPage }}
@@ -417,8 +460,9 @@
   {{- with $ogSection }}
 <meta property="article:section" content="{{ . }}" />
   {{- end }}
-  {{- if not .PublishDate.IsZero }}
-<meta property="article:published_time" content="{{ .PublishDate.Format "2006-01-02T15:04:05Z07:00" }}" />
+  {{- $ogPub := cond (not .PublishDate.IsZero) .PublishDate .Date -}}
+  {{- if not $ogPub.IsZero }}
+<meta property="article:published_time" content="{{ $ogPub.Format "2006-01-02T15:04:05Z07:00" }}" />
   {{- end }}
   {{- if not .Lastmod.IsZero }}
 <meta property="article:modified_time" content="{{ .Lastmod.Format "2006-01-02T15:04:05Z07:00" }}" />
@@ -432,6 +476,9 @@
 {{- with $img }}
 <meta property="og:image" content="{{ . }}" />
 <meta property="og:image:alt" content="{{ $imgAlt }}" />
+  {{- with $imgType }}
+<meta property="og:image:type" content="{{ . }}" />
+  {{- end }}
   {{- if gt $imgWidth 0 }}
 <meta property="og:image:width" content="{{ $imgWidth }}" />
   {{- end }}
@@ -442,7 +489,9 @@
 
 <meta name="twitter:card" content="{{ $twitterCard }}" />
 <meta name="twitter:title" content="{{ $metaTitle }}" />
-<meta name="twitter:description" content="{{ $metaDesc }}" />
+{{- with $metaDesc }}
+<meta name="twitter:description" content="{{ . }}" />
+{{- end }}
 {{- with $img }}
 <meta name="twitter:image" content="{{ . }}" />
 <meta name="twitter:image:alt" content="{{ $imgAlt }}" />
@@ -489,7 +538,7 @@
         {{- if not .Err -}}
           {{- with .Value -}}
             {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (eq .RawQuery "") (eq .Fragment "") -}}
-              {{- $bHost = printf "https://%s%s" .Host (strings.TrimRight "/" .Path) -}}
+              {{- $bHost = printf "https://%s%s" .Host (strings.TrimRight "/" .EscapedPath) -}}
             {{- end -}}
           {{- end -}}
         {{- end -}}
@@ -514,8 +563,9 @@
             {{- end -}}
           {{- end -}}
         {{- end -}}
-        {{- $bPageURL = strings.TrimSuffix "/" $bPageURL }}
-<link rel="alternate" type="application/rss+xml" href="{{ $bSiteFeed }}?url={{ $bPageURL | urlquery }}" title="{{ $metaTitle }} — Comments" />
+        {{- $bPageURL = strings.TrimSuffix "/" $bPageURL -}}
+        {{- $bPageFeed := printf "%s?url=%s" $bSiteFeed ($bPageURL | urlquery) }}
+<link rel="alternate" type="application/rss+xml" href="{{ $bPageFeed }}" title="{{ $metaTitle }} — Comments" />
       {{- end }}
     {{- end -}}
   {{- end -}}

@@ -40,12 +40,33 @@ for tool in curl sha256sum tar cargo wasm-pack; do
   fi
 done
 
+wasm_pack_ver_raw="$(wasm-pack --version 2>&1 || true)"
+if [[ ! "${wasm_pack_ver_raw}" =~ ([0-9]+)\.([0-9]+) ]]; then
+  echo "fetch-snapper-wasm: unable to parse wasm-pack version from '${wasm_pack_ver_raw}' (need >= 0.15)" >&2
+  exit 1
+fi
+wasm_pack_major="${BASH_REMATCH[1]}"
+wasm_pack_minor="${BASH_REMATCH[2]}"
+if (( 10#${wasm_pack_major} == 0 && 10#${wasm_pack_minor} < 15 )); then
+  echo "fetch-snapper-wasm: wasm-pack >= 0.15 is required (found ${wasm_pack_ver_raw})" >&2
+  exit 1
+fi
+
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
 
 curl -fsSL --proto '=https' --tlsv1.2 --retry 3 --retry-delay 2 -o "${work}/source.tar.gz" \
   "${SNAPPER_SOURCE_URL}"
 echo "${SNAPPER_SOURCE_SHA256}  ${work}/source.tar.gz" | sha256sum -c -
+
+tar -tzf "${work}/source.tar.gz" > "${work}/archive.list"
+while IFS= read -r member; do
+  [[ -z "${member}" ]] && continue
+  if [[ "${member}" == /* || "${member}" == ".." || "${member}" == ../* || "${member}" == */.. || "${member}" == */../* ]]; then
+    echo "fetch-snapper-wasm: refusing unsafe archive path: ${member}" >&2
+    exit 1
+  fi
+done < "${work}/archive.list"
 
 tar -xzf "${work}/source.tar.gz" -C "${work}"
 src="${work}/snapper-fmt-${SNAPPER_VERSION}"

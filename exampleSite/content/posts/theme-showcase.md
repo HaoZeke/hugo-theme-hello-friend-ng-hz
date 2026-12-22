@@ -61,7 +61,29 @@ GitHub and Obsidian Markdown alert blockquotes also render natively via `_markup
 
 ## Syntax Highlighting and Copy Controls
 
-Code fences render through Chroma with `noClasses = false` and `lineNos = true`. The theme's clipboard script injects a **Copy** button onto every `.highlight` block and strips line-number spans automatically when copying.
+Code fences render through Chroma with `noClasses = false` and `lineNos = true`. The theme's clipboard script adds a **Copy** button to every `.highlight` block and leaves the line numbers out of the copied text.
+
+A command on a single line needs no number and no bar of its own. A long one wraps instead of scrolling sideways:
+
+```bash
+python3 scripts/build_epub.py --site exampleSite/public --all-series --out-dir exampleSite/public/epub
+```
+
+Plain text has no language to name, so it carries only the button:
+
+```text
+exampleSite/public/epub/
+├── series-getting-started.epub
+└── series-hugo-101.epub
+```
+
+Quotes can hold code as well:
+
+> Start the example site from the theme's root folder:
+>
+> ```bash
+> hugo server --source exampleSite --themesDir ../.. --theme hello-friend-ng-hz
+> ```
 
 ### CSS Cascade Layers
 
@@ -198,12 +220,14 @@ uv pip install numpy
 {{< /tab >}}
 {{< /code-tabs >}}
 
-Markdown tables render through `_default/_markup/render-table.html` inside a focusable `.table-scroll` container with column alignment classes and tabular numerals:
+Markdown tables render through `_default/_markup/render-table.html` inside a focusable `.table-scroll` container with column alignment classes and tabular numerals. Org and Pandoc exports name their targets with a colon, and links such as the one to the [component table](#tbl:components) keep it:
+
+<a id="tbl:components"></a>
 
 | Component | Configuration Key | JS Required | Output Format |
 | :--- | :--- | :---: | ---: |
 | Full-text search | `[params.search]` | Optional | `index.json` |
-| JSON Feed 1.1 | `[outputFormats.JSONFeed]` | No | `feed.json` |
+| JSON Feed 1.1 | `[outputs]` | No | `feed.json` |
 | Reproducible code panel | `data/post_code.toml` | Copy only | HTML |
 | BibTeX citation card | Built-in (`cite-this-page`) | Copy only | `@online` |
 | MathJax 3 equations | `math: true` | Yes | TeX CHTML |

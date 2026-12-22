@@ -147,6 +147,14 @@ html, body {
 }
 
 .pdf-page p { margin: 0 0 0.8rem; orphans: 3; widows: 3; }
+/* An anchor on a line of its own and a caption stay with their block. */
+.pdf-page :is(p:has(> a:only-child:empty), .table-caption) { break-after: avoid; }
+.pdf-page .src-block-caption { break-before: avoid; }
+.pdf-page :is(.table-caption, .src-block-caption) {
+  margin-bottom: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
 .pdf-page a {
   color: var(--link);
   text-decoration: none;
@@ -159,6 +167,9 @@ html, body {
   color: var(--muted);
   font-style: italic;
 }
+.pdf-page blockquote > :last-child { margin-bottom: 0; }
+/* Quoted code looks like any other code. */
+.pdf-page blockquote :is(pre, code) { color: var(--fg); font-style: normal; }
 .pdf-page code {
   font-family: var(--mono);
   font-size: 0.88em;
@@ -175,8 +186,11 @@ html, body {
   padding: 0.7rem 0.85rem;
   white-space: pre-wrap;
   word-break: break-word;
-  page-break-inside: avoid;
   line-height: 1.45;
+  /* A page break leaves at least eight lines on either side, so shorter blocks stay whole. */
+  orphans: 8;
+  widows: 8;
+  box-decoration-break: clone;
 }
 .pdf-page pre code { background: none; padding: 0; }
 .pdf-page dl { margin: 0.7rem 0 1rem; }
@@ -185,7 +199,65 @@ html, body {
 .pdf-page ul, .pdf-page ol { margin: 0 0 0.9rem; padding-left: 1.25rem; }
 .pdf-page li { margin: 0.2rem 0; }
 
+.pdf-page details {
+  margin: 0 0 0.9rem;
+  padding-left: 0.8rem;
+  border-left: 2px solid var(--border);
+}
+.pdf-page summary {
+  margin-bottom: 0.45rem;
+  font-weight: 700;
+  list-style: none;
+  break-after: avoid;
+}
+
+.pdf-page table:not(.catalog-table) {
+  margin: 0 0 1rem;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  break-inside: avoid;
+}
+.pdf-page table:not(.catalog-table) :is(th, td) {
+  padding: 0.3rem 0.55rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: baseline;
+}
+.pdf-page table:not(.catalog-table) th { background: var(--code-bg); }
+.pdf-page table:not(.catalog-table) tr { break-inside: avoid; }
+
+/* Alerts have the colours of the site (assets/scss/_alerts.scss). */
+.theme-light .alert { color-scheme: light; }
+.theme-dark .alert { color-scheme: dark; }
+.pdf-page .alert {
+  margin: 0 0 0.9rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-left-width: 4px;
+  border-radius: 4px;
+  break-inside: avoid;
+}
+.pdf-page .alert > :last-child { margin-bottom: 0; }
+.pdf-page .alert a { color: inherit; text-decoration: underline; }
+.pdf-page .alert :not(pre) > code { background: color-mix(in srgb, currentColor 7%, transparent); }
+.info-alert { color: light-dark(#059, #c8e8ff); background: light-dark(#bef, #142a3a); }
+.success-alert { color: light-dark(#1b5e00, #d1f2c4); background: light-dark(#dff2bf, #1a2f18); }
+.important-alert { color: light-dark(#5b21b6, #e2ccff); background: light-dark(#f3ebff, #2a1a3d); }
+.warning-alert { color: light-dark(#7a4700, #ffe399); background: light-dark(#feefb3, #382b0c); }
+.error-alert { color: light-dark(#8a0008, #ffc7ca); background: light-dark(#ffbaba, #3c1619); }
+.note-alert { color: light-dark(#243342, #d5e2f0); background: light-dark(#e8eff6, #222b36); }
+
+.pdf-page .footnotes {
+  margin-top: 1.5rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
 .pdf-footer {
+  break-before: avoid;
   margin-top: 1.75rem;
   padding-top: 0.7rem;
   border-top: 1px solid var(--border);

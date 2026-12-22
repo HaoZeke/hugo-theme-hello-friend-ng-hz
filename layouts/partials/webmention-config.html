@@ -1,6 +1,7 @@
 {{- /* Resolve and validate [params.webmention] configuration. Returns a dict. */ -}}
 {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
 {{- $falsy := slice "false" "0" "no" "off" "" -}}
+{{- $domainRe := `^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$` -}}
 {{- $raw := site.Params.Webmention -}}
 {{- $enabled := false -}}
 {{- if ne $raw nil -}}
@@ -26,13 +27,13 @@
 {{- $domain := "" -}}
 {{- with index $cfg "domain" -}}
   {{- $cand := strings.TrimSpace (printf "%v" .) -}}
-  {{- if and $cand (not (findRE $badURLChars $cand 1)) (findRE `^[A-Za-z0-9.-]+$` $cand) -}}
+  {{- if and $cand (not (findRE $badURLChars $cand 1)) (findRE $domainRe $cand) -}}
     {{- $domain = lower $cand -}}
   {{- end -}}
 {{- end -}}
 {{- if not $domain -}}
   {{- with try (urls.Parse site.BaseURL) -}}
-    {{- if and (not .Err) (ne .Value.Hostname "") -}}
+    {{- if and (not .Err) (ne .Value.Hostname "") (findRE $domainRe .Value.Hostname) -}}
       {{- $domain = lower .Value.Hostname -}}
     {{- end -}}
   {{- end -}}
@@ -40,20 +41,21 @@
 
 {{- $wmEndpoint := "" -}}
 {{- $derivedWm := false -}}
-{{- with index $cfg "webmention" -}}
-  {{- $cand := strings.TrimSpace (printf "%v" .) -}}
-  {{- if and (hasPrefix $cand "https://") (not (findRE $badURLChars $cand 1)) -}}
-    {{- with try (urls.Parse $cand) -}}
-      {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
-        {{- $wmEndpoint = $cand -}}
+{{- if isset $cfg "webmention" -}}
+  {{- $wmRaw := index $cfg "webmention" -}}
+  {{- if and (ne $wmRaw nil) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $wmRaw))))) -}}
+    {{- $cand := strings.TrimSpace (printf "%v" $wmRaw) -}}
+    {{- if and (hasPrefix $cand "https://") (not (findRE $badURLChars $cand 1)) -}}
+      {{- with try (urls.Parse $cand) -}}
+        {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+          {{- $wmEndpoint = $cand -}}
+        {{- end -}}
       {{- end -}}
     {{- end -}}
   {{- end -}}
-{{- else -}}
-  {{- if $domain -}}
-    {{- $wmEndpoint = printf "https://webmention.io/%s/webmention" $domain -}}
-    {{- $derivedWm = true -}}
-  {{- end -}}
+{{- else if $domain -}}
+  {{- $wmEndpoint = printf "https://webmention.io/%s/webmention" $domain -}}
+  {{- $derivedWm = true -}}
 {{- end -}}
 
 {{- $pingback := "" -}}
@@ -82,9 +84,10 @@
 {{- $perPage := 5 -}}
 {{- $rawPerPage := or (index $cfg "perpage") (index $cfg "perPage") (index $cfg "per_page") -}}
 {{- if $rawPerPage -}}
-  {{- $parsedPerPage := int $rawPerPage -}}
-  {{- if gt $parsedPerPage 0 -}}
-    {{- $perPage = $parsedPerPage -}}
+  {{- with try (int $rawPerPage) -}}
+    {{- if and (not .Err) (gt .Value 0) -}}
+      {{- $perPage = .Value -}}
+    {{- end -}}
   {{- end -}}
 {{- end -}}
 

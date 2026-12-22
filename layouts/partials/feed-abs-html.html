@@ -1,0 +1,77 @@
+{{- /* Normalize HTML for RSS and JSONFeed: strip XML 1.0 control chars and code line numbers, and absolutize URLs. */ -}}
+{{- $html := printf "%s" (.html | default "") -}}
+{{- $page := .page -}}
+{{- $origin := .origin | default "" -}}
+{{- if not $origin -}}
+  {{- $origin = strings.TrimSuffix "/" site.BaseURL -}}
+  {{- with try (urls.Parse site.BaseURL) -}}
+    {{- if and (not .Err) .Value.Scheme .Value.Host -}}
+      {{- $origin = printf "%s://%s" .Value.Scheme .Value.Host -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $pagePermalink := "" -}}
+{{- if $page -}}{{- $pagePermalink = $page.Permalink -}}{{- end -}}
+{{- $pageDir := $pagePermalink -}}
+{{- if and $pageDir (not (hasSuffix $pageDir "/")) -}}
+  {{- $pageDir = replaceRE `/[^/]*$` "/" $pageDir -}}
+{{- end -}}
+{{- /* Strip XML 1.0 disallowed control characters (retain tab, LF, CR). */ -}}
+{{- $html = replaceRE `[\x00-\x08\x0B\x0C\x0E-\x1F]` "" $html -}}
+{{- /* Without the theme's styles, a line number runs into its code. */ -}}
+{{- $html = replaceRE `(?s)<span class="lnt?"[^>]*>.*?</span>` "" $html -}}
+{{- /* Absolutize root-relative href/src/poster attributes (not protocol-relative //). */ -}}
+{{- $html = replaceRE `(\s)(href|src|poster)="/([^/])` (printf `$1$2="%s/$3` $origin) $html -}}
+{{- /* Absolutize fragment-only href="#...". */ -}}
+{{- if $pagePermalink -}}
+  {{- $html = replaceRE `(\s)href="#` (printf `${1}href="%s#` $pagePermalink) $html -}}
+{{- end -}}
+{{- /* Absolutize document-relative href/src/poster attributes (e.g. src="fig.png"). */ -}}
+{{- if $pageDir -}}
+  {{- $seenAttr := dict -}}
+  {{- range findRE `\s(?:href|src|poster)="[^"]+"` $html -}}
+    {{- $m := . -}}
+    {{- if not (isset $seenAttr $m) -}}
+      {{- $seenAttr = merge $seenAttr (dict $m true) -}}
+      {{- $lead := substr $m 0 1 -}}
+      {{- $body := substr $m 1 -}}
+      {{- $parts := split $body `="` -}}
+      {{- $attrName := index $parts 0 -}}
+      {{- $val := strings.TrimSuffix `"` (delimit (after 1 $parts) `="`) -}}
+      {{- if and $val (not (hasPrefix $val "/")) (not (hasPrefix $val "#")) (not (findRE `^[A-Za-z][A-Za-z0-9+.-]*:` $val 1)) -}}
+        {{- $cleanRel := strings.TrimPrefix "./" $val -}}
+        {{- $html = replace $html $m (printf `%s%s="%s%s"` $lead $attrName $pageDir $cleanRel) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- /* Absolutize root-relative and document-relative entries inside srcset="...". */ -}}
+{{- $seenSrcset := dict -}}
+{{- range findRE `\ssrcset="[^"]+"` $html -}}
+  {{- $m := . -}}
+  {{- if not (isset $seenSrcset $m) -}}
+    {{- $seenSrcset = merge $seenSrcset (dict $m true) -}}
+    {{- $lead := substr $m 0 1 -}}
+    {{- $rawVal := strings.TrimSuffix `"` (strings.TrimPrefix `srcset="` (substr $m 1)) -}}
+    {{- $rewritten := slice -}}
+    {{- range split $rawVal "," -}}
+      {{- $entry := strings.TrimSpace . -}}
+      {{- if $entry -}}
+        {{- $tokens := findRE `\S+` $entry -}}
+        {{- $u := index $tokens 0 -}}
+        {{- $rest := "" -}}
+        {{- if gt (len $tokens) 1 -}}
+          {{- $rest = printf " %s" (delimit (after 1 $tokens) " ") -}}
+        {{- end -}}
+        {{- if and (hasPrefix $u "/") (not (hasPrefix $u "//")) -}}
+          {{- $u = printf "%s%s" $origin $u -}}
+        {{- else if and $pageDir (not (hasPrefix $u "/")) (not (hasPrefix $u "#")) (not (findRE `^[A-Za-z][A-Za-z0-9+.-]*:` $u 1)) -}}
+          {{- $u = printf "%s%s" $pageDir (strings.TrimPrefix "./" $u) -}}
+        {{- end -}}
+        {{- $rewritten = $rewritten | append (printf "%s%s" $u $rest) -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $html = replace $html $m (printf `%ssrcset="%s"` $lead (delimit $rewritten ", ")) -}}
+  {{- end -}}
+{{- end -}}
+{{- return $html -}}

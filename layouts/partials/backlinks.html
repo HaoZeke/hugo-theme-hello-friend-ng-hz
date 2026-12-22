@@ -11,8 +11,9 @@
   {{- $enabled = partial "integration-enabled.html" $cfg -}}
   {{- if reflect.IsMap $cfg -}}
     {{- with index $cfg "limit" -}}
-      {{- $n := int . -}}
-      {{- if gt $n 0 -}}{{- $limit = $n -}}{{- end -}}
+      {{- with try (int .) -}}
+        {{- if and (not .Err) (gt .Value 0) -}}{{- $limit = .Value -}}{{- end -}}
+      {{- end -}}
     {{- end -}}
     {{- with index $cfg "title" -}}
       {{- $t := strings.TrimSpace (printf "%v" .) -}}
@@ -28,12 +29,17 @@
   {{- $basePath := "" -}}
   {{- with try (urls.Parse site.BaseURL) -}}
     {{- if and (not .Err) .Value -}}
-      {{- $basePath = strings.TrimRight "/" .Value.EscapedPath -}}
+      {{- $basePath = strings.TrimRight "/" .Value.Path -}}
     {{- end -}}
   {{- end -}}
   {{- $basePrefix := cond (ne $basePath "") (printf "%s/" $basePath) "" -}}
   {{- $rel := .RelPermalink -}}
-  {{- if and $basePrefix (hasPrefix $rel $basePrefix) -}}
+  {{- with try (urls.Parse $rel) -}}
+    {{- if and (not .Err) .Value .Value.Path -}}
+      {{- $rel = .Value.Path -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and $basePath (or (eq $rel $basePath) (hasPrefix $rel $basePrefix)) -}}
     {{- $rel = strings.TrimPrefix $basePath $rel -}}
   {{- end -}}
   {{- $key := lower (printf "/%s/" (strings.Trim $rel "/")) -}}
@@ -44,6 +50,7 @@
   {{- $total := len $refs -}}
   {{- if gt $total 0 -}}
     {{- $shown := $refs | first $limit -}}
+    {{- $shownCount := len $shown -}}
 <section class="backlinks" aria-labelledby="backlinks-heading" data-pagefind-ignore>
   <h2 id="backlinks-heading" class="backlinks__heading">{{ $heading }} <span class="backlinks__count">({{ $total }})</span></h2>
   <ul class="backlinks__list" role="list">
@@ -58,6 +65,9 @@
     </li>
     {{- end }}
   </ul>
+  {{- if gt $total $shownCount }}
+  <p class="backlinks__more">{{ i18n "backlinksMore" (dict "Count" (sub $total $shownCount)) | default (printf "and %d more" (sub $total $shownCount)) }}</p>
+  {{- end }}
 </section>
   {{- end -}}
 {{- end -}}

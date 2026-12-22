@@ -1,10 +1,45 @@
-<script>
-  var remark_config = {
-    host: "{{ .Site.Params.Remark42.Host }}",
-    site_id: "{{ .Site.Params.Remark42.SiteID }}",
-    components: ["embed"],
-    theme: document.documentElement.getAttribute("data-theme") || "dark"
-  };
-  !function(e,n){for(var o=0;o<e.length;o++){var r=n.createElement("script");r.type="text/javascript",r.async=!0,r.defer=!0,r.src=remark_config.host+"/web/"+e[o]+".js",n.head.appendChild(r)}}(remark_config.components||["embed"],document);
-</script>
+{{- $cfg := .Site.Params.Remark42 -}}
+{{- if and (reflect.IsMap $cfg) (partial "integration-enabled.html" $cfg) -}}
+  {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
+  {{- $falsy := slice "false" "0" "no" "off" "" -}}
+  {{- $sriPattern := `^(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==)(?:\s+(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==))*$` -}}
+  {{- $rawHost := strings.TrimSpace (printf "%v" (or (index $cfg "host") (index $cfg "Host") "")) -}}
+  {{- $host := "" -}}
+  {{- if and (hasPrefix $rawHost "https://") (not (findRE $badURLChars $rawHost 1)) -}}
+    {{- with try (urls.Parse $rawHost) -}}
+      {{- if not .Err -}}
+        {{- with .Value -}}
+          {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (eq .RawQuery "") (eq .Fragment "") -}}
+            {{- $host = printf "https://%s%s" .Host (strings.TrimRight "/" .EscapedPath) -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if not $host -}}
+    {{- warnf "Invalid params.remark42.host ignored (must be https:// without userinfo, query, or fragment): %q" $rawHost -}}
+  {{- end -}}
+  {{- $rawSiteID := strings.TrimSpace (printf "%v" (or (index $cfg "siteid") (index $cfg "siteID") (index $cfg "SiteID") (index $cfg "site_id") "")) -}}
+  {{- $siteID := "" -}}
+  {{- if and (findRE `^[A-Za-z0-9._-]{1,128}$` $rawSiteID 1) (not (in $falsy (lower $rawSiteID))) -}}
+    {{- $siteID = $rawSiteID -}}
+  {{- else -}}
+    {{- warnf "Invalid params.remark42.siteID ignored: %q" $rawSiteID -}}
+  {{- end -}}
+  {{- $integrity := "" -}}
+  {{- with index $cfg "integrity" -}}
+    {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+    {{- if findRE $sriPattern $cand 1 -}}
+      {{- $integrity = $cand -}}
+    {{- else if $cand -}}
+      {{- errorf "Invalid params.remark42.integrity SRI hash: %q" $cand -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and $host $siteID -}}
+    {{- with resources.Get "js/remark42-init.js" -}}
+      {{- $r42Init := . | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
 <div id="remark42"></div>
+<script defer src="{{ $r42Init.RelPermalink }}" integrity="{{ $r42Init.Data.Integrity }}" data-remark42-host="{{ $host }}" data-remark42-site-id="{{ $siteID }}"{{ with $integrity }} data-remark42-integrity="{{ . }}"{{ end }}></script>
+    {{- end -}}
+  {{- end -}}
+{{- end -}}

@@ -1,3 +1,4 @@
+{{- /* safeHTML: Hugo before 0.146 parses this file as HTML when a second text/plain format exists. */ -}}
 {{- $cfg := dict -}}
 {{- if reflect.IsMap site.Params.robots -}}
   {{- $cfg = site.Params.robots -}}
@@ -6,7 +7,7 @@ User-agent: *
 {{- with index $cfg "contentsignal" }}
   {{- $signal := strings.TrimSpace (replaceRE `[\r\n]+` " " (printf "%v" .)) }}
   {{- if $signal }}
-Content-Signal: {{ $signal }}
+Content-Signal: {{ $signal | safeHTML }}
   {{- end }}
 {{- end }}
 {{- $disallows := slice -}}
@@ -14,12 +15,15 @@ Content-Signal: {{ $signal }}
   {{- $raw := cond (reflect.IsSlice .) . (slice .) }}
   {{- range $raw }}
     {{- $p := strings.TrimSpace (replaceRE `[\r\n]+` "" (printf "%v" .)) }}
-    {{- if $p }}{{- $disallows = $disallows | append $p -}}{{- end }}
+    {{- if $p }}
+      {{- if not (hasPrefix $p "/") -}}{{- $p = printf "/%s" $p -}}{{- end }}
+      {{- $disallows = $disallows | append $p -}}
+    {{- end }}
   {{- end }}
 {{- end }}
 {{- if gt (len $disallows) 0 }}
   {{- range $disallows }}
-Disallow: {{ . }}
+Disallow: {{ . | safeHTML }}
   {{- end }}
 {{- else }}
 Allow: /
@@ -29,7 +33,8 @@ Allow: /
   {{- range $raw }}
     {{- $p := strings.TrimSpace (replaceRE `[\r\n]+` "" (printf "%v" .)) }}
     {{- if $p }}
-Allow: {{ $p }}
+      {{- if not (hasPrefix $p "/") -}}{{- $p = printf "/%s" $p -}}{{- end }}
+Allow: {{ $p | safeHTML }}
     {{- end }}
   {{- end }}
 {{- end }}
@@ -39,14 +44,14 @@ Allow: {{ $p }}
       {{- $rule := strings.TrimSpace (printf "%v" .) }}
       {{- if $rule }}
 
-{{ $rule }}
+{{ $rule | safeHTML }}
       {{- end }}
     {{- end }}
   {{- else }}
     {{- $rule := strings.TrimSpace (printf "%v" .) }}
     {{- if $rule }}
 
-{{ $rule }}
+{{ $rule | safeHTML }}
     {{- end }}
   {{- end }}
 {{- end }}

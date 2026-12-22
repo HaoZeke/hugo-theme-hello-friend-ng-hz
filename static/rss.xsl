@@ -3,9 +3,17 @@
   xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
   xmlns:atom="http://www.w3.org/2005/Atom"
   xmlns:dc="http://purl.org/dc/elements/1.1/">
-  <xsl:output method="html" version="1.0" encoding="UTF-8" indent="yes"/>
+  <xsl:output method="html" doctype-system="about:legacy-compat" encoding="UTF-8" indent="yes"/>
   <xsl:template match="/">
-    <html lang="en">
+    <html>
+      <xsl:attribute name="lang">
+        <xsl:choose>
+          <xsl:when test="string-length(normalize-space(/rss/channel/language)) &gt; 0">
+            <xsl:value-of select="normalize-space(/rss/channel/language)"/>
+          </xsl:when>
+          <xsl:otherwise>en</xsl:otherwise>
+        </xsl:choose>
+      </xsl:attribute>
       <head>
         <meta charset="utf-8"/>
         <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -13,12 +21,32 @@
         <style>
           :root {
             color-scheme: light dark;
-            --bg: light-dark(#fff, #292a2d);
-            --bg2: light-dark(#f3f3f3, #3b3d42);
-            --fg: light-dark(#222, #dfe1e8);
-            --muted: light-dark(#565760, #c1c3ce);
-            --border: light-dark(#dcdcdc, #4a4b50);
-            --link: light-dark(#095699, #91cdff);
+            --bg: #fff;
+            --bg2: #f3f3f3;
+            --fg: #222;
+            --muted: #565760;
+            --border: #dcdcdc;
+            --link: #095699;
+          }
+          @media (prefers-color-scheme: dark) {
+            :root {
+              --bg: #292a2d;
+              --bg2: #3b3d42;
+              --fg: #dfe1e8;
+              --muted: #c1c3ce;
+              --border: #4a4b50;
+              --link: #91cdff;
+            }
+          }
+          @supports (color: light-dark(white, black)) {
+            :root {
+              --bg: light-dark(#fff, #292a2d);
+              --bg2: light-dark(#f3f3f3, #3b3d42);
+              --fg: light-dark(#222, #dfe1e8);
+              --muted: light-dark(#565760, #c1c3ce);
+              --border: light-dark(#dcdcdc, #4a4b50);
+              --link: light-dark(#095699, #91cdff);
+            }
           }
           body {
             margin: 0 auto;
@@ -70,7 +98,7 @@
           </p>
         </header>
         <main>
-          <ol>
+          <ol role="list">
             <xsl:for-each select="/rss/channel/item">
               <li>
                 <h2>

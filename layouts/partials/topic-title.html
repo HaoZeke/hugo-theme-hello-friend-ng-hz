@@ -1,8 +1,10 @@
 {{- $title := .Title -}}
 {{- if and (eq .Kind "term") (eq .Data.Plural "tags") -}}
   {{- $key := lower .Data.Term -}}
-  {{- with site.Data.tag_titles -}}
-    {{- with index . $key -}}{{- $title = . -}}{{- end -}}
+  {{- with index (partial "site-data.html" .) "tag_titles" -}}
+    {{- if reflect.IsMap . -}}
+      {{- with index . $key -}}{{- $title = . -}}{{- end -}}
+    {{- end -}}
   {{- end -}}
 {{- end -}}
 {{- return $title -}}

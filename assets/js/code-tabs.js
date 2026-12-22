@@ -33,7 +33,6 @@
       tab.tabIndex = selected ? 0 : -1;
     }
     for (const panel of panels) {
-      panel.tabIndex = 0;
       panel.hidden = panel.dataset.tabKey !== key;
     }
     if (moveFocus) target.focus();
@@ -56,20 +55,23 @@
   for (const container of groups) {
     const groupName = container.dataset.tabGroup || "default";
     const tabs = [...container.querySelectorAll(':scope > .code-tabs__list [role="tab"]')];
-    const panels = [...container.querySelectorAll(':scope > .code-tabs__panel, :scope > [role="tabpanel"]')];
     if (!tabs.length) continue;
 
-    for (const panel of panels) {
-      panel.tabIndex = 0;
+    for (const panel of container.querySelectorAll(':scope > [role="tabpanel"]')) {
+      const hasFocusable = panel.querySelector(
+        'a[href], button, input, select, textarea, pre[tabindex], [tabindex]:not([tabindex="-1"])',
+      );
+      if (!hasFocusable && !panel.hasAttribute("tabindex")) {
+        panel.setAttribute("tabindex", "0");
+      } else if (hasFocusable && panel.getAttribute("tabindex") === "0") {
+        panel.removeAttribute("tabindex");
+      }
     }
 
     const saved = readPref(groupName);
-    const appliedSaved = saved ? activateInContainer(container, saved, false) : false;
-    if (!appliedSaved) {
-      const initial =
-        tabs.find(t => t.classList.contains("is-active") || t.getAttribute("aria-selected") === "true") ||
-        tabs[0];
-      activateInContainer(container, initial.dataset.tabKey || "", false);
+    if (!saved || !activateInContainer(container, saved, false)) {
+      const initial = tabs.find(t => t.getAttribute("aria-selected") === "true") || tabs[0];
+      activateInContainer(container, initial.dataset.tabKey, false);
     }
 
     tabs.forEach((tab, index) => {

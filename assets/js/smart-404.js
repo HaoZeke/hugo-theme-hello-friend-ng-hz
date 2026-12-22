@@ -1,12 +1,10 @@
 (() => {
   const section = document.getElementById("not-found-suggestions");
   const list = document.getElementById("not-found-suggestions-list");
-  if (!section || !list) return;
-  if (!section.hasAttribute("aria-live")) {
-    section.setAttribute("aria-live", "polite");
-  }
-
+  const status = document.getElementById("not-found-suggestions-status");
   const input = document.getElementById("not-found-search-input");
+  if (!section || !list) return;
+
   const rawIndex = (section.dataset.index || "").trim();
   if (!rawIndex) return;
 
@@ -16,10 +14,13 @@
     "html", "htm", "amp", "en", "fr", "the", "and", "for", "with"
   ]);
 
-  function safeLocalUrl(raw) {
-    if (typeof raw !== "string" || !raw.trim() || raw.trim().startsWith("//")) return "";
+  function safeLocalUrl(raw, baseUrl) {
+    if (typeof raw !== "string") return "";
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed.startsWith("//")) return "";
     try {
-      const parsed = new URL(raw.trim(), location.origin);
+      const base = trimmed.startsWith("/") ? location.origin : (baseUrl || location.href);
+      const parsed = new URL(trimmed, base);
       if (parsed.origin === location.origin && /^https?:$/.test(parsed.protocol) && !parsed.username && !parsed.password) {
         return parsed.href;
       }
@@ -34,61 +35,74 @@
       .toLowerCase()
       .normalize("NFKD")
       .replace(/[\u0300-\u036f]/g, "")
-      .split(/[^a-z0-9]+/)
+      .split(/[^\p{L}\p{N}]+/u)
       .filter(Boolean);
   }
 
   function extractQueryTokens(pathname) {
-    let decoded = pathname || "";
+    const capped = String(pathname || "").slice(0, 512);
+    let decoded = capped;
     try {
-      decoded = decodeURIComponent(decoded);
+      decoded = decodeURIComponent(capped);
     } catch {
       // Keep raw pathname when malformed percent-encoding is present.
     }
-    const rawTokens = tokenize(decoded);
+    const rawTokens = tokenize(decoded.slice(0, 512));
     const filtered = rawTokens.filter(t => t.length >= 2 && !STOPWORDS.has(t) && !/^(?:19|20)\d{2}$/.test(t) && !/^\d{1,2}$/.test(t));
-    if (filtered.length) return filtered;
-    return rawTokens.filter(t => t.length >= 2 && t !== "html" && t !== "index");
+    const chosen = filtered.length
+      ? filtered
+      : rawTokens.filter(t => t.length >= 2 && t !== "html" && t !== "index");
+    return chosen.slice(0, 16);
   }
 
   function bigrams(str) {
-    const clean = str.replace(/[^a-z0-9]/g, "");
+    const clean = String(str || "")
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^\p{L}\p{N}]+/gu, "");
+    const chars = Array.from(clean);
     const out = new Map();
-    if (clean.length < 2) return out;
-    for (let i = 0; i < clean.length - 1; i++) {
-      const bg = clean.slice(i, i + 2);
+    if (chars.length < 2) return out;
+    for (let i = 0; i < chars.length - 1; i++) {
+      const bg = chars[i] + chars[i + 1];
       out.set(bg, (out.get(bg) || 0) + 1);
     }
     return out;
   }
 
-  function diceSimilarity(a, b) {
-    const bgA = bigrams(a);
-    const bgB = bigrams(b);
-    let sizeA = 0;
-    let sizeB = 0;
-    let overlap = 0;
-    for (const v of bgA.values()) sizeA += v;
-    for (const v of bgB.values()) sizeB += v;
-    if (!sizeA || !sizeB) return 0;
-    for (const [k, v] of bgA.entries()) {
-      const bv = bgB.get(k);
-      if (bv) overlap += Math.min(v, bv);
-    }
-    return (2 * overlap) / (sizeA + sizeB);
+  function bigramStats(str) {
+    const map = bigrams(str);
+    let size = 0;
+    for (const v of map.values()) size += v;
+    return { map, size };
   }
 
-  function scoreRow(row, queryTokens, slugText) {
+  function diceSimilarity(statsA, b) {
+    if (!statsA.size) return 0;
+    const statsB = bigramStats(b);
+    if (!statsB.size) return 0;
+    let overlap = 0;
+    for (const [k, v] of statsA.map.entries()) {
+      const bv = statsB.map.get(k);
+      if (bv) overlap += Math.min(v, bv);
+    }
+    return (2 * overlap) / (statsA.size + statsB.size);
+  }
+
+  function scoreRow(row, queryTokens, queryBigrams) {
+    if (!row || typeof row !== "object") return 0;
     const titleText = String(row.title || "").toLowerCase();
-    const linkText = String(row.link || "").toLowerCase();
+    let rawLink = String(row.link || "");
+    try {
+      rawLink = decodeURIComponent(rawLink);
+    } catch {
+      // Keep raw link when percent-encoding is malformed.
+    }
+    const linkText = rawLink.toLowerCase();
     const slugTokens = new Set(tokenize(linkText));
     const titleTokens = new Set(tokenize(titleText));
-    const tagStr = Array.isArray(row.tags) ? row.tags.join(" ") : typeof row.tags === "string" ? row.tags : "";
-    const catStr = Array.isArray(row.categories) ? row.categories.join(" ") : typeof row.categories === "string" ? row.categories : "";
-    const taxTokens = new Set([
-      ...tokenize(tagStr),
-      ...tokenize(catStr)
-    ]);
+    const taxTokens = new Set([row.tags, row.categories].flat().flatMap(tokenize));
     const bodyText = String(row.contents || "").toLowerCase();
 
     let score = 0;
@@ -105,8 +119,8 @@
 
     const linkParts = linkText.split("/").filter(Boolean);
     const entrySlug = linkParts[linkParts.length - 1] || "";
-    const simSlug = diceSimilarity(slugText, entrySlug);
-    const simTitle = diceSimilarity(slugText, titleText);
+    const simSlug = diceSimilarity(queryBigrams, entrySlug);
+    const simTitle = diceSimilarity(queryBigrams, titleText);
     score += Math.max(simSlug * 8, simTitle * 6);
 
     return score;
@@ -114,21 +128,20 @@
 
   const queryTokens = extractQueryTokens(location.pathname);
   if (!queryTokens.length) return;
-
-  if (input && !input.value.trim()) {
-    input.value = queryTokens.join(" ");
-  }
+  if (input && !input.value.trim()) input.value = queryTokens.join(" ");
 
   const indexUrl = safeLocalUrl(rawIndex);
   if (!indexUrl) return;
   const slugText = queryTokens.join(" ");
+  const queryBigrams = bigramStats(slugText);
 
   fetch(indexUrl, { credentials: "same-origin" })
     .then(res => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
     .then(rows => {
       if (!Array.isArray(rows) || !rows.length) return;
       const ranked = rows
-        .map(row => ({ row, score: scoreRow(row, queryTokens, slugText) }))
+        .filter(row => row && typeof row === "object")
+        .map(row => ({ row, score: scoreRow(row, queryTokens, queryBigrams) }))
         .filter(item => item.score >= 1.8)
         .sort((a, b) => b.score - a.score)
         .slice(0, 5);
@@ -137,7 +150,7 @@
 
       const frag = document.createDocumentFragment();
       for (const { row } of ranked) {
-        const href = safeLocalUrl(row.link);
+        const href = safeLocalUrl(row.link, indexUrl);
         if (!href) continue;
         const li = document.createElement("li");
         li.className = "not-found-suggestions__item";
@@ -145,10 +158,13 @@
         const a = document.createElement("a");
         a.className = "not-found-suggestions__link";
         a.href = href;
-        a.textContent = row.title || row.link;
+        a.textContent = String(row.title || row.link);
         li.appendChild(a);
 
-        const metaParts = [row.date, row.section].filter(Boolean);
+        const metaParts = [row.date, row.section]
+          .filter(part => typeof part === "string" || typeof part === "number")
+          .map(part => String(part).trim())
+          .filter(Boolean);
         if (metaParts.length) {
           const meta = document.createElement("span");
           meta.className = "not-found-suggestions__meta";
@@ -159,12 +175,18 @@
         frag.appendChild(li);
       }
 
-      if (frag.childElementCount > 0) {
+      const count = frag.childElementCount;
+      if (count > 0) {
         list.replaceChildren(frag);
         section.hidden = false;
+        if (status) {
+          status.textContent = count === 1
+            ? "Found 1 suggested page"
+            : `Found ${count} suggested pages`;
+        }
       }
     })
     .catch(() => {
-      // Progressive enhancement: leave fallback 404 search form intact.
+      // Progressive enhancement: leave the search form and navigation links intact.
     });
 })();

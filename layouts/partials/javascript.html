@@ -37,24 +37,71 @@
 {{- $fnJS := resources.Get "js/footnotes.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script src="{{ $fnJS.RelPermalink }}" integrity="{{ $fnJS.Data.Integrity }}" defer></script>
 {{- else if and (eq $fnMode "littlefoot") $hasFootnotes }}
-<script src="https://cdn.jsdelivr.net/npm/littlefoot@4.1.2/dist/littlefoot.js" integrity="sha384-f+YQtY2v1+/+qF0HN7s+o9f9SYSsSVLu4CHeEK7as6JBmIeocw4f3qCTxp08XcvU" crossorigin="anonymous" defer></script>
-{{- $lfInit := resources.Get "js/littlefoot-init.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script src="https://cdn.jsdelivr.net/npm/littlefoot@4.1.2/dist/littlefoot.js" integrity="sha384-f+YQtY2v1+/+qF0HN7s+o9f9SYSsSVLu4CHeEK7as6JBmIeocw4f3qCTxp08XcvU" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
+{{- with resources.Get "js/littlefoot-init.js" -}}
+  {{- $lfInit := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script src="{{ $lfInit.RelPermalink }}" integrity="{{ $lfInit.Data.Integrity }}" defer></script>
+{{- end -}}
 {{- end }}
 
-{{- if .Site.Params.MicrosoftClarity }}
-{{- $clarityJS := resources.Get "js/clarity-init.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script defer src="{{ $clarityJS.RelPermalink }}" integrity="{{ $clarityJS.Data.Integrity }}" data-clarity-id="{{ .Site.Params.MicrosoftClarity }}"></script>
+{{- with .Site.Params.MicrosoftClarity -}}
+  {{- if partial "integration-enabled.html" . -}}
+    {{- $clarityRaw := "" -}}
+    {{- if reflect.IsMap . -}}
+      {{- $clarityRaw = strings.TrimSpace (printf "%v" (or (index . "id") (index . "projectid") (index . "projectId") "")) -}}
+    {{- else if and (not (reflect.IsSlice .)) (ne (printf "%T" .) "bool") -}}
+      {{- $clarityRaw = strings.TrimSpace (printf "%v" .) -}}
+    {{- end -}}
+    {{- if and $clarityRaw (not (in $falsy (lower $clarityRaw))) (findRE `^[A-Za-z0-9_-]{1,64}$` $clarityRaw) -}}
+      {{- with resources.Get "js/clarity-init.js" -}}
+        {{- $clarityJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $clarityJS.RelPermalink }}" integrity="{{ $clarityJS.Data.Integrity }}" data-clarity-id="{{ $clarityRaw }}"></script>
+      {{- end -}}
+    {{- else if $clarityRaw -}}
+      {{- warnf "javascript: ignoring invalid MicrosoftClarity ID %q" $clarityRaw -}}
+    {{- end -}}
+  {{- end -}}
 {{- end }}
 
-{{- if .Site.Params.GoatCounter }}
-<script data-goatcounter="https://{{ .Site.Params.GoatCounter }}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+{{- with .Site.Params.GoatCounter -}}
+  {{- if partial "integration-enabled.html" . -}}
+    {{- $gcRaw := "" -}}
+    {{- $gcIntegrity := "" -}}
+    {{- if reflect.IsMap . -}}
+      {{- $gcRaw = strings.TrimSpace (printf "%v" (or (index . "slug") (index . "code") (index . "id") "")) -}}
+      {{- with index . "integrity" -}}
+        {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+        {{- if findRE $sriPattern $cand -}}
+          {{- $gcIntegrity = $cand -}}
+        {{- else if $cand -}}
+          {{- errorf "Invalid params.GoatCounter integrity SRI hash: %q" $cand -}}
+        {{- end -}}
+      {{- end -}}
+    {{- else if and (not (reflect.IsSlice .)) (ne (printf "%T" .) "bool") -}}
+      {{- $gcRaw = strings.TrimSpace (printf "%v" .) -}}
+    {{- end -}}
+    {{- $gcSlug := lower $gcRaw -}}
+    {{- if and $gcSlug (not (in $falsy $gcSlug)) (findRE `^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$` $gcSlug) }}
+<script data-goatcounter="https://{{ $gcSlug }}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"{{ with $gcIntegrity }} integrity="{{ . }}"{{ end }} crossorigin="anonymous" referrerpolicy="strict-origin-when-cross-origin"></script>
+    {{- else if $gcRaw -}}
+      {{- warnf "javascript: ignoring invalid GoatCounter slug %q" $gcRaw -}}
+    {{- end -}}
+  {{- end -}}
 {{- end }}
 
 {{- with .Site.Params.Plausible -}}
   {{- if and (reflect.IsMap .) (partial "integration-enabled.html" .) -}}
     {{- $pDomain := strings.TrimSpace (printf "%v" (or (index . "datadomain") (index . "dataDomain") "")) -}}
     {{- $pRawHost := strings.TrimRight "/" (strings.TrimSpace (printf "%v" (index . "host" | default ""))) -}}
+    {{- $pIntegrity := "" -}}
+    {{- with index . "integrity" -}}
+      {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+      {{- if findRE $sriPattern $cand -}}
+        {{- $pIntegrity = $cand -}}
+      {{- else if $cand -}}
+        {{- errorf "Invalid params.Plausible integrity SRI hash: %q" $cand -}}
+      {{- end -}}
+    {{- end -}}
     {{- $pOrigin := "" -}}
     {{- if and $pDomain $pRawHost (not (findRE $badURLChars $pRawHost 1)) -}}
       {{- $pCand := "" -}}
@@ -67,7 +114,7 @@
         {{- with try (urls.Parse $pCand) -}}
           {{- if not .Err -}}
             {{- with .Value -}}
-              {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (or (eq .Path "") (eq .Path "/")) (eq .RawQuery "") (eq .Fragment "") -}}
+              {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (or (eq .EscapedPath "") (eq .EscapedPath "/")) (eq .RawQuery "") (eq .Fragment "") -}}
                 {{- $pOrigin = printf "https://%s" .Host -}}
               {{- end -}}
             {{- end -}}
@@ -76,9 +123,11 @@
       {{- end -}}
     {{- end -}}
     {{- if and $pDomain $pOrigin }}
-<script defer data-domain="{{ $pDomain }}" src="{{ $pOrigin }}/js/script.hash.outbound-links.js"></script>
-{{- $plausibleInit := resources.Get "js/plausible-init.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer data-domain="{{ $pDomain }}" src="{{ $pOrigin }}/js/script.hash.outbound-links.js"{{ with $pIntegrity }} integrity="{{ . }}"{{ end }} crossorigin="anonymous" referrerpolicy="strict-origin-when-cross-origin"></script>
+      {{- with resources.Get "js/plausible-init.js" -}}
+        {{- $plausibleInit := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $plausibleInit.RelPermalink }}" integrity="{{ $plausibleInit.Data.Integrity }}"></script>
+      {{- end -}}
     {{- end -}}
   {{- end -}}
 {{- end }}
@@ -87,6 +136,15 @@
   {{- if and (reflect.IsMap .) (partial "integration-enabled.html" .) -}}
     {{- $uSiteID := strings.TrimSpace (printf "%v" (or (index . "websiteid") (index . "websiteId") "")) -}}
     {{- $uRawHost := strings.TrimRight "/" (strings.TrimSpace (printf "%v" (index . "host" | default ""))) -}}
+    {{- $uIntegrity := "" -}}
+    {{- with index . "integrity" -}}
+      {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+      {{- if findRE $sriPattern $cand -}}
+        {{- $uIntegrity = $cand -}}
+      {{- else if $cand -}}
+        {{- errorf "Invalid params.Umami integrity SRI hash: %q" $cand -}}
+      {{- end -}}
+    {{- end -}}
     {{- $uOrigin := "" -}}
     {{- if and $uSiteID $uRawHost (not (findRE $badURLChars $uRawHost 1)) -}}
       {{- $uCand := "" -}}
@@ -99,7 +157,7 @@
         {{- with try (urls.Parse $uCand) -}}
           {{- if not .Err -}}
             {{- with .Value -}}
-              {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (or (eq .Path "") (eq .Path "/")) (eq .RawQuery "") (eq .Fragment "") -}}
+              {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (or (eq .EscapedPath "") (eq .EscapedPath "/")) (eq .RawQuery "") (eq .Fragment "") -}}
                 {{- $uOrigin = printf "https://%s" .Host -}}
               {{- end -}}
             {{- end -}}
@@ -108,23 +166,48 @@
       {{- end -}}
     {{- end -}}
     {{- if and $uSiteID $uOrigin }}
-<script defer src="{{ $uOrigin }}/script.js" data-website-id="{{ $uSiteID }}"></script>
-{{- $umamiOut := resources.Get "js/umami-outbound.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $uOrigin }}/script.js" data-website-id="{{ $uSiteID }}"{{ with $uIntegrity }} integrity="{{ . }}"{{ end }} crossorigin="anonymous" referrerpolicy="strict-origin-when-cross-origin"></script>
+      {{- with resources.Get "js/umami-outbound.js" -}}
+        {{- $umamiOut := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $umamiOut.RelPermalink }}" integrity="{{ $umamiOut.Data.Integrity }}"></script>
+      {{- end -}}
     {{- end -}}
   {{- end -}}
 {{- end }}
 
 {{- partial "antics.html" . -}}
 
-{{- if .Site.Params.Clicky }}
-{{- $clickyInit := resources.Get "js/clicky-init.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script defer src="{{ $clickyInit.RelPermalink }}" integrity="{{ $clickyInit.Data.Integrity }}" data-clicky-id="{{ .Site.Params.Clicky }}"></script>
-<script async src="https://static.getclicky.com/js"></script>
+{{- with .Site.Params.Clicky -}}
+  {{- if partial "integration-enabled.html" . -}}
+    {{- $clickyRaw := "" -}}
+    {{- $clickyIntegrity := "" -}}
+    {{- if reflect.IsMap . -}}
+      {{- $clickyRaw = strings.TrimSpace (printf "%v" (or (index . "id") (index . "siteid") (index . "siteId") "")) -}}
+      {{- with index . "integrity" -}}
+        {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+        {{- if findRE $sriPattern $cand -}}
+          {{- $clickyIntegrity = $cand -}}
+        {{- else if $cand -}}
+          {{- errorf "Invalid params.Clicky integrity SRI hash: %q" $cand -}}
+        {{- end -}}
+      {{- end -}}
+    {{- else if and (not (reflect.IsSlice .)) (ne (printf "%T" .) "bool") -}}
+      {{- $clickyRaw = strings.TrimSpace (printf "%v" .) -}}
+    {{- end -}}
+    {{- if and $clickyRaw (findRE `^\d+$` $clickyRaw) -}}
+      {{- with resources.Get "js/clicky-init.js" -}}
+        {{- $clickyInit := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $clickyInit.RelPermalink }}" integrity="{{ $clickyInit.Data.Integrity }}" data-clicky-id="{{ $clickyRaw }}"></script>
+      {{- end }}
+<script async src="https://static.getclicky.com/js"{{ with $clickyIntegrity }} integrity="{{ . }}"{{ end }} crossorigin="anonymous" referrerpolicy="strict-origin-when-cross-origin"></script>
+    {{- else if $clickyRaw -}}
+      {{- warnf "javascript: ignoring invalid Clicky ID %q" $clickyRaw -}}
+    {{- end -}}
+  {{- end -}}
 {{- end }}
 
-{{- if .Site.Params.Prism }}
-<script defer src="https://cdn.jsdelivr.net/combine/npm/prismjs@1.29.0,npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" integrity="sha384-xc93350HsCKy2qb+vCQ9KX9YOpMvd0TFDN89lZn2Hc2ifnQyMhpTWrYt9Wr4VmEk" crossorigin="anonymous"></script>
+{{- if partial "integration-enabled.html" .Site.Params.Prism }}
+<script defer src="https://cdn.jsdelivr.net/combine/npm/prismjs@1.29.0,npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" integrity="sha384-xc93350HsCKy2qb+vCQ9KX9YOpMvd0TFDN89lZn2Hc2ifnQyMhpTWrYt9Wr4VmEk" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 {{- end }}
 
 {{- if and .IsPage .Params.toc (in .TableOfContents "<li>") }}
@@ -137,7 +220,7 @@
 <script defer src="{{ $codefold.RelPermalink }}" integrity="{{ $codefold.Data.Integrity }}"></script>
 {{- end }}
 
-{{- if and .IsPage (or (in (partial "content-sections.html" .) .Section) (partial "post-code-data.html" .) (findRE "<pre" .Content 1)) }}
+{{- if or (and .IsPage (or (in (partial "content-sections.html" .) .Section) (partial "post-code-data.html" .))) (findRE "<pre" .Content 1) }}
 {{- $copyClipboard := resources.Get "js/copyClipboard.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $copyClipboard.RelPermalink }}" integrity="{{ $copyClipboard.Data.Integrity }}"></script>
 {{- end }}
@@ -182,7 +265,7 @@
         {{- if not .Err -}}
           {{- with .Value -}}
             {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (eq .RawQuery "") (eq .Fragment "") -}}
-              {{- $bHost = printf "https://%s%s" .Host (strings.TrimRight "/" .Path) -}}
+              {{- $bHost = printf "https://%s%s" .Host (strings.TrimRight "/" .EscapedPath) -}}
             {{- end -}}
           {{- end -}}
         {{- end -}}
@@ -204,7 +287,14 @@
   {{- end -}}
 {{- end -}}
 
-{{- if and .IsPage (ne .Site.Params.lightbox false) (or (in .Content "<img") (in .Content "<figure")) -}}
+{{- $lightboxEnabled := true -}}
+{{- if isset site.Params "lightbox" -}}
+  {{- $lightboxEnabled = partial "integration-enabled.html" (index site.Params "lightbox") -}}
+{{- end -}}
+{{- if isset .Params "lightbox" -}}
+  {{- $lightboxEnabled = partial "integration-enabled.html" (index .Params "lightbox") -}}
+{{- end -}}
+{{- if and $lightboxEnabled .IsPage (or (in .Content "<img") (in .Content "<figure") (in .Content "<picture")) -}}
   {{- with resources.Get "js/lightbox.js" -}}
     {{- $lightboxJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $lightboxJS.RelPermalink }}" integrity="{{ $lightboxJS.Data.Integrity }}"></script>
@@ -273,6 +363,9 @@
     {{- if $match -}}
       {{- with partialCached "static-asset.html" $path $path site.BaseURL }}
         {{- $isExt := hasPrefix . "https://" }}
+        {{- if and $isExt (not $integrity) -}}
+          {{- warnf "customJS: external script %q has no integrity SRI hash" . -}}
+        {{- end }}
 <script src="{{ . }}"{{ with $integrity }} integrity="{{ . }}"{{ end }}{{ if $isExt }} crossorigin="anonymous" referrerpolicy="no-referrer"{{ else if $integrity }} crossorigin="anonymous"{{ end }}{{ if $defer }} defer{{ end }}></script>
       {{- end -}}
     {{- end -}}

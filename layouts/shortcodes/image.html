@@ -1,6 +1,6 @@
 {{- with .Get "src" -}}
   {{- $fp := $.Get "fetchpriority" | default "" -}}
-  {{- $defaultLoading := cond (eq $fp "high") "eager" "lazy" -}}
+  {{- $defaultLoading := cond (eq (lower $fp) "high") "eager" "lazy" -}}
   {{- partial "responsive-image.html" (dict
     "Page" $.Page
     "src" .

@@ -1,12 +1,20 @@
 {{- /* Editorial freshness / supersession notice (opt-in age threshold + explicit frontmatter). */ -}}
+{{- $falsy := slice "false" "0" "no" "off" -}}
 {{- $supRaw := or (index .Params "supersededby") (index .Params "superseded_by") -}}
 {{- $noteRaw := strings.TrimSpace (printf "%v" (or (index .Params "outdatednote") (index .Params "outdated_note") "")) -}}
-{{- $evergreen := or (eq .Params.evergreen true) (eq .Params.freshness false) -}}
-{{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
+{{- $evergreen := eq .Params.evergreen true -}}
+{{- if and (not $evergreen) (isset .Params "freshness") -}}
+  {{- $fv := index .Params "freshness" -}}
+  {{- if or (eq $fv false) (in $falsy (lower (strings.TrimSpace (printf "%v" $fv)))) -}}
+    {{- $evergreen = true -}}
+  {{- end -}}
+{{- end -}}
 
+{{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
 {{- $supUrl := "" -}}
 {{- $supTitle := "" -}}
 {{- $supPlain := "" -}}
+{{- $supExternal := false -}}
 {{- if $supRaw -}}
   {{- $cand := "" -}}
   {{- if reflect.IsMap $supRaw -}}
@@ -15,44 +23,56 @@
   {{- else -}}
     {{- $cand = strings.TrimSpace (printf "%v" $supRaw) -}}
   {{- end -}}
-  {{- if $cand -}}
-    {{- if or (hasPrefix $cand "https://") (hasPrefix $cand "http://") -}}
-      {{- if not (findRE $badURLChars $cand 1) -}}
-        {{- with try (urls.Parse $cand) -}}
-          {{- if and (not .Err) (ne .Value.Hostname "") (not .Value.User) -}}
-            {{- $supUrl = $cand -}}
+  {{- if and $cand (not (findRE $badURLChars $cand 1)) -}}
+    {{- $lowerCand := lower $cand -}}
+    {{- if or (hasPrefix $lowerCand "https://") (hasPrefix $lowerCand "http://") -}}
+      {{- with try (urls.Parse $cand) -}}
+        {{- if and (not .Err) (in (slice "http" "https") (lower .Value.Scheme)) (ne .Value.Hostname "") (not .Value.User) -}}
+          {{- $supUrl = $cand -}}
+          {{- $supExternal = true -}}
+        {{- end -}}
+      {{- end -}}
+    {{- else if and (not (hasPrefix $cand "//")) (not (in $cand ":")) (not (in $cand "..")) -}}
+      {{- /* Site path: a page first, then a file the site publishes. */ -}}
+      {{- $local := replaceRE `[#?].*$` "" $cand -}}
+      {{- $suffix := strings.TrimPrefix $local $cand -}}
+      {{- $baseTrim := strings.TrimSuffix "/" ("" | relURL) -}}
+      {{- if and $baseTrim (or (eq $local $baseTrim) (hasPrefix $local (printf "%s/" $baseTrim))) -}}
+        {{- $local = strings.TrimPrefix $baseTrim $local | default "/" -}}
+      {{- end -}}
+      {{- $target := false -}}
+      {{- if $local -}}
+        {{- with try (site.GetPage $local) -}}
+          {{- if and (not .Err) .Value -}}{{- $target = .Value -}}{{- end -}}
+        {{- end -}}
+        {{- if and (not $target) (not (hasPrefix $local "/")) .Parent -}}
+          {{- with try (.Parent.GetPage $local) -}}
+            {{- if and (not .Err) .Value -}}{{- $target = .Value -}}{{- end -}}
           {{- end -}}
         {{- end -}}
       {{- end -}}
-    {{- else if and (not (hasPrefix $cand "//")) (not (in $cand ":")) (not (in $cand `\`)) (not (in $cand "..")) (not (findRE $badURLChars $cand 1)) -}}
-      {{- $resolved := false -}}
-      {{- with site.GetPage $cand -}}
-        {{- $supUrl = .RelPermalink -}}
-        {{- if not $supTitle -}}{{- $supTitle = .Title -}}{{- end -}}
-        {{- $resolved = true -}}
-      {{- end -}}
-      {{- if and (not $resolved) (not (hasPrefix $cand "/")) .Parent -}}
-        {{- with .Parent.GetPage $cand -}}
-          {{- $supUrl = .RelPermalink -}}
-          {{- if not $supTitle -}}{{- $supTitle = .Title -}}{{- end -}}
-          {{- $resolved = true -}}
-        {{- end -}}
-      {{- end -}}
-      {{- if not $resolved -}}
-        {{- $relTrim := strings.TrimPrefix "/" (replaceRE `[#?].*$` "" $cand) -}}
-        {{- $relNoSlash := strings.TrimRight "/" $relTrim -}}
-        {{- $exists := and $relTrim (or
-          (os.FileExists (printf "static/%s" $relTrim))
-          (os.FileExists (printf "static/%s/index.html" $relNoSlash))
-          (os.FileExists (printf "content/%s" $relTrim))
-          (os.FileExists (printf "content/%s.md" $relNoSlash))
-          (os.FileExists (printf "content/%s/index.md" $relNoSlash))
-          (os.FileExists (printf "content/%s/_index.md" $relNoSlash))
+      {{- if $target -}}
+        {{- $supUrl = printf "%s%s" $target.RelPermalink $suffix -}}
+        {{- if not $supTitle -}}{{- $supTitle = $target.Title -}}{{- end -}}
+      {{- else -}}
+        {{- $rel := strings.Trim $local "/" -}}
+        {{- $relURL := printf "%s%s" (strings.TrimPrefix "/" $local) $suffix -}}
+        {{- $inStatic := and $rel (or
+          (os.FileExists (printf "static/%s" $rel))
+          (os.FileExists (printf "static/%s/index.html" $rel))
         ) -}}
-        {{- if $exists -}}
-          {{- $supUrl = strings.TrimPrefix "/" $cand | relLangURL -}}
+        {{- $inContent := and $rel (or
+          (os.FileExists (printf "content/%s" $rel))
+          (os.FileExists (printf "content/%s.md" $rel))
+          (os.FileExists (printf "content/%s/index.md" $rel))
+          (os.FileExists (printf "content/%s/_index.md" $rel))
+        ) -}}
+        {{- if or $inStatic (and $inContent (hasPrefix $rel (printf "%s/" site.Language.Lang))) -}}
+          {{- $supUrl = $relURL | relURL -}}
+        {{- else if $inContent -}}
+          {{- $supUrl = $relURL | relLangURL -}}
         {{- else -}}
-          {{- warnf "post-freshness: superseded_by %q on %s did not resolve to a known page or file; rendering as plain text." $cand .Path -}}
+          {{- warnf "post-freshness: superseded_by %q on %s did not resolve to a known page or file; rendering as plain text." $cand $.Path -}}
           {{- $supPlain = $supTitle | default $cand -}}
         {{- end -}}
       {{- end -}}
@@ -66,8 +86,23 @@
 {{- if and (not $supUrl) (not $supPlain) (not $noteRaw) (not $evergreen) .IsPage (not .Date.IsZero) -}}
   {{- with site.Params.freshness -}}
     {{- if and (reflect.IsMap .) (partial "integration-enabled.html" .) -}}
-      {{- $maxYears := int (or (index . "maxageyears") (index . "maxAgeYears") (index . "max_age_years") 0) -}}
-      {{- $sections := or (index . "sections") (partial "content-sections.html" $) -}}
+      {{- $maxYears := 0 -}}
+      {{- $rawMax := or (index . "maxageyears") (index . "maxAgeYears") (index . "max_age_years") -}}
+      {{- if $rawMax -}}
+        {{- with try (int $rawMax) -}}
+          {{- if and (not .Err) (gt .Value 0) -}}{{- $maxYears = .Value -}}{{- end -}}
+        {{- end -}}
+      {{- end -}}
+      {{- $sections := slice -}}
+      {{- with index . "sections" -}}
+        {{- $rawSecs := cond (reflect.IsSlice .) . (slice .) -}}
+        {{- range $rawSecs -}}
+          {{- $s := strings.Trim (strings.TrimSpace (printf "%v" .)) "/" -}}
+          {{- if $s -}}{{- $sections = $sections | append $s -}}{{- end -}}
+        {{- end -}}
+      {{- else -}}
+        {{- $sections = partialCached "content-sections.html" site.Home "site" site.Language.Lang -}}
+      {{- end -}}
       {{- if and (gt $maxYears 0) (in $sections $.Section) -}}
         {{- $refTime := $.Date -}}
         {{- if and (not $.Lastmod.IsZero) ($.Lastmod.After $.Date) -}}
@@ -86,16 +121,17 @@
 {{- end -}}
 
 {{- if or $supUrl $supPlain $noteRaw $showAge }}
-<div class="post-freshness{{ if or $supUrl $supPlain }} post-freshness--superseded{{ end }}" role="note" aria-label="Freshness notice" data-pagefind-ignore>
+<div class="post-freshness{{ if or $supUrl $supPlain }} post-freshness--superseded{{ end }}" role="note" aria-label="{{ i18n "freshnessNotice" | default "Freshness notice" }}" data-pagefind-ignore>
   {{- if $supUrl }}
-  <p><strong>Updated guide available:</strong> This article has been superseded by <a href="{{ $supUrl }}"{{ if or (hasPrefix $supUrl "https://") (hasPrefix $supUrl "http://") }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ ($supTitle | default "a newer post") | markdownify }}</a>.</p>
+  {{- $linkLabel := $supTitle | default (i18n "freshnessNewerPost" | default "a newer post") }}
+  <p><strong>{{ i18n "freshnessUpdatedHeading" | default "Updated guide available:" }}</strong> {{ i18n "freshnessSupersededPrefix" | default "This article has been superseded by" }} <a href="{{ $supUrl }}"{{ if $supExternal }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $linkLabel | markdownify }}</a>.</p>
   {{- else if $supPlain }}
-  <p><strong>Updated guide available:</strong> This article has been superseded by {{ $supPlain | markdownify }}.</p>
+  <p><strong>{{ i18n "freshnessUpdatedHeading" | default "Updated guide available:" }}</strong> {{ i18n "freshnessSupersededPrefix" | default "This article has been superseded by" }} {{ $supPlain | markdownify }}.</p>
   {{- end }}
   {{- if $noteRaw }}
-  <p>{{ .RenderString (dict "display" "inline") $noteRaw }}</p>
+  <div class="post-freshness__body">{{ $noteRaw | $.RenderString }}</div>
   {{- else if $showAge }}
-  <p><strong>Archival note:</strong> This article was last updated in {{ $refYear }} ({{ $ageYears }} {{ if eq $ageYears 1 }}year{{ else }}years{{ end }} ago); some commands, APIs, or external links may have changed.</p>
+  <p><strong>{{ i18n "freshnessArchivalHeading" | default "Archival note:" }}</strong> {{ i18n "freshnessArchivalBody" (dict "Year" $refYear "Years" $ageYears) | default (printf "This article was last updated in %s (%d %s ago); some commands, APIs, or external links may have changed." $refYear $ageYears (cond (eq $ageYears 1) "year" "years")) }}</p>
   {{- end }}
 </div>
 {{- end -}}

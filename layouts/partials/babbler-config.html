@@ -1,19 +1,20 @@
 {{- /* Resolve and normalize the active Babbler / TurtleTech Comments config map.
      Supports [params.comments.babbler], [params.ttechComments], and [params.babbler]. */ -}}
 {{- $raw := false -}}
+{{- $hasExplicitCommentsBabbler := false -}}
 {{- with site.Params.Comments -}}
-  {{- if reflect.IsMap . -}}
-    {{- with index . "babbler" -}}
-      {{- if and (reflect.IsMap .) (partial "integration-enabled.html" .) -}}
-        {{- $raw = . -}}
-      {{- end -}}
+  {{- if and (reflect.IsMap .) (isset . "babbler") -}}
+    {{- $hasExplicitCommentsBabbler = true -}}
+    {{- $cand := index . "babbler" -}}
+    {{- if and (reflect.IsMap $cand) (partial "integration-enabled.html" $cand) -}}
+      {{- $raw = $cand -}}
     {{- end -}}
   {{- end -}}
 {{- end -}}
-{{- if and (not $raw) (reflect.IsMap site.Params.TtechComments) (partial "integration-enabled.html" site.Params.TtechComments) -}}
+{{- if and (not $hasExplicitCommentsBabbler) (not $raw) (reflect.IsMap site.Params.TtechComments) (partial "integration-enabled.html" site.Params.TtechComments) -}}
   {{- $raw = site.Params.TtechComments -}}
 {{- end -}}
-{{- if and (not $raw) (reflect.IsMap site.Params.Babbler) (partial "integration-enabled.html" site.Params.Babbler) -}}
+{{- if and (not $hasExplicitCommentsBabbler) (not $raw) (reflect.IsMap site.Params.Babbler) (partial "integration-enabled.html" site.Params.Babbler) -}}
   {{- $raw = site.Params.Babbler -}}
 {{- end -}}
 
@@ -21,6 +22,7 @@
 {{- if $raw -}}
   {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
   {{- $siteIDPattern := `^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$` -}}
+  {{- $sriPattern := `^(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==)(?:\s+(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==))*$` -}}
   {{- $falsy := slice "false" "0" "no" "off" "" -}}
 
   {{- $rawHost := "https://comments.turtletech.us" -}}
@@ -34,131 +36,143 @@
       {{- if not .Err -}}
         {{- with .Value -}}
           {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (eq .RawQuery "") (eq .Fragment "") -}}
-            {{- $host = printf "https://%s%s" .Host (strings.TrimRight "/" .Path) -}}
+            {{- $host = printf "https://%s%s" .Host (strings.TrimRight "/" .EscapedPath) -}}
           {{- end -}}
         {{- end -}}
       {{- end -}}
     {{- end -}}
   {{- end -}}
+  {{- if not $host -}}
+    {{- warnf "Invalid Babbler host (must be https:// without userinfo, query, or fragment): %q" $rawHost -}}
+  {{- end -}}
 
+  {{- $rawSiteID := strings.TrimSpace (printf "%v" (or (index $raw "siteid") (index $raw "site_id") (index $raw "siteID") "")) -}}
   {{- $siteID := "" -}}
-  {{- with or (index $raw "siteid") (index $raw "site_id") (index $raw "siteID") -}}
+  {{- if and $rawSiteID (findRE $siteIDPattern $rawSiteID 1) -}}
+    {{- $siteID = $rawSiteID -}}
+  {{- else -}}
+    {{- warnf "Invalid or missing Babbler siteID: %q" $rawSiteID -}}
+  {{- end -}}
+
+  {{- $widgetIntegrity := "" -}}
+  {{- with or (index $raw "widgetintegrity") (index $raw "widget_integrity") (index $raw "widgetIntegrity") -}}
     {{- $cand := strings.TrimSpace (printf "%v" .) -}}
-    {{- if findRE $siteIDPattern $cand -}}
-      {{- $siteID = $cand -}}
+    {{- if findRE $sriPattern $cand 1 -}}
+      {{- $widgetIntegrity = $cand -}}
+    {{- else if $cand -}}
+      {{- errorf "Invalid Babbler widgetIntegrity SRI hash: %q" $cand -}}
     {{- end -}}
   {{- end -}}
 
-  {{- $rawTheme := lower (strings.TrimSpace (printf "%v" (index $raw "theme" | default "auto"))) -}}
-  {{- $theme := cond (in (slice "auto" "light" "dark") $rawTheme) $rawTheme "auto" -}}
+  {{- if and $host $siteID -}}
+    {{- $rawTheme := lower (strings.TrimSpace (printf "%v" (index $raw "theme" | default "auto"))) -}}
+    {{- $theme := cond (in (slice "auto" "light" "dark") $rawTheme) $rawTheme "auto" -}}
 
-  {{- $locale := site.Language.Lang | default "en" -}}
-  {{- with index $raw "locale" -}}
-    {{- $cand := strings.TrimSpace (printf "%v" .) -}}
-    {{- if $cand }}{{ $locale = $cand }}{{ end -}}
-  {{- end -}}
+    {{- $locale := site.Language.Lang | default "en" -}}
+    {{- with index $raw "locale" -}}
+      {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+      {{- if $cand }}{{ $locale = $cand }}{{ end -}}
+    {{- end -}}
 
-  {{- $rawMode := lower (strings.TrimSpace (printf "%v" (index $raw "mode" | default "widget"))) -}}
-  {{- $mode := cond (eq $rawMode "iframe") "iframe" "widget" -}}
+    {{- $rawMode := lower (strings.TrimSpace (printf "%v" (index $raw "mode" | default "widget"))) -}}
+    {{- $mode := cond (eq $rawMode "iframe") "iframe" "widget" -}}
 
-  {{- $rss := false -}}
-  {{- if isset $raw "rss" -}}
-    {{- $v := index $raw "rss" -}}
-    {{- $rss = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
-  {{- end -}}
+    {{- $rss := false -}}
+    {{- if isset $raw "rss" -}}
+      {{- $v := index $raw "rss" -}}
+      {{- $rss = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+    {{- end -}}
 
-  {{- $exports := false -}}
-  {{- if isset $raw "exports" -}}
-    {{- $v := index $raw "exports" -}}
-    {{- $exports = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
-  {{- end -}}
+    {{- $exports := false -}}
+    {{- if isset $raw "exports" -}}
+      {{- $v := index $raw "exports" -}}
+      {{- $exports = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+    {{- end -}}
 
-  {{- $counts := false -}}
-  {{- if isset $raw "counts" -}}
-    {{- $v := index $raw "counts" -}}
-    {{- $counts = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
-  {{- end -}}
+    {{- $counts := false -}}
+    {{- if isset $raw "counts" -}}
+      {{- $v := index $raw "counts" -}}
+      {{- $counts = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+    {{- end -}}
 
-  {{- $hasIncludeComments := false -}}
-  {{- $includeComments := false -}}
-  {{- if isset $raw "includecomments" -}}
-    {{- $hasIncludeComments = true -}}
-    {{- $v := index $raw "includecomments" -}}
-    {{- $includeComments = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
-  {{- else if isset $raw "includeComments" -}}
-    {{- $hasIncludeComments = true -}}
-    {{- $v := index $raw "includeComments" -}}
-    {{- $includeComments = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
-  {{- else if isset $raw "include_comments" -}}
-    {{- $hasIncludeComments = true -}}
-    {{- $v := index $raw "include_comments" -}}
-    {{- $includeComments = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
-  {{- end -}}
+    {{- $hasIncludeComments := false -}}
+    {{- $includeComments := false -}}
+    {{- if isset $raw "includecomments" -}}
+      {{- $hasIncludeComments = true -}}
+      {{- $v := index $raw "includecomments" -}}
+      {{- $includeComments = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+    {{- else if isset $raw "includeComments" -}}
+      {{- $hasIncludeComments = true -}}
+      {{- $v := index $raw "includeComments" -}}
+      {{- $includeComments = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+    {{- else if isset $raw "include_comments" -}}
+      {{- $hasIncludeComments = true -}}
+      {{- $v := index $raw "include_comments" -}}
+      {{- $includeComments = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+    {{- end -}}
 
-  {{- $version := "4" -}}
-  {{- with index $raw "version" -}}
-    {{- $cand := strings.TrimSpace (printf "%v" .) -}}
-    {{- if $cand }}{{ $version = $cand }}{{ end -}}
-  {{- end -}}
+    {{- $version := "4" -}}
+    {{- with index $raw "version" -}}
+      {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+      {{- if $cand }}{{ $version = $cand }}{{ end -}}
+    {{- end -}}
 
-  {{- $font := "" -}}
-  {{- with index $raw "font" }}{{ $font = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- $font := "" -}}
+    {{- with index $raw "font" }}{{ $font = strings.TrimSpace (printf "%v" .) }}{{ end -}}
 
-  {{- $size := "" -}}
-  {{- with index $raw "size" }}{{ $size = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- $size := "" -}}
+    {{- with index $raw "size" }}{{ $size = strings.TrimSpace (printf "%v" .) }}{{ end -}}
 
-  {{- $canvas := "" -}}
-  {{- with index $raw "canvas" }}{{ $canvas = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- $canvas := "" -}}
+    {{- with index $raw "canvas" }}{{ $canvas = strings.TrimSpace (printf "%v" .) }}{{ end -}}
 
-  {{- $pageURL := "" -}}
-  {{- with or (index $raw "pageurl") (index $raw "page_url") }}{{ $pageURL = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- $pageURL := "" -}}
+    {{- with or (index $raw "pageurl") (index $raw "page_url") (index $raw "pageURL") }}{{ $pageURL = strings.TrimSpace (printf "%v" .) }}{{ end -}}
 
-  {{- $widgetIntegrity := "" -}}
-  {{- with or (index $raw "widgetintegrity") (index $raw "widget_integrity") }}{{ $widgetIntegrity = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- $badge := true -}}
+    {{- if isset $raw "badge" -}}
+      {{- $v := index $raw "badge" -}}
+      {{- $badge = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+    {{- end -}}
 
-  {{- $badge := true -}}
-  {{- if isset $raw "badge" -}}
-    {{- $v := index $raw "badge" -}}
-    {{- $badge = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
-  {{- end -}}
-
-  {{- $url := "https://babbler.turtletech.us/" -}}
-  {{- with index $raw "url" -}}
-    {{- $cand := strings.TrimSpace (printf "%v" .) -}}
-    {{- if and (hasPrefix $cand "https://") (not (findRE $badURLChars $cand 1)) -}}
-      {{- with try (urls.Parse $cand) -}}
-        {{- if not .Err -}}
-          {{- with .Value -}}
-            {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) -}}
-              {{- $url = $cand -}}
+    {{- $url := "https://babbler.turtletech.us/" -}}
+    {{- with index $raw "url" -}}
+      {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+      {{- if and (hasPrefix $cand "https://") (not (findRE $badURLChars $cand 1)) -}}
+        {{- with try (urls.Parse $cand) -}}
+          {{- if not .Err -}}
+            {{- with .Value -}}
+              {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) -}}
+                {{- $url = $cand -}}
+              {{- end -}}
             {{- end -}}
           {{- end -}}
         {{- end -}}
       {{- end -}}
     {{- end -}}
-  {{- end -}}
 
-  {{- $cfg = dict
-    "enabled" true
-    "host" $host
-    "siteid" $siteID
-    "theme" $theme
-    "locale" $locale
-    "mode" $mode
-    "rss" $rss
-    "exports" $exports
-    "counts" $counts
-    "version" $version
-    "font" $font
-    "size" $size
-    "canvas" $canvas
-    "pageurl" $pageURL
-    "widgetintegrity" $widgetIntegrity
-    "badge" $badge
-    "url" $url
-  -}}
-  {{- if $hasIncludeComments -}}
-    {{- $cfg = merge $cfg (dict "includecomments" $includeComments) -}}
+    {{- $cfg = dict
+      "enabled" true
+      "host" $host
+      "siteid" $siteID
+      "theme" $theme
+      "locale" $locale
+      "mode" $mode
+      "rss" $rss
+      "exports" $exports
+      "counts" $counts
+      "version" $version
+      "font" $font
+      "size" $size
+      "canvas" $canvas
+      "pageurl" $pageURL
+      "widgetintegrity" $widgetIntegrity
+      "badge" $badge
+      "url" $url
+    -}}
+    {{- if $hasIncludeComments -}}
+      {{- $cfg = merge $cfg (dict "includecomments" $includeComments) -}}
+    {{- end -}}
   {{- end -}}
 {{- end -}}
 {{- return $cfg -}}

@@ -20,10 +20,11 @@
   {{- if reflect.IsMap . -}}
     {{- with .color -}}
       {{- if reflect.IsMap . -}}
-        {{- if and (fileExists "static/safari-pinned-tab.svg") .mask }}
-    <link rel="mask-icon" href="{{ "safari-pinned-tab.svg" | relURL }}" color="{{ .mask }}">
+        {{- $mask := strings.TrimSpace (printf "%v" (.mask | default "")) -}}
+        {{- if and $mask (fileExists "static/safari-pinned-tab.svg") }}
+    <link rel="mask-icon" href="{{ "safari-pinned-tab.svg" | relURL }}" color="{{ $mask }}">
         {{- end }}
-        {{- with .msapplication }}
+        {{- with strings.TrimSpace (printf "%v" (.msapplication | default "")) }}
     <meta name="msapplication-TileColor" content="{{ . }}">
         {{- end }}
       {{- end -}}

@@ -42,7 +42,7 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce), print {
+  @media (prefers-reduced-motion: reduce) {
     .reading-progress {
       display: none;
     }
@@ -55,6 +55,14 @@
 
     .article-contents a:is(.is-active, [aria-current="location"]) {
       border-inline-start-color: Highlight;
+    }
+  }
+}
+
+@layer utilities {
+  @media print {
+    .reading-progress {
+      display: none;
     }
   }
 }

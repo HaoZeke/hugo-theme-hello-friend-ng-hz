@@ -1,5 +1,8 @@
 {{- /* Resolve an https:// URL or a safe local assets/static path, fingerprinting local assets while preserving subpath baseURLs. */ -}}
-{{- $raw := strings.TrimSpace (printf "%v" .) -}}
+{{- $raw := "" -}}
+{{- if ne . nil -}}
+  {{- $raw = strings.TrimSpace (printf "%v" .) -}}
+{{- end -}}
 {{- $url := "" -}}
 {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
 {{- $minifiable := slice "image/svg+xml" "text/css" "application/javascript" "text/javascript" "application/json" "application/xml" "text/html" -}}
@@ -10,9 +13,11 @@
       {{- $url = $raw -}}
     {{- end -}}
   {{- end -}}
-{{- else if and $raw (not (hasPrefix $raw "//")) (not (in $raw ":")) (not (in $raw `\`)) (not (findRE `[\x00-\x1f\x7f<>"'\x60]` $raw 1)) -}}
-  {{- $trimmed := strings.TrimLeft "/" $raw -}}
-  {{- $clean := path.Clean $trimmed -}}
+{{- else if and $raw (not (hasPrefix $raw "//")) (not (in $raw ":")) (not (findRE `[\x00-\x1f\x7f\\<>"'\x60]` $raw 1)) -}}
+  {{- /* A ?query or #fragment does not name a different file: look the file up without it, then put it back. */ -}}
+  {{- $name := replaceRE `[?#].*$` "" $raw -}}
+  {{- $suffix := strings.TrimPrefix $name $raw -}}
+  {{- $clean := path.Clean (strings.TrimLeft "/" $name) -}}
   {{- $segs := split $clean "/" -}}
   {{- $safe := and (ne $clean "") (ne $clean ".") (not (hasPrefix $clean "/")) (not (in $segs "..")) -}}
   {{- if $safe -}}
@@ -40,6 +45,7 @@
         {{- $url = $clean | relURL -}}
       {{- end -}}
     {{- end -}}
+    {{- $url = printf "%s%s" $url $suffix -}}
   {{- end -}}
 {{- end -}}
 {{- return $url -}}

@@ -11,7 +11,12 @@
   function resolveFootnoteItem(link) {
     const href = link.getAttribute("href") || "";
     if (!href.startsWith("#")) return null;
-    const targetId = decodeURIComponent(href.slice(1));
+    let targetId;
+    try {
+      targetId = decodeURIComponent(href.slice(1));
+    } catch {
+      return null;
+    }
     if (!targetId) return null;
     return document.getElementById(targetId);
   }
@@ -94,6 +99,7 @@
       const popover = document.createElement("aside");
       popover.id = popId;
       popover.className = "footnote-popover";
+      popover.tabIndex = -1;
       popover.setAttribute("popover", "auto");
       popover.setAttribute("role", "note");
       popover.setAttribute("aria-label", "Footnote " + label);
@@ -175,19 +181,43 @@
       });
       popover.addEventListener("pointerleave", scheduleHoverHide);
 
+      let hadFocusOnClose = false;
+
+      popover.addEventListener("beforetoggle", event => {
+        if (event.newState === "closed") {
+          hadFocusOnClose = popover.contains(document.activeElement);
+        } else {
+          hadFocusOnClose = false;
+        }
+      });
+
       popover.addEventListener("toggle", event => {
         const isOpen = event.newState === "open";
         button.setAttribute("aria-expanded", String(isOpen));
         button.classList.toggle("is-active", isOpen);
         if (isOpen) {
+          hadFocusOnClose = false;
           activePopover = popover;
           activeTrigger = button;
           positionPopover(popover, button);
+          if (pinned) popover.focus({ preventScroll: true });
         } else {
+          const shouldRestore =
+            hadFocusOnClose || popover.contains(document.activeElement);
+          hadFocusOnClose = false;
           pinned = false;
           if (activePopover === popover) {
             activePopover = null;
             activeTrigger = null;
+          }
+          if (
+            shouldRestore &&
+            (!document.activeElement ||
+              document.activeElement === document.body ||
+              popover.contains(document.activeElement)) &&
+            typeof button.focus === "function"
+          ) {
+            button.focus();
           }
         }
       });

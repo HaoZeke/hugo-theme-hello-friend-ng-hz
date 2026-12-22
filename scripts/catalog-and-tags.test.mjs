@@ -363,6 +363,9 @@ function createTagFilterHarness({ url = "https://example.com/tags/" } = {}) {
       history: historyObj,
       URL,
       URLSearchParams,
+      // Run the debounced status update at once so assertions see the settled text.
+      setTimeout: fn => fn(),
+      clearTimeout() {},
     },
     { filename: "tag-filter.js" }
   );

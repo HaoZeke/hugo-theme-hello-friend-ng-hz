@@ -38,33 +38,90 @@
   {{- end -}}
   {{- return $u -}}
 {{- end -}}
+{{- define "partials/inline/meerkat-project-int.html" -}}
+  {{- $n := 0 -}}
+  {{- if and (ne . nil) (not (reflect.IsMap .)) (not (reflect.IsSlice .)) -}}
+    {{- $t := printf "%T" . -}}
+    {{- if findRE `^(?:int|uint)` $t 1 -}}
+      {{- with try (int .) -}}{{- if not .Err -}}{{- $n = .Value -}}{{- end -}}{{- end -}}
+    {{- else if findRE `^float` $t 1 -}}
+      {{- with try (float .) -}}
+        {{- if and (not .Err) (eq .Value .Value) (lt .Value 9e18) (gt .Value -9e18) -}}
+          {{- with try (int .Value) -}}{{- if not .Err -}}{{- $n = .Value -}}{{- end -}}{{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- else if or (eq $t "string") (eq $t "json.Number") -}}
+      {{- $s := strings.TrimSpace (printf "%v" .) -}}
+      {{- if findRE `^[+-]?\d+$` $s 1 -}}
+        {{- $norm := replaceRE `^([+-]?)0+(\d)` "$1$2" $s -}}
+        {{- with try (int $norm) -}}{{- if not .Err -}}{{- $n = .Value -}}{{- end -}}{{- end -}}
+      {{- else if findRE `^[+-]?\d+\.\d+$` $s 1 -}}
+        {{- with try (float $s) -}}
+          {{- if and (not .Err) (eq .Value .Value) (lt .Value 9e18) (gt .Value -9e18) -}}
+            {{- with try (int .Value) -}}{{- if not .Err -}}{{- $n = .Value -}}{{- end -}}{{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- return $n -}}
+{{- end -}}
 {{- $cfg := site.Params.Meerkat -}}
 {{- if not (and (ne $cfg nil) (not (partial "integration-enabled.html" $cfg))) -}}
 {{- $opts := cond (reflect.IsMap .) . dict -}}
-{{- $falsy := slice "false" "0" "no" "off" -}}
-{{- $showFair := not (in $falsy (lower (strings.TrimSpace (printf "%v" (index $opts "showFair"))))) -}}
-{{- $showCodebase := not (in $falsy (lower (strings.TrimSpace (printf "%v" (index $opts "showCodebase"))))) -}}
-{{- $showSustainability := not (in $falsy (lower (strings.TrimSpace (printf "%v" (index $opts "showSustainability"))))) -}}
-{{- $showStandards := not (in $falsy (lower (strings.TrimSpace (printf "%v" (index $opts "showStandards"))))) -}}
-{{- $chartClass := lower (strings.TrimSpace (printf "%v" ($opts.chartClass | default "plot"))) -}}
+{{- $falsy := slice "false" "0" "no" "off" "" -}}
+{{- $showFair := true -}}
+{{- if isset $opts "showFair" -}}
+  {{- $v := index $opts "showFair" -}}
+  {{- $showFair = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+{{- else if isset $opts "showfair" -}}
+  {{- $v := index $opts "showfair" -}}
+  {{- $showFair = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+{{- end -}}
+{{- $showCodebase := true -}}
+{{- if isset $opts "showCodebase" -}}
+  {{- $v := index $opts "showCodebase" -}}
+  {{- $showCodebase = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+{{- else if isset $opts "showcodebase" -}}
+  {{- $v := index $opts "showcodebase" -}}
+  {{- $showCodebase = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+{{- end -}}
+{{- $showSustainability := true -}}
+{{- if isset $opts "showSustainability" -}}
+  {{- $v := index $opts "showSustainability" -}}
+  {{- $showSustainability = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+{{- else if isset $opts "showsustainability" -}}
+  {{- $v := index $opts "showsustainability" -}}
+  {{- $showSustainability = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+{{- end -}}
+{{- $showStandards := true -}}
+{{- if isset $opts "showStandards" -}}
+  {{- $v := index $opts "showStandards" -}}
+  {{- $showStandards = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+{{- else if isset $opts "showstandards" -}}
+  {{- $v := index $opts "showstandards" -}}
+  {{- $showStandards = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+{{- end -}}
+{{- $chartClass := lower (strings.TrimSpace (printf "%v" (or (index $opts "chartClass") (index $opts "chartclass") "plot"))) -}}
 {{- if not (in (slice "plot" "diagram" "none") $chartClass) }}{{ $chartClass = "plot" }}{{ end -}}
 {{- $h := 2 -}}
 {{- $rawH := index $opts "headingLevel" -}}
+{{- if eq $rawH nil }}{{ $rawH = index $opts "headinglevel" }}{{ end -}}
 {{- if ne $rawH nil -}}
   {{- $hs := strings.TrimSpace (printf "%v" $rawH) -}}
-  {{- if findRE `^-?\d+$` $hs 1 }}{{ $h = int $hs }}{{ end -}}
+  {{- if findRE `^[2-5]$` $hs 1 }}{{ $h = int $hs }}{{ end -}}
 {{- end -}}
-{{- if lt $h 2 }}{{ $h = 2 }}{{ else if gt $h 5 }}{{ $h = 5 }}{{ end -}}
 {{- $subOpen := printf `<h%d class="meerkat-project-detail__subhead">` (add $h 1) | safeHTML -}}
 {{- $subClose := printf `</h%d>` (add $h 1) | safeHTML -}}
 {{- $dataName := strings.TrimSpace (printf "%v" ($opts.data | default "")) -}}
 {{- $snap := dict -}}
 {{- with $dataName -}}
-  {{- with index site.Data . -}}
+  {{- $siteData := partial "site-data.html" . -}}
+  {{- with index $siteData . -}}
     {{- if reflect.IsMap . }}{{ $snap = . }}{{ end -}}
   {{- else -}}
     {{- if in $dataName "." -}}
-      {{- $node := site.Data -}}
+      {{- $node := $siteData -}}
       {{- range split $dataName "." -}}
         {{- if reflect.IsMap $node }}{{ $node = index $node . | default dict }}{{ else }}{{ $node = dict }}{{ end -}}
       {{- end -}}
@@ -83,11 +140,14 @@
   {{- $fair := cond (reflect.IsMap $snap.fairness) $snap.fairness dict -}}
   {{- $schol := cond (reflect.IsMap $snap.scholarly) $snap.scholarly dict -}}
   {{- $totals := cond (reflect.IsMap $snap.totals) $snap.totals dict -}}
-  {{- $name := $project.name | default $gh.repo | default $dataName -}}
+  {{- $name := strings.TrimSpace (printf "%v" ($project.name | default $gh.repo | default $dataName | default "")) | default "Unnamed project" -}}
   {{- $repoURL := partial "inline/meerkat-project-url.html" ($gh.url | default $project.repo_url) -}}
   {{- if not $repoURL -}}
     {{- with $project.repo | default $gh.repo -}}
-      {{- if findRE `^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$` (printf "%v" .) 1 }}{{ $repoURL = printf "https://github.com/%v" . }}{{ end -}}
+      {{- $repoSlug := strings.TrimSpace (printf "%v" .) -}}
+      {{- if and (findRE `^[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*$` $repoSlug 1) (not (in $repoSlug "..")) -}}
+        {{- $repoURL = printf "https://github.com/%s" $repoSlug -}}
+      {{- end -}}
     {{- end -}}
   {{- end -}}
   {{- $docsURL := partial "inline/meerkat-project-url.html" $project.docs_url -}}
@@ -97,9 +157,9 @@
     {{- if and (not $tag) $t (ne (lower $t) "n/a") }}{{ $tag = $t }}{{ end -}}
   {{- end -}}
   {{- $license := strings.TrimSpace (printf "%v" ($git.license | default $project.license | default "")) -}}
-  {{- $fairTotal := int ($fair.total_count | default 0) -}}
-  {{- $fairPassed := int ($fair.passed_count | default 0) -}}
-  {{- $citations := int ($schol.total_citations | default $totals.citations | default 0) -}}
+  {{- $fairTotal := partial "inline/meerkat-project-int.html" $fair.total_count -}}
+  {{- $fairPassed := partial "inline/meerkat-project-int.html" $fair.passed_count -}}
+  {{- $citations := partial "inline/meerkat-project-int.html" ($schol.total_citations | default $totals.citations) -}}
   {{- $charts := slice -}}
   {{- with $opts.charts -}}
     {{- range cond (reflect.IsSlice .) . (split (printf "%v" .) ",") -}}
@@ -112,7 +172,7 @@
       {{ printf `<h%d class="meerkat-project-detail__name">` $h | safeHTML }}{{ $name }}{{ printf `</h%d>` $h | safeHTML }}
       {{- if or $tag $license }}
       <p class="meerkat-badges">
-        {{- with $tag }}<span class="meerkat-project__tag" title="Latest tag">{{ . }}</span>{{ end -}}
+        {{- with $tag }}<span class="meerkat-project__tag"><span class="screen-reader-text">Latest tag: </span>{{ . }}</span>{{ end -}}
         {{- with $license -}}
           {{- $licUpper := upper . -}}
           {{- if and (findRE `^[A-Za-z0-9][A-Za-z0-9.+-]*$` . 1) (not (in . "..")) (not (in (slice "NOASSERTION" "NONE" "N/A") $licUpper)) -}}
@@ -137,16 +197,16 @@
     <dl class="meerkat-rollup__kpis">
       <div class="meerkat-rollup__kpi">
         <dt>Downloads</dt>
-        <dd>{{ lang.FormatNumberCustom 0 (int ($totals.all_downloads | default 0)) }}</dd>
+        <dd>{{ lang.FormatNumberCustom 0 (partial "inline/meerkat-project-int.html" $totals.all_downloads) }}</dd>
       </div>
       <div class="meerkat-rollup__kpi">
         <dt>Stars</dt>
-        <dd>{{ lang.FormatNumberCustom 0 (int ($gh.stars | default 0)) }}</dd>
+        <dd>{{ lang.FormatNumberCustom 0 (partial "inline/meerkat-project-int.html" $gh.stars) }}</dd>
       </div>
       {{- range slice
-        (slice "Forks" (int ($gh.forks | default 0)))
+        (slice "Forks" (partial "inline/meerkat-project-int.html" $gh.forks))
         (slice "Citations" $citations)
-        (slice "Lines of code" (int ($code.total_code | default 0)))
+        (slice "Lines of code" (partial "inline/meerkat-project-int.html" $code.total_code))
       }}
         {{- if gt (index . 1) 0 }}
       <div class="meerkat-rollup__kpi">
@@ -185,14 +245,14 @@
         <tbody>
           {{- range . }}
             {{- $pkg := .pkg -}}
-            {{- $pkgName := $pkg.name | default .key -}}
+            {{- $pkgName := strings.TrimSpace (printf "%v" ($pkg.name | default .key | default "")) | default "Unnamed package" -}}
             {{- $pkgURL := partial "inline/meerkat-project-url.html" $pkg.url -}}
             {{- $ver := strings.TrimSpace (printf "%v" ($pkg.latest_version | default "")) }}
           <tr>
             <td>{{ .registry }}</td>
             <th scope="row">{{ with $pkgURL }}<a href="{{ . }}"{{ if hasPrefix . "https://" }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $pkgName }}</a>{{ else }}{{ $pkgName }}{{ end }}</th>
             <td>{{ if and $ver (ne (lower $ver) "n/a") }}<code>{{ $ver }}</code>{{ else }}&mdash;{{ end }}</td>
-            <td class="meerkat-num">{{ lang.FormatNumberCustom 0 (int ($pkg.downloads | default 0)) }}</td>
+            <td class="meerkat-num">{{ lang.FormatNumberCustom 0 (partial "inline/meerkat-project-int.html" $pkg.downloads) }}</td>
           </tr>
           {{- end }}
         </tbody>
@@ -211,8 +271,8 @@
           (slice "Citations" $citations)
           (slice "Works" (len $works))
           (slice "Zenodo records" (len $zenodo))
-          (slice "Zenodo downloads" (int ($schol.zenodo_downloads | default 0)))
-          (slice "Zenodo views" (int ($schol.zenodo_views | default 0)))
+          (slice "Zenodo downloads" (partial "inline/meerkat-project-int.html" $schol.zenodo_downloads))
+          (slice "Zenodo views" (partial "inline/meerkat-project-int.html" $schol.zenodo_views))
         }}
           {{- if gt (index . 1) 0 }}
         <div><dt>{{ index . 0 }}</dt><dd>{{ lang.FormatNumberCustom 0 (index . 1) }}</dd></div>
@@ -225,16 +285,20 @@
           {{- if reflect.IsMap . }}
             {{- $doi := strings.TrimPrefix "https://doi.org/" (strings.TrimSpace (printf "%v" (.doi | default ""))) -}}
             {{- $href := "" -}}
-            {{- if findRE `^10\.\d{4,9}/[^\s"<>]+$` $doi 1 }}{{ $href = printf "https://doi.org/%s" $doi }}{{ else }}{{ $doi = "" }}{{ end -}}
+            {{- if and (findRE `^10\.\d{4,9}/[^\x00-\x1f\x7f\s\\<>"'\x60?#]+$` $doi 1) (not (in $doi "..")) -}}
+              {{- $href = printf "https://doi.org/%s" $doi -}}
+            {{- else -}}
+              {{- $doi = "" -}}
+            {{- end -}}
             {{- if not $href }}{{ $href = partial "inline/meerkat-project-url.html" .url }}{{ end -}}
             {{- $title := .title | default $doi | default "Untitled work" -}}
-            {{- $cites := int (.citations | default .cited_by_count | default 0) -}}
-            {{- $dl := int (.downloads | default 0) }}
+            {{- $cites := partial "inline/meerkat-project-int.html" (.citations | default .cited_by_count) -}}
+            {{- $dl := partial "inline/meerkat-project-int.html" .downloads }}
         <li>
           {{- if $href }}<a href="{{ $href }}"{{ if hasPrefix $href "https://" }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $title }}</a>{{ else }}{{ $title }}{{ end -}}
           {{- with .year }} <span class="meerkat-project-detail__muted">({{ . }})</span>{{ end -}}
-          {{- if gt $cites 0 }} <span class="meerkat-project-detail__muted">· {{ lang.FormatNumberCustom 0 $cites }} citations</span>{{ end -}}
-          {{- if gt $dl 0 }} <span class="meerkat-project-detail__muted">· {{ lang.FormatNumberCustom 0 $dl }} downloads</span>{{ end -}}
+          {{- if gt $cites 0 }} <span class="meerkat-project-detail__muted">· {{ lang.FormatNumberCustom 0 $cites }} {{ if eq $cites 1 }}citation{{ else }}citations{{ end }}</span>{{ end -}}
+          {{- if gt $dl 0 }} <span class="meerkat-project-detail__muted">· {{ lang.FormatNumberCustom 0 $dl }} {{ if eq $dl 1 }}download{{ else }}downloads{{ end }}</span>{{ end -}}
         </li>
           {{- end }}
         {{- end }}
@@ -244,12 +308,12 @@
     {{- end }}
 
     {{- if $showCodebase }}
-      {{- $totalCode := int ($code.total_code | default 0) -}}
+      {{- $totalCode := partial "inline/meerkat-project-int.html" $code.total_code -}}
       {{- $langs := slice -}}
       {{- if and (gt $totalCode 0) (reflect.IsSlice $code.languages) -}}
         {{- range $code.languages -}}
           {{- if reflect.IsMap . -}}
-            {{- $n := int (.code | default 0) -}}
+            {{- $n := partial "inline/meerkat-project-int.html" .code -}}
             {{- if gt $n 0 }}{{ $langs = $langs | append (dict "name" (.name | default "Other") "code" $n) }}{{ end -}}
           {{- end -}}
         {{- end -}}
@@ -260,8 +324,8 @@
       {{ $subOpen }}Codebase{{ $subClose }}
       <p class="meerkat-project-detail__muted">
         {{- lang.FormatNumberCustom 0 $totalCode }} lines of code
-        {{- $totalFiles := int ($code.total_files | default 0) -}}
-        {{- if gt $totalFiles 0 }} across {{ lang.FormatNumberCustom 0 $totalFiles }} files{{ end }}
+        {{- $totalFiles := partial "inline/meerkat-project-int.html" $code.total_files -}}
+        {{- if gt $totalFiles 0 }} across {{ lang.FormatNumberCustom 0 $totalFiles }} {{ if eq $totalFiles 1 }}file{{ else }}files{{ end }}{{ end }}
         {{- if gt (len .) (len $top) }}; top {{ len $top }} of {{ len . }} languages shown{{ end }}.
       </p>
       <table class="meerkat-langs">
@@ -304,9 +368,9 @@
           {{- if ge (float $v) 0.0 }}{{ $health = $health | append (dict "label" (index . 0) "value" (printf "%s%s" (lang.FormatNumberCustom (index . 2) (float $v)) (index . 3))) }}{{ end -}}
         {{- end -}}
       {{- end -}}
-      {{- $totalDeps := int ($sus.total_deps | default 0) -}}
+      {{- $totalDeps := partial "inline/meerkat-project-int.html" $sus.total_deps -}}
       {{- if gt $totalDeps 0 -}}
-        {{- $health = $health | append (dict "label" "Outdated dependencies" "value" (printf "%d/%d" (int ($sus.outdated_deps | default 0)) $totalDeps)) -}}
+        {{- $health = $health | append (dict "label" "Outdated dependencies" "value" (printf "%d/%d" (partial "inline/meerkat-project-int.html" $sus.outdated_deps) $totalDeps)) -}}
       {{- end -}}
       {{- if eq (printf "%T" (index $git "has_ci")) "bool" -}}
         {{- $health = $health | append (dict "label" "Continuous integration" "value" (cond (eq $git.has_ci true) "Yes" "No")) -}}
@@ -388,9 +452,10 @@
     {{- if $showStandards }}
       {{- $std := $snap.standards | default $snap.exports | default dict -}}
       {{- if not (reflect.IsMap $std) }}{{ $std = dict }}{{ end -}}
+      {{- $optCitationCff := or (index $opts "citationCff") (index $opts "citationcff") -}}
       {{- $links := slice -}}
       {{- range slice
-        (slice "CITATION.cff" $opts.citationCff $std.citation_cff $std.citationCff)
+        (slice "CITATION.cff" $optCitationCff $std.citation_cff (or $std.citationCff $std.citationcff))
         (slice "codemeta.json" $opts.codemeta $std.codemeta $std.codemeta_json)
         (slice "RO-Crate" $opts.rocrate $std.rocrate $std.ro_crate)
         (slice "SBOM" $opts.sbom $std.sbom $std.sbom_url)

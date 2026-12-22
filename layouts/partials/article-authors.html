@@ -1,7 +1,6 @@
 {{- $out := slice -}}
-{{- with .Params.author -}}
-  {{- $items := slice . -}}
-  {{- if reflect.IsSlice . -}}{{- $items = . -}}{{- end -}}
+{{- with or .Params.author .Params.authors -}}
+  {{- $items := cond (reflect.IsSlice .) . (slice .) -}}
   {{- range $items -}}
     {{- $val := "" -}}
     {{- if reflect.IsMap . -}}
@@ -18,22 +17,28 @@
   {{- end -}}
 {{- end -}}
 {{- if eq (len $out) 0 -}}
-  {{- $fallback := "" -}}
   {{- with or site.Params.author site.Params.Author -}}
-    {{- if reflect.IsMap . -}}
-      {{- $raw := index . "byline" | default (index . "name") | default (index . "Byline") | default (index . "Name") -}}
-      {{- if and $raw (not (reflect.IsMap $raw)) (not (reflect.IsSlice $raw)) -}}
-        {{- $fallback = printf "%v" $raw | strings.TrimSpace -}}
+    {{- $items := cond (reflect.IsSlice .) . (slice .) -}}
+    {{- range $items -}}
+      {{- $val := "" -}}
+      {{- if reflect.IsMap . -}}
+        {{- $raw := index . "byline" | default (index . "name") | default (index . "Byline") | default (index . "Name") -}}
+        {{- if and $raw (not (reflect.IsMap $raw)) (not (reflect.IsSlice $raw)) -}}
+          {{- $val = printf "%v" $raw | strings.TrimSpace -}}
+        {{- end -}}
+      {{- else if and . (not (reflect.IsSlice .)) -}}
+        {{- $val = printf "%v" . | strings.TrimSpace -}}
       {{- end -}}
-    {{- else if not (reflect.IsSlice .) -}}
-      {{- $fallback = printf "%v" . | strings.TrimSpace -}}
+      {{- if $val -}}
+        {{- $out = $out | append $val -}}
+      {{- end -}}
     {{- end -}}
   {{- end -}}
-  {{- if not $fallback -}}
-    {{- $fallback = site.Title | default "" | strings.TrimSpace -}}
-  {{- end -}}
-  {{- if $fallback -}}
-    {{- $out = slice $fallback -}}
+  {{- if eq (len $out) 0 -}}
+    {{- $fallback := site.Title | default "" | strings.TrimSpace -}}
+    {{- if $fallback -}}
+      {{- $out = slice $fallback -}}
+    {{- end -}}
   {{- end -}}
 {{- end -}}
 {{- return $out -}}

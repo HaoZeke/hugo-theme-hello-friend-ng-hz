@@ -2,15 +2,23 @@
   const bar = document.querySelector("[data-archive-filter]");
   if (!bar) return;
 
+  if (document.querySelector(".navPagi, .pagination, .pagelist, [data-paginate]")) {
+    bar.hidden = true;
+    return;
+  }
+
   const root = bar.closest("main") || document;
   const entries = Array.from(root.querySelectorAll(".archive-entry"));
-  if (entries.length < 2) return;
-
   const years = Array.from(root.querySelectorAll(".archive-year"));
+  if (entries.length < 2 || !years.length) return;
   const chips = Array.from(bar.querySelectorAll("[data-filter-kind]"));
   const input = bar.querySelector("[data-archive-filter-input]");
   const status = bar.querySelector("[data-archive-filter-status]");
   const empty = root.querySelector("[data-archive-filter-empty]");
+
+  const msgNoMatches = (status && status.dataset.msgNoMatches) || "No matches";
+  const msgShowing = (status && status.dataset.msgShowing) || "Showing {visible} of {total}";
+  const msgAll = (status && status.dataset.msgAll) || "Showing all {total} entries";
 
   const hasCode = entries.some((el) => el.dataset.hasCode === "true");
   const hasSeries = entries.some((el) => el.dataset.inSeries === "true");
@@ -23,9 +31,26 @@
 
   bar.hidden = false;
 
+  const STATUS_DEBOUNCE_MS = 250;
   let activeKind = "all";
+  let wasFiltering = false;
+  let statusTimer = 0;
 
-  function applyFilter() {
+  function setStatus(message, immediate, onDone) {
+    if (!status) return;
+    clearTimeout(statusTimer);
+    if (immediate) {
+      status.textContent = message;
+      if (onDone) onDone();
+    } else {
+      statusTimer = setTimeout(() => {
+        status.textContent = message;
+        if (onDone) onDone();
+      }, STATUS_DEBOUNCE_MS);
+    }
+  }
+
+  function applyFilter(immediate = false) {
     const rawQuery = input ? input.value.trim().toLowerCase() : "";
     const tokens = rawQuery ? rawQuery.split(/\s+/).filter(Boolean) : [];
     const filtering = activeKind !== "all" || tokens.length > 0;
@@ -72,12 +97,21 @@
     }
 
     if (status) {
-      if (!filtering) {
-        status.textContent = "";
-      } else if (visibleTotal === 0) {
-        status.textContent = "No matches";
+      if (filtering) {
+        wasFiltering = true;
+        const message = visibleTotal === 0
+          ? msgNoMatches
+          : msgShowing
+              .replace("{visible}", String(visibleTotal))
+              .replace("{total}", String(entries.length));
+        setStatus(message, immediate);
+      } else if (wasFiltering) {
+        const message = msgAll.replace("{total}", String(entries.length));
+        setStatus(message, immediate, () => {
+          wasFiltering = false;
+        });
       } else {
-        status.textContent = `Showing ${visibleTotal} of ${entries.length}`;
+        setStatus("", immediate);
       }
     }
   }
@@ -88,18 +122,24 @@
       for (const c of chips) {
         c.setAttribute("aria-pressed", String(c === chip));
       }
-      applyFilter();
+      applyFilter(false);
     });
   }
 
   if (input) {
-    input.addEventListener("input", applyFilter);
+    input.addEventListener("input", () => applyFilter(false));
     input.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && input.value) {
         event.preventDefault();
         input.value = "";
-        applyFilter();
+        applyFilter(false);
       }
     });
   }
+
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) applyFilter(true);
+  });
+
+  applyFilter(true);
 })();

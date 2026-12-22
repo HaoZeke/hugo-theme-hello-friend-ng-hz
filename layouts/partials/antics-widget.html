@@ -23,18 +23,21 @@
 
   {{- if reflect.IsMap . -}}
     {{- with index . "host" }}{{ $host = strings.TrimSpace (printf "%v" .) }}{{ end -}}
-    {{- with or (index . "signedToken") (index . "signedtoken") (index . "token") }}{{ $signedToken = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- with or (index . "signedToken") (index . "signedtoken") (index . "widgetToken") (index . "widgettoken") (index . "token") }}{{ $signedToken = strings.TrimSpace (printf "%v" .) }}{{ end -}}
     {{- with or (index . "shareWidgetUrl") (index . "sharewidgeturl") (index . "src") }}{{ $shareWidgetURL = strings.TrimSpace (printf "%v" .) }}{{ end -}}
-    {{- with or (index . "dashboardUrl") (index . "shareUrl") (index . "shareurl") }}{{ $dashboardURL = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- with or (index . "dashboardUrl") (index . "dashboardurl") (index . "shareUrl") (index . "shareurl") }}{{ $dashboardURL = strings.TrimSpace (printf "%v" .) }}{{ end -}}
     {{- with index . "mode" }}{{ $mode = lower (strings.TrimSpace (printf "%v" .)) }}{{ end -}}
     {{- with index . "title" }}{{ $title = strings.TrimSpace (printf "%v" .) }}{{ end -}}
     {{- with or (index . "linkLabel") (index . "linklabel") }}{{ $linkLabel = strings.TrimSpace (printf "%v" .) }}{{ end -}}
     {{- with index . "period" }}{{ $period = lower (strings.TrimSpace (printf "%v" .)) }}{{ end -}}
     {{- with index . "theme" }}{{ $theme = lower (strings.TrimSpace (printf "%v" .)) }}{{ end -}}
     {{- with index . "tag" }}{{ $tag = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- $falsy := slice "false" "0" "no" "off" "" -}}
     {{- if isset . "showLink" -}}
-      {{- $falsy := slice "false" "0" "no" "off" "" -}}
       {{- $rawShow := index . "showLink" -}}
+      {{- $showLink = and (ne $rawShow nil) (not (not $rawShow)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $rawShow))))) -}}
+    {{- else if isset . "showlink" -}}
+      {{- $rawShow := index . "showlink" -}}
       {{- $showLink = and (ne $rawShow nil) (not (not $rawShow)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $rawShow))))) -}}
     {{- end -}}
   {{- end -}}
@@ -58,7 +61,7 @@
       {{- if not .Err -}}
         {{- with .Value -}}
           {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (eq .RawQuery "") (eq .Fragment "") -}}
-            {{- $validHost = printf "https://%s%s" .Host (strings.TrimRight "/" .Path) -}}
+            {{- $validHost = printf "https://%s%s" .Host (strings.TrimRight "/" .EscapedPath) -}}
             {{- $validHostName = lower .Hostname -}}
             {{- $validHostPort = cond (ne .Port "") .Port "443" -}}
           {{- end -}}
@@ -82,23 +85,24 @@
               {{- warnf "Antics shareWidgetUrl (%s) rejected; must be https:// without userinfo and match configured Antics host (%s)." $shareWidgetURL $validHost -}}
             {{- end -}}
           {{- end -}}
+        {{- else -}}
+          {{- warnf "Antics shareWidgetUrl (%s) rejected; invalid URL." $shareWidgetURL -}}
         {{- end -}}
       {{- end -}}
+    {{- else -}}
+      {{- warnf "Antics shareWidgetUrl (%s) rejected; must be https:// without invalid characters and match configured Antics host (%s)." $shareWidgetURL $host -}}
     {{- end -}}
   {{- else if and $validHost (findRE $signedTokenPattern $signedToken) -}}
     {{- $iframeSrc = printf "%s/d/%s/widget" $validHost $signedToken -}}
     {{- $derivedDashboard = printf "%s/d/%s" $validHost $signedToken -}}
   {{- end -}}
 
-  {{- $siteOriginKey := "" -}}
+  {{- $siteHost := "" -}}
   {{- with try (urls.Parse site.BaseURL) -}}
     {{- if not .Err -}}
       {{- with .Value -}}
         {{- if and (in (slice "http" "https") (lower .Scheme)) (ne .Hostname "") -}}
-          {{- $sScheme := lower .Scheme -}}
-          {{- $sDefPort := cond (eq $sScheme "https") "443" "80" -}}
-          {{- $sPort := cond (ne .Port "") .Port $sDefPort -}}
-          {{- $siteOriginKey = printf "%s|%s|%s" $sScheme (lower .Hostname) $sPort -}}
+          {{- $siteHost = lower .Hostname -}}
         {{- end -}}
       {{- end -}}
     {{- end -}}
@@ -116,30 +120,47 @@
     {{- with try (urls.Parse $iframeSrc) -}}
       {{- if not .Err -}}
         {{- with .Value -}}
-          {{- $tPort := cond (ne .Port "") .Port "443" -}}
-          {{- $targetOriginKey := printf "https|%s|%s" (lower .Hostname) $tPort -}}
-          {{- if and (ne $siteOriginKey "") (eq $targetOriginKey $siteOriginKey) -}}
-            {{- warnf "Antics widget host (%s) matches site origin; refusing to render allow-scripts allow-same-origin iframe." $validHost -}}
+          {{- $targetHost := lower .Hostname -}}
+          {{- if eq $siteHost "" -}}
+            {{- warnf "site.BaseURL has no parseable hostname; refusing to render Antics allow-scripts allow-same-origin iframe." -}}
+          {{- else if eq $targetHost $siteHost -}}
+            {{- warnf "Antics widget host (%s) matches site hostname (%s); refusing to render allow-scripts allow-same-origin iframe." $validHost $siteHost -}}
           {{- else if and (eq .Scheme "https") (ne .Hostname "") (not .User) -}}
+            {{- $overridePeriod := in (slice "today" "7d" "30d" "12mo") $period -}}
+            {{- $overrideTheme := ne $declaredTheme "auto" -}}
+            {{- $overrideTag := ne $tag "" -}}
+            {{- $hasExistingTheme := false -}}
             {{- $queryParts := slice -}}
             {{- if .RawQuery -}}
-              {{- $queryParts = $queryParts | append .RawQuery -}}
+              {{- range split .RawQuery "&" -}}
+                {{- if ne . "" -}}
+                  {{- $kv := split . "=" -}}
+                  {{- $k := lower (index $kv 0) -}}
+                  {{- if and $overridePeriod (eq $k "period") -}}
+                  {{- else if and $overrideTheme (eq $k "theme") -}}
+                  {{- else if and $overrideTag (eq $k "tag") -}}
+                  {{- else -}}
+                    {{- if eq $k "theme" -}}{{- $hasExistingTheme = true -}}{{- end -}}
+                    {{- $queryParts = $queryParts | append . -}}
+                  {{- end -}}
+                {{- end -}}
+              {{- end -}}
             {{- end -}}
-            {{- if in (slice "today" "7d" "30d" "12mo") $period -}}
+            {{- if $overridePeriod -}}
               {{- $queryParts = $queryParts | append (printf "period=%s" ($period | urlquery)) -}}
             {{- end -}}
-            {{- if or (ne $declaredTheme "auto") (not (findRE `(?:^|&)theme=` .RawQuery)) -}}
+            {{- if or $overrideTheme (not $hasExistingTheme) -}}
               {{- $queryParts = $queryParts | append (printf "theme=%s" ($resolvedTheme | urlquery)) -}}
             {{- end -}}
-            {{- if $tag -}}
+            {{- if $overrideTag -}}
               {{- $queryParts = $queryParts | append (printf "tag=%s" ($tag | urlquery)) -}}
             {{- end -}}
-            {{- $finalSrc = printf "https://%s%s" .Host .Path -}}
+            {{- $finalSrc = printf "https://%s%s" .Host .EscapedPath -}}
             {{- if gt (len $queryParts) 0 -}}
               {{- $finalSrc = printf "%s?%s" $finalSrc (delimit $queryParts "&") -}}
             {{- end -}}
-            {{- if .Fragment -}}
-              {{- $finalSrc = printf "%s#%s" $finalSrc .Fragment -}}
+            {{- with .EscapedFragment -}}
+              {{- $finalSrc = printf "%s#%s" $finalSrc . -}}
             {{- end -}}
           {{- end -}}
         {{- end -}}

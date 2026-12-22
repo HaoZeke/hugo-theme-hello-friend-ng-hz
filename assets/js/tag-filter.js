@@ -35,7 +35,22 @@
   const emptyMsg = document.querySelector("#tag-empty-msg");
   const clearBtn = document.querySelector("#tag-clear");
   const topicFilter = field.closest(".topic-filter");
+  const totalTags = rankedEntries.length;
+  const STATUS_DEBOUNCE_MS = 250;
   let placedMode = "alpha";
+  let statusTimer = 0;
+  let wasFiltered = false;
+
+  // Debounced so that screen readers announce the settled result, not every keystroke.
+  function setStatus(message, immediate) {
+    if (!count) return;
+    clearTimeout(statusTimer);
+    if (immediate) {
+      count.textContent = message;
+    } else {
+      statusTimer = setTimeout(() => { count.textContent = message; }, STATUS_DEBOUNCE_MS);
+    }
+  }
 
   function currentSort() {
     if (sortSelect && rankedList && sortSelect.value === "count") return "count";
@@ -80,7 +95,7 @@
     }
   }
 
-  function filterTags(shouldSyncUrl = false) {
+  function filterTags(fromUser = false) {
     const raw = field.value.trim();
     const query = raw.toLowerCase();
     const words = query ? query.split(/\s+/).filter(Boolean) : [];
@@ -123,17 +138,18 @@
         emptyMsg.textContent = noMatch ? "No tags match “" + raw + "”." : "";
       }
     }
-    if (count) {
-      if (query) {
-        count.textContent = matches === 0 ? "No matching tags" :
-          matches === 1 ? "1 matching tag" : matches + " matching tags";
-      } else if (mode === "count") {
-        count.textContent = "Sorted by most entries";
-      } else {
-        count.textContent = "";
-      }
+    let message = "";
+    if (query) {
+      wasFiltered = true;
+      message = matches === 0 ? "No matching tags" :
+        matches === 1 ? "1 matching tag" : matches + " matching tags";
+    } else if (mode === "count") {
+      message = "Sorted by most entries";
+    } else if (wasFiltered) {
+      message = totalTags === 1 ? "Showing 1 tag" : "Showing all " + totalTags + " tags";
     }
-    if (shouldSyncUrl) syncUrl(raw, mode);
+    setStatus(message, !fromUser);
+    if (fromUser) syncUrl(raw, mode);
   }
 
   function firstVisibleLink() {

@@ -10,9 +10,10 @@
 // Requires `parse5` (devDependency) and Snapper's wasm-pack artifacts
 // (`snapper_fmt.js` and `snapper_fmt_bg.wasm`) inside `[publicDir]/snapper-wasm`
 // (or the directory given via `--wasm`).
-import { lstatSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { lstatSync, readFileSync, readdirSync, realpathSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import vm from "node:vm";
@@ -57,7 +58,25 @@ async function loadParse5() {
   }
 }
 
-const reader = loadReader();
+export const reader = loadReader();
+
+function writeFileAtomicSync(targetPath, content) {
+  const dir = dirname(targetPath);
+  const base = basename(targetPath);
+  const mode = lstatSync(targetPath).mode & 0o777;
+  const tmpPath = join(dir, `.${base}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`);
+  try {
+    writeFileSync(tmpPath, content, { encoding: "utf8", flag: "wx", mode });
+    renameSync(tmpPath, targetPath);
+  } catch (err) {
+    try {
+      unlinkSync(tmpPath);
+    } catch {
+      // Ignore cleanup errors if the temp file was never created.
+    }
+    throw err;
+  }
+}
 
 export async function annotate(source, format, parseFn, options = {}) {
   const parse = parseFn || await loadParse5();
@@ -75,6 +94,7 @@ export async function annotate(source, format, parseFn, options = {}) {
       if (!tag || attr("data-snapper-cuts") !== undefined) return;
       if (source.slice(tag.startOffset, tag.startOffset + 2).toLowerCase() !== "<p") return;
       const { text } = reader.collect(node);
+      if (!text.trim()) return;
       if (options.maxWidth === undefined && !reader.maySplit(text, clauseBreaks)) return;
       const offsets = reader.sentenceBreaks(text, format);
       const value = [text.length, ...offsets].join(",");
@@ -180,51 +200,61 @@ export async function prepare(directory, wasmDir, options = {}) {
   const api = await import(pathToFileURL(jsPath));
   await api.default({ module_or_path: readFileSync(wasmPath) });
   const config = new api.WasmConfig();
-  config.set_format(api.WasmFormat.Plaintext);
-  if (options.lang && typeof config.set_lang === "function") {
-    config.set_lang(options.lang);
-  }
-  if (typeof options.clauseBreaks === "boolean" && typeof config.set_clause_breaks === "function") {
-    config.set_clause_breaks(options.clauseBreaks);
-  }
-  if (typeof options.lowercaseStarts === "boolean" && typeof config.set_lowercase_starts === "function") {
-    config.set_lowercase_starts(options.lowercaseStarts);
-  }
-  if (
-    typeof options.maxWidth === "number" &&
-    Number.isInteger(options.maxWidth) &&
-    options.maxWidth >= 0 &&
-    typeof config.set_max_width === "function"
-  ) {
-    config.set_max_width(options.maxWidth);
-  }
-  if (Array.isArray(options.extraAbbr) && typeof config.add_abbreviation === "function") {
-    for (const abbr of options.extraAbbr) {
-      const trimmed = String(abbr).trim();
-      if (trimmed) config.add_abbreviation(trimmed);
-    }
-  }
-  const format = text => api.formatText(text, config);
   let files = 0;
   let total = 0;
   try {
+    config.set_format(api.WasmFormat.Plaintext);
+    if (options.lang && typeof config.set_lang === "function") {
+      config.set_lang(options.lang);
+    }
+    if (options.clauseBreaks === true && typeof config.set_clause_breaks !== "function") {
+      throw new Error(
+        "Snapper WASM bundle does not support --clause-breaks (missing WasmConfig.set_clause_breaks)"
+      );
+    }
+    if (typeof options.clauseBreaks === "boolean" && typeof config.set_clause_breaks === "function") {
+      config.set_clause_breaks(options.clauseBreaks);
+    }
+    if (options.lowercaseStarts === true && typeof config.set_lowercase_starts !== "function") {
+      throw new Error(
+        "Snapper WASM bundle does not support --lowercase-starts (missing WasmConfig.set_lowercase_starts)"
+      );
+    }
+    if (typeof options.lowercaseStarts === "boolean" && typeof config.set_lowercase_starts === "function") {
+      config.set_lowercase_starts(options.lowercaseStarts);
+    }
+    if (
+      typeof options.maxWidth === "number" &&
+      Number.isInteger(options.maxWidth) &&
+      options.maxWidth >= 0 &&
+      typeof config.set_max_width === "function"
+    ) {
+      config.set_max_width(options.maxWidth);
+    }
+    if (Array.isArray(options.extraAbbr) && typeof config.add_abbreviation === "function") {
+      for (const abbr of options.extraAbbr) {
+        const trimmed = String(abbr).trim();
+        if (trimmed) config.add_abbreviation(trimmed);
+      }
+    }
+    const format = text => api.formatText(text, config);
     for (const entry of readdirSync(rootReal, { recursive: true, withFileTypes: true })) {
       if (!entry.isFile() || entry.isSymbolicLink() || !entry.name.endsWith(".html")) continue;
       const candidate = join(entry.parentPath || entry.path || rootReal, entry.name);
       const real = realpathSync(candidate);
       const rel = relative(rootReal, real);
-      if (rel.startsWith("..") || rel.startsWith("/")) continue;
+      if (rel === ".." || rel.startsWith("../") || rel.startsWith(".." + sep) || isAbsolute(rel)) continue;
       const source = readFileSync(real, "utf8");
       if (!READING_HINT_RE.test(source)) continue;
       const { html, count } = await annotate(source, format, parse, options);
       if (count) {
-        writeFileSync(real, html);
+        writeFileAtomicSync(real, html);
         files++;
         total += count;
       }
     }
   } finally {
-    config.free();
+    if (typeof config.free === "function") config.free();
   }
   console.log(`Snapper prepared ${total} paragraphs across ${files} pages`);
   return { files, total };

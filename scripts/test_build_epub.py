@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import contextlib
 import io
 import sys
@@ -6,6 +8,7 @@ import unittest
 import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -116,6 +119,42 @@ end subroutine</code></pre>
     )
 
 
+XHTML = "{http://www.w3.org/1999/xhtml}"
+SVG = "{http://www.w3.org/2000/svg}"
+MATHML = "{http://www.w3.org/1998/Math/MathML}"
+XLINK_HREF = "{http://www.w3.org/1999/xlink}href"
+
+
+def _write_post(root: Path, slug: str, body: str) -> str:
+    """Write a built post around an article body and return its URL path."""
+    post_dir = root / "posts" / slug
+    post_dir.mkdir(parents=True)
+    (post_dir / "index.html").write_text(
+        f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>{slug}</title>
+  <link rel="canonical" href="https://example.com/posts/{slug}/">
+  <meta property="article:published_time" content="2026-12-21T00:00:00Z">
+</head>
+<body><main><article><h1>{slug}</h1><div class="post-content">{body}</div></article></main></body>
+</html>
+""",
+        encoding="utf-8",
+    )
+    return f"/posts/{slug}/"
+
+
+def _read_book(path: Path) -> dict[str, ET.Element]:
+    with zipfile.ZipFile(path, "r") as zf:
+        return {
+            name.removeprefix("OEBPS/"): ET.fromstring(zf.read(name))
+            for name in zf.namelist()
+            if name.endswith((".xhtml", ".opf", ".ncx"))
+        }
+
+
 class TestBuildEpub(unittest.TestCase):
     def test_single_post_epub_structure_and_stripping(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -214,10 +253,7 @@ class TestBuildEpub(unittest.TestCase):
                     a.attrib.get(epub_type_attr): a.attrib.get("href")
                     for a in landmarks_nav.findall(".//x:a", namespaces=xhtml_ns)
                 }
-                self.assertEqual(
-                    landmark_links,
-                    {"toc": "nav.xhtml#toc", "bodymatter": "ch01.xhtml"},
-                )
+                self.assertEqual(landmark_links, {"bodymatter": "ch01.xhtml"})
 
     def test_series_anthology_order_dedup_and_internal_links(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -560,9 +596,9 @@ class TestBuildEpub(unittest.TestCase):
                 self.assertIn("[Missing figure & chart]", full_text)
                 self.assertIn("[Blocked symlink]", full_text)
 
-                imgs = ch1_root.findall(".//x:img", namespaces=xhtml_ns)
-                self.assertEqual(len(imgs), 1)
-                self.assertEqual(imgs[0].attrib["src"], "https://cdn.example.org/remote.png")
+                self.assertEqual(ch1_root.findall(".//x:img", namespaces=xhtml_ns), [])
+                remote = ch1_root.find(".//x:a[@href='https://cdn.example.org/remote.png']", namespaces=xhtml_ns)
+                self.assertEqual(remote.text, "External diagram")
 
     def test_webp_prefers_sibling_png_and_explicit_noncore_mime_types(self) -> None:
         self.assertEqual(build_epub.IMAGE_MIME_TYPES[".webp"], "image/webp")
@@ -827,10 +863,9 @@ class TestBuildEpub(unittest.TestCase):
                 ch1_root = ET.fromstring(zf.read("OEBPS/ch01.xhtml"))
                 xhtml_ns = {"x": "http://www.w3.org/1999/xhtml"}
                 imgs = ch1_root.findall(".//x:img", namespaces=xhtml_ns)
-                self.assertEqual(len(imgs), 3)
+                self.assertEqual(len(imgs), 2)
                 self.assertTrue(imgs[0].attrib["src"].startswith("images/plot-"))
                 self.assertEqual(imgs[0].attrib["src"], imgs[1].attrib["src"])
-                self.assertEqual(imgs[2].attrib["src"], "https://cdn.example.org/remote.png")
 
     def test_list_all_series_skips_hugo_alias_redirects(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -962,6 +997,416 @@ class TestBuildEpub(unittest.TestCase):
                 self.assertIn('href="https://example.com/blog/about/"', ch1)
                 self.assertIn('src="images/plot-', ch1)
                 self.assertIn('href="ch01.xhtml"', ch2)
+
+    def _chapter(self, body: str) -> ET.Element:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "public"
+            out = Path(tmp) / "book.epub"
+            build_epub.build_epub(root, [_write_post(root, "sample", body)], out)
+            return _read_book(out)["ch01.xhtml"].find(f".//{XHTML}div[@class='chapter-body']")
+
+    def test_left_out_end_tags_are_implied(self) -> None:
+        chapter = self._chapter(
+            "<p>One<p>Two <em>words</em><ul><li>First<li>Second <b>bold<li>Third</ul>"
+            "<dl><dt>Term<dd>Meaning<dt>Other<dd>More</dl>"
+            "<table><thead><tr><th>A<th>B<tbody><tr><td>1<td>2<tr><td><ul><li>x</ul><td><p>4</table>"
+            "<p>Last<div>Block</div>"
+        )
+        self.assertEqual([el.tag.removeprefix(XHTML) for el in chapter], ["p", "p", "ul", "dl", "table", "p", "div"])
+        self.assertEqual(["".join(li.itertext()) for li in chapter.find(f"{XHTML}ul")], ["First", "Second bold", "Third"])
+        self.assertEqual([el.tag.removeprefix(XHTML) for el in chapter.find(f"{XHTML}dl")], ["dt", "dd", "dt", "dd"])
+        rows = [["".join(cell.itertext()) for cell in row] for row in chapter.iter(f"{XHTML}tr")]
+        self.assertEqual(rows, [["A", "B"], ["1", "2"], ["x", "4"]])
+        self.assertEqual(
+            [el.tag.removeprefix(XHTML) for el in chapter.find(f"{XHTML}table")], ["thead", "tbody"]
+        )
+
+    def test_inline_svg_keeps_names_styles_and_references(self) -> None:
+        chapter = self._chapter(
+            '<svg viewBox="0 0 9 9" preserveAspectRatio="none"><style>.a > .b { fill: red }</style>'
+            '<linearGradient id="g" gradientUnits="userSpaceOnUse"/><use xlink:href="#g"/>'
+            '<foreignObject><div class="label">Text<br></div></foreignObject></svg>'
+        )
+        svg = chapter.find(f"{SVG}svg")
+        self.assertEqual(svg.attrib, {"viewBox": "0 0 9 9", "preserveAspectRatio": "none"})
+        self.assertEqual(svg.findtext(f"{SVG}style"), ".a > .b { fill: red }")
+        self.assertEqual(svg.find(f"{SVG}linearGradient").get("gradientUnits"), "userSpaceOnUse")
+        self.assertEqual(svg.find(f"{SVG}use").get(XLINK_HREF), "#g")
+        self.assertEqual(svg.findtext(f"{SVG}foreignObject/{XHTML}div"), "Text")
+
+    def test_only_attributes_xhtml_allows_are_kept(self) -> None:
+        inline = "data:image/gif;base64,R0lGODlhAQABAAAAACw="
+        chapter = self._chapter(
+            '<div id="refs" class="references" entry-spacing="0" data-style="apa" aria-label="Sources" onclick="x()">'
+            '<table border="1" WIDTH="300"><tr><td align="right" colspan="2">1</td></tr></table></div>'
+            f'<p><img src="{inline}" width="100%" height="40%" style="border: 0" loading="lazy" srcset="{inline} 2x">'
+            f'<img src="{inline}" alt="Dot" width="4" height="3"></p>'
+            '<p><math display="block"><mo stretchy="false">(</mo></math></p>'
+        )
+        self.assertEqual(
+            chapter.find(f"{XHTML}div").attrib,
+            {"id": "refs", "class": "references", "data-style": "apa", "aria-label": "Sources"},
+        )
+        self.assertEqual(chapter.find(f".//{XHTML}table").attrib, {"style": "width: 300px"})
+        self.assertEqual(chapter.find(f".//{XHTML}td").attrib, {"colspan": "2"})
+        self.assertEqual(
+            [img.attrib for img in chapter.iter(f"{XHTML}img")],
+            [
+                {"src": inline, "alt": "", "style": "width: 100%; border: 0"},
+                {"src": inline, "alt": "Dot", "width": "4", "height": "3"},
+            ],
+        )
+        math = chapter.find(f".//{MATHML}math")
+        self.assertEqual((math.get("display"), math.find(f"{MATHML}mo").get("stretchy")), ("block", "false"))
+
+    def test_code_stays_readable_without_the_theme_styles(self) -> None:
+        chapter = self._chapter(
+            '<div class="highlight"><pre><code><span class="line"><span class="ln">1</span>'
+            '<span class="cl">end module</span></span></code></pre></div>'
+            '<div class="code-tabs"><div class="code-tabs__list" role="tablist">'
+            '<button role="tab" id="t1">Pixi</button><button role="tab" id="t2">uv</button></div>'
+            '<div role="tabpanel" aria-labelledby="t1"><pre>pixi add numpy</pre></div>'
+            '<div role="tabpanel" aria-labelledby="t2" hidden><pre>uv add numpy</pre></div></div>'
+        )
+        self.assertEqual("".join(chapter.find(f".//{XHTML}code").itertext()), "1  end module")
+        self.assertEqual(
+            ["".join(el.itertext()) for el in chapter][1:], ["Pixi", "pixi add numpy", "uv", "uv add numpy"]
+        )
+
+    def test_unknown_tag_names_keep_their_content(self) -> None:
+        self.assertEqual("".join(self._chapter("<p>Mail <o:p>me</o:p> now</p>").itertext()), "Mail me now")
+
+    def test_links_lead_to_the_book_or_the_web(self) -> None:
+        chapters = {"/posts/part-one/": "ch01.xhtml", "/posts/part-two/": "ch02.xhtml"}
+
+        def rewrite(href: str, origin: str = "https://example.com", base_path: str = "") -> str | None:
+            return build_epub._rewrite_href(href, "/posts/part-one/", origin, chapters, base_path=base_path)
+
+        for href, expected in {
+            "#here": "#here",
+            "/posts/part-two/?from=toc#details": "ch02.xhtml#details",
+            "../part-two": "ch02.xhtml",
+            "?print=1": "ch01.xhtml",
+            "HTTPS://example.com/posts/part-two/": "ch02.xhtml",
+            "/search/?q=fortran#results": "https://example.com/search/?q=fortran#results",
+            "/files/a%20plot.pdf": "https://example.com/files/a%20plot.pdf",
+            "/files/a plot.pdf": "https://example.com/files/a%20plot.pdf",
+            "//cdn.example.org/x": "https://cdn.example.org/x",
+            "https://example.org/a?b=c": "https://example.org/a?b=c",
+            "mailto:ada@example.com": "mailto:ada@example.com",
+            "tel:+3545554321": "tel:+3545554321",
+            "javascript:alert(1)": None,
+            "file:///etc/passwd": None,
+            "http://[broken": None,
+        }.items():
+            with self.subTest(href=href):
+                self.assertEqual(rewrite(href), expected)
+        self.assertEqual(rewrite("/blog/posts/part-two/", base_path="/blog"), "ch02.xhtml")
+        self.assertEqual(rewrite("/blog/about/", base_path="/blog"), "https://example.com/blog/about/")
+        self.assertEqual(rewrite("/about/", base_path="/blog"), "https://example.com/about/")
+        self.assertEqual(rewrite("../part-two/", origin=""), "ch02.xhtml")
+        self.assertEqual(rewrite("/about/", origin=""), "/about/")
+        self.assertIsNone(self._chapter('<a href="javascript:alert(1)">x</a>').find(f"{XHTML}a").get("href"))
+
+    def test_links_to_what_a_chapter_leaves_out_lead_to_the_web(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "public"
+            out = Path(tmp) / "book.epub"
+            paths = [
+                _write_post(
+                    root,
+                    "one",
+                    '<p id="here"><a href="#here">1</a> <a href="#comments">2</a> <a href="#%C3%A9t%C3%A9">3</a> '
+                    '<a href="/posts/two/#later">4</a> <a href="/posts/two/#sharing">5</a></p>'
+                    '<p id="\u00e9t\u00e9">6</p>',
+                ),
+                _write_post(
+                    root, "two", '<h2 id="later">Later</h2><div id="sharing" class="sharing-icons">Share</div>'
+                ),
+            ]
+            build_epub.build_epub(root, paths, out)
+            chapter = _read_book(out)["ch01.xhtml"].find(f".//{XHTML}div[@class='chapter-body']")
+        self.assertEqual(
+            [a.get("href") for a in chapter.iter(f"{XHTML}a")],
+            [
+                "#here",
+                "https://example.com/posts/one/#comments",
+                "#%C3%A9t%C3%A9",
+                "ch02.xhtml#later",
+                "https://example.com/posts/two/#sharing",
+            ],
+        )
+        # Without an address on the web, the start of the chapter is as close as a link can get.
+        self.assertEqual(
+            build_epub._rewrite_href(
+                "#comments", "/posts/one/", "", {"/posts/one/": "ch01.xhtml"}, chapter_ids={"ch01.xhtml": {"here"}}
+            ),
+            "ch01.xhtml",
+        )
+
+    def test_what_a_book_may_not_hold_becomes_a_link(self) -> None:
+        inline = "data:image/gif;base64,R0lGODlhAQABAAAAACw="
+        chapter = self._chapter(
+            f'<p><img src="{inline}" alt="Dot"></p>'
+            '<p><img src="https://cdn.example.org/a%20b.png" alt="Remote  plot"></p>'
+            '<p><a href="https://ci.example.org/"><img src="https://cdn.example.org/ci.svg" alt="Passing"></a></p>'
+            '<div id="talk" style="height:0;padding-bottom:56%">'
+            '<iframe src="https://www.youtube.com/embed/H58LOUDPpaU?start=0" title="A talk"></iframe></div>'
+            '<iframe src="/widget/"></iframe>'
+        )
+        self.assertEqual([img.get("src") for img in chapter.iter(f"{XHTML}img")], [inline])
+        self.assertEqual(
+            [(a.get("href"), "".join(a.itertext())) for a in chapter.iter(f"{XHTML}a")],
+            [
+                ("https://cdn.example.org/a%20b.png", "Remote plot"),
+                ("https://ci.example.org/", "[Passing]"),
+                ("https://www.youtube.com/watch?v=H58LOUDPpaU", "A talk"),
+                ("https://example.com/widget/", "https://example.com/widget/"),
+            ],
+        )
+        self.assertEqual(chapter.find(f"{XHTML}div").attrib, {"id": "talk"})
+
+    def test_media_and_objects_become_links(self) -> None:
+        playlist = "https://www.youtube.com/embed/videoseries?list=PL123"
+        live = "https://www.youtube.com/embed/live_stream?channel=UC1"
+        chapter = self._chapter(
+            '<video controls title="Demo"><source src="/media/demo.mp4"><track src="/media/demo.vtt">No video.</video>'
+            '<audio src="https://cdn.example.org/talk.mp3" aria-label="Talk"></audio>'
+            '<object data="/files/paper.pdf"><param name="view" value="Fit"></object>'
+            '<object data="/files/chart.svg"><p>The chart as text</p></object>'
+            '<embed src="/files/model.glb">'
+            f'<iframe src="{playlist}"></iframe><iframe src="{live}"></iframe>'
+            '<a href="/watch/"><video src="/media/demo.mp4" title="Preview"></video></a>'
+        )
+        self.assertEqual(
+            [(a.get("href"), "".join(a.itertext())) for a in chapter.iter(f"{XHTML}a")],
+            [
+                ("https://example.com/media/demo.mp4", "Demo"),
+                ("https://cdn.example.org/talk.mp3", "Talk"),
+                ("https://example.com/files/paper.pdf", "https://example.com/files/paper.pdf"),
+                ("https://example.com/files/model.glb", "https://example.com/files/model.glb"),
+                (playlist, playlist),
+                (live, live),
+                ("https://example.com/watch/", "[Preview]"),
+            ],
+        )
+        self.assertEqual([p.text for p in chapter.iter(f"{XHTML}p")], ["The chart as text"])
+
+    def test_addresses_that_make_no_sense_leave_their_text(self) -> None:
+        chapter = self._chapter(
+            '<p><img src="http://[broken" alt="A plot"></p>'
+            '<p><iframe src="http://[broken" title="A frame"></iframe></p>'
+        )
+        self.assertEqual([p.text for p in chapter], ["[A plot]", "[A frame]"])
+
+    def test_copies_of_an_image_are_packed_once(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "public"
+            out = Path(tmp) / "book.epub"
+            paths = [_write_post(root, slug, '<p><img src="Plot%201.PNG" alt="Plot"></p>') for slug in ("one", "two")]
+            for slug in ("one", "two"):
+                (root / "posts" / slug / "Plot 1.PNG").write_bytes(SAMPLE_PNG)
+            build_epub.build_epub(root, paths, out)
+            with zipfile.ZipFile(out, "r") as zf:
+                images = [name.removeprefix("OEBPS/") for name in zf.namelist() if name.startswith("OEBPS/images/")]
+            book = _read_book(out)
+        self.assertEqual(len(images), 1)
+        self.assertRegex(images[0], r"^images/plot-1-[0-9a-f]{10}\.png$")
+        shown = [book[name].find(f".//{XHTML}img").get("src") for name in ("ch01.xhtml", "ch02.xhtml")]
+        self.assertEqual(shown, images * 2)
+        items = book["content.opf"].iter("{http://www.idpf.org/2007/opf}item")
+        self.assertEqual([el.get("href") for el in items if el.get("media-type") == "image/png"], images)
+
+    def test_drawings_load_nothing_from_outside_the_book(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "public"
+            out = Path(tmp) / "book.epub"
+            path = _write_post(
+                root,
+                "drawing",
+                '<svg viewBox="0 0 9 9"><style><![CDATA[@import "https://cdn.example.org/a.css"; @font-face { '
+                'font-family: F; src: url(https://cdn.example.org/f.woff2) } .a > .b { fill: red }]]></style>'
+                '<g style="fill: url(/icons.svg#red); stroke: red"/>'
+                '<image href="dot.png" xlink:href="dot.png"/><image href="https://cdn.example.org/dot.png"/>'
+                '<use href="/icons.svg#star"/><use href="#g"/><a xlink:href="/about/"><text>About</text></a>'
+                "<foreignObject><p>Text</p><math><mi>x</mi></math><svg><g/></svg></foreignObject></svg>",
+            )
+            (root / "posts" / "drawing" / "dot.png").write_bytes(SAMPLE_PNG)
+            build_epub.build_epub(root, [path], out)
+            svg = _read_book(out)["ch01.xhtml"].find(f".//{SVG}svg")
+        self.assertEqual(svg.findtext(f"{SVG}style"), "@font-face { font-family: F;} .a > .b { fill: red }")
+        self.assertEqual(svg.find(f"{SVG}g").attrib, {"style": "stroke: red"})
+        self.assertEqual(len(svg.findall(f"{SVG}image")), 1)
+        image = svg.find(f"{SVG}image")
+        self.assertRegex(image.get("href"), r"^images/dot-[0-9a-f]{10}\.png$")
+        self.assertEqual(image.get(XLINK_HREF), image.get("href"))
+        self.assertEqual([el.attrib for el in svg.iter(f"{SVG}use")], [{}, {"href": "#g"}])
+        self.assertEqual(svg.find(f"{SVG}a").get(XLINK_HREF), "https://example.com/about/")
+        self.assertEqual(
+            [el.tag for el in svg.find(f"{SVG}foreignObject")], [f"{XHTML}p", f"{MATHML}math", f"{SVG}svg"]
+        )
+
+    def test_styles_and_image_maps_load_nothing_from_outside_the_book(self) -> None:
+        chapter = self._chapter(
+            '<div style="color: red; background: url(/x;y.png) no-repeat; margin: 0">1</div>'
+            """<div style="background: URL('a.png')">2</div><div style="fill: url( #g )">3</div>"""
+            '<div style="background: url(data:image/gif;base64,R0lGODlh)">4</div>'
+            '<map name="m"><area shape="rect" coords="0,0,1,1" href="/about/" alt="About"></map>'
+        )
+        self.assertEqual(
+            [el.attrib for el in chapter.iter(f"{XHTML}div") if el is not chapter],
+            [
+                {"style": "color: red; margin: 0"},
+                {},
+                {"style": "fill: url( #g )"},
+                {"style": "background: url(data:image/gif;base64,R0lGODlh)"},
+            ],
+        )
+        self.assertEqual(chapter.find(f"{XHTML}map").attrib, {"name": "m"})
+        self.assertEqual(chapter.find(f".//{XHTML}area").get("href"), "https://example.com/about/")
+
+    def test_ids_are_unique(self) -> None:
+        chapter = self._chapter(
+            '<p id="a">1</p><p id="a">2</p><p id="">3</p><p id="two words">4</p>'
+            '<div><a name="old">5</a><a name="other" id="new">6</a><a name="a">7</a><a href="#old">8</a></div>'
+        )
+        self.assertEqual([el.attrib for el in chapter.iter(f"{XHTML}p")], [{"id": "a"}, {}, {}, {}])
+        self.assertEqual(
+            [el.attrib for el in chapter.iter(f"{XHTML}a")], [{"id": "old"}, {"id": "new"}, {}, {"href": "#old"}]
+        )
+
+    def test_old_and_unfinished_html_becomes_xhtml(self) -> None:
+        chapter = self._chapter(
+            "<ruby>\u6f22<rp>(<rt>kan<rp>)</ruby><table><caption>T<col><col><tr><td>1</table><p>One<hr/>"
+            '<center>Two</center><p><font color="red">Red</font> <tt>x</tt> <strike>y</strike> '
+            '<acronym title="Application Programming Interface">API</acronym></p>'
+        )
+        tags = [[el.tag.removeprefix(XHTML) for el in parent] for parent in (chapter, *chapter)]
+        self.assertEqual(
+            tags,
+            [
+                ["ruby", "table", "p", "hr", "div", "p"],
+                ["rp", "rt", "rp"],
+                ["caption", "colgroup", "tr"],
+                [],
+                [],
+                [],
+                ["code", "s", "abbr"],
+            ],
+        )
+        self.assertEqual(len(chapter.findall(f".//{XHTML}colgroup/{XHTML}col")), 2)
+        self.assertEqual("".join(chapter[-1].itertext()), "Red x y API")
+
+    def test_task_lists_show_what_is_done(self) -> None:
+        chapter = self._chapter(
+            '<ul><li><input type="checkbox" checked disabled> Done<li><input type="checkbox" disabled> Open</ul>'
+            '<p><input type="text" value="gone"></p>'
+        )
+        self.assertEqual(["".join(li.itertext()) for li in chapter.iter(f"{XHTML}li")], ["\u2611 Done", "\u2610 Open"])
+        self.assertEqual("".join(chapter.find(f"{XHTML}p").itertext()), "")
+
+    def test_tabs_inside_a_tab_appear_once(self) -> None:
+        def tabs(name: str, content: str) -> str:
+            return (
+                f'<div class="code-tabs"><div role="tablist"><button role="tab" id="{name}">{name}</button></div>'
+                f'<div role="tabpanel" aria-labelledby="{name}">{content}</div></div>'
+            )
+
+        chapter = self._chapter(tabs("Outer", tabs("Inner", "<pre>code</pre>")))
+        self.assertEqual(["".join(el.itertext()) for el in chapter], ["Outer", "Inner", "code"])
+
+    def test_series_names_never_share_a_book(self) -> None:
+        # layouts/partials/series-epub-href.html makes the same names.
+        for slug, name in {
+            "fortran-python": "series-fortran-python.epub",
+            "home...": "series-home.epub",
+            "bridging-fortran--python": "series-bridging-fortran-python.epub",
+            "c": "series-c.epub",
+            "c++": "series-c++.epub",
+            "c#": "series-c-951a4d36.epub",
+            "\u5165\u9580": "series-book-d260f6e6.epub",
+            "\u5fdc\u7528": "series-book-b691237e.epub",
+        }.items():
+            with self.subTest(slug=slug):
+                self.assertEqual(build_epub._series_filename(slug), name)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "public"
+            out_dir = Path(tmp) / "epubs"
+            _write_post(root, "c#", "<p>Text</p>")
+            for slug in ("c", "c#"):
+                page = root / "series" / slug / "index.html"
+                page.parent.mkdir(parents=True)
+                page.write_text(f'<h1>{slug.upper()}</h1><a class="series-part" href="/posts/c%23/">Part</a>')
+            with contextlib.redirect_stdout(io.StringIO()):
+                for args in (["--all-series"], ["--series", "c#", "--out", str(out_dir / "one.epub")]):
+                    self.assertEqual(build_epub.main(["--site", str(root), "--out-dir", str(out_dir), *args]), 0)
+            title = ".//{http://purl.org/dc/elements/1.1/}title"
+            self.assertEqual(
+                {path.name: _read_book(path)["content.opf"].findtext(title) for path in out_dir.iterdir()},
+                {"series-c.epub": "C", "series-c-951a4d36.epub": "C#", "one.epub": "C#"},
+            )
+
+    def test_impossible_dates_fall_back(self) -> None:
+        self.assertEqual(build_epub._normalize_iso_timestamp("0001-01-01T00:00:00Z"), "0001-01-01T00:00:00Z")
+        for raw in ("0001-01-01T00:00:00+05:00", "2026-13-45", "yesterday"):
+            with self.subTest(raw=raw):
+                self.assertEqual(build_epub._normalize_iso_timestamp(raw), build_epub.DEFAULT_MODIFIED_ISO)
+
+    def test_a_page_is_no_image(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "public"
+            _write_site(root)
+            assets = build_epub.AssetRegistry(root)
+            self.assertIsNone(assets.add_image("/posts/part-one", "/posts/part-two/"))
+            self.assertEqual(assets.assets, [])
+
+    def test_repeated_posts_and_heading_ids_appear_once(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "public"
+            out = Path(tmp) / "book.epub"
+            path = _write_post(root, "twice", '<h2 id="a">First</h2><h2 id="a">Second</h2>')
+            build_epub.build_epub(root, [path, "posts/twice"], out)
+            book = _read_book(out)
+            self.assertEqual(sorted(name for name in book if name.startswith("ch")), ["ch01.xhtml"])
+            toc = book["nav.xhtml"].find(f".//{XHTML}nav[@id='toc']")
+            self.assertEqual([a.text for a in toc.iter(f"{XHTML}a")], ["twice", "First"])
+
+    def test_failed_write_leaves_the_previous_book(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "public"
+            out = Path(tmp) / "book.epub"
+            out.write_bytes(b"previous")
+            path = _write_post(root, "sample", "<p>Text</p>")
+            with mock.patch.object(zipfile.ZipFile, "writestr", side_effect=OSError("disk full")):
+                with self.assertRaises(OSError):
+                    build_epub.build_epub(root, [path], out)
+            self.assertEqual(out.read_bytes(), b"previous")
+            self.assertEqual([p.name for p in Path(tmp).iterdir() if p.suffix == ".part"], [])
+
+    def test_cli_names_the_book_it_could_not_write(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "public"
+            out_dir = Path(tmp) / "epubs"
+            _write_site(root)
+            broken = root / "series" / "broken"
+            broken.mkdir(parents=True)
+            (broken / "index.html").write_text('<h1>Broken</h1><a class="series-part" href="/posts/gone/">Gone</a>')
+
+            def run(*args: str) -> tuple[int, str, str]:
+                stdout, stderr = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                    code = build_epub.main(["--site", str(root), "--out-dir", str(out_dir), *args])
+                return code, stdout.getvalue(), stderr.getvalue()
+
+            code, stdout, stderr = run("--all-series")
+            self.assertEqual(code, 1)
+            self.assertIn("series-fortran-python.epub (2 chapters)", stdout)
+            self.assertIn("series-broken.epub: Article HTML not found", stderr)
+            code, stdout, _ = run("--slug", "part-one")
+            self.assertEqual(code, 0)
+            self.assertIn("part-one.epub (1 chapter)", stdout)
+            self.assertEqual(run("--series", "nowhere")[0], 1)
 
 
 if __name__ == "__main__":

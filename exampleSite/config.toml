@@ -5,7 +5,6 @@ defaultContentLanguage = "en"
 themesDir = "../.."
 theme = "hello-friend-ng-hz"
 
-rssLimit  = 20
 copyright = '<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC 4.0</a>'
 
 buildDrafts  = false
@@ -18,35 +17,13 @@ enableGitInfo   = false
 enableEmoji     = true
 enableMissingTranslationPlaceholders = false
 
+[services.rss]
+  limit = 20
+
 [permalinks]
   posts = "/posts/:year/:month/:title/"
 
-[mediaTypes]
-  [mediaTypes."text/x-opml"]
-    suffixes = ["opml"]
-  [mediaTypes."application/opensearchdescription+xml"]
-    suffixes = ["xml"]
-
-[outputFormats]
-  [outputFormats.JSONFeed]
-    mediaType = "application/json"
-    baseName = "feed"
-    isPlainText = true
-  [outputFormats.OPML]
-    mediaType = "text/x-opml"
-    baseName = "blogroll"
-    isPlainText = true
-  [outputFormats.OpenSearch]
-    mediaType = "application/opensearchdescription+xml"
-    baseName = "opensearch"
-    isPlainText = true
-    notAlternative = true
-  [outputFormats.LLMsTxt]
-    mediaType = "text/plain"
-    baseName = "llms"
-    isPlainText = true
-    notAlternative = true
-
+# JSONFeed, OPML, OpenSearch and LLMsTxt are defined in the theme's own hugo.toml.
 [outputs]
   home = ["HTML", "RSS", "JSON", "JSONFeed", "OPML", "OpenSearch", "LLMsTxt"]
   section = ["HTML", "RSS", "JSONFeed"]
@@ -150,6 +127,8 @@ enableMissingTranslationPlaceholders = false
   # Optional: Build-time KaTeX math (zero client JS/CDN) via Hugo transform.ToMath:
   # [params.math]
   #   engine = "katex" # "mathjax" (default) | "katex"
+  #   output = "mathml" # "mathml" (default) | "html" | "htmlAndMathml"
+  #   strict = "ignore" # "ignore" (default) | "warn" | "error"
 
   # Optional: Adaptive light/dark Chroma syntax highlighting:
   # [params.syntax]

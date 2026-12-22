@@ -69,6 +69,30 @@ other = "Início"
 [notFound]
 other = "Oops, página não encontrada…"
 
+[closestMatches]
+other = "Páginas mais próximas"
+
+[keyboardShortcuts]
+other = "Atalhos de teclado"
+
+[shortcutOpenSearch]
+other = "Abrir a busca"
+
+[closeShortcuts]
+other = "Fechar atalhos de teclado"
+
+[shortcutToggleTheme]
+other = "Alternar tema claro / escuro"
+
+[shortcutToggleSnapper]
+other = "Alternar uma frase por linha"
+
+[shortcutShowHelp]
+other = "Mostrar ou ocultar atalhos de teclado"
+
+[shortcutCloseDialog]
+other = "Fechar diálogo aberto"
+
 
 # posts/single.html
 #
@@ -82,3 +106,27 @@ other = "Índice"
 [wordCount]
 one   = "Uma Palavra"
 other = "{{ .Count }} Palavras"
+
+[relatedPosts]
+other = "Publicações relacionadas"
+
+[backlinks]
+other = "Referenciado por"
+
+[alsoDiscussedOn]
+other = "Também discutido em"
+
+[filterArchive]
+other = "Filtrar arquivo"
+
+[filterAll]
+other = "Todos"
+
+[filterWithCode]
+other = "Com código"
+
+[filterInSeries]
+other = "Em série"
+
+[filterPlaceholder]
+other = "Filtrar por título ou tag…"

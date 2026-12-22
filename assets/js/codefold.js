@@ -1,6 +1,14 @@
 // Native accessible code block folding without third-party dependencies.
 (() => {
+  const MIN_FOLD_LINES = 18;
   const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function countCodeLines(block) {
+    const code = [...block.querySelectorAll("pre code")].at(-1) || block.querySelector("pre");
+    if (!code) return 0;
+    const text = (code.textContent || "").replace(/\n$/, "");
+    return text ? text.split("\n").length : 0;
+  }
 
   function init() {
     const blocks = document.querySelectorAll(".highlight");
@@ -11,7 +19,10 @@
 
     blocks.forEach(block => {
       if (block.dataset.codefoldBound === "1" || block.hasAttribute("data-folded")) return;
-      if (block.scrollHeight <= threshold) return;
+      const visibleTooTall = block.scrollHeight > threshold;
+      const hiddenTooLong = block.scrollHeight === 0 && countCodeLines(block) >= MIN_FOLD_LINES;
+      if (!visibleTooTall && !hiddenTooLong) return;
+
       block.dataset.codefoldBound = "1";
       seq += 1;
       if (!block.id) {
@@ -28,16 +39,13 @@
       button.className = "button fold";
       button.setAttribute("aria-controls", block.id);
 
+      const wrapper = block.closest(".highlight-wrapper");
+      const parts = [...block.children].filter(part => !part.matches(".copy-code-button"));
+
       function show(expanded) {
         block.toggleAttribute("data-folded", !expanded);
-        if (expanded) {
-          block.removeAttribute("tabindex");
-          block.removeAttribute("role");
-          block.removeAttribute("aria-label");
-        } else {
-          block.tabIndex = 0;
-          block.setAttribute("role", "region");
-          block.setAttribute("aria-label", label);
+        for (const part of parts) {
+          part.inert = !expanded;
         }
         const action = expanded ? "Collapse code" : "Expand code";
         button.setAttribute("aria-expanded", String(expanded));
@@ -49,16 +57,17 @@
       button.addEventListener("click", () => {
         const expand = block.hasAttribute("data-folded");
         show(expand);
-        if (!expand && typeof block.scrollIntoView === "function") {
-          block.scrollIntoView({
+        // The wrapper also holds the header bar.
+        if (!expand) {
+          (wrapper || block).scrollIntoView({
             behavior: reduceMotion() ? "auto" : "smooth",
             block: "nearest",
           });
         }
       });
 
-      const parent = block.closest(".highlight-wrapper") || block;
-      parent.after(button);
+      if (wrapper) wrapper.append(button);
+      else block.after(button);
     });
   }
 

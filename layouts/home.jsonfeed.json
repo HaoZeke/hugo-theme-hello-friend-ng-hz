@@ -10,71 +10,14 @@
 {{- $limit := site.Config.Services.RSS.Limit -}}
 {{- if lt $limit 1 -}}{{- $limit = 20 -}}{{- end -}}
 {{- range first $limit $pages.ByDate.Reverse -}}
-  {{- $html := replaceRE `(href|src)="/([^/])` (printf `$1="%s/$2` $origin) .Content -}}
-  {{- $html = replace $html `href="#` (printf `href="%s#` .Permalink) -}}
-  {{- $authors := slice -}}
-  {{- range partial "article-authors.html" . -}}
-    {{- $authors = $authors | append (dict "name" .) -}}
-  {{- end -}}
-  {{- $itemTitle := .Title | plainify | htmlUnescape | strings.TrimSpace -}}
-  {{- if not $itemTitle -}}{{- $itemTitle = .Title -}}{{- end -}}
-  {{- $itemSummary := "" -}}
-  {{- with or .Description .Summary -}}
-    {{- $itemSummary = . | plainify | htmlUnescape | replaceRE `\s+#\s+` " " | replaceRE `\s+#$` "" | replaceRE `\s+` " " | strings.TrimSpace | truncate 280 | htmlUnescape -}}
-  {{- end -}}
-  {{- $itemImg := "" -}}
-  {{- $rawImg := "" -}}
-  {{- with .Params.images -}}
-    {{- if reflect.IsSlice . -}}
-      {{- if gt (len .) 0 -}}{{- $rawImg = strings.TrimSpace (printf "%v" (index . 0)) -}}{{- end -}}
-    {{- else -}}
-      {{- $rawImg = strings.TrimSpace (printf "%v" .) -}}
-    {{- end -}}
-  {{- else with .Params.cover -}}
-    {{- $cov := strings.TrimSpace (printf "%v" .) -}}
-    {{- if $cov -}}
-      {{- if or (hasPrefix $cov "https://") (hasPrefix $cov "/") -}}
-        {{- $rawImg = $cov -}}
-      {{- else if and (not (hasPrefix $cov "//")) (not (findRE $badURLChars $cov 1)) (not (in $cov ":")) (not (in $cov `\`)) (not (in $cov "..")) -}}
-        {{- $rawImg = printf "/img/%s" $cov -}}
-      {{- end -}}
-    {{- end -}}
-  {{- end -}}
-  {{- if and $rawImg (not (findRE $badURLChars $rawImg 1)) -}}
-    {{- if hasPrefix $rawImg "https://" -}}
-      {{- with try (urls.Parse $rawImg) -}}
-        {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
-          {{- $itemImg = $rawImg -}}
-        {{- end -}}
-      {{- end -}}
-    {{- else if and (hasPrefix $rawImg "/") (not (hasPrefix $rawImg "//")) (not (in $rawImg ":")) (not (in $rawImg `\`)) (not (in $rawImg "..")) -}}
-      {{- $trimmedImg := strings.TrimPrefix "/" $rawImg -}}
-      {{- with try (urls.Parse $trimmedImg) -}}
-        {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) -}}
-          {{- $itemImg = $trimmedImg | absURL -}}
-        {{- end -}}
-      {{- end -}}
-    {{- end -}}
-  {{- end -}}
-  {{- $item := dict
-        "authors" $authors
-        "id" .Permalink
-        "url" .Permalink
-        "title" $itemTitle
-        "content_html" $html
-        "date_published" (.Date.Format "2006-01-02T15:04:05Z07:00")
-        "date_modified" (.Lastmod.Format "2006-01-02T15:04:05Z07:00")
-        "tags" (.Params.tags | default slice) -}}
-  {{- with $itemSummary -}}{{- $item = merge $item (dict "summary" .) -}}{{- end -}}
-  {{- with $itemImg -}}{{- $item = merge $item (dict "image" .) -}}{{- end -}}
-  {{- $items = $items | append $item -}}
+  {{- $items = $items | append (partial "jsonfeed-item.html" (dict "page" . "origin" $origin)) -}}
 {{- end -}}
 {{- $feed := dict
       "version" "https://jsonfeed.org/version/1.1"
       "title" site.Title
       "home_page_url" site.Home.Permalink
       "feed_url" (.OutputFormats.Get "jsonfeed").Permalink
-      "language" site.Language.LanguageCode
+      "language" (site.Language.LanguageCode | default site.Language.Lang | default "en")
       "items" $items -}}
 {{- with or site.Params.description site.Params.summary site.Params.homeSubtitle -}}
   {{- $desc := . | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}

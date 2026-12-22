@@ -202,7 +202,7 @@
 
   {{- /* 2. Fallback to site.Data.<data> (supports dot-paths) */ -}}
   {{- if and (not $hasPayload) $dataPath -}}
-    {{- $cur := site.Data -}}
+    {{- $cur := partial "site-data.html" . -}}
     {{- $found := true -}}
     {{- range split $dataPath "." -}}
       {{- $seg := strings.TrimSpace . -}}

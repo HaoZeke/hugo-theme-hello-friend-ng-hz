@@ -1,5 +1,18 @@
-<div class="table-scroll" role="group" aria-label="Table {{ add .Ordinal 1 }}" tabindex="0">
+{{- $caption := "" -}}
+{{- with index .Attributes "caption" -}}
+  {{- $caption = strings.TrimSpace (printf "%v" .) -}}
+{{- end -}}
+{{- $capId := "" -}}
+{{- if $caption -}}
+  {{- $seq := add (int (.Page.Store.Get "tableCapSeq" | default 0)) 1 -}}
+  {{- .Page.Store.Set "tableCapSeq" $seq -}}
+  {{- $capId = printf "tbl-cap-%s-%d" (substr (.Page.RelPermalink | md5) 0 8) $seq -}}
+{{- end -}}
+<div class="table-scroll"{{ if $capId }} role="group" aria-labelledby="{{ $capId }}"{{ else }} data-scroll-label="Table {{ add .Ordinal 1 }}"{{ end }}>
   <table{{ with .Attributes.id }} id="{{ . }}"{{ end }}{{ with .Attributes.class }} class="{{ . }}"{{ end }}>
+    {{- if $caption }}
+      <caption id="{{ $capId }}">{{ $caption }}</caption>
+    {{- end }}
     {{- with .THead }}
       <thead>
         {{- range . }}

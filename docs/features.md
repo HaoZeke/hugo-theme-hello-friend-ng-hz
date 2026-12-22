@@ -159,13 +159,14 @@ For light-mode-adaptive syntax highlighting (WCAG AA tokens on `#f6f7f9` in ligh
   theme = "auto"
 ```
 
-### Filename Headers, Diff Tinting & Synced Code Tabs
+### Code Blocks, Filename Headers & Synced Code Tabs
 
 `layouts/_default/_markup/render-codeblock.html` enhances Markdown fenced code blocks while preserving `.highlight-wrapper > .highlight` for copy and folding scripts:
 
-- **Filename headers & language badges:** Pass `{title="path/to/file.rs"}` (aliases: `filename`, `file`, `caption`) on any code fence to display a header bar with the filename and language badge.
-- **Diff tinting & focus dimming:** `diff` fences (or `{diff=true}`) tint added/removed lines; `{focus=true}` paired with Chroma's `hl_lines` dims non-highlighted lines.
-- **Synced tabbed examples (`{{< code-tabs >}}` / `{{< tab >}}`):** Render accessible ARIA tablists (`assets/js/code-tabs.js`, loaded only on pages with code tabs) whose selected tab key persists across tab groups with the same `group` via `localStorage`:
+- **Header bar:** A bar above the code holds the fence's language and the Copy button. Pass `{title="path/to/file.rs"}` (aliases: `filename`, `file`, `caption`) to start it with a filename. Plain text (`text`, `plaintext`, `plain`, `txt`, or no language) gets no label, so without a title it has no bar. Copy then sits beside the code, or in a bar above it when the longest line needs the full width.
+- **One-line blocks:** A single line gets no bar and no line number. It wraps with a hanging indent instead of scrolling sideways, never inside a flag such as `--theme`, and its label and Copy button share the first row. Set `{linenos=true}` on the fence to number it anyway.
+- **Diff tinting & focus dimming:** `diff` fences tint added/removed lines. `{diff=true}` does the same for a fence in another language, which then has the colours of a diff instead of its own. `{focus=true}` paired with Chroma's `hl_lines` dims non-highlighted lines.
+- **Synced tabbed examples (`{{< code-tabs >}}` / `{{< tab >}}`):** Render accessible ARIA tablists (`assets/js/code-tabs.js`, loaded only on pages with code tabs) whose selected tab key persists across tab groups with the same `group` via `localStorage`. Without JavaScript, and on paper, all tabs are shown one below the other, each under its label:
 
 ```markdown
 {{< code-tabs group="pkg" label="Install command" >}}
@@ -186,8 +187,8 @@ uv pip install numpy
 
 `assets/js/copyClipboard.js` loads automatically (deferred and SRI-fingerprinted) on posts and any page containing `<pre>` or `post_code` data:
 
-- Adds a keyboard-accessible **Copy** button to every `.highlight` code block.
-- Automatically strips Chroma line numbers (`.ln` / `.lnt`) from copied text.
+- Adds a keyboard-accessible **Copy** button to every `.highlight` code block: in the header bar when there is one, otherwise beside or above the code. It never covers the code.
+- Automatically strips Chroma line numbers from copied text. They are also left out when a reader selects code by hand.
 - Announces status changes to screen readers via a polite `role="status"` live region and selects the code text as a fallback if clipboard access is blocked.
 - Also powers one-click copying for `.post-code` git checkout commands and `.cite-this-page` BibTeX entries.
 
@@ -200,7 +201,7 @@ Enable native accessible collapsing on tall `.highlight` code blocks (`> 23rem`)
   codefold = true
 ```
 
-`assets/js/codefold.js` has **zero third-party CDN dependencies** and loads **only** on pages containing `class="highlight"`. Folded blocks remain keyboard-scrollable (`role="region"`, `tabindex="0"`, `aria-controls`, `aria-expanded`), collapse scrolling respects `prefers-reduced-motion: reduce`, and `@media print` automatically expands all folded code blocks.
+`assets/js/codefold.js` has **zero third-party CDN dependencies** and loads **only** on pages containing `class="highlight"`. The **Expand code** / **Collapse code** button (`aria-controls`, `aria-expanded`) is a bar at the foot of the block. While a block is folded its last rows fade out, and its code is `inert`, so it takes no keyboard focus. Collapse scrolling respects `prefers-reduced-motion: reduce`, and `@media print` automatically expands all folded code blocks.
 
 ### Optional PrismJS
 
@@ -598,6 +599,10 @@ python3 themes/hello-friend-ng-hz/scripts/build_epub.py \
   --site public --base-path /blog --all-series --out-dir public/epub
 ```
 
+A book has to work offline: images from the site itself are packed into it, while images on other sites and embedded videos, audio, or slides become links. A link to something the book leaves out, such as the comments below a post, leads to the web page.
+
+The book of `/series/hugo-101/` is called `series-hugo-101.epub`. A folder name with anything but unaccented letters, digits, and `._+-` also gets a short hash (`/series/c#/` becomes `series-c-951a4d36.epub`), so that no two series share a book.
+
 ---
 
 ## Footnotes & Native Popovers
@@ -646,7 +651,7 @@ Example using Hugo's built-in `figure` shortcode:
 ```
 
 - Linked `figure.plot` and `figure.drawing` elements show `cursor: zoom-in` so readers can inspect the unmodified original.
-- **Native `<dialog>` Lightbox (`assets/js/lightbox.js`):** Single pages containing images or figures automatically enable a keyboard-accessible lightbox (`Esc` to close, `←`/`→` for gallery navigation, live `<picture>`/`srcset` resolution) with an **Original colors** toggle (`c` when single-key shortcuts are enabled) for `.plot` and `.drawing` figures. Opt out site-wide with `[params] lightbox = false`.
+- **Native `<dialog>` Lightbox (`assets/js/lightbox.js`):** Single pages containing images or figures automatically enable a keyboard-accessible lightbox (`Esc` to close, `←`/`→` for gallery navigation, live `<picture>`/`srcset` resolution) with an **Original colors** toggle (`c` when single-key shortcuts are enabled) for `.plot` and `.drawing` figures. Opt out site-wide with `[params] lightbox = false` or per page with `lightbox: false`.
 - Under `@media (forced-colors: active)` and `@media print`, `.plot` and `.drawing` filters automatically reset to `none`.
 - **Leave these classes off** photographs, UI screenshots, and plots where greyscale luminance carries numerical meaning.
 
@@ -838,7 +843,7 @@ You can also append custom service links via `[[params.services]]` (or map entri
 
 ### Built-In Zero-Dependency Search (`/search/`)
 
-The theme includes a fast, zero-dependency client-side full-text search powered by `layouts/_default/index.json` and `assets/js/archive-search.js`.
+The theme includes a fast, zero-dependency client-side full-text search powered by `layouts/_default/index.json` and `assets/js/archive-search.ts`.
 
 1. Enable `"JSON"` output on `home` and configure `[params.search]` in `hugo.toml`:
 
@@ -887,21 +892,14 @@ Route `/search/` queries to a Babbler site search endpoint (`GET <host>/api/site
     includeComments = true                  # adds a "Comments" filter checkbox on /search/
 ```
 
-To publish a clean JSON document index for Babbler to ingest (`layouts/index.babblersearch.json`), register the optional `BabblerSearch` output format and include `"BabblerSearch"` alongside `"JSON"` (keeping `"JSON"` ensures local fallback works seamlessly):
+To publish a clean JSON document index for Babbler to ingest (`layouts/index.babblersearch.json`), add the optional `BabblerSearch` output format alongside `"JSON"` (keeping `"JSON"` ensures local fallback works seamlessly):
 
 ```toml
-[outputFormats]
-  [outputFormats.BabblerSearch]
-    mediaType = "application/json"
-    baseName = "babbler-search"
-    isPlainText = true
-    notAlternative = true
-
 [outputs]
   home = ["HTML", "RSS", "JSON", "JSONFeed", "BabblerSearch"]
 ```
 
-`layouts/index.babblersearch.json` emits a JSON array of `{ id, url, title, section, content, tags }` for `searchableSections` (or all configured content sections). `assets/js/babbler-search.js` validates returned links against the site origin and strips remote markup via `DOMParser` before rendering snippets.
+`layouts/index.babblersearch.json` emits a JSON array of `{ id, url, title, section, content, tags }` for `searchableSections` (or all configured content sections). `assets/js/lib/babbler.ts` validates returned links against the site origin and strips remote markup via `DOMParser` before rendering snippets.
 
 ### Optional Lazy-Loaded Algolia DocSearch (Self-Hosted)
 
@@ -942,20 +940,9 @@ When either `backend = "pagefind"` or `fallback = "pagefind"` is enabled, articl
 
 ### Optional OpenSearch 1.1 Discovery (`/opensearch.xml`)
 
-Register the `OpenSearch` output format to emit `/opensearch.xml` (`layouts/index.opensearch.xml`) and advertise `<link rel="search" type="application/opensearchdescription+xml">` in `<head>` so browsers can register the site's `/search/?q={searchTerms}` endpoint directly in the address bar:
+Add the `OpenSearch` output format to emit `/opensearch.xml` (`layouts/index.opensearch.xml`) and advertise `<link rel="search" type="application/opensearchdescription+xml">` in `<head>` so browsers can register the site's `/search/?q={searchTerms}` endpoint directly in the address bar:
 
 ```toml
-[mediaTypes]
-  [mediaTypes."application/opensearchdescription+xml"]
-    suffixes = ["xml"]
-
-[outputFormats]
-  [outputFormats.OpenSearch]
-    mediaType = "application/opensearchdescription+xml"
-    baseName = "opensearch"
-    isPlainText = true
-    notAlternative = true
-
 [outputs]
   home = ["HTML", "RSS", "JSON", "JSONFeed", "OpenSearch"]
 ```
@@ -965,7 +952,7 @@ Register the `OpenSearch` output format to emit `/opensearch.xml` (`layouts/inde
 - **Native `<dialog>` Command Palette (`assets/js/command-palette.js`):** Active whenever `[params.search] enable = true` and DocSearch is not mounted. Opens via the header/footer Search triggers or `Ctrl+K` / `Cmd+K` (or `/` when single-key shortcuts are enabled) to search posts with highlighted `<mark>` matches, jump straight to on-page article headings (prefix `#` for dedicated section-outline filtering, or match headings inline during normal queries), navigate rapidly (`↑`/`↓`, `PageUp`/`PageDown`, `Home`/`End`), hand queries off to `/search/?q=<query>` via the dynamic footer link or trailing **Search full archive** action, navigate sections, or trigger contextual page commands (theme toggle, Snapper toggle, jump to table of contents, jump to source code, jump to discussion, next/previous series part, cite this page, copy page URL, print / save as PDF, keyboard shortcuts). Modifier clicks on the header Search link continue opening `/search/` natively, and clicking Search on `/search/` focuses the page query input directly.
 - **Smart 404 Suggestions (`assets/js/smart-404.js`):** On `404.html`, scores the requested URL slug against `/index.json` and surfaces the closest matching pages inside a polite `aria-live` region alongside a site search form.
 - **Client-Side Archive Filter (`assets/js/archive-filter.js`):** Section, taxonomy, and author archive pages with more than one entry display live year counts, text filtering, and **With code** / **In a series** filter chips.
-- **Keyboard Shortcuts Dialog (`assets/js/keyboard-shortcuts.js`):** Press `?` (or use the footer **Shortcuts** button) to inspect available keys (`Ctrl+K`/`/`, `t` theme, `s` Snapper, `?` help, `Esc` close). Includes a persisted WCAG 2.1.4 checkbox (`localStorage["hf-shortcuts"]`) to disable all single-character shortcuts while keeping `Ctrl+K` / `Cmd+K` and button triggers active. Opt out site-wide with `[params] keyboardShortcuts = false`.
+- **Keyboard Shortcuts Dialog (`assets/js/keyboard-shortcuts.js`):** Press `?` (or use the footer **Keyboard shortcuts** button) to inspect available keys (`Ctrl+K`/`/`, `t` theme, `s` Snapper, `?` help, `Esc` close). Includes a persisted WCAG 2.1.4 checkbox (`localStorage["hf-shortcuts"]`) to disable all single-character shortcuts while keeping `Ctrl+K` / `Cmd+K` and button triggers active. Opt out site-wide with `[params] keyboardShortcuts = false`.
 
 ---
 
@@ -1197,7 +1184,7 @@ Cookieless analytics rendered by `layouts/partials/antics.html`, with optional e
   script = "/antics.js?v=2026-04-19-attention"     # default script path (overridden when hash is set)
   errors = false                                   # emit data-errors="true" (alias: trackErrors; overrides errors if both set)
   outboundLinks = false                            # default false; loads assets/js/antics-outbound.js (respects GPC & __anticsOptOut)
-  optOutGlobal = false                             # default false; loads assets/js/antics-optout.js before tracker to set __anticsOptOut
+  optOutGlobal = false                             # default false; true sets __anticsOptOut and leaves the tracker out, so nothing is requested from host
   # token = "your_site_token"                      # optional [A-Za-z0-9_-]{1,128} -> data-token
   # api = "https://antics-api.example.com/ingest"  # optional https:// ingest endpoint override -> data-api
   # hash = "0123456789abcdef"                      # optional hex hash (8-64 chars) -> loads /antics/h/<hash>
@@ -1359,29 +1346,30 @@ WEBMENTIONS_DOMAIN=example.com WEBMENTIONS_TOKEN="$WEBMENTIONS_TOKEN" \
 
 Pass `--all` for an initial full backfill, `--since-days 30` (default) or `--since <iso>` for incremental CI builds, `--base-path /blog` for subpath deployments, and `--strict` to fail if credentials are unset. Run `node scripts/fetch-webmentions.mjs --help` for all options.
 
-Send outgoing webmentions from built HTML articles with the zero-dependency, SSRF-hardened sender (`scripts/send-webmentions.mjs`, using single-lookup `node:http`/`node:https` with `net.BlockList`, incremental append-on-send log idempotency, and a 30-day negative cache for non-supporting targets):
+Send outgoing webmentions from built HTML articles with the zero-dependency, SSRF-hardened sender (`scripts/send-webmentions.mjs`). It connects only to the public addresses it has just validated, limits requests per host and per run, appends every delivery to its log at once so a rerun never repeats it, and leaves targets without an endpoint alone for 30 days:
 
 ```bash
 node themes/hello-friend-ng-hz/scripts/send-webmentions.mjs \
-  --site public --base-url https://example.com --dry-run
+  --public-dir public --site-url https://example.com --dry-run
 ```
 
 ### Blogroll, OPML 2.0 Export & `/feeds/` Hub
 
-- **Blogroll + OPML (`layouts/_default/blogroll.html`, `layouts/partials/blogroll-opml.opml`):** Populate `data/blogroll.toml` with grouped or flat feeds, add `content/blogroll.md` with `layout: "blogroll"`, and register `[mediaTypes."text/x-opml"]` + `[outputFormats.OPML]` (added to `outputs.home`) to publish a deterministic `/blogroll.opml` export alongside the HTML directory.
+- **Blogroll + OPML (`layouts/_default/blogroll.html`, `layouts/partials/blogroll-opml.opml`):** Populate `data/blogroll.toml` with grouped or flat feeds, add `content/blogroll.md` with `layout: "blogroll"`, and add `"OPML"` to `outputs.home` to publish a deterministic `/blogroll.opml` export alongside the HTML directory.
 - **Feeds Directory (`layouts/_default/feeds.html`):** Create `content/feeds.md` with `layout: "feeds"` to publish a single discovery hub listing site-wide, section, series, featured/top tag, category, Babbler comment, and OPML feeds.
 
 ### JSON Feed 1.1 & Configurable RSS (`[params.rss]`)
 
+The theme's own `hugo.toml` defines the `JSONFeed`, `OPML`, `OpenSearch`, `LLMsTxt`, `BabblerSearch`, and `TOML` output formats. A site only lists the ones it wants under `[outputs]`; a definition of the same name in the site configuration replaces the theme's.
+
+Two things to know when a site has text or JSON templates of its own:
+
+- A template for a format the site defines itself needs the format in its name: `layouts/index.humans.txt` for a format `Humans`, not `layouts/index.txt`. Hugo would otherwise pick the theme's `index.llmstxt.txt` or `home.jsonfeed.json`.
+- `LLMsTxt` is the second format that writes `.txt` files, so Hugo parses a partial such as `example.txt` as HTML and prints the result as it is. Write `{{ partial "example.txt" . | string }}` to have it escaped.
+
 Enable JSON Feed 1.1 (`layouts/home.jsonfeed.json`) alongside RSS (`layouts/_default/rss.xml`) in `hugo.toml`:
 
 ```toml
-[outputFormats]
-  [outputFormats.JSONFeed]
-    mediaType = "application/json"
-    baseName = "feed"
-    isPlainText = true
-
 [outputs]
   home = ["HTML", "RSS", "JSON", "JSONFeed"]
   term = ["HTML", "RSS", "JSONFeed"]
@@ -1411,20 +1399,13 @@ enableRobotsTXT = true
   ]
 ```
 
-### `llms.txt` Discovery Index (`LLMSTXT` & `[params.llms]`)
+### `llms.txt` Discovery Index (`LLMsTxt` & `[params.llms]`)
 
-Publish a plain-text `/llms.txt` summary (`layouts/index.llmstxt.txt`) listing site navigation, content sections, recent articles, and feeds by registering the optional `LLMSTXT` output format:
+Publish a plain-text `/llms.txt` summary (`layouts/index.llmstxt.txt`) listing site navigation, content sections, recent articles, and feeds by adding the optional `LLMsTxt` output format:
 
 ```toml
-[outputFormats]
-  [outputFormats.LLMSTXT]
-    mediaType = "text/plain"
-    baseName = "llms"
-    isPlainText = true
-    notAlternative = true
-
 [outputs]
-  home = ["HTML", "RSS", "JSON", "JSONFeed", "LLMSTXT"]
+  home = ["HTML", "RSS", "JSON", "JSONFeed", "LLMsTxt"]
 
 [params.llms]
   description = "Technical essays, benchmarks, and notes." # falls back to params.description / summary / homeSubtitle

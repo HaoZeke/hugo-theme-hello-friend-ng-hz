@@ -29,20 +29,6 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Run Node script unit tests
-        run: |
-          set -euo pipefail
-          node --test scripts/*.test.mjs
-          node scripts/fetch-webmentions.mjs --help >/dev/null
-          node scripts/send-webmentions.mjs --help >/dev/null
-          bash scripts/build-pagefind.sh --help >/dev/null
-
-      - name: Run Python script unit tests
-        run: |
-          set -euo pipefail
-          python3 -m unittest discover -s scripts -p 'test_*.py' -v
-          python3 scripts/build_epub.py --help >/dev/null
-
       - name: Install PostCSS, Autoprefixer, Dart Sass, and parse5
         run: |
           set -euo pipefail
@@ -57,6 +43,20 @@ jobs:
           echo "${PWD}/node_modules/.bin" >> "${GITHUB_PATH}"
           echo "${PWD}/node_modules/sass-embedded-linux-x64/dart-sass" >> "${GITHUB_PATH}"
           echo "NODE_PATH=${PWD}/node_modules" >> "${GITHUB_ENV}"
+
+      - name: Run Node script unit tests
+        run: |
+          set -euo pipefail
+          node --test scripts/*.test.mjs
+          node scripts/fetch-webmentions.mjs --help >/dev/null
+          node scripts/send-webmentions.mjs --help >/dev/null
+          bash scripts/build-pagefind.sh --help >/dev/null
+
+      - name: Run Python script unit tests
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s scripts -p 'test_*.py' -v
+          python3 scripts/build_epub.py --help >/dev/null
 
       - name: Setup Hugo Extended
         uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3
@@ -86,6 +86,21 @@ jobs:
           python3 scripts/build_epub.py --site exampleSite/public --all-series --out-dir exampleSite/public/epub
           python3 scripts/build_epub.py --site exampleSite/public-subpath --base-path /blog --all-series --out-dir exampleSite/public-subpath/epub
 
+      - name: Verify that series pages link to their books
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts"
+          printf '%s\n' 'baseURL = "https://example.com/"' 'taxonomies.series = "series"' 'params.epub = true' > "$site/hugo.toml"
+          for name in 'C' 'C#' '入門' '応用'; do
+            printf '%s\n' '---' "title: '$name'" 'date: 2026-01-01' "series: ['$name']" '---' 'Text.' > "$site/content/posts/$name.md"
+          done
+          hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
+          python3 scripts/build_epub.py --site "$site/public" --all-series --out-dir "$site/public/epub"
+          grep -oE '/epub/series-[^"]+\.epub' "$site/public/series/index.html" | sort -u > "$site/links.txt"
+          test "$(wc -l < "$site/links.txt")" -eq 4
+          while read -r link; do test -s "$site/public$link"; done < "$site/links.txt"
+
       - name: Verify build outputs
         run: |
           set -euo pipefail
@@ -97,7 +112,10 @@ jobs:
           test -s exampleSite/public/feeds/index.html
           test -s exampleSite/public/blogroll/index.html
           test -s exampleSite/public/blogroll.opml
-          test -s exampleSite/public/opensearch.xml
+          grep -q '<rss' exampleSite/public/index.xml
+          grep -q '<OpenSearchDescription' exampleSite/public/opensearch.xml
+          grep -q '<rss' exampleSite/public/fr/index.xml
+          if grep -El '(<|&lt;)a=|class=("|&#34;)lnt?("|&#34;)' exampleSite/public/index.xml exampleSite/public/posts/index.xml; then exit 1; fi
           test -s exampleSite/public/fr/opensearch.xml
           test -s exampleSite/public/llms.txt
           test -s exampleSite/public/pagefind/pagefind.js
@@ -154,7 +172,12 @@ jobs:
             if (feed.version !== "https://jsonfeed.org/version/1.1") process.exit(1);
             if (!feed.description || !Array.isArray(feed.authors) || !feed.authors.length) process.exit(1);
             if (!Array.isArray(feed.items) || !feed.items.length || !feed.items[0].summary) process.exit(1);
-            if (feed.items.some(row => /&(?:amp|quot|lt|gt|#34|#39|mdash|ldquo|rdquo);/.test(row.summary || ""))) process.exit(1);
+            const section = JSON.parse(fs.readFileSync("exampleSite/public/posts/feed.json", "utf8"));
+            for (const row of [...feed.items, ...section.items]) {
+              if (/&(?:amp|quot|lt|gt|#34|#39|mdash|ldquo|rdquo);/.test(row.summary || "")) process.exit(1);
+              if (/<a=|class="lnt?"/.test(row.content_html)) process.exit(1);
+            }
+            if (!feed.items.some(row => row.content_html.includes(`<a href="${row.url}#fn:1"`))) process.exit(1);
             const osXml = fs.readFileSync("exampleSite/public/opensearch.xml", "utf8");
             if (/&amp;(?:amp|quot|lt|gt|#\d+);/.test(osXml)) process.exit(1);
             const idx = JSON.parse(fs.readFileSync("exampleSite/public/index.json", "utf8"));
@@ -190,6 +213,28 @@ jobs:
           fi
           if grep -q 'PRIVATE_SENTINEL_MUST_NOT_RENDER' "$demo_html"; then
             echo "Private webmention leaked into rendered HTML" >&2
+            exit 1
+          fi
+          # One line of code has no line number and no break inside a flag, and plain text has no language label.
+          node -e '
+            const html = require("node:fs").readFileSync(process.argv[1], "utf8");
+            const blocks = html.split("<div class=\"highlight-wrapper ").slice(1).map(part => part.split("</pre>", 1)[0]);
+            const find = text => blocks.find(block => block.includes(text)) || "";
+            const numbered = block => /class="?ln"?>/.test(block);
+            const labelled = block => /class="?code-block__lang"?>/.test(block);
+            const [command, listing, source] = ["--all-series", "series-hugo-101.epub", "l2_norm"].map(find);
+            const ok = command.includes("code-block--oneline") && labelled(command) && !numbered(command)
+              && /<span class="?code-flag"?>--all-series<\/span>/.test(command)
+              && numbered(listing) && !labelled(listing)
+              && numbered(source) && labelled(source);
+            if (!ok) {
+              console.error("Unexpected code block markup in " + process.argv[1]);
+              process.exit(1);
+            }
+          ' "$other_html"
+          # Hugo prints this word in place of a URL or attribute it refuses to emit.
+          if grep -rl 'ZgotmplZ' exampleSite/public exampleSite/public-subpath; then
+            echo "Hugo blocked a URL or attribute in the files above" >&2
             exit 1
           fi
           css_files=(exampleSite/public/main.min.*.css)

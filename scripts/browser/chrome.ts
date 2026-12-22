@@ -36,6 +36,8 @@ export interface Tab {
   /** Enters text where the focus is. */
   type(text: string): Promise<void>;
   click(selector: string): Promise<void>;
+  /** Changes the width of the window. */
+  resize(width: number): Promise<void>;
   /** Lets every request fail whose address matches one of the patterns. */
   block(patterns: string[]): Promise<void>;
   /** Frees what no page needs any more. The browser does this now and then. */
@@ -209,6 +211,8 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
         await call("Input.dispatchMouseEvent", { type, ...point, button: "left", clickCount: 1 });
       }
     },
+    resize: (width) =>
+      call("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 1, mobile: false }),
     block: (patterns) => call("Network.setBlockedURLs", { urls: patterns }),
     collectGarbage: () => call("HeapProfiler.collectGarbage"),
     reduceMotion: () =>

@@ -9,10 +9,16 @@ const DEFAULT_DATA_DIR = "data/webmentions";
 const DEFAULT_SINCE_DAYS = 30;
 const DEFAULT_PER_PAGE = 500;
 const DEFAULT_MAX_PAGES = 20;
+const MAX_PAGES_LIMIT = 100;
+const DEFAULT_MAX_MENTIONS = 25_000;
 const DEFAULT_TIMEOUT_MS = 15_000;
 const DEFAULT_MAX_RESPONSE_BYTES = 10 * 1024 * 1024;
+const MAX_SLUG_LENGTH = 200;
 const SAFE_SLUG_RE = /^[A-Za-z0-9._-]+$/;
 const DOMAIN_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/;
+const ALLOWED_WM_PROPS = new Set(["like-of", "repost-of", "bookmark-of", "rsvp", "in-reply-to", "mention-of"]);
+const ALLOWED_RSVP = new Set(["yes", "no", "maybe", "interested"]);
+const BAD_URL_CHARS_RE = /[\x00-\x1f\x7f\s\\<>"'`]/;
 
 const USAGE = `Usage: node scripts/fetch-webmentions.mjs [options]
 
@@ -27,15 +33,17 @@ Options:
   --since-days <n>      Only fetch mentions from the last N days (default: 30)
   --all                 Fetch complete history (ignores --since / --since-days)
   --per-page <n>        Mentions requested per API page (1..1000, default: 500)
-  --max-pages <n>       Maximum API pages to fetch (default: 20)
+  --max-pages <n>       Maximum API pages to fetch (1..${MAX_PAGES_LIMIT}, default: ${DEFAULT_MAX_PAGES})
   --base-path <path>    Optional site baseURL subpath to strip (e.g. /blog)
   --no-www              Do not accept www.<domain> targets
   --strict              Exit non-zero when domain or token is missing
   -h, --help            Show this help message`;
 
 export function redactSecret(message, secret) {
-  const text = String(message ?? "");
+  let text = String(message ?? "");
   if (!secret) return text;
+  const encoded = encodeURIComponent(secret);
+  if (encoded !== secret) text = text.replaceAll(encoded, "[REDACTED]");
   return text.replaceAll(secret, "[REDACTED]");
 }
 
@@ -43,6 +51,118 @@ export function normalizeBasePath(value) {
   if (!value) return "";
   const trimmed = String(value).trim().replace(/^\/+|\/+$/g, "");
   return trimmed ? "/" + trimmed : "";
+}
+
+function sanitizeHttpUrl(raw, { httpsOnly = false, maxLen = 2048 } = {}) {
+  if (typeof raw !== "string") return "";
+  const s = raw.trim();
+  if (!s || s.length > maxLen || BAD_URL_CHARS_RE.test(s)) return "";
+  try {
+    const u = new URL(s);
+    const okScheme = httpsOnly
+      ? u.protocol === "https:"
+      : u.protocol === "https:" || u.protocol === "http:";
+    if (!okScheme || !u.hostname || u.username || u.password) return "";
+    return u.toString();
+  } catch {
+    return "";
+  }
+}
+
+const NAMED_HTML_ENTITIES = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+};
+
+function decodeHtmlEntities(text) {
+  return text.replace(/&(?:#x([0-9a-fA-F]+)|#([0-9]+)|([a-zA-Z]+));/g, (full, hex, dec, named) => {
+    if (named) {
+      const mapped = NAMED_HTML_ENTITIES[named.toLowerCase()];
+      return mapped !== undefined ? mapped : full;
+    }
+    const cp = hex ? Number.parseInt(hex, 16) : Number.parseInt(dec, 10);
+    if (!Number.isFinite(cp) || cp <= 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) {
+      return "";
+    }
+    return String.fromCodePoint(cp);
+  });
+}
+
+function stripHtml(html) {
+  return decodeHtmlEntities(
+    String(html)
+      .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
+      .replace(/<[^>]+>/g, " "),
+  )
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function cleanText(value, maxLen) {
+  if (typeof value !== "string") return "";
+  return value.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, "").trim().slice(0, maxLen);
+}
+
+function mentionKey(wm) {
+  if (!wm || typeof wm !== "object") return null;
+  const id = wm["wm-id"];
+  if (typeof id === "number" && Number.isFinite(id)) return String(id);
+  if (typeof id === "string" && id.trim()) return id.trim();
+  return null;
+}
+
+export function sanitizeMention(wm) {
+  if (!wm || typeof wm !== "object" || wm["wm-private"]) return null;
+  const key = mentionKey(wm);
+  if (!key) return null;
+
+  const rawProp = wm["wm-property"];
+  let prop = "mention-of";
+  if (rawProp !== undefined && rawProp !== null && rawProp !== "") {
+    if (typeof rawProp !== "string") return null;
+    prop = rawProp.trim();
+    if (!ALLOWED_WM_PROPS.has(prop)) return null;
+  }
+
+  const rawId = wm["wm-id"];
+  const normalizedId =
+    typeof rawId === "number" && Number.isFinite(rawId) ? rawId : key.slice(0, 128);
+  const authorIn = wm.author && typeof wm.author === "object" && !Array.isArray(wm.author) ? wm.author : {};
+  const contentIn = wm.content && typeof wm.content === "object" && !Array.isArray(wm.content) ? wm.content : {};
+  const text =
+    cleanText(contentIn.text, 4000) ||
+    cleanText(typeof contentIn.html === "string" ? stripHtml(contentIn.html) : "", 4000);
+
+  const author = {};
+  const authorName = cleanText(authorIn.name, 200);
+  const authorUrl = sanitizeHttpUrl(authorIn.url);
+  const authorPhoto = sanitizeHttpUrl(authorIn.photo, { httpsOnly: true });
+  if (authorName) author.name = authorName;
+  if (authorUrl) author.url = authorUrl;
+  if (authorPhoto) author.photo = authorPhoto;
+
+  const out = {
+    "wm-id": normalizedId,
+    "wm-property": prop,
+  };
+  const wmTarget = sanitizeHttpUrl(wm["wm-target"]);
+  const wmReceived = cleanText(wm["wm-received"], 64);
+  const published = cleanText(wm.published, 64);
+  const itemUrl = sanitizeHttpUrl(wm.url);
+  if (wmTarget) out["wm-target"] = wmTarget;
+  if (wmReceived) out["wm-received"] = wmReceived;
+  if (published) out.published = published;
+  if (itemUrl) out.url = itemUrl;
+  if (Object.keys(author).length > 0) out.author = author;
+  if (text) out.content = { text };
+
+  const rsvp = cleanText(wm.rsvp, 16).toLowerCase();
+  if (prop === "rsvp" && ALLOWED_RSVP.has(rsvp)) out.rsvp = rsvp;
+  return out;
 }
 
 export function parseArgs(argv, env = process.env) {
@@ -111,10 +231,14 @@ export function parseArgs(argv, env = process.env) {
       i = next;
     } else if (name === "--max-pages") {
       const { value, next } = takeValue(arg, i);
-      if (!/^\d+$/.test(value) || Number.parseInt(value, 10) < 1) {
-        throw new Error("--max-pages must be a positive integer");
+      if (!/^\d+$/.test(value)) {
+        throw new Error(`--max-pages must be an integer between 1 and ${MAX_PAGES_LIMIT}`);
       }
-      options.maxPages = Number.parseInt(value, 10);
+      const n = Number.parseInt(value, 10);
+      if (n < 1 || n > MAX_PAGES_LIMIT) {
+        throw new Error(`--max-pages must be between 1 and ${MAX_PAGES_LIMIT}`);
+      }
+      options.maxPages = n;
       i = next;
     } else if (name === "--base-path") {
       const { value, next } = takeValue(arg, i);
@@ -138,17 +262,20 @@ export function parseArgs(argv, env = process.env) {
 }
 
 export function targetToSlug(targetUrl, domain, options = {}) {
-  if (typeof targetUrl !== "string" || !targetUrl.trim()) return null;
+  if (typeof targetUrl !== "string") return null;
+  const trimmed = targetUrl.trim();
+  if (!trimmed) return null;
   const allowWww = options.allowWww !== false;
   const basePath = normalizeBasePath(options.basePath || "");
 
-  // Reject raw dot-segment traversal, backslashes, or encoded null bytes before WHATWG URL normalization resolves them.
-  const rawWithoutFragmentOrQuery = targetUrl.split(/[?#]/, 1)[0];
+  // Reject raw dot-segment traversal, backslashes, encoded slashes, or encoded null bytes before URL normalization resolves them.
+  const rawWithoutFragmentOrQuery = trimmed.split(/[?#]/, 1)[0];
   const rawPathMatch = rawWithoutFragmentOrQuery.match(/^[A-Za-z][A-Za-z0-9+.-]*:\/\/[^/]+(\/.*)?$/);
   const rawPath = rawPathMatch?.[1] || "";
   if (
     rawPath.includes("\\") ||
     /%00/i.test(rawPath) ||
+    /%2f/i.test(rawPath) ||
     /%5c/i.test(rawPath) ||
     /(?:^|\/)(?:\.|%2e){2}(?:\/|$)/i.test(rawPath)
   ) {
@@ -157,7 +284,7 @@ export function targetToSlug(targetUrl, domain, options = {}) {
 
   let parsed;
   try {
-    parsed = new URL(targetUrl);
+    parsed = new URL(trimmed);
   } catch {
     return null;
   }
@@ -196,16 +323,10 @@ export function targetToSlug(targetUrl, domain, options = {}) {
 
   if (!relPath) return "index";
   const slug = relPath.replace(/\//g, "--");
-  if (!slug || slug === "." || slug === ".." || !SAFE_SLUG_RE.test(slug)) return null;
+  if (!slug || slug === "." || slug === ".." || slug.length > MAX_SLUG_LENGTH || !SAFE_SLUG_RE.test(slug)) {
+    return null;
+  }
   return slug;
-}
-
-function mentionKey(wm) {
-  if (!wm || typeof wm !== "object") return null;
-  const id = wm["wm-id"];
-  if (typeof id === "number" && Number.isFinite(id)) return String(id);
-  if (typeof id === "string" && id.trim()) return id.trim();
-  return null;
 }
 
 function mentionOrder(a, b) {
@@ -218,10 +339,9 @@ function mentionOrder(a, b) {
 export function mergeMentions(existing, incoming) {
   const byId = new Map();
   for (const item of existing) {
-    if (!item || typeof item !== "object" || item["wm-private"]) continue;
-    const key = mentionKey(item);
-    if (!key) continue;
-    byId.set(key, item);
+    const clean = sanitizeMention(item);
+    if (!clean) continue;
+    byId.set(mentionKey(clean), clean);
   }
   for (const item of incoming) {
     if (!item || typeof item !== "object") continue;
@@ -231,15 +351,17 @@ export function mergeMentions(existing, incoming) {
       byId.delete(key);
       continue;
     }
+    const clean = sanitizeMention(item);
+    if (!clean) continue;
     const prev = byId.get(key);
     if (!prev) {
-      byId.set(key, item);
+      byId.set(key, clean);
       continue;
     }
     const prevTs = Date.parse(prev["wm-received"] || prev.published || "") || 0;
-    const nextTs = Date.parse(item["wm-received"] || item.published || "") || 0;
+    const nextTs = Date.parse(clean["wm-received"] || clean.published || "") || 0;
     if (nextTs >= prevTs) {
-      byId.set(key, item);
+      byId.set(key, clean);
     }
   }
   return [...byId.values()].sort(mentionOrder);
@@ -248,6 +370,7 @@ export function mergeMentions(existing, incoming) {
 async function readResponseLimited(res, maxBytes) {
   const contentLength = Number.parseInt(res.headers?.get?.("content-length") || "", 10);
   if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    await res.body?.cancel?.().catch(() => {});
     throw new Error("webmention.io response exceeded size limit");
   }
   if (res.body && typeof res.body.getReader === "function") {
@@ -274,13 +397,31 @@ async function readResponseLimited(res, maxBytes) {
   return text;
 }
 
+function validateEndpoint(endpoint, allowCustomEndpoint) {
+  let parsed;
+  try {
+    parsed = new URL(endpoint);
+  } catch {
+    throw new Error("Invalid webmention API endpoint URL.");
+  }
+  if (parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password) {
+    throw new Error("Webmention API endpoint must be a credential-free https:// URL.");
+  }
+  if (!allowCustomEndpoint && parsed.hostname.toLowerCase() !== "webmention.io") {
+    throw new Error(`Refusing unexpected webmention API host: ${parsed.hostname}`);
+  }
+  return parsed.toString();
+}
+
 export async function fetchAllWebmentions({
   domain,
   token,
   since = null,
   perPage = DEFAULT_PER_PAGE,
   maxPages = DEFAULT_MAX_PAGES,
+  maxMentions = DEFAULT_MAX_MENTIONS,
   endpoint = DEFAULT_API_ENDPOINT,
+  allowCustomEndpoint = false,
   fetchImpl = globalThis.fetch,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   maxResponseBytes = DEFAULT_MAX_RESPONSE_BYTES,
@@ -291,37 +432,52 @@ export async function fetchAllWebmentions({
   if (typeof fetchImpl !== "function") {
     throw new Error("No fetch implementation available.");
   }
+  if (!Number.isInteger(perPage) || perPage < 1 || perPage > 1000) {
+    throw new Error("perPage must be an integer between 1 and 1000.");
+  }
+  if (!Number.isInteger(maxPages) || maxPages < 1 || maxPages > MAX_PAGES_LIMIT) {
+    throw new Error(`maxPages must be an integer between 1 and ${MAX_PAGES_LIMIT}.`);
+  }
+  if (!Number.isInteger(maxMentions) || maxMentions < 1) {
+    throw new Error("maxMentions must be a positive integer.");
+  }
+  const safeEndpoint = validateEndpoint(endpoint, allowCustomEndpoint);
 
   const all = [];
   let pagesFetched = 0;
+  let lastPageCount = 0;
+  let truncated = false;
 
   for (let page = 0; page < maxPages; page++) {
-    const url = new URL(endpoint);
+    const url = new URL(safeEndpoint);
     url.searchParams.set("domain", domain);
     url.searchParams.set("token", token);
     url.searchParams.set("per-page", String(perPage));
     url.searchParams.set("page", String(page));
     if (since) url.searchParams.set("since", since);
 
-    let res;
+    let body;
     try {
       const signal =
         typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
           ? AbortSignal.timeout(timeoutMs)
           : undefined;
-      res = await fetchImpl(url.toString(), {
+      const res = await fetchImpl(url.toString(), {
         headers: { Accept: "application/jf2+json, application/json" },
+        redirect: "error",
         signal,
       });
+
+      if (!res.ok) {
+        await res.body?.cancel?.().catch(() => {});
+        throw new Error(`webmention.io returned HTTP ${res.status}`);
+      }
+
+      body = await readResponseLimited(res, maxResponseBytes);
     } catch (err) {
       throw new Error(redactSecret(err?.message || err, token));
     }
 
-    if (!res.ok) {
-      throw new Error(`webmention.io returned HTTP ${res.status}`);
-    }
-
-    const body = await readResponseLimited(res, maxResponseBytes);
     let parsed;
     try {
       parsed = JSON.parse(body);
@@ -333,11 +489,21 @@ export async function fetchAllWebmentions({
     }
 
     pagesFetched++;
+    lastPageCount = parsed.children.length;
+    if (all.length + parsed.children.length > maxMentions) {
+      all.push(...parsed.children.slice(0, maxMentions - all.length));
+      truncated = true;
+      break;
+    }
     all.push(...parsed.children);
     if (parsed.children.length < perPage) break;
   }
 
-  return { mentions: all, pagesFetched };
+  if (!truncated && pagesFetched === maxPages && lastPageCount >= perPage) {
+    truncated = true;
+  }
+
+  return { mentions: all, pagesFetched, truncated };
 }
 
 export async function writeMentionsBySlug(mentions, { domain, dataDir, basePath = "", allowWww = true }) {
@@ -347,6 +513,15 @@ export async function writeMentionsBySlug(mentions, { domain, dataDir, basePath 
 
   for (const mention of mentions) {
     if (!mention || typeof mention !== "object") {
+      skipped++;
+      continue;
+    }
+    const key = mentionKey(mention);
+    if (!key) {
+      skipped++;
+      continue;
+    }
+    if (!mention["wm-private"] && !sanitizeMention(mention)) {
       skipped++;
       continue;
     }
@@ -454,13 +629,18 @@ export async function run(argv = process.argv.slice(2), env = process.env) {
   try {
     const scope = since ? `since ${since}` : "full history";
     console.log(`Fetching webmentions for ${opts.domain} (${scope})...`);
-    const { mentions, pagesFetched } = await fetchAllWebmentions({
+    const { mentions, pagesFetched, truncated } = await fetchAllWebmentions({
       domain: opts.domain,
       token: opts.token,
       since,
       perPage: opts.perPage,
       maxPages: opts.maxPages,
     });
+    if (truncated) {
+      console.warn(
+        `Warning: webmention fetch hit pagination/mention limit (${pagesFetched} page(s), ${mentions.length} item(s)); results may be truncated.`,
+      );
+    }
     if (mentions.length === 0) {
       console.log(`No webmentions returned across ${pagesFetched} page(s).`);
       return 0;

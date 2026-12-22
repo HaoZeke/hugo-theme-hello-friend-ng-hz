@@ -1,8 +1,9 @@
+{{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
 {{- $kinds := slice
-  (dict "keys" (slice "in-reply-to" "inreplyto" "in_reply_to") "class" "u-in-reply-to" "label" "In reply to")
-  (dict "keys" (slice "bookmark-of" "bookmarkof" "bookmark_of") "class" "u-bookmark-of" "label" "Bookmark of")
-  (dict "keys" (slice "like-of" "likeof" "like_of") "class" "u-like-of" "label" "Liked")
-  (dict "keys" (slice "repost-of" "repostof" "repost_of") "class" "u-repost-of" "label" "Reposted")
+  (dict "keys" (slice "in-reply-to" "inreplyto" "in_reply_to") "class" "u-in-reply-to" "label" (i18n "inReplyTo" | default "In reply to"))
+  (dict "keys" (slice "bookmark-of" "bookmarkof" "bookmark_of") "class" "u-bookmark-of" "label" (i18n "bookmarkOf" | default "Bookmark of"))
+  (dict "keys" (slice "like-of" "likeof" "like_of") "class" "u-like-of" "label" (i18n "liked" | default "Liked"))
+  (dict "keys" (slice "repost-of" "repostof" "repost_of") "class" "u-repost-of" "label" (i18n "reposted" | default "Reposted"))
 -}}
 {{- $entries := slice -}}
 {{- range $kind := $kinds -}}
@@ -23,10 +24,15 @@
       {{- else -}}
         {{- $url = strings.TrimSpace (printf "%v" $item) -}}
       {{- end -}}
-      {{- if $url -}}
+      {{- if and $url (not (findRE $badURLChars $url 1)) -}}
         {{- with try (urls.Parse $url) -}}
-          {{- if and (not .Err) (in (slice "http" "https") .Value.Scheme) (ne .Value.Hostname "") (not .Value.User) -}}
-            {{- $display := $title | default (printf "%s%s" (strings.TrimPrefix "www." (lower .Value.Hostname)) (strings.TrimRight "/" .Value.Path)) -}}
+          {{- if and (not .Err) (in (slice "http" "https") (lower .Value.Scheme)) (ne .Value.Hostname "") (not .Value.User) -}}
+            {{- $autoDisplay := printf "%s%s" (strings.TrimPrefix "www." (lower .Value.Hostname)) (strings.TrimRight "/" .Value.Path) -}}
+            {{- with .Value.RawQuery -}}
+              {{- $compactQuery := cond (gt (len .) 48) (printf "%s…" (substr . 0 48)) . -}}
+              {{- $autoDisplay = printf "%s?%s" $autoDisplay $compactQuery -}}
+            {{- end -}}
+            {{- $display := $title | default $autoDisplay -}}
             {{- $entries = $entries | append (dict "class" $kind.class "label" $kind.label "url" $url "display" $display) -}}
           {{- end -}}
         {{- end -}}
@@ -35,8 +41,8 @@
   {{- end -}}
 {{- end -}}
 {{- if gt (len $entries) 0 }}
-<div class="indieweb-context" role="group" aria-label="Post context" data-pagefind-ignore>
-  <ul class="indieweb-context__list">
+<div class="indieweb-context" role="group" aria-label="{{ i18n "postContext" | default "Post context" }}" data-pagefind-ignore>
+  <ul class="indieweb-context__list" role="list">
     {{- range $entries }}
     <li class="indieweb-context__item">
       <span class="indieweb-context__kind">{{ .label }}</span>

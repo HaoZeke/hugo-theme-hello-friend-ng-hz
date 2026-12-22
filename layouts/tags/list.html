@@ -5,23 +5,50 @@
       {{ with .Content }}<div class="archive-intro">{{ . }}</div>{{ end }}
       {{- $groups := newScratch -}}
       {{- $letters := slice -}}
+      {{- $hasOther := false -}}
       {{- range .Pages.ByTitle }}
-        {{- $name := partial "topic-title.html" . -}}
-        {{- $letter := upper (substr $name 0 1) -}}
-        {{- if not ($groups.Get $letter) }}{{ $letters = $letters | append $letter }}{{ end -}}
-        {{- $groups.Add $letter (slice (dict "name" $name "term" .)) -}}
+        {{- $name := strings.TrimSpace (printf "%v" (partial "topic-title.html" .)) -}}
+        {{- if not $name -}}{{- continue -}}{{- end -}}
+        {{- $first := upper (substr $name 0 1) -}}
+        {{- $slug := $first | anchorize -}}
+        {{- $bucket := cond (and (gt (len (findRE `^[\p{L}\p{N}]$` $first 1)) 0) (ne $slug "")) $first "#" -}}
+        {{- if eq $bucket "#" -}}
+          {{- $hasOther = true -}}
+        {{- else if not ($groups.Get $bucket) -}}
+          {{- $letters = $letters | append $bucket -}}
+        {{- end -}}
+        {{- $groups.Add $bucket (slice (dict "name" $name "sortKey" (lower $name) "term" .)) -}}
       {{- end }}
-      {{- with site.Params.featuredTags }}
-        <nav class="topic-picks" aria-label="Selected tags" data-tag-browse data-pagefind-ignore>
-          {{- range . }}
-            {{- with site.GetPage (printf "/tags/%s" .) }}
-              <a href="{{ .RelPermalink }}">{{ partial "topic-title.html" . }}</a>
-            {{- end }}
+      {{- $sortedLetters := sort $letters -}}
+      {{- if $hasOther -}}
+        {{- $sortedLetters = $sortedLetters | append "#" -}}
+      {{- end -}}
+      {{- $picks := slice -}}
+      {{- with site.Params.featuredTags -}}
+        {{- $ftList := cond (reflect.IsSlice .) . (slice .) -}}
+        {{- $seenPicks := slice -}}
+        {{- range $ftList -}}
+          {{- $tagSlug := strings.TrimSpace (printf "%v" .) | urlize -}}
+          {{- if $tagSlug -}}
+            {{- with site.GetPage (printf "/tags/%s" $tagSlug) -}}
+              {{- if and (eq .Kind "term") (not (in $seenPicks .RelPermalink)) -}}
+                {{- $seenPicks = $seenPicks | append .RelPermalink -}}
+                {{- $picks = $picks | append . -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+      {{- if gt (len $picks) 0 }}
+        <nav class="topic-picks" aria-label="{{ i18n "selectedTags" | default "Selected tags" }}" data-tag-browse data-pagefind-ignore>
+          {{- range $picks }}
+            <a href="{{ .RelPermalink }}">{{ partial "topic-title.html" . }}</a>
           {{- end }}
         </nav>
       {{- end }}
+      {{- if gt (len $sortedLetters) 0 }}
       <div class="topic-filter" hidden data-pagefind-ignore>
-        <label for="tag-query">Filter {{ len .Pages }} tags</label>
+        <label for="tag-query">{{ i18n "filterTags" (dict "Count" (len .Pages)) | default (printf "Filter %d %s" (len .Pages) (cond (eq (len .Pages) 1) "tag" "tags")) }}</label>
         <input id="tag-query" type="search" autocomplete="off" spellcheck="false" aria-controls="tag-list tag-ranked">
         <div class="topic-filter__sort">
           <label for="tag-sort">Sort by</label>
@@ -36,22 +63,25 @@
         <p id="tag-empty-msg"></p>
         <button type="button" class="topic-empty__clear" id="tag-clear">Clear filter</button>
       </div>
-      <nav class="topic-jump" aria-label="Jump to a letter" data-tag-browse data-pagefind-ignore>
-        {{- range sort $letters }}
-          <a href="#letter-{{ . | anchorize }}">{{ . }}</a>
+      <nav class="topic-jump" aria-label="{{ i18n "jumpToLetter" | default "Jump to a letter" }}" data-tag-browse data-pagefind-ignore>
+        {{- range $sortedLetters }}
+          {{- $letterID := cond (eq . "#") "letter-other" (printf "letter-%s" (. | anchorize)) }}
+          <a href="#{{ $letterID }}">{{ . }}</a>
         {{- end }}
       </nav>
       <ul id="tag-ranked" class="topic-ranked" role="list" hidden></ul>
       <div id="tag-list">
-        {{- range sort $letters }}
+        {{- range $sortedLetters }}
+          {{- $letterID := cond (eq . "#") "letter-other" (printf "letter-%s" (. | anchorize)) }}
           <section class="posts-group">
-            <h2 class="post-year" tabindex="-1" id="letter-{{ . | anchorize }}">{{ . }}</h2>
+            <h2 class="post-year" tabindex="-1" id="{{ $letterID }}">{{ . }}</h2>
             <ul role="list">
-              {{- range sort ($groups.Get .) "name" }}
-                <li data-count="{{ len .term.Pages }}" data-name="{{ lower .name }}">
+              {{- range sort ($groups.Get .) "sortKey" }}
+                {{- $count := len .term.Pages }}
+                <li data-count="{{ $count }}" data-name="{{ .sortKey }}">
                   <a href="{{ .term.RelPermalink }}" data-tag="{{ .term.Data.Term }}">
                     <span>{{ .name }}</span>
-                    <span class="topic-count">{{ len .term.Pages }}<span class="screen-reader-text"> {{ if eq (len .term.Pages) 1 }}entry{{ else }}entries{{ end }}</span></span>
+                    <span class="topic-count">{{ $count }}<span class="screen-reader-text"> {{ i18n "entryCountUnit" $count | default (cond (eq $count 1) "entry" "entries") }}</span></span>
                   </a>
                 </li>
               {{- end }}
@@ -59,8 +89,11 @@
           </section>
         {{- end }}
       </div>
-      {{ $filter := resources.Get "js/tag-filter.js" | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
+      {{- with resources.Get "js/tag-filter.js" -}}
+        {{- $filter := . | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
       <script src="{{ $filter.RelPermalink }}" integrity="{{ $filter.Data.Integrity }}" defer></script>
+      {{- end }}
+      {{- end }}
     </main>
   {{- else }}
     {{ partial "archive.html" . }}

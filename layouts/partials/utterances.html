@@ -1,8 +1,39 @@
+{{- $cfg := .Site.Params.Utterances -}}
+{{- if and (reflect.IsMap $cfg) (partial "integration-enabled.html" $cfg) -}}
+  {{- $sriPattern := `^(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==)(?:\s+(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==))*$` -}}
+  {{- $repo := strings.TrimSpace (printf "%v" (or (index $cfg "repo") (index $cfg "Repo") "")) -}}
+  {{- $issue := strings.TrimSpace (printf "%v" (or (index $cfg "issue") (index $cfg "Issue") "")) -}}
+  {{- $theme := strings.TrimSpace (printf "%v" (or (index $cfg "theme") (index $cfg "Theme") "")) -}}
+  {{- $label := strings.TrimSpace (printf "%v" (or (index $cfg "label") (index $cfg "Label") "")) -}}
+  {{- $integrity := "" -}}
+  {{- with index $cfg "integrity" -}}
+    {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+    {{- if findRE $sriPattern $cand 1 -}}
+      {{- $integrity = $cand -}}
+    {{- else if $cand -}}
+      {{- errorf "Invalid params.utterances.integrity SRI hash: %q" $cand -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and (findRE `^[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*$` $repo 1) (not (in $repo "..")) }}
 <script src="https://utteranc.es/client.js"
-        repo="{{ .Site.Params.Utterances.Repo }}"
-        issue-term="{{ .Site.Params.Utterances.Issue }}"
-        theme="{{ .Site.Params.Utterances.Theme }}"
-        label="{{ .Site.Params.Utterances.Label }}"
+        repo="{{ $repo }}"
+        {{- with $issue }}
+        issue-term="{{ . }}"
+        {{- end }}
+        {{- with $theme }}
+        theme="{{ . }}"
+        {{- end }}
+        {{- with $label }}
+        label="{{ . }}"
+        {{- end }}
+        {{- with $integrity }}
+        integrity="{{ . }}"
+        {{- end }}
         crossorigin="anonymous"
+        referrerpolicy="no-referrer"
         async>
 </script>
+  {{- else -}}
+    {{- warnf "Invalid params.utterances.repo ignored (expected owner/repo): %q" $repo -}}
+  {{- end -}}
+{{- end -}}

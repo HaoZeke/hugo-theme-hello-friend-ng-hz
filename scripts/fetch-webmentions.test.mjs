@@ -9,6 +9,7 @@ import {
   mergeMentions,
   parseArgs,
   redactSecret,
+  sanitizeMention,
   targetToSlug,
   writeMentionsBySlug,
 } from "./fetch-webmentions.mjs";
@@ -91,7 +92,72 @@ test("targetToSlug normalizes valid URLs and rejects unsafe or off-domain target
   assert.equal(targetToSlug("javascript:alert(1)", "example.com"), null);
   assert.equal(targetToSlug("https://user:pass@example.com/posts/demo/", "example.com"), null);
   assert.equal(targetToSlug("https://example.com/posts/%2e%2e/secret/", "example.com"), null);
+  assert.equal(targetToSlug(" https://example.com/posts/../secret/", "example.com"), null);
+  assert.equal(targetToSlug("https://example.com/posts/a%2fb/", "example.com"), null);
   assert.equal(targetToSlug("https://example.com/posts/demo%00/", "example.com"), null);
+  assert.equal(targetToSlug(`https://example.com/posts/${"a".repeat(220)}/`, "example.com"), null);
+});
+
+test("sanitizeMention strips untrusted HTML, bad schemes, and unknown properties", () => {
+  const cleaned = sanitizeMention({
+    "wm-id": 42,
+    "wm-property": "in-reply-to",
+    "wm-target": "https://example.com/posts/demo/",
+    url: "javascript:alert(1)",
+    author: {
+      name: "Alice\x00",
+      url: "https://alice.example/",
+      photo: "http://insecure.example/a.png",
+    },
+    content: {
+      html: "<script>alert(1)</script><p>Hello <b>world</b></p>",
+    },
+    extraUntrusted: { nested: true },
+  });
+  assert.equal(cleaned["wm-id"], 42);
+  assert.equal(cleaned.url, undefined);
+  assert.equal(cleaned.author.name, "Alice");
+  assert.equal(cleaned.author.url, "https://alice.example/");
+  assert.equal(cleaned.author.photo, undefined);
+  assert.deepEqual(cleaned.content, { text: "Hello world" });
+  assert.equal(cleaned.extraUntrusted, undefined);
+
+  assert.equal(sanitizeMention({ "wm-id": 43, "wm-property": "bogus" }), null);
+  assert.equal(sanitizeMention({ "wm-id": 44, "wm-private": true }), null);
+  assert.equal(
+    redactSecret("err https://webmention.io/?token=a%2Bb%2Fc%3D", "a+b/c="),
+    "err https://webmention.io/?token=[REDACTED]",
+  );
+});
+
+test("sanitizeMention decodes named and numeric HTML character references in stripped HTML", () => {
+  const cleaned = sanitizeMention({
+    "wm-id": 55,
+    "wm-property": "in-reply-to",
+    "wm-target": "https://example.com/posts/demo/",
+    content: {
+      html: "<p>A&nbsp;&amp;&nbsp;B: &lt;code&gt; &quot;hi&quot; &apos;ok&apos; &#39;s&#39; &#65; &#x62; &#x1F422; &amp;lt;safe&amp;gt; &#99999999; &#xD800;</p>",
+    },
+  });
+  assert.deepEqual(cleaned.content, {
+    text: `A & B: <code> "hi" 'ok' 's' A b \u{1F422} &lt;safe&gt;`,
+  });
+});
+
+test("fetchAllWebmentions rejects non-webmention.io endpoints and caps pagination", async () => {
+  await assert.rejects(
+    () =>
+      fetchAllWebmentions({
+        domain: "example.com",
+        token: "tok",
+        endpoint: "https://evil.example/api",
+        fetchImpl: async () => {
+          throw new Error("should not call fetch");
+        },
+      }),
+    /Refusing unexpected webmention API host/,
+  );
+  assert.throws(() => parseArgs(["--max-pages", "999"], {}), /between 1 and 100/);
 });
 
 test("mergeMentions deduplicates by wm-id, drops wm-private, and sorts deterministically", () => {

@@ -4,12 +4,12 @@
   {{- $raw := .Get "inline" -}}
   {{- if and (ne $raw nil) (ne (printf "%v" $raw) "") -}}
     {{- $norm := lower (strings.TrimSpace (printf "%v" $raw)) -}}
-    {{- $inline = and (ne $norm "false") (ne $norm "0") (ne $norm "no") -}}
+    {{- $inline = and (ne $norm "") (not (in (slice "false" "0" "no" "off") $norm)) -}}
   {{- end -}}
 {{- else -}}
   {{- with .Get 0 -}}
     {{- $norm := lower (strings.TrimSpace (printf "%v" .)) -}}
-    {{- $inline = in (slice "inline" "true" "1" "yes") $norm -}}
+    {{- $inline = in (slice "inline" "true" "1" "yes" "on") $norm -}}
   {{- end -}}
 {{- end -}}
 {{- if $inline -}}

@@ -15,7 +15,7 @@
     summary.addEventListener("click", () => { userToggled = true; });
   }
   const syncOpenState = () => {
-    if (!userToggled && wideQuery.matches) toc.open = true;
+    if (!userToggled) toc.open = wideQuery.matches;
   };
   syncOpenState();
   wideQuery.addEventListener("change", syncOpenState);
@@ -41,32 +41,31 @@
     if (!toc.open || !wideQuery.matches) return;
     const scroller = nav.scrollHeight > nav.clientHeight ? nav : toc;
     if (scroller.scrollHeight <= scroller.clientHeight) return;
-    const sRect = scroller.getBoundingClientRect();
-    const lRect = link.getBoundingClientRect();
+    const view = scroller.getBoundingClientRect();
+    const linkRect = link.getBoundingClientRect();
     const pad = 16;
-    let nextTop = null;
-    if (lRect.top < sRect.top + pad) {
-      nextTop = scroller.scrollTop + (lRect.top - sRect.top) - pad;
-    } else if (lRect.bottom > sRect.bottom - pad) {
-      nextTop = scroller.scrollTop + (lRect.bottom - sRect.bottom) + pad;
+    let delta = 0;
+    if (linkRect.top < view.top + pad) {
+      delta = linkRect.top - view.top - pad;
+    } else if (linkRect.bottom > view.bottom - pad) {
+      delta = linkRect.bottom - view.bottom + pad;
     }
-    if (nextTop === null) return;
-    const clamped = Math.max(0, nextTop);
+    if (!delta) return;
+    const maxTop = scroller.scrollHeight - scroller.clientHeight;
+    const top = Math.min(maxTop, Math.max(0, scroller.scrollTop + delta));
     if (typeof scroller.scrollTo === "function") {
-      scroller.scrollTo({
-        top: clamped,
-        behavior: reduceMotion() ? "auto" : "smooth",
-      });
+      scroller.scrollTo({ top, behavior: reduceMotion() ? "auto" : "smooth" });
     } else {
-      scroller.scrollTop = clamped;
+      scroller.scrollTop = top;
     }
   }
 
   function setActive(id) {
-    if (!id || id === activeId) return;
-    activeId = id;
+    const nextId = id || null;
+    if (nextId === activeId) return;
+    activeId = nextId;
     for (const item of entries) {
-      const current = item.id === id;
+      const current = nextId !== null && item.id === nextId;
       item.link.classList.toggle("is-active", current);
       if (current) {
         item.link.setAttribute("aria-current", "location");
@@ -77,11 +76,15 @@
     }
   }
 
-  function pickTopmostPassed() {
+  const lastRects = new Map();
+
+  function pickTopmostPassed(useLiveFallback = false) {
     const offset = 120;
-    let current = entries[0].id;
+    let current = null;
     for (const item of entries) {
-      if (item.target.getBoundingClientRect().top <= offset) {
+      const rect = lastRects.get(item.id) || (useLiveFallback ? item.target.getBoundingClientRect() : null);
+      if (!rect) continue;
+      if (rect.top <= offset) {
         current = item.id;
       } else {
         break;
@@ -95,6 +98,7 @@
     const observer = new IntersectionObserver(
       records => {
         for (const record of records) {
+          lastRects.set(record.target.id, record.boundingClientRect);
           if (record.isIntersecting) visible.add(record.target.id);
           else visible.delete(record.target.id);
         }
@@ -105,14 +109,14 @@
             return;
           }
         }
-        pickTopmostPassed();
+        pickTopmostPassed(false);
       },
       { rootMargin: "0px 0px -70% 0px", threshold: 0 },
     );
     for (const item of entries) observer.observe(item.target);
   }
 
-  pickTopmostPassed();
+  pickTopmostPassed(true);
   window.addEventListener("hashchange", () => {
     if (!location.hash) return;
     let hash = "";

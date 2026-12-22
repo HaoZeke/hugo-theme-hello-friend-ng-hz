@@ -2,16 +2,62 @@
   figure.html — responsive WebP <picture> override for Hugo's built-in figure shortcode.
   Supports every standard Hugo figure parameter plus fetchpriority, decoding, and sizes.
 */ -}}
-<figure{{ with .Get "class" }} class="{{ . }}"{{ end }}>
-  {{- if .Get "link" -}}
-    {{- $target := .Get "target" | default "" -}}
-    {{- $relTokens := findRE `\S+` (lower (strings.TrimSpace (.Get "rel" | default ""))) -}}
-    {{- if eq $target "_blank" -}}
-      {{- if not (in $relTokens "noopener") -}}{{- $relTokens = $relTokens | append "noopener" -}}{{- end -}}
-      {{- if not (in $relTokens "noreferrer") -}}{{- $relTokens = $relTokens | append "noreferrer" -}}{{- end -}}
+{{- /* Same destination rules as _markup/render-link.html. */ -}}
+{{- $badURLChars := `[\x00-\x1f\x7f\\]` -}}
+{{- $baseTrim := strings.TrimSuffix "/" ("" | relURL) -}}
+{{- $safeURLs := newScratch -}}
+{{- range $paramName := slice "link" "attrlink" -}}
+  {{- $dest := strings.TrimSpace ($.Get $paramName | default "") -}}
+  {{- $safe := "" -}}
+  {{- if and $dest (not (findRE $badURLChars $dest 1)) -}}
+    {{- $lower := lower $dest -}}
+    {{- if hasPrefix $dest "#" -}}
+      {{- $safe = $dest -}}
+    {{- else if or (hasPrefix $lower "https://") (hasPrefix $lower "http://") -}}
+      {{- with try (urls.Parse $dest) -}}
+        {{- if and (not .Err) (in (slice "http" "https") (lower .Value.Scheme)) .Value.Hostname (not .Value.User) -}}
+          {{- $safe = $dest -}}
+        {{- end -}}
+      {{- end -}}
+    {{- else if hasPrefix $lower "mailto:" -}}
+      {{- $addr := strings.TrimSpace (substr $dest 7) -}}
+      {{- if and $addr (in $addr "@") (not (findRE `[\s<>]` $addr 1)) -}}
+        {{- $safe = $dest -}}
+      {{- end -}}
+    {{- else if and (hasPrefix $dest "/") (not (hasPrefix $dest "//")) -}}
+      {{- $trimmed := strings.TrimPrefix "/" $dest -}}
+      {{- with try (urls.Parse $trimmed) -}}
+        {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) -}}
+          {{- if and $baseTrim (or (eq $dest $baseTrim) (hasPrefix $dest (printf "%s/" $baseTrim))) -}}
+            {{- $safe = $dest -}}
+          {{- else -}}
+            {{- $safe = printf "%s%s" $baseTrim $dest -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- else if not (hasPrefix $dest "//") -}}
+      {{- with try (urls.Parse $dest) -}}
+        {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) -}}
+          {{- $safe = $dest -}}
+        {{- end -}}
+      {{- end -}}
     {{- end -}}
-    {{- $rel := delimit $relTokens " " -}}
-    <a href="{{ .Get "link" }}"{{ with $target }} target="{{ . }}"{{ end }}{{ with $rel }} rel="{{ . }}"{{ end }}>
+  {{- end -}}
+  {{- $safeURLs.Set $paramName $safe -}}
+{{- end -}}
+{{- $link := $safeURLs.Get "link" | default "" -}}
+{{- $attrLink := $safeURLs.Get "attrlink" | default "" -}}
+{{- $target := strings.TrimSpace (.Get "target" | default "") -}}
+{{- $rel := strings.TrimSpace (.Get "rel" | default "") -}}
+{{- if eq (lower $target) "_blank" -}}
+  {{- $tokens := findRE `\S+` $rel -}}
+  {{- if not (in $tokens "noopener") -}}{{- $tokens = $tokens | append "noopener" -}}{{- end -}}
+  {{- if not (in $tokens "noreferrer") -}}{{- $tokens = $tokens | append "noreferrer" -}}{{- end -}}
+  {{- $rel = delimit $tokens " " -}}
+{{- end -}}
+<figure{{ with .Get "class" }} class="{{ . }}"{{ end }}>
+  {{- if $link -}}
+    <a href="{{ $link }}"{{ with $target }} target="{{ . }}"{{ end }}{{ with $rel }} rel="{{ . }}"{{ end }}>
   {{- end -}}
   {{- $alt := "" -}}
   {{- with .Get "alt" -}}
@@ -20,7 +66,7 @@
     {{- $alt = . | markdownify | plainify | htmlUnescape | strings.TrimSpace -}}
   {{- end -}}
   {{- $fp := .Get "fetchpriority" | default "" -}}
-  {{- $defaultLoading := cond (eq $fp "high") "eager" "lazy" -}}
+  {{- $defaultLoading := cond (eq (lower $fp) "high") "eager" "lazy" -}}
   {{- partial "responsive-image.html" (dict
     "Page" .Page
     "src" (.Get "src")
@@ -33,20 +79,24 @@
     "fetchpriority" $fp
     "sizes" (.Get "sizes")
   ) -}}
-  {{- if .Get "link" }}</a>{{ end -}}
+  {{- if $link }}</a>{{ end -}}
   {{- if or (or (.Get "title") (.Get "caption")) (.Get "attr") -}}
     <figcaption>
       {{- with (.Get "title") -}}
-        <p class="figure__title"><strong>{{ . }}</strong></p>
+        <p class="figure-title">{{ . }}</p>
       {{- end -}}
-      {{- if or (.Get "caption") (.Get "attr") -}}<p>
-        {{- .Get "caption" | markdownify -}}
-        {{- with .Get "attrlink" }}
-          {{- $isExtAttr := or (hasPrefix . "http://") (hasPrefix . "https://") }}
-          <a href="{{ . }}"{{ if $isExtAttr }} target="_blank" rel="noopener noreferrer"{{ end }}>
-        {{- end -}}
-        {{- .Get "attr" | markdownify -}}
-        {{- if .Get "attrlink" }}</a>{{ end }}</p>
+      {{- if or (.Get "caption") (.Get "attr") -}}
+        {{- $cap := .Get "caption" -}}
+        {{- $attr := .Get "attr" -}}
+        <p>
+          {{- with $cap -}}{{ $.Page.RenderString (dict "display" "inline") . }}{{- end -}}
+          {{- if and $cap $attr }} {{ end -}}
+          {{- with $attr -}}
+            {{- if $attrLink }}<a href="{{ $attrLink }}"{{ if findRE `^(?i:https?://)` $attrLink 1 }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ end -}}
+            {{ $.Page.RenderString (dict "display" "inline") . }}
+            {{- if $attrLink }}</a>{{ end -}}
+          {{- end -}}
+        </p>
       {{- end }}
     </figcaption>
   {{- end }}

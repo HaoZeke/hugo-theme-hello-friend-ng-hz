@@ -87,6 +87,24 @@ other = "Recherche rapide et commandes"
 [keyboardShortcuts]
 other = "Raccourcis clavier"
 
+[shortcutOpenSearch]
+other = "Ouvrir la recherche"
+
+[closeShortcuts]
+other = "Fermer les raccourcis clavier"
+
+[shortcutToggleTheme]
+other = "Basculer entre thème clair et sombre"
+
+[shortcutToggleSnapper]
+other = "Basculer une phrase par ligne"
+
+[shortcutShowHelp]
+other = "Afficher ou masquer les raccourcis clavier"
+
+[shortcutCloseDialog]
+other = "Fermer la boîte de dialogue ouverte"
+
 [enableSingleKeyShortcuts]
 other = "Activer les raccourcis à touche unique (/, t, s, ?)"
 

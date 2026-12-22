@@ -3,7 +3,7 @@
         <div class="footer__line">
             <div class="footer__credits">
                 {{- $authorLabel := "" -}}
-                {{- with or site.Params.author site.Params.Author -}}
+                {{- with site.Params.author -}}
                     {{- if reflect.IsMap . -}}
                         {{- $authorLabel = index . "byline" | default (index . "Byline") | default (index . "name") | default (index . "Name") | default "" -}}
                     {{- else if not (reflect.IsSlice .) -}}
@@ -71,7 +71,7 @@
                 <button type="button" hidden class="command-palette-trigger" data-command-palette-open aria-keyshortcuts="Control+k Meta+k /">{{ i18n "search" | default "Search" }} <kbd aria-hidden="true">Ctrl+K</kbd></button>
                 {{- end }}
                 {{- if ne .Site.Params.keyboardShortcuts false }}
-                <button type="button" hidden class="shortcuts-trigger" data-shortcuts-open aria-haspopup="dialog" aria-label="{{ i18n "keyboardShortcuts" | default "Keyboard shortcuts" }}">Shortcuts <kbd aria-hidden="true">?</kbd></button>
+                <button type="button" hidden class="shortcuts-trigger" data-shortcuts-open aria-haspopup="dialog">{{ i18n "keyboardShortcuts" | default "Keyboard shortcuts" }} <kbd aria-hidden="true">?</kbd></button>
                 {{- end }}
                 {{- $snapperOn := partial "integration-enabled.html" .Site.Params.Snapper -}}
                 {{- if partial "snapper-active.html" . }}

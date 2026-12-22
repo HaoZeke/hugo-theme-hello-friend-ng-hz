@@ -1,62 +1,169 @@
 @layer components {
+  // Header bar, code and fold control share one surface, so they read as a single block.
   .code-block {
+    isolation: isolate;
     margin-block: 1.1rem;
-    border-radius: var(--radius-sm);
+    border: 1px solid var(--outline-code);
+    border-radius: var(--radius-md);
+    background-color: var(--surface-code);
+    color: var(--fg-code);
     overflow: hidden;
 
     .highlight {
       margin: 0;
+      border: 0;
       border-radius: 0;
+    }
+
+    > .fold {
+      display: flex;
+      inline-size: 100%;
+      margin: 0;
+      border: 0;
+      border-block-start: 1px solid var(--code-rule);
+      border-radius: 0;
+      background-color: var(--code-bar);
+      color: var(--fg-code);
+      font: 600 0.8rem/1.3 var(--font-sans);
+
+      &:is(:hover, :focus-visible) {
+        background-color: color-mix(in oklch, var(--surface-code) 78%, var(--fg-code));
+        color: var(--fg-code);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--fg-code);
+        outline-offset: -4px;
+      }
     }
   }
 
   .code-block__header {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.4rem 0.75rem;
-    background: color-mix(in oklch, var(--surface-code) 90%, var(--fg-code));
-    color: var(--fg-code);
-    border-block-end: 1px solid color-mix(in oklch, var(--fg-code) 18%, transparent);
+    gap: 0.75rem;
+    min-block-size: 2.5rem;
+    padding-block: 0.3rem;
+    padding-inline: var(--code-pad-inline) 0.5rem;
+    border-block-end: 1px solid var(--code-rule);
+    background-color: var(--code-bar);
     font-family: var(--font-mono);
     font-size: 0.8rem;
     line-height: 1.3;
+
+    > :first-child {
+      margin-inline-end: auto;
+    }
+  }
+
+  // The header bar holds the button, or the first row does when there is only one line.
+  .code-block__header + .highlight,
+  .code-block--oneline > .highlight {
+    display: block;
+
+    &::before {
+      content: none;
+    }
   }
 
   .code-block__title {
+    min-inline-size: 0;
     font-weight: 600;
     overflow-wrap: anywhere;
   }
 
   .code-block__lang {
-    margin-inline-start: auto;
-    padding: 0.1rem 0.45rem;
-    border-radius: var(--radius-sm);
-    background: color-mix(in oklch, var(--fg-code) 14%, transparent);
+    flex: none;
+    color: color-mix(in oklch, var(--fg-code) 78%, var(--surface-code));
     font-size: 0.72rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
   }
 
+  // One line has no columns to keep, so it wraps with a hanging indent. Its label and button
+  // float beside the first row, and the rows below use the full width.
+  .code-block--oneline {
+    --code-indent: 2ch;
+
+    .highlight {
+      overflow: clip; // Unlike `hidden`, this lets the text flow around the two.
+
+      > pre {
+        overflow: visible;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+
+        > code {
+          inline-size: auto;
+          min-block-size: 1lh;
+        }
+
+        .line {
+          display: block;
+        }
+      }
+    }
+
+    // A break after a hyphen would turn one flag into two.
+    .code-flag {
+      white-space: nowrap;
+    }
+
+    &:not(.code-block--titled) > .code-block__header {
+      min-block-size: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+
+    &:not(.code-block--titled) > .code-block__header,
+    .highlight > .copy-code-button {
+      position: relative;
+      z-index: 1;
+      inset: auto;
+      float: inline-end;
+      margin-block: 0.7rem -0.2rem;
+      margin-inline: 0.75rem 0.7rem;
+    }
+  }
+
+  // On a small phone the label and the button would leave no room for the first word.
+  :is(blockquote, li) > .code-block--oneline:not(.code-block--titled) {
+    container-type: inline-size;
+  }
+
+  @container (max-width: 18rem) {
+    .code-block--oneline:not(.code-block--titled) .code-block__lang {
+      display: none;
+    }
+  }
+
   .code-block--diff .chroma {
-    .line:has(.gi) {
+    .line:has(:is(.gi, .gd):not(:empty)) {
       display: block;
-      inline-size: 100%;
+    }
+
+    .line:has(.gi:not(:empty)) {
       background-color: color-mix(in oklch, #4caf50 18%, transparent);
     }
 
-    .line:has(.gd) {
-      display: block;
-      inline-size: 100%;
+    .line:has(.gd:not(:empty)) {
       background-color: color-mix(in oklch, #e57373 18%, transparent);
+    }
+  }
+
+  // The lowest values that keep every token of the palette at a contrast of 4.5:1.
+  .code-block--focus {
+    --code-dimmed: 0.7;
+
+    html[data-syntax-theme="auto"] & {
+      --code-dimmed: 0.88;
     }
   }
 
   .code-block--focus .chroma {
     .line:not(.hl) {
-      opacity: 0.55;
+      opacity: var(--code-dimmed);
       transition: opacity var(--transition);
     }
 
@@ -136,6 +243,43 @@
     .code-tabs__tab[aria-selected="true"] {
       border-block-end-color: Highlight;
       color: LinkText;
+    }
+  }
+
+  @media print {
+    .code-block__header {
+      break-after: avoid;
+    }
+
+    .code-block--oneline {
+      break-inside: avoid;
+    }
+
+    .code-block--focus .chroma .line:not(.hl) {
+      opacity: 1;
+    }
+  }
+}
+
+// Without the script, and on paper, no tab can be selected: show every panel under its label.
+@layer utilities {
+  @media (scripting: none), print {
+    .code-tabs__list {
+      display: none;
+    }
+
+    .code-tabs__panel {
+      &[hidden] {
+        display: block;
+      }
+
+      &::before {
+        content: attr(data-tab-label);
+        display: block;
+        margin-block-end: 0.4rem;
+        color: var(--fg-secondary);
+        font: 600 0.88rem/1.3 var(--font-sans);
+      }
     }
   }
 }

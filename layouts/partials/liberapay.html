@@ -1,2 +1,25 @@
-<script src="https://liberapay.com/{{ .Site.Params.Liberapay.AccountID }}/widgets/button.js"></script>
-<noscript><a href="https://liberapay.com/{{ .Site.Params.Liberapay.AccountID }}/donate"><img alt="Donate using Liberapay" src="https://liberapay.com/assets/widgets/donate.svg"></a></noscript>
+{{- $cfg := .Site.Params.Liberapay -}}
+{{- if partial "integration-enabled.html" $cfg -}}
+  {{- if reflect.IsMap $cfg -}}
+    {{- $sriPattern := `^(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==)(?:\s+(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==))*$` -}}
+    {{- $id := strings.TrimSpace (printf "%v" (or (index $cfg "accountid") (index $cfg "accountID") (index $cfg "AccountID") "")) -}}
+    {{- $integrity := "" -}}
+    {{- with index $cfg "integrity" -}}
+      {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+      {{- if findRE $sriPattern $cand 1 -}}
+        {{- $integrity = $cand -}}
+      {{- else if $cand -}}
+        {{- errorf "Invalid params.liberapay.integrity SRI hash: %q" $cand -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and (findRE `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$` $id 1) (not (in $id "..")) -}}
+      {{- $encoded := $id | urlquery }}
+<script defer src="https://liberapay.com/{{ $encoded }}/widgets/button.js"{{ with $integrity }} integrity="{{ . }}"{{ end }} crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<noscript><a href="https://liberapay.com/{{ $encoded }}/donate" target="_blank" rel="noopener noreferrer"><img alt="Donate using Liberapay" src="https://liberapay.com/assets/widgets/donate.svg" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a></noscript>
+    {{- else -}}
+      {{- warnf "Invalid params.liberapay.accountID ignored: %q" $id -}}
+    {{- end -}}
+  {{- else -}}
+    {{- warnf "Invalid params.liberapay configuration (expected map); ignored." -}}
+  {{- end -}}
+{{- end -}}

@@ -1,7 +1,8 @@
 {{- /* Cookieless privacy-friendly analytics via Antics ([params.antics]). */ -}}
 {{- $cfg := site.Params.Antics -}}
 {{- if partial "integration-enabled.html" $cfg -}}
-  {{- $host := "https://antics-api.turtletech.us" -}}
+  {{- $defaultHost := "https://antics-api.turtletech.us" -}}
+  {{- $host := $defaultHost -}}
   {{- $script := "/antics.js?v=2026-04-19-attention" -}}
   {{- $errors := false -}}
   {{- $outbound := false -}}
@@ -47,7 +48,7 @@
       {{- if and (hasPrefix $cand "https://") (not (findRE $badURLChars $cand 1)) -}}
         {{- with try (urls.Parse $cand) -}}
           {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) (eq .Value.RawQuery "") (eq .Value.Fragment "") -}}
-            {{- $api = printf "https://%s%s" .Value.Host (strings.TrimRight "/" .Value.Path) -}}
+            {{- $api = printf "https://%s%s" .Value.Host (strings.TrimRight "/" .Value.EscapedPath) -}}
           {{- else -}}
             {{- warnf "Invalid params.antics.api ignored: %q" $cand -}}
           {{- end -}}
@@ -85,13 +86,17 @@
       {{- end -}}
     {{- end -}}
   {{- end -}}
+  {{- if and $scriptPath (not $scriptClean) -}}
+    {{- warnf "Invalid params.antics.script ignored: %q" $scriptPath -}}
+  {{- end -}}
   {{- $src := "" -}}
+  {{- $validHost := "" -}}
   {{- $isCrossOrigin := false -}}
   {{- if $scriptClean -}}
     {{- if and (hasPrefix $host "https://") (not (findRE $badURLChars $host 1)) -}}
       {{- with try (urls.Parse $host) -}}
         {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) (eq .Value.RawQuery "") (eq .Value.Fragment "") -}}
-          {{- $validHost := printf "https://%s%s" .Value.Host (strings.TrimRight "/" .Value.Path) -}}
+          {{- $validHost = printf "https://%s%s" .Value.Host (strings.TrimRight "/" .Value.EscapedPath) -}}
           {{- $src = printf "%s/%s" $validHost $scriptClean -}}
           {{- $isCrossOrigin = true -}}
         {{- end -}}
@@ -111,17 +116,26 @@
         {{- end -}}
       {{- end -}}
     {{- end -}}
+    {{- if and $host (not $src) -}}
+      {{- warnf "Invalid params.antics.host ignored: %q" $host -}}
+    {{- end -}}
   {{- end -}}
-  {{- if $src }}
-    {{- $jsOpts := dict "minify" true "target" "es2020" -}}
-    {{- if $optOutGlobal }}
-      {{- $optOutJS := resources.Get "js/antics-optout.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+  {{- $jsOpts := dict "minify" true "target" "es2020" -}}
+  {{- if $optOutGlobal -}}
+    {{- with resources.Get "js/antics-optout.js" -}}
+      {{- $optOutJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $optOutJS.RelPermalink }}" integrity="{{ $optOutJS.Data.Integrity }}"></script>
+    {{- end -}}
+  {{- else if $src -}}
+    {{- if and $isCrossOrigin (ne $validHost $defaultHost) (eq $integrity "") -}}
+      {{- warnf "Custom params.antics.host (%s) has no params.antics.integrity SRI hash set." $validHost -}}
     {{- end }}
 <script defer{{ if $errors }} data-errors="true"{{ end }}{{ with $token }} data-token="{{ . }}"{{ end }}{{ with $api }} data-api="{{ . }}"{{ end }} src="{{ $src }}"{{ with $integrity }} integrity="{{ . }}"{{ end }}{{ if or $isCrossOrigin $integrity }} crossorigin="anonymous"{{ end }} referrerpolicy="strict-origin-when-cross-origin"></script>
-    {{- if $outbound }}
-      {{- $outboundJS := resources.Get "js/antics-outbound.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+    {{- if $outbound -}}
+      {{- with resources.Get "js/antics-outbound.js" -}}
+        {{- $outboundJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $outboundJS.RelPermalink }}" integrity="{{ $outboundJS.Data.Integrity }}"></script>
-    {{- end }}
+      {{- end -}}
+    {{- end -}}
   {{- end }}
 {{- end -}}

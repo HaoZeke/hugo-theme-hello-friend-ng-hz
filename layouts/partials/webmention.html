@@ -19,7 +19,9 @@
 
   {{- /* Resolve mentions from site.Data.webmentions (works with Hugo Modules and subpaths). */ -}}
   {{- $rawMentions := slice -}}
-  {{- with site.Data.webmentions -}}
+  {{- with index (partial "site-data.html" .) "webmentions" -}}
+    {{- $candidates := slice -}}
+    {{- $filterByTarget := false -}}
     {{- if reflect.IsMap . -}}
       {{- if isset . $slug -}}
         {{- $slugData := index . $slug -}}
@@ -29,35 +31,36 @@
           {{- $rawMentions = index $slugData "children" -}}
         {{- end -}}
       {{- else if reflect.IsSlice (index . "children") -}}
-        {{- range (index . "children") -}}
-          {{- if reflect.IsMap . -}}
-            {{- $t := strings.TrimSpace (printf "%v" (index . "wm-target" | default "")) -}}
-            {{- with try (urls.Parse $t) -}}
-              {{- if not .Err -}}
-                {{- $tp := strings.TrimRight "/" .Value.Path -}}
-                {{- if and $basePath (or (eq $tp $basePath) (hasPrefix $tp (printf "%s/" $basePath))) -}}
-                  {{- $tp = strings.TrimPrefix $basePath $tp -}}
-                {{- end -}}
-                {{- if eq $tp $relPath -}}
-                  {{- $rawMentions = $rawMentions | append . -}}
-                {{- end -}}
-              {{- end -}}
-            {{- end -}}
-          {{- end -}}
-        {{- end -}}
+        {{- $candidates = index . "children" -}}
+        {{- $filterByTarget = true -}}
       {{- end -}}
     {{- else if reflect.IsSlice . -}}
-      {{- range . -}}
+      {{- $candidates = . -}}
+      {{- $filterByTarget = true -}}
+    {{- end -}}
+    {{- if $filterByTarget -}}
+      {{- range $candidates -}}
         {{- if reflect.IsMap . -}}
-          {{- $t := strings.TrimSpace (printf "%v" (index . "wm-target" | default "")) -}}
+          {{- $wm := . -}}
+          {{- $t := strings.TrimSpace (printf "%v" (index $wm "wm-target" | default "")) -}}
           {{- with try (urls.Parse $t) -}}
-            {{- if not .Err -}}
-              {{- $tp := strings.TrimRight "/" .Value.Path -}}
-              {{- if and $basePath (or (eq $tp $basePath) (hasPrefix $tp (printf "%s/" $basePath))) -}}
-                {{- $tp = strings.TrimPrefix $basePath $tp -}}
-              {{- end -}}
-              {{- if eq $tp $relPath -}}
-                {{- $rawMentions = $rawMentions | append . -}}
+            {{- if and (not .Err) (in (slice "http" "https") .Value.Scheme) -}}
+              {{- $th := lower .Value.Hostname -}}
+              {{- if or (eq $cfg.domain "") (eq $th $cfg.domain) (eq $th (printf "www.%s" $cfg.domain)) -}}
+                {{- $tp := strings.TrimRight "/" .Value.Path -}}
+                {{- $pathOK := true -}}
+                {{- if $basePath -}}
+                  {{- if eq $tp $basePath -}}
+                    {{- $tp = "" -}}
+                  {{- else if hasPrefix $tp (printf "%s/" $basePath) -}}
+                    {{- $tp = strings.TrimPrefix $basePath $tp -}}
+                  {{- else -}}
+                    {{- $pathOK = false -}}
+                  {{- end -}}
+                {{- end -}}
+                {{- if and $pathOK (eq $tp $relPath) -}}
+                  {{- $rawMentions = $rawMentions | append $wm -}}
+                {{- end -}}
               {{- end -}}
             {{- end -}}
           {{- end -}}
@@ -73,7 +76,7 @@
     {{- if reflect.IsMap . -}}
       {{- if not (index . "wm-private") -}}
         {{- $rawID := index . "wm-id" -}}
-        {{- $wmID := cond (ne $rawID nil) (printf "%v" (jsonify $rawID)) "" -}}
+        {{- $wmID := cond (ne $rawID nil) (strings.Trim (printf "%v" (jsonify $rawID)) "\"") "" -}}
         {{- if or (eq $wmID "") (not (isset $seenIDs $wmID)) -}}
           {{- if $wmID -}}{{- $seenIDs = merge $seenIDs (dict $wmID true) -}}{{- end -}}
           {{- $mentions = $mentions | append . -}}
@@ -93,8 +96,17 @@
   {{- $conversationRaw := $replies | append $mentionsGeneric -}}
   {{- $conversation := slice -}}
   {{- range $conversationRaw -}}
-    {{- $ts := strings.TrimSpace (printf "%v" (or (index . "published") (index . "wm-received") "")) -}}
-    {{- $conversation = $conversation | append (merge . (dict "_sortDate" $ts)) -}}
+    {{- $wm := . -}}
+    {{- $ts := strings.TrimSpace (printf "%v" (or (index $wm "published") (index $wm "wm-received") "")) -}}
+    {{- $sortKey := $ts -}}
+    {{- if $ts -}}
+      {{- with try (time.AsTime $ts) -}}
+        {{- if not .Err -}}
+          {{- $sortKey = .Value.UTC.Format "2006-01-02T15:04:05Z" -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $conversation = $conversation | append (merge $wm (dict "_sortDate" $sortKey)) -}}
   {{- end -}}
   {{- $conversation = sort $conversation "_sortDate" "desc" -}}
 
@@ -119,7 +131,7 @@
             {{- with len $bookmarks }}<li class="webmentions__summary__item">{{ . }} {{ cond (eq . 1) "bookmark" "bookmarks" }}</li>{{ end }}
             {{- with len $rsvps }}<li class="webmentions__summary__item">{{ . }} {{ cond (eq . 1) "RSVP" "RSVPs" }}</li>{{ end }}
           </ul>
-          <div class="webmentions__reactions__grid">
+          <ul class="webmentions__reactions__grid" role="list" aria-label="Reactions">
             {{- range $reactions -}}
               {{- $author := dict -}}
               {{- with index . "author" -}}{{- if reflect.IsMap . -}}{{- $author = . -}}{{- end -}}{{- end -}}
@@ -138,7 +150,11 @@
                 {{- $glyph = "★" -}}
               {{- else if eq $prop "rsvp" -}}
                 {{- $rsvpVal := lower (strings.TrimSpace (printf "%v" (index . "rsvp" | default ""))) -}}
-                {{- $verb = cond (ne $rsvpVal "") (printf "RSVPed %s" $rsvpVal) "RSVPed" -}}
+                {{- if in (slice "yes" "no" "maybe" "interested") $rsvpVal -}}
+                  {{- $verb = printf "RSVPed %s" $rsvpVal -}}
+                {{- else -}}
+                  {{- $verb = "RSVPed" -}}
+                {{- end -}}
                 {{- $glyph = "✓" -}}
               {{- end -}}
               {{- $reactionLabel := printf "%s %s" $authorName $verb -}}
@@ -160,19 +176,20 @@
               {{- $safePhoto := "" -}}
               {{- with index $author "photo" -}}
                 {{- $cand := strings.TrimSpace (printf "%v" .) -}}
-                {{- if and (or (hasPrefix $cand "https://") (hasPrefix $cand "http://")) (not (findRE $badURLChars $cand 1)) -}}
+                {{- if and (hasPrefix $cand "https://") (not (findRE $badURLChars $cand 1)) -}}
                   {{- with try (urls.Parse $cand) -}}
-                    {{- if and (not .Err) (in (slice "http" "https") .Value.Scheme) (ne .Value.Hostname "") (not .Value.User) -}}
+                    {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
                       {{- $safePhoto = $cand -}}
                     {{- end -}}
                   {{- end -}}
                 {{- end -}}
               {{- end -}}
-
+            <li>
               {{- if $safeHref }}
               <a class="webmentions__reactions__item" href="{{ $safeHref }}" title="{{ $reactionLabel }}" aria-label="{{ $reactionLabel }}" target="_blank" rel="noopener noreferrer ugc">
               {{- else }}
-              <span class="webmentions__reactions__item" title="{{ $reactionLabel }}" aria-label="{{ $reactionLabel }}">
+              <span class="webmentions__reactions__item" title="{{ $reactionLabel }}">
+                <span class="screen-reader-text">{{ $reactionLabel }}</span>
               {{- end }}
                 {{- if $safePhoto }}
                 <img class="webmentions__reactions__photo" src="{{ $safePhoto }}" alt="" aria-hidden="true" referrerpolicy="no-referrer" loading="lazy" decoding="async" width="36" height="36">
@@ -185,8 +202,9 @@
               {{- else }}
               </span>
               {{- end }}
+            </li>
             {{- end }}
-          </div>
+          </ul>
         </div>
       {{- end }}
 
@@ -228,9 +246,9 @@
             {{- $safePhoto := "" -}}
             {{- with index $author "photo" -}}
               {{- $cand := strings.TrimSpace (printf "%v" .) -}}
-              {{- if and (or (hasPrefix $cand "https://") (hasPrefix $cand "http://")) (not (findRE $badURLChars $cand 1)) -}}
+              {{- if and (hasPrefix $cand "https://") (not (findRE $badURLChars $cand 1)) -}}
                 {{- with try (urls.Parse $cand) -}}
-                  {{- if and (not .Err) (in (slice "http" "https") .Value.Scheme) (ne .Value.Hostname "") (not .Value.User) -}}
+                  {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
                     {{- $safePhoto = $cand -}}
                   {{- end -}}
                 {{- end -}}
@@ -257,7 +275,8 @@
                 {{- with index . "text" -}}
                   {{- $bodyText = strings.TrimSpace (printf "%v" .) -}}
                 {{- else with index . "html" -}}
-                  {{- $bodyText = strings.TrimSpace (printf "%v" . | plainify | htmlUnescape) -}}
+                  {{- $stripped := printf "%v" . | replaceRE `(?is)<(script|style)\b[^>]*>.*?</(script|style)>` " " -}}
+                  {{- $bodyText = strings.TrimSpace ($stripped | plainify | htmlUnescape) -}}
                 {{- end -}}
               {{- end -}}
             {{- end -}}
@@ -265,9 +284,9 @@
             <article class="webmention h-cite">
               <div class="webmention__author h-card">
                 {{- if $safeAuthorURL }}
-                <a class="webmention__author__avatar u-url" href="{{ $safeAuthorURL }}" target="_blank" rel="noopener noreferrer ugc" aria-label="{{ $authorName }}">
+                <a class="webmention__author__avatar u-url" href="{{ $safeAuthorURL }}" target="_blank" rel="noopener noreferrer ugc" tabindex="-1" aria-hidden="true">
                 {{- else }}
-                <span class="webmention__author__avatar">
+                <span class="webmention__author__avatar" aria-hidden="true">
                 {{- end }}
                   {{- if $safePhoto }}
                   <img class="webmention__author__photo u-photo" src="{{ $safePhoto }}" alt="" aria-hidden="true" referrerpolicy="no-referrer" loading="lazy" decoding="async" width="42" height="42">
@@ -319,7 +338,7 @@
         <div class="webmention-form webmention-form--inline">
           <form action="{{ $cfg.webmention }}" method="post">
             <label for="webmention-source">Did you mention this article on your website? Send a Webmention:</label>
-            <input id="webmention-source" name="source" type="url" placeholder="https://example.com/your-post/" required />
+            <input id="webmention-source" name="source" type="url" pattern="https?://.+" inputmode="url" autocomplete="url" placeholder="https://example.com/your-post/" required />
             <input name="target" value="{{ .Permalink }}" type="hidden" />
             <input value="Send Webmention" type="submit" />
           </form>
@@ -327,10 +346,11 @@
       {{- end }}
     </section>
   {{- else if $showForm -}}
-    <section class="webmention-form" id="webmentions" aria-label="Webmentions">
+    <section class="webmention-form" id="webmentions" aria-labelledby="webmentions-title">
+      <h2 id="webmentions-title" class="webmentions__title">Webmentions</h2>
       <form action="{{ $cfg.webmention }}" method="post">
         <label for="webmention-source">Did you mention this article on your website? Put the URL of your post here:</label>
-        <input id="webmention-source" name="source" type="url" placeholder="https://example.com/your-post/" required />
+        <input id="webmention-source" name="source" type="url" pattern="https?://.+" inputmode="url" autocomplete="url" placeholder="https://example.com/your-post/" required />
         <input name="target" value="{{ .Permalink }}" type="hidden" />
         <input value="Send Webmention" type="submit" />
       </form>

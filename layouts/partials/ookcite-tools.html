@@ -19,7 +19,7 @@
         {{- if not .Err -}}
           {{- with .Value -}}
             {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (eq .RawQuery "") (eq .Fragment "") -}}
-              {{- $out = printf "https://%s%s" .Host (strings.TrimRight "/" .Path) -}}
+              {{- $out = printf "https://%s%s" .Host (strings.TrimRight "/" .EscapedPath) -}}
             {{- end -}}
           {{- end -}}
         {{- end -}}
@@ -113,40 +113,39 @@
   {{- $defaultSiteTheme := lower (strings.TrimSpace (printf "%v" (site.Params.defaultTheme | default "dark"))) -}}
   {{- $iframeTheme := cond (eq $defaultSiteTheme "light") "light" "dark" -}}
 
-  {{- $apiOriginKey := "" -}}
+  {{- $apiHostName := "" -}}
   {{- with try (urls.Parse $effectiveApi) -}}
     {{- if not .Err -}}
       {{- with .Value -}}
         {{- if and (eq (lower .Scheme) "https") (ne .Hostname "") -}}
-          {{- $aPort := cond (ne .Port "") .Port "443" -}}
-          {{- $apiOriginKey = printf "https|%s|%s" (lower .Hostname) $aPort -}}
+          {{- $apiHostName = lower .Hostname -}}
         {{- end -}}
       {{- end -}}
     {{- end -}}
   {{- end -}}
-  {{- $siteOriginKey := "" -}}
+  {{- $siteHost := "" -}}
   {{- with try (urls.Parse site.BaseURL) -}}
     {{- if not .Err -}}
       {{- with .Value -}}
         {{- if and (in (slice "http" "https") (lower .Scheme)) (ne .Hostname "") -}}
-          {{- $sScheme := lower .Scheme -}}
-          {{- $sDefPort := cond (eq $sScheme "https") "443" "80" -}}
-          {{- $sPort := cond (ne .Port "") .Port $sDefPort -}}
-          {{- $siteOriginKey = printf "%s|%s|%s" $sScheme (lower .Hostname) $sPort -}}
+          {{- $siteHost = lower .Hostname -}}
         {{- end -}}
       {{- end -}}
     {{- end -}}
   {{- end -}}
-  {{- $sameOrigin := and (ne $siteOriginKey "") (eq $apiOriginKey $siteOriginKey) -}}
+  {{- $unknownSiteHost := eq $siteHost "" -}}
+  {{- $sameOrigin := and (ne $siteHost "") (ne $apiHostName "") (eq $apiHostName $siteHost) -}}
 <div class="ook-tools no-sembr" role="group" aria-label="Reading list in OokCite"{{ if ne $mode "dialog" }} data-mode="{{ $mode }}"{{ end }}{{ if eq $endpoint "reading-list" }} data-endpoint="reading-list"{{ end }} data-pagefind-ignore>
   {{- if and (eq $mode "dialog") (ne $endpoint "reading-list") }}
-  <button type="button" hidden aria-haspopup="dialog">Browse{{ with $opts.count }} all {{ . }}{{ end }} in OokCite</button>
+  <button type="button" data-ook-open hidden aria-haspopup="dialog">Browse{{ with $opts.count }} all {{ . }}{{ end }} in OokCite</button>
   {{- end }}
   <a href="{{ $share }}" target="_blank" rel="noopener noreferrer">Cite &amp; save</a>
   <a href="{{ $api }}/export.bib" target="_blank" rel="noopener noreferrer" download>Download .bib</a>
   {{- if eq $mode "iframe" }}
-    {{- if $sameOrigin -}}
-      {{- warnf "OokCite API host (%s) matches site origin; refusing to render allow-scripts allow-same-origin iframe." $effectiveApi -}}
+    {{- if $unknownSiteHost -}}
+      {{- warnf "site.BaseURL has no parseable hostname; refusing to render OokCite allow-scripts allow-same-origin iframe." -}}
+    {{- else if or (eq $apiHostName "") $sameOrigin -}}
+      {{- warnf "OokCite API host (%s) matches site hostname (%s) or is invalid; refusing to render allow-scripts allow-same-origin iframe." $effectiveApi $siteHost -}}
     {{- else }}
       {{- $iframeParams := slice (printf "theme=%s" $iframeTheme) -}}
       {{- with $compact }}{{ $iframeParams = $iframeParams | append (printf "compact=%s" .) }}{{ end -}}

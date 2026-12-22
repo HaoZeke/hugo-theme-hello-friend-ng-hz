@@ -1,21 +1,44 @@
 (() => {
-  const dialog = document.getElementById("keyboard-shortcuts-dialog");
-  const toggle = document.getElementById("shortcuts-enabled");
   const STORAGE_KEY = "hf-shortcuts";
+  const dialog = document.getElementById("keyboard-shortcuts-dialog");
+  const toggleInput = document.getElementById("shortcuts-enabled");
   let lastTrigger = null;
   let backdropDown = false;
 
-  function singleKeyShortcutsEnabled() {
+  function isSingleKeyEnabled() {
     try {
-      return typeof localStorage === "undefined" || localStorage.getItem(STORAGE_KEY) !== "off";
+      return localStorage.getItem(STORAGE_KEY) !== "off";
     } catch {
-      return true;
+      return document.documentElement.dataset.singleKeyShortcuts !== "off";
     }
   }
 
-  function syncToggle() {
-    if (toggle) toggle.checked = singleKeyShortcutsEnabled();
+  function syncSingleKeyPreference(enabled, persist) {
+    const val = enabled ? "on" : "off";
+    document.documentElement.dataset.singleKeyShortcuts = val;
+    if (toggleInput) toggleInput.checked = enabled;
+    if (persist) {
+      try {
+        localStorage.setItem(STORAGE_KEY, val);
+      } catch {
+        // Keep in-page preference active even when storage is unavailable.
+      }
+    }
   }
+
+  syncSingleKeyPreference(isSingleKeyEnabled(), false);
+
+  if (toggleInput) {
+    toggleInput.addEventListener("change", () => {
+      syncSingleKeyPreference(toggleInput.checked, true);
+    });
+  }
+
+  window.addEventListener("storage", event => {
+    if (event.key === STORAGE_KEY || event.key === null) {
+      syncSingleKeyPreference(isSingleKeyEnabled(), false);
+    }
+  });
 
   function isEditableTarget(el) {
     if (!el) return false;
@@ -26,9 +49,20 @@
     );
   }
 
+  const MODAL_SELECTOR =
+    'dialog[open], [aria-modal="true"], .DocSearch-Modal, [data-search-modal][open], .pagefind-ui__search-input:focus';
+
+  function hasOtherOpenModal() {
+    if (document.body && document.body.hasAttribute("data-search-open")) {
+      const val = (document.body.dataset.searchOpen || "").trim().toLowerCase();
+      if (val !== "false" && val !== "0") return true;
+    }
+    return Boolean(document.querySelector(MODAL_SELECTOR));
+  }
+
   function openDialog() {
     if (!dialog || typeof dialog.showModal !== "function" || dialog.open) return;
-    syncToggle();
+    syncSingleKeyPreference(isSingleKeyEnabled(), false);
     lastTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialog.showModal();
   }
@@ -37,69 +71,38 @@
     if (dialog && dialog.open) dialog.close();
   }
 
-  syncToggle();
-
-  if (toggle) {
-    toggle.addEventListener("change", () => {
-      try {
-        localStorage.setItem(STORAGE_KEY, toggle.checked ? "on" : "off");
-      } catch {
-        // Ignore storage quota or private-mode restrictions.
-      }
-    });
-  }
-
-  if (dialog) {
-    for (const btn of document.querySelectorAll("[data-shortcuts-open]")) {
-      btn.hidden = false;
-      btn.addEventListener("click", event => {
-        event.preventDefault();
-        openDialog();
-      });
+  if (dialog && typeof dialog.showModal === "function") {
+    for (const trigger of document.querySelectorAll("[data-shortcuts-open]")) {
+      trigger.hidden = false;
+      trigger.addEventListener("click", openDialog);
     }
-
     for (const btn of dialog.querySelectorAll("[data-dialog-close]")) {
       btn.addEventListener("click", closeDialog);
     }
-
+    // Close only when the press also started on the backdrop, so a drag out of the panel keeps it open.
     dialog.addEventListener("pointerdown", event => {
       backdropDown = event.target === dialog;
     });
-
     dialog.addEventListener("click", event => {
       if (event.target === dialog && backdropDown) closeDialog();
       backdropDown = false;
     });
-
-    dialog.addEventListener("keydown", event => {
-      const isCtrlCmdK = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k";
-      const isSlash = event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey;
-      if (isCtrlCmdK) {
-        event.preventDefault();
-        event.stopPropagation();
-      } else if (isSlash) {
-        if (!isEditableTarget(event.target)) event.preventDefault();
-        event.stopPropagation();
-      }
-    });
-
+    // Search shortcuts must not open a second modal on top of this dialog.
     window.addEventListener("keydown", event => {
       if (!dialog.open) return;
-      const isCtrlCmdK = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k";
-      const isSlash = event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey;
-      if (isCtrlCmdK || (isSlash && !isEditableTarget(event.target))) {
+      const plain = !event.ctrlKey && !event.metaKey && !event.altKey;
+      const key = String(event.key || "").toLowerCase();
+      if ((key === "k" && (event.ctrlKey || event.metaKey)) || (key === "/" && plain)) {
         event.preventDefault();
         event.stopPropagation();
       }
     }, true);
-
     dialog.addEventListener("close", () => {
       if (lastTrigger && lastTrigger.isConnected) {
         lastTrigger.focus({ preventScroll: true });
       }
       lastTrigger = null;
     });
-
     document.addEventListener("shortcuts:open", openDialog);
   }
 
@@ -107,7 +110,7 @@
     if (event.defaultPrevented || event.isComposing || event.repeat) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (isEditableTarget(event.target)) return;
-    if (!singleKeyShortcutsEnabled()) return;
+    if (!isSingleKeyEnabled()) return;
 
     if (event.key === "?") {
       if (dialog && dialog.open) {
@@ -115,7 +118,7 @@
         closeDialog();
         return;
       }
-      if (document.querySelector("dialog[open], .DocSearch-Modal")) return;
+      if (hasOtherOpenModal()) return;
       if (dialog && typeof dialog.showModal === "function") {
         event.preventDefault();
         openDialog();
@@ -123,7 +126,7 @@
       return;
     }
 
-    if (document.querySelector("dialog[open], .DocSearch-Modal")) return;
+    if (hasOtherOpenModal()) return;
 
     if (event.key === "t" && !event.shiftKey) {
       const themeBtn = document.getElementById("toggleTheme");

@@ -15,7 +15,7 @@
   {{- end -}}
 {{- end -}}
 {{- $themeInit := resources.Get "js/theme-init.js" | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" -}}
-<html lang="{{ .Site.Language }}" data-theme="{{ $defaultTheme }}" data-default-theme="{{ $defaultTheme }}"{{ if $adaptiveSyntax }} data-syntax-theme="auto"{{ end }}{{ with $snapAttrs.engine }} data-snapper-engine="{{ . }}"{{ end }}{{ with $snapAttrs.lang }} data-snapper-lang="{{ . }}"{{ end }}{{ with $snapAttrs.clauseBreaks }} data-snapper-clause-breaks="{{ . }}"{{ end }}{{ with $snapAttrs.lowercaseStarts }} data-snapper-lowercase-starts="{{ . }}"{{ end }}{{ with $snapAttrs.maxWidth }} data-snapper-max-width="{{ . }}"{{ end }}{{ with $snapAttrs.extraAbbr }} data-snapper-extra-abbr="{{ . }}"{{ end }}>
+<html lang="{{ .Site.Language.LanguageCode | default .Site.Language }}" data-theme="{{ $defaultTheme }}" data-default-theme="{{ $defaultTheme }}"{{ if $adaptiveSyntax }} data-syntax-theme="auto"{{ end }}{{ with $snapAttrs.engine }} data-snapper-engine="{{ . }}"{{ end }}{{ with $snapAttrs.lang }} data-snapper-lang="{{ . }}"{{ end }}{{ with $snapAttrs.clauseBreaks }} data-snapper-clause-breaks="{{ . }}"{{ end }}{{ with $snapAttrs.lowercaseStarts }} data-snapper-lowercase-starts="{{ . }}"{{ end }}{{ with $snapAttrs.maxWidth }} data-snapper-max-width="{{ . }}"{{ end }}{{ with $snapAttrs.extraAbbr }} data-snapper-extra-abbr="{{ . }}"{{ end }}>
     <head>
         {{ partial "head.html" . }}
     </head>
@@ -54,9 +54,6 @@
         {{- if and $hasMath (eq (partial "math-engine.html" .) "mathjax") -}}
           {{ partial "mathjax.html" . }}
         {{- end -}}
-        {{- if and .Site.Params.CommentBox .IsPage .Params.comments }}
-          <script defer src="https://unpkg.com/commentbox.io/dist/commentBox.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-        {{- end }}
         {{ partial "command-palette.html" . }}
         {{ partial "keyboard-shortcuts.html" . }}
         {{ partial "javascript.html" . }}

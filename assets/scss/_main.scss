@@ -44,6 +44,12 @@
     }
   }
 
+  /* Embed codes come with a fixed width, which is often wider than a phone. */
+  iframe,
+  video {
+    max-inline-size: 100%;
+  }
+
   figure {
     display: block;
     max-inline-size: 100%;
@@ -72,6 +78,12 @@
       margin-block-start: 0.45rem;
       color: var(--fg-secondary);
 
+      .figure-title {
+        font-weight: $bold;
+        color: var(--fg);
+        margin-block-end: 0.25rem;
+      }
+
       &.left {
         text-align: start;
       }
@@ -92,6 +104,8 @@
     padding: 0.08em 0.35em;
     margin-inline: 0.1em;
     border-radius: var(--radius-sm);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
 
   pre {
@@ -101,6 +115,8 @@
     border-radius: var(--radius-md);
     overflow: auto;
     overscroll-behavior-x: contain;
+    scrollbar-color: var(--border-code) transparent;
+    scrollbar-width: thin;
 
     @media #{$media-size-phone} {
       padding: 0.65rem;
@@ -195,6 +211,15 @@
     display: none;
   }
 
+  // Inert offscreen proxy for clipboard fallback (must not reveal on :focus)
+  .clipboard-proxy {
+    position: fixed;
+    inset-block-start: -9999px;
+    inset-inline-start: -9999px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
   // Accessibility: visually hidden skip links & screen-reader text
   .screen-reader-text {
     border: 0;
@@ -208,7 +233,8 @@
     white-space: nowrap;
   }
 
-  .screen-reader-text:focus {
+  .screen-reader-text:focus,
+  .screen-reader-text:focus-within {
     background-color: var(--bg);
     border: 2px solid var(--focus-ring);
     border-radius: var(--radius-sm);
@@ -222,10 +248,20 @@
     inset-block-start: 0.35rem;
     inset-inline-start: 0.35rem;
     line-height: normal;
+    margin: 0;
+    overflow: visible;
     padding: 0.85rem 1.25rem;
+    position: fixed;
     text-decoration: none;
     white-space: normal;
     z-index: 100000;
+  }
+
+  @media (forced-colors: active) {
+    // Without an offset here, a ring that a component draws inside a clipped box stays there.
+    :is(a, button, summary, input, select, textarea, [tabindex]):focus-visible {
+      outline: 2px solid Highlight;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -257,6 +293,7 @@
       --fg-secondary: #444;
       --fg-code: #111;
       --surface-code: #f7f7f7;
+      --outline-code: #bbb;
       --border: #bbb;
       --border-blockquote: #888;
       --border-control: #666;
@@ -270,12 +307,35 @@
     .chroma,
     .chroma * {
       background: transparent;
+      border-color: currentColor;
       color: #111;
+    }
+
+    .container {
+      display: block;
+      min-block-size: auto;
+    }
+
+    .post,
+    .posts {
+      max-inline-size: none;
+    }
+
+    .footnotes,
+    .post-series-bottom {
+      content-visibility: visible;
     }
 
     .header__right,
     .header__mid,
+    .logo__cursor,
     .article-contents,
+    .heading-anchor,
+    .archive-filter,
+    .topic-filter,
+    .topic-jump,
+    .navPagi,
+    .footnote-popover,
     .copy-code-button,
     .post-code__copy,
     .cite-this-page__copy,
@@ -288,10 +348,26 @@
       display: none;
     }
 
+    h1,
+    h2,
+    h3,
+    h4 {
+      break-after: avoid;
+    }
+
+    figure,
+    blockquote,
+    .sidenote {
+      break-inside: avoid;
+    }
+
     pre {
       white-space: pre-wrap;
       overflow-wrap: anywhere;
-      border: 1px solid #ccc;
+
+      &:not(.chroma, .highlight *) {
+        border: 1px solid #bbb;
+      }
     }
   }
 }

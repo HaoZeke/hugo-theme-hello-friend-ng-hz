@@ -69,6 +69,30 @@ other = "घर"
 [notFound]
 other = "क्षमा करें ! पेज़ नहीं मिला…"
 
+[closestMatches]
+other = "सबसे मिलते-जुलते पृष्ठ"
+
+[keyboardShortcuts]
+other = "कीबोर्ड शॉर्टकट"
+
+[shortcutOpenSearch]
+other = "खोज खोलें"
+
+[closeShortcuts]
+other = "कीबोर्ड शॉर्टकट बंद करें"
+
+[shortcutToggleTheme]
+other = "लाइट / डार्क थीम बदलें"
+
+[shortcutToggleSnapper]
+other = "प्रति पंक्ति एक वाक्य टॉगल करें"
+
+[shortcutShowHelp]
+other = "कीबोर्ड शॉर्टकट दिखाएँ या छिपाएँ"
+
+[shortcutCloseDialog]
+other = "खुला संवाद बंद करें"
+
 
 # posts/single.html
 #
@@ -82,3 +106,27 @@ other = "अनुक्रमणिका"
 [wordCount]
 one   = "एक शब्द"
 other = "{{ .Count }} शब्द"
+
+[relatedPosts]
+other = "संबंधित लेख"
+
+[backlinks]
+other = "इन लेखों में संदर्भित"
+
+[alsoDiscussedOn]
+other = "इस पर भी चर्चा हुई"
+
+[filterArchive]
+other = "पुरालेख फ़िल्टर करें"
+
+[filterAll]
+other = "सभी"
+
+[filterWithCode]
+other = "कोड सहित"
+
+[filterInSeries]
+other = "शृंखला में"
+
+[filterPlaceholder]
+other = "शीर्षक या टैग से फ़िल्टर करें…"

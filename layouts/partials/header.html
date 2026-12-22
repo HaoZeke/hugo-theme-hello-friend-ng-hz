@@ -27,7 +27,7 @@
             {{ end }}
 
             {{- if gt (len site.Languages) 1 }}
-            <nav class="lang-switcher" aria-label="{{ i18n "translations" | default "Languages" }}">
+            <nav class="lang-switcher" aria-label="{{ i18n "translations" | default "Translations" }}">
                 {{- range site.Home.AllTranslations }}
                     {{- $lang := .Lang -}}
                     {{- $target := .RelPermalink -}}
@@ -37,13 +37,15 @@
                     {{- if eq $lang $.Lang -}}
                         <span class="lang-switcher__item is-current" aria-current="true" lang="{{ $lang }}">{{ upper $lang }}<span class="screen-reader-text"> ({{ .Language.LanguageName | default $lang }})</span></span>
                     {{- else -}}
-                        <a class="lang-switcher__item" href="{{ $target }}" hreflang="{{ $lang }}" lang="{{ $lang }}" aria-label="{{ .Language.LanguageName | default $lang }}">{{ upper $lang }}</a>
+                        <a class="lang-switcher__item" href="{{ $target }}" hreflang="{{ $lang }}" lang="{{ $lang }}">{{ upper $lang }}<span class="screen-reader-text"> ({{ .Language.LanguageName | default $lang }})</span></a>
                     {{- end -}}
                 {{- end }}
             </nav>
             {{- end }}
 
-            <button hidden type="button" class="theme-toggle" id="toggleTheme" aria-label="{{ i18n "darkTheme" | default "Dark theme" }}" aria-pressed="{{ ne .Site.Params.defaultTheme "light" }}">{{ partial "theme-icon.html" . }}</button>
+            {{- $rawDefault := .Site.Params.defaultTheme | default "dark" -}}
+            {{- $defaultTheme := cond (in (slice "light" "dark" "auto") $rawDefault) $rawDefault "dark" -}}
+            <button hidden type="button" class="theme-toggle" id="toggleTheme" aria-label="{{ i18n "darkTheme" | default "Toggle dark theme" }}" aria-pressed="{{ eq $defaultTheme "dark" }}">{{ partial "theme-icon.html" . }}</button>
         </div>
     </div>
 </header>

@@ -1,23 +1,24 @@
+{{- $cfg := .Site.Params.GraphComments -}}
+{{- if and (reflect.IsMap $cfg) (partial "integration-enabled.html" $cfg) -}}
+  {{- $falsy := slice "false" "0" "no" "off" "" -}}
+  {{- $sriPattern := `^(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==)(?:\s+(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==))*$` -}}
+  {{- $rawID := strings.TrimSpace (printf "%v" (or (index $cfg "accountid") (index $cfg "accountID") (index $cfg "AccountID") "")) -}}
+  {{- $integrity := "" -}}
+  {{- with index $cfg "integrity" -}}
+    {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+    {{- if findRE $sriPattern $cand 1 -}}
+      {{- $integrity = $cand -}}
+    {{- else if $cand -}}
+      {{- errorf "Invalid params.graphcomments.integrity SRI hash: %q" $cand -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and (findRE `^[A-Za-z0-9._-]{1,128}$` $rawID 1) (not (in $falsy (lower $rawID))) -}}
+    {{- with resources.Get "js/graphcomments-init.js" -}}
+      {{- $gcInit := . | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
 <div id="graphcomment"></div>
-<script type="text/javascript">
-
-  /* - - - CONFIGURATION VARIABLES - - - */
-
-  // make sure the id is yours
-  window.gc_params = {
-    graphcomment_id: "{{ .Site.Params.GraphComments.AccountID }}",
-
-    // if your website has a fixed header, indicate it's height in pixels
-    fixed_header_height: 0,
-  };
-
-  /* - - - DON'T EDIT BELOW THIS LINE - - - */
-
-
-  (function() {
-    var gc = document.createElement('script'); gc.type = 'text/javascript'; gc.async = true;
-    gc.src = 'https://graphcomment.com/js/integration.js?' + Math.round(Math.random() * 1e8);
-    (document.getElementsByTagName('head')[0] || document.getElementsByTagName('body')[0]).appendChild(gc);
-  })();
-
-</script>
+<script defer src="{{ $gcInit.RelPermalink }}" integrity="{{ $gcInit.Data.Integrity }}" data-graphcomments-id="{{ $rawID }}"{{ with $integrity }} data-graphcomments-integrity="{{ . }}"{{ end }}></script>
+    {{- end -}}
+  {{- else -}}
+    {{- warnf "Invalid params.graphcomments.accountID ignored: %q" $rawID -}}
+  {{- end -}}
+{{- end -}}

@@ -1,8 +1,25 @@
-{{- $rss := .OutputFormats.Get "rss" -}}
-{{- $json := .OutputFormats.Get "jsonfeed" -}}
-{{- if or $rss $json }}
-<span class="archive-feeds" aria-label="{{ i18n "feeds" | default "Feeds" }}">
-  {{- with $rss }}<a class="archive-feeds__link" href="{{ .RelPermalink }}" type="application/rss+xml">RSS</a>{{- end }}
-  {{- with $json }}<a class="archive-feeds__link" href="{{ .RelPermalink }}" type="application/feed+json">JSON</a>{{- end }}
+{{- /* Feed pills for a list page. Context: the page, or a dict with "page" and an optional "epub" download URL. */ -}}
+{{- $page := . -}}
+{{- $epub := "" -}}
+{{- if reflect.IsMap . -}}
+  {{- $page = .page -}}
+  {{- $epub = .epub | default "" -}}
+{{- end -}}
+{{- $rss := $page.OutputFormats.Get "rss" -}}
+{{- $json := $page.OutputFormats.Get "jsonfeed" -}}
+{{- if or $rss $json $epub }}
+  {{- $label := strings.TrimSpace (printf "%v" (partial "topic-title.html" $page) | plainify | htmlUnescape) -}}
+  {{- if not $label -}}{{- $label = strings.TrimSpace ($page.Title | plainify | htmlUnescape) -}}{{- end -}}
+  {{- $groupLabel := i18n "feeds" | default "Feeds" -}}
+  {{- if $epub -}}
+    {{- $groupLabel = i18n "feedsAndDownloads" | default "Feeds and downloads" -}}
+    {{- if $label -}}{{- $groupLabel = i18n "feedsAndDownloadsFor" (dict "Title" $label) | default (printf "Feeds and downloads for %s" $label) -}}{{- end -}}
+  {{- else if $label -}}
+    {{- $groupLabel = i18n "feedsFor" (dict "Title" $label) | default (printf "Feeds for %s" $label) -}}
+  {{- end -}}
+<span class="archive-feeds" role="group" aria-label="{{ $groupLabel }}" data-pagefind-ignore>
+  {{- with $rss }}<a class="archive-feeds__link" href="{{ .RelPermalink }}" type="application/rss+xml"{{ with $label }} aria-label="{{ . }} RSS"{{ end }}>RSS</a>{{- end }}
+  {{- with $json }}<a class="archive-feeds__link" href="{{ .RelPermalink }}" type="application/feed+json"{{ with $label }} aria-label="{{ . }} JSON"{{ end }}>JSON</a>{{- end }}
+  {{- with $epub }}<a class="archive-feeds__link archive-feeds__link--epub" href="{{ . }}" type="application/epub+zip" download aria-label="{{ with $label }}Download {{ . }} as EPUB 3{{ else }}Download as EPUB 3{{ end }}">EPUB</a>{{- end }}
 </span>
 {{- end -}}

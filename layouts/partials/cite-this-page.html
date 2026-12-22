@@ -1,12 +1,40 @@
 {{- /* Cite this page: OokCite Webpage @online. Key = ttech-cite citation_key (auth + shorttitle(3) + year). */ -}}
+{{- define "partials/inline/bib-escape.html" -}}
+  {{- $pieces := slice -}}
+  {{- range split (printf "%v" .) `\` -}}
+    {{- $p := replace . `{` `\{` -}}
+    {{- $p = replace $p `}` `\}` -}}
+    {{- $p = replace $p `%` `\%` -}}
+    {{- $p = replace $p `&` `\&` -}}
+    {{- $p = replace $p `#` `\#` -}}
+    {{- $p = replace $p `$` `\$` -}}
+    {{- $p = replace $p `_` `\_` -}}
+    {{- $p = replace $p `~` `\textasciitilde{}` -}}
+    {{- $p = replace $p `^` `\textasciicircum{}` -}}
+    {{- $pieces = $pieces | append $p -}}
+  {{- end -}}
+  {{- return (delimit $pieces `\textbackslash{}`) -}}
+{{- end -}}
+{{- $falsy := slice "false" "0" "no" "off" "" -}}
 {{- $citeEnabled := true -}}
-{{- if and (isset site.Params "citethispage") (not site.Params.citeThisPage) }}{{ $citeEnabled = false }}{{ end -}}
-{{- if and (reflect.IsMap site.Params.Ookcite) (isset site.Params.Ookcite "citethispage") (not (index site.Params.Ookcite "citethispage")) }}{{ $citeEnabled = false }}{{ end -}}
-{{- if isset .Params "citethispage" }}{{ $citeEnabled = not (not .Params.citeThisPage) }}{{ end -}}
+{{- if isset site.Params "citethispage" -}}
+  {{- $v := site.Params.citeThisPage -}}
+  {{- $citeEnabled = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+{{- end -}}
+{{- if and (reflect.IsMap site.Params.Ookcite) (isset site.Params.Ookcite "citethispage") -}}
+  {{- $v := index site.Params.Ookcite "citethispage" -}}
+  {{- $citeEnabled = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+{{- end -}}
+{{- if isset .Params "citethispage" -}}
+  {{- $v := .Params.citeThisPage -}}
+  {{- $citeEnabled = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+{{- end -}}
 {{- if and .IsPage $citeEnabled -}}
-{{- $year := .Date.Format "2006" -}}
-{{- $date := .Date.Format "2006-01-02" -}}
-{{- $title := .Title | plainify -}}
+{{- $pub := cond (not .PublishDate.IsZero) .PublishDate .Date -}}
+{{- $hasDate := not $pub.IsZero -}}
+{{- $year := cond $hasDate ($pub.Format "2006") "" -}}
+{{- $date := cond $hasDate ($pub.Format "2006-01-02") "" -}}
+{{- $title := .Title | markdownify | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
 {{- $authors := slice -}}
 {{- $familyKey := "ref" -}}
 {{- with partial "article-authors.html" . -}}
@@ -57,19 +85,22 @@
   {{- $key = "ref" -}}
 {{- end -}}
 {{- $authorField := delimit $authors " and " -}}
+{{- $bibTitle := partial "inline/bib-escape.html" $title -}}
+{{- $bibAuthor := partial "inline/bib-escape.html" $authorField -}}
+{{- $bibURL := replace (replace (replace .Permalink `\` `\textbackslash{}`) `{` `\{`) `}` `\}` -}}
 <details class="cite-this-page"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
   <summary>Cite this page</summary>
-  <p class="cite-this-page__plain">{{ $authorField }} ({{ $year }}). <cite>{{ $title }}</cite>. {{ .Permalink }}</p>
+  <p class="cite-this-page__plain">{{ $authorField }} ({{ cond $hasDate $year "n.d." }}). <cite>{{ $title }}</cite>. {{ .Permalink }}</p>
   <div class="cite-this-page__toolbar">
     <span class="cite-this-page__label">BibTeX (<code>@online</code>)</span>
     <button type="button" class="cite-this-page__copy" hidden>Copy BibTeX</button>
   </div>
-  <pre class="cite-this-page__bibtex" tabindex="0" aria-label="BibTeX citation"><code>@online{ {{- $key -}},
-  title = {{ "{" }}{{ $title }}{{ "}" }},
-  author = {{ "{" }}{{ $authorField }}{{ "}" }},
+  <pre class="cite-this-page__bibtex" tabindex="0" role="region" aria-label="BibTeX citation"><code>@online{ {{- $key -}},
+  title = {{ "{" }}{{ $bibTitle }}{{ "}" }},
+  author = {{ "{" }}{{ $bibAuthor }}{{ "}" }},{{ if $hasDate }}
   year = {{ "{" }}{{ $year }}{{ "}" }},
-  date = {{ "{" }}{{ $date }}{{ "}" }},
-  url = {{ "{" }}{{ .Permalink }}{{ "}" }},
+  date = {{ "{" }}{{ $date }}{{ "}" }},{{ end }}
+  url = {{ "{" }}{{ $bibURL }}{{ "}" }},
   language = {{ "{" }}{{ site.Language.Lang | default "en" }}{{ "}" }}
 }</code></pre>
 </details>

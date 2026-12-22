@@ -1,4 +1,5 @@
 {{- /* Accessible sharing links ([params.sharing] map or legacy site.Params.sharingIcons, with per-page overrides). */ -}}
+{{- $falsy := slice "false" "0" "no" "off" "" -}}
 {{- $enabled := false -}}
 {{- $cfg := dict -}}
 {{- if isset site.Params "sharing" -}}
@@ -7,46 +8,59 @@
     {{- $cfg = site.Params.sharing -}}
   {{- end -}}
 {{- else if isset site.Params "sharingicons" -}}
-  {{- $enabled = not (not site.Params.sharingIcons) -}}
+  {{- $v := site.Params.sharingIcons -}}
+  {{- $enabled = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
 {{- end -}}
 {{- if isset .Params "sharing" -}}
   {{- if reflect.IsMap .Params.sharing -}}
     {{- $enabled = partial "integration-enabled.html" .Params.sharing -}}
     {{- $cfg = merge $cfg .Params.sharing -}}
   {{- else -}}
-    {{- $enabled = not (not .Params.sharing) -}}
+    {{- $v := .Params.sharing -}}
+    {{- $enabled = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
   {{- end -}}
 {{- else if isset .Params "sharingicons" -}}
-  {{- $enabled = not (not .Params.sharingIcons) -}}
+  {{- $v := .Params.sharingIcons -}}
+  {{- $enabled = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
 {{- end -}}
 {{- if and .IsPage $enabled -}}
   {{- $defaultNetworks := slice "bluesky" "mastodon" "linkedin" "reddit" "email" "copy" -}}
-  {{- $networks := $defaultNetworks -}}
+  {{- $supported := slice "bluesky" "mastodon" "linkedin" "reddit" "hackernews" "hn" "twitter" "x" "facebook" "whatsapp" "email" "copy" -}}
+  {{- $rawNetworks := $defaultNetworks -}}
   {{- if isset $cfg "networks" -}}
     {{- $rawNet := index $cfg "networks" -}}
     {{- if reflect.IsSlice $rawNet -}}
-      {{- $networks = $rawNet -}}
+      {{- $rawNetworks = $rawNet -}}
     {{- else if $rawNet -}}
-      {{- $networks = slice (printf "%v" $rawNet) -}}
+      {{- $rawNetworks = slice (printf "%v" $rawNet) -}}
     {{- else -}}
-      {{- $networks = slice -}}
+      {{- $rawNetworks = slice -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $networks := slice -}}
+  {{- $hasCopy := false -}}
+  {{- range $rawNetworks -}}
+    {{- $net := lower (strings.TrimSpace (printf "%v" .)) -}}
+    {{- if and (in $supported $net) (not (in $networks $net)) -}}
+      {{- $networks = $networks | append $net -}}
+      {{- if eq $net "copy" -}}{{- $hasCopy = true -}}{{- end -}}
     {{- end -}}
   {{- end -}}
   {{- if gt (len $networks) 0 -}}
     {{- $via := strings.TrimSpace (strings.TrimPrefix "@" (printf "%v" (index $cfg "via" | default ""))) -}}
     {{- $label := strings.TrimSpace (printf "%v" (index $cfg "label" | default "Share")) -}}
-    {{- $title := .Title | markdownify | plainify | htmlUnescape | strings.TrimSpace -}}
+    {{- $title := .Title | markdownify | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
     {{- $url := .Permalink -}}
     {{- $shareText := cond (ne $via "") (printf "%s — @%s %s" $title $via $url) (printf "%s %s" $title $url) -}}
     {{- $titleEnc := replace ($title | urlquery) "+" "%20" -}}
-    {{- $urlEnc := $url | urlquery -}}
+    {{- $urlEnc := replace ($url | urlquery) "+" "%20" -}}
     {{- $textEnc := replace ($shareText | urlquery) "+" "%20" -}}
-    {{- $viaEnc := $via | urlquery -}}
-<div class="sharing-icons" role="group" aria-label="{{ $label }}">
+    {{- $viaEnc := replace ($via | urlquery) "+" "%20" -}}
+    {{- $copyAria := cond (ne $title "") (printf "Copy link to %s" $title) "Copy link" -}}
+<div class="sharing-icons" role="group" aria-label="{{ $label | default "Share" }}">
   {{- with $label }}<span class="sharing-icons__label">{{ . }}</span>{{- end }}
   <div class="sharing-icons__list">
-    {{- range $networks -}}
-      {{- $net := lower (strings.TrimSpace (printf "%v" .)) -}}
+    {{- range $net := $networks -}}
       {{- if eq $net "bluesky" }}
     <a class="sharing-icons__item sharing-icons__item--bluesky" href="https://bsky.app/intent/compose?text={{ $textEnc }}" target="_blank" rel="noopener noreferrer" aria-label="Share on Bluesky">
       <svg class="sharing-icons__icon" aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 568 501" fill="currentColor"><path d="M123.121 33.664C188.241 82.553 258.281 181.68 284 234.873c25.719-53.192 95.759-152.32 160.879-201.21C491.866-1.611 568-28.906 568 57.947c0 17.346-9.945 145.713-15.778 166.555-20.275 72.453-94.155 90.933-159.875 79.748C507.222 323.8 536.444 388.56 473.333 453.32c-119.86 122.992-172.272-30.859-185.702-70.281-2.462-7.227-3.614-10.608-3.631-7.733-.017-2.875-1.169.506-3.631 7.733-13.43 39.422-65.842 193.273-185.702 70.281-63.111-64.76-33.889-129.52 80.986-149.071-65.72 11.185-139.6-7.295-159.875-79.748C9.945 203.659 0 75.291 0 57.946 0-28.906 76.135-1.612 123.121 33.664Z"/></svg>
@@ -93,14 +107,16 @@
       <span class="sharing-icons__text">Email</span>
     </a>
       {{- else if eq $net "copy" }}
-    <button type="button" class="sharing-icons__item sharing-icons__item--copy" data-share-copy data-url="{{ $url }}" aria-label="Copy link to {{ $title }}">
+    <button type="button" class="sharing-icons__item sharing-icons__item--copy" data-share-copy data-url="{{ $url }}" aria-label="{{ $copyAria }}" hidden>
       <svg class="sharing-icons__icon" aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
       <span class="sharing-icons__text">Copy link</span>
     </button>
       {{- end -}}
     {{- end }}
   </div>
+  {{- if $hasCopy }}
   <span class="sharing-icons__status" data-share-status role="status" aria-live="polite" aria-atomic="true"></span>
+  {{- end }}
 </div>
   {{- end -}}
 {{- end -}}

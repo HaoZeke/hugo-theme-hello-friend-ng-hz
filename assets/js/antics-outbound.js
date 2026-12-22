@@ -1,24 +1,32 @@
+// Outbound-link events for Antics. Sends only the origin and path of the target.
 (() => {
-  window.antics = window.antics || { event: () => {} };
+  function linkHref(anchor) {
+    const { href } = anchor;
+    if (typeof href === "string") return href;
+    // SVG links expose href as an SVGAnimatedString.
+    return href && typeof href.baseVal === "string" ? href.baseVal : "";
+  }
 
   function trackOutbound(event) {
-    if (!event || event.defaultPrevented) return;
-    if (event.type === "auxclick" && event.button !== 1) return;
-    if (event.type === "click" && typeof event.button === "number" && event.button !== 0) return;
-    if ((typeof navigator !== "undefined" && navigator.globalPrivacyControl === true) || window.__anticsOptOut === true) return;
-    const anchor = event.target && event.target.closest ? event.target.closest("a[href]") : null;
-    if (!anchor || !anchor.href) return;
+    if (event.defaultPrevented) return;
+    // Middle clicks arrive as auxclick with button 1. Other extra buttons do not navigate.
+    if (event.type === "auxclick" ? event.button !== 1 : event.button > 0) return;
+    if (navigator.globalPrivacyControl === true || window.__anticsOptOut === true) return;
+    const target = event.target;
+    const el = target && !target.closest ? target.parentElement : target;
+    const anchor = el ? el.closest("a[href]") : null;
+    const href = anchor ? linkHref(anchor) : "";
+    if (!href) return;
     let url;
     try {
-      url = new URL(anchor.href, location.href);
+      url = new URL(href, location.href);
     } catch {
       return;
     }
     if (!/^https?:$/.test(url.protocol) || !url.hostname || !location.hostname) return;
-    if (url.hostname.toLowerCase() !== location.hostname.toLowerCase()) {
-      if (window.antics && typeof window.antics.event === "function") {
-        window.antics.event("Outbound Link", { url: url.origin + url.pathname });
-      }
+    if (url.hostname === location.hostname) return;
+    if (window.antics && typeof window.antics.event === "function") {
+      window.antics.event("Outbound Link", { url: url.origin + url.pathname });
     }
   }
 

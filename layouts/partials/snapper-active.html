@@ -1,8 +1,29 @@
 {{- /* Return true when Snapper semantic line breaks are active for the current page. */ -}}
+{{- $falsy := slice "false" "0" "no" "off" "" -}}
 {{- $on := partial "integration-enabled.html" site.Params.Snapper -}}
 {{- if $on -}}
-  {{- if and (isset .Params "snapper") (not .Params.snapper) }}{{ $on = false }}{{ end -}}
-  {{- if and (isset .Params "sembr") (not .Params.sembr) }}{{ $on = false }}{{ end -}}
+  {{- $siteCfg := site.Params.Snapper -}}
+  {{- if reflect.IsMap $siteCfg -}}
+    {{- if isset $siteCfg "enabled" -}}
+      {{- $v := index $siteCfg "enabled" -}}
+      {{- if or (eq $v nil) (not $v) (in $falsy (lower (strings.TrimSpace (printf "%v" $v)))) -}}{{ $on = false }}{{- end -}}
+    {{- else if isset $siteCfg "enable" -}}
+      {{- $v := index $siteCfg "enable" -}}
+      {{- if or (eq $v nil) (not $v) (in $falsy (lower (strings.TrimSpace (printf "%v" $v)))) -}}{{ $on = false }}{{- end -}}
+    {{- end -}}
+  {{- else if or (eq $siteCfg nil) (not $siteCfg) (in $falsy (lower (strings.TrimSpace (printf "%v" $siteCfg)))) -}}
+    {{- $on = false -}}
+  {{- end -}}
+{{- end -}}
+{{- if $on -}}
+  {{- if isset .Params "snapper" -}}
+    {{- $v := .Params.snapper -}}
+    {{- if or (eq $v nil) (not $v) (in $falsy (lower (strings.TrimSpace (printf "%v" $v)))) -}}{{ $on = false }}{{- end -}}
+  {{- end -}}
+  {{- if isset .Params "sembr" -}}
+    {{- $v := .Params.sembr -}}
+    {{- if or (eq $v nil) (not $v) (in $falsy (lower (strings.TrimSpace (printf "%v" $v)))) -}}{{ $on = false }}{{- end -}}
+  {{- end -}}
   {{- if .HasShortcode "packages-catalog" }}{{ $on = false }}{{ end -}}
 {{- end -}}
 {{- return (and $on .IsPage (ne .Layout "search")) -}}

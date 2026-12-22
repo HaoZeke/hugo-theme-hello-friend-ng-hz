@@ -1,18 +1,18 @@
 {{- $pager := .Paginator -}}
 {{- if gt $pager.TotalPages 1 }}
-  <nav aria-label="Archive pages" class="navPagi" data-pagefind-ignore>
-    {{ if $pager.HasPrev }}<a href="{{ $pager.Prev.URL }}" rel="prev" aria-label="Previous page"><span aria-hidden="true">←</span></a>{{ end }}
+  <nav aria-label="{{ i18n "archivePages" | default "Archive pages" }}" class="navPagi" data-pagefind-ignore>
+    {{ if $pager.HasPrev }}<a href="{{ $pager.Prev.URL }}" rel="prev" aria-label="{{ i18n "previousPage" | default "Previous page" }}"><span aria-hidden="true">←</span></a>{{ end }}
     {{- range $pager.Pagers }}
       {{- $n := .PageNumber }}
       {{- $offset := sub $n $pager.PageNumber }}
       {{- if eq $n $pager.PageNumber }}
-        <span aria-current="page"><span class="screen-reader-text">Page </span>{{ $n }}</span>
+        <span aria-current="page"><span class="screen-reader-text">{{ i18n "page" | default "Page" }} </span>{{ $n }}</span>
       {{- else if or (eq $n 1) (eq $n $pager.TotalPages) (and (ge $offset -1) (le $offset 1)) }}
-        <a href="{{ .URL }}" aria-label="Page {{ $n }}">{{ $n }}</a>
+        <a href="{{ .URL }}" aria-label="{{ i18n "page" | default "Page" }} {{ $n }}">{{ $n }}</a>
       {{- else if eq (math.Abs $offset) 2.0 }}
         <span aria-hidden="true">…</span>
       {{- end }}
     {{- end }}
-    {{ if $pager.HasNext }}<a href="{{ $pager.Next.URL }}" rel="next" aria-label="Next page"><span aria-hidden="true">→</span></a>{{ end }}
+    {{ if $pager.HasNext }}<a href="{{ $pager.Next.URL }}" rel="next" aria-label="{{ i18n "nextPage" | default "Next page" }}"><span aria-hidden="true">→</span></a>{{ end }}
   </nav>
 {{- end }}

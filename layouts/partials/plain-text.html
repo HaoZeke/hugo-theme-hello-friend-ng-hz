@@ -1,0 +1,10 @@
+{{- /*
+  Plain text of some HTML, cut to a length, for places that show no markup: meta
+  descriptions, structured data, JSON Feed, and llms.txt. Code keeps its text but not
+  its header bar or its line numbers.
+  Usage: partial "plain-text.html" (dict "html" (or .Description .Summary) "length" 160)
+*/ -}}
+{{- $text := .html | default "" -}}
+{{- $text = replaceRE `(?s)<div class="code-block__header">.*?</div>|<span class="lnt?"[^>]*>.*?</span>` "" $text -}}
+{{- $text = $text | plainify | htmlUnescape | replaceRE `\s+#(?:\s+|$)` " " | replaceRE `\s+` " " | strings.TrimSpace -}}
+{{- return ($text | truncate .length | htmlUnescape) -}}

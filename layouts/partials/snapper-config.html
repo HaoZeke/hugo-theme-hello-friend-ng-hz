@@ -26,6 +26,10 @@
     {{- $v := index $cfg "clause_breaks" -}}
     {{- $on := and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
     {{- $out = merge $out (dict "clauseBreaks" (cond $on "true" "false")) -}}
+  {{- else if isset $cfg "clause-breaks" -}}
+    {{- $v := index $cfg "clause-breaks" -}}
+    {{- $on := and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+    {{- $out = merge $out (dict "clauseBreaks" (cond $on "true" "false")) -}}
   {{- end -}}
 
   {{- if isset $cfg "lowercasestarts" -}}
@@ -34,6 +38,10 @@
     {{- $out = merge $out (dict "lowercaseStarts" (cond $on "true" "false")) -}}
   {{- else if isset $cfg "lowercase_starts" -}}
     {{- $v := index $cfg "lowercase_starts" -}}
+    {{- $on := and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+    {{- $out = merge $out (dict "lowercaseStarts" (cond $on "true" "false")) -}}
+  {{- else if isset $cfg "lowercase-starts" -}}
+    {{- $v := index $cfg "lowercase-starts" -}}
     {{- $on := and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
     {{- $out = merge $out (dict "lowercaseStarts" (cond $on "true" "false")) -}}
   {{- end -}}
@@ -46,6 +54,9 @@
   {{- else if isset $cfg "max_width" -}}
     {{- $hasWidth = true -}}
     {{- $wStr = strings.TrimSpace (printf "%v" (index $cfg "max_width")) -}}
+  {{- else if isset $cfg "max-width" -}}
+    {{- $hasWidth = true -}}
+    {{- $wStr = strings.TrimSpace (printf "%v" (index $cfg "max-width")) -}}
   {{- end -}}
   {{- if and $hasWidth (findRE `^\d+$` $wStr) -}}
     {{- $out = merge $out (dict "maxWidth" $wStr) -}}
@@ -60,9 +71,18 @@
   {{- else if isset $cfg "extra_abbreviations" -}}
     {{- $hasAbbr = true -}}
     {{- $rawAbbr = index $cfg "extra_abbreviations" -}}
+  {{- else if isset $cfg "extra-abbreviations" -}}
+    {{- $hasAbbr = true -}}
+    {{- $rawAbbr = index $cfg "extra-abbreviations" -}}
   {{- else if isset $cfg "extraabbr" -}}
     {{- $hasAbbr = true -}}
     {{- $rawAbbr = index $cfg "extraabbr" -}}
+  {{- else if isset $cfg "extra_abbr" -}}
+    {{- $hasAbbr = true -}}
+    {{- $rawAbbr = index $cfg "extra_abbr" -}}
+  {{- else if isset $cfg "extra-abbr" -}}
+    {{- $hasAbbr = true -}}
+    {{- $rawAbbr = index $cfg "extra-abbr" -}}
   {{- end -}}
   {{- if $hasAbbr -}}
     {{- if reflect.IsSlice $rawAbbr -}}

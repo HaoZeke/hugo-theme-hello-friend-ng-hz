@@ -330,10 +330,12 @@
     &__panel {
       display: flex;
       flex-direction: column;
+      max-block-size: calc(100dvh - 3rem);
     }
 
     &__header {
       display: flex;
+      flex-shrink: 0;
       justify-content: space-between;
       align-items: center;
       gap: 0.75rem;
@@ -370,6 +372,8 @@
     &__list {
       margin: 0;
       padding: 0.75rem 1rem 1rem;
+      overflow: auto;
+      overscroll-behavior: contain;
     }
 
     &__row {
@@ -396,6 +400,7 @@
     }
 
     &__prefs {
+      flex-shrink: 0;
       padding: 0.65rem 1rem;
       background: var(--bg-header);
       border-block-start: 1px solid var(--border);
@@ -413,6 +418,7 @@
       input[type="checkbox"] {
         inline-size: 1.1rem;
         block-size: 1.1rem;
+        margin: 0;
         flex-shrink: 0;
         accent-color: var(--link);
         cursor: pointer;
@@ -425,7 +431,9 @@
       transition: none;
     }
   }
+}
 
+@layer utilities {
   @media print {
     dialog.command-palette,
     dialog.shortcuts-dialog,

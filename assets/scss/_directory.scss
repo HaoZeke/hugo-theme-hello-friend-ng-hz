@@ -150,4 +150,14 @@
     color: var(--fg-secondary);
     font-style: italic;
   }
+
+  .feeds-hub {
+    .directory-item__head {
+      align-items: center;
+    }
+
+    .directory-item__meta .archive-feeds {
+      gap: 0.35rem;
+    }
+  }
 }

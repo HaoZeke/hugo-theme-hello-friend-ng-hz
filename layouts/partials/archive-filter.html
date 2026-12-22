@@ -1,7 +1,7 @@
 {{- if gt (len .Pages) 1 }}
 {{- .Scratch.Set "hasArchiveFilter" true -}}
 <div class="archive-filter" hidden data-archive-filter role="region" aria-label="{{ i18n "filterArchive" | default "Filter archive" }}">
-  <div class="archive-filter__chips" role="group" aria-label="{{ i18n "filterArchive" | default "Filter archive" }}">
+  <div class="archive-filter__chips" role="group" aria-label="{{ i18n "filterByType" | default "Filter by type" }}">
     <button type="button" class="archive-filter__chip" data-filter-kind="all" aria-pressed="true">{{ i18n "filterAll" | default "All" }}</button>
     <button type="button" class="archive-filter__chip" data-filter-kind="code" aria-pressed="false" hidden>{{ i18n "filterWithCode" | default "With code" }}</button>
     <button type="button" class="archive-filter__chip" data-filter-kind="series" aria-pressed="false" hidden>{{ i18n "filterInSeries" | default "In a series" }}</button>
@@ -16,7 +16,16 @@
     autocomplete="off"
     spellcheck="false"
   />
-  <span class="archive-filter__status" data-archive-filter-status role="status" aria-live="polite"></span>
+  <span
+    class="archive-filter__status"
+    data-archive-filter-status
+    data-msg-no-matches="{{ i18n "filterNoMatches" | default "No matches" }}"
+    data-msg-showing="{{ i18n "filterShowing" | default "Showing {visible} of {total}" }}"
+    data-msg-all="{{ i18n "filterShowingAll" | default "Showing all {total} entries" }}"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+  ></span>
 </div>
-<p class="archive-filter__empty" data-archive-filter-empty hidden>No matching entries on this page.</p>
+<p class="archive-filter__empty" data-archive-filter-empty hidden>{{ i18n "filterEmpty" | default "No matching entries on this page." }}</p>
 {{- end }}

@@ -33,20 +33,14 @@
       {{- end -}}
     </span>
   {{- end }}
-  {{- if not .Date.IsZero }}
-    <time class="dt-published" datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Date.Format "2 January 2006" }}</time>
-    {{- if and (gt .Lastmod .Date) (ne (.Lastmod.Format "2006-01-02") (.Date.Format "2006-01-02")) }}
+  {{- $pub := cond (not .PublishDate.IsZero) .PublishDate .Date -}}
+  {{- if not $pub.IsZero }}
+    <time class="dt-published" datetime="{{ $pub.Format "2006-01-02T15:04:05Z07:00" }}">{{ $pub.Format "2 January 2006" }}</time>
+    {{- if and (gt .Lastmod $pub) (ne (.Lastmod.Format "2006-01-02") ($pub.Format "2006-01-02")) }}
       <span>Updated <time class="dt-updated" datetime="{{ .Lastmod.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Lastmod.Format "2 January 2006" }}</time></span>
     {{- end }}
   {{- end }}
   {{- if gt .ReadingTime 0 }}
   <span>{{ i18n "readingTime" .ReadingTime }}</span>
-  {{- end }}
-  {{- if .IsTranslated }}
-    <span>{{ i18n "postAvailable" }}
-      {{ range .Translations }}
-        <a href="{{ .RelPermalink }}" hreflang="{{ .Lang }}">{{ .Language.LanguageName }}</a>
-      {{ end }}
-    </span>
   {{- end }}
 </div>

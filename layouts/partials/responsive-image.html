@@ -11,7 +11,7 @@
     id            Optional id on <img>
     width         Optional explicit width attribute
     height        Optional explicit height attribute
-    loading       "lazy" (default) | "eager" | ""
+    loading       "lazy" (default; "eager" when fetchpriority="high") | "eager" | ""
     decoding      "async" (default) | "sync" | "auto" | ""
     fetchpriority "high" | "low" | "auto" | ""
     sizes         Optional sizes attribute (default from params.responsiveImages.sizes or "(max-width: 768px) 100vw, 44rem")
@@ -24,58 +24,119 @@
   {{- $src := $rawSrc -}}
   {{- $res := false -}}
   {{- $fromPageBundle := false -}}
-  {{- $staticPath := "" -}}
+  {{- $staticSrc := "" -}}
+  {{- $baseTrim := strings.TrimSuffix "/" ("" | relURL) -}}
   {{- with try (urls.Parse $rawSrc) -}}
     {{- if not .Err -}}
       {{- $u := .Value -}}
       {{- if and (not $u.IsAbs) (not $u.Host) $u.Path -}}
-        {{- $path := strings.TrimPrefix "/" $u.Path -}}
+        {{- $hasBasePrefix := and $baseTrim (or (eq $u.Path $baseTrim) (hasPrefix $u.Path (printf "%s/" $baseTrim))) -}}
+        {{- $lookupPath := cond $hasBasePrefix (strings.TrimPrefix $baseTrim $u.Path) $u.Path -}}
+        {{- $path := strings.TrimPrefix "/" $lookupPath -}}
         {{- if $page -}}
-          {{- with or ($page.Resources.Get $u.Path) ($page.Resources.Get $path) -}}
+          {{- with or ($page.Resources.Get $lookupPath) ($page.Resources.Get $path) -}}
             {{- $res = . -}}
             {{- $fromPageBundle = true -}}
           {{- end -}}
         {{- end -}}
         {{- if not $res -}}
-          {{- with or (resources.Get $u.Path) (resources.Get $path) -}}
+          {{- with or (resources.Get $lookupPath) (resources.Get $path) -}}
             {{- $res = . -}}
           {{- end -}}
         {{- end -}}
+        {{- $srcReplaced := false -}}
         {{- if $res -}}
           {{- if and (not $fromPageBundle) (fileExists (printf "static/%s" $path)) -}}
-            {{- $staticPath = $path -}}
-            {{- $src = $path | relURL -}}
+            {{- $staticURL := printf "/%s" $path -}}
+            {{- if and $baseTrim (or (eq $staticURL $baseTrim) (hasPrefix $staticURL (printf "%s/" $baseTrim))) -}}
+              {{- $src = $staticURL -}}
+            {{- else -}}
+              {{- $src = printf "%s%s" $baseTrim $staticURL -}}
+            {{- end -}}
+            {{- $staticSrc = $src -}}
           {{- else -}}
             {{- $src = $res.RelPermalink -}}
           {{- end -}}
+          {{- $srcReplaced = true -}}
         {{- else if hasPrefix $u.Path "/" -}}
-          {{- $src = $path | relURL -}}
+          {{- if $hasBasePrefix -}}
+            {{- $src = $u.EscapedPath -}}
+          {{- else -}}
+            {{- $src = printf "%s%s" $baseTrim $u.EscapedPath -}}
+          {{- end -}}
+          {{- $srcReplaced = true -}}
         {{- end -}}
-        {{- with $u.RawQuery -}}
-          {{- $src = printf "%s?%s" $src . -}}
-        {{- end -}}
-        {{- with $u.Fragment -}}
-          {{- $src = printf "%s#%s" $src . -}}
+        {{- if $srcReplaced -}}
+          {{- with $u.RawQuery -}}
+            {{- $src = printf "%s?%s" $src . -}}
+          {{- end -}}
+          {{- with $u.Fragment -}}
+            {{- $src = printf "%s#%s" $src . -}}
+          {{- end -}}
         {{- end -}}
       {{- end -}}
     {{- end -}}
   {{- end -}}
 
-  {{- $attrs := dict -}}
+  {{- $attrsScratch := newScratch -}}
   {{- with index . "attrs" -}}
-    {{- if reflect.IsMap . -}}{{- $attrs = . -}}{{- end -}}
+    {{- if reflect.IsMap . -}}
+      {{- range $k, $v := . -}}
+        {{- $attrsScratch.Set (lower (printf "%v" $k)) $v -}}
+      {{- end -}}
+    {{- end -}}
   {{- end -}}
+  {{- $attrs := $attrsScratch.Values -}}
 
   {{- $dimensionTypes := slice "jpeg" "png" "gif" "webp" "bmp" "tiff" -}}
   {{- $resizableTypes := slice "jpeg" "png" "webp" "bmp" "tiff" -}}
   {{- $isRaster := and $res (eq $res.MediaType.MainType "image") (in $dimensionTypes $res.MediaType.SubType) -}}
   {{- $isResizable := and $res (eq $res.MediaType.MainType "image") (in $resizableTypes $res.MediaType.SubType) -}}
 
+  {{- $resWidth := 0 -}}
+  {{- $resHeight := 0 -}}
+  {{- if $isRaster -}}
+    {{- with try ($res.Width) -}}
+      {{- if and (not .Err) (gt .Value 0) -}}{{- $resWidth = .Value -}}{{- end -}}
+    {{- end -}}
+    {{- with try ($res.Height) -}}
+      {{- if and (not .Err) (gt .Value 0) -}}{{- $resHeight = .Value -}}{{- end -}}
+    {{- end -}}
+  {{- end -}}
+
   {{- $width := index . "width" | default (index $attrs "width") -}}
   {{- $height := index . "height" | default (index $attrs "height") -}}
-  {{- if and (not $width) (not $height) $isRaster -}}
-    {{- $width = $res.Width -}}
-    {{- $height = $res.Height -}}
+  {{- if and (not $width) (not $height) $isRaster (gt $resWidth 0) (gt $resHeight 0) -}}
+    {{- $width = $resWidth -}}
+    {{- $height = $resHeight -}}
+  {{- else if and (not $width) (not $height) $res (eq $res.MediaType.MainType "image") (eq $res.MediaType.SubType "svg+xml") -}}
+    {{- $svgMatch := findRE `(?i)<(?:[a-z0-9_-]+:)?svg\b[^>]*>` $res.Content 1 -}}
+    {{- if gt (len $svgMatch) 0 -}}
+      {{- $svgTag := index $svgMatch 0 -}}
+      {{- $wMatch := findRE `(?i)\bwidth=["']([0-9]+(?:\.[0-9]+)?)(?:px)?["']` $svgTag 1 -}}
+      {{- $hMatch := findRE `(?i)\bheight=["']([0-9]+(?:\.[0-9]+)?)(?:px)?["']` $svgTag 1 -}}
+      {{- if and (gt (len $wMatch) 0) (gt (len $hMatch) 0) -}}
+        {{- $cw := replaceRE `^.*=["']([0-9]+)(?:\.[0-9]+)?(?:px)?["']$` "$1" (index $wMatch 0) -}}
+        {{- $ch := replaceRE `^.*=["']([0-9]+)(?:\.[0-9]+)?(?:px)?["']$` "$1" (index $hMatch 0) -}}
+        {{- if and (ne $cw "0") (ne $ch "0") -}}
+          {{- $width = $cw -}}
+          {{- $height = $ch -}}
+        {{- end -}}
+      {{- else -}}
+        {{- $vbMatch := findRE `(?i)\bviewBox=["']\s*-?[0-9]+(?:\.[0-9]+)?[\s,]+-?[0-9]+(?:\.[0-9]+)?[\s,]+([0-9]+(?:\.[0-9]+)?)[\s,]+([0-9]+(?:\.[0-9]+)?)\s*["']` $svgTag 1 -}}
+        {{- if gt (len $vbMatch) 0 -}}
+          {{- $nums := findRE `-?[0-9]+(?:\.[0-9]+)?` (index $vbMatch 0) -}}
+          {{- if ge (len $nums) 4 -}}
+            {{- $cw := replaceRE `\..*$` "" (index $nums 2) -}}
+            {{- $ch := replaceRE `\..*$` "" (index $nums 3) -}}
+            {{- if and (ne $cw "0") (ne $ch "0") -}}
+              {{- $width = $cw -}}
+              {{- $height = $ch -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
   {{- end -}}
 
   {{- $alt := index . "alt" | default "" -}}
@@ -84,7 +145,8 @@
   {{- $id := index . "id" | default (index $attrs "id") -}}
   {{- $style := index . "style" | default "" -}}
 
-  {{- $loading := "lazy" -}}
+  {{- $fetchpriority := lower (strings.TrimSpace (printf "%v" (index . "fetchpriority" | default (index $attrs "fetchpriority") | default ""))) -}}
+  {{- $loading := cond (eq $fetchpriority "high") "eager" "lazy" -}}
   {{- if isset . "loading" -}}
     {{- $loading = printf "%v" (index . "loading") -}}
   {{- else if isset $attrs "loading" -}}
@@ -97,8 +159,6 @@
   {{- else if isset $attrs "decoding" -}}
     {{- $decoding = printf "%v" (index $attrs "decoding") -}}
   {{- end -}}
-
-  {{- $fetchpriority := index . "fetchpriority" | default (index $attrs "fetchpriority") | default "" -}}
 
   {{- /* Check responsive WebP configuration (enabled by default). */ -}}
   {{- $respEnabled := true -}}
@@ -116,15 +176,17 @@
         {{- if reflect.IsSlice . -}}
           {{- $cleanWidths := slice -}}
           {{- range . -}}
-            {{- $w := int . -}}
-            {{- if ge $w 160 -}}{{- $cleanWidths = $cleanWidths | append $w -}}{{- end -}}
+            {{- with try (int .) -}}
+              {{- if and (not .Err) (ge .Value 160) -}}{{- $cleanWidths = $cleanWidths | append .Value -}}{{- end -}}
+            {{- end -}}
           {{- end -}}
           {{- if gt (len $cleanWidths) 0 -}}{{- $widths = sort $cleanWidths -}}{{- end -}}
         {{- end -}}
       {{- end -}}
       {{- with index . "quality" -}}
-        {{- $q := int . -}}
-        {{- if and (ge $q 1) (le $q 100) -}}{{- $quality = $q -}}{{- end -}}
+        {{- with try (int .) -}}
+          {{- if and (not .Err) (ge .Value 1) (le .Value 100) -}}{{- $quality = .Value -}}{{- end -}}
+        {{- end -}}
       {{- end -}}
       {{- with index . "sizes" -}}
         {{- $s := strings.TrimSpace (printf "%v" .) -}}
@@ -136,30 +198,40 @@
   {{- end -}}
 
   {{- $sizes := index . "sizes" | default (index $attrs "sizes") | default $defaultSizes -}}
+  {{- $hasAttrSrcset := and (isset $attrs "srcset") (ne (strings.TrimSpace (printf "%v" (index $attrs "srcset"))) "") -}}
   {{- $webpSrcset := slice -}}
-  {{- if and $respEnabled $isResizable (not (isset $attrs "srcset")) (ge $res.Width 160) -}}
+  {{- if and $respEnabled $isResizable (not $hasAttrSrcset) (ge $resWidth 160) -}}
     {{- $seenWidths := slice -}}
     {{- range $w := $widths -}}
-      {{- if and (lt $w $res.Width) (not (in $seenWidths $w)) -}}
-        {{- with $res.Resize (printf "%dx webp q%d" $w $quality) -}}
-          {{- $webpSrcset = $webpSrcset | append (printf "%s %dw" .RelPermalink .Width) -}}
-          {{- $seenWidths = $seenWidths | append $w -}}
+      {{- if and (lt $w $resWidth) (not (in $seenWidths $w)) -}}
+        {{- with try ($res.Resize (printf "%dx webp q%d" $w $quality)) -}}
+          {{- if and (not .Err) .Value -}}
+            {{- $webpSrcset = $webpSrcset | append (printf "%s %dw" .Value.RelPermalink .Value.Width) -}}
+            {{- $seenWidths = $seenWidths | append $w -}}
+          {{- end -}}
         {{- end -}}
       {{- end -}}
     {{- end -}}
-    {{- if not (in $seenWidths $res.Width) -}}
+    {{- if not (in $seenWidths $resWidth) -}}
       {{- if eq $res.MediaType.SubType "webp" -}}
-        {{- $fullWebpURL := cond (ne $staticPath "") ($staticPath | relURL) $res.RelPermalink -}}
-        {{- $webpSrcset = $webpSrcset | append (printf "%s %dw" $fullWebpURL $res.Width) -}}
+        {{- if gt (len $webpSrcset) 0 -}}
+          {{- $fullWebpURL := cond (ne $staticSrc "") $staticSrc $res.RelPermalink -}}
+          {{- $webpSrcset = $webpSrcset | append (printf "%s %dw" $fullWebpURL $resWidth) -}}
+        {{- end -}}
       {{- else -}}
-        {{- with $res.Resize (printf "%dx webp q%d" $res.Width $quality) -}}
-          {{- $webpSrcset = $webpSrcset | append (printf "%s %dw" .RelPermalink .Width) -}}
+        {{- with try ($res.Resize (printf "%dx webp q%d" $resWidth $quality)) -}}
+          {{- if and (not .Err) .Value -}}
+            {{- $webpSrcset = $webpSrcset | append (printf "%s %dw" .Value.RelPermalink .Value.Width) -}}
+          {{- end -}}
         {{- end -}}
       {{- end -}}
     {{- end -}}
   {{- end -}}
 
-  {{- $allowedExtra := slice "sizes" "srcset" "referrerpolicy" "crossorigin" "role" "tabindex" -}}
+  {{- $allowedExtra := slice "srcset" "referrerpolicy" "crossorigin" "role" "tabindex" -}}
+  {{- if $hasAttrSrcset -}}
+    {{- $allowedExtra = $allowedExtra | append "sizes" -}}
+  {{- end -}}
   {{- $usePicture := gt (len $webpSrcset) 0 -}}
   {{- if $usePicture }}<picture><source type="image/webp" srcset="{{ delimit $webpSrcset ", " }}" sizes="{{ $sizes }}">{{ end -}}
 <img src="{{ $src }}" alt="{{ $alt }}"
@@ -173,7 +245,7 @@
   {{- with $fetchpriority }} fetchpriority="{{ . }}"{{- end }}
   {{- with $style }} style="{{ . | safeCSS }}"{{- end }}
   {{- range $k, $v := $attrs -}}
-    {{- $lk := lower $k -}}
+    {{- $lk := $k -}}
     {{- $isAllowed := or (in $allowedExtra $lk) (and (or (strings.HasPrefix $lk "aria-") (strings.HasPrefix $lk "data-")) (findRE `^(aria|data)-[a-z][a-z0-9-]*$` $lk)) -}}
     {{- if $isAllowed -}}
       {{- printf " %s=\"%s\"" $lk (printf "%v" $v | htmlEscape) | safeHTMLAttr -}}

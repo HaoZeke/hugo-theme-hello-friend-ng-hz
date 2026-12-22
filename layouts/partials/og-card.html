@@ -1,6 +1,6 @@
 {{- /*
   og-card.html — strictly opt-in build-time Open Graph card generator ([params.ogCard] enable = true).
-  Returns a dict { url, width, height } or false when disabled or base image is unavailable.
+  Returns a dict { url, width, height, type } or false when disabled, unsupported script, or base image is unavailable.
 */ -}}
 {{- $result := false -}}
 {{- $cfg := site.Params.ogCard -}}
@@ -8,29 +8,58 @@
   {{- $cfgMap := cond (reflect.IsMap $cfg) $cfg dict -}}
   {{- $basePath := strings.TrimPrefix "/" (strings.TrimSpace (printf "%v" (index $cfgMap "baseimage" | default "img/og-base.png"))) -}}
   {{- with resources.Get $basePath -}}
-    {{- $title := cond $.IsHome site.Title (partial "topic-title.html" $ | markdownify | plainify | htmlUnescape | strings.TrimSpace) -}}
-    {{- $siteLabel := site.Title -}}
-    {{- $fg := strings.TrimSpace (printf "%v" (index $cfgMap "color" | default "#dfe1e8")) -}}
-    {{- $muted := strings.TrimSpace (printf "%v" (index $cfgMap "mutedcolor" | default "#91cdff")) -}}
-    {{- $titleOpts := dict
-      "color" $fg
-      "size" 54
-      "linespacing" 14
-      "x" 80
-      "y" 160
-    -}}
-    {{- $siteOpts := dict
-      "color" $muted
-      "size" 30
-      "linespacing" 8
-      "x" 80
-      "y" 520
-    -}}
-    {{- $titleText := printf "%s" ($title | truncate 110) -}}
-    {{- $siteText := printf "%s" $siteLabel -}}
-    {{- $filters := slice (images.Text $titleText $titleOpts) (images.Text $siteText $siteOpts) -}}
-    {{- $card := . | images.Filter $filters -}}
-    {{- $result = dict "url" $card.Permalink "width" $card.Width "height" $card.Height -}}
+    {{- if and (eq .MediaType.MainType "image") (in (slice "jpeg" "png" "gif" "webp" "bmp" "tiff") .MediaType.SubType) (gt .Width 0) (gt .Height 0) -}}
+      {{- $title := cond $.IsHome site.Title (partial "topic-title.html" $ | markdownify | plainify | htmlUnescape | strings.TrimSpace) -}}
+      {{- /* Skip scripts requiring complex text shaping (RTL/Indic/Thai) unsupported by Hugo images.Text. */ -}}
+      {{- if not (findRE `[\x{0590}-\x{06FF}\x{0900}-\x{09FF}\x{0E00}-\x{0E7F}]` $title 1) -}}
+        {{- $siteLabel := site.Title -}}
+        {{- $fg := strings.TrimSpace (printf "%v" (index $cfgMap "color" | default "#dfe1e8")) -}}
+        {{- $muted := strings.TrimSpace (printf "%v" (index $cfgMap "mutedcolor" | default "#91cdff")) -}}
+        {{- $w := float .Width -}}
+        {{- $h := float .Height -}}
+        {{- $scale := div $w 1200.0 -}}
+        {{- $padX := int (mul $w 0.0667) -}}
+        {{- $titleY := int (mul $h 0.254) -}}
+        {{- $siteY := int (mul $h 0.825) -}}
+        {{- $titleSize := int (mul 54.0 $scale) -}}
+        {{- if lt $titleSize 16 -}}{{- $titleSize = 16 -}}{{- end -}}
+        {{- $siteSize := int (mul 30.0 $scale) -}}
+        {{- if lt $siteSize 12 -}}{{- $siteSize = 12 -}}{{- end -}}
+        {{- $titleLead := int (mul 14.0 $scale) -}}
+        {{- if lt $titleLead 4 -}}{{- $titleLead = 4 -}}{{- end -}}
+        {{- $siteLead := int (mul 8.0 $scale) -}}
+        {{- if lt $siteLead 2 -}}{{- $siteLead = 2 -}}{{- end -}}
+        {{- $titleOpts := dict
+          "color" $fg
+          "size" $titleSize
+          "linespacing" $titleLead
+          "x" $padX
+          "y" $titleY
+        -}}
+        {{- $siteOpts := dict
+          "color" $muted
+          "size" $siteSize
+          "linespacing" $siteLead
+          "x" $padX
+          "y" $siteY
+        -}}
+        {{- with index $cfgMap "font" -}}
+          {{- $fontPath := strings.TrimPrefix "/" (strings.TrimSpace (printf "%v" .)) -}}
+          {{- with resources.Get $fontPath -}}
+            {{- $titleOpts = merge $titleOpts (dict "font" .) -}}
+            {{- $siteOpts = merge $siteOpts (dict "font" .) -}}
+          {{- end -}}
+        {{- end -}}
+        {{- $titleText := printf "%s" ($title | truncate 110) -}}
+        {{- if and (findRE `[\x{3000}-\x{9FFF}\x{AC00}-\x{D7AF}]` $titleText 1) (not (in $titleText "\n")) -}}
+          {{- $titleText = delimit (findRE `.{1,18}` $titleText) "\n" -}}
+        {{- end -}}
+        {{- $siteText := printf "%s" $siteLabel -}}
+        {{- $filters := slice (images.Text $titleText $titleOpts) (images.Text $siteText $siteOpts) -}}
+        {{- $card := . | images.Filter $filters -}}
+        {{- $result = dict "url" $card.Permalink "width" $card.Width "height" $card.Height "type" $card.MediaType.Type -}}
+      {{- end -}}
+    {{- end -}}
   {{- end -}}
 {{- end -}}
 {{- return $result -}}

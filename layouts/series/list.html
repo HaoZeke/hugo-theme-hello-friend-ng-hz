@@ -1,21 +1,16 @@
 {{ define "main" }}
+  {{- if eq .Kind "taxonomy" }}
+    {{ partial "collections.html" . }}
+  {{- else }}
   {{- $epubHref := partial "series-epub-href.html" . -}}
   {{- $count := len .Pages -}}
   {{- $totalMin := 0 -}}
   {{- range .Pages }}{{ $totalMin = add $totalMin .ReadingTime }}{{ end -}}
   <main class="posts series-index" id="main-content" tabindex="-1">
-    {{ with .Parent }}<a class="archive-back" href="{{ .RelPermalink }}">All {{ lower .Title }}</a>{{ end }}
+    {{ with .Parent }}<a class="archive-back" href="{{ .RelPermalink }}">{{ i18n "allItems" (dict "Title" (lower .Title)) | default (printf "All %s" (lower .Title)) }}</a>{{ end }}
     <div class="archive-head">
       <h1>{{ .Title }}</h1>
-      {{- $rss := .OutputFormats.Get "rss" -}}
-      {{- $json := .OutputFormats.Get "jsonfeed" -}}
-      {{- if or $rss $json $epubHref }}
-      <span class="archive-feeds" role="group" aria-label="{{ if $epubHref }}{{ i18n "feedsAndDownloads" | default "Feeds and downloads" }}{{ else }}{{ i18n "feeds" | default "Feeds" }}{{ end }}" data-pagefind-ignore>
-        {{- with $rss }}<a class="archive-feeds__link" href="{{ .RelPermalink }}" type="application/rss+xml">RSS</a>{{- end }}
-        {{- with $json }}<a class="archive-feeds__link" href="{{ .RelPermalink }}" type="application/feed+json">JSON</a>{{- end }}
-        {{- with $epubHref }}<a class="archive-feeds__link archive-feeds__link--epub" href="{{ . }}" type="application/epub+zip" download aria-label="Download {{ $.Title | markdownify | plainify }} as EPUB 3">EPUB</a>{{- end }}
-      </span>
-      {{- end }}
+      {{- partial "feed-links.html" (dict "page" . "epub" $epubHref) -}}
     </div>
     {{- if gt $count 0 }}
     <p class="series-summary">{{ $count }} {{ if eq $count 1 }}part{{ else }}parts{{ end }}{{ if gt $totalMin 0 }}<span aria-hidden="true"> · </span>{{ $totalMin }} min total read{{ end }}</p>
@@ -23,4 +18,5 @@
     {{ with .Content }}<div class="archive-intro">{{ . }}</div>{{ end }}
     {{ partial "series-list.html" (dict "term" . "current" nil) }}
   </main>
+  {{- end }}
 {{ end }}

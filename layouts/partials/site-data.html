@@ -1,0 +1,12 @@
+{{- /*
+  site-data.html — return the contents of the data/ directory as a map.
+  Hugo 0.156.0 added hugo.Data and deprecated Site.Data. Hugo evaluates only the
+  branch it takes, so each release sees the form it supports.
+*/ -}}
+{{- $data := dict -}}
+{{- if ge hugo.Version "0.156.0" -}}
+  {{- with hugo.Data -}}{{- $data = . -}}{{- end -}}
+{{- else -}}
+  {{- with site.Data -}}{{- $data = . -}}{{- end -}}
+{{- end -}}
+{{- return $data -}}

@@ -1,4 +1,10 @@
 {{- /* Live Babbler comment count placeholder for list cards and post headers. */ -}}
+{{- $page := . -}}
+{{- $overrideURL := "" -}}
+{{- if reflect.IsMap . -}}
+  {{- $page = or (index . "Page") (index . "page") false -}}
+  {{- $overrideURL = strings.TrimSpace (printf "%v" (or (index . "pageUrl") (index . "pageURL") (index . "pageurl") (index . "page_url") (index . "url") "")) -}}
+{{- end -}}
 {{- with partial "babbler-config.html" . -}}
   {{- if .counts -}}
     {{- $cfg := . -}}
@@ -12,21 +18,44 @@
         {{- if not .Err -}}
           {{- with .Value -}}
             {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (eq .RawQuery "") (eq .Fragment "") -}}
-              {{- $validHost = printf "https://%s%s" .Host (strings.TrimRight "/" .Path) -}}
+              {{- $validHost = printf "https://%s%s" .Host (strings.TrimRight "/" .EscapedPath) -}}
             {{- end -}}
           {{- end -}}
         {{- end -}}
       {{- end -}}
     {{- end -}}
-    {{- $pageURL := $.Permalink -}}
-    {{- with $cfg.pageurl -}}
-      {{- $cand := strings.TrimSpace (printf "%v" .) -}}
-      {{- if and $cand (not (findRE $badURLChars $cand 1)) -}}
-        {{- with try (urls.Parse $cand) -}}
-          {{- if not .Err -}}
-            {{- with .Value -}}
-              {{- if and (in (slice "http" "https") .Scheme) (ne .Hostname "") (not .User) -}}
-                {{- $pageURL = $cand -}}
+    {{- $pagePermalink := "" -}}
+    {{- $pageRelPermalink := "" -}}
+    {{- if and $page (not (reflect.IsMap $page)) -}}
+      {{- $pagePermalink = $page.Permalink -}}
+      {{- $pageRelPermalink = $page.RelPermalink -}}
+    {{- else if reflect.IsMap $page -}}
+      {{- $pagePermalink = strings.TrimSpace (printf "%v" (or (index $page "Permalink") (index $page "permalink") "")) -}}
+      {{- $pageRelPermalink = strings.TrimSpace (printf "%v" (or (index $page "RelPermalink") (index $page "relPermalink") (index $page "relpermalink") "")) -}}
+    {{- end -}}
+    {{- $pageURL := "" -}}
+    {{- if and $overrideURL (not (findRE $badURLChars $overrideURL 1)) -}}
+      {{- with try (urls.Parse $overrideURL) -}}
+        {{- if not .Err -}}
+          {{- with .Value -}}
+            {{- if and (in (slice "http" "https") (lower .Scheme)) (ne .Hostname "") (not .User) -}}
+              {{- $pageURL = $overrideURL -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if not $pageURL -}}
+      {{- $pageURL = $pagePermalink -}}
+      {{- with $cfg.pageurl -}}
+        {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+        {{- if and $cand $pageRelPermalink (not (findRE $badURLChars $cand 1)) -}}
+          {{- with try (urls.Parse $cand) -}}
+            {{- if not .Err -}}
+              {{- with .Value -}}
+                {{- if and (in (slice "http" "https") (lower .Scheme)) (ne .Hostname "") (not .User) -}}
+                  {{- $pageURL = printf "%s://%s/%s" (lower .Scheme) .Host (strings.TrimPrefix "/" $pageRelPermalink) -}}
+                {{- end -}}
               {{- end -}}
             {{- end -}}
           {{- end -}}
@@ -34,7 +63,7 @@
       {{- end -}}
     {{- end -}}
     {{- $pageURL = strings.TrimSuffix "/" $pageURL -}}
-    {{- if and $validHost (findRE $siteIDPattern $siteID) $pageURL }}
+    {{- if and $validHost (findRE $siteIDPattern $siteID 1) $pageURL }}
 <span class="babbler-count" data-babbler-count data-site="{{ $siteID }}" data-host="{{ $validHost }}" data-url="{{ $pageURL }}" hidden></span>
     {{- end -}}
   {{- end -}}

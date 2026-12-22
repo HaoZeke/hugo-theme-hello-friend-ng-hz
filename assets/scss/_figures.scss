@@ -15,40 +15,58 @@
   }
 
   @media screen {
-    .dark-theme .post-content figure.diagram img,
-    html[data-theme="dark"] .post-content figure.diagram img {
+    .dark-theme .post-content figure.diagram:not(.no-invert) img:not(.no-invert),
+    html[data-theme="dark"] .post-content figure.diagram:not(.no-invert) img:not(.no-invert) {
       color-scheme: dark;
     }
 
-    .dark-theme .post-content figure.drawing img,
-    html[data-theme="dark"] .post-content figure.drawing img {
+    .dark-theme .post-content figure.drawing:not(.no-invert) img:not(.no-invert),
+    html[data-theme="dark"] .post-content figure.drawing:not(.no-invert) img:not(.no-invert) {
       filter: invert(92%) hue-rotate(180deg);
     }
 
-    .dark-theme .post-content figure.plot img,
-    html[data-theme="dark"] .post-content figure.plot img {
+    .dark-theme .post-content figure.plot:not(.no-invert) img:not(.no-invert),
+    html[data-theme="dark"] .post-content figure.plot:not(.no-invert) img:not(.no-invert) {
       filter: url("#plot-ink");
     }
 
+    .dark-theme .post-content figure.diagram:not(.no-invert) picture.no-invert img,
+    html[data-theme="dark"] .post-content figure.diagram:not(.no-invert) picture.no-invert img {
+      color-scheme: light;
+    }
+
+    .dark-theme .post-content figure:is(.plot, .drawing):not(.no-invert) picture.no-invert img,
+    html[data-theme="dark"] .post-content figure:is(.plot, .drawing):not(.no-invert) picture.no-invert img {
+      filter: none;
+    }
+
     @media (prefers-color-scheme: dark) {
-      html[data-theme="auto"] .post-content figure.diagram img {
+      html[data-theme="auto"] .post-content figure.diagram:not(.no-invert) img:not(.no-invert) {
         color-scheme: dark;
       }
 
-      html[data-theme="auto"] .post-content figure.drawing img {
+      html[data-theme="auto"] .post-content figure.drawing:not(.no-invert) img:not(.no-invert) {
         filter: invert(92%) hue-rotate(180deg);
       }
 
-      html[data-theme="auto"] .post-content figure.plot img {
+      html[data-theme="auto"] .post-content figure.plot:not(.no-invert) img:not(.no-invert) {
         filter: url("#plot-ink");
+      }
+
+      html[data-theme="auto"] .post-content figure.diagram:not(.no-invert) picture.no-invert img {
+        color-scheme: light;
+      }
+
+      html[data-theme="auto"] .post-content figure:is(.plot, .drawing):not(.no-invert) picture.no-invert img {
+        filter: none;
       }
     }
   }
 
   @media (forced-colors: active), print {
-    .dark-theme .post-content figure:is(.plot, .drawing) img,
-    html[data-theme="dark"] .post-content figure:is(.plot, .drawing) img,
-    html[data-theme="auto"] .post-content figure:is(.plot, .drawing) img {
+    .dark-theme .post-content figure:is(.plot, .drawing):not(.no-invert) img:not(.no-invert),
+    html[data-theme="dark"] .post-content figure:is(.plot, .drawing):not(.no-invert) img:not(.no-invert),
+    html[data-theme="auto"] .post-content figure:is(.plot, .drawing):not(.no-invert) img:not(.no-invert) {
       filter: none;
     }
   }

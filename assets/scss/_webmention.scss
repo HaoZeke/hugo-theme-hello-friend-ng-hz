@@ -69,7 +69,9 @@
       display: flex;
       flex-wrap: wrap;
       gap: 0.5rem;
-      padding-inline-start: 0.25rem;
+      list-style: none;
+      margin: 0;
+      padding: 0 0 0 0.25rem;
     }
 
     &__item {
@@ -349,7 +351,16 @@
     &__pages {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       gap: 0.25rem;
+    }
+
+    &__ellipsis {
+      display: inline-flex;
+      align-items: center;
+      padding-inline: 0.35rem;
+      color: var(--fg-secondary);
+      user-select: none;
     }
   }
 }
