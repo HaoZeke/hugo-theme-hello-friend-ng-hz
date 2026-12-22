@@ -785,6 +785,7 @@
     padding-block: 0.05rem;
     padding-inline: 0.35rem;
     white-space: nowrap;
+    justify-self: start; // On phones the second chip of a row is in the wide column.
   }
 
   .wa__chip--admin {
