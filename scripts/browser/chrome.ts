@@ -52,6 +52,7 @@ export interface Tab {
 const KEYS = {
   Enter: { code: "Enter", windowsVirtualKeyCode: 13, text: "\r" },
   Escape: { code: "Escape", windowsVirtualKeyCode: 27, text: undefined },
+  " ": { code: "Space", windowsVirtualKeyCode: 32, text: " " },
   "/": { code: "Slash", windowsVirtualKeyCode: 191, text: "/" },
   k: { code: "KeyK", windowsVirtualKeyCode: 75, text: "k" },
 };

@@ -1,7 +1,7 @@
-// The images of an article open in a viewer. An image gets a button for that, unless it links to
-// a larger version already.
+// The images of an article open in a viewer. An image becomes a button for that, unless it links
+// to a larger version already.
 
-import { isPlainClick } from "./lib/dom.ts";
+import { isPlainClick, isPlainKey } from "./lib/dom.ts";
 import { fullImage } from "./lib/full-image.ts";
 import { type OpenViewer, type ViewedImage, buildImageViewer } from "./lib/image-viewer.ts";
 import { collapse } from "./lib/text.ts";
@@ -31,7 +31,8 @@ function mountLightbox(article: Element): void {
     if (link && (link.hasAttribute("aria-haspopup") || !leadsToImage(link, img))) continue;
     if (!fullImage(img, link)) continue;
 
-    const trigger: HTMLElement = link ?? wrapInButton(img, img.alt.trim() || caption);
+    const trigger: HTMLElement = link ?? img;
+    if (!link) makeButton(img, img.alt.trim() || caption);
     trigger.setAttribute("aria-haspopup", "dialog");
     img.dataset.lightboxReady = "true";
     const at = images.push({ img, link, caption }) - 1;
@@ -55,13 +56,27 @@ function leadsToImage(link: HTMLAnchorElement, img: HTMLImageElement): boolean {
   return IMAGE_FILE.test(link.pathname) || [fullImage(img), img.src, img.currentSrc].includes(link.href);
 }
 
-function wrapInButton(img: HTMLImageElement, name: string): HTMLButtonElement {
-  const picture = img.closest("picture") ?? img;
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "lightbox__trigger";
-  button.setAttribute("aria-label", name ? `Enlarge image: ${name}` : "Enlarge image");
-  picture.replaceWith(button);
-  button.append(picture);
-  return button;
+/**
+ * Makes the image itself the button. One around it would be only as wide as what is in it, and the
+ * image would lose the place and the size that the styles of the page give it.
+ */
+function makeButton(img: HTMLImageElement, name: string): void {
+  img.tabIndex = 0;
+  img.setAttribute("role", "button");
+  img.setAttribute("aria-label", name ? `Enlarge image: ${name}` : "Enlarge image");
+
+  // As on any button, Enter works when it goes down, and Space when it comes up.
+  img.addEventListener("keydown", (event) => {
+    if (!isButtonKey(event)) return;
+    // Space would scroll the page, and Enter would go on to the viewer that it has just opened.
+    event.preventDefault();
+    if (event.key === "Enter" && !event.repeat) img.click();
+  });
+  img.addEventListener("keyup", (event) => {
+    if (isButtonKey(event) && event.key === " ") img.click();
+  });
+}
+
+function isButtonKey(event: KeyboardEvent): boolean {
+  return isPlainKey(event) && !event.shiftKey && (event.key === "Enter" || event.key === " ");
 }
