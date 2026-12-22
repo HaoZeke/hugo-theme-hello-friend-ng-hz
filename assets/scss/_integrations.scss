@@ -180,6 +180,7 @@
   }
 
   .sembr-inline-toggle {
+    display: inline-flex;
     align-items: center;
     gap: 0.45rem;
     min-block-size: var(--touch-target);
@@ -194,10 +195,6 @@
     border-radius: var(--radius-pill);
     cursor: pointer;
     transition: background var(--transition), border-color var(--transition), color var(--transition);
-
-    &:not([hidden]) {
-      display: inline-flex;
-    }
 
     &:hover,
     &:focus-visible {

@@ -180,6 +180,27 @@
     display: none;
   }
 
+  // These parts come with their scripts. They keep their place until then, so that what
+  // follows does not move.
+  @media screen and (scripting: enabled) {
+    :is(
+        .archive-filter,
+        .topic-filter,
+        .collection-controls,
+        .meerkat-controls,
+        .ook-shelf__controls,
+        .search-container,
+        .sembr-inline-toggle,
+        .sharing-icons__item--copy,
+        .ook-tools > button,
+        .ook-copy > button,
+        .footer__tools > button
+      )[hidden] {
+      display: revert-layer;
+      visibility: hidden;
+    }
+  }
+
   .hide-on-phone {
     @media #{$media-size-phone} {
       display: none;

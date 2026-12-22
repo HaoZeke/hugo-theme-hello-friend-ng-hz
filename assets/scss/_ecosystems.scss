@@ -84,12 +84,9 @@
   }
 
   .meerkat-controls {
+    display: grid;
+    gap: 0.65rem;
     margin-block-end: 1rem;
-
-    &:not([hidden]) {
-      display: grid;
-      gap: 0.65rem;
-    }
 
     &__row {
       display: flex;
