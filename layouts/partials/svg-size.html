@@ -5,7 +5,7 @@
   does not tell.
 */ -}}
 {{- $size := dict "width" 0 "height" 0 "fluid" false -}}
-{{- with findRE `(?i)<(?:[a-z0-9_-]+:)?svg\s[^>]*>` . 1 -}}
+{{- with findRE `(?i)<(?:[a-z0-9_-]+:)?svg\s[^>]*>` (replaceRE `(?s)<!--.*?-->` "" .) 1 -}}
   {{- $tag := index . 0 -}}
   {{- $number := `(?:[0-9]{1,6}(?:\.[0-9]*)?|\.[0-9]+)` -}}
   {{- $units := dict "px" 1 "pt" (div 4.0 3) "pc" 16 "in" 96 "cm" (div 96 2.54) "mm" (div 96 25.4) "q" (div 96 101.6) "em" 16 "rem" 16 -}}

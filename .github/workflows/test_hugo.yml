@@ -107,7 +107,10 @@ jobs:
           site="$(mktemp -d)"
           mkdir -p "$site/content/posts" "$site/assets/img" "$site/static/img" "$site/data"
           printf '%s\n' 'baseURL = "https://example.com/"' > "$site/hugo.toml"
-          svg() { printf '<svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" %s></svg>\n' "$2" > "$site/$1.svg"; }
+          svg() {
+            printf '%s\n' '<!-- The <svg width="16" height="16"> of the logo is another one. -->' \
+              "<svg xmlns=\"http://www.w3.org/2000/svg\" stroke-width=\"2\" $2></svg>" > "$site/$1.svg"
+          }
           svg static/img/pixels 'width="760" height="544.5px"'
           svg static/img/inches 'width="6in" viewBox="0 0 300 200"'
           svg static/img/letters 'width="20ch" height="10ch" viewBox="0 0 300 200"'
