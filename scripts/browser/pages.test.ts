@@ -73,9 +73,14 @@ async function leaveAndComeBack(t: TestContext, tab: Tab, leave: () => Promise<v
     return location.pathname;
   });
   await leave();
+  await tab.collectGarbage();
   await tab.back();
   await tab.until(isOnPage, path);
-  t.diagnostic(`The browser had kept the page: ${await tab.run(() => "wasHereBefore" in window)}`);
+  const isKept = await tab.run(() => "wasHereBefore" in window);
+  const reasons = isKept ? "" : (tab.reloads.at(-1) ?? "for no known reason");
+  t.diagnostic(isKept ? "The browser had kept the page" : `The browser had to load the page again: ${reasons}`);
+  // It throws a page away when a script runs in it while it waits, for example to tidy up.
+  assert.doesNotMatch(reasons, /JavaScriptExecution/);
 }
 
 /** What people read in attributes and lists look for in them, where it was escaped twice. */

@@ -38,6 +38,11 @@ const DEFAULT_BUNDLE = "/pagefind/pagefind.js";
 const MAX_SUB_RESULTS = 3;
 
 export const pagefindSearch: BackendFactory = (settings) => {
+  // Pagefind runs a script to tidy up after each result that is no longer in use. The browser may
+  // notice such a result while the page waits for the Back button. No script may run in the page
+  // then, so the browser throws it away, and going back starts the search over. So all stay in use.
+  const inUse: unknown[] = [];
+
   const load = once(async (failures) => {
     const bundle = requireSameOriginUrl(settings.pagefindBundle || DEFAULT_BUNDLE);
     const pagefind = await importModule<Pagefind>(bundle, failures);
@@ -52,6 +57,7 @@ export const pagefindSearch: BackendFactory = (settings) => {
     const pagefind = await load();
     const filters = sections.length ? { section: { any: sections } } : {};
     const { results: hits } = await pagefind.search(query, { filters });
+    inUse.push(hits);
 
     let read = 0;
     let shown = 0;
