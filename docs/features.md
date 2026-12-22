@@ -1356,10 +1356,10 @@ WEBMENTIONS_DOMAIN=example.com WEBMENTIONS_TOKEN="$WEBMENTIONS_TOKEN" \
 
 Pass `--all` for an initial full backfill, `--since-days 30` (default) or `--since <iso>` for incremental CI builds, `--base-path /blog` for subpath deployments, and `--strict` to fail if credentials are unset. Run `node scripts/fetch-webmentions.ts --help` for all options.
 
-Send outgoing webmentions from built HTML articles with the zero-dependency, SSRF-hardened sender (`scripts/send-webmentions.mjs`). It connects only to the public addresses it has just validated, limits requests per host and per run, appends every delivery to its log at once so a rerun never repeats it, and leaves targets without an endpoint alone for 30 days:
+Send outgoing webmentions from built HTML articles with the zero-dependency, SSRF-hardened sender (`scripts/send-webmentions.ts`). It connects only to the public addresses it has just validated, limits requests per host and per run, appends every delivery to its log at once so a rerun never repeats it, and leaves targets without an endpoint alone for 30 days:
 
 ```bash
-node themes/hello-friend-ng-hz/scripts/send-webmentions.mjs \
+node themes/hello-friend-ng-hz/scripts/send-webmentions.ts \
   --public-dir public --site-url https://example.com --dry-run
 ```
 

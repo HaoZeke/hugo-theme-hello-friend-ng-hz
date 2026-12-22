@@ -49,7 +49,7 @@ jobs:
           set -euo pipefail
           node --test scripts/*.test.mjs
           node scripts/fetch-webmentions.ts --help >/dev/null
-          node scripts/send-webmentions.mjs --help >/dev/null
+          node scripts/send-webmentions.ts --help >/dev/null
           bash scripts/build-pagefind.sh --help >/dev/null
 
       - name: Run Python script unit tests
