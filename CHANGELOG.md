@@ -3,6 +3,54 @@
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v3.0.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/5d1c6fde69d361f6c4c9e3d545e29ee29a674897..v3.0.0) - 2026-12-22
+#### Features
+- (**archive**) lead from the filter to its first result - ([7133cc2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7133cc26a31e48b3c80b98d2f5664251eb780c55)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**scripts**) warn about scripts of a site that have an old name - ([4f18581](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/4f18581d3bc32ffa0366e19ca9ad09835c237213)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**analytics**) let browsers run the script of an older Umami - ([c6e3c96](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c6e3c960a9edef4e21e9761e3392cfcbd9274fc4)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**analytics**) name the site before the script of Clicky starts - ([65c455e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/65c455e52d3e94935c5a6bc4d8126375f1a0b634)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**antics**) change the theme of a widget without a step in the history - ([d9664c6](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d9664c64e8ee1ce57a702e2ed284a28fdab965db)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**code-tabs**) leave the browser's own shortcuts alone - ([4d7097d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/4d7097d2f22ffc1883b47e36cc25052412515ec1)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**comments**) let Remark42 follow the theme of the page - ([e41cafe](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e41cafe266150af6f60156d6b60b54013549359a)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**comments**) let browsers run the scripts of three comment services - ([b0e933c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b0e933ca4e03b2488bfd20fe5ba819b0e9db43c8)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**comments**) send no message to a frame that is still empty - ([edc3cd6](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/edc3cd68612dc7a48dd9c00cc7780078a00b7b0e)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**footnotes**) keep a footnote open when its number is pressed - ([08ccbbe](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/08ccbbe27a0d77afa56088f70abae77de6c45142)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**lightbox**) leave Alt and the arrow keys to the browser - ([5e7ea63](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/5e7ea63f449cadb1a921cbbb84d1e4e76be89c94)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**lightbox**) show the largest version that a page offers - ([74f5832](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/74f58323e7d95dd4458eea71ec1b28dc5d450d27)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**search**) keep the search keys while a dialog is hidden - ([2dfc85c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2dfc85cd8e14c856ef18b48d7b140d6b0a66c3a9)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**shortcuts**) keep the choice about short keys without storage - ([17cd9c1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/17cd9c139ea2057a34545abffbd016b45eccc13c)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**sidenotes**) close the notes again when printing is announced twice - ([f44f7fa](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f44f7fa4e8149442086f8d78551759909ba00b62)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**tags**) show what the address says when the reader comes back - ([8adf9b0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/8adf9b03cddab899138a61c5bf061991880fe5b0)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**toc**) mark the right section after a jump - ([095799d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/095799d23db7a0c412de2b19d8aa7376d9eaa68e)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- correct what fonts, footnotes, tables and covers do - ([1aece70](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/1aece70ca56f6b919edc3f23edc69313685a8c3a)) - [@HaoZeke](https://github.com/HaoZeke)
+- say what to change for version 3 - ([63996a7](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/63996a7b69a7f2ca392a14d75bf0226e4a63a4fd)) - [@HaoZeke](https://github.com/HaoZeke)
+- name the scripts by their TypeScript files - ([463940b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/463940b41519a806960b694a241284c051ecd1d7)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**browser**) go back, jump, hover and click like a reader - ([297870b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/297870bf1005b7e0bb2bd7c142659c7d53a69cf6)) - [@HaoZeke](https://github.com/HaoZeke)
+#### CI & Automation
+- (**release**) point from each release to the upgrade notes - ([de69381](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/de69381cdefa92754006820c88899fd23fee23ff)) - [@HaoZeke](https://github.com/HaoZeke)
+- let the test of an online site run beside the usual ones - ([91865ba](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/91865bad34afe37edaea44ab104304b70b584930)) - [@HaoZeke](https://github.com/HaoZeke)
+- check the scripts of comment and analytics services - ([056382e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/056382e50df4ee8bacb9bf138ff8fa246efc9771)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Refactoring
+- (**archive**) drop an attribute that nothing reads any more - ([b6f8d64](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b6f8d64ec390df2a8cf34c7157d3e3f6807f2913)) - [@HaoZeke](https://github.com/HaoZeke)
+- ![BREAKING](https://img.shields.io/badge/BREAKING-red) (**js**) give every TypeScript script one name - ([cd9418f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/cd9418f61a8b4f7ac5dce54b6af7c24ecde26947)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**js**) write the last small scripts for services in TypeScript - ([606ae55](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/606ae5519665ea5dd39c3fc8689119fbd6527030)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**js**) add the files of services to a page in one place - ([19dd05c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/19dd05cf71dfa2ed152abae749a02d2270063242)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**js**) write the scripts that count outbound links in TypeScript - ([b6f0a1d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b6f0a1df8d096f59ed70a3db2e9abf6e38e542a0)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**js**) write the pages of webmentions in TypeScript - ([3059c26](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/3059c264470be322e2e798d82cb9acc786038325)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**js**) let dialogs share their opening and closing - ([2ae4fb4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2ae4fb435f013c896ed6a315ef01c75f2ed22f9c)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**js**) write the scripts for code blocks in TypeScript - ([8cfcc34](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/8cfcc34b3c12d6bac9b8ab8d80a373b9b7a64972)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**js**) write the scripts of every page in TypeScript - ([3a42267](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/3a42267e20ba809989abdc7c7726092b0bcb486c)) - [@HaoZeke](https://github.com/HaoZeke)
+- ![BREAKING](https://img.shields.io/badge/BREAKING-red) (**scripts**) check a built site with a TypeScript command - ([c9d20f4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c9d20f4ea0306580b1a50aa8ee93cf9d26c28889)) - [@HaoZeke](https://github.com/HaoZeke)
+- ![BREAKING](https://img.shields.io/badge/BREAKING-red) (**scripts**) send webmentions with a TypeScript command - ([d801435](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d801435b59e81d7dc585918c15e862ffd222d2f7)) - [@HaoZeke](https://github.com/HaoZeke)
+- ![BREAKING](https://img.shields.io/badge/BREAKING-red) (**scripts**) fetch webmentions with a TypeScript command - ([14e7d3b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/14e7d3be8eb25fe816775c091970dd34dc72f14a)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**scripts**) give the commands their shared parts - ([bf34fe2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/bf34fe2b9fecf026c8a4577de6638a3b5f956000)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**theme**) read the choice again when the reader comes back - ([b4d5a0b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b4d5a0bfde6ea29c9636a83b823fbd58b7ab92c6)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v2.2.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/a0d3eecf1a07fc4eec212bfb7f999c3ad88fe26d..v2.2.1) - 2026-12-22
 #### Bug Fixes
 - (**charts**) state the size of SVG charts - ([c9ae99d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c9ae99d12e05b2e77e6a1a1c58d7e154ad5b59cb)) - [@HaoZeke](https://github.com/HaoZeke)
