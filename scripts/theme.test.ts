@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
-import { click, type Device, find, openPage, settle } from "./test-support/page.ts";
+import { click, comeBack, type Device, find, openPage, settle } from "./test-support/page.ts";
 
 const MARKUP = `
   <style>
@@ -87,6 +87,13 @@ test("a choice in another tab counts here too", async (t) => {
   assert.equal(shownTheme(), "light");
   chooseElsewhere(null);
   assert.equal(shownTheme(), "dark");
+});
+
+test("a page that comes back has the theme that the reader has chosen in the meantime", async (t) => {
+  await openThemed(t, "", { chosen: "dark" });
+  localStorage.setItem("theme", "light");
+  comeBack();
+  assert.equal(shownTheme(), "light");
 });
 
 test("the page follows the system until the reader chooses", async (t) => {
@@ -205,6 +212,7 @@ test("a choice that the browser does not store holds for this page", async (t) =
   });
   click(find("#toggleTheme"));
   assert.equal(shownTheme(), "light");
+  comeBack();
   page.change({ prefersColorScheme: "dark" });
   assert.equal(shownTheme(), "light");
 });
