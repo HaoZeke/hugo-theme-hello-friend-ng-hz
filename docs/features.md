@@ -1037,7 +1037,7 @@ Provided by `layouts/shortcodes/image.html` with `loading="lazy"` and `decoding=
 | `src` | Yes | — | Image path or URL |
 | `alt` | No | — | Plain-text alternative description |
 | `position` | No | `left` | `left`, `center`, `right` |
-| `style` | No | — | Inline CSS string |
+| `style` | No | — | Inline CSS string (with a `height` or `max-height` the picture keeps its shape) |
 
 ```markdown
 {{< image src="/images/example.png" alt="Architecture overview" position="center" style="border-radius: 8px;" >}}

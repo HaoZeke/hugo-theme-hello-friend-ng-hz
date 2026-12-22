@@ -106,22 +106,32 @@
 
   {{- $width := index . "width" | default (index $attrs "width") -}}
   {{- $height := index . "height" | default (index $attrs "height") -}}
-  {{- $fluid := false -}}
-  {{- if and (not $width) (not $height) $isRaster (gt $resWidth 0) (gt $resHeight 0) -}}
-    {{- $width = $resWidth -}}
-    {{- $height = $resHeight -}}
-  {{- else if and (not $width) (not $height) $res (eq $res.MediaType.Type "image/svg+xml") -}}
-    {{- $svgSize := partial "svg-size.html" $res.Content -}}
-    {{- $width = $svgSize.width -}}
-    {{- $height = $svgSize.height -}}
-    {{- $fluid = $svgSize.fluid -}}
+  {{- $style := index . "style" | default "" -}}
+  {{- /*
+    A height in the style leaves the width to the shape of the picture, and a stated width would spoil
+    that. A fluid SVG picture (see svg-size.html) has no width of its own, so it keeps the stated one
+    if the style only limits the height.
+  */ -}}
+  {{- $setsHeight := findRE `(?i)(?:^|[;\s])(?:height|block-size)\s*:` $style 1 -}}
+  {{- $limitsHeight := findRE `(?i)(?:^|[;\s])max-(?:height|block-size)\s*:` $style 1 -}}
+  {{- $size := dict -}}
+  {{- if not (or $width $height $setsHeight) -}}
+    {{- if and $isRaster (gt $resWidth 0) (gt $resHeight 0) -}}
+      {{- $size = dict "width" $resWidth "height" $resHeight -}}
+    {{- else if and $res (eq $res.MediaType.Type "image/svg+xml") -}}
+      {{- $size = partial "svg-size.html" $res.Content -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $fluid := $size.fluid -}}
+  {{- if or $fluid (not $limitsHeight) -}}
+    {{- $width = or $width $size.width -}}
+    {{- $height = or $height $size.height -}}
   {{- end -}}
 
   {{- $alt := index . "alt" | default "" -}}
   {{- $title := index . "title" | default (index $attrs "title") -}}
   {{- $class := index . "class" | default (index $attrs "class") -}}
   {{- $id := index . "id" | default (index $attrs "id") -}}
-  {{- $style := index . "style" | default "" -}}
 
   {{- $fetchpriority := lower (strings.TrimSpace (printf "%v" (index . "fetchpriority" | default (index $attrs "fetchpriority") | default ""))) -}}
   {{- $loading := cond (eq $fetchpriority "high") "eager" "lazy" -}}

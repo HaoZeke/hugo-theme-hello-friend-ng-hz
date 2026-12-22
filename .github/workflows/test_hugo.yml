@@ -119,14 +119,25 @@ jobs:
             | tee "$site/static/img/gif.gif" > "$site/assets/img/resource.gif"
           printf '%s\n' '{"projects": [{"name": "demo"}]}' > "$site/data/adoption_rollup.json"
           charts="$(printf '/img/%s,' pixels.svg inches.svg letters.svg none.svg tiny.svg points.svg box.svg gif.gif resource.gif)"
-          printf '%s\n' '---' 'title: Post' 'date: 2026-01-01' '---' '![A picture](/img/points.svg)' '' '![A picture](/img/box.svg)' '' \
-            "{{< meerkat-rollup charts=\"${charts%,}\" >}}" > "$site/content/posts/post.md"
+          styled() { printf '{{< image src="/img/%s" style="%s" >}}\n\n' "$1" "$2"; }
+          {
+            printf '%s\n' '---' 'title: Post' 'date: 2026-01-01' '---' '![A picture](/img/points.svg)' '' '![A picture](/img/box.svg)' ''
+            styled points.svg 'height: 100px'
+            styled resource.gif 'border-radius: 8px; max-height: 1px'
+            styled box.svg 'height: 100px'
+            styled box.svg 'max-height: 100px'
+            styled points.svg 'line-height: 2'
+            printf '%s\n' "{{< meerkat-rollup charts=\"${charts%,}\" >}}"
+          } > "$site/content/posts/post.md"
           hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
           sizes="$(grep -oE '<img src="/img/[^>]*' "$site/public/posts/post/index.html" \
             | sed -E 's|.*/img/([a-z]+)\..* width="([0-9]+)" height="([0-9]+)"( data-(fluid))?.*|\1 \2 \3 \5|; s|.*/img/([a-z]+)\..*|\1|; s| $||')"
           # A picture without a size of its own is fluid: the style sheet lets it fill the column.
-          test "$sizes" = "$(printf '%s\n' 'points 614 461' 'box 321 200 fluid' 'pixels 760 545' 'inches 576 384' \
-            'letters' 'none' 'tiny 24 16 fluid' 'points 614 461' 'box 321 200 fluid' 'gif 3 2' 'resource 3 2')"
+          # If a style sets the height of a picture, a stated width would pull it out of shape.
+          test "$sizes" = "$(printf '%s\n' 'points 614 461' 'box 321 200 fluid' \
+            'points' 'resource' 'box' 'box 321 200 fluid' 'points 614 461' \
+            'pixels 760 545' 'inches 576 384' 'letters' 'none' 'tiny 24 16 fluid' \
+            'points 614 461' 'box 321 200 fluid' 'gif 3 2' 'resource 3 2')"
           grep -q 'img\[data-fluid\]' "$site"/public/main.*css
 
       - name: Verify archives with several pages, and with one
