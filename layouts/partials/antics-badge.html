@@ -54,7 +54,7 @@
 
   {{- if and $validHost $validSiteID -}}
     {{- $badgeSrc := printf "%s/api/badge/%s.svg" $validHost $validSiteID -}}
-<span class="antics-badge no-sembr"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
+<span class="antics-badge no-sembr" data-pagefind-ignore>
   {{- if $validShareURL }}<a class="antics-badge__link" href="{{ $validShareURL }}" target="_blank" rel="noopener noreferrer">{{ end -}}
   <img class="antics-badge__img" src="{{ $badgeSrc }}" alt="{{ $alt | default "Live visitors (24h)" }}" loading="lazy" decoding="async" referrerpolicy="no-referrer">
   {{- if $validShareURL }}</a>{{ end -}}

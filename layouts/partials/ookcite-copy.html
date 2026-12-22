@@ -4,7 +4,7 @@
   {{- $s := lower (strings.TrimSpace (printf "%v" .open)) -}}
   {{- $open = and (not (not .open)) (not (in (slice "false" "0" "no" "off" "") $s)) -}}
 {{- end -}}
-<div class="ook-copy no-sembr"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
+<div class="ook-copy no-sembr" data-pagefind-ignore>
   <button type="button" hidden aria-label="Copy BibTeX for {{ $label }}">Copy BibTeX</button>
   <details{{ if $open }} open{{ end }}>
     <summary aria-label="View BibTeX for {{ $label }}">View BibTeX</summary>

@@ -15,7 +15,7 @@
             {{- if or (not .Date.IsZero) (gt .ReadingTime 0) }}
             <span class="series-meta">
               {{- if not .Date.IsZero }}<time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 Jan 2006" }}</time>{{ end -}}
-              {{- if and (not .Date.IsZero) (gt .ReadingTime 0) }} · {{ end -}}
+              {{- if and (not .Date.IsZero) (gt .ReadingTime 0) }}<span aria-hidden="true"> · </span>{{ end -}}
               {{- if gt .ReadingTime 0 }}{{ .ReadingTime }} min{{ end -}}
             </span>
             {{- end }}

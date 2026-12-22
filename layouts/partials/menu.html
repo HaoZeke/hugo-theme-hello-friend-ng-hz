@@ -21,9 +21,10 @@
             {{- $url = $clean | relLangURL -}}
           {{- end -}}
         {{- end -}}
+        {{- $isExternal := or (hasPrefix $url "http://") (hasPrefix $url "https://") -}}
         {{- $path := strings.TrimSuffix "/" $url -}}
         <li>
-          <a href="{{ $url }}"{{ if eq $here $path }} aria-current="page"{{ else if and $path (hasPrefix $here (printf "%s/" $path)) }} aria-current="location"{{ end }}>{{ .Name }}</a>
+          <a href="{{ $url }}"{{ if $isExternal }} target="_blank" rel="noopener noreferrer"{{ else if eq $here $path }} aria-current="page"{{ else if and $path (hasPrefix $here (printf "%s/" $path)) }} aria-current="location"{{ end }}>{{ .Name }}</a>
         </li>
       {{- end }}
     {{- end }}
