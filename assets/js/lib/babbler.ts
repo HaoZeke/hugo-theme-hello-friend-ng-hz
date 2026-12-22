@@ -1,7 +1,8 @@
 // Babbler, a search service hosted outside this site, for the search page and the command palette.
 
+import { isRecord, records } from "./json.ts";
 import type { BackendFactory, SearchResult } from "./search-results.ts";
-import { fetchJson, isRecord, records } from "./service.ts";
+import { fetchJson } from "./service.ts";
 import { clip, headingText, plainText } from "./text.ts";
 import { hostedSearchUrl, localizedUrl, trustedOrigins } from "./urls.ts";
 

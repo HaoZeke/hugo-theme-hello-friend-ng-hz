@@ -1,4 +1,4 @@
-// Packs the search index of a built site. Give it the directory that Hugo wrote:
+// Packs the data files of a built site. Give it the directory that Hugo wrote:
 //
 //   node scripts/encode-site-data.ts public
 //
@@ -7,24 +7,31 @@
 //   search-index.capnp.gz  the pages, without their text
 //   search-text.capnp.gz   the text, which is most of the size
 //
-// so that a script can list the pages without downloading all of their text. Pages ask
-// for these files when [params.search] has indexFormat = "capnp".
+// so that a script can list the pages without downloading all of their text. A catalog of
+// packages can have a list of repositories, which is packed when it is named as well:
+//
+//   node scripts/encode-site-data.ts public data/write-access.json
+//
+// Pages ask for the packed files when [params] has dataFormat = "capnp".
 
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, parse } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { gzipSync } from "node:zlib";
 import { pagesFromJson } from "../assets/js/lib/search-page.ts";
-import { decodePageList, decodePageText } from "../assets/js/lib/site-data.ts";
-import { encodePageList, encodePageText } from "./lib/site-data.ts";
+import { decodePageList, decodePageText, decodeWriteAccess } from "../assets/js/lib/site-data.ts";
+import { organizationsFromJson } from "../assets/js/lib/write-access.ts";
+import { encodePageList, encodePageText, encodeWriteAccess } from "./lib/site-data.ts";
 
-const site = process.argv[2] || fail("Usage: node encode-site-data.ts <the directory that Hugo wrote>");
+const USAGE = "Usage: node encode-site-data.ts <the directory that Hugo wrote> [<list of repositories in it>...]";
+const site = process.argv[2] || fail(USAGE);
 
 /** The revision of the index in each folder. */
 const packed = new Map<string, string>();
 for (const folder of searchIndexesOf(site)) pack(folder);
 if (!packed.size) fail(`Found no search index in ${site}`);
+for (const list of process.argv.slice(3)) packWriteAccess(join(site, list));
 
 /** An index.json at the root of the site or of a language. */
 function searchIndexesOf(root: string): string[] {
@@ -59,6 +66,14 @@ function pack(folder: string): void {
 
 function isSearchIndex(rows: unknown): boolean {
   return Array.isArray(rows) && rows.every((row) => typeof row?.link === "string");
+}
+
+function packWriteAccess(source: string): void {
+  const { dir, name, ext } = parse(source);
+  if (ext !== ".json") fail(`${source} is not a JSON file`);
+  const organizations = organizationsFromJson(JSON.parse(readFileSync(source, "utf8")));
+  if (!organizations.length) fail(`${source} has no organizations`);
+  save(join(dir, `${name}.capnp.gz`), organizations, encodeWriteAccess, decodeWriteAccess);
 }
 
 /** Writes a value, after making sure that a browser will read the same value back. */

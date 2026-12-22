@@ -56,3 +56,43 @@ struct Term {
   title @1 :Text;
   path @2 :Text;
 }
+
+struct WriteAccess {
+  # The repositories that the author of a site can write to.
+
+  schemaVersion @0 :UInt32;
+
+  organizations @1 :List(Organization);
+}
+
+struct Organization {
+  name @0 :Text;
+
+  forge @1 :Text;
+  # The ID of the forge that hosts it, for example "github".
+
+  host @2 :Text;
+  # The domain of that forge.
+
+  url @3 :Text;
+  # Empty when it is https://<host>/<name>.
+
+  count @4 :UInt32;
+  # Public and private repositories together.
+
+  privateCount @5 :UInt32;
+
+  repositories @6 :List(Repository);
+  # The public ones. The names of the others are not in the file.
+}
+
+struct Repository {
+  name @0 :Text;
+
+  access @1 :Text;
+  # What the author can do there, for example "admin". Pages show the word that a
+  # site has chosen, so this is not an enum.
+
+  url @2 :Text;
+  # Empty when it is https://<host>/<name of the organization>/<name>.
+}

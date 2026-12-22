@@ -1,7 +1,14 @@
-// Encodes the packed search index. The format is schema/site_data.capnp, and the browser
-// reads it with assets/js/lib/site-data.ts.
+// Encodes the packed data files of a site. The format is schema/site_data.capnp, and the
+// browser reads them with assets/js/lib/site-data.ts.
 
 import {
+  Organization_initRepositories,
+  Organization_setCount,
+  Organization_setForge,
+  Organization_setHost,
+  Organization_setName,
+  Organization_setPrivateCount,
+  Organization_setUrl,
   Page_initTerms,
   Page_setDate,
   Page_setIsoDate,
@@ -10,6 +17,9 @@ import {
   Page_setSection,
   Page_setSnippet,
   Page_setTitle,
+  Repository_setAccess,
+  Repository_setName,
+  Repository_setUrl,
   SEARCH_INDEX_DWORDS,
   SEARCH_INDEX_PWORDS,
   SEARCH_TEXT_DWORDS,
@@ -22,8 +32,13 @@ import {
   Term_setKind,
   Term_setPath,
   Term_setTitle,
+  WRITE_ACCESS_DWORDS,
+  WRITE_ACCESS_PWORDS,
+  WriteAccess_initOrganizations,
+  WriteAccess_setSchemaVersion,
 } from "../../assets/js/capnp/site_data.ts";
 import { type PageList, type PageText, SCHEMA_VERSION } from "../../assets/js/lib/site-data.ts";
+import { type Organization, addressOn } from "../../assets/js/lib/write-access.ts";
 import { MessageBuilder, StructBuilder } from "../../assets/third-party/capnp/index.ts";
 
 // The bindings have no function that starts a List(Text), so these name its pointer.
@@ -63,6 +78,28 @@ export function encodePageText({ revision, bodies }: PageText): Uint8Array {
   SearchText_setSchemaVersion(root, SCHEMA_VERSION);
   SearchText_setRevision(root, revision);
   setTexts(builder, root, SEARCH_TEXT_BODIES, bodies);
+  return builder.toFlat();
+}
+
+/** Encodes the repositories with write access. An address that follows from the names is left out. */
+export function encodeWriteAccess(organizations: Organization[]): Uint8Array {
+  const builder = new MessageBuilder({ forceSingle: true });
+  const root = builder.initRoot(WRITE_ACCESS_DWORDS, WRITE_ACCESS_PWORDS);
+  WriteAccess_setSchemaVersion(root, SCHEMA_VERSION);
+  fillStructs(WriteAccess_initOrganizations(root, organizations.length), organizations, (slot, organization) => {
+    const { name, host, url, repositories } = organization;
+    Organization_setName(slot, name);
+    Organization_setForge(slot, organization.forge);
+    Organization_setHost(slot, host);
+    if (url !== addressOn(host, name)) Organization_setUrl(slot, url);
+    Organization_setCount(slot, organization.count);
+    Organization_setPrivateCount(slot, organization.privateCount);
+    fillStructs(Organization_initRepositories(slot, repositories.length), repositories, (repoSlot, repo) => {
+      Repository_setName(repoSlot, repo.name);
+      Repository_setAccess(repoSlot, repo.access);
+      if (repo.url !== addressOn(host, name, repo.name)) Repository_setUrl(repoSlot, repo.url);
+    });
+  });
   return builder.toFlat();
 }
 

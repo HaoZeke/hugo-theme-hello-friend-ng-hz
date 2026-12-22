@@ -1,7 +1,7 @@
 {{- $current := .current -}}
 <ol class="series-parts">
   {{- range .term.Pages.ByDate }}
-    {{- $titlePlain := .LinkTitle | markdownify | plainify | strings.TrimSpace -}}
+    {{- $titlePlain := .LinkTitle | markdownify | plainify | htmlUnescape | strings.TrimSpace -}}
     <li>
       <div class="series-entry">
         {{- if eq . $current }}

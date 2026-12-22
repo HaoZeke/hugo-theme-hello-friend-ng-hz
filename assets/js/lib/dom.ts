@@ -6,6 +6,23 @@ export function byId<Kind extends HTMLElement>(id: string): Kind | null {
   return document.getElementById(id) as Kind | null;
 }
 
+/** The element that a fragment such as "#results" names, found the way a browser finds it. */
+export function fragmentTarget(hash: string): HTMLElement | null {
+  const id = hash.slice(1);
+  try {
+    return byId(id) ?? byId(decodeURIComponent(id));
+  } catch {
+    return null; // A "%" that does not start a code.
+  }
+}
+
+/** Runs when the reader comes back to the page and the browser had kept it as it was. */
+export function onReturn(run: () => void): void {
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) run();
+  });
+}
+
 /** Adds a child element. The text is set as text, never as markup. */
 export function append<Tag extends keyof HTMLElementTagNameMap>(
   parent: ParentNode,

@@ -1,6 +1,11 @@
+/** The text that the address of this page gives under a name, or "". */
+export function textInAddress(name: string): string {
+  return new URLSearchParams(location.search).get(name) ?? "";
+}
+
 /** A choice that the address makes, such as an order. People write links by hand, so its case is ignored. */
 export function choiceInAddress(name: string): string {
-  return new URLSearchParams(location.search).get(name)?.trim().toLowerCase() ?? "";
+  return textInAddress(name).trim().toLowerCase();
 }
 
 /**

@@ -207,7 +207,7 @@
     (dict "value" "downloads" "label" "Upstream downloads" "show" (or $hasDownloads (eq $sortBy "downloads")))
     (dict "value" "name" "label" "Name (A–Z)" "show" true)
   -}}
-  <section class="meerkat-contrib no-sembr" data-meerkat-rollup="contributions" data-default-sort="{{ $sortBy }}" data-item-noun="repositories"{{ if $embedded }} data-meerkat-embedded="1"{{ end }}>
+  <section class="meerkat-contrib no-sembr" data-meerkat-rollup="contributions" data-item-noun="repositories"{{ if $embedded }} data-meerkat-embedded="1"{{ end }}>
     {{ printf `<h%d class="meerkat-contrib__title">` $h | safeHTML }}{{ $title }}{{ printf `</h%d>` $h | safeHTML }}
     {{- if or $who.name $who.handle $orcid }}
     <p class="meerkat-contrib__who">

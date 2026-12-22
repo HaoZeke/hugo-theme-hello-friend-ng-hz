@@ -1,4 +1,4 @@
-// The packed search index, from the command that writes it to the page that reads it.
+// The packed data files, from the command that writes them to the page that reads them.
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -10,9 +10,10 @@ import { fileURLToPath } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { openSearchIndex } from "../assets/js/lib/search-index.ts";
 import type { SearchPage } from "../assets/js/lib/search-page.ts";
-import { MAX_BYTES, decodePageList, decodePageText } from "../assets/js/lib/site-data.ts";
-import { openPackedIndex } from "../assets/js/site-data-reader.ts";
-import { encodePageList, encodePageText } from "./lib/site-data.ts";
+import { MAX_BYTES, decodePageList, decodePageText, decodeWriteAccess } from "../assets/js/lib/site-data.ts";
+import { type Organization, fetchWriteAccess } from "../assets/js/lib/write-access.ts";
+import { fetchPackedWriteAccess, openPackedIndex } from "../assets/js/site-data-reader.ts";
+import { encodePageList, encodePageText, encodeWriteAccess } from "./lib/site-data.ts";
 import { answerFetches, answerImports } from "./test-support/network.ts";
 import { openPage } from "./test-support/page.ts";
 
@@ -52,6 +53,31 @@ const PAGES: SearchPage[] = [
 ];
 const BODIES = ["The text of the first page, with “quotes”.", ""];
 
+const ORGANIZATIONS: Organization[] = [
+  {
+    name: "lab",
+    forge: "github",
+    host: "github.com",
+    url: "https://github.com/lab",
+    count: 5,
+    privateCount: 3,
+    repositories: [
+      { name: "arrays", access: "admin", url: "https://github.com/lab/arrays" },
+      { name: "plots", access: "write", url: "https://github.com/lab/charts/plots" },
+    ],
+  },
+  {
+    name: "lab/tools",
+    forge: "gitlab",
+    host: "gitlab.com",
+    url: "https://gitlab.com/lab/tools",
+    count: 1,
+    privateCount: 0,
+    repositories: [{ name: "linter", access: "maintain", url: "https://gitlab.com/lab/tools/linter" }],
+  },
+  { name: "tools", forge: "own", host: "", url: "", count: 1, privateCount: 1, repositories: [] },
+];
+
 const list = (revision = "1") => encodePageList({ revision, pages: PAGES });
 const text = (revision = "1") => encodePageText({ revision, bodies: BODIES });
 const reply = (bytes: Uint8Array) => new Response(new Uint8Array(gzipSync(bytes)));
@@ -61,6 +87,13 @@ test("pages and their text read back as they were written", () => {
   assert.deepEqual(decodePageText(text()), { revision: "1", bodies: BODIES });
   const nothing = { revision: "", pages: [] };
   assert.deepEqual(decodePageList(encodePageList(nothing)), nothing);
+});
+
+test("repositories read back as they were written, and only unusual addresses are in the file", () => {
+  const bytes = encodeWriteAccess(ORGANIZATIONS);
+  assert.deepEqual(decodeWriteAccess(bytes), ORGANIZATIONS);
+  assert.deepEqual(Buffer.from(bytes).toString().match(/https:[^\0]+/g), ["https://github.com/lab/charts/plots"]);
+  assert.deepEqual(decodeWriteAccess(encodeWriteAccess([])), []);
 });
 
 test("a file reads the same wherever it is in memory", () => {
@@ -85,7 +118,7 @@ test("a file that is cut short or has extra bytes is refused", () => {
 test("a file of a newer version is refused", () => {
   const bytes = list();
   bytes[16] = 2; // The version, after the header and the pointer to the root.
-  assert.throws(() => decodePageList(bytes), /Unknown search index version 2/);
+  assert.throws(() => decodePageList(bytes), /Unknown format version 2/);
 });
 
 test("a small file cannot unfold into a large one", () => {
@@ -133,12 +166,20 @@ test("two files that do not belong together are refused", async (t) => {
   await assert.rejects(openPackedIndex(PAGES_URL, TEXT_URL).pagesWithText(), /do not belong together/);
 });
 
-test("a download that failed can be tried again", async (t) => {
-  const answers = [new Response(null, { status: 503 }), reply(list())];
-  answerFetches(t, () => answers.shift() ?? assert.fail("One request too many"));
-  const index = openPackedIndex(PAGES_URL, TEXT_URL);
-  await assert.rejects(index.pages(), /HTTP 503/);
-  assert.equal((await index.pages()).length, 2);
+test("a download that failed can be tried again, past the cache", async (t) => {
+  openPage(t, "");
+  const files = [reply(list()), reply(text()), Response.json([])];
+  const requests = answerFetches(t, () => {
+    const isFirstTry = requests.length % 2 === 1;
+    return isFirstTry ? new Response(null, { status: 503 }) : (files.shift() ?? assert.fail("One request too many"));
+  });
+  const packed = openPackedIndex(PAGES_URL, TEXT_URL);
+  for (const load of [packed.pages, packed.pagesWithText, openSearchIndex({ index: "/index.json" }).pages]) {
+    await assert.rejects(load(), /HTTP 503/);
+    assert.ok(await load());
+  }
+  const twice = ["default", "reload"];
+  assert.deepEqual(requests.map(({ init }) => init.cache), [...twice, ...twice, ...twice]);
 });
 
 test("a download stops at the size limit, and so does unpacking it", async (t) => {
@@ -173,17 +214,24 @@ const PACKED = {
   indexReader: "/js/reader.js",
   indexPages: "/search-index.capnp.gz",
   indexText: "/search-text.capnp.gz",
+  writeAccessSrc: "/data/write-access.json",
+  writeAccessReader: "/js/reader.js",
+  writeAccessPacked: "/data/write-access.capnp.gz",
 };
 
-test("a browser that cannot unpack the files reads index.json", async (t) => {
+test("a browser that cannot unpack the files reads the JSON", async (t) => {
   openPage(t, "");
   const { DecompressionStream } = globalThis;
   t.after(() => Object.assign(globalThis, { DecompressionStream }));
   Object.assign(globalThis, { DecompressionStream: undefined });
-  const imports = answerImports(() => ({ openPackedIndex }));
-  const requests = answerFetches(t, () => Response.json([{ title: "A", link: "/a/" }]));
+  const imports = answerImports(() => ({ fetchPackedWriteAccess, openPackedIndex }));
+  const requests = answerFetches(t, ({ pathname }) =>
+    Response.json(pathname === "/index.json" ? [{ title: "A", link: "/a/" }] : { orgs: [{ org: "lab" }] }),
+  );
   assert.equal((await openSearchIndex(PACKED).pages())[0]?.title, "A");
-  assert.deepEqual(requests.map(({ url }) => url), ["https://example.com/index.json"]);
+  assert.equal((await fetchWriteAccess(PACKED, 0))[0]?.name, "lab");
+  const files = ["https://example.com/index.json", "https://example.com/data/write-access.json"];
+  assert.deepEqual(requests.map(({ url }) => url), files);
   assert.deepEqual(imports, []);
 });
 
@@ -202,6 +250,18 @@ test("a page imports the reader for packed files, and does not fall back when th
   assert.equal(imports.length, 1);
 });
 
+test("a page reads the packed list of repositories, and does not fall back when it is damaged", async (t) => {
+  openPage(t, "");
+  const imports = answerImports(() => ({ fetchPackedWriteAccess }));
+  const bytes = encodeWriteAccess(ORGANIZATIONS);
+  const answers = [reply(bytes), reply(bytes.subarray(8))];
+  const requests = answerFetches(t, () => answers.shift() ?? assert.fail("One request too many"));
+  assert.deepEqual(await fetchWriteAccess(PACKED, 0), ORGANIZATIONS);
+  await assert.rejects(fetchWriteAccess(PACKED, 0));
+  assert.deepEqual(imports, ["https://example.com/js/reader.js"]);
+  assert.deepEqual([...new Set(requests.map(({ url }) => url))], ["https://example.com/data/write-access.capnp.gz"]);
+});
+
 /** A built site with these files, removed again when the test ends. */
 function siteWith(t: TestContext, files: Record<string, unknown>): string {
   const site = mkdtempSync(join(tmpdir(), "site-"));
@@ -213,10 +273,12 @@ function siteWith(t: TestContext, files: Record<string, unknown>): string {
   return site;
 }
 
-const encode = (site: string) =>
-  spawnSync(process.execPath, [fileURLToPath(new URL("encode-site-data.ts", import.meta.url)), site], {
+const encode = (site: string, ...lists: string[]) =>
+  spawnSync(process.execPath, [fileURLToPath(new URL("encode-site-data.ts", import.meta.url)), site, ...lists], {
     encoding: "utf8",
   });
+
+const unpack = (site: string, path: string) => gunzipSync(readFileSync(join(site, path)));
 
 test("the command packs the index of every language and leaves other files alone", (t) => {
   const english = [{ title: "Hello", link: "/a/", contents: "Text" }];
@@ -229,11 +291,10 @@ test("the command packs the index of every language and leaves other files alone
   const { status, stderr } = encode(site);
   assert.equal(status, 0, stderr);
 
-  const unpack = (path: string) => gunzipSync(readFileSync(join(site, path)));
-  const pages = decodePageList(unpack("search-index.capnp.gz"));
-  assert.equal(pages.pages[0]?.title, "Hello");
-  assert.deepEqual(decodePageText(unpack("search-text.capnp.gz")), { revision: pages.revision, bodies: ["Text"] });
-  assert.equal(decodePageList(unpack("fr/search-index.capnp.gz")).pages[0]?.title, "Bonjour");
+  const { revision, pages } = decodePageList(unpack(site, "search-index.capnp.gz"));
+  assert.equal(pages[0]?.title, "Hello");
+  assert.deepEqual(decodePageText(unpack(site, "search-text.capnp.gz")), { revision, bodies: ["Text"] });
+  assert.equal(decodePageList(unpack(site, "fr/search-index.capnp.gz")).pages[0]?.title, "Bonjour");
   assert.deepEqual(readdirSync(join(site, "pdf")), ["index.json"]);
   assert.deepEqual(readdirSync(join(site, "search")), ["index.json"]);
 });
@@ -255,4 +316,38 @@ test("the command fails when a site has no search index", (t) => {
   const { status, stderr } = encode(siteWith(t, { "pdf/index.json": {} }));
   assert.equal(status, 1);
   assert.match(stderr, /Found no search index/);
+});
+
+test("the command packs a list of repositories without the names of private ones", (t) => {
+  const repos = [{ name: "arrays", access: "admin" }, { name: "secret", private: true }];
+  const orgs = [{ org: "lab", count: 2, private_count: 1, repos }];
+  const site = siteWith(t, { "index.json": [], "data/write-access.json": { orgs } });
+  const { status, stderr } = encode(site, "data/write-access.json");
+  assert.equal(status, 0, stderr);
+
+  const bytes = unpack(site, "data/write-access.capnp.gz");
+  assert.ok(!bytes.includes("secret"));
+  const [lab] = decodeWriteAccess(bytes);
+  assert.equal(lab?.privateCount, 1);
+  assert.deepEqual(lab?.repositories, [{ name: "arrays", access: "admin", url: "https://github.com/lab/arrays" }]);
+});
+
+test("the command fails for a list that it cannot pack", (t) => {
+  const site = siteWith(t, {
+    "index.json": [],
+    "empty.json": { forges: [] },
+    "list.txt": { orgs: [{ org: "lab" }] },
+    "half.json": { orgs: [{ org: "lab", count: 1.5 }] },
+  });
+  const reasons = {
+    "missing.json": /ENOENT/,
+    "empty.json": /has no organizations/,
+    "list.txt": /is not a JSON file/,
+    "half.json": /would not read back/,
+  };
+  for (const [list, reason] of Object.entries(reasons)) {
+    const { status, stderr } = encode(site, list);
+    assert.equal(status, 1, list);
+    assert.match(stderr, reason);
+  }
 });

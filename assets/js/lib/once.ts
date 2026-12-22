@@ -13,6 +13,11 @@ export function once<T>(load: (failures: number) => Promise<T>): () => Promise<T
     }));
 }
 
+/** How to fetch a file. The copy in the browser's cache can be why the last attempt failed. */
+export function cacheMode(failures: number): RequestCache {
+  return failures ? "reload" : "default";
+}
+
 /** Imports a script by address. Browsers remember a failed import, so a retry changes the address. */
 export function importModule<T>(address: string, failures: number): Promise<T> {
   const url = new URL(address);

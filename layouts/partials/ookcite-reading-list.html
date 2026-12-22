@@ -408,7 +408,7 @@
       {{- $primaryURL := or $itemURL $doiURL -}}
       {{- $ookQuery := or $itemDOI $itemTitle -}}
       {{- $ookURL := cond (ne $ookQuery "") (printf "%s/app?q=%s" $cfg.host ($ookQuery | urlquery)) "" }}
-    <li class="ook-shelf__item" data-ook-shelf-item data-order="{{ $i }}" data-year="{{ $item.yearNum }}" data-title="{{ lower $itemTitle }}" data-search="{{ $item.search }}">
+    <li class="ook-shelf__item" data-ook-shelf-item data-year="{{ $item.yearNum }}" data-title="{{ lower $itemTitle }}" data-search="{{ $item.search }}">
       {{- if $itemTitle }}
       {{ $ihOpen }}
         {{- if $primaryURL -}}
