@@ -1,6 +1,22 @@
 # Upgrading
 
-What to look at in your site when you move to a new major version of the theme. The [changelog](../CHANGELOG.md) lists every change.
+What to look at in your site when you move to a new version of the theme. The [changelog](../CHANGELOG.md) lists every change.
+
+---
+
+## From Version 3.0 to 3.1
+
+### Hugo 0.158 and Newer
+
+The theme works with the current version of Hugo and with every one since 0.141. Hugo 0.158 gave three settings of a language new names, and it stops at the old ones from 0.173 on:
+
+| Before | Since Hugo 0.158 |
+| :--- | :--- |
+| `languageCode` | `locale` |
+| `languageName` | `label` |
+| `languageDirection` | `direction` |
+
+Older versions know only the names on the left, so change them in your configuration when you change your version of Hugo.
 
 ---
 

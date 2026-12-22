@@ -101,7 +101,7 @@
   year = {{ "{" }}{{ $year }}{{ "}" }},
   date = {{ "{" }}{{ $date }}{{ "}" }},{{ end }}
   url = {{ "{" }}{{ $bibURL }}{{ "}" }},
-  language = {{ "{" }}{{ site.Language.Lang | default "en" }}{{ "}" }}
+  language = {{ "{" }}{{ (partial "language.html" site.Language).name }}{{ "}" }}
 }</code></pre>
 </details>
 {{- end -}}

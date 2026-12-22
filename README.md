@@ -84,7 +84,7 @@ Copy this starter into `hugo.toml` (or `config.toml`) to enable Chroma highlight
 
 ```toml
 baseURL = "https://example.com/"
-languageCode = "en-us"
+locale = "en-us" # Hugo before 0.158 calls this languageCode
 title = "My Technical Blog"
 theme = "hello-friend-ng-hz" # omit if using [[module.imports]]
 

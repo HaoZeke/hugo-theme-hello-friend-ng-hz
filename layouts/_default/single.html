@@ -6,7 +6,7 @@
         <nav class="post-info post-translations" aria-label="{{ i18n "translations" | default "Translations" }}">
             <span>{{ i18n "postAvailable" }}</span>
             {{- range .Translations }}
-                <a class="translation-link" href="{{ .Permalink }}" hreflang="{{ .Lang }}" lang="{{ .Lang }}">{{ .Language.LanguageName | default (upper .Lang) }}</a>
+                <a class="translation-link" href="{{ .Permalink }}" hreflang="{{ .Lang }}" lang="{{ .Lang }}">{{ (partial "language.html" .Language).label | default (upper .Lang) }}</a>
             {{- end }}
         </nav>
         {{- end }}

@@ -45,7 +45,7 @@
   {{- $key := lower (printf "/%s/" (strings.Trim $rel "/")) -}}
   {{- if eq $key "//" -}}{{- $key = "/" -}}{{- end -}}
 
-  {{- $index := partialCached "backlinks-index.html" site site.Language.Lang site.BaseURL -}}
+  {{- $index := partialCached "backlinks-index.html" site site.BaseURL -}}
   {{- $refs := index $index $key | default (slice) -}}
   {{- $total := len $refs -}}
   {{- if gt $total 0 -}}

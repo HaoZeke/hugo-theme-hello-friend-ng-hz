@@ -20,5 +20,5 @@
          "title" $feedTitle
          "home_page_url" .Permalink
          "feed_url" (.OutputFormats.Get "jsonfeed").Permalink
-         "language" (site.Language.LanguageCode | default site.Language.Lang | default "en")
+         "language" (partial "language.html" site.Language).locale
          "items" $items | jsonify -}}

@@ -67,7 +67,7 @@
           (os.FileExists (printf "content/%s/index.md" $rel))
           (os.FileExists (printf "content/%s/_index.md" $rel))
         ) -}}
-        {{- if or $inStatic (and $inContent (hasPrefix $rel (printf "%s/" site.Language.Lang))) -}}
+        {{- if or $inStatic (and $inContent (hasPrefix $rel (printf "%s/" (partial "language.html" site.Language).name))) -}}
           {{- $supUrl = $relURL | relURL -}}
         {{- else if $inContent -}}
           {{- $supUrl = $relURL | relLangURL -}}
@@ -101,7 +101,7 @@
           {{- if $s -}}{{- $sections = $sections | append $s -}}{{- end -}}
         {{- end -}}
       {{- else -}}
-        {{- $sections = partialCached "content-sections.html" site.Home "site" site.Language.Lang -}}
+        {{- $sections = partialCached "content-sections.html" site.Home "site" -}}
       {{- end -}}
       {{- if and (gt $maxYears 0) (in $sections $.Section) -}}
         {{- $refTime := $.Date -}}

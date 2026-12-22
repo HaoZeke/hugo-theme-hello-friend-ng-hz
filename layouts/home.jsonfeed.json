@@ -17,7 +17,7 @@
       "title" site.Title
       "home_page_url" site.Home.Permalink
       "feed_url" (.OutputFormats.Get "jsonfeed").Permalink
-      "language" (site.Language.LanguageCode | default site.Language.Lang | default "en")
+      "language" (partial "language.html" site.Language).locale
       "items" $items -}}
 {{- with or site.Params.description site.Params.summary site.Params.homeSubtitle -}}
   {{- $desc := . | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}

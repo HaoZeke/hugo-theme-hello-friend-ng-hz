@@ -388,7 +388,7 @@
 {{- $metaTitle := cond .IsHome site.Title (partial "topic-title.html" . | markdownify | plainify | htmlUnescape | strings.TrimSpace) -}}
 {{- $imgAlt := cond $hasPageImg (.Params.coverAlt | default $metaTitle | plainify) site.Title -}}
 {{- $twitterCard := cond $hasPageImg "summary_large_image" "summary" -}}
-{{- $inLang := site.Language.LanguageCode | default site.Language.Lang | default "en" -}}
+{{- $inLang := (partial "language.html" site.Language).locale -}}
 
 {{- $person := dict "@type" "Person" "@id" $personID "name" $personName "url" $personURL -}}
 {{- if and $authorFullName $authorByline (ne $authorFullName $authorByline) -}}
@@ -436,8 +436,7 @@
 {{- end }}
 
 {{- if not site.Params.isTheme }}
-{{- $rawLocale := site.Language.LanguageCode | default site.Language.Lang | default "en" -}}
-{{- $localeParts := split (replace (strings.TrimSpace $rawLocale) "-" "_") "_" -}}
+{{- $localeParts := split (replace (strings.TrimSpace $inLang) "-" "_") "_" -}}
 {{- $ogLocale := lower (index $localeParts 0) -}}
 {{- if eq (len $localeParts) 2 -}}
   {{- with index $localeParts 1 -}}{{- $ogLocale = printf "%s_%s" $ogLocale (upper .) -}}{{- end -}}

@@ -15,7 +15,7 @@
   {{- end -}}
 {{- end -}}
 {{- $themeInit := resources.Get "js/theme-init.ts" | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" -}}
-<html lang="{{ .Site.Language.LanguageCode | default .Site.Language }}" data-theme="{{ $defaultTheme }}" data-default-theme="{{ $defaultTheme }}"{{ if $adaptiveSyntax }} data-syntax-theme="auto"{{ end }}{{ with $snapAttrs.engine }} data-snapper-engine="{{ . }}"{{ end }}{{ with $snapAttrs.lang }} data-snapper-lang="{{ . }}"{{ end }}{{ with $snapAttrs.clauseBreaks }} data-snapper-clause-breaks="{{ . }}"{{ end }}{{ with $snapAttrs.lowercaseStarts }} data-snapper-lowercase-starts="{{ . }}"{{ end }}{{ with $snapAttrs.maxWidth }} data-snapper-max-width="{{ . }}"{{ end }}{{ with $snapAttrs.extraAbbr }} data-snapper-extra-abbr="{{ . }}"{{ end }}>
+<html lang="{{ (partial "language.html" site.Language).locale }}" data-theme="{{ $defaultTheme }}" data-default-theme="{{ $defaultTheme }}"{{ if $adaptiveSyntax }} data-syntax-theme="auto"{{ end }}{{ with $snapAttrs.engine }} data-snapper-engine="{{ . }}"{{ end }}{{ with $snapAttrs.lang }} data-snapper-lang="{{ . }}"{{ end }}{{ with $snapAttrs.clauseBreaks }} data-snapper-clause-breaks="{{ . }}"{{ end }}{{ with $snapAttrs.lowercaseStarts }} data-snapper-lowercase-starts="{{ . }}"{{ end }}{{ with $snapAttrs.maxWidth }} data-snapper-max-width="{{ . }}"{{ end }}{{ with $snapAttrs.extraAbbr }} data-snapper-extra-abbr="{{ . }}"{{ end }}>
     <head>
         {{ partial "head.html" . }}
     </head>

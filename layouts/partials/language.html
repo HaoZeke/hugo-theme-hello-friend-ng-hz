@@ -1,0 +1,14 @@
+{{- /*
+  language.html — what Hugo knows about a language, as a map: `name` (en), `locale`
+  (en-US, or the name if the site sets none), `label` (English, or nothing), and
+  `isDefault`. Takes the language of a site or of a page.
+  Hugo 0.158.0 has new names for these and deprecated the old ones. Hugo evaluates only
+  the branch it takes, so each release sees the form it supports.
+*/ -}}
+{{- $language := dict -}}
+{{- if ge hugo.Version "0.158.0" -}}
+  {{- $language = dict "name" .Name "locale" .Locale "label" .Label "isDefault" .IsDefault -}}
+{{- else -}}
+  {{- $language = dict "name" .Lang "locale" (.LanguageCode | default .Lang) "label" .LanguageName "isDefault" (eq .Lang site.Sites.Default.Language.Lang) -}}
+{{- end -}}
+{{- return $language -}}

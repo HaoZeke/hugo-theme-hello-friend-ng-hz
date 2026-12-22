@@ -300,11 +300,11 @@ enableMissingTranslationPlaceholders = false
 
 [languages]
   [languages.en]
-    languageName = "English"
-    languageCode = "en-us"
-    title        = "Hello Friend NG HZ"
-    weight       = 1
-    copyright    = '<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>'
+    label     = "English"
+    locale    = "en-us"
+    title     = "Hello Friend NG HZ"
+    weight    = 1
+    copyright = '<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>'
     [languages.en.params]
       subtitle       = "Technical Blog & Research Notes"
       homeSubtitle   = "Technical essays, reproducible code, and research notes."
@@ -312,11 +312,11 @@ enableMissingTranslationPlaceholders = false
       readOtherPosts = "Read other posts"
 
   [languages.fr]
-    languageName = "Français"
-    languageCode = "fr-fr"
-    title        = "Hello Friend NG HZ"
-    weight       = 2
-    copyright    = '<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>'
+    label     = "Français"
+    locale    = "fr-fr"
+    title     = "Hello Friend NG HZ"
+    weight    = 2
+    copyright = '<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>'
     [languages.fr.params]
       subtitle       = "Blog technique et notes de recherche"
       homeSubtitle   = "Essais techniques, code reproductible et notes de recherche."

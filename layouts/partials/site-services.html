@@ -213,7 +213,7 @@
       {{- $frag := .fragment -}}
       <a href="{{ .url }}" aria-label="{{ .label }}"{{ if $isExternal }} target="_blank" rel="noopener noreferrer"{{ end }}>
         {{- with .icon }}
-          {{- with partialCached "static-asset.html" . . site.BaseURL site.Language.Lang }}
+          {{- with partialCached "static-asset.html" . . site.BaseURL }}
         <svg viewBox="{{ $vb }}" aria-hidden="true" focusable="false"><use href="{{ . }}{{ with $frag }}#{{ . }}{{ end }}"/></svg>
           {{- end }}
         {{- end -}}
