@@ -58,9 +58,11 @@ export function isEditable(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(EDITABLE) !== null;
 }
 
+/** Not with Shift, which is a shortcut of the browser: Firefox opens its console. */
 export function isCommandK(event: KeyboardEvent): boolean {
   // Filling a form from saved data sends key events that have no key.
-  return (event.ctrlKey || event.metaKey) && event.key?.toLowerCase() === "k";
+  const isK = event.key?.toLowerCase() === "k";
+  return isK && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey;
 }
 
 export function isSlash(event: KeyboardEvent): boolean {

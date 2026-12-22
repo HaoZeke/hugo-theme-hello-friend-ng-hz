@@ -280,6 +280,17 @@ test("/ does nothing when the reader has turned it off, and Ctrl+K still works",
   assert.doesNotThrow(() => document.body.dispatchEvent(event));
 });
 
+test("Ctrl+K with another key is left to the browser", async (t) => {
+  const site = await openSite(t);
+  for (const other of ["shiftKey", "altKey"]) {
+    assert.equal(press(document.body, "K", { ctrlKey: true, [other]: true }).defaultPrevented, false, other);
+  }
+  assert.deepEqual(site.files, []);
+  // With Caps Lock on, the key is a capital as well.
+  assert.equal(press(document.body, "K", { ctrlKey: true }).defaultPrevented, true);
+  assert.equal(site.files.length, 2);
+});
+
 test("the keys do nothing while a dialog is open, not even what the browser does with them", async (t) => {
   for (const markup of ["<dialog open></dialog>", '<div aria-modal="true"></div>']) {
     const site = await openSite(t, { markup });

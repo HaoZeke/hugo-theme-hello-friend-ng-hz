@@ -282,7 +282,7 @@ function mountPalette(
   }
 
   document.addEventListener("keydown", (event) => {
-    if (event.defaultPrevented || event.isComposing || event.repeat || event.altKey) return;
+    if (event.defaultPrevented || event.isComposing || event.repeat) return;
     if (!isCommandK(event) && !(isSlash(event) && singleKeyShortcutsEnabled())) return;
     if (isEditable(event.target)) return;
     // A site can add DocSearch by itself, which answers the same keys.

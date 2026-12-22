@@ -183,7 +183,7 @@ function mountQuickSearch(container: HTMLElement | null, pageSearch: HTMLInputEl
   window.addEventListener(
     "keydown",
     (event) => {
-      if (event.defaultPrevented || event.isComposing || event.altKey) return;
+      if (event.defaultPrevented || event.isComposing) return;
       if (!isCommandK(event) && !isSlash(event)) return;
       if (isEditable(event.target) || isDocSearchOpen()) return;
       event.stopImmediatePropagation();
