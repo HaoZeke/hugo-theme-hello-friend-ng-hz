@@ -1,22 +1,40 @@
 {{- /*
-  The size an SVG states in its width and height, or else in its viewBox, in whole pixels.
-  Takes the text of the file. Both numbers are 0 if it states none.
+  The size at which browsers draw an SVG picture, in whole pixels. Takes the text of the file.
+  A picture without a size of its own fills the column: it gets a width that no column has, and
+  the height that its viewBox gives for it. Both numbers are 0 if the file does not tell.
 */ -}}
-{{- $width := 0 -}}
-{{- $height := 0 -}}
+{{- $size := dict "width" 0 "height" 0 -}}
 {{- with findRE `(?i)<(?:[a-z0-9_-]+:)?svg\s[^>]*>` . 1 -}}
   {{- $tag := index . 0 -}}
-  {{- $number := `0*([1-9][0-9]{0,5})(?:\.[0-9]+)?` -}}
-  {{- $w := findRESubmatch (printf `(?i)\swidth=["']%s(?:px)?["']` $number) $tag 1 -}}
-  {{- $h := findRESubmatch (printf `(?i)\sheight=["']%s(?:px)?["']` $number) $tag 1 -}}
-  {{- if and $w $h -}}
-    {{- $width = int (index $w 0 1) -}}
-    {{- $height = int (index $h 0 1) -}}
-  {{- else -}}
-    {{- with findRESubmatch (printf `(?i)\sviewBox=["']\s*[-+.0-9]+[\s,]+[-+.0-9]+[\s,]+%s[\s,]+%s\s*["']` $number $number) $tag 1 -}}
-      {{- $width = int (index . 0 1) -}}
-      {{- $height = int (index . 0 2) -}}
+  {{- $number := `(?:[0-9]{1,6}(?:\.[0-9]*)?|\.[0-9]+)` -}}
+  {{- $units := dict "px" 1 "pt" (div 4.0 3) "pc" 16 "in" 96 "cm" (div 96 2.54) "mm" (div 96 25.4) "q" (div 96 101.6) "em" 16 "rem" 16 -}}
+  {{- $sides := slice -}}
+  {{- $clear := true -}}
+  {{- range slice "width" "height" -}}
+    {{- $side := 0.0 -}}
+    {{- with findRESubmatch (printf `(?i)\s%s\s*=\s*["']([^"']*)` .) $tag 1 -}}
+      {{- $value := lower (strings.TrimSpace (index . 0 1)) -}}
+      {{- with findRESubmatch (printf `^(%s)\s*([a-z]*)$` $number) $value 1 -}}
+        {{- $side = mul (float (index . 0 1)) (index $units (index . 0 2 | default "px") | default 0) -}}
+      {{- end -}}
+      {{- if not (or $side (in (slice "" "auto") $value) (strings.HasSuffix $value "%")) -}}{{- $clear = false -}}{{- end -}}
+    {{- end -}}
+    {{- $sides = $sides | append $side -}}
+  {{- end -}}
+  {{- $width := index $sides 0 -}}
+  {{- $height := index $sides 1 -}}
+  {{- $box := findRESubmatch (printf `(?i)\sviewBox\s*=\s*["']\s*[-+.0-9e]+[\s,]+[-+.0-9e]+[\s,]+(%s)[\s,]+(%s)\s*["']` $number $number) $tag 1 -}}
+  {{- if and $box (not (findRE `(?i)\spreserveAspectRatio\s*=\s*["']\s*none` $tag 1)) -}}
+    {{- $boxWidth := float (index $box 0 1) -}}
+    {{- $boxHeight := float (index $box 0 2) -}}
+    {{- if and $boxWidth $boxHeight -}}
+      {{- if not (or $width $height) -}}{{- $width = 2000.0 -}}{{- end -}}
+      {{- if not $height -}}{{- $height = div (mul $width $boxHeight) $boxWidth -}}{{- end -}}
+      {{- if not $width -}}{{- $width = div (mul $height $boxWidth) $boxHeight -}}{{- end -}}
     {{- end -}}
   {{- end -}}
+  {{- $width = int (math.Round $width) -}}
+  {{- $height = int (math.Round $height) -}}
+  {{- if and $clear $width $height -}}{{- $size = dict "width" $width "height" $height -}}{{- end -}}
 {{- end -}}
-{{- return dict "width" $width "height" $height -}}
+{{- return $size -}}

@@ -107,19 +107,25 @@ jobs:
           site="$(mktemp -d)"
           mkdir -p "$site/content/posts" "$site/assets/img" "$site/static/img" "$site/data"
           printf '%s\n' 'baseURL = "https://example.com/"' > "$site/hugo.toml"
-          svg='<svg xmlns="http://www.w3.org/2000/svg" stroke-width="2"'
-          printf '%s\n' "$svg width=\"760\" height=\"544.5px\"></svg>" > "$site/static/img/attributes.svg"
-          printf '%s\n' "$svg width=\"100%\" viewBox=\"0 -5 320.5 200\"></svg>" > "$site/assets/img/viewbox.svg"
-          printf '%s\n' "$svg></svg>" > "$site/static/img/none.svg"
+          svg() { printf '<svg xmlns="http://www.w3.org/2000/svg" stroke-width="2" %s></svg>\n' "$2" > "$site/$1.svg"; }
+          svg static/img/pixels 'width="760" height="544.5px"'
+          svg static/img/inches 'width="6in" viewBox="0 0 300 200"'
+          svg static/img/letters 'width="20ch" height="10ch" viewBox="0 0 300 200"'
+          svg static/img/none ''
+          svg assets/img/points 'width="460.8pt" height="345.6pt" viewBox="0 0 460.8 345.6"'
+          svg assets/img/box 'width="100%" viewBox="0 -5 320.5 200"'
           printf 'GIF89a\003\000\002\000\200\000\000\000\000\000\377\377\377,\000\000\000\000\003\000\002\000\000\002\002\204Q\000;' \
-            | tee "$site/static/img/pixels.gif" > "$site/assets/img/resource.gif"
+            | tee "$site/static/img/gif.gif" > "$site/assets/img/resource.gif"
           printf '%s\n' '{"projects": [{"name": "demo"}]}' > "$site/data/adoption_rollup.json"
-          printf '%s\n' '---' 'title: Post' 'date: 2026-01-01' '---' '![A picture](/img/viewbox.svg)' '' \
-            '{{< meerkat-rollup charts="/img/attributes.svg,/img/viewbox.svg,/img/none.svg,/img/pixels.gif,/img/resource.gif" >}}' > "$site/content/posts/post.md"
+          charts="$(printf '/img/%s,' pixels.svg inches.svg letters.svg none.svg points.svg box.svg gif.gif resource.gif)"
+          printf '%s\n' '---' 'title: Post' 'date: 2026-01-01' '---' '![A picture](/img/points.svg)' '' '![A picture](/img/box.svg)' '' \
+            "{{< meerkat-rollup charts=\"${charts%,}\" >}}" > "$site/content/posts/post.md"
           hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
           sizes="$(grep -oE '<img src="/img/[^>]*' "$site/public/posts/post/index.html" \
             | sed -E 's|.*/img/([a-z]+)\..* width="([0-9]+)" height="([0-9]+)".*|\1 \2 \3|; s|.*/img/([a-z]+)\..*|\1|')"
-          test "$sizes" = "$(printf '%s\n' 'viewbox 320 200' 'attributes 760 544' 'viewbox 320 200' 'none' 'pixels 3 2' 'resource 3 2')"
+          # A picture without a size of its own fills the column, whose width is not known here.
+          test "$sizes" = "$(printf '%s\n' 'points 614 461' 'box 2000 1248' 'pixels 760 545' 'inches 576 384' \
+            'letters' 'none' 'points 614 461' 'box 2000 1248' 'gif 3 2' 'resource 3 2')"
 
       - name: Verify archives with several pages, and with one
         run: |
