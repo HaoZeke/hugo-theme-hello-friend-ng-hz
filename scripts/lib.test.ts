@@ -6,6 +6,7 @@ import { setAddressParams } from "../assets/js/lib/address.ts";
 import { append, fragmentTarget, highlight } from "../assets/js/lib/dom.ts";
 import { importModule, once } from "../assets/js/lib/once.ts";
 import { pagesFromJson } from "../assets/js/lib/search-page.ts";
+import { singleKeyShortcutsEnabled } from "../assets/js/lib/shortcuts.ts";
 import { clip, excerpt, headingText, plainText } from "../assets/js/lib/text.ts";
 import {
   assetUrl,
@@ -131,6 +132,21 @@ test("a fragment finds its element whether it is encoded or not", (t) => {
   assert.equal(fragmentTarget("#100%25")?.id, "100%25");
   assert.equal(fragmentTarget("#100%"), null);
   assert.equal(fragmentTarget(""), null);
+});
+
+test("the choice about short keys holds for a page, even when the browser does not keep it", (t) => {
+  openPage(t, "");
+  assert.equal(singleKeyShortcutsEnabled(), true);
+  localStorage.setItem("hf-shortcuts", "off");
+  assert.equal(singleKeyShortcutsEnabled(), false);
+
+  const blocked = (): never => {
+    throw new DOMException("Storage is blocked", "SecurityError");
+  };
+  Object.defineProperty(globalThis, "localStorage", { get: blocked, configurable: true });
+  assert.equal(singleKeyShortcutsEnabled(), true);
+  document.documentElement.dataset.singleKeyShortcuts = "off";
+  assert.equal(singleKeyShortcutsEnabled(), false);
 });
 
 test("the words of a query are marked, and markup stays text", (t) => {

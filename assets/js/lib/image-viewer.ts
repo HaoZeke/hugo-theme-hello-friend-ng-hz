@@ -2,8 +2,9 @@
 
 import { currentTheme } from "./color-theme.ts";
 import { mountDialog, openDialog } from "./dialog.ts";
-import { append, isPlainKey, placeAfterKey, singleKeyShortcutsEnabled } from "./dom.ts";
+import { append, isPlainKey, placeAfterKey } from "./dom.ts";
 import { fullImage } from "./full-image.ts";
+import { singleKeyShortcutsEnabled } from "./shortcuts.ts";
 import { addStatus, announce } from "./status.ts";
 
 export interface ViewedImage {

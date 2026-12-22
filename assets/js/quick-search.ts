@@ -2,16 +2,10 @@
 // site's own search page takes over whenever DocSearch does not work.
 
 import { isDialogOpen } from "./lib/dialog.ts";
-import {
-  byId,
-  isCommandK,
-  isEditable,
-  isPlainClick,
-  isSlash,
-  singleKeyShortcutsEnabled,
-} from "./lib/dom.ts";
+import { byId, isCommandK, isEditable, isPlainClick, isSlash } from "./lib/dom.ts";
 import { fileLoader } from "./lib/load-file.ts";
 import { once, withTimeout } from "./lib/once.ts";
+import { singleKeyShortcutsEnabled } from "./lib/shortcuts.ts";
 import { sameOriginUrl, searchPageUrl } from "./lib/urls.ts";
 
 interface SearchClient {

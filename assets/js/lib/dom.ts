@@ -111,12 +111,3 @@ export function isCommandK(event: KeyboardEvent): boolean {
 export function isSlash(event: KeyboardEvent): boolean {
   return event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey;
 }
-
-/** Whether the reader has kept the shortcuts that are a single letter or sign. */
-export function singleKeyShortcutsEnabled(): boolean {
-  try {
-    return localStorage.getItem("hf-shortcuts") !== "off";
-  } catch {
-    return true; // Storage can be blocked.
-  }
-}

@@ -2,21 +2,13 @@
 
 import { askBabbler, hostedPages } from "./lib/babbler.ts";
 import { isDialogOpen, mountDialog, openDialog } from "./lib/dialog.ts";
-import {
-  append,
-  byId,
-  highlight,
-  isCommandK,
-  isEditable,
-  isPlainClick,
-  isSlash,
-  singleKeyShortcutsEnabled,
-} from "./lib/dom.ts";
+import { append, byId, highlight, isCommandK, isEditable, isPlainClick, isSlash } from "./lib/dom.ts";
 import { type Weights, matchPages, prepare } from "./lib/local-search.ts";
 import { once } from "./lib/once.ts";
 import { type Palette, type PaletteItem, matchItems, pageCommands, pageHeadings } from "./lib/page-commands.ts";
 import { openSearchIndex } from "./lib/search-index.ts";
 import { type SearchResult, metaLine } from "./lib/search-results.ts";
+import { singleKeyShortcutsEnabled } from "./lib/shortcuts.ts";
 import { wordsOf } from "./lib/text.ts";
 import { sameOriginUrl, searchPageUrl } from "./lib/urls.ts";
 
