@@ -1,7 +1,7 @@
 // Tabs with the same example for different tools. A choice counts for every box of the group, and
 // the next page starts with it.
 
-import { placeAfterKey } from "./lib/dom.ts";
+import { isPlainKey, placeAfterKey } from "./lib/dom.ts";
 import { readPreference, savePreference } from "./lib/preference.ts";
 
 const CAN_HAVE_FOCUS = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
@@ -51,7 +51,7 @@ for (const box of boxes) {
     tab.addEventListener("keydown", (event) => {
       const next = placeAfterKey(event.key, at, box.tabs.length, ["ArrowRight", "ArrowLeft"]);
       const target = next === undefined ? undefined : box.tabs[next];
-      if (!target) return;
+      if (!target || !isPlainKey(event)) return;
       event.preventDefault();
       choose(target, box);
     });

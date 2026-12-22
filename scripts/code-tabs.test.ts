@@ -86,6 +86,14 @@ test("arrow keys, Home and End lead from tab to tab", async (t) => {
   assert.equal(press(tab("a", "pixi"), "ArrowDown").defaultPrevented, false);
 });
 
+test("the browser keeps its own shortcuts while a tab has the focus", async (t) => {
+  await openTabs(t, box("a", "pkg", TOOLS));
+  for (const modifier of [{ altKey: true }, { ctrlKey: true }, { metaKey: true }]) {
+    assert.equal(press(tab("a", "pixi"), "ArrowLeft", modifier).defaultPrevented, false);
+    assert.equal(shown("a"), "pixi");
+  }
+});
+
 test("the box in which the reader chooses stays in its place on the screen", async (t) => {
   await openTabs(t, box("a", "pkg", TOOLS) + box("b", "pkg", TOOLS));
   // The box above gets longer.
