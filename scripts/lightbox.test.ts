@@ -39,7 +39,7 @@ async function fullSizeOf(t: TestContext, image: string, currentSrc?: string): P
   return picture().src.replace(SITE, "");
 }
 
-test("an image gets a button that names it", async (t) => {
+test("an image becomes a button with a name, and stays where it is", async (t) => {
   await openPost(
     t,
     `<img src="/a.png" alt="Phase diagram">
@@ -48,15 +48,49 @@ test("an image gets a button that names it", async (t) => {
      <img src="/c.png">`,
   );
   assert.deepEqual(
-    triggers().map((button) => [button.tagName, button.getAttribute("aria-label")]),
+    triggers().map((image) => [
+      image.parentElement?.tagName,
+      image.tagName,
+      image.getAttribute("role"),
+      image.tabIndex,
+      image.getAttribute("aria-label"),
+    ]),
     [
-      ["BUTTON", "Enlarge image: Phase diagram"],
-      ["BUTTON", "Enlarge image: Energy over time"],
-      ["BUTTON", "Enlarge image"],
+      ["DIV", "IMG", "button", 0, "Enlarge image: Phase diagram"],
+      ["PICTURE", "IMG", "button", 0, "Enlarge image: Energy over time"],
+      ["DIV", "IMG", "button", 0, "Enlarge image"],
     ],
   );
-  assert.equal(find("picture").parentElement?.className, "lightbox__trigger");
+  assert.equal(find("picture").parentElement?.tagName, "FIGURE");
   assert.equal(document.querySelector("dialog"), null);
+});
+
+test("Enter and Space open an image as they press any button", async (t) => {
+  await openPost(t, '<img src="/a.png" alt="A">');
+  const image = find("img");
+  const release = (init: KeyboardEventInit = {}): boolean =>
+    image.dispatchEvent(new KeyboardEvent("keyup", { key: " ", bubbles: true, ...init }));
+
+  for (const init of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }]) {
+    assert.equal(press(image, "Enter", init).defaultPrevented, false);
+    assert.equal(press(image, " ", init).defaultPrevented, false);
+    release(init);
+  }
+  assert.equal(press(image, "a").defaultPrevented, false);
+  assert.equal(document.querySelector("dialog"), null);
+
+  assert.equal(press(image, "Enter").defaultPrevented, true);
+  assert.equal(viewer().open, true);
+  viewer().close();
+  assert.equal(document.activeElement, image);
+  // The browser repeats a key that is held down, also after the viewer has been closed with it.
+  assert.equal(press(image, "Enter", { repeat: true }).defaultPrevented, true);
+  assert.equal(viewer().open, false);
+
+  assert.equal(press(image, " ").defaultPrevented, true);
+  assert.equal(viewer().open, false);
+  release();
+  assert.equal(viewer().open, true);
 });
 
 test("a caption keeps the signs that also have a meaning in markup", async (t) => {

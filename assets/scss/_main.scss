@@ -33,12 +33,12 @@
 
     // An SVG picture without a size of its own fills the column, as browsers draw it. In a table
     // it keeps the size of its viewBox, so that the other columns keep their room.
-    &[data-fluid] {
-      min-inline-size: 1.5rem;
+    &[data-fluid]:not(:is(td, th) *) {
+      inline-size: 2000px;
+    }
 
-      &:not(:is(td, th) *) {
-        inline-size: 2000px;
-      }
+    &[data-fluid]:is(:is(td, th) *):not([style]) {
+      min-inline-size: 1.5rem;
     }
 
     &.left {

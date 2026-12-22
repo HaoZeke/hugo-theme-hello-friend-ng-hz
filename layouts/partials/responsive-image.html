@@ -129,6 +129,11 @@
     {{- $width = or $width $size.width -}}
     {{- $height = or $height $size.height -}}
   {{- end -}}
+  {{- /*
+    The style sheet keeps pictures inside their column, and a limit in the style replaces that rule.
+    Some readers of feeds and books do not know min(), and use the limit in front of it.
+  */ -}}
+  {{- $style = replaceRE `(?i)((?:^|[;\s])(max-(?:width|inline-size))\s*:\s*([\d.]+[a-z]+))\b` "${1};${2}:min(${3},100%)" $style -}}
 
   {{- $alt := index . "alt" | default "" -}}
   {{- $title := index . "title" | default (index $attrs "title") -}}
