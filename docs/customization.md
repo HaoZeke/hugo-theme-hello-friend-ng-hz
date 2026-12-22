@@ -427,6 +427,8 @@ Any file you place in your site's `layouts/` or `i18n/` directory overrides the 
 | `layouts/_default/rss.xml` | Customize RSS feed sorting or item elements |
 | `i18n/en.toml` (or `de`, `es`, `fr`, `hi`, `it`, `pt-br`) | Customize UI strings (`readingTime`, `tableOfContents`, `wordCount`, `notFound`, `archives`, `home`, `postAvailable`) |
 
+A partial that loads a script from `assets/js/` has to build it with `js.Build`, as the theme's own partials do. Copies of `archive-search.html`, `javascript.html`, or `antics.html` that were made from version 2.0.0 do not, so their search form, search shortcuts, and analytics opt-out stop working. Copy these partials again when you update the theme.
+
 ---
 
 ## Packed Search Index
