@@ -124,7 +124,7 @@
   data-version="{{ $version }}" data-pagefind-ignore>
   <noscript><p class="ttech-comments__noscript">Comments require JavaScript. <a href="{{ $exportHTML }}" target="_blank" rel="noopener noreferrer">View discussion archive</a>.</p></noscript>
 </div>
-<script defer src="{{ $widgetSrc }}"{{ with $integrity }} integrity="{{ . }}"{{ end }} crossorigin="anonymous" referrerpolicy="strict-origin-when-cross-origin"
+<script async src="{{ $widgetSrc }}"{{ with $integrity }} integrity="{{ . }}"{{ end }} crossorigin="anonymous" referrerpolicy="strict-origin-when-cross-origin"
   data-site="{{ $siteID }}"
   data-page="{{ $pageURL }}"
   data-theme="{{ $theme }}"
