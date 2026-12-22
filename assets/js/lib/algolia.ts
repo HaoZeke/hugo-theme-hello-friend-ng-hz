@@ -1,15 +1,14 @@
 // Algolia as a last resort for the search page, for when the site's own index does not load.
 
+import { isRecord, records, text } from "./json.ts";
 import type { BackendFactory, SearchResult } from "./search-results.ts";
-import { fetchJson, isRecord, records } from "./service.ts";
+import { fetchJson } from "./service.ts";
 import { clip } from "./text.ts";
 import { sameOriginUrl } from "./urls.ts";
 
 const TIMEOUT = 8000;
 const SNIPPET_LENGTH = 205;
 const APPLICATION_ID = /^[A-Za-z0-9_-]+$/;
-
-const text = (value: unknown): string => (typeof value === "string" ? value : "");
 
 export const algoliaSearch: BackendFactory = (settings) => async ({ query, sections, signal }) => {
   const { app = "", key = "", name = "" } = settings;

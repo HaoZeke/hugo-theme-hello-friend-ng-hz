@@ -2,15 +2,12 @@
   Says where the site's own search index is. Returns a dict for data attributes:
     json                 index.json, which Hugo writes
     reader, pages, text  the script that reads the packed index, and its two files. Only
-                         with indexFormat = "capnp" in [params.search], because
-                         scripts/encode-site-data.ts has to write them after Hugo.
+                         for a site that has packed data files.
 */ -}}
-{{- $search := cond (reflect.IsMap site.Params.search) site.Params.search dict -}}
 {{- $index := dict "json" ("index.json" | relLangURL) -}}
-{{- if eq (lower (printf "%v" ($search.indexFormat | default "json"))) "capnp" -}}
-  {{- $reader := resources.Get "js/site-data-reader.ts" | js.Build (dict "minify" true "target" "es2022" "format" "esm") | resources.Fingerprint "sha512" -}}
+{{- with partial "packed-data-reader.html" . -}}
   {{- $index = merge $index (dict
-    "reader" $reader.RelPermalink
+    "reader" .
     "pages" ("search-index.capnp.gz" | relLangURL)
     "text" ("search-text.capnp.gz" | relLangURL)) -}}
 {{- end -}}

@@ -38,6 +38,8 @@ export interface Tab {
   resize(width: number): Promise<void>;
   /** Lets every request fail whose address matches one of the patterns. */
   block(patterns: string[]): Promise<void>;
+  /** Asks pages for less motion, as a reader can do for the whole computer. What is open is then visible at once. */
+  reduceMotion(): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -203,6 +205,8 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
     resize: (width) =>
       call("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 1, mobile: false }),
     block: (patterns) => call("Network.setBlockedURLs", { urls: patterns }),
+    reduceMotion: () =>
+      call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }),
     close: async () => {
       listeners.delete(sessionId);
       await send("Target.disposeBrowserContext", { browserContextId });

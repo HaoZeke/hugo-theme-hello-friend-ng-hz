@@ -63,7 +63,7 @@
   {{- with .Get "alt" -}}
     {{- $alt = . -}}
   {{- else with .Get "caption" -}}
-    {{- $alt = . | markdownify | plainify | strings.TrimSpace -}}
+    {{- $alt = . | markdownify | plainify | htmlUnescape | strings.TrimSpace -}}
   {{- end -}}
   {{- $fp := .Get "fetchpriority" | default "" -}}
   {{- $defaultLoading := cond (eq (lower $fp) "high") "eager" "lazy" -}}

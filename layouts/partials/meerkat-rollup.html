@@ -286,7 +286,7 @@
     (dict "value" "fair" "label" "FAIR checks" "show" (or $hasFair (eq $sortBy "fair")))
     (dict "value" "name" "label" "Name (A–Z)" "show" true)
   -}}
-  <section class="meerkat-rollup no-sembr" data-meerkat-rollup data-default-sort="{{ $sortBy }}" aria-label="{{ $title }}{{ with $category }} ({{ . }}){{ end }}">
+  <section class="meerkat-rollup no-sembr" data-meerkat-rollup aria-label="{{ $title }}{{ with $category }} ({{ . }}){{ end }}">
     {{- with $meta.description }}
     <p class="meerkat-rollup__lede">{{ . }}</p>
     {{- end }}

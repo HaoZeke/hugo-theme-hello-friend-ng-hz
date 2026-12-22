@@ -46,6 +46,9 @@ export function openPage(t: TestContext, markup: string, address = "https://exam
     Object.defineProperty(globalThis, name, { value: window[name], configurable: true, writable: true });
   }
   document.body.innerHTML = markup;
+  for (const option of document.querySelectorAll<HTMLOptionElement>("option[selected]")) {
+    option.selected = true; // happy-dom takes the second option when this one comes later.
+  }
 
   // In a browser a dialog that closes gives the focus back, and its "close" event comes with
   // the next frame. happy-dom leaves the focus where it is and sends the event at once.

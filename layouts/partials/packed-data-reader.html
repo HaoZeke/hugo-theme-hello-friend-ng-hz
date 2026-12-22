@@ -1,0 +1,11 @@
+{{- /*
+  Returns the address of the script that reads packed data files, or "" for a site that
+  publishes them as JSON only. A site turns them on with dataFormat = "capnp" in [params],
+  and has to run scripts/encode-site-data.ts after Hugo, because Hugo does not write them.
+*/ -}}
+{{- $address := "" -}}
+{{- if eq (lower (printf "%v" (site.Params.dataFormat | default "json"))) "capnp" -}}
+  {{- $reader := resources.Get "js/site-data-reader.ts" | js.Build (dict "minify" true "target" "es2022" "format" "esm") | resources.Fingerprint "sha512" -}}
+  {{- $address = $reader.RelPermalink -}}
+{{- end -}}
+{{- return $address -}}

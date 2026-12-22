@@ -357,9 +357,11 @@
       {{- $wasrc = partial "inline/packages-catalog-relpath.html" $cand -}}
     {{- end -}}
   {{- end }}
+  {{- $wareader := cond (strings.HasSuffix $wasrc ".json") (partial "packed-data-reader.html" .) "" }}
   <section class="packages-eco packages-eco--upstream" id="{{ $idPrefix }}-eco-upstream" data-ecosystem="upstream">
     {{ $hWaOpen }}{{ .title | default "Write access" }}{{ $hWaClose }}
-    <details class="wa" data-write-access{{ with $wasrc }} data-write-access-src="{{ . }}"{{ end }}>
+    <details class="wa" data-write-access{{ with $wasrc }} data-write-access-src="{{ . }}"{{ end }}
+      {{- with $wareader }} data-write-access-reader="{{ . }}" data-write-access-packed="{{ strings.TrimSuffix ".json" $wasrc }}.capnp.gz"{{ end }}>
       <summary class="wa__bar">
         <span class="wa__bar-title">{{ .title | default "Write access" }}</span>
         <span class="wa__bar-main">
@@ -446,7 +448,7 @@
           </div>
           <p class="wa__status" data-wa-status role="status" aria-live="polite" hidden></p>
           <div class="wa__org-empty" data-wa-org-empty hidden data-pagefind-ignore>
-            <p class="wa__org-empty-msg" data-wa-org-empty-msg role="status" aria-live="polite"></p>
+            <p class="wa__org-empty-msg" data-wa-org-empty-msg></p>
             <button type="button" class="wa__org-empty-clear" data-wa-org-clear>Clear filter</button>
           </div>
           <div class="wa__org-table" data-wa-orgs role="group" aria-label="Organizations"></div>

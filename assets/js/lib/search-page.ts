@@ -1,3 +1,5 @@
+import { text } from "./json.ts";
+
 /** A tag, a category or an entry of another taxonomy. */
 export interface Term {
   kind: string;
@@ -23,9 +25,6 @@ export interface SearchPage {
   categories: string[];
   terms: Term[];
 }
-
-const text = (value: unknown): string =>
-  value == null || typeof value === "object" ? "" : String(value);
 
 // Front matter may leave a taxonomy out or give it a single value instead of a list.
 const texts = (value: unknown): string[] =>

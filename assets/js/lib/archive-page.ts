@@ -1,7 +1,7 @@
 // The search page: its form, its results, and which backend answers.
 
 import { choiceInAddress, setAddressParams } from "./address.ts";
-import { append, byId, highlight, isPlainKey } from "./dom.ts";
+import { append, byId, highlight, isPlainKey, onReturn } from "./dom.ts";
 import {
   type BackendFactory,
   FIRST_BATCH,
@@ -301,10 +301,8 @@ export function mountArchiveSearch(backends: Backends): void {
   });
   moreButton?.addEventListener("click", () => void showMore());
 
-  window.addEventListener("pageshow", (event) => {
-    if (!event.persisted) return;
-    // The page is back as the reader left it, except that a browser may have emptied the
-    // field, because of its autocomplete="off".
+  onReturn(() => {
+    // A browser may have emptied the field, because of its autocomplete="off".
     readAddress();
     const isShown = shown.query === input.value.trim() && !list.hasAttribute("aria-busy");
     if (!isShown) queue(0, { keepAddress: true });

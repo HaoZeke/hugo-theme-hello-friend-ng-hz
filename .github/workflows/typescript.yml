@@ -66,48 +66,21 @@ jobs:
           hugo-version: "0.148.2"
           extended: true
 
-      - name: Build exampleSite with a packed search index
+      - name: Build exampleSite with packed data files
         env:
           HUGO_ENVIRONMENT: production
-          HUGO_PARAMS_SEARCH_INDEXFORMAT: capnp
+          HUGO_PARAMS_DATAFORMAT: capnp
         run: |
           set -euo pipefail
           hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --minify --gc
-          node scripts/encode-site-data.ts exampleSite/public
+          node scripts/encode-site-data.ts exampleSite/public data/write-access.json
 
-      - name: Read the packed search index with the script that the pages name
-        run: |
-          set -euo pipefail
-          node --input-type=module --eval '
-            import assert from "node:assert/strict";
-            import { readFileSync } from "node:fs";
-            import { pathToFileURL } from "node:url";
+      - name: Read the packed data files with the script that the pages name
+        run: SITE=exampleSite/public npm run test:packed-files
 
-            const site = "exampleSite/public";
-            const fileOf = (address) => site + new URL(address, "https://example.com").pathname;
-            globalThis.fetch = async (address) => new Response(readFileSync(fileOf(address)));
-
-            for (const folder of ["", "/fr"]) {
-              const html = readFileSync(`${site}${folder}/search/index.html`, "utf8");
-              const [json, reader, pages, text] = ["index", "index-reader", "index-pages", "index-text"].map(
-                (name) => new RegExp(` data-${name}="?([^"\\s>]+)`).exec(html)?.[1] ?? assert.fail(`No data-${name}`),
-              );
-              const { openPackedIndex } = await import(pathToFileURL(fileOf(reader)).href);
-              const packed = await openPackedIndex(pages, text).pagesWithText();
-              const rows = JSON.parse(readFileSync(fileOf(json), "utf8"));
-              const parts = ({ title, link, contents }) => ({ title, link, contents });
-              assert.deepEqual(packed.map(parts), rows.map(parts));
-              assert.ok(packed.length);
-              const script = readFileSync(fileOf(reader), "utf8");
-              assert.ok(!script.includes("initRoot"), "The reader also has the code that writes the format");
-              console.log(`${folder}/search/: ${packed.length} pages, read by a script of ${script.length} bytes`);
-            }
-          '
-
-      - name: Build exampleSite with DocSearch and Pagefind
+      - name: Build exampleSite with DocSearch, Pagefind and only JSON data files
         env:
           HUGO_ENVIRONMENT: production
-          HUGO_PARAMS_SEARCH_INDEXFORMAT: capnp
           HUGO_PARAMS_SEARCH_BACKEND: docsearch
           HUGO_PARAMS_SEARCH_FALLBACK: pagefind
           HUGO_PARAMS_ALGOLIA_APPID: EXAMPLE
@@ -116,7 +89,6 @@ jobs:
         run: |
           set -euo pipefail
           hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --destination public-docsearch --minify --gc
-          node scripts/encode-site-data.ts exampleSite/public-docsearch
           bash scripts/build-pagefind.sh exampleSite/public-docsearch --force-language en
 
       - name: Open the site with the command palette in Chrome

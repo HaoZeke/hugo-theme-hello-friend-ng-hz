@@ -1,6 +1,6 @@
 // What the command palette offers on the page it is opened on.
 
-import { byId } from "./dom.ts";
+import { byId, fragmentTarget } from "./dom.ts";
 import { headingText, wordsOf } from "./text.ts";
 import { sameOriginUrl } from "./urls.ts";
 
@@ -125,10 +125,10 @@ export function pageCommands(settings: DOMStringMap): PaletteItem[] {
 /** The sections of this page. */
 export function pageHeadings(): PaletteItem[] {
   const found = new Map<string, PaletteItem>();
-  const add = (id: string, label: string | null): void => {
-    const target = byId(id);
+  const add = (target: HTMLElement | null, label: string | null): void => {
     const title = headingText(label || target?.textContent || "");
-    if (!target || !title || found.has(id) || found.size === MAX_HEADINGS) return;
+    if (!target || !title || found.has(target.id) || found.size === MAX_HEADINGS) return;
+    const { id } = target;
     found.set(id, {
       kind: "heading",
       title,
@@ -141,11 +141,11 @@ export function pageHeadings(): PaletteItem[] {
     });
   };
   for (const entry of document.querySelectorAll<HTMLAnchorElement>('#toc a[href^="#"]')) {
-    add(fragmentOf(entry), entry.textContent);
+    add(fragmentTarget(entry.hash), entry.textContent);
   }
   if (!found.size) {
     const headings = ".post-content h2[id], .post-content h3[id], .post-content h4[id]";
-    for (const heading of document.querySelectorAll<HTMLElement>(headings)) add(heading.id, heading.textContent);
+    for (const heading of document.querySelectorAll<HTMLElement>(headings)) add(heading, heading.textContent);
   }
   return [...found.values()];
 }
@@ -162,16 +162,6 @@ export function matchItems(items: PaletteItem[], query: string, limit: number): 
 
 function linkLabel(link: HTMLAnchorElement): string {
   return headingText(link.title || link.textContent || "");
-}
-
-/** The ID that a "#…" link points to. */
-function fragmentOf(link: HTMLAnchorElement): string {
-  const fragment = link.hash.slice(1);
-  try {
-    return decodeURIComponent(fragment);
-  } catch {
-    return fragment; // A "%" that does not start an escape.
-  }
 }
 
 /** Scrolls to a part of the page and puts the focus there. */

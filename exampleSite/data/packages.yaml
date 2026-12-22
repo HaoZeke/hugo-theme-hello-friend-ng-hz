@@ -77,6 +77,8 @@ upstream:
   forge_count: 2
   org_count: 4
   description: Example organizations where these packages live upstream.
+  # The list of organizations, which is downloaded when a reader opens this part.
+  data_url: /data/write-access.json
   forge_summary:
     - id: github
       name: GitHub
@@ -84,6 +86,7 @@ upstream:
     - id: gitlab
       name: GitLab
       total: 3
+  # Highlights come from this file alone, not from the one at data_url.
   notables:
     - name: example-org/frobnicator
       url: https://github.com/example-org/frobnicator

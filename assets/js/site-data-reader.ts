@@ -1,17 +1,18 @@
-// Reads the packed search index. This is a module of its own, so a page loads it
-// only once a search needs the site's own index.
+// Reads the packed data files of a site. This is a module of its own, so a page loads it
+// only once a script needs one of them.
 
-import { once } from "./lib/once.ts";
+import { cacheMode, once } from "./lib/once.ts";
 import type { SearchIndex } from "./lib/search-index.ts";
-import { MAX_BYTES, decodePageList, decodePageText } from "./lib/site-data.ts";
+import { MAX_BYTES, decodePageList, decodePageText, decodeWriteAccess } from "./lib/site-data.ts";
+import type { Organization } from "./lib/write-access.ts";
 
 export function openPackedIndex(pagesUrl: string, textUrl: string): SearchIndex {
   const loadPages = async (cache: RequestCache) => decodePageList(await download(pagesUrl, cache));
   const loadText = async (cache: RequestCache) => decodePageText(await download(textUrl, cache));
 
-  const pageList = once(() => loadPages("default"));
-  const withText = once(async () => {
-    let [list, text] = await Promise.all([pageList(), loadText("default")]);
+  const pageList = once((failures) => loadPages(cacheMode(failures)));
+  const withText = once(async (failures) => {
+    let [list, text] = await Promise.all([pageList(), loadText(cacheMode(failures))]);
     if (list.revision !== text.revision) {
       // The site was deployed between the two downloads, or one came from the cache.
       [list, text] = await Promise.all([loadPages("reload"), loadText("reload")]);
@@ -23,6 +24,10 @@ export function openPackedIndex(pagesUrl: string, textUrl: string): SearchIndex 
   });
 
   return { pages: async () => (await pageList()).pages, pagesWithText: withText };
+}
+
+export async function fetchPackedWriteAccess(url: string, failures: number): Promise<Organization[]> {
+  return decodeWriteAccess(await download(url, cacheMode(failures)));
 }
 
 async function download(url: string, cache: RequestCache): Promise<Uint8Array> {
@@ -44,7 +49,7 @@ async function readAll(stream: ReadableStream<Uint8Array>): Promise<Uint8Array<A
     size += next.value.length;
     if (size > MAX_BYTES) {
       await reader.cancel();
-      throw new Error("The search index is too large");
+      throw new Error("The file is too large");
     }
     chunks.push(next.value);
   }

@@ -80,6 +80,7 @@ All theme styles must participate in the canonical cascade layer order declared 
 - Hugo does not check types. Run `npm run typecheck`.
 - Test a script the way a reader uses it: open a page with `scripts/test-support/page.ts`, then type, click, and look at the page. `scripts/test-support/network.ts` answers its requests, so tests need no network.
 - Some things only a browser can show: the focus, the Back button, what is downloaded, and whether the content security policy lets a script run. `npm run test:browser` checks them in Chrome on a built `exampleSite`. Set `SITE` to test another folder or a site that is online, and `CHROME` to use another program.
+- `npm run test:packed-files` compares the packed data files of a built site with the JSON files. [Packed Search Index](docs/customization.md#packed-search-index) says how to write them.
 - `assets/js/capnp/` is generated from `schema/` by the `capnpc-ts` plugin of [capnp-ts](https://github.com/HaoZeke/capnp-ts) `v0.1.2`. Change the schema and generate it again. Only add fields, so that older files stay readable.
 
 ---
