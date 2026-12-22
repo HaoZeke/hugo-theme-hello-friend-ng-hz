@@ -1,10 +1,20 @@
+{{- /*
+  The filter above an archive. It is hidden until its script runs, and has the right
+  buttons from the start: with others, the list below would move.
+*/ -}}
 {{- if gt (len .Pages) 1 }}
 {{- .Scratch.Set "hasArchiveFilter" true -}}
+{{- $hasCode := false -}}
+{{- $hasSeries := false -}}
+{{- range .Pages -}}
+  {{- if partial "post-code-data.html" . -}}{{- $hasCode = true -}}{{- end -}}
+  {{- if .Params.series -}}{{- $hasSeries = true -}}{{- end -}}
+{{- end }}
 <div class="archive-filter" hidden data-archive-filter role="region" aria-label="{{ i18n "filterArchive" | default "Filter archive" }}">
-  <div class="archive-filter__chips" role="group" aria-label="{{ i18n "filterByType" | default "Filter by type" }}">
+  <div class="archive-filter__chips" role="group" aria-label="{{ i18n "filterByType" | default "Filter by type" }}"{{ if not (or $hasCode $hasSeries) }} hidden{{ end }}>
     <button type="button" class="archive-filter__chip" data-filter-kind="all" aria-pressed="true">{{ i18n "filterAll" | default "All" }}</button>
-    <button type="button" class="archive-filter__chip" data-filter-kind="code" aria-pressed="false" hidden>{{ i18n "filterWithCode" | default "With code" }}</button>
-    <button type="button" class="archive-filter__chip" data-filter-kind="series" aria-pressed="false" hidden>{{ i18n "filterInSeries" | default "In a series" }}</button>
+    <button type="button" class="archive-filter__chip" data-filter-kind="code" aria-pressed="false"{{ if not $hasCode }} hidden{{ end }}>{{ i18n "filterWithCode" | default "With code" }}</button>
+    <button type="button" class="archive-filter__chip" data-filter-kind="series" aria-pressed="false"{{ if not $hasSeries }} hidden{{ end }}>{{ i18n "filterInSeries" | default "In a series" }}</button>
   </div>
   <label class="screen-reader-text" for="archive-filter-input">{{ i18n "filterArchive" | default "Filter archive" }}</label>
   <input

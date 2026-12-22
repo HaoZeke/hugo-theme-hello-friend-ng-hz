@@ -112,3 +112,13 @@
     }
   }
 }
+
+@layer utilities {
+  // The filter keeps its place until its script runs, so that the list does not move.
+  @media screen and (scripting: enabled) {
+    .posts:not(:has(.navPagi)) .archive-filter[hidden] {
+      display: flex;
+      visibility: hidden;
+    }
+  }
+}

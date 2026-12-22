@@ -107,11 +107,12 @@ jobs:
           site="$(mktemp -d)"
           mkdir -p "$site/content/posts" "$site/content/notes"
           printf '%s\n' 'baseURL = "https://example.com/"' 'params.section.paginate = 2' \
-            'taxonomies.tag = "tags"' 'taxonomies.author = "author"' > "$site/hugo.toml"
+            'taxonomies.tag = "tags"' 'taxonomies.author = "author"' 'taxonomies.series = "series"' > "$site/hugo.toml"
           for date in 2025-05-01 2026-01-01 2026-01-02 2026-01-03; do
             printf '%s\n' '---' "title: 'Entry of $date'" "date: $date" 'tags: [demo]' 'author: [demo]' '---' 'Text.' \
               | tee "$site/content/posts/$date.md" > "$site/content/notes/$date.md"
           done
+          sed -i '2i series: [demo]' "$site/content/notes/2026-01-03.md"
           build=(hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")")
           "${build[@]}"
           for list in posts notes; do
@@ -132,10 +133,13 @@ jobs:
           printf '%s\n' '[[cascade]]' 'params.paginate = 1000' 'target.path = "/posts"' >> "$site/hugo.toml"
           "${build[@]}" --destination one
           whole "$site/one/posts"
+          grep -Eq 'class="archive-filter__chips"[^>]* hidden>' "$site/one/posts/index.html"
           grep -q 'class="navPagi"' "$site/one/notes/index.html"
           printf '%s\n' '---' 'title: Notes' 'paginate: 1000' '---' > "$site/content/notes/_index.md"
           "${build[@]}" --destination both
           whole "$site/both/notes"
+          grep -q 'data-filter-kind="series" aria-pressed="false">' "$site/both/notes/index.html"
+          grep -q 'data-filter-kind="code" aria-pressed="false" hidden>' "$site/both/notes/index.html"
           grep -q 'class="navPagi"' "$site/both/tags/demo/index.html"
           printf '%s\n' '---' 'title: Notes' 'paginate: false' '---' > "$site/content/notes/_index.md"
           "${build[@]}" --destination off
