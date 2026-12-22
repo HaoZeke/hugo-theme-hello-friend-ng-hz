@@ -165,7 +165,7 @@ Configure the initial fallback theme in `hugo.toml`:
   defaultTheme = "dark" # "dark", "light", or "auto"
 ```
 
-At page load, a tiny inline script in `layouts/_default/baseof.html` runs before first paint (eliminating flash of wrong theme), followed by `assets/js/theme.js`:
+At page load, a tiny script (`assets/js/theme-init.ts`) runs before the first paint, so that the wrong theme never shows. `assets/js/theme.ts` follows it:
 
 1. If `localStorage.getItem("theme")` is `"dark"` or `"light"`, that explicit reader choice wins.
 2. Otherwise, the theme follows OS `prefers-color-scheme`:
@@ -197,9 +197,9 @@ The theme ships self-hosted font files under `static/fonts/`, declared in `asset
 
 | Role | Bundled families | Weights & formats |
 | :--- | :--- | :--- |
-| Headings (`--font-serif`) | `Bookerly` | 400, 800 (normal & italic, WOFF) |
-| Body & UI (`--font-sans`) | `geomanist` (primary), `Inter UI` (fallback) | Geomanist 400–800 (WOFF); Inter UI 400, 600, 800 (normal & italic, WOFF2) |
-| Code (`--font-mono`) | `Cascadia` (primary), `Hack` (fallback) | Cascadia 400, 600, 700–800 (WOFF2); Hack 400, 700–800 (normal & italic, WOFF) |
+| Headings (`--font-serif`) | `Bookerly` | 400, 800 (normal & italic, WOFF2) |
+| Body & UI (`--font-sans`) | `geomanist` (primary), `Inter UI` (fallback) | Geomanist 400–800 (WOFF2); Inter UI 400, 600, 800 (normal & italic, WOFF2) |
+| Code (`--font-mono`) | `Cascadia` (primary), `Hack` (fallback) | Cascadia 400, 600, 700–800 (WOFF2); Hack 400, 700–800 (normal & italic, WOFF2) |
 
 ### Switching Font Stacks
 
@@ -427,9 +427,9 @@ Any file you place in your site's `layouts/` or `i18n/` directory overrides the 
 | `layouts/_default/rss.xml` | Customize RSS feed sorting or item elements |
 | `i18n/en.toml` (or `de`, `es`, `fr`, `hi`, `it`, `pt-br`) | Customize UI strings (`readingTime`, `tableOfContents`, `wordCount`, `notFound`, `archives`, `home`, `postAvailable`) |
 
-A partial that loads a script from `assets/js/` has to build it with `js.Build`, as the theme's own partials do. Copies of `archive-search.html`, `javascript.html`, or `antics.html` that were made from version 2.0.0 do not, so their search form, search shortcuts, and analytics opt-out stop working. Copy these partials again when you update the theme.
+A template or partial that loads a script from `assets/js/` has to build it with `js.Build`, as the theme's own files do. Since version 3, most of these scripts end in `.ts`. A copy from an older version still asks for the `.js` file, and a script of your own that replaces one of the theme's needs the new name as well. [Upgrading](upgrading.md) says what to change.
 
-The lists in `collections.html`, `meerkat-rollup.html`, `meerkat-contributions.html`, and `ookcite-reading-list.html` show their filter only when the script finds all parts of it. It looks for them by their `data-` attributes, so keep those in your copy.
+The filters in `archive-filter.html`, `collections.html`, `meerkat-rollup.html`, `meerkat-contributions.html`, `ookcite-reading-list.html`, and `layouts/tags/list.html` show only when the script finds all of their parts. The same is true for the pages of a long conversation in `webmention.html`. A script looks for its parts by `data-` attributes, `id`s, and classes, so keep those in your copy. The archive filter also needs those in `archive-year.html`.
 
 ---
 

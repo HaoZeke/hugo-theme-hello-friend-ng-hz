@@ -23,6 +23,16 @@ export function onReturn(run: () => void): void {
   });
 }
 
+/** Whether an element has a place on the page. It has none in a closed <details>, for example. */
+export function isShown(element: Element): boolean {
+  return element.checkVisibility?.() ?? element.getClientRects().length > 0;
+}
+
+/** How to scroll to a part of the page: at once for a reader who has asked for less motion. */
+export function scrollBehavior(): ScrollBehavior {
+  return matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+}
+
 /** Adds a child element. The text is set as text, never as markup. */
 export function append<Tag extends keyof HTMLElementTagNameMap>(
   parent: ParentNode,
@@ -71,6 +81,22 @@ export function isPlainKey(event: KeyboardEvent): boolean {
   return !(event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey);
 }
 
+/**
+ * Where an arrow key, Home or End leads in a row of links or buttons, from one place to another.
+ * The ends are joined. Undefined for every other key.
+ */
+export function placeAfterKey(
+  key: string,
+  from: number,
+  length: number,
+  [next, previous] = ["ArrowDown", "ArrowUp"],
+): number | undefined {
+  if (key === next) return (from + 1) % length;
+  if (key === previous) return (from <= 0 ? length : from) - 1;
+  if (key === "Home") return 0;
+  return key === "End" ? length - 1 : undefined;
+}
+
 export function isEditable(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(EDITABLE) !== null;
 }
@@ -84,13 +110,4 @@ export function isCommandK(event: KeyboardEvent): boolean {
 
 export function isSlash(event: KeyboardEvent): boolean {
   return event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey;
-}
-
-/** Whether the reader has kept the shortcuts that are a single letter or sign. */
-export function singleKeyShortcutsEnabled(): boolean {
-  try {
-    return localStorage.getItem("hf-shortcuts") !== "off";
-  } catch {
-    return true; // Storage can be blocked.
-  }
 }

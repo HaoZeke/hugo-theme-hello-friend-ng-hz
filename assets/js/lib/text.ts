@@ -1,4 +1,7 @@
-const collapse = (text: string): string => text.replace(/\s+/g, " ").trim();
+/** Turns every run of white space into one space. */
+export function collapse(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
 
 /** The text of a value that may hold markup. An inert document parses it, so nothing in it runs. */
 export function plainText(markup: unknown): string {

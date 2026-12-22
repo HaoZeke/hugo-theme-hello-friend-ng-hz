@@ -1,0 +1,119 @@
+// A dialog that shows the images of a page at their full size, one at a time.
+
+import { currentTheme } from "./color-theme.ts";
+import { mountDialog, openDialog } from "./dialog.ts";
+import { append, isPlainKey, placeAfterKey } from "./dom.ts";
+import { fullImage } from "./full-image.ts";
+import { singleKeyShortcutsEnabled } from "./shortcuts.ts";
+import { addStatus, announce } from "./status.ts";
+
+export interface ViewedImage {
+  img: HTMLImageElement;
+  /** The link that the image is in, when it leads to a larger version. */
+  link: HTMLAnchorElement | null;
+  caption: string;
+}
+
+/** Shows one of the images. The focus goes back to the opener afterwards. */
+export type OpenViewer = (at: number, opener: HTMLElement) => void;
+
+export function buildImageViewer(images: readonly ViewedImage[]): OpenViewer {
+  const dialog = append(document.body, "dialog", "lightbox");
+  dialog.id = "article-lightbox";
+  dialog.setAttribute("aria-label", "Image viewer");
+  const panel = append(dialog, "div", "lightbox__panel");
+
+  const toolbar = append(panel, "div", "lightbox__toolbar");
+  const counter = append(toolbar, "span", "lightbox__counter");
+  counter.setAttribute("aria-hidden", "true"); // The status says it too.
+  const status = addStatus(toolbar, "screen-reader-text lightbox__status");
+  const actions = append(toolbar, "div", "lightbox__actions");
+  const colors = addButton(actions, "lightbox__btn lightbox__toggle", "Original colors");
+  const original = append(actions, "a", "lightbox__btn lightbox__open", "Open original");
+  original.target = "_blank";
+  original.rel = "noopener noreferrer";
+  const close = addButton(actions, "lightbox__btn lightbox__close", "×", "Close image viewer");
+  close.dataset.dialogClose = "";
+  close.autofocus = true;
+
+  const stage = append(panel, "div", "lightbox__stage");
+  const previous = addButton(stage, "lightbox__nav lightbox__nav--prev", "‹", "Previous image");
+  const figure = append(stage, "figure", "lightbox__figure");
+  const picture = append(figure, "img", "lightbox__img");
+  picture.decoding = "async";
+  const caption = append(figure, "figcaption", "lightbox__caption");
+  const next = addButton(stage, "lightbox__nav lightbox__nav--next", "›", "Next image");
+  previous.hidden = next.hidden = images.length < 2;
+  mountDialog(dialog);
+
+  let shown = 0;
+
+  const showOriginalColors = (isOriginal: boolean): void => {
+    figure.dataset.rawColors = String(isOriginal);
+    colors.setAttribute("aria-pressed", String(isOriginal));
+  };
+
+  /** Shows the image at this place. The ends are joined. */
+  const show = (at: number): void => {
+    shown = (at + images.length) % images.length;
+    const image = images[shown];
+    if (!image) return;
+    const { img, link } = image;
+    const address = fullImage(img, link);
+    const name = image.caption || img.alt.trim();
+    picture.src = address;
+    picture.alt = img.alt.trim() || name;
+    caption.textContent = image.caption;
+    caption.hidden = !image.caption;
+    original.href = address;
+    // Opened as a page, a drawing could run scripts of its own.
+    original.toggleAttribute("download", /\.svgz?$/i.test(original.pathname));
+
+    const kind = kindOf(img);
+    figure.className = kind ? `lightbox__figure is-${kind}` : "lightbox__figure";
+    const isInverted = (kind === "plot" || kind === "drawing") && isDark();
+    if (!isInverted && document.activeElement === colors) close.focus();
+    colors.hidden = !isInverted;
+    showOriginalColors(false);
+
+    counter.textContent = images.length > 1 ? `${shown + 1} / ${images.length}` : "";
+    announce(status, [counter.textContent, name].filter(Boolean).join(": ") || "Image");
+  };
+
+  const toggleColors = (): void => showOriginalColors(figure.dataset.rawColors !== "true");
+  colors.addEventListener("click", toggleColors);
+  previous.addEventListener("click", () => show(shown - 1));
+  next.addEventListener("click", () => show(shown + 1));
+  dialog.addEventListener("keydown", (event) => {
+    if (!isPlainKey(event)) return;
+    const at = placeAfterKey(event.key, shown, images.length, ["ArrowRight", "ArrowLeft"]);
+    if (at !== undefined && images.length > 1) show(at);
+    else if (event.key === "c" && !colors.hidden && singleKeyShortcutsEnabled()) toggleColors();
+    else return;
+    event.preventDefault();
+  });
+
+  return (at, opener) => {
+    show(at);
+    openDialog(dialog, opener);
+  };
+}
+
+function addButton(parent: ParentNode, className: string, text: string, label = ""): HTMLButtonElement {
+  const button = append(parent, "button", className, text);
+  button.type = "button";
+  if (label) button.setAttribute("aria-label", label);
+  return button;
+}
+
+/** The kind of a figure whose colors depend on the theme. The author gives it as a class. */
+function kindOf(img: HTMLImageElement): string | undefined {
+  const parts = [img, img.closest("picture"), img.closest("figure")];
+  const has = (name: string): boolean => parts.some((part) => part?.classList.contains(name));
+  return has("no-invert") ? undefined : ["plot", "drawing", "diagram"].find(has);
+}
+
+/** Whether plots and drawings are shown inverted. With forced colors, they never are. */
+function isDark(): boolean {
+  return currentTheme() === "dark" && !matchMedia("(forced-colors: active)").matches;
+}

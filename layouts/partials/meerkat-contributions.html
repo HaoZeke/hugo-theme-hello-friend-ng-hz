@@ -436,7 +436,7 @@
         {{- end -}}
       {{- end -}}
       {{- if $emitJs -}}
-        {{- with resources.Get "js/meerkat-rollup.js" -}}
+        {{- with resources.Get "js/meerkat-rollup.ts" -}}
           {{- $js := . | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
     <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
         {{- end -}}

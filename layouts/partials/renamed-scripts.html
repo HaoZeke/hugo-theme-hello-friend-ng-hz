@@ -1,0 +1,11 @@
+{{- /*
+  Before version 3, the scripts of this theme ended in ".js". A site can have files of its own that take
+  the place of some of them. Under an old name such a file does nothing, and Hugo does not say so.
+*/ -}}
+{{- $loaded := printf "%v" site.Params.customJS -}}
+{{- range resources.Match "js/*.js" -}}
+  {{- $name := path.BaseName .Name -}}
+  {{- if and (resources.Get (printf "js/%s.ts" $name)) (not (in $loaded (printf "js/%s.js" $name))) -}}
+    {{- warnidf "renamed-script" "The theme does not read assets/js/%s.js any more, since its own script is %s.ts now. Rename your file if it should replace that one: https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/blob/main/docs/upgrading.md" $name $name -}}
+  {{- end -}}
+{{- end -}}

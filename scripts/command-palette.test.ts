@@ -3,7 +3,17 @@
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
 import { answerFetches } from "./test-support/network.ts";
-import { click, find, openPage, press, settle, textsOf, type, until } from "./test-support/page.ts";
+import {
+  HIDDEN_DIALOGS,
+  click,
+  find,
+  openPage,
+  press,
+  settle,
+  textsOf,
+  type,
+  until,
+} from "./test-support/page.ts";
 
 const MARKUP = `
   <a id="header-link" href="/search/" data-command-palette-open>Search</a>
@@ -73,7 +83,6 @@ test("the palette opens with commands and recent posts, and gives the focus back
   await openSite(t);
   const link = find("#header-link");
   assert.equal(find("#footer-button").hidden, false);
-  link.focus();
   assert.equal(click(link).defaultPrevented, true);
   assert.equal(dialog().open, true);
   assert.equal(document.activeElement, input());
@@ -302,9 +311,35 @@ test("Ctrl+K and / open the palette, unless the reader is typing or has turned /
   assert.doesNotThrow(() => document.dispatchEvent(event));
 });
 
-test("the keys do nothing while another dialog is open", async (t) => {
-  await openSite(t, { markup: "<dialog open></dialog>" });
-  assert.equal(opens(document, "k", { ctrlKey: true }), false);
+test("the keys do nothing while another dialog is open, not even what the browser does with them", async (t) => {
+  for (const [tag, attribute] of [["dialog", "open"], ["div", 'aria-modal="true"']]) {
+    await openSite(t, { markup: `<${tag} id="other" ${attribute}><input></${tag}>` });
+    assert.equal(press(find("#other"), "k", { ctrlKey: true }).defaultPrevented, true);
+    assert.equal(press(find("#other"), "k", { ctrlKey: true, repeat: true }).defaultPrevented, true);
+    assert.equal(press(find("#other"), "/").defaultPrevented, true);
+    assert.equal(press(find("#other input"), "/").defaultPrevented, false); // The reader types it.
+    assert.equal(dialog().open, false);
+  }
+});
+
+test("a dialog that is in the page but hidden does not switch the keys off", async (t) => {
+  for (const markup of HIDDEN_DIALOGS) {
+    await openSite(t, { markup });
+    assert.equal(opens(document, "k", { ctrlKey: true }), true, markup);
+    assert.equal(opens(document, "/"), true, markup);
+  }
+});
+
+test("while the palette is open, its keys reach no other search", async (t) => {
+  await openSite(t);
+  const heard: string[] = [];
+  document.addEventListener("keydown", ({ key }) => void heard.push(key));
+  click(find("#footer-button"));
+  assert.equal(press(input(), "k", { ctrlKey: true }).defaultPrevented, true);
+  assert.equal(press(input(), "/").defaultPrevented, false); // The reader types it.
+  assert.equal(press(dialog(), "/").defaultPrevented, true);
+  press(input(), "j");
+  assert.deepEqual(heard, ["j"]);
 });
 
 test("on the search page its own field takes the focus", async (t) => {

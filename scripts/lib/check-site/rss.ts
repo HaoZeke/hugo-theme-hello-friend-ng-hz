@@ -1,0 +1,73 @@
+// The RSS feeds of a language: the one of its home page, and those of its sections with articles.
+
+import { isDeepStrictEqual } from "node:util";
+import { linkedPath, ownPath, serverPath } from "./addresses.ts";
+import type { Site } from "./site.ts";
+import type { Language } from "./sitemap.ts";
+import { contentsOf, decodeText, rawAttribute, textsOf } from "./xml.ts";
+
+const STYLESHEET = /<\?xml-stylesheet\b([\s\S]*?)\?>/g;
+const ITEM = /<item\b[^>]*>([\s\S]*?)<\/item>/g;
+const LINK = /<link>([\s\S]*?)<\/link>/g;
+const CATEGORY = /<category\b[^>]*>([\s\S]*?)<\/category>/g;
+const CREATOR = /<dc:creator>([\s\S]*?)<\/dc:creator>/g;
+
+/** Checks the feeds that a language has. Returns their number. */
+export function checkRssFeeds(language: Language, site: Site): number {
+  const folders = ["", ...site.options.sections.map((section) => `/${section}`)];
+  const paths = folders.map((folder) => `${language.prefix}${folder}/index.xml`);
+  const feeds = paths.filter((path) => site.files.exists(path));
+  for (const feed of feeds) checkFeed(feed, language, site);
+  return feeds.length;
+}
+
+function checkFeed(feed: string, language: Language, site: Site): void {
+  const xml = site.files.read(feed);
+  const problem = stylesheetProblem(xml, feed, site);
+  if (problem) site.report(feed, problem);
+  const items = contentsOf(xml, ITEM);
+  if (!items.length && language.articles.size) site.report(feed, "empty RSS feed");
+  for (const item of items) checkItem(item, feed, language, site);
+}
+
+/** With a stylesheet, a browser shows a feed as a page. Without one, it shows the source. */
+function stylesheetProblem(xml: string, feed: string, site: Site): string | undefined {
+  const [instruction] = contentsOf(xml, STYLESHEET);
+  if (instruction === undefined) return "missing <?xml-stylesheet?> XSLT processing instruction";
+  const address = rawAttribute(instruction, "href");
+  if (rawAttribute(instruction, "type")?.toLowerCase() !== "text/xsl" || !address) {
+    return "invalid <?xml-stylesheet?> attributes";
+  }
+  const href = decodeText(address);
+  const path = linkedPath(href, feed, site);
+  if (path === null || !site.files.exists(path)) return `missing XSLT stylesheet ${href}`;
+  const isStylesheet = /<xsl:(?:stylesheet|transform)\b/.test(site.files.read(path));
+  return isStylesheet ? undefined : `invalid XSLT stylesheet ${path}`;
+}
+
+function checkItem(item: string, feed: string, { articles }: Language, site: Site): void {
+  const [link] = textsOf(item, LINK);
+  const url = link === undefined ? null : URL.parse(link, site.home);
+  const path = ownPath(url, site);
+  if (path === null) {
+    site.report(feed, linkProblem(link, url));
+    return;
+  }
+  const report = (reason: string): void => site.report(`${feed} ${path}`, reason);
+  const categories = textsOf(item, CATEGORY);
+  if (!categories.every(Boolean)) report("empty RSS <category>");
+  const article = articles.get(path);
+  if (!article) return;
+
+  if (article.topics.size && !categories.length) report("missing RSS <category> for tagged article");
+  const creators = textsOf(item, CREATOR);
+  const mustAgree = site.options.strictAuthors || (creators.length > 0 && article.authors.length > 0);
+  const agree = creators.length > 0 && isDeepStrictEqual(creators, article.authors);
+  if (mustAgree && !agree) report("wrong RSS creator");
+}
+
+/** Why an item does not lead to a page of this site. */
+function linkProblem(link: string | undefined, url: URL | null): string {
+  if (link === undefined) return "missing item link";
+  return url && serverPath(url) !== null ? `off-origin or invalid item link ${link}` : "invalid item link";
+}

@@ -1,0 +1,880 @@
+// The check of a built site. A site is an object here: the text of its files by their paths.
+
+import assert from "node:assert/strict";
+import { join } from "node:path";
+import { type TestContext, test } from "node:test";
+import { readOptions } from "./check-site.ts";
+import { type Result, checkSite } from "./lib/check-site/site.ts";
+import { detectBasePath } from "./lib/check-site/sitemap.ts";
+import { loadParser } from "./lib/html.ts";
+import { folderWith, runScript } from "./test-support/folder.ts";
+
+type Files = Record<string, string>;
+
+const HOST = "https://example.org";
+
+function page(title: string, content = "", head = ""): string {
+  return `<!doctype html>
+<html lang="en">
+<head><title>${title}</title><link rel="stylesheet" href="/css/site.css">${head}</head>
+<body>
+<header><a href="/">Notes</a></header>
+<main><h1>${title}</h1>${content}</main>
+<script src="/js/site.js"></script>
+</body>
+</html>`;
+}
+
+function article(title: string, authors: string[], content: string): string {
+  const byline = authors.map((name) => `<span class="p-author">${name}</span>`).join(" and ");
+  const posting = { "@type": "BlogPosting", author: authors.map((name) => ({ name })) };
+  return page(
+    title,
+    `<article class="h-entry"><p>By ${byline}</p>${content}</article>`,
+    `<meta name="author" content="${authors.join(", ")}">
+<script type="application/ld+json">${JSON.stringify(posting)}</script>`,
+  );
+}
+
+const PAGES: Files = {
+  "/": page("Notes", '<a href="/posts/">Posts</a>'),
+  "/posts/": page(
+    "Posts",
+    `<p class="archive-entry"><a class="archive-title" href="/posts/a/">Arrays</a>
+<a class="archive-source" href="/posts/a/#article-code" aria-label="Code for Arrays">Code</a></p>`,
+  ),
+  "/posts/a/": article(
+    "Arrays",
+    ["Ada"],
+    `<p class="article-terms"><a href="/tags/cpp/">C++</a></p>
+<p class="series-position"><a href="/series/letters/">Letters</a> Part 1 of 2
+<a href="/snippets/b/" aria-label="Next part, Bindings">Next</a></p>
+<nav class="series-index"><a href="/series/letters/">All parts</a>
+<a class="series-part" href="/posts/a/" aria-current="page">Arrays</a>
+<a class="series-part" href="/snippets/b/">Bindings</a></nav>
+<h2 id="setup">Setup</h2>
+<aside id="article-code" class="post-code">Code</aside>`,
+  ),
+  "/snippets/b/": article(
+    "Bindings",
+    ["Ada", "Emmy"],
+    `<p class="series-position"><a href="/series/letters/">Letters</a> Part 2 of 2
+<a href="/posts/a/" aria-label="Previous part, Arrays">Previous</a></p>`,
+  ),
+  "/series/letters/": page(
+    "Letters",
+    `<p class="series-entry"><a class="series-part" href="/posts/a/">Arrays</a>
+<a class="series-source" href="/posts/a/#article-code" aria-label="Code for Arrays">Code</a></p>
+<p class="series-entry"><a class="series-part" href="/snippets/b/">Bindings</a></p>`,
+  ),
+  "/tags/cpp/": page("C++"),
+  "/feeds/": page(
+    "Feeds",
+    '<a href="/index.xml">RSS</a> <a href="/feed.json">JSON</a> <a href="/blogroll.opml">OPML</a>',
+  ),
+  "/blogroll/": page(
+    "Blogroll",
+    `<ul class="directory-list"><li><a href="https://other.example/">Other</a></li></ul>
+<a href="/blogroll.opml">OPML</a>`,
+  ),
+};
+
+const sitemap = (...paths: string[]): string =>
+  `<urlset>${paths.map((path) => `<url><loc>${HOST}${path}</loc></url>`).join("")}</urlset>`;
+
+const INDEX = [
+  {
+    title: "Arrays",
+    link: "/posts/a/",
+    section: "posts",
+    terms: [{ kind: "tags", title: "C++", path: "/tags/cpp/" }],
+  },
+  { title: "Bindings", link: "/snippets/b/", section: "snippets", terms: [] },
+];
+
+const FEED = {
+  version: "https://jsonfeed.org/version/1.1",
+  title: "Notes",
+  home_page_url: `${HOST}/`,
+  feed_url: `${HOST}/feed.json`,
+  items: [
+    {
+      id: `${HOST}/snippets/b/`,
+      url: `${HOST}/snippets/b/`,
+      title: "Bindings",
+      date_published: "2026-12-21T08:00:00Z",
+      authors: [{ name: "Ada" }, { name: "Emmy" }],
+      content_html: "<p>Text</p>",
+    },
+    {
+      id: `${HOST}/posts/a/`,
+      url: `${HOST}/posts/a/`,
+      title: "Arrays",
+      date_published: "2026-12-20T08:00:00.5+01:00",
+      authors: [{ name: "Ada" }],
+      tags: ["C++"],
+      content_html: '<p id="top"><a href="#setup">Setup</a> <img src="/plot.png" alt="Plot"></p>',
+    },
+  ],
+};
+
+const rss = (...items: string[]): string => `<?xml version="1.0" encoding="utf-8"?>
+<?xml-stylesheet type="text/xsl" href="/rss.xsl"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel>
+<link>${HOST}/</link>${items.join("")}</channel></rss>`;
+
+const ARRAYS = `<item><link>${HOST}/posts/a/</link>
+<category>C++</category><dc:creator>Ada</dc:creator></item>`;
+const BINDINGS = `<item><link>${HOST}/snippets/b/</link>
+<dc:creator>Ada</dc:creator><dc:creator>Emmy</dc:creator></item>`;
+
+const OPML = `<?xml version="1.0"?>
+<opml version="2.0"><head><title>Blogroll</title></head><body>
+<outline text="Other" xmlUrl="https://other.example/index.xml" htmlUrl="https://other.example/"/>
+</body></opml>`;
+
+/** A site in which everything is as it should be. */
+const SITE: Files = {
+  ...PAGES,
+  "/sitemap.xml": sitemap(...Object.keys(PAGES)),
+  "/404.html": page("Not found"),
+  "/css/site.css": "body { color: black }",
+  "/js/site.js": "",
+  "/plot.png": "",
+  "/index.json": JSON.stringify(INDEX),
+  "/feed.json": JSON.stringify(FEED),
+  "/index.xml": rss(BINDINGS, ARRAYS),
+  "/posts/index.xml": rss(ARRAYS),
+  "/rss.xsl": '<xsl:stylesheet version="1.0"></xsl:stylesheet>',
+  "/blogroll.opml": OPML,
+};
+
+const parser = await loadParser();
+
+/** Checks a site with the options of the command. */
+function check(files: Files, ...argv: string[]): Result {
+  const nameOf = (path: string): string | undefined => [path, `${path}/`].find((name) => Object.hasOwn(files, name));
+  const exists = (path: string): boolean => nameOf(path) !== undefined;
+  const read = (path: string): string => files[nameOf(path) ?? ""] ?? assert.fail(`There is no ${path}`);
+  return checkSite({ exists, read }, readOptions(argv) ?? assert.fail("This asks for the help"), parser);
+}
+
+/** The site after a change in one file. */
+function changed(path: string, from: string, to: string, files = SITE): Files {
+  const text = files[path] ?? "";
+  assert.ok(text.includes(from), `${path} does not have ${from}`);
+  return { ...files, [path]: text.replace(from, () => to) };
+}
+
+function without(...paths: string[]): Files {
+  return Object.fromEntries(Object.entries(SITE).filter(([path]) => !paths.includes(path)));
+}
+
+function withPages(pages: Files): Files {
+  return { ...SITE, ...pages, "/sitemap.xml": sitemap(...Object.keys(PAGES), ...Object.keys(pages)) };
+}
+
+/** What to replace in a file, and all messages that this leads to. */
+type Change = [from: string, to: string, ...messages: string[]];
+
+function checkChanges(path: string, changes: Change[], ...argv: string[]): void {
+  for (const [from, to, ...messages] of changes) {
+    const { errors } = check(changed(path, from, to), ...argv);
+    assert.deepEqual(errors.sort(), messages.sort(), `${path}: ${from} → ${to}`);
+  }
+}
+
+/** What is wrong with the first article after this markup is added to it. */
+function problemsWith(markup: string): string[] {
+  const { errors } = check(changed("/posts/a/", "</article>", `${markup}</article>`));
+  return errors.map((error) => error.replace("/posts/a/: ", "")).sort();
+}
+
+test("a site in which everything is right passes", () => {
+  const { errors, ...counts } = check(SITE);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(counts, { pages: 8, articles: 2, searchEntries: 2, feedItems: 2, rssFeeds: 2, opmlFeeds: 1 });
+  const everything = ["--strict-authors", "--require-index", "--require-feed", "--require-404", "--feed-limit=2"];
+  assert.deepEqual(check(SITE, ...everything).errors, []);
+});
+
+test("a page has one main part and one heading", () => {
+  const message = "/: expected one main and one named h1";
+  checkChanges("/", [
+    ["<main>", "<div>", message],
+    ["</main>", "</main><main></main>", message],
+    ["</main>", "<h1>More</h1></main>", message],
+    ["<h1>Notes</h1>", "<h1> </h1>", message],
+    ["<h1>Notes</h1>", "", message],
+  ]);
+});
+
+test("markup that is not safe, or has no name for a reader, is reported", () => {
+  const cases: [markup: string, ...problems: string[]][] = [
+    ['<h3 id="setup">Setup</h3>', "duplicate #setup"],
+    ['<p onclick="go()">Go</p>', "inline event handler onclick on <p>"],
+    ['<a href=" JavaScript:go()">Go</a>', "unsafe URL scheme in href on <a>"],
+    ['<iframe src="data:text/html,Go"></iframe>', "unsafe URL scheme in src on <iframe>"],
+    ['<form action="vbscript:go()"></form>', "unsafe URL scheme in action on <form>"],
+    ['<button formaction="javascript:go()">Go</button>', "unsafe URL scheme in formaction on <button>"],
+    ["<script>go()</script>", "inline script without src"],
+    ['<script type="module">go()</script>', "inline script without src"],
+    ["<style>p { color: red ! IMPORTANT }</style>", "inline <style> uses !important"],
+    ['<img src="/plot.png" role="img">', "missing alt for /plot.png"],
+    ["<img>", "missing alt for undefined"],
+    ["<p>\\[ x</p><p>\\]</p>", "split display math delimiter"],
+    ["<p>\\begin{align} x \\end{equation}</p>", "split display math delimiter"],
+    ["<p>\\[ \\begin{align} \\] \\end{align}</p>", "split display math delimiter"],
+    ['<input type="Checkbox" aria-label=" " title=" ">', "unlabelled checkbox"],
+    ['<label for="box"> </label><input type="checkbox" id="box">', "unlabelled checkbox"],
+    ['<label for="other">Wrap <input type="checkbox"></label>', "unlabelled checkbox"],
+    ['<label>Wrap <button>Go</button><input type="checkbox"></label>', "unlabelled checkbox"],
+    ['<i id="name"></i><input type="checkbox" aria-labelledby="name other">', "unlabelled checkbox"],
+    ["<dialog><button>Close</button></dialog>", "unlabelled <dialog>"],
+    ['<dialog aria-label="Find"><button> </button></dialog>', "<dialog> missing labelled close button"],
+    [
+      '<dialog aria-label="Keys" class="Shortcuts"><button>Close</button></dialog>',
+      "shortcuts <dialog> missing <kbd> hints",
+    ],
+  ];
+  for (const [markup, ...problems] of cases) assert.deepEqual(problemsWith(markup), problems, markup);
+});
+
+test("markup that is safe, and has a name in one of the possible ways, passes", () => {
+  const dataTypes = ["application/ld+json", "Application/JSON; charset=utf-8", "text/plain", "math/tex", "importmap"];
+  const cases = [
+    '<img alt=""><img role="none"><img role="presentation"><img aria-hidden="true">',
+    '<a href="data:text/plain,Go">Go</a>',
+    ...[...dataTypes, "speculationrules"].map((type) => `<script type="${type}">{}</script>`),
+    '<style>/* !important */ p::before { content: "!important" }</style>',
+    "<p>\\[ \\begin{align*} x \\\\[2pt] y \\end{align*} \\]</p><p><code>\\[</code></p>",
+    '<input type="checkbox" aria-label="Wrap"><input type="checkbox" title="Wrap">',
+    '<label for="box">Wrap</label><input type="checkbox" id="box">',
+    '<label>Wrap <input type="hidden"><input type="checkbox"></label>',
+    '<i id="name">Wrap</i><input type="checkbox" aria-labelledby="other name">',
+    '<b id="keys">Keys</b><dialog aria-labelledby="keys"><button aria-label="Close"></button></dialog>',
+    '<dialog aria-label="Keys" id="shortcuts"><button>Close</button><kbd>?</kbd></dialog>',
+  ];
+  for (const markup of cases) assert.deepEqual(problemsWith(markup), [], markup);
+});
+
+test("a link on the site leads to a page or a file, and its anchor to an element", () => {
+  const cases: [href: string, ...problems: string[]][] = [
+    ["https://[", "invalid URL https://["],
+    ["/%ZZ", "unsafe URL /%ZZ"],
+    ["/a%5Cb", "unsafe URL /a%5Cb"],
+    ["/%2e%2e%2fa", "unsafe URL /%2e%2e%2fa"],
+    ["/posts/c/", "missing /posts/c/"],
+    ["c.html", "missing /posts/a/c.html"],
+    ["#%ZZ", "malformed anchor #%ZZ"],
+    ["#steps:~:text=Set", "missing /posts/a/#steps"],
+    ["/snippets/b#steps", "missing /snippets/b#steps"],
+    ["/snippets/b/index.html#steps", "missing /snippets/b/index.html#steps"],
+    ["#"],
+    ["?a=1#setup"],
+    ["#setup:~:text=Set"],
+    ["#:~:text=Set"],
+    ["/snippets/b"],
+    ["/snippets/b/index.html"],
+    ["/posts/%61/#setup"],
+    ["/plot.png#x"],
+    ["//other.example/a"],
+    ["http://example.org/a"],
+    ["https://example.org:8443/a"],
+    ["mailto:ada@example.org"],
+  ];
+  for (const [href, ...problems] of cases) assert.deepEqual(problemsWith(`<a href="${href}">Link</a>`), problems, href);
+});
+
+test("the files that a page loads or names as feeds are on the site as well", () => {
+  const feedTypes = ["application/rss+xml", "application/atom+xml", "application/feed+json", "text/x-opml"];
+  const cases = [
+    ...["script", "source", "audio", "video"].map((tag) => `<${tag} src="/b"></${tag}>`),
+    '<img alt="" src="/b">',
+    '<link rel="preload Stylesheet" href="/b">',
+    ...feedTypes.map((type) => `<link rel="alternate" type="${type}" href="/b">`),
+  ];
+  for (const markup of cases) assert.deepEqual(problemsWith(markup), ["missing /b"], markup);
+  const others = [
+    '<link rel="icon" href="/b">',
+    '<link rel="alternate" hreflang="de" href="/b">',
+    '<link rel="alternate" type="text/x-opml" href="//other.example/b">',
+    '<link rel="stylesheet" href="//other.example/b">',
+  ];
+  assert.deepEqual(problemsWith(others.join("")), []);
+});
+
+test("styles have no !important, unless the site says that a file may have it", () => {
+  const files = changed("/css/site.css", "black", "black !important");
+  const message = "/css/site.css: CSS bundle contains !important";
+  assert.deepEqual(check(files).errors, [message]);
+  assert.deepEqual(check(files, "--ignore-css", "^site").errors, [message]);
+  assert.deepEqual(check(files, "--ignore-css", "/site\\.css$").errors, []);
+  assert.deepEqual(check(changed("/css/site.css", "}", "/* ! important */ }")).errors, []);
+
+  const otherStyle = { ...SITE, "/css/404.css": "p { margin: 0!important }" };
+  const { errors } = check(changed("/404.html", "/css/site.css", "/css/404.css", otherStyle));
+  assert.deepEqual(errors, ["/css/404.css: CSS bundle contains !important"]);
+});
+
+test("with strict authors, everything about an article names the same authors", () => {
+  const byline = "/posts/a/: inconsistent article byline";
+  const posting = "/posts/a/: wrong BlogPosting author";
+  const feed = "feed.json /posts/a/: wrong feed byline";
+  const rssFeed = "/index.xml /posts/a/: wrong RSS creator";
+  const everywhere = [byline, posting, feed, rssFeed, "/posts/index.xml /posts/a/: wrong RSS creator"];
+  const json = '{"@type":"BlogPosting","author":[{"name":"Ada"}]}';
+  const changes: Change[] = [
+    ['p-author">Ada', 'p-author">Emmy', ...everywhere],
+    ['p-author">Ada', 'p-author">', ...everywhere],
+    ['class="h-entry"', "", byline],
+    ["</article>", '<p class="h-entry"></p></article>', byline],
+    ['content="Ada"', 'content="Emmy"', byline],
+    [' content="Ada"', "", byline],
+    ['{"name":"Ada"}', '{"name":"Emmy"}', posting],
+    ['{"name":"Ada"}', '{"name":" "}', posting],
+    ['"BlogPosting"', '"Article"', posting],
+    ['"BlogPosting"', "BlogPosting", posting, "/posts/a/: invalid JSON-LD"],
+    [json, "null", posting],
+    [json, '{"@type":["Article","BlogPosting"],"author":"Ada"}'],
+    [json, '[5,{"@type":"BlogPosting","author":[" Ada "]}]'],
+    [json, '{"@graph":[{"@type":"Person"},{"@type":"BlogPosting","author":{"name":"Ada"}}]}'],
+  ];
+  checkChanges("/posts/a/", changes, "--strict-authors");
+
+  const authors = '"authors":[{"name":"Ada"}],';
+  checkChanges("/feed.json", [[authors, '"authors":["Emmy"],', feed], [authors, "", feed]], "--strict-authors");
+  const creator = "<dc:creator>Ada</dc:creator></item>";
+  const otherCreators: Change[] = [
+    [creator, "<dc:creator>Emmy</dc:creator></item>", rssFeed],
+    [creator, "</item>", rssFeed],
+  ];
+  checkChanges("/index.xml", otherCreators, "--strict-authors");
+});
+
+test("otherwise the first place with names tells the authors, and a feed may leave them out", () => {
+  const problemsOf = (files: Files, ...authors: string[]): string[] => {
+    const feed = changed("/feed.json", '"authors":[{"name":"Ada"}]', `"authors":${JSON.stringify(authors)}`, files);
+    return check(feed, "--no-rss").errors;
+  };
+  const wrong = ["feed.json /posts/a/: wrong feed byline"];
+  let files = changed("/posts/a/", '[{"name":"Ada"}]', '"Emmy"');
+  files = changed("/posts/a/", 'content="Ada"', 'content="Grace, Ada,"', files);
+  assert.deepEqual(problemsOf(files, "Ada"), []);
+  assert.deepEqual(problemsOf(files, "Emmy"), wrong);
+  files = changed("/posts/a/", 'class="p-author"', "", files);
+  assert.deepEqual(problemsOf(files, "Emmy"), []);
+  assert.deepEqual(problemsOf(files, "Grace", "Ada"), wrong);
+  files = changed("/posts/a/", "BlogPosting", "Article", files);
+  assert.deepEqual(problemsOf(files, "Grace", "Ada"), []);
+  assert.deepEqual(problemsOf(files, "Ada", "Grace"), wrong);
+  files = changed("/posts/a/", 'name="author"', "", files);
+  assert.deepEqual(problemsOf(files, "Anybody"), []);
+
+  checkChanges("/feed.json", [['"authors":[{"name":"Ada"}],', ""]]);
+  checkChanges("/index.xml", [
+    ["<dc:creator>Ada</dc:creator></item>", "</item>"],
+    ["Ada</dc:creator></item>", "Emmy</dc:creator></item>", "/index.xml /posts/a/: wrong RSS creator"],
+  ]);
+});
+
+test("the archive of a series and its parts agree about their order", () => {
+  const archive = "/series/letters/";
+  const order = `${archive}: wrong reading order at /posts/a/`;
+  const list = `/posts/a/: wrong chapter list for ${archive}`;
+  const position = `<p class="series-position"><a href="${archive}">`;
+  checkChanges("/posts/a/", [
+    ["Part 1 of 2", "Part 1 of 3", order],
+    ["Next part,", "Next,", order],
+    [
+      position,
+      '<p class="series-position"><a href="//other.example/">',
+      "/posts/a/: invalid series navigation",
+      "/posts/a/: absent from null",
+      order,
+      list,
+    ],
+    [' aria-current="page"', "", `/posts/a/: invalid reading list for ${archive}`],
+    ['href="/snippets/b/">Bindings', 'href="/posts/a/">Bindings', list],
+    [
+      `<nav class="series-index"><a href="${archive}">`,
+      '<nav class="series-index"><a>',
+      "/posts/a/: invalid reading list for null",
+      "/posts/a/: wrong chapter list for null",
+    ],
+  ]);
+  checkChanges("/snippets/b/", [
+    ["Previous part,", "Next part,", `${archive}: wrong reading order at /snippets/b/`],
+    [position, `${position}</a></p>${position}`, "/snippets/b/: invalid series navigation"],
+  ]);
+  checkChanges(archive, [
+    [
+      'class="series-part" href="/snippets/b/"',
+      'class="series-part" href="/posts/a/"',
+      `${archive}: duplicate series entry`,
+      `${archive}: wrong code link count for /posts/a/`,
+      order,
+      list,
+      `/snippets/b/: absent from ${archive}`,
+    ],
+    [
+      'class="series-part" href="/snippets/b/"',
+      'class="series-part" href="//other.example/"',
+      `${archive}: missing or ambiguous article link`,
+      `${archive}: wrong code link count for null`,
+      `${archive}: wrong reading order at null`,
+      order,
+      list,
+      `/snippets/b/: absent from ${archive}`,
+    ],
+  ]);
+  const { errors } = check(withPages({ "/series/numbers/": page("Numbers") }));
+  assert.deepEqual(errors, ["/series/numbers/: empty series"]);
+});
+
+test("a list links to the code of an article exactly when the article has code", () => {
+  const link = "/posts/: wrong code link for /posts/a/";
+  const count = "/posts/: wrong code link count for /posts/a/";
+  const noArticle = "/posts/: missing or ambiguous article link";
+  checkChanges("/posts/", [
+    ["/posts/a/#article-code", "/posts/a/#setup", link],
+    ["/posts/a/#article-code", "//other.example/posts/a/#article-code", link],
+    [' href="/posts/a/#article-code"', "", link],
+    ["Code for Arrays", "Arrays", link],
+    [' aria-label="Code for Arrays"', "", link],
+    ['<a class="archive-source"', '<b class="archive-source"', link],
+    ["archive-source", "source", count],
+    [
+      "archive-title",
+      "title",
+      noArticle,
+      "/posts/: wrong code link for undefined",
+      "/posts/: wrong code link count for undefined",
+    ],
+    [
+      'href="/posts/a/">',
+      'href="//other.example/">',
+      noArticle,
+      "/posts/: wrong code link for null",
+      "/posts/: wrong code link count for null",
+    ],
+    ["</p>", '<a class="archive-title" href="/posts/a/">Arrays</a></p>', noArticle],
+  ]);
+  checkChanges("/posts/a/", [["post-code", "code", count, "/series/letters/: wrong code link count for /posts/a/"]]);
+  const part = '<b class="series-part" aria-current="page">Arrays</b>';
+  const code = '<a class="series-source" href="#article-code" aria-label="Code for Arrays">Code</a>';
+  assert.deepEqual(problemsWith(`<p class="series-entry">${part} ${code}</p>`), []);
+});
+
+test("the search index has every article once, with the topics on its page", () => {
+  const invalid = "index.json: invalid entry /posts/a/";
+  const missing = "index.json: missing /posts/a/";
+  const topic = "/posts/a/: inconsistent topic /tags/cpp/ in search";
+  const topics = "/posts/a/: missing topics in search";
+  const term = '{"kind":"tags","title":"C++","path":"/tags/cpp/"}';
+  checkChanges("/index.json", [
+    ["[", "", "index.json: invalid JSON"],
+    ['"link":"/posts/a/"', '"link":"/a/"', "index.json: invalid entry /a/", missing],
+    ['"link":"/posts/a/"', '"link":"https://["', "index.json: invalid entry https://[", missing],
+    ['"link":"/posts/a/",', "", "index.json: invalid entry /undefined", missing],
+    ['"/snippets/b/"', '"/posts/a/"', invalid, "index.json: missing /snippets/b/"],
+    ['"title":"Arrays"', '"title":""', invalid, missing],
+    ['"section":"posts"', '"section":"a"', invalid, missing],
+    [term, "", topics],
+    [`[${term}]`, "null", topics],
+    [term, `${term},${term}`, topic],
+    ['"kind":"tags"', '"kind":"series"', topic, topics],
+    ['"C++"', '"Cpp"', topic, topics],
+    ['"path":"/tags/cpp/"', '"path":"/tags/c/"', "/posts/a/: inconsistent topic /tags/c/ in search", topics],
+    ['"path":"/tags/cpp/"', '"path":"//b.example/"', "/posts/a/: inconsistent topic //b.example/ in search", topics],
+  ]);
+  checkChanges("/tags/cpp/", [["<h1>C++", "<h1>Cpp", topic, topics]]);
+  checkChanges("/posts/a/", [
+    [">C++<", ">Cpp<", topic, topics],
+    ['href="/tags/cpp/"', 'href="//other.example/"', topic],
+  ]);
+  assert.deepEqual(check({ ...SITE, "/index.json": "{}" }).errors, ["index.json: expected array"]);
+});
+
+test("the JSON feed follows its format, and its items are the articles from new to old", () => {
+  const invalid = "feed.json: invalid entry /posts/a/";
+  const badTags = "feed.json /posts/a/: invalid JSON Feed tags";
+  const singular = "deprecated JSON Feed 1.0 singular author";
+  const id = `"id":"${HOST}/posts/a/"`;
+  const url = `"url":"${HOST}/posts/a/"`;
+  const date = '"2026-12-20T08:00:00.5+01:00"';
+  const tags = '"tags":["C++"]';
+  checkChanges("/feed.json", [
+    ["{", "", "feed.json: invalid JSON"],
+    ['"items"', '"entries"', "feed.json: expected items array"],
+    ["version/1.1", "version/1", "feed.json: expected JSON Feed 1.1 version"],
+    ['"title":"Notes"', '"title":" "', "feed.json: missing feed title"],
+    ['"title":"Notes"', '"title":5', "feed.json: missing feed title"],
+    ['"title":"Notes"', '"title":"Notes","author":{}', `feed.json: ${singular}`],
+    [`"${HOST}/"`, `"${HOST}/a/"`, `feed.json: wrong home_page_url ${HOST}/a/`],
+    [`,"feed_url":"${HOST}/feed.json"`, "", "feed.json: wrong feed_url undefined"],
+    [id, '"id":"a"', invalid],
+    [url, '"url":"https://["', "feed.json: invalid entry https://["],
+    [`${id},${url}`, `"id":"${HOST}/snippets/b/","url":"${HOST}/snippets/b/"`, "feed.json: invalid entry /snippets/b/"],
+    ['"title":"Arrays"', '"title":""', invalid],
+    ['"content_html":"<p id', '"content_html":"","html":"<p id', invalid],
+    [date, '"2026-12-22T08:00:00Z"', invalid],
+    [date, '"2026-13-20T08:00:00Z"', invalid],
+    [date, '"2026-12-20"', invalid],
+    [tags, '"tags":"C++"', badTags],
+    [tags, '"tags":["C++"," "]', badTags],
+    [tags, '"tags":[5]', badTags],
+    [tags, '"author":null', `feed.json /posts/a/: ${singular}`],
+    [' alt=\\"Plot\\"', "", "feed.json /posts/a/: missing alt for /plot.png"],
+    ["#setup", "#steps", "feed.json /posts/a/: missing /posts/a/#steps"],
+    ["/plot.png", "b.png", "feed.json /posts/a/: missing /posts/a/b.png"],
+  ]);
+});
+
+test("the JSON feed has as many items as the site says, or some of the articles", () => {
+  const problemsOf = (items: unknown[], ...argv: string[]): string[] =>
+    check({ ...SITE, "/feed.json": JSON.stringify({ ...FEED, items }) }, ...argv).errors;
+  const wrongCount = "feed.json: unexpected entry count";
+  assert.deepEqual(problemsOf(FEED.items.slice(1)), []);
+  assert.deepEqual(problemsOf([]), [wrongCount]);
+  assert.deepEqual(problemsOf([5, ...FEED.items]), [wrongCount, "feed.json: invalid entry /undefined"]);
+  assert.deepEqual(problemsOf([], "--sections=notes", "--no-index"), []);
+  for (const limit of ["2", "3"]) assert.deepEqual(problemsOf(FEED.items, "--feed-limit", limit), []);
+  for (const limit of ["0", "1"]) assert.deepEqual(problemsOf(FEED.items, "--feed-limit", limit), [wrongCount]);
+});
+
+test("an RSS feed has a stylesheet, and items that lead to pages of the site", () => {
+  const attributes = "/index.xml: invalid <?xml-stylesheet?> attributes";
+  const link = `<link>${HOST}/posts/a/</link>`;
+  const creator = "Ada</dc:creator></item>";
+  checkChanges("/index.xml", [
+    ["<?xml-stylesheet", "<?style", "/index.xml: missing <?xml-stylesheet?> XSLT processing instruction"],
+    ["text/xsl", "text/css", attributes],
+    [' type="text/xsl"', "", attributes],
+    ["/rss.xsl", "", attributes],
+    ['type="text/xsl" href="/rss.xsl"', "href = '&#x2F;rss.xsl' type = 'TEXT/XSL'"],
+    ["/rss.xsl", "/a&amp;b.xsl", "/index.xml: missing XSLT stylesheet /a&b.xsl"],
+    ["/rss.xsl", "//other.example/a.xsl", "/index.xml: missing XSLT stylesheet //other.example/a.xsl"],
+    [link, "", "/index.xml: missing item link"],
+    [link, "<link>https://[</link>", "/index.xml: invalid item link"],
+    [link, "<link>/%ZZ</link>", "/index.xml: invalid item link"],
+    [link, "<link>//other.example/</link>", "/index.xml: off-origin or invalid item link //other.example/"],
+    [link, `<link>${HOST}/about/</link>`],
+    ["<category>C++", "<category> ", "/index.xml /posts/a/: empty RSS <category>"],
+    ["<category>C++</category>", "", "/index.xml /posts/a/: missing RSS <category> for tagged article"],
+    [creator, "<![CDATA[ Ada ]]></dc:creator></item>"],
+    [creator, "&#65;d&#x61;</dc:creator></item>"],
+  ]);
+  const invalid = "invalid XSLT stylesheet /rss.xsl";
+  checkChanges("/rss.xsl", [["<xsl:stylesheet", "<html", `/index.xml: ${invalid}`, `/posts/index.xml: ${invalid}`]]);
+
+  const empty = { ...SITE, "/index.xml": rss() };
+  assert.deepEqual(check(empty).errors, ["/index.xml: empty RSS feed"]);
+  assert.deepEqual(check(empty, "--sections=notes", "--no-index", "--no-feed").errors, []);
+  assert.deepEqual(check({ ...SITE, "/index.xml": "" }, "--no-rss"), { ...check(SITE), rssFeeds: 0 });
+});
+
+test("an OPML file has a title, and outlines with a name and web addresses", () => {
+  const path = "/blogroll.opml";
+  const nameless = `${path}: <outline> missing non-empty text attribute`;
+  checkChanges(path, [
+    ['<?xml version="1.0"?>', "", `${path}: missing XML declaration`],
+    ['version="2.0"', 'version="1.0"', `${path}: expected OPML 2.0`],
+    ["<title>Blogroll</title>", "", `${path}: missing <head><title>`],
+    ["</body>", "", `${path}: missing <body>`],
+    ["<outline", "<line", `${path}: no <outline> entries`],
+    ['text="Other"', 'text=" "', nameless],
+    ['text="Other"', "", nameless],
+    ['xmlUrl="https:', 'xmlUrl="ftp:', `${path}: invalid xmlUrl ftp://other.example/index.xml`],
+    ['htmlUrl="https://other.example/"', 'htmlUrl=""', `${path}: invalid htmlUrl `],
+    ['htmlUrl="https://other.example/"', ""],
+    ['version="2.0"', "version = '2.0'"],
+    ['text="Other"', "text='&#79;ther'"],
+  ]);
+});
+
+test("every OPML file is checked: those in the usual places, and those that a page names", () => {
+  const problem = "expected OPML 2.0";
+  const opml = OPML.replace('version="2.0"', "");
+  for (const place of ["/index.opml", "/feeds/index.opml", "/blogroll/blogroll.opml", "/blogroll/index.opml"]) {
+    const { errors, opmlFeeds } = check({ ...SITE, [place]: opml });
+    assert.deepEqual([errors, opmlFeeds], [[`${place}: ${problem}`], 2]);
+  }
+  const link = '<link rel="alternate" type="text/x-opml" href="/a.opml">';
+  const files = changed("/posts/a/", "</article>", `${link}</article>`, { ...SITE, "/a.opml": opml });
+  assert.deepEqual(check(files).errors, [`/a.opml: ${problem}`]);
+});
+
+test("the page of feeds links to all of them, and the blogroll to its OPML file", () => {
+  checkChanges("/feeds/", [
+    ['href="/index.xml"', "", "/feeds/: missing link to /index.xml"],
+    ['href="/feed.json"', "", "/feeds/: missing link to /feed.json"],
+    ['href="/blogroll.opml"', "", "/feeds/: missing link to OPML feed"],
+  ]);
+  checkChanges("/blogroll/", [['href="/blogroll.opml"', "", "/blogroll/: missing link to OPML export"]]);
+
+  const withoutFeeds = without("/index.xml", "/feed.json", "/blogroll.opml");
+  const pages = { "/feeds/": page("Feeds"), "/blogroll/": page("Blogroll") };
+  assert.deepEqual(check({ ...withoutFeeds, ...pages }).errors, []);
+});
+
+test("a site in the blogroll has a web address and a name", () => {
+  const link = '<a href="https://other.example/">Other</a>';
+  checkChanges("/blogroll/", [
+    ["https://other", "ftp://other", "/blogroll/: unsafe external link ftp://other.example/"],
+    [">Other<", "> <", "/blogroll/: unlabelled external link https://other.example/"],
+    [">Other<", ' aria-label="Other"><'],
+    [link, '<a href="/"></a><a></a>'],
+  ]);
+});
+
+test("the page for wrong addresses has a way home, and is checked like the others", () => {
+  assert.deepEqual(check(without("/404.html")).errors, []);
+  assert.deepEqual(check(without("/404.html"), "--require-404").errors, ["/404.html: missing /404.html"]);
+  checkChanges("/404.html", [
+    ['<a href="/">', "<a>", "/404.html: missing recovery link to home"],
+    ["<main>", "", "/404.html: expected one main and one named h1"],
+    ["</main>", '<img></main><a href="/c/">C</a>', "/404.html: missing alt for undefined", "/404.html: missing /c/"],
+  ]);
+});
+
+test("the sitemap has the home page, and only pages that are there", () => {
+  const problemsOf = (xml: string): string[] => check({ ...SITE, "/sitemap.xml": xml }).errors;
+  assert.deepEqual(check({}).errors, ["sitemap.xml: missing sitemap.xml"]);
+  assert.deepEqual(problemsOf("<urlset></urlset>"), ["sitemap.xml: no URLs in sitemap.xml"]);
+  assert.deepEqual(problemsOf("<loc>posts/</loc>"), ["sitemap.xml: invalid first URL posts/"]);
+  assert.throws(() => problemsOf(sitemap("/%ZZ")), { message: `Malformed URL ${HOST}/%ZZ` });
+  assert.throws(() => problemsOf(sitemap("/a%5Cb")), { message: `Unsafe URL ${HOST}/a%5Cb` });
+
+  const withAddress = (address: string): string => `<url><loc>${address}</loc></url></urlset>`;
+  checkChanges("/sitemap.xml", [
+    ["</urlset>", withAddress(`${HOST}/posts/c/`), "sitemap.xml: missing file for /posts/c/"],
+    ["</urlset>", withAddress("https://other.example/"), "sitemap.xml: invalid entry https://other.example/"],
+    ["</urlset>", withAddress(`${HOST}/%ZZ`), `sitemap.xml: invalid entry ${HOST}/%ZZ`],
+    ["</urlset>", withAddress("posts/"), "sitemap.xml: invalid entry posts/"],
+    [`<url><loc>${HOST}/</loc></url>`, "", "sitemap.xml: missing home page /"],
+  ]);
+});
+
+test("an article is a page below one of the sections, but not a further page of its list", () => {
+  const files = withPages({ "/posts/page/2/": page("Posts"), "/notes/c/": page("Notes") });
+  assert.deepEqual(check(files), { ...check(SITE), pages: 10 });
+  const { articles, errors } = check(files, "--sections=/notes/, posts", "--no-index", "--no-feed");
+  assert.deepEqual([articles, errors], [2, []]);
+});
+
+test("the search index and the JSON feed can be required, or left out of the check", () => {
+  const missing = changed("/feeds/", 'href="/feed.json"', "", without("/index.json", "/feed.json"));
+  assert.deepEqual(check(missing).errors, []);
+  assert.deepEqual(check(missing, "--require-index").errors, ["index.json: missing /index.json"]);
+  assert.deepEqual(check(missing, "--require-feed").errors, ["feed.json: missing /feed.json"]);
+
+  const damaged = { ...SITE, "/index.json": "", "/feed.json": "" };
+  const messages = ["index.json: invalid JSON", "feed.json: invalid JSON"];
+  assert.deepEqual(check(damaged, "--require-index", "--require-feed").errors, messages);
+  assert.deepEqual(check(damaged, "--no-index", "--no-feed").errors, []);
+});
+
+/** The site in a folder of its server, such as "/blog/". */
+function inFolder(folder: string): Files {
+  const move = (text: string): string =>
+    text.replaceAll(`${HOST}/`, HOST + folder).replaceAll(/"\/(?!>)/g, `"${folder}`);
+  return Object.fromEntries(Object.entries(SITE).map(([path, text]) => [path, move(text)]));
+}
+
+test("a site can be in a folder of its server, and its links stay in there", () => {
+  const files = inFolder("/blog/");
+  const options = [[], ["--base-path", "blog"], ["--base-path=/blog/"], ["--base-path= /blog "]];
+  for (const argv of options) assert.deepEqual(check(files, ...argv), check(SITE), argv.join(" "));
+  assert.equal(check(files, "--base-path=/").pages, 0);
+
+  const link = '<a href="/posts/">Posts</a> <a href="/blog">Home</a>';
+  const { errors } = check(changed("/posts/a/", "</article>", `${link}</article>`, files));
+  assert.deepEqual(errors, ["/posts/a/: missing base path /blog/ in /posts/"]);
+});
+
+test("the base path is the innermost folder with all pages in which the first one is a file", () => {
+  const cases: [files: string[], addresses: string[], folder: string][] = [
+    [["/"], ["/"], "/"],
+    [["/"], ["/blog/"], "/blog/"],
+    [["/blog/"], ["/blog/"], "/"],
+    [["/", "/blog/"], ["/blog/"], "/blog/"],
+    [["/"], ["/blog/", "/posts/"], "/"],
+    [["/posts/a/"], ["/a/b/posts/a/", "/a/b/posts/c/"], "/a/b/"],
+    [["/"], ["/blog/", "https://other.example/", "posts/"], "/blog/"],
+    [[], ["/a/b/", "/a/c/"], "/a/"],
+    [["/sitemap.xml", "/en/sitemap.xml"], ["/en/sitemap.xml"], "/"],
+    [["/sitemap.xml", "/en/sitemap.xml"], ["/blog/en/sitemap.xml", "/blog/de/sitemap.xml"], "/blog/"],
+  ];
+  for (const [files, paths, folder] of cases) {
+    const addresses = paths.map((path) => (path.startsWith("/") ? HOST + path : path));
+    const isIndex = paths.every((path) => path.endsWith("/sitemap.xml"));
+    const exists = (path: string): boolean => files.includes(path);
+    const first = new URL(addresses[0] ?? "");
+    const found = detectBasePath(first, { name: "sitemap.xml", isIndex, addresses }, { exists, read: () => "" });
+    assert.equal(found, folder, paths.join(" "));
+  }
+});
+
+const sitemapIndex = (...paths: string[]): string =>
+  `<sitemapindex>${paths.map((path) => `<sitemap><loc>${HOST}${path}</loc></sitemap>`).join("")}</sitemapindex>`;
+
+/** The site as one language of a larger one, with all of its files in a folder such as "/en". */
+function inLanguage(prefix: string): Files {
+  const files = Object.entries(inFolder(`${prefix}/`));
+  return Object.fromEntries(files.map(([path, text]) => [prefix + path, text]));
+}
+
+const LANGUAGES: Files = {
+  ...inLanguage("/en"),
+  ...inLanguage("/de"),
+  "/sitemap.xml": sitemapIndex("/en/sitemap.xml", "/de/sitemap.xml"),
+  "/404.html": inFolder("/en/")["/404.html"] ?? "",
+};
+
+test("every language of a site is checked, with its own search index and feeds", () => {
+  const { errors, ...counts } = check(LANGUAGES, "--strict-authors", "--require-index", "--require-feed");
+  assert.deepEqual(errors, []);
+  assert.deepEqual(counts, { pages: 16, articles: 4, searchEntries: 4, feedItems: 4, rssFeeds: 4, opmlFeeds: 2 });
+
+  const cases: [path: string, ...change: Change][] = [
+    ["/de/index.json", "[", "", "de/index.json: invalid JSON"],
+    ["/de/index.json", '"/de/snippets/b/"', '"/en/snippets/b/"', "de/index.json: invalid entry /en/snippets/b/"],
+    ["/de/feed.json", `"${HOST}/de/"`, `"${HOST}/en/"`, `de/feed.json: wrong home_page_url ${HOST}/en/`],
+    ["/de/index.xml", " type=", " kind=", "/de/index.xml: invalid <?xml-stylesheet?> attributes"],
+    ["/de/blogroll.opml", 'version="2.0"', "", "/de/blogroll.opml: expected OPML 2.0"],
+    ["/de/feeds/", 'href="/de/index.xml"', "", "/de/feeds/: missing link to /de/index.xml"],
+    ["/404.html", 'href="/en/"', 'href="/de/"', "/404.html: missing recovery link to home"],
+  ];
+  for (const [path, from, to, message] of cases) {
+    const { errors } = check(changed(path, from, to, LANGUAGES));
+    assert.equal(errors[0], message, `${path}: ${from} → ${to}`);
+  }
+});
+
+test("the first language can be at the root of the site", () => {
+  const { "/sitemap.xml": english = "", ...files } = SITE;
+  const index = { "/sitemap.xml": sitemapIndex("/en/sitemap.xml", "/de/sitemap.xml"), "/en/sitemap.xml": english };
+  const site = { ...files, ...inLanguage("/de"), ...index };
+  assert.deepEqual(check(site), check(LANGUAGES));
+  const { errors } = check(changed("/en/sitemap.xml", `<url><loc>${HOST}/</loc></url>`, "", site));
+  assert.deepEqual(errors, ["/en/sitemap.xml: missing home page /"]);
+});
+
+test("an index of sitemaps names each one once, and can name further indexes", () => {
+  const nested = {
+    ...LANGUAGES,
+    "/sitemap.xml": sitemapIndex("/en/sitemap.xml", "/more.xml"),
+    "/more.xml": sitemapIndex("/de/sitemap.xml"),
+  };
+  assert.deepEqual(check(nested), check(LANGUAGES));
+
+  const german = `${HOST}/de/sitemap.xml`;
+  const wrong = [`${HOST}/sitemap.xml`, `${HOST}/en/sitemap.xml`, "https://other.example/sitemap.xml", "sitemap.xml"];
+  for (const address of wrong) {
+    const { errors } = check(changed("/more.xml", german, address, nested));
+    assert.deepEqual(errors, [`/more.xml: invalid child sitemap ${address}`]);
+  }
+  const { errors } = check(changed("/sitemap.xml", "/de/", "/fr/", LANGUAGES));
+  assert.deepEqual(errors, ["sitemap.xml: missing child sitemap /fr/sitemap.xml"]);
+  const empty = check({ ...SITE, "/sitemap.xml": sitemapIndex("/en/sitemap.xml") }, "--base-path=/");
+  assert.deepEqual([empty.pages, empty.errors], [0, ["sitemap.xml: missing child sitemap /en/sitemap.xml"]]);
+});
+
+test("a page is in the sitemap of one language, and each language has a home page", () => {
+  const twice = `<url><loc>${HOST}/en/posts/</loc></url></urlset>`;
+  const { errors } = check(changed("/de/sitemap.xml", "</urlset>", twice, LANGUAGES));
+  assert.deepEqual(errors, [`/de/sitemap.xml: invalid entry ${HOST}/en/posts/`]);
+  const home = `<url><loc>${HOST}/de/</loc></url>`;
+  const homeless = check(changed("/de/sitemap.xml", home, "", LANGUAGES)).errors;
+  assert.ok(homeless.includes("/de/sitemap.xml: missing home page /"));
+});
+
+test("each option has its usual value until it is given", () => {
+  const usual = {
+    folder: "public",
+    sections: ["posts", "snippets"],
+    basePath: undefined,
+    searchIndex: "auto",
+    jsonFeed: "auto",
+    feedLimit: undefined,
+    checkRss: true,
+    require404: false,
+    ignoreCss: undefined,
+    strictAuthors: false,
+  };
+  const cases: [argv: string[], changes: object][] = [
+    [[], {}],
+    [[""], {}],
+    [["site"], { folder: "site" }],
+    [["--sections", "/notes/, a/b,,notes"], { sections: ["notes", "a/b"] }],
+    [["--sections="], { sections: [] }],
+    [["--base-path", "blog"], { basePath: "/blog/" }],
+    [["--base-path= /a/b/ "], { basePath: "/a/b/" }],
+    [["--base-path=/"], { basePath: "/" }],
+    [["--base-path="], { basePath: "/" }],
+    [["--require-index", "--no-feed"], { searchIndex: "require", jsonFeed: "skip" }],
+    [["--no-index", "--require-feed"], { searchIndex: "skip", jsonFeed: "require" }],
+    [["--feed-limit", "20", "site"], { feedLimit: 20, folder: "site" }],
+    [["--feed-limit=0"], { feedLimit: 0 }],
+    [["--no-rss"], { checkRss: false }],
+    [["--no-rss", "--check-rss"], {}],
+    [["--no-rss", "--check-rss", "--no-rss"], { checkRss: false }],
+    [["--require-404", "--strict-authors"], { require404: true, strictAuthors: true }],
+    [["--ignore-css", "a\\.css$"], { ignoreCss: /a\.css$/ }],
+    [["--ignore-css="], {}],
+  ];
+  for (const [argv, changes] of cases) assert.deepEqual(readOptions(argv), { ...usual, ...changes }, argv.join(" "));
+  for (const flag of ["-h", "--help"]) assert.equal(readOptions(["site", flag]), undefined);
+});
+
+test("options that make no sense are refused", () => {
+  const cases: [argv: string[], message: string | RegExp][] = [
+    [["--require-index", "--no-index"], "Cannot combine --require-index and --no-index"],
+    [["--no-feed", "--require-feed"], "Cannot combine --require-feed and --no-feed"],
+    [["--feed-limit=-1"], "--feed-limit must be a whole number of at least 0"],
+    [["--feed-limit", "1.5"], "--feed-limit must be a whole number of at least 0"],
+    [["--feed-limit="], "--feed-limit must be a whole number of at least 0"],
+    [["public", "site"], "Unexpected positional argument: site"],
+    [["--sections"], /argument missing/],
+    [["--no-rss=yes"], /does not take an argument/],
+    [["--check-css"], /Unknown option '--check-css'/],
+    [["--ignore-css=("], /Invalid regular expression/],
+  ];
+  for (const [argv, message] of cases) assert.throws(() => readOptions(argv), { message }, argv.join(" "));
+});
+
+/** The site on disk, where a page is the index.html in a folder. */
+function onDisk(t: TestContext, files: Files): string {
+  const entries = Object.entries(files).map(([path, text]) => [path.replace(/\/$/, "/index.html"), text]);
+  return folderWith(t, Object.fromEntries(entries));
+}
+
+test("the command prints how much it has checked, and then what is wrong", (t) => {
+  const summary = "Checked 9 pages, 2 articles, 2 search entries, 2 feed items, 2 RSS feeds, 1 OPML feeds\n";
+  // The address of a page can leave out the slash at its end.
+  const files = { ...SITE, "/about/": page("About"), "/sitemap.xml": sitemap(...Object.keys(PAGES), "/about") };
+  const links = (...paths: string[]): string => paths.map((path) => `<a href="${path}">Link</a>`).join("");
+  const siteWithLinks = (...paths: string[]): string =>
+    onDisk(t, changed("/posts/a/", "</article>", `${links(...paths)}</article>`, files));
+
+  const right = runScript("check-site.ts", siteWithLinks("/about", "/about/", "/about/index.html"));
+  assert.deepEqual([right.status, right.stdout], [0, summary], right.stderr);
+  const wrong = runScript("check-site.ts", siteWithLinks("/css", "/css/", "/b"), "--no-rss");
+  assert.deepEqual([wrong.status, wrong.stdout], [1, summary.replace("2 RSS", "0 RSS")]);
+  for (const path of ["/css", "/css/", "/b"]) assert.ok(wrong.stderr.includes(`/posts/a/: missing ${path}\n`), path);
+
+  const folder = siteWithLinks("/..b");
+  const outside = runScript("check-site.ts", folder);
+  assert.deepEqual([outside.status, outside.stdout], [1, ""]);
+  assert.ok(outside.stderr.includes(`Invalid site path ${join(folder, "..b")}\n`), outside.stderr);
+});
+
+test("the command shows its help, and says what is wrong with its options", () => {
+  const help = runScript("check-site.ts", "--help");
+  assert.equal(help.status, 0);
+  assert.match(help.stdout, /^Usage: node scripts\/check-site\.ts \[publicDir\] \[options\]\n/);
+  const wrong = runScript("check-site.ts", "--feed-limit=x");
+  assert.deepEqual([wrong.status, wrong.stdout], [1, ""]);
+  assert.match(wrong.stderr, /^--feed-limit must be a whole number of at least 0\nRun with --help for usage\.$/m);
+});

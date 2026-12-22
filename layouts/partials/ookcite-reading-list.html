@@ -457,7 +457,7 @@
         {{- end -}}
       {{- end -}}
       {{- if $emitShelfJs -}}
-        {{- with resources.Get "js/ookcite-shelf.js" -}}
+        {{- with resources.Get "js/ookcite-shelf.ts" -}}
           {{- $shelfJs := . | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
   <script src="{{ $shelfJs.RelPermalink }}" integrity="{{ $shelfJs.Data.Integrity }}" defer></script>
         {{- end -}}

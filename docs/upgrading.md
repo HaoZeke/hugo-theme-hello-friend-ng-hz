@@ -1,0 +1,45 @@
+# Upgrading
+
+What to look at in your site when you move to a new major version of the theme. The [changelog](../CHANGELOG.md) lists every change.
+
+---
+
+## From Version 2 to 3
+
+The scripts of the theme are written in TypeScript now, and their files end in `.ts`. Hugo and Node.js read these files as they are, so your build needs no new step. If your site has only settings and pages, there is nothing to change, unless its build runs one of the theme's [commands](#commands).
+
+### Copies of Templates
+
+A template or partial that you copied into your `layouts/` still asks for the old names, such as `js/bundle.js`. Hugo then stops, or it leaves the script out without a message. This finds the places:
+
+```bash
+grep -rnE 'js/[A-Za-z0-9-]+\.js' layouts/
+```
+
+Copy the file from the theme again, or write `.ts` instead of `.js`. Five scripts keep their names: `babbler-count.js`, `keyboard-shortcuts.js`, `ookcite-embed.js`, `sembr.js`, and `smart-404.js`.
+
+A list with a filter also needs every part that its script looks for. [Overriding Theme Partials](customization.md#overriding-theme-partials--translations) says which partials that concerns.
+
+### Scripts of Your Own
+
+A file in your `assets/js/` replaces the theme's file of the same name. You may have a `mathjax-config.js` there, for example, with macros of your own. Rename it to `mathjax-config.ts`. Its content can stay as it is. The theme does not read the old name any more, and Hugo prints a warning about every file that has one.
+
+Scripts that you load with `customJS` keep their names.
+
+### Commands
+
+`check-site`, `fetch-webmentions`, and `send-webmentions` in `scripts/` end in `.ts` instead of `.mjs`. Change the names wherever your build calls them. A step that goes on after an error, such as one with `|| true`, does not tell you that the old file is gone.
+
+- They need **Node.js 22.18 or newer**. Older versions stop with a `SyntaxError` or with `ERR_UNKNOWN_FILE_EXTENSION`. Some hosting services use an older version unless you choose one.
+- `check-site.ts` uses other files of the theme, so run it from the theme's folder instead of a copy. It finds `parse5` in the folder where you start it, or through a `NODE_PATH` that names a `node_modules` folder.
+- A webmention.io token that starts with a hyphen has to follow an equals sign: `--token=-abc`.
+
+### Styles of Your Own
+
+Three parts of a page have lost the class `is-active`. An attribute says the same thing, and says it to screen readers too:
+
+| Part | Selector |
+| :--- | :--- |
+| The current link in the table of contents | `.article-contents a[aria-current="location"]` |
+| The number of an open footnote | `.footnote-popover__btn[aria-expanded="true"]` |
+| The chosen code tab | `.code-tabs__tab[aria-selected="true"]` |

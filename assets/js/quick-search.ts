@@ -1,16 +1,12 @@
 // Opens Algolia DocSearch. Its files are downloaded when it is first asked for, and the
 // site's own search page takes over whenever DocSearch does not work.
 
-import {
-  byId,
-  isCommandK,
-  isEditable,
-  isPlainClick,
-  isSlash,
-  singleKeyShortcutsEnabled,
-} from "./lib/dom.ts";
-import { once } from "./lib/once.ts";
-import { assetUrl, sameOriginUrl, searchPageUrl } from "./lib/urls.ts";
+import { isDialogOpen } from "./lib/dialog.ts";
+import { byId, isCommandK, isEditable, isPlainClick, isSlash } from "./lib/dom.ts";
+import { fileLoader } from "./lib/load-file.ts";
+import { once, withTimeout } from "./lib/once.ts";
+import { singleKeyShortcutsEnabled } from "./lib/shortcuts.ts";
+import { sameOriginUrl, searchPageUrl } from "./lib/urls.ts";
 
 interface SearchClient {
   search(...requests: unknown[]): Promise<unknown>;
@@ -35,7 +31,6 @@ declare global {
 }
 
 const LOAD_TIMEOUT = 8000;
-const INTEGRITY = /^sha(?:256|384|512)-[A-Za-z0-9+/]+=*(?:\s+sha(?:256|384|512)-[A-Za-z0-9+/]+=*)*$/;
 
 const container = byId("docsearch-footer");
 const pageSearch = byId<HTMLInputElement>("search-query");
@@ -192,7 +187,7 @@ function mountQuickSearch(container: HTMLElement | null, pageSearch: HTMLInputEl
       if (isSlash(event) && !singleKeyShortcutsEnabled()) return;
       // A browser has uses of its own for these keys, such as its address bar.
       event.preventDefault();
-      if (event.repeat || isDialogOpen()) return;
+      if (event.repeat || isDialogOpen() || isPopoverOpen()) return;
       if (pageSearch) focusPageSearch();
       else void openDocSearch(null);
     },
@@ -205,48 +200,12 @@ function mountQuickSearch(container: HTMLElement | null, pageSearch: HTMLInputEl
   window.addEventListener("pagehide", stopWaiting);
 }
 
-/** Loads a stylesheet or a script once. Null when its address or its integrity value is not usable. */
-function fileLoader(tag: "link" | "script", address: unknown, integrity = ""): (() => Promise<void>) | null {
-  const url = assetUrl(address);
-  if (!url || (integrity && !INTEGRITY.test(integrity))) return null;
-  return once(
-    () =>
-      new Promise<void>((resolve, reject) => {
-        const element =
-          tag === "link"
-            ? Object.assign(document.createElement("link"), { rel: "stylesheet", href: url.href })
-            : Object.assign(document.createElement("script"), { src: url.href });
-        if (integrity) element.integrity = integrity;
-        if (url.origin !== location.origin) {
-          element.crossOrigin = "anonymous";
-          element.referrerPolicy = "no-referrer";
-        }
-        element.onload = () => resolve();
-        element.onerror = () => {
-          element.remove();
-          reject(new Error(`Could not load ${url.href}`));
-        };
-        // The styles go first, so that the ones of the theme win.
-        if (tag === "link") document.head.prepend(element);
-        else document.head.append(element);
-      }),
-  );
-}
-
-function withTimeout<T>(work: Promise<T>, milliseconds: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`No answer in ${milliseconds} ms`)), milliseconds);
-  });
-  return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
-}
-
 function isDocSearchOpen(): boolean {
   return document.body.classList.contains("DocSearch--active");
 }
 
-function isDialogOpen(): boolean {
-  if (document.querySelector('dialog[open], [aria-modal="true"]')) return true;
+/** DocSearch would open below a popover. */
+function isPopoverOpen(): boolean {
   try {
     return document.querySelector(":popover-open") !== null;
   } catch {

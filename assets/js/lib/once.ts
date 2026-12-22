@@ -13,6 +13,15 @@ export function once<T>(load: (failures: number) => Promise<T>): () => Promise<T
     }));
 }
 
+/** Gives up after a time. The work itself goes on, and a later call can still wait for it. */
+export function withTimeout<T>(work: Promise<T>, milliseconds: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`No answer in ${milliseconds} ms`)), milliseconds);
+  });
+  return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
+}
+
 /** How to fetch a file. The copy in the browser's cache can be why the last attempt failed. */
 export function cacheMode(failures: number): RequestCache {
   return failures ? "reload" : "default";

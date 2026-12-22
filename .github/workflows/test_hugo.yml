@@ -37,7 +37,7 @@ jobs:
             postcss-cli@12.0.0 \
             autoprefixer@10.7.1 \
             sass-embedded@1.109.0 \
-            parse5@7.3.0
+            parse5@8.1.1
           test -x "${PWD}/node_modules/sass-embedded-linux-x64/dart-sass/sass"
           rm -f "${PWD}/node_modules/.bin/sass"
           echo "${PWD}/node_modules/.bin" >> "${GITHUB_PATH}"
@@ -48,8 +48,8 @@ jobs:
         run: |
           set -euo pipefail
           node --test scripts/*.test.mjs
-          node scripts/fetch-webmentions.mjs --help >/dev/null
-          node scripts/send-webmentions.mjs --help >/dev/null
+          node scripts/fetch-webmentions.ts --help >/dev/null
+          node scripts/send-webmentions.ts --help >/dev/null
           bash scripts/build-pagefind.sh --help >/dev/null
 
       - name: Run Python script unit tests
@@ -162,14 +162,14 @@ jobs:
           build=(hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")")
           "${build[@]}"
           for list in posts notes; do
-            grep -q 'data-year-total="3">(3)<' "$site/public/$list/index.html"
-            grep -q 'data-year-total="3">(3)<' "$site/public/$list/page/2/index.html"
-            grep -q 'data-year-total="1">(1)<' "$site/public/$list/page/2/index.html"
+            grep -q 'class="archive-year__count">(3)<' "$site/public/$list/index.html"
+            grep -q 'class="archive-year__count">(3)<' "$site/public/$list/page/2/index.html"
+            grep -q 'class="archive-year__count">(1)<' "$site/public/$list/page/2/index.html"
             grep -q 'class="navPagi"' "$site/public/$list/index.html"
             if grep -q 'archive-filter' "$site/public/$list/index.html"; then exit 1; fi
           done
           for list in tags author; do
-            grep -q 'data-year-total="6">(6)<' "$site/public/$list/demo/page/3/index.html"
+            grep -q 'class="archive-year__count">(6)<' "$site/public/$list/demo/page/3/index.html"
           done
           whole() {
             test "$(grep -o '<li class="archive-entry"' "$1/index.html" | wc -l)" -eq 4
@@ -190,6 +190,64 @@ jobs:
           printf '%s\n' '---' 'title: Notes' 'paginate: false' '---' > "$site/content/notes/_index.md"
           "${build[@]}" --destination off
           test "$(grep -o '<li class="archive-entry"' "$site/off/notes/index.html" | wc -l)" -eq 2
+
+      - name: Verify the scripts of comment and analytics services, with and without a checksum
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts"
+          printf '%s\n' '---' 'title: Post' 'date: 2026-01-01' 'comments: true' '---' 'Text.' \
+            > "$site/content/posts/post.md"
+          host="https://service.example.org"
+          sum="sha384-$(printf '%064d' 0)"
+          # Prints the script tags of the post. The arguments are the service and the lines with its settings.
+          scripts() {
+            printf '%s\n' 'baseURL = "https://example.com/"' "[params.$1]" "host = '$host'" "${@:2}" > "$site/hugo.toml" &&
+              hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" > "$site/build.log" &&
+              grep -o '<script[^>]*>' "$site/public/posts/post/index.html"
+          }
+          # These servers do not allow requests from other sites, and an older Umami does not either.
+          # Browsers refuse what they send for a tag with "crossorigin", so only a checksum may bring it in.
+          for entry in \
+            'intensedebate accountID https://www.intensedebate.com/js/genericCommentWrapperV2.js' \
+            'remarkbox accountID https://my.remarkbox.com/static/js/iframe-resizer/iframeResizer.min.js' \
+            "umami websiteId $host/script.js"
+          do
+            read -r service id address <<< "$entry"
+            tags="$(scripts "$service" "$id = '123'")"
+            grep -Eq " data-($service|website)-id=\"123\"" <<< "$tags"
+            tag="$(grep -F " src=\"$address\"" <<< "$tags")"
+            if grep -Eq 'crossorigin|integrity' <<< "$tag"; then exit 1; fi
+            tags="$(scripts "$service" "$id = '123'" "integrity = '$sum'")"
+            tag="$(grep -F " src=\"$address\"" <<< "$tags")"
+            grep -Fq " integrity=\"$sum\" crossorigin=\"anonymous\"" <<< "$tag"
+          done
+          # Scripts of the theme add those of the others. They get the checksum from their tag.
+          for entry in 'graphcomments accountID' 'remark42 siteID' 'clicky id'; do
+            read -r service id <<< "$entry"
+            tags="$(scripts "$service" "$id = '123'")"
+            grep -Eq " data-$service-(site-)?id=\"123\"" <<< "$tags"
+            if grep -Fq " data-$service-integrity" <<< "$tags"; then exit 1; fi
+            tags="$(scripts "$service" "$id = '123'" "integrity = '$sum'")"
+            grep -Fq " data-$service-integrity=\"$sum\"" <<< "$tags"
+          done
+
+      - name: Verify the warning about scripts of a site with an old name
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/assets/js"
+          printf '%s\n' 'baseURL = "https://example.com/"' 'params.customJS = ["/js/menu.js"]' > "$site/hugo.toml"
+          for name in menu own mathjax-config; do echo "window.$name = 1;" | tr - _ > "$site/assets/js/$name.js"; done
+          build() {
+            hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" 2>&1 | tee "$site/build.log"
+          }
+          build
+          grep -o 'does not read assets/js/[^ ]*' "$site/build.log" > "$site/warnings.txt"
+          test "$(cat "$site/warnings.txt")" = 'does not read assets/js/mathjax-config.js'
+          mv "$site/assets/js/mathjax-config.js" "$site/assets/js/mathjax-config.ts"
+          build
+          if grep 'does not read assets/js/' "$site/build.log"; then exit 1; fi
 
       - name: Verify build outputs
         run: |
@@ -298,7 +356,7 @@ jobs:
           grep -q '9 interactions' "$demo_sub"
           grep -q 'webmention-pagination' "$demo_html"
           if grep -q 'webmention-pagination' "$other_html"; then
-            echo "Unexpected webmention-pagination.js loaded on post without paginated webmentions" >&2
+            echo "Unexpected webmention-pagination script on a post without paginated webmentions" >&2
             exit 1
           fi
           if grep -q 'PRIVATE_SENTINEL_MUST_NOT_RENDER' "$demo_html"; then
@@ -338,7 +396,7 @@ jobs:
             echo "Unexpected !important in ${css_files[0]}" >&2
             exit 1
           fi
-          node scripts/check-site.mjs exampleSite/public --sections=posts --strict-authors
-          node scripts/check-site.mjs exampleSite/public-subpath --base-path=/blog --sections=posts --strict-authors
+          node scripts/check-site.ts exampleSite/public --sections=posts --strict-authors
+          node scripts/check-site.ts exampleSite/public-subpath --base-path=/blog --sections=posts --strict-authors
           node scripts/prepare-snapper.mjs --help >/dev/null
           python3 scripts/check_post_code.py --help >/dev/null

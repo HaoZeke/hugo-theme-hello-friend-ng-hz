@@ -1,12 +1,9 @@
 // The packed data files, from the command that writes them to the page that reads them.
 
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { openSearchIndex } from "../assets/js/lib/search-index.ts";
 import type { SearchPage } from "../assets/js/lib/search-page.ts";
@@ -14,6 +11,7 @@ import { MAX_BYTES, decodePageList, decodePageText, decodeWriteAccess } from "..
 import { type Organization, fetchWriteAccess } from "../assets/js/lib/write-access.ts";
 import { fetchPackedWriteAccess, openPackedIndex } from "../assets/js/site-data-reader.ts";
 import { encodePageList, encodePageText, encodeWriteAccess } from "./lib/site-data.ts";
+import { folderWith, runScript } from "./test-support/folder.ts";
 import { answerFetches, answerImports } from "./test-support/network.ts";
 import { openPage } from "./test-support/page.ts";
 
@@ -262,21 +260,13 @@ test("a page reads the packed list of repositories, and does not fall back when 
   assert.deepEqual([...new Set(requests.map(({ url }) => url))], ["https://example.com/data/write-access.capnp.gz"]);
 });
 
-/** A built site with these files, removed again when the test ends. */
+/** A built site with these files. */
 function siteWith(t: TestContext, files: Record<string, unknown>): string {
-  const site = mkdtempSync(join(tmpdir(), "site-"));
-  t.after(() => rmSync(site, { recursive: true }));
-  for (const [path, value] of Object.entries(files)) {
-    mkdirSync(join(site, path, ".."), { recursive: true });
-    writeFileSync(join(site, path), JSON.stringify(value));
-  }
-  return site;
+  const texts = Object.entries(files).map(([path, value]) => [path, JSON.stringify(value)]);
+  return folderWith(t, Object.fromEntries(texts));
 }
 
-const encode = (site: string, ...lists: string[]) =>
-  spawnSync(process.execPath, [fileURLToPath(new URL("encode-site-data.ts", import.meta.url)), site, ...lists], {
-    encoding: "utf8",
-  });
+const encode = (site: string, ...lists: string[]) => runScript("encode-site-data.ts", site, ...lists);
 
 const unpack = (site: string, path: string) => gunzipSync(readFileSync(join(site, path)));
 

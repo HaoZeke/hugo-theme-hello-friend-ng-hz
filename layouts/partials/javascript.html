@@ -2,9 +2,10 @@
 {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
 {{- $falsy := slice "false" "0" "no" "off" "" -}}
 {{- $jsOpts := dict "minify" true "target" "es2020" -}}
+{{- partialCached "renamed-scripts.html" . -}}
 
 {{- /* "async", since a deferred script waits for those before it: the menu would come after MathJax. */ -}}
-{{- $secureJS := resources.Get "js/bundle.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $secureJS := resources.Get "js/bundle.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script src="{{ $secureJS.RelPermalink }}" integrity="{{ $secureJS.Data.Integrity }}" async></script>
 
 {{- if partial "snapper-active.html" . }}
@@ -35,11 +36,11 @@
 {{- $hasFootnotes := and .IsPage (in .Content "footnote-ref") -}}
 {{- $fnMode := partial "footnotes-mode.html" . -}}
 {{- if and (eq $fnMode "popover") $hasFootnotes }}
-{{- $fnJS := resources.Get "js/footnotes.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $fnJS := resources.Get "js/footnotes.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script src="{{ $fnJS.RelPermalink }}" integrity="{{ $fnJS.Data.Integrity }}" defer></script>
 {{- else if and (eq $fnMode "littlefoot") $hasFootnotes }}
 <script src="https://cdn.jsdelivr.net/npm/littlefoot@4.1.2/dist/littlefoot.js" integrity="sha384-f+YQtY2v1+/+qF0HN7s+o9f9SYSsSVLu4CHeEK7as6JBmIeocw4f3qCTxp08XcvU" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-{{- with resources.Get "js/littlefoot-init.js" -}}
+{{- with resources.Get "js/littlefoot-init.ts" -}}
   {{- $lfInit := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script src="{{ $lfInit.RelPermalink }}" integrity="{{ $lfInit.Data.Integrity }}" defer></script>
 {{- end -}}
@@ -54,7 +55,7 @@
       {{- $clarityRaw = strings.TrimSpace (printf "%v" .) -}}
     {{- end -}}
     {{- if and $clarityRaw (not (in $falsy (lower $clarityRaw))) (findRE `^[A-Za-z0-9_-]{1,64}$` $clarityRaw) -}}
-      {{- with resources.Get "js/clarity-init.js" -}}
+      {{- with resources.Get "js/clarity-init.ts" -}}
         {{- $clarityJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $clarityJS.RelPermalink }}" integrity="{{ $clarityJS.Data.Integrity }}" data-clarity-id="{{ $clarityRaw }}"></script>
       {{- end -}}
@@ -125,7 +126,7 @@
     {{- end -}}
     {{- if and $pDomain $pOrigin }}
 <script defer data-domain="{{ $pDomain }}" src="{{ $pOrigin }}/js/script.hash.outbound-links.js"{{ with $pIntegrity }} integrity="{{ . }}"{{ end }} crossorigin="anonymous" referrerpolicy="strict-origin-when-cross-origin"></script>
-      {{- with resources.Get "js/plausible-init.js" -}}
+      {{- with resources.Get "js/plausible-init.ts" -}}
         {{- $plausibleInit := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $plausibleInit.RelPermalink }}" integrity="{{ $plausibleInit.Data.Integrity }}"></script>
       {{- end -}}
@@ -167,8 +168,8 @@
       {{- end -}}
     {{- end -}}
     {{- if and $uSiteID $uOrigin }}
-<script defer src="{{ $uOrigin }}/script.js" data-website-id="{{ $uSiteID }}"{{ with $uIntegrity }} integrity="{{ . }}"{{ end }} crossorigin="anonymous" referrerpolicy="strict-origin-when-cross-origin"></script>
-      {{- with resources.Get "js/umami-outbound.js" -}}
+<script defer src="{{ $uOrigin }}/script.js" data-website-id="{{ $uSiteID }}"{{ with $uIntegrity }} integrity="{{ . }}" crossorigin="anonymous"{{ end }} referrerpolicy="strict-origin-when-cross-origin"></script>
+      {{- with resources.Get "js/umami-outbound.ts" -}}
         {{- $umamiOut := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $umamiOut.RelPermalink }}" integrity="{{ $umamiOut.Data.Integrity }}"></script>
       {{- end -}}
@@ -196,11 +197,10 @@
       {{- $clickyRaw = strings.TrimSpace (printf "%v" .) -}}
     {{- end -}}
     {{- if and $clickyRaw (findRE `^\d+$` $clickyRaw) -}}
-      {{- with resources.Get "js/clicky-init.js" -}}
+      {{- with resources.Get "js/clicky-init.ts" -}}
         {{- $clickyInit := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script defer src="{{ $clickyInit.RelPermalink }}" integrity="{{ $clickyInit.Data.Integrity }}" data-clicky-id="{{ $clickyRaw }}"></script>
-      {{- end }}
-<script async src="https://static.getclicky.com/js"{{ with $clickyIntegrity }} integrity="{{ . }}"{{ end }} crossorigin="anonymous" referrerpolicy="strict-origin-when-cross-origin"></script>
+<script defer src="{{ $clickyInit.RelPermalink }}" integrity="{{ $clickyInit.Data.Integrity }}" data-clicky-id="{{ $clickyRaw }}"{{ with $clickyIntegrity }} data-clicky-integrity="{{ . }}"{{ end }}></script>
+      {{- end -}}
     {{- else if $clickyRaw -}}
       {{- warnf "javascript: ignoring invalid Clicky ID %q" $clickyRaw -}}
     {{- end -}}
@@ -212,17 +212,17 @@
 {{- end }}
 
 {{- if and .IsPage .Params.toc (in .TableOfContents "<li>") }}
-{{- $tocSpy := resources.Get "js/toc-scrollspy.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $tocSpy := resources.Get "js/toc-scrollspy.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $tocSpy.RelPermalink }}" integrity="{{ $tocSpy.Data.Integrity }}"></script>
 {{- end }}
 
 {{- if and .Site.Params.Codefold .IsPage (findRE `\bclass="[^"]*\bhighlight\b` .Content 1) }}
-{{- $codefold := resources.Get "js/codefold.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $codefold := resources.Get "js/codefold.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $codefold.RelPermalink }}" integrity="{{ $codefold.Data.Integrity }}"></script>
 {{- end }}
 
 {{- if or (and .IsPage (or (in (partial "content-sections.html" .) .Section) (partial "post-code-data.html" .))) (findRE "<pre" .Content 1) }}
-{{- $copyClipboard := resources.Get "js/copyClipboard.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $copyClipboard := resources.Get "js/copyClipboard.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $copyClipboard.RelPermalink }}" integrity="{{ $copyClipboard.Data.Integrity }}"></script>
 {{- end }}
 
@@ -233,16 +233,16 @@
 {{- end }}
 
 {{- if .Scratch.Get "webmentionsNeedsPagination" }}
-{{- $webmentionJS := resources.Get "js/webmention-pagination.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $webmentionJS := resources.Get "js/webmention-pagination.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $webmentionJS.RelPermalink }}" integrity="{{ $webmentionJS.Data.Integrity }}"></script>
 {{- end }}
 
 {{- $useDocSearch := and .Site.Params.Search.Enable (eq .Site.Params.Search.Backend "docsearch") (reflect.IsMap .Site.Params.Algolia) -}}
 {{- if $useDocSearch }}
-{{- $search := resources.Get "js/quick-search.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $search := resources.Get "js/quick-search.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $search.RelPermalink }}" integrity="{{ $search.Data.Integrity }}"></script>
 {{- else if .Site.Params.Search.Enable }}
-{{- $palette := resources.Get "js/command-palette.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $palette := resources.Get "js/command-palette.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $palette.RelPermalink }}" integrity="{{ $palette.Data.Integrity }}"></script>
 {{- end }}
 
@@ -282,7 +282,7 @@
 {{- end -}}
 
 {{- if or (.HasShortcode "code-tabs") (in .Content "data-code-tabs") -}}
-  {{- with resources.Get "js/code-tabs.js" -}}
+  {{- with resources.Get "js/code-tabs.ts" -}}
     {{- $codeTabsJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $codeTabsJS.RelPermalink }}" integrity="{{ $codeTabsJS.Data.Integrity }}"></script>
   {{- end -}}
@@ -296,28 +296,28 @@
   {{- $lightboxEnabled = partial "integration-enabled.html" (index .Params "lightbox") -}}
 {{- end -}}
 {{- if and $lightboxEnabled .IsPage (or (in .Content "<img") (in .Content "<figure") (in .Content "<picture")) -}}
-  {{- with resources.Get "js/lightbox.js" -}}
+  {{- with resources.Get "js/lightbox.ts" -}}
     {{- $lightboxJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $lightboxJS.RelPermalink }}" integrity="{{ $lightboxJS.Data.Integrity }}"></script>
   {{- end -}}
 {{- end -}}
 
 {{- if and .IsPage (or (.HasShortcode "sidenote") (in .Content "class=\"sidenote")) -}}
-  {{- with resources.Get "js/sidenotes.js" -}}
+  {{- with resources.Get "js/sidenotes.ts" -}}
     {{- $sidenoteJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $sidenoteJS.RelPermalink }}" integrity="{{ $sidenoteJS.Data.Integrity }}"></script>
   {{- end -}}
 {{- end -}}
 
 {{- if .Scratch.Get "hasArchiveFilter" -}}
-  {{- with resources.Get "js/archive-filter.js" -}}
+  {{- with resources.Get "js/archive-filter.ts" -}}
     {{- $archiveFilterJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $archiveFilterJS.RelPermalink }}" integrity="{{ $archiveFilterJS.Data.Integrity }}"></script>
   {{- end -}}
 {{- end -}}
 
 {{- if or (.HasShortcode "packages-catalog") (in .Content "data-packages-catalog") -}}
-  {{- with resources.Get "js/packages-catalog.js" -}}
+  {{- with resources.Get "js/packages-catalog.ts" -}}
     {{- $packagesJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $packagesJS.RelPermalink }}" integrity="{{ $packagesJS.Data.Integrity }}"></script>
   {{- end -}}

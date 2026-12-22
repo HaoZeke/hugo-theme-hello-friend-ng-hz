@@ -13,7 +13,7 @@
     {{- end -}}
   {{- end -}}
   {{- if and (findRE `^[A-Za-z0-9._-]{1,128}$` $rawID 1) (not (in $falsy (lower $rawID))) -}}
-    {{- with resources.Get "js/graphcomments-init.js" -}}
+    {{- with resources.Get "js/graphcomments-init.ts" -}}
       {{- $gcInit := . | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
 <div id="graphcomment"></div>
 <script defer src="{{ $gcInit.RelPermalink }}" integrity="{{ $gcInit.Data.Integrity }}" data-graphcomments-id="{{ $rawID }}"{{ with $integrity }} data-graphcomments-integrity="{{ . }}"{{ end }}></script>

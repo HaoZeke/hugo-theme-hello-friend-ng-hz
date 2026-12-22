@@ -54,7 +54,7 @@
     transition: background-color var(--transition), color var(--transition), border-color var(--transition);
 
     &:where(:hover, :focus-visible),
-    &.is-active {
+    &[aria-expanded="true"] {
       background-color: var(--link);
       color: var(--bg);
       border-color: var(--link);
@@ -254,7 +254,8 @@
       border-color: ButtonBorder;
 
       &:where(:hover, :focus-visible),
-      &.is-active {
+      &.is-active,
+      &[aria-expanded="true"] {
         background-color: Highlight;
         color: HighlightText;
         border-color: Highlight;

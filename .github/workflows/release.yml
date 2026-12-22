@@ -27,4 +27,5 @@ jobs:
           gh release create "$TAG_NAME" \
             --repo "$REPO" \
             --title "$TAG_NAME" \
+            --notes "[Upgrading](https://github.com/$REPO/blob/$TAG_NAME/docs/upgrading.md) says what a site may have to change for a new major version." \
             --generate-notes

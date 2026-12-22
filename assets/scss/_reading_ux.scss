@@ -35,7 +35,7 @@
     padding-inline-start: 0.45rem;
     transition: color var(--transition), border-color var(--transition);
 
-    &:is(.is-active, [aria-current="location"]) {
+    &[aria-current="location"] {
       color: var(--link);
       border-inline-start-color: var(--link);
       font-weight: 600;
@@ -53,7 +53,7 @@
       background: Highlight;
     }
 
-    .article-contents a:is(.is-active, [aria-current="location"]) {
+    .article-contents a[aria-current="location"] {
       border-inline-start-color: Highlight;
     }
   }

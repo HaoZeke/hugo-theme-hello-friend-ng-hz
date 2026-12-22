@@ -30,7 +30,7 @@
     {{- if and (ne $version $defaultVersion) (eq $integrity "") -}}
       {{- warnf "Custom params.commentbox.version (%s) has no params.commentbox.integrity SRI hash set." $version -}}
     {{- end -}}
-    {{- with resources.Get "js/commentbox-init.js" -}}
+    {{- with resources.Get "js/commentbox-init.ts" -}}
       {{- $cbInit := . | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
 <div class="commentbox"></div>
 <script defer src="https://unpkg.com/commentbox.io@{{ $version }}/dist/commentBox.min.js"{{ with $integrity }} integrity="{{ . }}"{{ end }} crossorigin="anonymous" referrerpolicy="no-referrer"></script>

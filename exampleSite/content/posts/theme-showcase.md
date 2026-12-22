@@ -269,5 +269,5 @@ The theme ships opt-in partials, shortcodes, assets, and footer badges for compa
 - **Antics, Babbler, and PDF export:** Configure `[params.antics]`, `[params.babbler]`, or `postPdf = true` in `config.toml` to enable cookieless analytics, theme-synced comments, or light/dark PDF downloads.
 
 [^1]: Every interactive enhancement (copy buttons, native Popover API footnotes, full-text search, and theme toggling) degrades gracefully when JavaScript is disabled.
-[^2]: The external pre-paint script (`assets/js/theme-init.js`) runs synchronously before first paint with SHA-512 SRI (strict-CSP compatible, no `'unsafe-inline'`) so light and dark readers never see a flash of unstyled colors.
+[^2]: The external pre-paint script (`assets/js/theme-init.ts`) runs synchronously before first paint with SHA-512 SRI (strict-CSP compatible, no `'unsafe-inline'`) so light and dark readers never see a flash of unstyled colors.
 [^3]: Enabling `[markup.goldmark.extensions.passthrough]` in `config.toml` passes inline and display TeX delimiters straight through to MathJax 3 or build-time KaTeX (`[params.math] engine = "katex"`) without requiring escaped backslashes or underscores.

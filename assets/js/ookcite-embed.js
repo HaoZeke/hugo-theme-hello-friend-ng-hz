@@ -61,7 +61,8 @@
     }
   }
 
-  window.__ookciteSyncTheme = syncAllThemes;
+  new MutationObserver(() => syncAllThemes(currentTheme()))
+    .observe(document.documentElement, { attributeFilter: ["data-theme"] });
 
   function loadOokCite(apiHost, integrity) {
     if (customElements.get("ookcite-collection")) return Promise.resolve();
