@@ -1,7 +1,11 @@
+{{- /*
+  The entries of one year. Hugo puts entries without a date into the year 0001, so they get
+  a heading in words and no date.
+*/ -}}
 {{- $total := len .Pages -}}
 {{- if reflect.IsMap . -}}{{- $total = .Total | default $total -}}{{- end -}}
 <section class="archive-year">
-  <h2>{{ .Key }} <span class="archive-year__count">({{ $total }})</span></h2>
+  <h2>{{ if eq .Key "0001" }}{{ i18n "undated" | default "Without a date" }}{{ else }}{{ .Key }}{{ end }} <span class="archive-year__count">({{ $total }})</span></h2>
   <ul class="archive-list" role="list">
     {{- range .Pages }}
       {{- $hasCode := partial "post-code-data.html" . -}}
@@ -28,7 +32,9 @@
       {{- range $seriesList -}}{{- $terms = $terms | append (printf "%v" .) -}}{{- end -}}
       <li class="archive-entry"{{ if $hasCode }} data-has-code="true"{{ end }}{{ if $inSeries }} data-in-series="true"{{ end }} data-filter-text="{{ lower (delimit $terms " ") }}">
         <a class="archive-title" href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>
-        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 Jan" }}</time>
+        {{- if not .Date.IsZero }}
+          <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 Jan" }}</time>
+        {{- end }}
         {{- if $hasCode }}
           <a class="archive-source" href="{{ .RelPermalink }}#article-code"
              aria-label="Code for {{ .LinkTitle | plainify }}">Code</a>

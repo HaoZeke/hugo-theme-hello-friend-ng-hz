@@ -196,6 +196,12 @@ jobs:
           printf '%s\n' '---' 'title: Notes' 'paginate: false' '---' > "$site/content/notes/_index.md"
           "${build[@]}" --destination off
           test "$(grep -o '<li class="archive-entry"' "$site/off/notes/index.html" | wc -l)" -eq 2
+          # Hugo puts an entry without a date into the year 0001.
+          mkdir -p "$site/content/ideas"
+          printf '%s\n' '---' 'title: Someday' '---' 'Text.' > "$site/content/ideas/someday.md"
+          "${build[@]}" --destination undated
+          grep -q '<h2>Without a date <span class="archive-year__count">(1)</span></h2>' "$site/undated/ideas/index.html"
+          if grep -q '<time' "$site/undated/ideas/index.html"; then exit 1; fi
 
       - name: Verify the scripts of comment and analytics services, with and without a checksum
         run: |

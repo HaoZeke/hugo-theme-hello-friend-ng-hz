@@ -132,6 +132,9 @@ other = "En série"
 [filterPlaceholder]
 other = "Filtrer par titre ou étiquette…"
 
+[undated]
+other = "Sans date"
+
 
 # posts/single.html
 #
