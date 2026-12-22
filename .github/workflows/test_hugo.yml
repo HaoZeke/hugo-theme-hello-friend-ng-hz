@@ -29,20 +29,6 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Run Node script unit tests
-        run: |
-          set -euo pipefail
-          node --test scripts/*.test.mjs
-          node scripts/fetch-webmentions.mjs --help >/dev/null
-          node scripts/send-webmentions.mjs --help >/dev/null
-          bash scripts/build-pagefind.sh --help >/dev/null
-
-      - name: Run Python script unit tests
-        run: |
-          set -euo pipefail
-          python3 -m unittest discover -s scripts -p 'test_*.py' -v
-          python3 scripts/build_epub.py --help >/dev/null
-
       - name: Install PostCSS, Autoprefixer, Dart Sass, and parse5
         run: |
           set -euo pipefail
@@ -57,6 +43,20 @@ jobs:
           echo "${PWD}/node_modules/.bin" >> "${GITHUB_PATH}"
           echo "${PWD}/node_modules/sass-embedded-linux-x64/dart-sass" >> "${GITHUB_PATH}"
           echo "NODE_PATH=${PWD}/node_modules" >> "${GITHUB_ENV}"
+
+      - name: Run Node script unit tests
+        run: |
+          set -euo pipefail
+          node --test scripts/*.test.mjs
+          node scripts/fetch-webmentions.mjs --help >/dev/null
+          node scripts/send-webmentions.mjs --help >/dev/null
+          bash scripts/build-pagefind.sh --help >/dev/null
+
+      - name: Run Python script unit tests
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s scripts -p 'test_*.py' -v
+          python3 scripts/build_epub.py --help >/dev/null
 
       - name: Setup Hugo Extended
         uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3
