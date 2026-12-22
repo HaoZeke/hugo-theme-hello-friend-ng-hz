@@ -220,7 +220,7 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    flex: 1 1 18rem;
+    flex: 1 1 22rem;
     min-inline-size: 0;
   }
 
@@ -265,11 +265,16 @@
     font-size: 0.76rem;
     color: var(--fg-secondary);
     min-block-size: 1.1em;
+
+    // An empty status would still take a gap in its row.
+    &:empty {
+      position: absolute;
+    }
   }
 
   .packages-pdfs {
     display: flex;
-    flex: 1 1 16rem;
+    flex: 1 1 100%;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
@@ -421,6 +426,11 @@
 
     @media (min-width: 820px) {
       display: grid;
+    }
+
+    // Above the links, which end at the edge of their column.
+    > :last-child {
+      text-align: end;
     }
   }
 
