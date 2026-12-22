@@ -97,18 +97,22 @@ test("a click, Enter and Space open a picture, and Escape gives the focus back t
   const isBack = (): boolean =>
     document.querySelector<HTMLDialogElement>("dialog.lightbox")?.open === false &&
     document.activeElement === document.querySelector("[data-added]");
+  // Not the scroll position: that also changes when something above the picture gets another height.
+  const top = (): number => document.querySelector("[data-added]")?.getBoundingClientRect().top ?? Number.NaN;
   const open = {
     click: () => tab.click("[data-added]"),
     Enter: () => tab.press("Enter"),
     Space: () => tab.press(" "),
   };
   for (const [name, act] of Object.entries(open)) {
-    const place = await tab.run(() => scrollY);
+    const place = await tab.run(top);
     await act();
     // The key that has opened the viewer must not go on to its close button.
     assert.equal(await tab.run(isOpen), true, name);
     await tab.press("Escape");
     await tab.until(isBack);
-    if (name !== "click") assert.equal(await tab.run(() => scrollY), place, name);
+    // Space would scroll by nearly a window. The browser rounds, so a pixel is nothing.
+    const moved = (await tab.run(top)) - place;
+    if (name !== "click") assert.ok(Math.abs(moved) <= 1, `${name} has moved the picture by ${moved} px`);
   }
 });

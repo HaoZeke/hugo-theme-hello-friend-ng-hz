@@ -168,14 +168,25 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
     return result.value;
   };
 
-  /** Scrolls an element to the middle of the window, and returns a point on its first line. */
+  /**
+   * Scrolls an element to the middle of the window, and returns a point on its first line. A part of
+   * the page that comes into view for the first time can get another size then, and move what is
+   * below it. So this waits until the element stays in its place.
+   */
   const pointOn = (selector: string): Promise<{ x: number; y: number }> =>
-    run((wanted) => {
+    run(async (wanted) => {
       const element = document.querySelector(wanted);
-      element?.scrollIntoView({ block: "center", behavior: "instant" });
-      const box = element?.getClientRects()[0];
-      if (!box) throw new Error(`No ${wanted} is shown`);
-      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      for (let last = { x: Number.NaN, y: Number.NaN }; ; ) {
+        element?.scrollIntoView({ block: "center", behavior: "instant" });
+        const box = element?.getClientRects()[0];
+        if (!box) throw new Error(`No ${wanted} is shown`);
+        const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        if (point.x === last.x && point.y === last.y) return point;
+        last = point;
+        // The browser finds the new part in the first frame, and gives it its size in the second one,
+        // after the scripts of that frame. Only the third one sees where the element has gone.
+        for (let frame = 0; frame < 3; frame += 1) await new Promise(requestAnimationFrame);
+      }
     }, selector);
 
   return {
