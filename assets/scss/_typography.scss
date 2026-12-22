@@ -148,8 +148,6 @@
   .post-content {
     // MathJax gives numbered equations a minimum width to allow for the tag.
     // Contain that width at the paragraph, including the number itself.
-    // The MathML copy that MathJax hides in each formula is left alone: with padding it would be
-    // taller than the formula, which would then get a scroll bar.
     p:has(> mjx-container[display="true"]),
     mjx-container[display="true"],
     .math-block,
@@ -167,6 +165,12 @@
     .katex-display,
     math[display="block"]:not(mjx-container *) {
       padding-block: 0.25em;
+    }
+
+    // MathJax hides a MathML copy in each formula, for screen readers. The copy can be larger
+    // than the formula, which would then scroll to nothing. This cuts it to the formula's size.
+    mjx-assistive-mml {
+      inset: 0;
     }
 
     li > mjx-container:not([display]):only-child {
