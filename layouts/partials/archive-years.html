@@ -1,0 +1,19 @@
+{{- /*
+  The entries of an archive by year, and the links to its other pages. Takes the page of
+  the archive and its entries in groups of a year. The number beside a year counts all of
+  its entries, also when some of them are on another page.
+*/ -}}
+{{- $totals := dict -}}
+{{- range .groups -}}
+  {{- $totals = merge $totals (dict .Key (len .Pages)) -}}
+{{- end -}}
+{{- $pager := false -}}
+{{- with site.Params.section.paginate | default site.Params.paginate -}}
+  {{- $pager = $.page.Paginate $.groups . -}}
+{{- else -}}
+  {{- $pager = .page.Paginate .groups -}}
+{{- end -}}
+{{- range $pager.PageGroups }}
+  {{ partial "archive-year.html" (dict "Key" .Key "Pages" .Pages "Total" (index $totals .Key)) }}
+{{- end }}
+{{ partial "pagelist.html" .page }}

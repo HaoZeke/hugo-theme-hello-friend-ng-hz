@@ -9,17 +9,6 @@
   {{- with .Content }}<div class="archive-intro">{{ . }}</div>{{ end }}
   {{- if .Pages }}
     {{ partial "archive-filter.html" . }}
-    {{- $pages := .Pages.ByDate.Reverse -}}
-    {{- $groups := $pages.GroupByDate "2006" -}}
-    {{- $pager := false -}}
-    {{- with site.Params.section.paginate | default site.Params.paginate -}}
-      {{- $pager = $.Paginate $groups . -}}
-    {{- else -}}
-      {{- $pager = .Paginate $groups -}}
-    {{- end -}}
-    {{- range $pager.PageGroups }}
-      {{ partial "archive-year.html" . }}
-    {{- end }}
-    {{ partial "pagelist.html" . }}
+    {{ partial "archive-years.html" (dict "page" . "groups" (.Pages.ByDate.Reverse.GroupByDate "2006")) }}
   {{- end }}
 </main>

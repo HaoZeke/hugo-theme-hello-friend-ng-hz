@@ -101,6 +101,32 @@ jobs:
           test "$(wc -l < "$site/links.txt")" -eq 4
           while read -r link; do test -s "$site/public$link"; done < "$site/links.txt"
 
+      - name: Verify the entries of a year in an archive with several pages, and with one
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts" "$site/content/notes"
+          printf '%s\n' 'baseURL = "https://example.com/"' 'pagination.pagerSize = 2' > "$site/hugo.toml"
+          for date in 2025-05-01 2026-01-01 2026-01-02 2026-01-03; do
+            printf '%s\n' '---' "title: 'Entry of $date'" "date: $date" 'tags: [demo]' '---' 'Text.' \
+              | tee "$site/content/posts/$date.md" > "$site/content/notes/$date.md"
+          done
+          build=(hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")")
+          "${build[@]}"
+          for list in posts notes; do
+            grep -q 'data-year-total="3">(3)<' "$site/public/$list/index.html"
+            grep -q 'data-year-total="3">(3)<' "$site/public/$list/page/2/index.html"
+            grep -q 'data-year-total="1">(1)<' "$site/public/$list/page/2/index.html"
+            grep -q 'class="navPagi"' "$site/public/$list/index.html"
+          done
+          grep -q 'data-year-total="6">(6)<' "$site/public/tags/demo/page/3/index.html"
+          printf '%s\n' 'params.section.paginate = 1000' >> "$site/hugo.toml"
+          "${build[@]}" --destination whole
+          for list in posts notes; do
+            test "$(grep -o '<li class="archive-entry"' "$site/whole/$list/index.html" | wc -l)" -eq 4
+            if grep -q 'class="navPagi"' "$site/whole/$list/index.html"; then exit 1; fi
+          done
+
       - name: Verify build outputs
         run: |
           set -euo pipefail
