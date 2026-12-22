@@ -1,7 +1,13 @@
 // Pagefind as a backend for the search page. Its bundle is built from the finished site.
 
 import { importModule, once } from "./once.ts";
-import type { BackendFactory, SearchResult, SearchResults, SubResult } from "./search-results.ts";
+import {
+  type BackendFactory,
+  FIRST_BATCH,
+  type SearchResult,
+  type SearchResults,
+  type SubResult,
+} from "./search-results.ts";
 import { headingText, plainText } from "./text.ts";
 import { requireSameOriginUrl, sameOriginUrl } from "./urls.ts";
 
@@ -29,7 +35,6 @@ interface PagefindPart {
 }
 
 const DEFAULT_BUNDLE = "/pagefind/pagefind.js";
-const FIRST_BATCH = 30;
 const MAX_SUB_RESULTS = 3;
 
 export const pagefindSearch: BackendFactory = (settings) => {

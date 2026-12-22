@@ -1,5 +1,8 @@
 // What the search page asks a search backend for, and what it gets back.
 
+/** How many results there are before the reader asks for more. */
+export const FIRST_BATCH = 30;
+
 export interface SearchRequest {
   query: string;
   /** The sections to search. */

@@ -4,6 +4,7 @@ import { choiceInAddress, setAddressParams } from "./address.ts";
 import { append, byId, highlight, isPlainKey } from "./dom.ts";
 import {
   type BackendFactory,
+  FIRST_BATCH,
   type SearchBackend,
   type SearchRequest,
   type SearchResult,
@@ -34,7 +35,6 @@ interface Shown {
 
 const MIN_QUERY_LENGTH = 2;
 const TYPING_PAUSE = 150;
-const FIRST_BATCH = 30;
 const NEXT_BATCH = 20;
 const BABBLER_COOLDOWN = 30_000;
 const RESULT_LINKS = "a.search-link, a.search-subresult-link";
