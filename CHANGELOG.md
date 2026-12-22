@@ -3,6 +3,29 @@
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v2.2.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/a0d3eecf1a07fc4eec212bfb7f999c3ad88fe26d..v2.2.1) - 2026-12-22
+#### Bug Fixes
+- (**charts**) state the size of SVG charts - ([c9ae99d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c9ae99d12e05b2e77e6a1a1c58d7e154ad5b59cb)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**comments**) keep the page from waiting for the comment service - ([ea4a4c9](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/ea4a4c9b4f2e45e163a69b5bb208f04fb4c0bf6b)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**filters**) keep the lists in place when their filters appear - ([30efa92](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/30efa92ff25ab74f3311544df54dcf3f5f6be3b7)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**header**) draw no line beside a button that is not there - ([6913464](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/69134641de9690d78fbb124faa8e836fe863d9e4)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**header**) give the menu the whole width when its script stays away - ([f3d3941](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f3d394119735dc57c6e0e77549f76868a36b806c)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**header**) let the menu work before MathJax and comments have loaded - ([c214c40](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c214c4049d54dae13691368760bdabd7656021d8)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**header**) keep the page in place when its scripts arrive - ([a0d3eec](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a0d3eecf1a07fc4eec212bfb7f999c3ad88fe26d)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**images**) keep a small picture small when its style limits its height - ([5340dd3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/5340dd3c627a82496db96755d0e85bdd904a7089)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**images**) skip comments when reading the size of an SVG - ([2ab134f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2ab134fb372e386ebbd16f74b940ed8dd421edaa)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**images**) keep the shape of a picture whose style sets its height - ([4c2ee62](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/4c2ee628fa5cad3f203de2332f9f608620710e50)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**images**) keep an SVG icon small in a table - ([a2d59e5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a2d59e544cfe0785c4ca1dea2a167ce4296df71f)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**images**) state the size at which browsers draw an SVG - ([d248c6a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d248c6aa750bf3da5bec61091dcc0244ca1bef31)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**images**) state the size of SVG pictures - ([7c261a1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7c261a15a6838a9e8f53b6c1ed7600534795bac4)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**lightbox**) load the breakpoints that the phone layout uses - ([c184af6](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c184af68061e36ee4386a9dc570eef7f5528cb88)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**lightbox**) give the picture the whole width of a phone - ([d4f8604](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d4f8604c74a1aa1932623124d191d6f1ec14b085)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**lightbox**) keep the text below a picture in place - ([0a72754](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/0a727543c5f3d69d9a59a33dd2a66e33a72eab46)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**charts**) check the size of pixel pictures too - ([9d06299](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9d062993d934e171a72015f9b224b4aac7a72e68)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v2.2.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/78b72ebae4f62eccf805156c49a7507ccba5ba06..v2.2.0) - 2026-12-22
 #### Features
 - (**archive**) let one archive set its own page size - ([fd3138f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/fd3138f30efff5fa93e8d14c63c5ca4c10a30333)) - [@HaoZeke](https://github.com/HaoZeke)
