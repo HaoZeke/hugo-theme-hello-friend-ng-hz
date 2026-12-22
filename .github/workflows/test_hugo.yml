@@ -2,7 +2,7 @@ name: Test theme
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, "feat/**"]
   pull_request:
     branches: [main, develop]
   workflow_dispatch:
@@ -16,8 +16,15 @@ concurrency:
 
 jobs:
   build:
+    name: Hugo ${{ matrix.hugo }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest version that theme.toml allows, one from before the languages got new names,
+        # and the current one.
+        hugo: ["0.141.0", "0.148.2", "0.173.0"]
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -61,7 +68,7 @@ jobs:
       - name: Setup Hugo Extended
         uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3
         with:
-          hugo-version: "0.148.2"
+          hugo-version: ${{ matrix.hugo }}
           extended: true
 
       - name: Build exampleSite
@@ -72,8 +79,11 @@ jobs:
           sass --version
           postcss --version
           hugo version
-          hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --minify --gc
-          hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --baseURL "https://example.com/blog/" --destination public-subpath --minify --gc
+          build=(hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --minify --gc)
+          "${build[@]}" --logLevel info 2>&1 | tee "$RUNNER_TEMP/build.log"
+          "${build[@]}" --baseURL "https://example.com/blog/" --destination public-subpath
+          # What a later version refuses, Hugo first mentions on this level only.
+          if grep -i 'deprecated' "$RUNNER_TEMP/build.log"; then exit 1; fi
 
       - name: Build Pagefind index for exampleSite
         run: |
