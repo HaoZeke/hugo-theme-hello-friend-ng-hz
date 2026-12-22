@@ -15,6 +15,11 @@ function parse(value: unknown, base?: string): URL | null {
   }
 }
 
+/** The address of any website, or "". */
+export function webUrl(value: unknown): string {
+  return parse(value)?.href ?? "";
+}
+
 /** The full address when it is on this site, otherwise "". */
 export function sameOriginUrl(value: unknown): string {
   const url = parse(value, location.origin);

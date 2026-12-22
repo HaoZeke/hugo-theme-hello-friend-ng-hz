@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setAddressParams } from "../assets/js/lib/address.ts";
-import { append, highlight } from "../assets/js/lib/dom.ts";
+import { append, fragmentTarget, highlight } from "../assets/js/lib/dom.ts";
 import { importModule, once } from "../assets/js/lib/once.ts";
 import { pagesFromJson } from "../assets/js/lib/search-page.ts";
 import { clip, excerpt, headingText, plainText } from "../assets/js/lib/text.ts";
@@ -15,6 +15,7 @@ import {
   sameOriginUrl,
   searchPageUrl,
   trustedOrigins,
+  webUrl,
 } from "../assets/js/lib/urls.ts";
 import { answerImports } from "./test-support/network.ts";
 import { openPage } from "./test-support/page.ts";
@@ -47,6 +48,14 @@ test("a file may come from another host, but only over HTTPS", (t) => {
   assert.equal(assetUrl("/a.js")?.href, "https://example.com/a.js");
   assert.equal(assetUrl("https://cdn.example/a.js")?.href, "https://cdn.example/a.js");
   assert.equal(assetUrl("http://cdn.example/a.js"), null);
+});
+
+test("a link may lead to any website, but only to one", () => {
+  assert.equal(webUrl(" https://example.org/a b "), "https://example.org/a%20b");
+  assert.equal(webUrl("http://example.org"), "http://example.org/");
+  for (const other of ["", null, "/a/", "example.org", "javascript:alert(1)", "https://user:secret@example.org/"]) {
+    assert.equal(webUrl(other), "", String(other));
+  }
 });
 
 test("a query is added to the address of the search page", (t) => {
@@ -105,6 +114,15 @@ test("a long text is cut between words", () => {
   assert.match(part, /word150/);
   assert.equal(excerpt("a short text", 2), "a short text");
   assert.equal(excerpt(text, -1), "");
+});
+
+test("a fragment finds its element whether it is encoded or not", (t) => {
+  openPage(t, '<p id="plain"></p><p id="gr\u00fc\u00dfe"></p><p id="100%25"></p>');
+  assert.equal(fragmentTarget("#plain")?.id, "plain");
+  assert.equal(fragmentTarget("#gr%C3%BC%C3%9Fe")?.id, "gr\u00fc\u00dfe");
+  assert.equal(fragmentTarget("#100%25")?.id, "100%25");
+  assert.equal(fragmentTarget("#100%"), null);
+  assert.equal(fragmentTarget(""), null);
 });
 
 test("the words of a query are marked, and markup stays text", (t) => {

@@ -212,6 +212,12 @@ test("a page that comes back shows what its address says, even when the browser 
   assert.deepEqual(shown(), ["engine"]);
 });
 
+test("text that the browser has restored counts, and not the text in the address", async (t) => {
+  const restored = PROJECTS.replace("data-meerkat-filter", 'data-meerkat-filter value="plots"');
+  await openStats(t, "?q=rust", restored);
+  assert.deepEqual(partsOf("projects").shown(), ["plots"]);
+});
+
 test("a list that lacks a part stays as it was written", async (t) => {
   await openStats(t, "?q=rust", PROJECTS.replace("data-meerkat-clear", ""));
   const { controls, shown } = partsOf("projects");
