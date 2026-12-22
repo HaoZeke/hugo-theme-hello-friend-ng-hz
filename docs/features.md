@@ -1347,14 +1347,14 @@ What this enables:
 - Hugo Modules and subpath-safe static rendering via `site.Data.webmentions` (`data/webmentions/<slug>.json`, where `<slug>` is the site-relative path with trailing `/` removed and `/` replaced by `--`, or `index` for the homepage; single-file `data/webmentions.json` is also supported)
 - Automatic filtering of `wm-private` entries, strict `http(s)://` URL validation, reaction counts and avatar grid for `like-of`, `repost-of`, `bookmark-of`, and `rsvp` with accessible fallback initials, and deterministically sorted conversation (`in-reply-to`, `mention-of`) with client-side pagination (`assets/js/webmention-pagination.js`, loaded only on pages exceeding `perPage`)
 
-Fetch and incrementally merge webmentions from `webmention.io` at build time with the bundled zero-dependency Node.js script (`scripts/fetch-webmentions.mjs`):
+Fetch and incrementally merge webmentions from `webmention.io` at build time with the bundled zero-dependency Node.js script (`scripts/fetch-webmentions.ts`):
 
 ```bash
 WEBMENTIONS_DOMAIN=example.com WEBMENTIONS_TOKEN="$WEBMENTIONS_TOKEN" \
-  node themes/hello-friend-ng-hz/scripts/fetch-webmentions.mjs --out data/webmentions
+  node themes/hello-friend-ng-hz/scripts/fetch-webmentions.ts --out data/webmentions
 ```
 
-Pass `--all` for an initial full backfill, `--since-days 30` (default) or `--since <iso>` for incremental CI builds, `--base-path /blog` for subpath deployments, and `--strict` to fail if credentials are unset. Run `node scripts/fetch-webmentions.mjs --help` for all options.
+Pass `--all` for an initial full backfill, `--since-days 30` (default) or `--since <iso>` for incremental CI builds, `--base-path /blog` for subpath deployments, and `--strict` to fail if credentials are unset. Run `node scripts/fetch-webmentions.ts --help` for all options.
 
 Send outgoing webmentions from built HTML articles with the zero-dependency, SSRF-hardened sender (`scripts/send-webmentions.mjs`). It connects only to the public addresses it has just validated, limits requests per host and per run, appends every delivery to its log at once so a rerun never repeats it, and leaves targets without an endpoint alone for 30 days:
 
