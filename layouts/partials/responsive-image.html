@@ -109,7 +109,7 @@
   {{- if and (not $width) (not $height) $isRaster (gt $resWidth 0) (gt $resHeight 0) -}}
     {{- $width = $resWidth -}}
     {{- $height = $resHeight -}}
-  {{- else if and (not $width) (not $height) $res (eq $res.MediaType.MainType "image") (eq $res.MediaType.SubType "svg+xml") -}}
+  {{- else if and (not $width) (not $height) $res (eq $res.MediaType.Type "image/svg+xml") -}}
     {{- $svgSize := partial "svg-size.html" $res.Content -}}
     {{- $width = $svgSize.width -}}
     {{- $height = $svgSize.height -}}
