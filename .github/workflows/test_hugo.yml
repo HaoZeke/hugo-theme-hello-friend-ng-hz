@@ -208,6 +208,11 @@ jobs:
               process.exit(1);
             }
           ' "$other_html"
+          # Hugo prints this word in place of a URL or attribute it refuses to emit.
+          if grep -rl 'ZgotmplZ' exampleSite/public exampleSite/public-subpath; then
+            echo "Hugo blocked a URL or attribute in the files above" >&2
+            exit 1
+          fi
           css_files=(exampleSite/public/main.min.*.css)
           if [ "${#css_files[@]}" -eq 0 ] || [ ! -s "${css_files[0]}" ]; then
             echo "Expected non-empty exampleSite/public/main.min.*.css" >&2

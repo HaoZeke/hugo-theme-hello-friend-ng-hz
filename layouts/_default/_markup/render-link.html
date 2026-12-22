@@ -53,7 +53,8 @@
   {{- if not (in $tokens "noreferrer") -}}{{- $tokens = $tokens | append "noreferrer" -}}{{- end -}}
   {{- $relVal = delimit $tokens " " -}}
 {{- end -}}
-<a href="{{ $safe }}"{{- with .Title }} title="{{ . }}"{{- end }}{{- range $k, $v := .Attributes }}{{- $lk := lower $k }}{{- if and (ne $lk "rel") (or (in $allowedAttrs $lk) (and (or (hasPrefix $lk "aria-") (hasPrefix $lk "data-")) (findRE `^(aria|data)-[a-z][a-z0-9-]*$` $lk))) }}{{- printf " %s=\"%s\"" $lk (printf "%v" $v | htmlEscape) | safeHTMLAttr }}{{- end }}{{- end }}{{- with $relVal }} rel="{{ . }}"{{- end }}>{{ .Text | safeHTML }}</a>
+{{- /* The scheme is checked above; a colon left in a query or fragment is harmless. */ -}}
+<a href="{{ $safe | safeURL }}"{{- with .Title }} title="{{ . }}"{{- end }}{{- range $k, $v := .Attributes }}{{- $lk := lower $k }}{{- if and (ne $lk "rel") (or (in $allowedAttrs $lk) (and (or (hasPrefix $lk "aria-") (hasPrefix $lk "data-")) (findRE `^(aria|data)-[a-z][a-z0-9-]*$` $lk))) }}{{- printf " %s=\"%s\"" $lk (printf "%v" $v | htmlEscape) | safeHTMLAttr }}{{- end }}{{- end }}{{- with $relVal }} rel="{{ . }}"{{- end }}>{{ .Text | safeHTML }}</a>
 {{- else -}}
 {{ .Text | safeHTML }}
 {{- end -}}

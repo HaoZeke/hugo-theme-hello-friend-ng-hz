@@ -220,7 +220,9 @@ uv pip install numpy
 {{< /tab >}}
 {{< /code-tabs >}}
 
-Markdown tables render through `_default/_markup/render-table.html` inside a focusable `.table-scroll` container with column alignment classes and tabular numerals:
+Markdown tables render through `_default/_markup/render-table.html` inside a focusable `.table-scroll` container with column alignment classes and tabular numerals. Org and Pandoc exports name their targets with a colon, and links such as the one to the [component table](#tbl:components) keep it:
+
+<a id="tbl:components"></a>
 
 | Component | Configuration Key | JS Required | Output Format |
 | :--- | :--- | :---: | ---: |
