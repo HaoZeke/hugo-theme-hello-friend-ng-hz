@@ -3,6 +3,27 @@
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v2.2.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/78b72ebae4f62eccf805156c49a7507ccba5ba06..v2.2.0) - 2026-12-22
+#### Features
+- (**archive**) let one archive set its own page size - ([fd3138f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/fd3138f30efff5fa93e8d14c63c5ca4c10a30333)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**archive**) keep the list in place when its filter appears - ([c58042c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c58042c06f71ba301e523949f9bb16e5dc2ac687)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**archive**) lift the width limit of the text field on a phone - ([7fc124c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7fc124ccecbcde2fc73af67c23bae2bc624e22e4)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**archive**) use the page size of the site when an archive says false - ([df7464c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/df7464c19cb040410fb7be76ba00bfa604e6314d)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**archive**) let the text field use the whole row on a phone - ([76419c4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/76419c4b55ed91d6705293340a271942fd19ac63)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**archive**) offer no lone button above an archive - ([ff33b4b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/ff33b4baad8ca1255437553ba02a561f78b9bf86)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**archive**) line up the filter buttons with the text field - ([d80ba76](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d80ba76faff3cf5f165f334f923632f2b01487e3)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**archive**) count all entries of a year when an archive has several pages - ([78b72eb](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/78b72ebae4f62eccf805156c49a7507ccba5ba06)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Performance
+- (**archive**) leave the filter and its script out of split archives - ([16771ed](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/16771edf5cb2d630675b16ddbaaa8e869db8fa1c)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**archive**) name the archives that count and split their entries - ([217ab89](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/217ab89a407f99da8320975f0f58cdd02607c5ce)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**archive**) say where the filter shows and how to keep an archive on one page - ([18f0501](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/18f0501138cab92b1891ce2c7377ee5e137aae70)) - [@HaoZeke](https://github.com/HaoZeke)
+#### CI & Automation
+- check the archives of authors and the filter as well - ([9fc8cc7](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9fc8cc79a416e9300e9021c6942ca9373c397a47)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v2.1.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/53b78b36dc2de8bab53d6a603efd53e2af0a5b82..v2.1.0) - 2026-12-22
 #### Features
 - (**a11y,snapper**) add prepare-snapper tests, ARIA/Pagefind fixes, and forced-colors polish - ([9b1bb6a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9b1bb6acff79742582ee80fdc377b6362d444f1c)) - [@HaoZeke](https://github.com/HaoZeke)
