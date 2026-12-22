@@ -38,25 +38,20 @@
 {{- end -}}
 {{- /* The page of a series can have a date of its own, but its latest post is what counts. */ -}}
 {{- if $series }}{{ $prepared = sort $prepared "updated" "desc" }}{{ end -}}
-{{- $defaultSort := cond $series "recent" "alpha" -}}
 {{- $pluralRaw := lower (strings.TrimSpace (.Data.Plural | default "collections")) -}}
-{{- $singular := "collection" -}}
 {{- $pluralNoun := "collections" -}}
 {{- if eq $pluralRaw "series" -}}
-  {{- $singular = "series" -}}
   {{- $pluralNoun = "series" -}}
 {{- else if eq $pluralRaw "categories" -}}
-  {{- $singular = "category" -}}
   {{- $pluralNoun = "categories" -}}
 {{- else if or (eq $pluralRaw "author") (eq $pluralRaw "authors") -}}
-  {{- $singular = "author" -}}
   {{- $pluralNoun = "authors" -}}
 {{- end -}}
 <main class="posts" id="main-content" tabindex="-1" data-collections-root>
   <h1>{{ .Title }}</h1>
   {{ with .Content }}<div class="archive-intro">{{ . }}</div>{{ end }}
   {{- if ge (len $prepared) 2 }}
-  <div class="collection-controls" data-collections-controls hidden data-default-sort="{{ $defaultSort }}" data-singular="{{ $singular }}" data-plural="{{ $pluralNoun }}" data-pagefind-ignore>
+  <div class="collection-controls" data-collections-controls hidden data-plural="{{ $pluralNoun }}" data-pagefind-ignore>
     <label class="collection-controls__label" for="collection-query">Filter {{ $pluralNoun }}</label>
     <input id="collection-query" type="search" data-collections-filter aria-controls="collection-list" placeholder="Type to filter…" autocomplete="off" spellcheck="false" />
     <div class="collection-controls__sort">
@@ -84,13 +79,13 @@
   </div>
   {{- end }}
   <ul id="collection-list" class="collection-list" role="list" data-collections-list>
-    {{- range $idx, $entry := $prepared }}
+    {{- range $entry := $prepared }}
       {{- $term := $entry.page -}}
       {{- $count := $entry.count -}}
       {{- $totalMin := $entry.totalMin -}}
       {{- $epubHref := $entry.epubHref -}}
       {{- $item := $entry.item -}}
-        <li data-collections-item data-order="{{ $idx }}" data-title="{{ lower $entry.titlePlain }}" data-search="{{ $entry.searchText }}" data-count="{{ $count }}" data-minutes="{{ $totalMin }}" data-updated="{{ $entry.updated }}">
+        <li data-collections-item data-title="{{ lower $entry.titlePlain }}" data-search="{{ $entry.searchText }}" data-count="{{ $count }}" data-minutes="{{ $totalMin }}" data-updated="{{ $entry.updated }}">
           {{- if $epubHref }}
           <div class="collection-head">
             <a class="collection-link" href="{{ $term.RelPermalink }}">
