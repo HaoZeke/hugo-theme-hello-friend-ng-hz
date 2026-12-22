@@ -71,6 +71,10 @@
     font: inherit;
     font-size: 0.86rem;
 
+    @media (max-width: 30rem) {
+      max-inline-size: none;
+    }
+
     &::placeholder {
       color: var(--fg-secondary);
     }
