@@ -1,6 +1,7 @@
 {{- /*
   The size of a picture under assets/ or static/, so that the page can keep its place.
-  Takes the path. Both numbers are 0 if the size is not known.
+  Takes the path. Both numbers are 0 if the size is not known. "fluid" is true for an SVG picture
+  without a size of its own, see svg-size.html.
 */ -}}
 {{- $size := dict "width" 0 "height" 0 -}}
 {{- $name := strings.TrimPrefix "/" (replaceRE `[?#].*$` "" .) -}}

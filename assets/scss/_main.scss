@@ -31,6 +31,16 @@
     max-inline-size: 100%;
     block-size: auto;
 
+    // An SVG picture without a size of its own fills the column, as browsers draw it. In a table
+    // it keeps the size of its viewBox, so that the other columns keep their room.
+    &[data-fluid] {
+      min-inline-size: 1.5rem;
+
+      &:not(:is(td, th) *) {
+        inline-size: 2000px;
+      }
+    }
+
     &.left {
       margin-inline-end: auto;
     }

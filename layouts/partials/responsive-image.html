@@ -106,6 +106,7 @@
 
   {{- $width := index . "width" | default (index $attrs "width") -}}
   {{- $height := index . "height" | default (index $attrs "height") -}}
+  {{- $fluid := false -}}
   {{- if and (not $width) (not $height) $isRaster (gt $resWidth 0) (gt $resHeight 0) -}}
     {{- $width = $resWidth -}}
     {{- $height = $resHeight -}}
@@ -113,6 +114,7 @@
     {{- $svgSize := partial "svg-size.html" $res.Content -}}
     {{- $width = $svgSize.width -}}
     {{- $height = $svgSize.height -}}
+    {{- $fluid = $svgSize.fluid -}}
   {{- end -}}
 
   {{- $alt := index . "alt" | default "" -}}
@@ -216,6 +218,7 @@
   {{- with $id }} id="{{ . }}"{{- end }}
   {{- with $width }} width="{{ . }}"{{- end }}
   {{- with $height }} height="{{ . }}"{{- end }}
+  {{- if $fluid }} data-fluid="true"{{- end }}
   {{- with $loading }} loading="{{ . }}"{{- end }}
   {{- with $decoding }} decoding="{{ . }}"{{- end }}
   {{- with $fetchpriority }} fetchpriority="{{ . }}"{{- end }}

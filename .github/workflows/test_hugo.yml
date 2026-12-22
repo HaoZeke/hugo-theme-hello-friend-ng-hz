@@ -112,20 +112,22 @@ jobs:
           svg static/img/inches 'width="6in" viewBox="0 0 300 200"'
           svg static/img/letters 'width="20ch" height="10ch" viewBox="0 0 300 200"'
           svg static/img/none ''
+          svg static/img/tiny 'viewBox="0 0 3 2"'
           svg assets/img/points 'width="460.8pt" height="345.6pt" viewBox="0 0 460.8 345.6"'
           svg assets/img/box 'width="100%" viewBox="0 -5 320.5 200"'
           printf 'GIF89a\003\000\002\000\200\000\000\000\000\000\377\377\377,\000\000\000\000\003\000\002\000\000\002\002\204Q\000;' \
             | tee "$site/static/img/gif.gif" > "$site/assets/img/resource.gif"
           printf '%s\n' '{"projects": [{"name": "demo"}]}' > "$site/data/adoption_rollup.json"
-          charts="$(printf '/img/%s,' pixels.svg inches.svg letters.svg none.svg points.svg box.svg gif.gif resource.gif)"
+          charts="$(printf '/img/%s,' pixels.svg inches.svg letters.svg none.svg tiny.svg points.svg box.svg gif.gif resource.gif)"
           printf '%s\n' '---' 'title: Post' 'date: 2026-01-01' '---' '![A picture](/img/points.svg)' '' '![A picture](/img/box.svg)' '' \
             "{{< meerkat-rollup charts=\"${charts%,}\" >}}" > "$site/content/posts/post.md"
           hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
           sizes="$(grep -oE '<img src="/img/[^>]*' "$site/public/posts/post/index.html" \
-            | sed -E 's|.*/img/([a-z]+)\..* width="([0-9]+)" height="([0-9]+)".*|\1 \2 \3|; s|.*/img/([a-z]+)\..*|\1|')"
-          # A picture without a size of its own fills the column, whose width is not known here.
-          test "$sizes" = "$(printf '%s\n' 'points 614 461' 'box 2000 1248' 'pixels 760 545' 'inches 576 384' \
-            'letters' 'none' 'points 614 461' 'box 2000 1248' 'gif 3 2' 'resource 3 2')"
+            | sed -E 's|.*/img/([a-z]+)\..* width="([0-9]+)" height="([0-9]+)"( data-(fluid))?.*|\1 \2 \3 \5|; s|.*/img/([a-z]+)\..*|\1|; s| $||')"
+          # A picture without a size of its own is fluid: the style sheet lets it fill the column.
+          test "$sizes" = "$(printf '%s\n' 'points 614 461' 'box 321 200 fluid' 'pixels 760 545' 'inches 576 384' \
+            'letters' 'none' 'tiny 24 16 fluid' 'points 614 461' 'box 321 200 fluid' 'gif 3 2' 'resource 3 2')"
+          grep -q 'img\[data-fluid\]' "$site"/public/main.*css
 
       - name: Verify archives with several pages, and with one
         run: |

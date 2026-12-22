@@ -1,9 +1,10 @@
 {{- /*
   The size at which browsers draw an SVG picture, in whole pixels. Takes the text of the file.
-  A picture without a size of its own fills the column: it gets a width that no column has, and
-  the height that its viewBox gives for it. Both numbers are 0 if the file does not tell.
+  A picture without a size of its own is fluid: it fills the column, which the style sheet sees to.
+  It states the size of its viewBox, at least 24 pixels one way. Both numbers are 0 if the file
+  does not tell.
 */ -}}
-{{- $size := dict "width" 0 "height" 0 -}}
+{{- $size := dict "width" 0 "height" 0 "fluid" false -}}
 {{- with findRE `(?i)<(?:[a-z0-9_-]+:)?svg\s[^>]*>` . 1 -}}
   {{- $tag := index . 0 -}}
   {{- $number := `(?:[0-9]{1,6}(?:\.[0-9]*)?|\.[0-9]+)` -}}
@@ -23,18 +24,22 @@
   {{- end -}}
   {{- $width := index $sides 0 -}}
   {{- $height := index $sides 1 -}}
+  {{- $fluid := false -}}
   {{- $box := findRESubmatch (printf `(?i)\sviewBox\s*=\s*["']\s*[-+.0-9e]+[\s,]+[-+.0-9e]+[\s,]+(%s)[\s,]+(%s)\s*["']` $number $number) $tag 1 -}}
   {{- if and $box (not (findRE `(?i)\spreserveAspectRatio\s*=\s*["']\s*none` $tag 1)) -}}
     {{- $boxWidth := float (index $box 0 1) -}}
     {{- $boxHeight := float (index $box 0 2) -}}
     {{- if and $boxWidth $boxHeight -}}
-      {{- if not (or $width $height) -}}{{- $width = 2000.0 -}}{{- end -}}
+      {{- if not (or $width $height) -}}
+        {{- $fluid = true -}}
+        {{- $width = mul $boxWidth (math.Max 1 (div 24.0 (math.Max $boxWidth $boxHeight))) -}}
+      {{- end -}}
       {{- if not $height -}}{{- $height = div (mul $width $boxHeight) $boxWidth -}}{{- end -}}
       {{- if not $width -}}{{- $width = div (mul $height $boxWidth) $boxHeight -}}{{- end -}}
     {{- end -}}
   {{- end -}}
   {{- $width = int (math.Round $width) -}}
   {{- $height = int (math.Round $height) -}}
-  {{- if and $clear $width $height -}}{{- $size = dict "width" $width "height" $height -}}{{- end -}}
+  {{- if and $clear $width $height -}}{{- $size = dict "width" $width "height" $height "fluid" $fluid -}}{{- end -}}
 {{- end -}}
 {{- return $size -}}

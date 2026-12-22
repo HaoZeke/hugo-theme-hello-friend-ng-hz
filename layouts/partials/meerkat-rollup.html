@@ -334,12 +334,12 @@
     {{- range $rawChart := $charts -}}
       {{- with partial "static-asset.html" $rawChart -}}
         {{- $size := partial "image-size.html" $rawChart -}}
-        {{- $resolvedCharts = $resolvedCharts | append (dict "src" . "w" $size.width "h" $size.height) -}}
+        {{- $resolvedCharts = $resolvedCharts | append (dict "src" . "w" $size.width "h" $size.height "fluid" $size.fluid) -}}
       {{- end -}}
     {{- end -}}
     {{- range $i, $chartItem := $resolvedCharts }}
     <figure class="meerkat-rollup__chart{{ if ne $chartClass "none" }} {{ $chartClass }}{{ end }}">
-      <img src="{{ $chartItem.src }}" alt="{{ $title }} chart{{ if gt (len $resolvedCharts) 1 }} ({{ add $i 1 }} of {{ len $resolvedCharts }}){{ end }}"{{ if and (gt $chartItem.w 0) (gt $chartItem.h 0) }} width="{{ $chartItem.w }}" height="{{ $chartItem.h }}"{{ end }} loading="lazy" decoding="async" />
+      <img src="{{ $chartItem.src }}" alt="{{ $title }} chart{{ if gt (len $resolvedCharts) 1 }} ({{ add $i 1 }} of {{ len $resolvedCharts }}){{ end }}"{{ if and (gt $chartItem.w 0) (gt $chartItem.h 0) }} width="{{ $chartItem.w }}" height="{{ $chartItem.h }}"{{ end }}{{ if $chartItem.fluid }} data-fluid="true"{{ end }} loading="lazy" decoding="async" />
     </figure>
     {{- end }}
 
