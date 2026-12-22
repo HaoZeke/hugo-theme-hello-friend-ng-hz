@@ -1,0 +1,51 @@
+{
+  "forges": [
+    {
+      "id": "github",
+      "host": "github.com",
+      "orgs": [
+        {
+          "org": "example-org",
+          "count": 6,
+          "private_count": 2,
+          "repos": [
+            { "name": "frobnicator", "full_name": "example-org/frobnicator", "access": "maintain" },
+            { "name": "datapipes-lite", "full_name": "example-org/datapipes-lite", "access": "admin" },
+            { "name": "widgetforge", "full_name": "example-org/widgetforge", "access": "admin" },
+            { "name": "quuxify", "full_name": "example-org/quuxify", "access": "write" }
+          ]
+        },
+        {
+          "org": "example-tools",
+          "count": 3,
+          "private_count": 0,
+          "repos": [
+            { "name": "frobnicator-action", "full_name": "example-tools/frobnicator-action", "access": "write" },
+            { "name": "widget-gallery", "full_name": "example-tools/widget-gallery", "access": "write" },
+            { "name": "quux-cli", "full_name": "example-tools/quux-cli", "access": "maintain" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gitlab",
+      "host": "gitlab.com",
+      "orgs": [
+        {
+          "org": "example-lab",
+          "count": 2,
+          "private_count": 1,
+          "repos": [
+            { "name": "blorple", "full_name": "example-lab/blorple", "access": "write" }
+          ]
+        },
+        {
+          "org": "example-archive",
+          "count": 1,
+          "private_count": 1,
+          "repos": []
+        }
+      ]
+    }
+  ]
+}
