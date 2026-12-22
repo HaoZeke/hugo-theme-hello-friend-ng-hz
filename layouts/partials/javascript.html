@@ -233,7 +233,7 @@
 {{- end }}
 
 {{- if .Scratch.Get "webmentionsNeedsPagination" }}
-{{- $webmentionJS := resources.Get "js/webmention-pagination.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $webmentionJS := resources.Get "js/webmention-pagination.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $webmentionJS.RelPermalink }}" integrity="{{ $webmentionJS.Data.Integrity }}"></script>
 {{- end }}
 
