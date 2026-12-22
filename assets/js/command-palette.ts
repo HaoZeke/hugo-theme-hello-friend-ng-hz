@@ -245,7 +245,7 @@ function mountPalette(
     if (next === undefined) return;
     event.preventDefault();
     setActive(next);
-    isPicked = true;
+    isPicked = items.length > 0;
   });
 
   dialog.addEventListener("close", () => {

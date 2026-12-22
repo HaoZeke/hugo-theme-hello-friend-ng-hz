@@ -140,6 +140,16 @@ test("Enter opens the item that the arrow keys led to, even when a search is due
   assert.deepEqual(visits, ["https://example.com/search/?q=fortran"]);
 });
 
+test("Enter waits for the first results, even after an arrow key", async (t) => {
+  const visits = await openSite(t);
+  click(find("#footer-button"));
+  type(input(), "rust");
+  press(input(), "ArrowDown"); // There is nothing to pick yet.
+  press(input(), "Enter");
+  await until(() => visits.length > 0);
+  assert.deepEqual(visits, ["https://example.com/posts/rust/"]);
+});
+
 test("Enter that ends the composition of a word opens nothing", async (t) => {
   const visits = await openSite(t);
   await search("fortran", "1 match");
