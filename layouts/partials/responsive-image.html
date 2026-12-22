@@ -108,12 +108,14 @@
   {{- $height := index . "height" | default (index $attrs "height") -}}
   {{- $style := index . "style" | default "" -}}
   {{- /*
-    A height in the style leaves the width to the shape of the picture, and a stated width would spoil
-    that. A fluid SVG picture (see svg-size.html) has no width of its own, so it keeps the stated one
-    if the style only limits the height.
+    A style with a height and no width leaves the width to the shape of the picture, and a stated
+    width would spoil that. A fluid SVG picture (see svg-size.html) has no width of its own, so it
+    keeps the stated one if the style only limits the height.
   */ -}}
-  {{- $setsHeight := findRE `(?i)(?:^|[;\s])(?:height|block-size)\s*:` $style 1 -}}
-  {{- $limitsHeight := findRE `(?i)(?:^|[;\s])max-(?:height|block-size)\s*:` $style 1 -}}
+  {{- $inStyle := `(?i)(?:^|[;\s])(?:%s)\s*:` -}}
+  {{- $setsWidth := findRE (printf $inStyle `width|inline-size`) $style 1 -}}
+  {{- $setsHeight := and (not $setsWidth) (findRE (printf $inStyle `height|block-size`) $style 1) -}}
+  {{- $limitsHeight := and (not $setsWidth) (findRE (printf $inStyle `(?:max|min)-(?:height|block-size)`) $style 1) -}}
   {{- $size := dict -}}
   {{- if not (or $width $height $setsHeight) -}}
     {{- if and $isRaster (gt $resWidth 0) (gt $resHeight 0) -}}
@@ -185,6 +187,8 @@
     {{- end -}}
   {{- end -}}
 
+  {{- /* Browsers take the width of a picture that states none from "sizes". */ -}}
+  {{- if and $limitsHeight (not $width) -}}{{- $defaultSizes = printf "(max-width: %[1]dpx) 100vw, %[1]dpx" $resWidth -}}{{- end -}}
   {{- $sizes := index . "sizes" | default (index $attrs "sizes") | default $defaultSizes -}}
   {{- $hasAttrSrcset := and (isset $attrs "srcset") (ne (strings.TrimSpace (printf "%v" (index $attrs "srcset"))) "") -}}
   {{- $webpSrcset := slice -}}

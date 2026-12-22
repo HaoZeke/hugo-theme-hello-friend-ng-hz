@@ -130,18 +130,22 @@ jobs:
             styled box.svg 'height: 100px'
             styled box.svg 'max-height: 100px'
             styled points.svg 'line-height: 2'
+            styled og-base.png 'max-height: 100px'
+            styled og-base.png 'max-height: 100px; width: 50%'
             printf '%s\n' "{{< meerkat-rollup charts=\"${charts%,}\" >}}"
           } > "$site/content/posts/post.md"
           hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
           sizes="$(grep -oE '<img src="/img/[^>]*' "$site/public/posts/post/index.html" \
-            | sed -E 's|.*/img/([a-z]+)\..* width="([0-9]+)" height="([0-9]+)"( data-(fluid))?.*|\1 \2 \3 \5|; s|.*/img/([a-z]+)\..*|\1|; s| $||')"
+            | sed -E 's|.*/img/([a-z-]+)\..* width="([0-9]+)" height="([0-9]+)"( data-(fluid))?.*|\1 \2 \3 \5|; s|.*/img/([a-z-]+)\..*|\1|; s| $||')"
           # A picture without a size of its own is fluid: the style sheet lets it fill the column.
           # If a style sets the height of a picture, a stated width would pull it out of shape.
           test "$sizes" = "$(printf '%s\n' 'points 614 461' 'box 321 200 fluid' \
-            'points' 'resource' 'box' 'box 321 200 fluid' 'points 614 461' \
+            'points' 'resource' 'box' 'box 321 200 fluid' 'points 614 461' 'og-base' 'og-base 1200 630' \
             'pixels 760 545' 'inches 576 384' 'letters' 'none' 'tiny 24 16 fluid' \
             'points 614 461' 'box 321 200 fluid' 'gif 3 2' 'resource 3 2')"
           grep -q 'img\[data-fluid\]' "$site"/public/main.*css
+          # Without a stated width, a small picture would be as wide as "sizes" says.
+          grep -q ' sizes="(max-width: 1200px) 100vw, 1200px"><img src="/img/og-base.png" [^>]*max-height' "$site/public/posts/post/index.html"
 
       - name: Verify archives with several pages, and with one
         run: |
