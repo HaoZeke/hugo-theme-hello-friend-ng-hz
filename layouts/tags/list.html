@@ -48,7 +48,7 @@
       {{- end }}
       {{- if gt (len $sortedLetters) 0 }}
       <div class="topic-filter" hidden data-pagefind-ignore>
-        <label for="tag-query">{{ i18n "filterTags" (dict "Count" (len .Pages)) | default (printf "Filter %d tags" (len .Pages)) }}</label>
+        <label for="tag-query">{{ i18n "filterTags" (dict "Count" (len .Pages)) | default (printf "Filter %d %s" (len .Pages) (cond (eq (len .Pages) 1) "tag" "tags")) }}</label>
         <input id="tag-query" type="search" autocomplete="off" spellcheck="false" aria-controls="tag-list tag-ranked">
         <div class="topic-filter__sort">
           <label for="tag-sort">Sort by</label>

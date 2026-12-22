@@ -46,7 +46,7 @@
         <span aria-hidden="true">·</span>
         {{- end }}
         {{- if $hasTime }}
-        <span>{{ i18n "readingTime" .ReadingTime | default (printf "%d min" .ReadingTime) }}</span>
+        <span>{{ i18n "readingTime" .ReadingTime | default (cond (eq .ReadingTime 1) "One minute" (printf "%d minutes" .ReadingTime)) }}</span>
         {{- end }}
       </span>
       {{- end }}

@@ -27,7 +27,7 @@
             {{ end }}
 
             {{- if gt (len site.Languages) 1 }}
-            <nav class="lang-switcher" aria-label="{{ i18n "translations" | default "Languages" }}">
+            <nav class="lang-switcher" aria-label="{{ i18n "translations" | default "Translations" }}">
                 {{- range site.Home.AllTranslations }}
                     {{- $lang := .Lang -}}
                     {{- $target := .RelPermalink -}}
@@ -45,7 +45,7 @@
 
             {{- $rawDefault := .Site.Params.defaultTheme | default "dark" -}}
             {{- $defaultTheme := cond (in (slice "light" "dark" "auto") $rawDefault) $rawDefault "dark" -}}
-            <button hidden type="button" class="theme-toggle" id="toggleTheme" aria-label="{{ i18n "darkTheme" | default "Dark theme" }}" aria-pressed="{{ eq $defaultTheme "dark" }}">{{ partial "theme-icon.html" . }}</button>
+            <button hidden type="button" class="theme-toggle" id="toggleTheme" aria-label="{{ i18n "darkTheme" | default "Toggle dark theme" }}" aria-pressed="{{ eq $defaultTheme "dark" }}">{{ partial "theme-icon.html" . }}</button>
         </div>
     </div>
 </header>
