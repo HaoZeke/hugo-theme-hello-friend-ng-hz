@@ -67,6 +67,13 @@ jobs:
           hugo-version: "0.148.2"
           extended: true
 
+      - name: Give exampleSite a second section to search in, so that readers have a choice
+        run: |
+          mkdir -p exampleSite/content/notes
+          printf '%s\n' '---' 'title: "A note"' 'date: 2026-01-01' '---' 'This example is in a section of its own.' \
+            > exampleSite/content/notes/note.md
+          echo 'HUGO_PARAMS_SEARCH_SEARCHABLESECTIONS=["posts", "notes"]' >> "${GITHUB_ENV}"
+
       - name: Build exampleSite with packed data files
         env:
           HUGO_ENVIRONMENT: production
@@ -93,10 +100,10 @@ jobs:
           bash scripts/build-pagefind.sh exampleSite/public-docsearch --force-language en
 
       - name: Open the site with the command palette in Chrome
-        run: SITE=exampleSite/public npm run test:browser
+        run: SITE=exampleSite/public WITHOUT=DocSearch npm run test:browser
 
       - name: Open the site with DocSearch in Chrome
-        run: SITE=exampleSite/public-docsearch npm run test:browser
+        run: SITE=exampleSite/public-docsearch WITHOUT="command palette" npm run test:browser
 
       - name: Open a site that is online in Chrome
         if: inputs.site

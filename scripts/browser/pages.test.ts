@@ -13,6 +13,15 @@ after(async () => {
   site.close();
 });
 
+/** What a build of the example site lacks. All tests but the one for that have to run on such a build. */
+const without = process.env.WITHOUT;
+
+/** Skips a test on a site that does not have what it is about. */
+function skip(t: TestContext, missing: string): void {
+  if (without !== undefined) assert.equal(missing, without);
+  t.skip(`This site has no ${missing}`);
+}
+
 interface Row {
   title: string;
   link: string;
@@ -27,13 +36,21 @@ const post = rows.find(({ section }) => section === "posts") ?? assert.fail("The
 // next page without the fade, and reports this.
 const MISSED_FADE = /^InvalidStateError: Transition was aborted because of invalid state\. ViewTransition opt-in disabled/;
 
-/** Opens a tab for a test. The test fails when a script on one of its pages does, unless the error is expected. */
+// No other host can be reached here, so a frame that should show one has a page of the browser in it.
+const EMPTY_FRAME = /^Failed to execute 'postMessage' on 'DOMWindow': .* recipient window's origin \('null'\)/;
+
+/** Unexpected errors in the scripts of all pages, each with the test that has met it. */
+const problems: string[] = [];
+
+/** Opens a tab for a test. */
 async function openTab(t: TestContext, ...expected: RegExp[]): Promise<Tab> {
   const tab = await chrome.openTab();
-  const isExpected = (problem: string): boolean => [MISSED_FADE, ...expected].some((known) => known.test(problem));
+  const known = [MISSED_FADE, EMPTY_FRAME, ...expected];
   t.after(async () => {
     await tab.close();
-    assert.deepEqual(tab.problems.filter((problem) => !isExpected(problem)), []);
+    for (const problem of tab.problems) {
+      if (!known.some((pattern) => pattern.test(problem))) problems.push(`${t.name}: ${problem}`);
+    }
   });
   return tab;
 }
@@ -46,6 +63,16 @@ const isOnPage = (path: string): boolean =>
 
 const isFound = (link: string): boolean =>
   document.querySelector(`#search-results a.search-link[href$="${link}"]`) !== null;
+
+/** The latest post that has this in its HTML, or "" when there is none. */
+async function postWith(part: RegExp): Promise<string> {
+  for (const { section, link } of rows) {
+    if (section !== "posts") continue;
+    const page = await fetch(new URL(link, site.origin));
+    if (part.test(await page.text())) return link;
+  }
+  return "";
+}
 
 /** The start of each listing that has text under its Copy button. */
 const coveredListings = (): string[] =>
@@ -103,6 +130,8 @@ async function leaveAndComeBack(t: TestContext, tab: Tab, leave: () => Promise<v
   t.diagnostic(isKept ? "The browser had kept the page" : `The browser had to load the page again: ${reasons}`);
   // It throws a page away when a script runs in it while it waits, for example to tidy up.
   assert.doesNotMatch(reasons, /JavaScriptExecution/);
+  // A site that is online can have widgets for which the browser does not keep its pages.
+  if (without !== undefined) assert.ok(isKept);
 }
 
 /** What people read in attributes and lists look for in them, where it was escaped twice. */
@@ -113,7 +142,7 @@ function escapedTwice(): string[] {
     .filter((text) => /&(?:amp|hellip|[mn]dash|[lr][ds]quo);/.test(text));
 }
 
-test("the main pages and the latest posts have no failing script and no text with entity codes", async (t) => {
+test("the main pages and the latest posts have no text with entity codes", async (t) => {
   const tab = await openTab(t);
   const pages = ["/", "/posts/", "/series/", "/tags/", "/stats/", "/packages/", "/search/", "/404.html"];
   const latest = rows.slice(0, 10).map(({ link }) => link);
@@ -136,6 +165,128 @@ test("no Copy button lies on code, on phones and on wide screens", async (t) => 
     }
   }
   t.diagnostic(`${count} buttons looked at`);
+});
+
+test("the browser keeps the pages that people read for the Back button", async (t) => {
+  const tab = await openTab(t);
+  for (const page of ["/", "/posts/", "/tags/", post.link]) {
+    await tab.go(page);
+    await leaveAndComeBack(t, tab, () => tab.go("/404.html"));
+  }
+});
+
+test("a page to which the reader goes back takes over the theme that was chosen on another one", async (t) => {
+  const tab = await openTab(t);
+  await tab.resize(1280);
+  await tab.go("/");
+  const hasTheme = (wanted: string): boolean => document.documentElement.dataset.theme === wanted;
+  const chosen = (await tab.run(hasTheme, "dark")) ? "light" : "dark";
+  await leaveAndComeBack(t, tab, async () => {
+    await tab.go(post.link);
+    await tab.click("#toggleTheme");
+    assert.equal(await tab.run(hasTheme, chosen), true);
+  });
+  await tab.until(hasTheme, chosen);
+});
+
+test("a new theme for a widget adds no step to the Back button", async (t) => {
+  const tab = await openTab(t);
+  await tab.resize(1280);
+  await tab.go("/");
+  // The widget for visits has its theme in its address.
+  await tab.run(() => {
+    const frame = document.createElement("iframe");
+    frame.id = "widget";
+    frame.className = "antics-widget__frame";
+    frame.dataset.anticsWidgetTheme = "auto";
+    frame.src = `https://antics-api.turtletech.us/?theme=${document.documentElement.dataset.theme}`;
+    const isLoaded = new Promise<void>((resolve) => {
+      frame.onload = () => resolve();
+    });
+    document.body.append(frame);
+    return isLoaded;
+  });
+  const steps = await tab.run(() => {
+    const note = ({ target }: Event): void => {
+      if (target instanceof HTMLIFrameElement) target.dataset.loaded = "";
+    };
+    document.addEventListener("load", note, true);
+    return history.length;
+  });
+  await tab.click("#toggleTheme");
+  await tab.until(() => {
+    const frame = document.querySelector<HTMLIFrameElement>("#widget[data-loaded]");
+    return frame?.src.endsWith(`?theme=${document.documentElement.dataset.theme}`) ?? false;
+  });
+  assert.equal(await tab.run(() => history.length), steps);
+});
+
+test("the table of contents marks the section that the reader jumps into", async (t) => {
+  const link = await postWith(/\sid="?toc\b/);
+  if (!link) return skip(t, "table of contents");
+  const tab = await openTab(t);
+  await tab.reduceMotion();
+  await tab.resize(1280);
+  await tab.go(link);
+
+  /** Jumps into the middle of the longest section, if it is longer than the window. Returns the link to it. */
+  const jump = (): string => {
+    const headings = [...document.querySelectorAll<HTMLAnchorElement>('#toc a[href^="#"]')].map(({ hash }) => {
+      const heading = document.getElementById(decodeURIComponent(hash.slice(1)));
+      return { hash, top: heading?.getBoundingClientRect().top ?? 0 };
+    });
+    let longest = { hash: "", middle: 0, height: window.innerHeight };
+    for (const [index, { hash, top }] of headings.entries()) {
+      const height = (headings[index + 1]?.top ?? top) - top;
+      if (height > longest.height) longest = { hash, middle: top + height / 2, height };
+    }
+    window.scrollBy({ top: longest.middle, behavior: "instant" });
+    return longest.hash;
+  };
+  const isMarked = (hash: string): boolean => {
+    const marked = [...document.querySelectorAll<HTMLAnchorElement>("#toc [aria-current]")];
+    return marked.length === 1 && marked[0]?.hash === hash;
+  };
+  for (const start of ["the start", "the end"]) {
+    await tab.run((isEnd) => {
+      const top = isEnd ? document.documentElement.scrollHeight : 0;
+      window.scrollTo({ top, behavior: "instant" });
+      return new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+    }, start === "the end");
+    const hash = await tab.run(jump);
+    if (!hash) return skip(t, "long section in the latest post with a table of contents");
+    await tab.until(isMarked, hash);
+    t.diagnostic(`${link}: ${hash}, from ${start} of the post`);
+  }
+});
+
+test("a footnote that the mouse has opened stays open once the reader clicks on its number", async (t) => {
+  const link = await postWith(/\sclass="?footnote-ref\b/);
+  if (!link) return skip(t, "footnotes");
+  const tab = await openTab(t);
+  await tab.go(link);
+  if (!(await has(tab, 'script[src*="/footnotes."]'))) return skip(t, "popovers for its footnotes");
+  const number = ".footnote-popover__btn";
+  const isOpen = (wanted: boolean): boolean => (document.querySelector(":popover-open") !== null) === wanted;
+  const hasFocus = (wanted: string): boolean => document.activeElement?.matches(wanted) ?? false;
+  const wait = (time: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, time));
+
+  await tab.hover(number);
+  await tab.until(isOpen, true);
+  await tab.click(number);
+  await tab.until(hasFocus, ".footnote-popover");
+  await tab.hover(".header");
+  await tab.run(wait, 400); // Without the click it closes when the mouse has been away for 280 ms.
+  assert.equal(await tab.run(isOpen, true), true);
+  await tab.press("Escape");
+  await tab.until(isOpen, false);
+  assert.equal(await tab.run(hasFocus, number), true);
+
+  await tab.click(number);
+  await tab.until(isOpen, true);
+  await tab.click(number);
+  await tab.run(wait, 400);
+  assert.equal(await tab.run(isOpen, false), true);
 });
 
 test("the search page finds a post by its title, and shows it again after going back", async (t) => {
@@ -165,7 +316,7 @@ test("the site's own index answers when Pagefind does not", async (t) => {
 test("the palette opens with a key, finds a post, and gives the focus back", async (t) => {
   const tab = await openTab(t);
   await tab.go("/");
-  if (!(await has(tab, "#command-palette"))) return t.skip("This site has no command palette");
+  if (!(await has(tab, "#command-palette"))) return skip(t, "command palette");
   const isOpen = (wanted: boolean): boolean => (document.querySelector("dialog[open]") !== null) === wanted;
   const link = "a[data-command-palette-open]";
   await tab.run((wanted) => document.querySelector<HTMLElement>(wanted)?.focus(), link);
@@ -193,7 +344,7 @@ test("the palette opens with a key, finds a post, and gives the focus back", asy
 test("DocSearch opens with a key, and the search page takes over when Algolia does not answer", async (t) => {
   const tab = await openTab(t, /^RetryError/); // DocSearch throws it once more for the console.
   await tab.go("/");
-  if (!(await has(tab, "#docsearch-footer"))) return t.skip("This site does not use DocSearch");
+  if (!(await has(tab, "#docsearch-footer"))) return skip(t, "DocSearch");
   const isLoading = (): boolean => document.querySelector("#docsearch-footer[aria-busy]") !== null;
   const isReady = (): boolean => document.activeElement?.matches(".DocSearch-Input") ?? false;
 
@@ -229,7 +380,7 @@ test("the search page finds only what is in the sections that are switched on", 
     switches,
   );
   const [first = "", second = ""] = sections.filter((name) => rows.some(({ section }) => section === name));
-  if (!second) return t.skip("This site searches one section");
+  if (!second) return skip(t, "second section to search in");
 
   // The word on the most pages of both sections. A search does not have to read every part of a page.
   const pagesWithWords = (name: string): Map<string, number> => {
@@ -242,9 +393,9 @@ test("the search page finds only what is in the sections that are switched on", 
   };
   const inFirst = pagesWithWords(first);
   const inSecond = pagesWithWords(second);
-  const pagesInBoth = (word: string): number => Math.min(inFirst.get(word) ?? 0, inSecond.get(word) ?? 0);
-  const word = [...inFirst.keys()].reduce((best, other) => (pagesInBoth(other) > pagesInBoth(best) ? other : best), "");
-  if (!word) return t.skip("No word is in both sections");
+  const spread = (word: string): number => (inFirst.get(word) ?? 0) * (inSecond.get(word) ?? 0);
+  const word = [...inFirst.keys()].reduce((best, other) => (spread(other) > spread(best) ? other : best), "");
+  if (!word) return skip(t, "word in both sections");
   for (const wanted of [first, second]) {
     await tab.go(`/search/?q=${word}&section=${wanted}`);
     await tab.until(() => document.querySelector("#search-results a.search-link") !== null);
@@ -262,7 +413,7 @@ test("the series with the latest post comes first", async (t) => {
   const dates = await tab.run(() =>
     [...document.querySelectorAll<HTMLElement>("[data-collections-item]")].map(({ dataset }) => Number(dataset.updated)),
   );
-  if (dates.length < 2) return t.skip("This site has fewer than two series");
+  if (dates.length < 2) return skip(t, "second series");
   assert.deepEqual(dates, [...dates].sort((a, b) => b - a));
 });
 
@@ -276,12 +427,12 @@ const LISTS = [
   },
   { path: "/series/", list: "[data-collections-root]", field: "[data-collections-filter]", names: ".collection-title" },
   { path: "/packages/", list: "[data-packages-catalog]", field: "[data-pkg-filter]", names: ".pkg-row__name" },
+  { path: "/tags/", list: "main", field: "#tag-query", names: "#tag-list a > span:first-child" },
 ];
 
-/** Types a name into the field of a list. Returns it, or "" when none of the last names makes a difference. */
+/** Hides a part of a list with a name from its end, or all of it. Returns what this has typed into the field. */
 async function narrowDown(tab: Tab, field: string, names: string): Promise<string> {
   const all = await tab.run(textsShown, names);
-  if (all.length < 2) return "";
   await tab.click(field);
   for (const name of all.slice(-5).reverse()) {
     await tab.type(name);
@@ -290,7 +441,10 @@ async function narrowDown(tab: Tab, field: string, names: string): Promise<strin
     if (matching.length !== all.length) return name;
     await tab.press("Escape");
   }
-  return "";
+  const nowhere = "zzzzzz";
+  await tab.type(nowhere);
+  assert.deepEqual(await tab.run(textsShown, names), []);
+  return nowhere;
 }
 
 for (const { path, list, field, names } of LISTS) {
@@ -298,13 +452,14 @@ for (const { path, list, field, names } of LISTS) {
     const tab = await openTab(t);
     await tab.reduceMotion();
     await tab.go(path);
+    // Only a list that is alone on its page keeps its state in the address.
     const lists = await tab.run((wanted) => document.querySelectorAll(wanted).length, list);
-    if (lists !== 1) return t.skip(`This page has ${lists} such lists, and only a single one keeps its state`);
+    if (lists !== 1) return skip(t, `single list on ${path}`);
     const [input, items] = [`${list} ${field}`, `${list} ${names}`];
-    if (!(await has(tab, input))) return t.skip("This list has no filter");
-    const name = await narrowDown(tab, input, items);
-    if (!name) return t.skip("No name narrows this list down");
+    if (!(await has(tab, input))) return skip(t, `filter on ${path}`);
+    if (!(await tab.run(textsShown, items)).length) return skip(t, `names in the list on ${path}`);
 
+    const name = await narrowDown(tab, input, items);
     const matching = await tab.run(textsShown, items);
     await leaveAndComeBack(t, tab, () => tab.go("/"));
     const hasText = (wanted: string, text: string): boolean =>
@@ -323,7 +478,7 @@ test("the repositories with write access are downloaded once the reader opens th
     const addressOf = (file?: string): string | undefined => file && new URL(file, location.href).href;
     return [addressOf(settings?.writeAccessSrc), addressOf(settings?.writeAccessPacked)];
   });
-  if (!json) return t.skip("This site has no such list");
+  if (!json) return skip(t, "list of repositories");
   const downloads = (): string[] => tab.requests.filter((address) => address === json || address === packed);
   assert.deepEqual(downloads(), []);
   await tab.click("[data-write-access] > summary");
@@ -334,7 +489,7 @@ test("the repositories with write access are downloaded once the reader opens th
 
   const names = "[data-wa-orgs] .wa__org-name";
   const name = (await tab.run(textsShown, names)).at(-1);
-  if (!name) return t.skip("The list is empty");
+  if (!name) return skip(t, "organizations in its list of repositories");
   await tab.click("[data-wa-org-filter]");
   await tab.type(name);
   const matching = await tab.run(textsShown, names);
@@ -344,4 +499,9 @@ test("the repositories with write access are downloaded once the reader opens th
   await tab.click("[data-wa-orgs] button:not([hidden])");
   assert.equal(await tab.run(() => document.activeElement?.matches("[data-wa-repos-title]")), true);
   assert.deepEqual(await tab.run(textsShown, "[data-wa-repos-title]"), matching.slice(0, 1));
+});
+
+// Node counts a test as skipped even when something fails after it, so this is a test of its own, and the last one.
+test("no script has failed on any of these pages", () => {
+  assert.deepEqual(problems, []);
 });

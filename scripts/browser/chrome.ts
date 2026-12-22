@@ -17,7 +17,7 @@ export interface Chrome {
 export interface Tab {
   /** Every address that the tab has requested. */
   requests: string[];
-  /** Errors in scripts, and what the content security policy has refused. */
+  /** Errors in scripts, and what the browser reports itself, for example against the content security policy. */
   problems: string[];
   /** Why Chrome had not kept a page for the Back button. One entry for each time that it had to load it again. */
   reloads: string[];
@@ -36,6 +36,8 @@ export interface Tab {
   /** Enters text where the focus is. */
   type(text: string): Promise<void>;
   click(selector: string): Promise<void>;
+  /** Moves the mouse onto an element. */
+  hover(selector: string): Promise<void>;
   /** Changes the width of the window. */
   resize(width: number): Promise<void>;
   /** Lets every request fail whose address matches one of the patterns. */
@@ -145,7 +147,8 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
     if (event === "Runtime.exceptionThrown") {
       problems.push(exceptionDetails.exception?.description ?? exceptionDetails.text);
     }
-    if (event === "Log.entryAdded" && /content security policy/i.test(entry.text)) problems.push(entry.text);
+    // Other hosts cannot be reached here, so what the browser says about the network does not count.
+    if (event === "Log.entryAdded" && entry.level === "error" && entry.source !== "network") problems.push(entry.text);
     if (event === "Page.backForwardCacheNotUsed") {
       reloads.push(notRestoredExplanations.map(({ reason }: Fields) => reason).join(", "));
     }
@@ -163,6 +166,16 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
     return result.value;
   };
+
+  /** Scrolls an element to the middle of the window, and returns a point on its first line. */
+  const pointOn = (selector: string): Promise<{ x: number; y: number }> =>
+    run((wanted) => {
+      const element = document.querySelector(wanted);
+      element?.scrollIntoView({ block: "center", behavior: "instant" });
+      const box = element?.getClientRects()[0];
+      if (!box) throw new Error(`No ${wanted} is shown`);
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    }, selector);
 
   return {
     requests,
@@ -200,16 +213,13 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
     },
     type: (text) => call("Input.insertText", { text }),
     click: async (selector) => {
-      const point = await run((wanted) => {
-        const element = document.querySelector(wanted);
-        element?.scrollIntoView({ block: "center", behavior: "instant" });
-        const box = element?.getClientRects()[0];
-        if (!box) throw new Error(`Nothing to click for ${wanted}`);
-        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-      }, selector);
+      const point = await pointOn(selector);
       for (const type of ["mousePressed", "mouseReleased"]) {
         await call("Input.dispatchMouseEvent", { type, ...point, button: "left", clickCount: 1 });
       }
+    },
+    hover: async (selector) => {
+      await call("Input.dispatchMouseEvent", { type: "mouseMoved", ...(await pointOn(selector)) });
     },
     resize: (width) =>
       call("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 1, mobile: false }),
