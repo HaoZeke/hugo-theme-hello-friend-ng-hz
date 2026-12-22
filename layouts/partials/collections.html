@@ -116,7 +116,7 @@
   </ul>
   {{- if ge (len $prepared) 2 -}}
     {{- with resources.Get "js/collections-filter.js" -}}
-      {{- $js := . | js.Build (dict "minify" true) | fingerprint "sha512" -}}
+      {{- $js := . | js.Build (dict "minify" true "target" "es2020") | fingerprint "sha512" -}}
   <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
     {{- end -}}
   {{- end -}}
