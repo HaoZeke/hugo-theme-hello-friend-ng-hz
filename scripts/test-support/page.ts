@@ -47,6 +47,22 @@ export function openPage(t: TestContext, markup: string, address = "https://exam
   }
   document.body.innerHTML = markup;
 
+  // In a browser a dialog that closes gives the focus back, and its "close" event comes with
+  // the next frame. happy-dom leaves the focus where it is and sends the event at once.
+  let opener: HTMLElement | null = null;
+  Object.assign(window.HTMLDialogElement.prototype, {
+    showModal(this: HTMLDialogElement): void {
+      opener = document.activeElement as HTMLElement | null;
+      this.open = true;
+    },
+    close(this: HTMLDialogElement): void {
+      if (!this.open) return;
+      this.open = false;
+      opener?.focus();
+      window.setTimeout(() => this.dispatchEvent(new Event("close")), 16);
+    },
+  });
+
   const visits: string[] = [];
   location.assign = (url) => void visits.push(new URL(url, location.href).href);
 

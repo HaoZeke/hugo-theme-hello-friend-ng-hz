@@ -62,12 +62,18 @@
     {{- end -}}
   {{- end -}}
 {{- end -}}
+{{- $index := partial "search-index.html" . -}}
 <dialog
   id="command-palette"
   class="command-palette"
   aria-labelledby="command-palette-title"
   data-pagefind-ignore
-  data-index="{{ "index.json" | relLangURL }}"
+  data-index="{{ $index.json }}"
+  {{- with $index.reader }}
+  data-index-reader="{{ . }}"
+  data-index-pages="{{ $index.pages }}"
+  data-index-text="{{ $index.text }}"
+  {{- end }}
   data-search-url="{{ "search/" | relLangURL }}"
   data-home-url="{{ site.Home.RelPermalink }}"
   {{- if $babbler }}
