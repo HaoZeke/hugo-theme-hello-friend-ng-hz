@@ -1,0 +1,74 @@
+{{- /* One item of a JSON Feed 1.1, as a dict. Usage: partial "jsonfeed-item.html" (dict "page" . "origin" $origin) */ -}}
+{{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
+{{- $origin := .origin -}}
+{{- $item := dict -}}
+{{- with .page -}}
+  {{- $page := . -}}
+  {{- $html := partial "feed-abs-html.html" (dict "html" .Content "page" . "origin" $origin) -}}
+  {{- $authors := slice -}}
+  {{- range partial "article-authors.html" . -}}
+    {{- $authors = $authors | append (dict "name" .) -}}
+  {{- end -}}
+  {{- $tags := slice -}}
+  {{- with .Params.tags -}}
+    {{- range cond (reflect.IsSlice .) . (slice .) -}}
+      {{- if and . (not (reflect.IsMap .)) (not (reflect.IsSlice .)) -}}
+        {{- $t := strings.TrimSpace (printf "%v" .) -}}
+        {{- if and $t (not (in $tags $t)) -}}{{- $tags = $tags | append $t -}}{{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $pub := cond (not .PublishDate.IsZero) .PublishDate .Date -}}
+  {{- $itemTitle := .Title | plainify | htmlUnescape | strings.TrimSpace -}}
+  {{- if not $itemTitle -}}{{- $itemTitle = .Title -}}{{- end -}}
+  {{- $itemSummary := partial "plain-text.html" (dict "html" (or .Description .Summary) "length" 280) -}}
+  {{- $itemImg := "" -}}
+  {{- $rawImg := "" -}}
+  {{- with .Params.images -}}
+    {{- if reflect.IsSlice . -}}
+      {{- if gt (len .) 0 -}}{{- $rawImg = strings.TrimSpace (printf "%v" (index . 0)) -}}{{- end -}}
+    {{- else -}}
+      {{- $rawImg = strings.TrimSpace (printf "%v" .) -}}
+    {{- end -}}
+  {{- else with .Params.cover -}}
+    {{- $cov := "" -}}
+    {{- if and (not (reflect.IsMap .)) (not (reflect.IsSlice .)) -}}{{- $cov = strings.TrimSpace (printf "%v" .) -}}{{- end -}}
+    {{- if $cov -}}
+      {{- if or (hasPrefix $cov "https://") (hasPrefix $cov "/") -}}
+        {{- $rawImg = $cov -}}
+      {{- else if and (not (hasPrefix $cov "//")) (not (findRE $badURLChars $cov 1)) (not (in $cov ":")) (not (in $cov `\`)) (not (in $cov "..")) -}}
+        {{- $rawImg = cond (ne ($page.Resources.Get $cov) nil) $cov (printf "/img/%s" $cov) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and $rawImg (not (findRE $badURLChars $rawImg 1)) -}}
+    {{- if hasPrefix $rawImg "https://" -}}
+      {{- with try (urls.Parse $rawImg) -}}
+        {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+          {{- $itemImg = $rawImg -}}
+        {{- end -}}
+      {{- end -}}
+    {{- else if and (hasPrefix $rawImg "/") (not (hasPrefix $rawImg "//")) (not (in $rawImg ":")) (not (in $rawImg `\`)) (not (in $rawImg "..")) -}}
+      {{- $trimmedImg := strings.TrimPrefix "/" $rawImg -}}
+      {{- with try (urls.Parse $trimmedImg) -}}
+        {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) -}}
+          {{- $itemImg = $trimmedImg | absURL -}}
+        {{- end -}}
+      {{- end -}}
+    {{- else if and (not (hasPrefix $rawImg "//")) (not (in $rawImg ":")) (not (in $rawImg `\`)) (not (in $rawImg "..")) -}}
+      {{- with $page.Resources.Get $rawImg -}}{{- $itemImg = .Permalink -}}{{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $item = dict
+        "id" .Permalink
+        "url" .Permalink
+        "title" $itemTitle
+        "content_html" $html -}}
+  {{- if gt (len $authors) 0 -}}{{- $item = merge $item (dict "authors" $authors) -}}{{- end -}}
+  {{- with $itemSummary -}}{{- $item = merge $item (dict "summary" .) -}}{{- end -}}
+  {{- with $itemImg -}}{{- $item = merge $item (dict "image" .) -}}{{- end -}}
+  {{- if not $pub.IsZero -}}{{- $item = merge $item (dict "date_published" ($pub.Format "2006-01-02T15:04:05Z07:00")) -}}{{- end -}}
+  {{- if not .Lastmod.IsZero -}}{{- $item = merge $item (dict "date_modified" (.Lastmod.Format "2006-01-02T15:04:05Z07:00")) -}}{{- end -}}
+  {{- if gt (len $tags) 0 -}}{{- $item = merge $item (dict "tags" $tags) -}}{{- end -}}
+{{- end -}}
+{{- return $item -}}

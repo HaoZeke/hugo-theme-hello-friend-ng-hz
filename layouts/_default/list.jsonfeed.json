@@ -10,33 +10,7 @@
 {{- $limit := site.Config.Services.RSS.Limit -}}
 {{- if lt $limit 1 -}}{{- $limit = 20 -}}{{- end -}}
 {{- range first $limit $pages -}}
-  {{- $html := partial "feed-abs-html.html" (dict "html" .Content "page" . "origin" $origin) -}}
-  {{- $authors := slice -}}
-  {{- range partial "article-authors.html" . -}}
-    {{- $authors = $authors | append (dict "name" .) -}}
-  {{- end -}}
-  {{- $tags := slice -}}
-  {{- with .Params.tags -}}
-    {{- range cond (reflect.IsSlice .) . (slice .) -}}
-      {{- if and . (not (reflect.IsMap .)) (not (reflect.IsSlice .)) -}}
-        {{- $t := strings.TrimSpace (printf "%v" .) -}}
-        {{- if and $t (not (in $tags $t)) -}}{{- $tags = $tags | append $t -}}{{- end -}}
-      {{- end -}}
-    {{- end -}}
-  {{- end -}}
-  {{- $pub := cond (not .PublishDate.IsZero) .PublishDate .Date -}}
-  {{- $summary := or .Description .Summary | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace | truncate 280 -}}
-  {{- $item := dict
-        "id" .Permalink
-        "url" .Permalink
-        "title" .Title
-        "content_html" $html -}}
-  {{- if gt (len $authors) 0 -}}{{- $item = merge $item (dict "authors" $authors) -}}{{- end -}}
-  {{- if $summary -}}{{- $item = merge $item (dict "summary" $summary) -}}{{- end -}}
-  {{- if not $pub.IsZero -}}{{- $item = merge $item (dict "date_published" ($pub.Format "2006-01-02T15:04:05Z07:00")) -}}{{- end -}}
-  {{- if not .Lastmod.IsZero -}}{{- $item = merge $item (dict "date_modified" (.Lastmod.Format "2006-01-02T15:04:05Z07:00")) -}}{{- end -}}
-  {{- if gt (len $tags) 0 -}}{{- $item = merge $item (dict "tags" $tags) -}}{{- end -}}
-  {{- $items = $items | append $item -}}
+  {{- $items = $items | append (partial "jsonfeed-item.html" (dict "page" . "origin" $origin)) -}}
 {{- end -}}
 {{- $feedTitle := site.Title -}}
 {{- if and .Title (ne .Title site.Title) -}}

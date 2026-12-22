@@ -1,4 +1,4 @@
-{{- /* Normalize HTML for RSS and JSONFeed: strip XML 1.0 control chars and absolutize URLs. */ -}}
+{{- /* Normalize HTML for RSS and JSONFeed: strip XML 1.0 control chars and code line numbers, and absolutize URLs. */ -}}
 {{- $html := printf "%s" (.html | default "") -}}
 {{- $page := .page -}}
 {{- $origin := .origin | default "" -}}
@@ -18,11 +18,13 @@
 {{- end -}}
 {{- /* Strip XML 1.0 disallowed control characters (retain tab, LF, CR). */ -}}
 {{- $html = replaceRE `[\x00-\x08\x0B\x0C\x0E-\x1F]` "" $html -}}
+{{- /* Without the theme's styles, a line number runs into its code. */ -}}
+{{- $html = replaceRE `(?s)<span class="lnt?"[^>]*>.*?</span>` "" $html -}}
 {{- /* Absolutize root-relative href/src/poster attributes (not protocol-relative //). */ -}}
 {{- $html = replaceRE `(\s)(href|src|poster)="/([^/])` (printf `$1$2="%s/$3` $origin) $html -}}
 {{- /* Absolutize fragment-only href="#...". */ -}}
 {{- if $pagePermalink -}}
-  {{- $html = replaceRE `(\s)href="#` (printf `$1href="%s#` $pagePermalink) $html -}}
+  {{- $html = replaceRE `(\s)href="#` (printf `${1}href="%s#` $pagePermalink) $html -}}
 {{- end -}}
 {{- /* Absolutize document-relative href/src/poster attributes (e.g. src="fig.png"). */ -}}
 {{- if $pageDir -}}

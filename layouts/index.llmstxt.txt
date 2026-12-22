@@ -71,7 +71,7 @@
 {{- range first $limit $articles.ByDate.Reverse }}
   {{- $title := .Title | markdownify | plainify | htmlUnescape | replaceRE `[\r\n]+` " " | strings.TrimSpace -}}
   {{- $title = replace (replace $title `[` `\[`) `]` `\]` -}}
-  {{- $summary := or .Description .Summary | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace | truncate 160 | htmlUnescape }}
+  {{- $summary := partial "plain-text.html" (dict "html" (or .Description .Summary) "length" 160) }}
 - [{{ $title }}]({{ .Permalink }}){{ if not .Date.IsZero }} ({{ .Date.Format "2006-01-02" }}){{ end }}{{ with $summary }}: {{ . }}{{ end }}
 {{- end }}
 {{- end }}

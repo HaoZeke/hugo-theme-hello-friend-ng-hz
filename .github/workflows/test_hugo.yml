@@ -100,6 +100,7 @@ jobs:
           grep -q '<rss' exampleSite/public/index.xml
           grep -q '<OpenSearchDescription' exampleSite/public/opensearch.xml
           grep -q '<rss' exampleSite/public/fr/index.xml
+          if grep -El '<a=|class="lnt?"' exampleSite/public/index.xml exampleSite/public/posts/index.xml; then exit 1; fi
           test -s exampleSite/public/fr/opensearch.xml
           test -s exampleSite/public/llms.txt
           test -s exampleSite/public/pagefind/pagefind.js
@@ -156,7 +157,12 @@ jobs:
             if (feed.version !== "https://jsonfeed.org/version/1.1") process.exit(1);
             if (!feed.description || !Array.isArray(feed.authors) || !feed.authors.length) process.exit(1);
             if (!Array.isArray(feed.items) || !feed.items.length || !feed.items[0].summary) process.exit(1);
-            if (feed.items.some(row => /&(?:amp|quot|lt|gt|#34|#39|mdash|ldquo|rdquo);/.test(row.summary || ""))) process.exit(1);
+            const section = JSON.parse(fs.readFileSync("exampleSite/public/posts/feed.json", "utf8"));
+            for (const row of [...feed.items, ...section.items]) {
+              if (/&(?:amp|quot|lt|gt|#34|#39|mdash|ldquo|rdquo);/.test(row.summary || "")) process.exit(1);
+              if (/<a=|class="lnt?"/.test(row.content_html)) process.exit(1);
+            }
+            if (!feed.items.some(row => row.content_html.includes(`<a href="${row.url}#fn:1"`))) process.exit(1);
             const osXml = fs.readFileSync("exampleSite/public/opensearch.xml", "utf8");
             if (/&amp;(?:amp|quot|lt|gt|#\d+);/.test(osXml)) process.exit(1);
             const idx = JSON.parse(fs.readFileSync("exampleSite/public/index.json", "utf8"));

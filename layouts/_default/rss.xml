@@ -102,7 +102,7 @@
       {{- else }}
       <guid>{{ .Permalink }}</guid>
       {{- end }}
-      <description>{{ .Summary | replaceRE `[\x00-\x08\x0B\x0C\x0E-\x1F]` "" | transform.XMLEscape | safeHTML }}</description>
+      <description>{{ partial "feed-abs-html.html" (dict "html" .Summary "page" . "origin" $origin) | transform.XMLEscape | safeHTML }}</description>
       {{- if $fullText }}
         {{- $html := partial "feed-abs-html.html" (dict "html" .Content "page" . "origin" $origin) }}
         {{- $html = replace $html "]]>" "]]]]><![CDATA[>" }}

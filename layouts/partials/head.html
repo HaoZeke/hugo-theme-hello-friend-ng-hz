@@ -1,10 +1,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="author" content="{{ delimit (partial "article-authors.html" .) ", " }}">
-{{- $metaDesc := "" -}}
-{{- with or .Description .Summary site.Params.description site.Params.summary -}}
-{{- $metaDesc = . | plainify | htmlUnescape | replaceRE `\s+#\s+` " " | replaceRE `\s+#$` "" | replaceRE `\s+` " " | strings.TrimSpace | truncate 155 -}}
-{{- end -}}
+{{- $metaDesc := partial "plain-text.html" (dict "html" (or .Description .Summary site.Params.description site.Params.summary) "length" 155) -}}
 {{- with $metaDesc }}
 <meta name="description" content="{{ . }}" />
 {{- end }}
@@ -427,7 +424,7 @@
 {{- end -}}
 {{- $pubDate := cond (not .PublishDate.IsZero) .PublishDate .Date -}}
 {{- $modDate := cond (not .Lastmod.IsZero) .Lastmod $pubDate -}}
-{{- $posting := dict "@type" "BlogPosting" "headline" ($metaTitle | truncate 110) "url" .Permalink "inLanguage" $inLang "isPartOf" (dict "@id" (printf "%s#website" $homeTrim)) "mainEntityOfPage" (dict "@type" "WebPage" "@id" .Permalink) "author" $authors "publisher" (dict "@id" $personID) -}}
+{{- $posting := dict "@type" "BlogPosting" "headline" ($metaTitle | truncate 110 | htmlUnescape) "url" .Permalink "inLanguage" $inLang "isPartOf" (dict "@id" (printf "%s#website" $homeTrim)) "mainEntityOfPage" (dict "@type" "WebPage" "@id" .Permalink) "author" $authors "publisher" (dict "@id" $personID) -}}
 {{- with $metaDesc -}}{{- $posting = merge $posting (dict "description" .) -}}{{- end -}}
 {{- if gt .WordCount 0 -}}{{- $posting = merge $posting (dict "wordCount" .WordCount) -}}{{- end -}}
 {{- if not $pubDate.IsZero -}}{{- $posting = merge $posting (dict "datePublished" ($pubDate.Format "2006-01-02T15:04:05Z07:00")) -}}{{- end -}}
