@@ -125,7 +125,7 @@
     {{- end -}}
     {{- if and $pDomain $pOrigin }}
 <script defer data-domain="{{ $pDomain }}" src="{{ $pOrigin }}/js/script.hash.outbound-links.js"{{ with $pIntegrity }} integrity="{{ . }}"{{ end }} crossorigin="anonymous" referrerpolicy="strict-origin-when-cross-origin"></script>
-      {{- with resources.Get "js/plausible-init.js" -}}
+      {{- with resources.Get "js/plausible-init.ts" -}}
         {{- $plausibleInit := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $plausibleInit.RelPermalink }}" integrity="{{ $plausibleInit.Data.Integrity }}"></script>
       {{- end -}}
@@ -196,7 +196,7 @@
       {{- $clickyRaw = strings.TrimSpace (printf "%v" .) -}}
     {{- end -}}
     {{- if and $clickyRaw (findRE `^\d+$` $clickyRaw) -}}
-      {{- with resources.Get "js/clicky-init.js" -}}
+      {{- with resources.Get "js/clicky-init.ts" -}}
         {{- $clickyInit := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $clickyInit.RelPermalink }}" integrity="{{ $clickyInit.Data.Integrity }}" data-clicky-id="{{ $clickyRaw }}"{{ with $clickyIntegrity }} data-clicky-integrity="{{ . }}"{{ end }}></script>
       {{- end -}}
@@ -238,10 +238,10 @@
 
 {{- $useDocSearch := and .Site.Params.Search.Enable (eq .Site.Params.Search.Backend "docsearch") (reflect.IsMap .Site.Params.Algolia) -}}
 {{- if $useDocSearch }}
-{{- $search := resources.Get "js/quick-search.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $search := resources.Get "js/quick-search.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $search.RelPermalink }}" integrity="{{ $search.Data.Integrity }}"></script>
 {{- else if .Site.Params.Search.Enable }}
-{{- $palette := resources.Get "js/command-palette.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $palette := resources.Get "js/command-palette.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $palette.RelPermalink }}" integrity="{{ $palette.Data.Integrity }}"></script>
 {{- end }}
 
@@ -316,7 +316,7 @@
 {{- end -}}
 
 {{- if or (.HasShortcode "packages-catalog") (in .Content "data-packages-catalog") -}}
-  {{- with resources.Get "js/packages-catalog.js" -}}
+  {{- with resources.Get "js/packages-catalog.ts" -}}
     {{- $packagesJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $packagesJS.RelPermalink }}" integrity="{{ $packagesJS.Data.Integrity }}"></script>
   {{- end -}}

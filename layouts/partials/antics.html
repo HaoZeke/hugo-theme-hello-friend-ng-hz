@@ -122,7 +122,7 @@
   {{- end -}}
   {{- $jsOpts := dict "minify" true "target" "es2020" -}}
   {{- if $optOutGlobal -}}
-    {{- with resources.Get "js/antics-optout.js" -}}
+    {{- with resources.Get "js/antics-optout.ts" -}}
       {{- $optOutJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $optOutJS.RelPermalink }}" integrity="{{ $optOutJS.Data.Integrity }}"></script>
     {{- end -}}

@@ -298,7 +298,7 @@ jobs:
           grep -q '9 interactions' "$demo_sub"
           grep -q 'webmention-pagination' "$demo_html"
           if grep -q 'webmention-pagination' "$other_html"; then
-            echo "Unexpected webmention-pagination.js loaded on post without paginated webmentions" >&2
+            echo "Unexpected webmention-pagination script on a post without paginated webmentions" >&2
             exit 1
           fi
           if grep -q 'PRIVATE_SENTINEL_MUST_NOT_RENDER' "$demo_html"; then
