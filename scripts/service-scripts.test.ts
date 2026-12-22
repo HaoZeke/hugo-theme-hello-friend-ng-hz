@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
 import type {} from "../assets/js/graphcomments-init.ts";
 import type {} from "../assets/js/intensedebate-init.ts";
+import type {} from "../assets/js/remark42-init.ts";
 import type {} from "../assets/js/remarkbox-init.ts";
-import { find, openPage } from "./test-support/page.ts";
+import { find, openPage, settle } from "./test-support/page.ts";
 
 const CHECKSUM = `sha384-${"A".repeat(64)}`;
 
@@ -125,17 +126,52 @@ test("Remarkbox keeps its frame when the script for the height is missing", asyn
   assert.equal(find("#remarkbox-div > iframe").getAttribute("height"), "600");
 });
 
-const GLOBALS = ["gc_params", "idcomments_acct"];
+test("Remark42 starts in the theme of the page and follows it", async (t) => {
+  const added = await start(t, "remark42-init.ts", {
+    settings: { remark42Host: "https://comments.example/base/", remark42SiteId: "blog" },
+  });
+  assert.deepEqual(added.map(attributesOf), [
+    { src: "https://comments.example/base/web/embed.js", referrerpolicy: "no-referrer" },
+  ]);
+  const config = window.remark_config;
+  assert.deepEqual(config, {
+    host: "https://comments.example/base",
+    site_id: "blog",
+    components: ["embed"],
+    theme: "dark",
+  });
+
+  // The reader changes the theme before the comments have started, and again after that.
+  document.documentElement.dataset.theme = "light";
+  await settle();
+  assert.equal(window.remark_config?.theme, "light");
+  const themes: string[] = [];
+  window.REMARK42 = { changeTheme: (theme) => void themes.push(theme) };
+  document.documentElement.dataset.theme = "dark";
+  await settle();
+  assert.deepEqual(themes, ["dark"]);
+});
+
+test("Remark42 is only loaded from a server on HTTPS", async (t) => {
+  for (const remark42Host of ["http://comments.example", "//comments.example", "https://a:b@comments.example", ""]) {
+    const added = await start(t, "remark42-init.ts", { settings: { remark42Host, remark42SiteId: "blog" } });
+    assert.equal(added.length, 0, remark42Host);
+    assert.equal("remark_config" in window, false, remark42Host);
+  }
+});
+
+const GLOBALS = ["gc_params", "idcomments_acct", "remark_config"];
 
 for (const [script, setting] of [
   ["graphcomments-init.ts", "graphcommentsId"],
   ["intensedebate-init.ts", "intensedebateId"],
+  ["remark42-init.ts", "remark42SiteId"],
   ["remarkbox-init.ts", "remarkboxId"],
 ] as const) {
   test(`${script} does nothing with an ID that cannot be right`, async (t) => {
     for (const id of ["../other", "a b", "a?b=c", ""]) {
       const added = await start(t, script, {
-        settings: { [setting]: id },
+        settings: { remark42Host: "https://comments.example", [setting]: id },
         markup: '<div id="remarkbox-div"></div>',
       });
       assert.equal(added.length + document.querySelectorAll("iframe").length, 0, id);

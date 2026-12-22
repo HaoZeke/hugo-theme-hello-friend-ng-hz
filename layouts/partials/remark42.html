@@ -36,7 +36,7 @@
     {{- end -}}
   {{- end -}}
   {{- if and $host $siteID -}}
-    {{- with resources.Get "js/remark42-init.js" -}}
+    {{- with resources.Get "js/remark42-init.ts" -}}
       {{- $r42Init := . | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
 <div id="remark42"></div>
 <script defer src="{{ $r42Init.RelPermalink }}" integrity="{{ $r42Init.Data.Integrity }}" data-remark42-host="{{ $host }}" data-remark42-site-id="{{ $siteID }}"{{ with $integrity }} data-remark42-integrity="{{ . }}"{{ end }}></script>
