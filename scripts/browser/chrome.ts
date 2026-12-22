@@ -19,6 +19,8 @@ export interface Tab {
   requests: string[];
   /** Errors in scripts, and what the content security policy has refused. */
   problems: string[];
+  /** Why Chrome had not kept a page for the Back button. One entry for each time that it had to load it again. */
+  reloads: string[];
   /** Opens a path of the site and waits until the page has loaded. */
   go(path: string): Promise<void>;
   /** Goes back one page. Use until() to wait for it. */
@@ -36,6 +38,8 @@ export interface Tab {
   click(selector: string): Promise<void>;
   /** Lets every request fail whose address matches one of the patterns. */
   block(patterns: string[]): Promise<void>;
+  /** Frees what no page needs any more. The browser does this now and then. */
+  collectGarbage(): Promise<void>;
   /** Asks pages for less motion, as a reader can do for the whole computer. What is open is then visible at once. */
   reduceMotion(): Promise<void>;
   close(): Promise<void>;
@@ -131,14 +135,18 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
 
   const requests: string[] = [];
   const problems: string[] = [];
+  const reloads: string[] = [];
   let onLoad = (): void => {};
-  listeners.set(sessionId, (event, { request, exceptionDetails, entry }) => {
+  listeners.set(sessionId, (event, { request, exceptionDetails, entry, notRestoredExplanations }) => {
     if (event === "Page.loadEventFired") onLoad();
     if (event === "Network.requestWillBeSent") requests.push(request.url);
     if (event === "Runtime.exceptionThrown") {
       problems.push(exceptionDetails.exception?.description ?? exceptionDetails.text);
     }
     if (event === "Log.entryAdded" && /content security policy/i.test(entry.text)) problems.push(entry.text);
+    if (event === "Page.backForwardCacheNotUsed") {
+      reloads.push(notRestoredExplanations.map(({ reason }: Fields) => reason).join(", "));
+    }
   });
   for (const domain of ["Page", "Network", "Runtime", "Log"]) await call(`${domain}.enable`);
   // Only one tab has the real focus. This lets each one behave as if it had it.
@@ -157,6 +165,7 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
   return {
     requests,
     problems,
+    reloads,
     run,
     go: async (path) => {
       const isLoaded = new Promise<void>((resolve) => {
@@ -201,6 +210,7 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
       }
     },
     block: (patterns) => call("Network.setBlockedURLs", { urls: patterns }),
+    collectGarbage: () => call("HeapProfiler.collectGarbage"),
     reduceMotion: () =>
       call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }),
     close: async () => {
