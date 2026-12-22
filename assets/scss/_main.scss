@@ -44,6 +44,12 @@
     }
   }
 
+  /* Embed codes come with a fixed width, which is often wider than a phone. */
+  iframe,
+  video {
+    max-inline-size: 100%;
+  }
+
   figure {
     display: block;
     max-inline-size: 100%;
