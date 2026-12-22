@@ -8,7 +8,6 @@ import vm from "node:vm";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
 
-const BABBLER_SEARCH_SRC = readFileSync(join(ROOT, "assets/js/babbler-search.js"), "utf8");
 const BABBLER_COUNT_SRC = readFileSync(join(ROOT, "assets/js/babbler-count.js"), "utf8");
 const ANTICS_OUTBOUND_SRC = readFileSync(join(ROOT, "assets/js/antics-outbound.js"), "utf8");
 const UMAMI_OUTBOUND_SRC = readFileSync(join(ROOT, "assets/js/umami-outbound.js"), "utf8");
@@ -19,67 +18,6 @@ const flush = async () => {
     await new Promise(resolve => setImmediate(resolve));
   }
 };
-
-function createBabblerSearchHarness({
-  origin = "https://preview.example.org",
-  onLine = true,
-  sections = ["posts", "snippets"],
-  fetchImpl,
-} = {}) {
-  const parserCalls = [];
-  class MockDOMParser {
-    parseFromString(input, type) {
-      parserCalls.push({ input, type });
-      assert.equal(type, "text/html");
-      const stripped = String(input)
-        .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
-        .replace(/<[^>]*>/g, "")
-        .replace(/&lt;/g, "<")
-        .replace(/&gt;/g, ">")
-        .replace(/&quot;/g, '"')
-        .replace(/&#39;|&#x27;/g, "'")
-        .replace(/&amp;/g, "&");
-      return { body: { textContent: stripped } };
-    }
-  }
-
-  const fetchCalls = [];
-  const windowObj = {};
-  const locationObj = new URL(origin + "/search/");
-  const navigatorObj = { onLine };
-
-  const sandbox = {
-    window: windowObj,
-    location: locationObj,
-    navigator: navigatorObj,
-    URL,
-    URLSearchParams,
-    AbortController,
-    DOMParser: MockDOMParser,
-    setTimeout: globalThis.setTimeout,
-    clearTimeout: globalThis.clearTimeout,
-    document: {
-      createElement() {
-        throw new Error("babbler-search.js must not use document.createElement / innerHTML");
-      },
-      querySelectorAll(selector) {
-        if (selector === 'input[name="search-section"]') {
-          return sections.map(value => ({ value }));
-        }
-        return [];
-      },
-    },
-    fetch: async (url, opts) => {
-      fetchCalls.push({ url: String(url), opts });
-      if (!fetchImpl) throw new Error("unexpected fetch call");
-      return fetchImpl(url, opts);
-    },
-  };
-
-  vm.runInNewContext(BABBLER_SEARCH_SRC, sandbox, { filename: "babbler-search.js" });
-  assert.equal(typeof windowObj.babblerSearch, "function");
-  return { babblerSearch: windowObj.babblerSearch, fetchCalls, parserCalls, navigatorObj };
-}
 
 function createCountBadge(dataset = {}) {
   const attrs = new Map();
@@ -209,9 +147,8 @@ function createOutboundHarness(src, filename, {
   return { events, fire, navigatorObj, windowObj };
 }
 
-test("babbler and outbound scripts parse cleanly and contain no innerHTML sinks", () => {
+test("babbler-count and the outbound scripts parse cleanly and contain no innerHTML sinks", () => {
   for (const [name, src] of [
-    ["babbler-search.js", BABBLER_SEARCH_SRC],
     ["babbler-count.js", BABBLER_COUNT_SRC],
     ["antics-outbound.js", ANTICS_OUTBOUND_SRC],
     ["umami-outbound.js", UMAMI_OUTBOUND_SRC],
@@ -219,159 +156,6 @@ test("babbler and outbound scripts parse cleanly and contain no innerHTML sinks"
     assert.doesNotThrow(() => new vm.Script(src, { filename: name }));
     assert.equal(src.includes("innerHTML"), false, `${name} must not use innerHTML`);
   }
-});
-
-test("babbler-search validates config, fails fast when offline, and rejects error or offline-engine responses", async () => {
-  const { babblerSearch, fetchCalls, navigatorObj } = createBabblerSearchHarness({
-    fetchImpl: async url => {
-      if (String(url).includes("q=down")) {
-        return { ok: true, status: 200, async json() { return { engine: "unavailable", hits: [] }; } };
-      }
-      return { ok: false, status: 503, async json() { return {}; } };
-    },
-  });
-
-  await assert.rejects(() => babblerSearch({}, "fortran", ["posts"], true), err => err.code === "invalid-host");
-  await assert.rejects(
-    () => babblerSearch({ babblerHost: "http://comments.example.com", babblerSite: "blog" }, "fortran", ["posts"], true),
-    err => err.code === "invalid-host"
-  );
-  await assert.rejects(
-    () => babblerSearch({ babblerHost: "https://user:pass@comments.example.com", babblerSite: "blog" }, "fortran", ["posts"], true),
-    err => err.code === "invalid-host"
-  );
-  await assert.rejects(
-    () => babblerSearch({ babblerHost: "https://comments.example.com", babblerSite: "../bad" }, "fortran", ["posts"], true),
-    err => err.code === "invalid-site"
-  );
-
-  navigatorObj.onLine = false;
-  await assert.rejects(
-    () => babblerSearch({ babblerHost: "https://comments.example.com", babblerSite: "blog" }, "fortran", ["posts"], true),
-    err => err.code === "offline"
-  );
-  assert.equal(fetchCalls.length, 0);
-
-  navigatorObj.onLine = true;
-  await assert.rejects(
-    () => babblerSearch({ babblerHost: "https://comments.example.com", babblerSite: "blog" }, "down", ["posts"], true),
-    err => err.code === "unavailable"
-  );
-  await assert.rejects(
-    () => babblerSearch({ babblerHost: "https://comments.example.com", babblerSite: "blog" }, "err", ["posts"], true),
-    err => err.code === "http-503"
-  );
-});
-
-test("babbler-search normalizes dates, terms, titles, deduplicates paths, strips HTML, and rewrites trusted origins", async () => {
-  const { babblerSearch, fetchCalls, parserCalls } = createBabblerSearchHarness({
-    origin: "https://preview.example.org",
-    sections: ["posts", "snippets"],
-    fetchImpl: async () => ({
-      ok: true,
-      status: 200,
-      async json() {
-        return {
-          engine: "meilisearch",
-          hits: [
-            {
-              url: "https://rgoswami.me/posts/fortran-abi/",
-              title: "<b>Fortran</b> ABI &amp; F2PY #",
-              section: "posts",
-              published_at: "2026-04-12T10:30:00Z",
-              tags: ["Fortran", "fortran", "<i>ABI</i>", "NumPy"],
-              highlights: {
-                content: "<mark>Fortran</mark> <script>evil()</script> interoperability &lt;details&gt;",
-              },
-            },
-            {
-              url: "https://rgoswami.me/posts/fortran-abi",
-              title: "Duplicate lower-ranked hit",
-              section: "posts",
-              date: "2025-01-01",
-              snippet: "Should be deduplicated",
-            },
-            {
-              url: "https://evil.example/posts/phish/",
-              title: "Untrusted origin",
-              section: "posts",
-            },
-            {
-              url: "https://rgoswami.me/snippets/cmake/",
-              title: "CMake preset ¶",
-              section: "snippets",
-              created_at: 1700000000,
-              snippet: "Snippet excluded when only posts selected",
-            },
-          ],
-          comments: {
-            hits: [
-              {
-                page_url: "https://rgoswami.me/posts/fortran-abi/",
-                user_name: "<b>Ada</b>",
-                created_at: 1700000000,
-                text_orig: "Great <em>explanation</em>!",
-              },
-              {
-                page_url: "https://evil.example/posts/fortran-abi/",
-                user_name: "Mallory",
-                created_at: 1700000000,
-                text_orig: "Must be dropped",
-              },
-            ],
-          },
-        };
-      },
-    }),
-  });
-
-  const rows = toPlain(
-    await babblerSearch(
-      {
-        babblerHost: "https://comments.turtletech.us",
-        babblerSite: "rgoswami-me",
-        babblerOrigin: "https://rgoswami.me",
-        babblerComments: "true",
-      },
-      "fortran",
-      ["posts"],
-      true
-    )
-  );
-
-  assert.equal(fetchCalls.length, 1);
-  assert.ok(fetchCalls[0].url.includes("section=posts"));
-  assert.ok(fetchCalls[0].url.includes("include_comments=true"));
-  assert.ok(parserCalls.length >= 3);
-
-  assert.deepEqual(rows, [
-    {
-      row: {
-        title: "Fortran ABI & F2PY",
-        link: "https://preview.example.org/posts/fortran-abi/",
-        section: "posts",
-        date: "2026-04-12",
-        terms: ["Fortran", "ABI", "NumPy"],
-        isComment: false,
-      },
-      score: 4,
-      snippet: "Fortran interoperability <details>",
-    },
-    {
-      row: {
-        title: "Comment on Fortran ABI & F2PY",
-        link: "https://preview.example.org/posts/fortran-abi/#ttech-comments",
-        page_url: "https://preview.example.org/posts/fortran-abi/#ttech-comments",
-        section: "",
-        date: "2023-11-14",
-        terms: [],
-        isComment: true,
-        author: "Ada",
-      },
-      score: 0,
-      snippet: "Great explanation!",
-    },
-  ]);
 });
 
 test("babbler-count deduplicates badges, formats counts, guards offline, and recovers on online/pageshow", async () => {

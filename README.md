@@ -190,7 +190,7 @@ For hybrid instant search + offline archive search, pair self-hosted DocSearch (
   searchableSections = ["posts"]
 ```
 
-When readers are offline, open `/search/` directly, or follow the DocSearch no-results link, `/search/` queries the Pagefind bundle first and falls back transparently to `index.json`.
+When readers are offline, open `/search/` directly, or follow the DocSearch no-results link, `/search/` queries the Pagefind bundle first and falls back transparently to `index.json`. A large site can [split that index into two smaller downloads](docs/customization.md#packed-search-index).
 
 ---
 
@@ -209,6 +209,7 @@ This theme builds upon the design lineage of [hello-friend](https://github.com/p
 Third-party libraries, icons, and bundled typography:
 
 - [modern-normalize](https://github.com/sindresorhus/modern-normalize)
+- [capnp-ts](https://github.com/HaoZeke/capnp-ts) (packed search index)
 - [Feather Icons](https://github.com/feathericons/feather) & [Simple Icons](https://simpleicons.org/)
 - Self-hosted WOFF2 fonts: [Bookerly](https://en.wikipedia.org/wiki/Bookerly), [Geomanist](https://www.atipofoundry.com/fonts/geomanist), [Inter UI](https://rsms.me/inter/), [Cascadia Code](https://github.com/microsoft/cascadia-code), and [Hack](https://sourcefoundry.org/hack/)
 

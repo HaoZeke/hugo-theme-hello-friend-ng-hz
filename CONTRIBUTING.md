@@ -12,10 +12,11 @@ Contributions, bug reports, accessibility improvements, and documentation update
 Install the following tools before testing changes locally:
 
 - **Hugo Extended** `>= 0.141.0`
-- **Node.js** `>= 20` with PostCSS, Autoprefixer, and Dart Sass (`sass-embedded`):
+- **Node.js** `>= 22.18`, which runs the TypeScript tests and scripts without a build step
+- PostCSS, Autoprefixer, Dart Sass (`sass-embedded`), the TypeScript checker, and the test tools:
 
 ```bash
-npm install --no-save postcss postcss-cli autoprefixer sass-embedded
+npm install --no-package-lock
 ```
 
 Ensure `postcss` and `sass` (`dart-sass`) are available on `PATH` (for example from a global install or from `node_modules/.bin` and `node_modules/sass-embedded-*/dart-sass`).
@@ -72,6 +73,15 @@ All theme styles must participate in the canonical cascade layer order declared 
 - Gate optional scripts and stylesheets strictly to pages that need them (following the existing pattern for MathJax 3, Littlefoot, code folding, copy buttons, `#plot-ink`, and lazy DocSearch).
 - Keep reading, navigation, and fallback links usable when JavaScript is disabled.
 
+### Browser Scripts
+
+- Write new scripts in TypeScript as `assets/js/<name>.ts`, and put code that several scripts share in `assets/js/lib/`. Templates bundle them with `js.Build`.
+- Hugo and Node run these files by removing the types, so use only syntax that disappears with them: no `enum`, `namespace`, or parameter properties. Write `import type` for types and keep the `.ts` ending in imports.
+- Hugo does not check types. Run `npm run typecheck`.
+- Test a script the way a reader uses it: open a page with `scripts/test-support/page.ts`, then type, click, and look at the page. `scripts/test-support/network.ts` answers its requests, so tests need no network.
+- Some things only a browser can show: the focus, the Back button, what is downloaded, and whether the content security policy lets a script run. `npm run test:browser` checks them in Chrome on a built `exampleSite`. Set `SITE` to test another folder or a site that is online, and `CHROME` to use another program.
+- `assets/js/capnp/` is generated from `schema/` by the `capnpc-ts` plugin of [capnp-ts](https://github.com/HaoZeke/capnp-ts) `v0.1.2`. Change the schema and generate it again. Only add fields, so that older files stay readable.
+
 ---
 
 ## Adding a New Social Icon
@@ -92,8 +102,8 @@ All theme styles must participate in the canonical cascade layer order declared 
 ## Pull Request Checklist
 
 - [ ] Conventional Commits pass (`cog check --from-latest-tag --ignore-merge-commits`).
-- [ ] `node --test scripts/*.test.mjs` passes with zero failures.
-- [ ] `hugo --gc --minify -s exampleSite --themesDir=../.. -t "$(basename "$PWD")"` completes with zero errors or warnings.
+- [ ] `npm test` and `npm run typecheck` pass with zero failures.
+- [ ] `hugo --gc --minify -s exampleSite --themesDir=../.. -t "$(basename "$PWD")"` completes with zero errors or warnings, and `npm run test:browser` passes on the result.
 - [ ] Tested in both light and dark modes across mobile, tablet, and desktop viewports.
 - [ ] New SCSS lives in the appropriate `@layer` and introduces zero `!important` rules.
 - [ ] Contrast, touch targets (`44px`), and keyboard focus meet WCAG 2.2 AA.

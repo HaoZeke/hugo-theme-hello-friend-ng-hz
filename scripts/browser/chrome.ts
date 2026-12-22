@@ -1,0 +1,207 @@
+// Chrome, driven over its DevTools protocol with real key presses and clicks.
+
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Readable } from "node:stream";
+import { setTimeout as pause } from "node:timers/promises";
+
+export interface Chrome {
+  /** Opens a tab that shares no storage and no cache with the others. */
+  openTab(): Promise<Tab>;
+  close(): Promise<void>;
+}
+
+export interface Tab {
+  /** Every address that the tab has requested. */
+  requests: string[];
+  /** Errors in scripts, and what the content security policy has refused. */
+  problems: string[];
+  /** Opens a path of the site and waits until the page has loaded. */
+  go(path: string): Promise<void>;
+  /** Goes back one page. Use until() to wait for it. */
+  back(): Promise<void>;
+  /** Runs a function in the page. It can use its arguments, but nothing else from outside. */
+  run<Args extends unknown[], Result>(
+    code: (...args: Args) => Result,
+    ...args: Args
+  ): Promise<Awaited<Result>>;
+  /** Waits until a function that runs in the page returns true. */
+  until<Args extends unknown[]>(isTrue: (...args: Args) => boolean, ...args: Args): Promise<void>;
+  press(key: keyof typeof KEYS, options?: { ctrlKey?: boolean }): Promise<void>;
+  /** Enters text where the focus is. */
+  type(text: string): Promise<void>;
+  click(selector: string): Promise<void>;
+  /** Lets every request fail whose address matches one of the patterns. */
+  block(patterns: string[]): Promise<void>;
+  close(): Promise<void>;
+}
+
+const KEYS = {
+  Enter: { code: "Enter", windowsVirtualKeyCode: 13, text: "\r" },
+  Escape: { code: "Escape", windowsVirtualKeyCode: 27, text: undefined },
+  "/": { code: "Slash", windowsVirtualKeyCode: 191, text: "/" },
+  k: { code: "KeyK", windowsVirtualKeyCode: 75, text: "k" },
+};
+const CONTROL = 2;
+const PATIENCE = 10_000;
+
+// The protocol has hundreds of messages, and few of their fields are used here.
+type Fields = any;
+type Listener = (event: string, params: Fields) => void;
+type Send = (method: string, params?: object, sessionId?: string) => Promise<Fields>;
+
+/** Starts Chrome for one site. CHROME names the program, and CHROME_FLAGS adds to its arguments. */
+export async function startChrome(origin: string): Promise<Chrome> {
+  const profile = mkdtempSync(join(tmpdir(), "chrome-"));
+  const program = spawn(
+    process.env.CHROME ?? "google-chrome",
+    [
+      "--headless=new",
+      "--remote-debugging-port=0",
+      `--user-data-dir=${profile}`,
+      "--no-first-run",
+      // Nothing but the site can be reached. The tests do not depend on other services,
+      // and visits are not counted anywhere.
+      `--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE ${new URL(origin).hostname}`,
+      ...(process.env.CHROME_FLAGS?.split(" ") ?? []),
+      "about:blank",
+    ],
+    { stdio: ["ignore", "ignore", "pipe"] },
+  );
+  const { send, listeners, disconnect } = await connect(await debuggerAddress(program.stderr));
+  return {
+    openTab: () => openTab(origin, send, listeners),
+    close: async () => {
+      const exit = once(program, "exit");
+      void send("Browser.close");
+      await exit;
+      disconnect();
+      // Processes that Chrome has started can still write to the folder for a moment.
+      rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+    },
+  };
+}
+
+function debuggerAddress(output: Readable): Promise<string> {
+  let text = "";
+  return new Promise((resolve, reject) => {
+    output.on("data", (chunk) => {
+      text += chunk;
+      const address = /DevTools listening on (ws:\S+)/.exec(text)?.[1];
+      if (address) resolve(address);
+    });
+    output.on("end", () => reject(new Error(`Chrome did not start: ${text}`)));
+  });
+}
+
+async function connect(address: string) {
+  const calls = new Map<number, { resolve: (result: Fields) => void; reject: (error: Error) => void }>();
+  const listeners = new Map<string, Listener>();
+  const socket = new WebSocket(address);
+  socket.addEventListener("message", ({ data }) => {
+    const { id, sessionId, method, params, result, error } = JSON.parse(data);
+    if (method) listeners.get(sessionId)?.(method, params);
+    const call = calls.get(id);
+    calls.delete(id);
+    if (error) call?.reject(new Error(error.message));
+    else call?.resolve(result);
+  });
+  await once(socket, "open");
+
+  let lastId = 0;
+  const send: Send = (method, params = {}, sessionId) =>
+    new Promise((resolve, reject) => {
+      lastId += 1;
+      calls.set(lastId, { resolve, reject });
+      socket.send(JSON.stringify({ id: lastId, method, params, sessionId }));
+    });
+  return { send, listeners, disconnect: () => socket.close() };
+}
+
+async function openTab(origin: string, send: Send, listeners: Map<string, Listener>): Promise<Tab> {
+  const { browserContextId } = await send("Target.createBrowserContext");
+  const { targetId } = await send("Target.createTarget", { url: "about:blank", browserContextId });
+  const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
+  const call = (method: string, params?: object) => send(method, params, sessionId);
+
+  const requests: string[] = [];
+  const problems: string[] = [];
+  let onLoad = (): void => {};
+  listeners.set(sessionId, (event, { request, exceptionDetails, entry }) => {
+    if (event === "Page.loadEventFired") onLoad();
+    if (event === "Network.requestWillBeSent") requests.push(request.url);
+    if (event === "Runtime.exceptionThrown") {
+      problems.push(exceptionDetails.exception?.description ?? exceptionDetails.text);
+    }
+    if (event === "Log.entryAdded" && /content security policy/i.test(entry.text)) problems.push(entry.text);
+  });
+  for (const domain of ["Page", "Network", "Runtime", "Log"]) await call(`${domain}.enable`);
+  // Only one tab has the real focus. This lets each one behave as if it had it.
+  await call("Emulation.setFocusEmulationEnabled", { enabled: true });
+
+  const run: Tab["run"] = async (code, ...args) => {
+    const { result, exceptionDetails } = await call("Runtime.evaluate", {
+      expression: `(${code})(...${JSON.stringify(args)})`,
+      awaitPromise: true,
+      returnByValue: true,
+    });
+    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
+    return result.value;
+  };
+
+  return {
+    requests,
+    problems,
+    run,
+    go: async (path) => {
+      const isLoaded = new Promise<void>((resolve) => {
+        onLoad = resolve;
+      });
+      const { errorText } = await call("Page.navigate", { url: new URL(path, origin).href });
+      if (errorText) throw new Error(`${path}: ${errorText}`);
+      await isLoaded;
+    },
+    back: () => run(() => history.back()),
+    until: async (isTrue, ...args) => {
+      const end = performance.now() + PATIENCE;
+      // A page that is being replaced cannot answer. The next one can.
+      while (!(await run(isTrue, ...args).catch(() => false))) {
+        if (performance.now() > end) {
+          const page = await run(() => {
+            const fields = [...document.querySelectorAll("input")].map(({ id, value }) => `${id}: ${value}`);
+            return [location.href, ...fields, document.body.innerText].join("\n");
+          });
+          throw new Error(`Still not true after ${PATIENCE} ms: ${isTrue}\n${JSON.stringify(args)}\n${page}`);
+        }
+        await pause(50);
+      }
+    },
+    press: async (key, { ctrlKey = false } = {}) => {
+      const { text, ...rest } = KEYS[key];
+      const event = { key, ...rest, modifiers: ctrlKey ? CONTROL : 0 };
+      await call("Input.dispatchKeyEvent", { type: "keyDown", ...event, text: ctrlKey ? undefined : text });
+      await call("Input.dispatchKeyEvent", { type: "keyUp", ...event });
+    },
+    type: (text) => call("Input.insertText", { text }),
+    click: async (selector) => {
+      const point = await run((wanted) => {
+        const element = document.querySelector(wanted);
+        element?.scrollIntoView({ block: "center", behavior: "instant" });
+        const box = element?.getClientRects()[0];
+        if (!box) throw new Error(`Nothing to click for ${wanted}`);
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      }, selector);
+      for (const type of ["mousePressed", "mouseReleased"]) {
+        await call("Input.dispatchMouseEvent", { type, ...point, button: "left", clickCount: 1 });
+      }
+    },
+    block: (patterns) => call("Network.setBlockedURLs", { urls: patterns }),
+    close: async () => {
+      listeners.delete(sessionId);
+      await send("Target.disposeBrowserContext", { browserContextId });
+    },
+  };
+}
