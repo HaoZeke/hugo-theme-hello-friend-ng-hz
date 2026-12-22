@@ -1,0 +1,77 @@
+const EDITABLE =
+  "input, textarea, select, [contenteditable], [role=textbox], [role=searchbox], [role=combobox]";
+const MAX_MARKED_WORDS = 16;
+
+export function byId<Kind extends HTMLElement>(id: string): Kind | null {
+  return document.getElementById(id) as Kind | null;
+}
+
+/** Adds a child element. The text is set as text, never as markup. */
+export function append<Tag extends keyof HTMLElementTagNameMap>(
+  parent: ParentNode,
+  tag: Tag,
+  className = "",
+  text = "",
+): HTMLElementTagNameMap[Tag] {
+  const child = document.createElement(tag);
+  if (className) child.className = className;
+  if (text) child.textContent = text;
+  parent.append(child);
+  return child;
+}
+
+/** Writes text into an empty element, with every word of the query marked. */
+export function highlight(node: ParentNode, text: string, query: string): void {
+  const words = [...new Set(query.split(/\s+/).filter(Boolean))]
+    .slice(0, MAX_MARKED_WORDS)
+    .sort((a, b) => b.length - a.length)
+    .map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  let done = 0;
+  if (words.length) {
+    for (const match of text.matchAll(new RegExp(words.join("|"), "gi"))) {
+      if (match.index > done) node.append(text.slice(done, match.index));
+      append(node, "mark", "", match[0]);
+      done = match.index + match[0].length;
+    }
+  }
+  if (done < text.length) node.append(text.slice(done));
+}
+
+/** A click that would follow a link in this tab. */
+export function isPlainClick(event: MouseEvent): boolean {
+  return (
+    !event.defaultPrevented &&
+    event.button === 0 &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.shiftKey &&
+    !event.altKey
+  );
+}
+
+/** A key pressed on its own, and not to compose text. */
+export function isPlainKey(event: KeyboardEvent): boolean {
+  return !(event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey);
+}
+
+export function isEditable(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(EDITABLE) !== null;
+}
+
+export function isCommandK(event: KeyboardEvent): boolean {
+  // Filling a form from saved data sends key events that have no key.
+  return (event.ctrlKey || event.metaKey) && event.key?.toLowerCase() === "k";
+}
+
+export function isSlash(event: KeyboardEvent): boolean {
+  return event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey;
+}
+
+/** Whether the reader has kept the shortcuts that are a single letter or sign. */
+export function singleKeyShortcutsEnabled(): boolean {
+  try {
+    return localStorage.getItem("hf-shortcuts") !== "off";
+  } catch {
+    return true; // Storage can be blocked.
+  }
+}

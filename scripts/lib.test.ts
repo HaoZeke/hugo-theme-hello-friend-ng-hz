@@ -1,0 +1,171 @@
+// The small modules in assets/js/lib that the browser scripts share.
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { setAddressParams } from "../assets/js/lib/address.ts";
+import { append, highlight } from "../assets/js/lib/dom.ts";
+import { importModule, once } from "../assets/js/lib/once.ts";
+import { pagesFromJson } from "../assets/js/lib/search-page.ts";
+import { clip, excerpt, headingText, plainText } from "../assets/js/lib/text.ts";
+import {
+  assetUrl,
+  hostedSearchUrl,
+  localizedUrl,
+  requireSameOriginUrl,
+  sameOriginUrl,
+  searchPageUrl,
+  trustedOrigins,
+} from "../assets/js/lib/urls.ts";
+import { answerImports } from "./test-support/network.ts";
+import { openPage } from "./test-support/page.ts";
+
+test("only an address on this site passes as one", (t) => {
+  openPage(t, "", "https://example.com/posts/");
+  assert.equal(sameOriginUrl("/tags/"), "https://example.com/tags/");
+  assert.equal(sameOriginUrl(" https://example.com/a#b "), "https://example.com/a#b");
+  const others = [
+    "",
+    undefined,
+    3,
+    "//example.com/a",
+    "/\\evil.example",
+    "java\nscript:alert(1)",
+    "javascript:alert(1)",
+    "data:text/html,a",
+    "http://example.com/",
+    "https://evil.example/",
+    "https://user@example.com/",
+  ];
+  for (const other of others) {
+    assert.equal(sameOriginUrl(other), "", String(other));
+    assert.throws(() => requireSameOriginUrl(other), /Not an address on this site/, String(other));
+  }
+});
+
+test("a file may come from another host, but only over HTTPS", (t) => {
+  openPage(t, "");
+  assert.equal(assetUrl("/a.js")?.href, "https://example.com/a.js");
+  assert.equal(assetUrl("https://cdn.example/a.js")?.href, "https://cdn.example/a.js");
+  assert.equal(assetUrl("http://cdn.example/a.js"), null);
+});
+
+test("a query is added to the address of the search page", (t) => {
+  openPage(t, "");
+  assert.equal(searchPageUrl("/search/", ""), "https://example.com/search/");
+  assert.equal(searchPageUrl("/search/?v=1", "C++ & C#"), "https://example.com/search/?v=1&q=C%2B%2B+%26+C%23");
+  assert.equal(searchPageUrl("https://evil.example/", "a"), "");
+});
+
+test("a link from a hosted service leads to this copy of the site, or is dropped", (t) => {
+  openPage(t, "", "https://preview.example/");
+  const origins = trustedOrigins("https://example.com/");
+  const localize = (address: string) => localizedUrl(address, origins)?.href;
+  assert.equal(localize("https://example.com/a/?b=1#c"), "https://preview.example/a/?b=1#c");
+  assert.equal(localize("https://preview.example/a/"), "https://preview.example/a/");
+  assert.equal(localize("https://example.com//evil.example/a"), "https://preview.example//evil.example/a");
+  assert.equal(localize("https://evil.example/a/"), undefined);
+  assert.equal(localize("javascript:alert(1)"), undefined);
+});
+
+test("a hosted search needs HTTPS and a plain site ID", () => {
+  assert.equal(
+    hostedSearchUrl("https://search.example/base/?a=1", "my-site")?.href,
+    "https://search.example/base/api/sites/my-site/search",
+  );
+  assert.equal(hostedSearchUrl("http://search.example", "my-site"), null);
+  assert.equal(hostedSearchUrl("https://user:secret@search.example", "my-site"), null);
+  assert.equal(hostedSearchUrl("https://search.example", "../other"), null);
+  assert.equal(hostedSearchUrl("https://search.example", undefined), null);
+});
+
+test("markup is reduced to its text", (t) => {
+  openPage(t, "");
+  assert.equal(plainText("<b>Fish</b>\n &amp; <i>chips</i> "), "Fish & chips");
+  assert.equal(plainText("<img src=x onerror=alert(1)>A"), "A");
+  assert.equal(plainText(12), "12");
+  assert.equal(plainText(null), "");
+});
+
+test("a heading loses its permalink sign, but C# stays C#", () => {
+  assert.equal(headingText(" Setup  #"), "Setup");
+  assert.equal(headingText("Setup¶"), "Setup");
+  assert.equal(headingText("C#"), "C#");
+  assert.equal(headingText("C# #"), "C#");
+  assert.equal(headingText("#"), "");
+});
+
+test("a long text is cut between words", () => {
+  assert.equal(clip("short", 5), "short");
+  assert.equal(clip("one two three four", 14), "one two three…");
+  assert.equal(clip("abcdefgh", 5), "abcde…");
+
+  const text = Array.from({ length: 100 }, (_, at) => `word${at + 100}`).join(" ");
+  const part = excerpt(text, text.indexOf("word150"));
+  assert.match(part, /^…(word\d{3} )+word\d{3}…$/);
+  assert.match(part, /word150/);
+  assert.equal(excerpt("a short text", 2), "a short text");
+  assert.equal(excerpt(text, -1), "");
+});
+
+test("the words of a query are marked, and markup stays text", (t) => {
+  openPage(t, "");
+  const marked = (text: string, query: string): string => {
+    const node = append(document.body, "p");
+    highlight(node, text, query);
+    return node.innerHTML;
+  };
+  assert.equal(marked("<b>Rust</b> or rust", "rust"), "&lt;b&gt;<mark>Rust</mark>&lt;/b&gt; or <mark>rust</mark>");
+  assert.equal(marked("C++ (new)", "c++ ("), "<mark>C++</mark> <mark>(</mark>new)");
+  assert.equal(marked("searching", "sea search"), "<mark>search</mark>ing");
+  assert.equal(marked("plain", ""), "plain");
+});
+
+test("a load is shared, and tried again only after it failed", async () => {
+  const attempts: number[] = [];
+  const load = once(async (failures) => {
+    attempts.push(failures);
+    if (!failures) throw new Error("offline");
+    return "loaded";
+  });
+  const both = await Promise.allSettled([load(), load()]);
+  assert.deepEqual(both.map(({ status }) => status), ["rejected", "rejected"]);
+  assert.deepEqual(await Promise.all([load(), load()]), ["loaded", "loaded"]);
+  assert.equal(await load(), "loaded");
+  assert.deepEqual(attempts, [0, 1]);
+});
+
+test("an import that failed is tried again under another address", async () => {
+  const requests = answerImports(() => ({ answer: 42 }));
+  assert.equal((await importModule<{ answer: number }>("https://example.com/a.js", 0)).answer, 42);
+  assert.equal((await importModule<{ answer: number }>("https://example.com/a.js?v=1", 2)).answer, 42);
+  assert.deepEqual(requests, ["https://example.com/a.js", "https://example.com/a.js?v=1&r=2"]);
+});
+
+test("the address of the page keeps what it is not asked to change", (t) => {
+  openPage(t, "", "https://example.com/search/?q=old&section=posts&other=1#top");
+  setAddressParams({ q: "a b", section: "" });
+  assert.equal(location.href, "https://example.com/search/?q=a+b&other=1#top");
+
+  t.mock.method(history, "replaceState", () => {
+    throw new Error("Too many calls");
+  });
+  assert.doesNotThrow(() => setAddressParams({ q: "" }));
+});
+
+test("rows of index.json may leave fields out or give a single tag", () => {
+  const [page] = pagesFromJson([{ title: "A", link: "/a/", tags: "rust", readingTime: "4", terms: [{ title: "Rust" }] }]);
+  assert.deepEqual(page, {
+    title: "A",
+    link: "/a/",
+    section: "",
+    snippet: "",
+    contents: "",
+    date: "",
+    isoDate: "",
+    readingTime: 4,
+    tags: ["rust"],
+    categories: [],
+    terms: [{ kind: "", title: "Rust", path: "" }],
+  });
+  assert.throws(() => pagesFromJson({ pages: [] }), /not a list/);
+});
