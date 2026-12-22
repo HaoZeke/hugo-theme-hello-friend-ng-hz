@@ -99,6 +99,7 @@ MathJax 3 is **auto-gated** in `layouts/_default/baseof.html`:
 - Before checking for math delimiters, Hugo strips `<pre>`, `<code>`, `<script>`, and `<style>` blocks from `.Content`.
 - MathJax loads **only** if the remaining prose contains `\(`, `\[`, `$$...$$`, or `\begin{align|alignat|equation|eqnarray|flalign|gather|multline}*`.
 - Dollar signs and LaTeX examples inside code blocks never falsely load MathJax, and non-math pages incur zero MathJax requests.
+- The menu and the theme button work before MathJax has loaded.
 
 Override auto-detection explicitly in any page's frontmatter when needed:
 
