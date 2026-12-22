@@ -1,5 +1,5 @@
 ---
-title: "Hugo 101"
+title: "Hugo 101: Sites & Themes"
 date: 2026-12-20 # Later than every post. The list of series is still in the order of the posts.
 ---
 

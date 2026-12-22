@@ -1,6 +1,6 @@
 {{- range .GetTerms "series" -}}
   {{- $term := . -}}
-  {{- $termPlain := $term.Title | markdownify | plainify -}}
+  {{- $termPlain := $term.Title | markdownify | plainify | htmlUnescape -}}
   {{- $parts := .Pages.ByDate -}}
   {{- range $i, $part := $parts -}}
     {{- if eq $part $ -}}
@@ -11,13 +11,13 @@
         <span>{{ i18n "seriesPartOf" (dict "Current" $partNum "Total" $partTotal) | default (printf "Part %d of %d" $partNum $partTotal) }}</span>
         {{- if gt $i 0 }}
           {{- with index $parts (sub $i 1) }}
-            {{- $prevTitle := .Title | markdownify | plainify -}}
+            {{- $prevTitle := .Title | markdownify | plainify | htmlUnescape -}}
             <a href="{{ .RelPermalink }}" rel="prev" aria-label="{{ i18n "previousPartLabel" (dict "Title" $prevTitle) | default (printf "Previous part, %s" $prevTitle) }}" title="{{ $prevTitle }}"><span aria-hidden="true">← </span>{{ i18n "previousPart" | default "Previous part" }}</a>
           {{- end }}
         {{- end }}
         {{- if lt (add $i 1) (len $parts) }}
           {{- with index $parts (add $i 1) }}
-            {{- $nextTitle := .Title | markdownify | plainify -}}
+            {{- $nextTitle := .Title | markdownify | plainify | htmlUnescape -}}
             <a href="{{ .RelPermalink }}" rel="next" aria-label="{{ i18n "nextPartLabel" (dict "Title" $nextTitle) | default (printf "Next part, %s" $nextTitle) }}" title="{{ $nextTitle }}">{{ i18n "nextPart" | default "Next part" }}<span aria-hidden="true"> →</span></a>
           {{- end }}
         {{- end }}
