@@ -18,6 +18,7 @@
     }
 
     &__kpi {
+      container-type: inline-size;
       display: flex;
       flex-direction: column-reverse;
       gap: 0.15rem;
@@ -32,13 +33,15 @@
         color: var(--fg-secondary);
       }
 
+      // Shrinks with the card, so nine digits still fit on one line.
       dd {
         margin: 0;
-        font-size: 1.35rem;
+        font-size: min(1.35rem, 17.5cqi);
         font-weight: 700;
         line-height: 1.2;
         color: var(--fg);
         font-variant-numeric: tabular-nums;
+        white-space: nowrap;
       }
     }
 
