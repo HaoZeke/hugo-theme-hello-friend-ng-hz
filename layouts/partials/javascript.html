@@ -35,7 +35,7 @@
 {{- $hasFootnotes := and .IsPage (in .Content "footnote-ref") -}}
 {{- $fnMode := partial "footnotes-mode.html" . -}}
 {{- if and (eq $fnMode "popover") $hasFootnotes }}
-{{- $fnJS := resources.Get "js/footnotes.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $fnJS := resources.Get "js/footnotes.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script src="{{ $fnJS.RelPermalink }}" integrity="{{ $fnJS.Data.Integrity }}" defer></script>
 {{- else if and (eq $fnMode "littlefoot") $hasFootnotes }}
 <script src="https://cdn.jsdelivr.net/npm/littlefoot@4.1.2/dist/littlefoot.js" integrity="sha384-f+YQtY2v1+/+qF0HN7s+o9f9SYSsSVLu4CHeEK7as6JBmIeocw4f3qCTxp08XcvU" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>

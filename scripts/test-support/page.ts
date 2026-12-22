@@ -23,6 +23,7 @@ const BROWSER_NAMES = [
   "CustomEvent",
   "KeyboardEvent",
   "MouseEvent",
+  "PointerEvent",
   "MutationObserver",
 ] as const;
 
