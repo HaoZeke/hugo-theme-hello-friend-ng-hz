@@ -429,6 +429,8 @@ Any file you place in your site's `layouts/` or `i18n/` directory overrides the 
 
 A partial that loads a script from `assets/js/` has to build it with `js.Build`, as the theme's own partials do. Copies of `archive-search.html`, `javascript.html`, or `antics.html` that were made from version 2.0.0 do not, so their search form, search shortcuts, and analytics opt-out stop working. Copy these partials again when you update the theme.
 
+The lists in `collections.html`, `meerkat-rollup.html`, `meerkat-contributions.html`, and `ookcite-reading-list.html` show their filter only when the script finds all parts of it. It looks for them by their `data-` attributes, so keep those in your copy.
+
 ---
 
 ## Packed Search Index
