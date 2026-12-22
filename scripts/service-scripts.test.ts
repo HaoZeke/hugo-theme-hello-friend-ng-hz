@@ -240,14 +240,19 @@ test("events for Plausible wait until its script has loaded", async (t) => {
   assert.equal(window.plausible, plausible);
 });
 
-test("Clicky gets a site ID that is a number", async (t) => {
-  for (const [clickyId, siteIds] of [
-    [" 100123 ", [100123]],
-    ["100123x", undefined],
-    ["", undefined],
-  ] as const) {
-    await start(t, "clicky-init.ts", { settings: { clickyId } });
-    assert.deepEqual(window.clicky_site_ids, siteIds);
+test("Clicky is loaded once its script can find the ID of the site, which is a number", async (t) => {
+  const file = { src: "https://static.getclicky.com/js", referrerpolicy: "strict-origin-when-cross-origin" };
+  const added = await start(t, "clicky-init.ts", { settings: { clickyId: " 100123 " } });
+  assert.deepEqual(window.clicky_site_ids, [100123]);
+  assert.deepEqual(added.map(attributesOf), [file]);
+
+  const settings = { clickyId: "100123", clickyIntegrity: CHECKSUM };
+  const checked = await start(t, "clicky-init.ts", { settings });
+  assert.deepEqual(checked.map(attributesOf), [{ ...file, integrity: CHECKSUM, crossorigin: "anonymous" }]);
+
+  for (const clickyId of ["100123x", ""]) {
+    assert.equal((await start(t, "clicky-init.ts", { settings: { clickyId } })).length, 0, clickyId);
+    assert.equal("clicky_site_ids" in window, false, clickyId);
   }
 });
 

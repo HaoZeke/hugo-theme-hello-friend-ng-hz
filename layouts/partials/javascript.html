@@ -198,9 +198,8 @@
     {{- if and $clickyRaw (findRE `^\d+$` $clickyRaw) -}}
       {{- with resources.Get "js/clicky-init.js" -}}
         {{- $clickyInit := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script defer src="{{ $clickyInit.RelPermalink }}" integrity="{{ $clickyInit.Data.Integrity }}" data-clicky-id="{{ $clickyRaw }}"></script>
-      {{- end }}
-<script async src="https://static.getclicky.com/js"{{ with $clickyIntegrity }} integrity="{{ . }}"{{ end }} crossorigin="anonymous" referrerpolicy="strict-origin-when-cross-origin"></script>
+<script defer src="{{ $clickyInit.RelPermalink }}" integrity="{{ $clickyInit.Data.Integrity }}" data-clicky-id="{{ $clickyRaw }}"{{ with $clickyIntegrity }} data-clicky-integrity="{{ . }}"{{ end }}></script>
+      {{- end -}}
     {{- else if $clickyRaw -}}
       {{- warnf "javascript: ignoring invalid Clicky ID %q" $clickyRaw -}}
     {{- end -}}
