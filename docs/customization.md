@@ -197,9 +197,9 @@ The theme ships self-hosted font files under `static/fonts/`, declared in `asset
 
 | Role | Bundled families | Weights & formats |
 | :--- | :--- | :--- |
-| Headings (`--font-serif`) | `Bookerly` | 400, 800 (normal & italic, WOFF) |
-| Body & UI (`--font-sans`) | `geomanist` (primary), `Inter UI` (fallback) | Geomanist 400–800 (WOFF); Inter UI 400, 600, 800 (normal & italic, WOFF2) |
-| Code (`--font-mono`) | `Cascadia` (primary), `Hack` (fallback) | Cascadia 400, 600, 700–800 (WOFF2); Hack 400, 700–800 (normal & italic, WOFF) |
+| Headings (`--font-serif`) | `Bookerly` | 400, 800 (normal & italic, WOFF2) |
+| Body & UI (`--font-sans`) | `geomanist` (primary), `Inter UI` (fallback) | Geomanist 400–800 (WOFF2); Inter UI 400, 600, 800 (normal & italic, WOFF2) |
+| Code (`--font-mono`) | `Cascadia` (primary), `Hack` (fallback) | Cascadia 400, 600, 700–800 (WOFF2); Hack 400, 700–800 (normal & italic, WOFF2) |
 
 ### Switching Font Stacks
 

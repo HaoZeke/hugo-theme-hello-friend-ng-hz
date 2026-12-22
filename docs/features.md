@@ -14,7 +14,7 @@ Every built-in feature of Hello Friend NG-HZ with copy-pasteable TOML, Markdown,
 - [Meerkat Dashboards (Rollups, Projects & Contributions)](#meerkat-dashboards-rollups-projects--contributions)
 - [Maintained Packages Catalog](#maintained-packages-catalog)
 - [Multi-Part Series Navigation](#multi-part-series-navigation)
-- [Footnotes & Littlefoot Popovers](#footnotes--littlefoot-popovers)
+- [Footnotes & Native Popovers](#footnotes--native-popovers)
 - [Dark-Aware Scientific Plots, Diagrams & Drawings](#dark-aware-scientific-plots-diagrams--drawings)
 - [Semantic Line Breaks (Snapper)](#semantic-line-breaks-snapper)
 - [Per-Page Light & Dark PDF Export](#per-page-light--dark-pdf-export)
@@ -652,7 +652,7 @@ Example using Hugo's built-in `figure` shortcode:
 ```
 
 - Linked `figure.plot` and `figure.drawing` elements show `cursor: zoom-in` so readers can inspect the unmodified original.
-- **Native `<dialog>` Lightbox (`assets/js/lightbox.ts`):** Single pages containing images or figures automatically enable a keyboard-accessible lightbox (`Esc` to close, `←`/`→` for gallery navigation, live `<picture>`/`srcset` resolution) with an **Original colors** toggle (`c` when single-key shortcuts are enabled) for `.plot` and `.drawing` figures. `data-lightbox-src` on an image names another file to show there. Opt out site-wide with `[params] lightbox = false`, per page with `lightbox: false`, or for one image with `data-no-lightbox` or the class `no-lightbox` on it or around it.
+- **Native `<dialog>` Lightbox (`assets/js/lightbox.ts`):** Single pages containing images or figures automatically enable a keyboard-accessible lightbox (`Esc` to close, `←`/`→` and `Home`/`End` to move between the images, live `<picture>`/`srcset` resolution) with an **Original colors** toggle (`c` when single-key shortcuts are enabled) for `.plot` and `.drawing` figures. `data-lightbox-src` on an image names another file to show there. Opt out site-wide with `[params] lightbox = false`, per page with `lightbox: false`, or for one image with `data-no-lightbox` or the class `no-lightbox` on it or around it.
 - Under `@media (forced-colors: active)` and `@media print`, `.plot` and `.drawing` filters automatically reset to `none`.
 - **Leave these classes off** photographs, UI screenshots, and plots where greyscale luminance carries numerical meaning.
 
@@ -1060,18 +1060,19 @@ Standard [Hugo `figure` shortcode](https://gohugo.io/shortcodes/figure/) works d
 ### Markdown Render Hooks
 
 - **Headings** (`layouts/_default/_markup/render-heading.html`): adds an accessible `#` permalink anchor to every `h2` and `h3` (`aria-label="Permalink: ..."`), revealed on hover, keyboard focus, and touch screens.
-- **Tables** (`layouts/_default/_markup/render-table.html`): wraps Markdown tables in a keyboard-focusable `<div class="table-scroll" role="group" tabindex="0">` with `scope="col"` headers, alignment classes, and `font-variant-numeric: tabular-nums`.
+- **Tables** (`layouts/_default/_markup/render-table.html`): wraps Markdown tables in a `<div class="table-scroll">` with `scope="col"` headers, alignment classes, and `font-variant-numeric: tabular-nums`. While a table is wider than this box, the Tab key stops at the box and the arrow keys scroll it. A screen reader calls it by the caption of the table, or by its number on the page.
 - **Images** (`layouts/_default/_markup/render-image.html` + `layouts/partials/responsive-image.html` + `layouts/shortcodes/figure.html`): resolves relative and mounted paths against page bundle resources and global `assets/`, generates responsive WebP `<picture><source type="image/webp" srcset="480w, 800w, 1200w, orig">` variants without upscaling (opt out via `[params.responsiveImages] enabled = false`), emits intrinsic `width` and `height` to prevent layout shift (an SVG without a size of its own fills the text column, and in a table it keeps the size of its `viewBox`), adds `loading="lazy"` and `decoding="async"` by default (and `loading="eager" decoding="sync" fetchpriority="high"` on cover hero images), and preserves `title`, query/fragment parts, and safe Markdown image attributes.
 - **Alert blockquotes** (`layouts/_default/_markup/render-blockquote.html`): turns GitHub/Obsidian `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, and `[!CAUTION]` blockquotes into WCAG AA `<aside class="alert ...">` callouts with localized headings.
 
 ### Cover Images
 
-Add a cover image to a post via frontmatter (loaded from `/img/<cover>` with `loading="lazy" decoding="async"`):
+Add a cover image to a post via frontmatter. The name is that of a file next to the post, or else of a file in `/img/`. A path that starts with `/` and a full address work too. The image is at the top of the page, so it loads with `loading="eager" decoding="sync" fetchpriority="high"`. `coverAlt` describes it:
 
 ```yaml
 ---
 title: "Post with Cover"
 cover: "my-cover.jpg"
+coverAlt: "A red panda asleep on a keyboard"
 ---
 ```
 
@@ -1151,7 +1152,7 @@ Resolved by `layouts/partials/babbler-config.html` in precedence order `[params.
 
 ### CommentBox
 
-`baseof.html` automatically loads `commentBox.min.js` when configured:
+`layouts/partials/commentbox.html` loads `commentBox.min.js` on pages with comments:
 
 ```toml
 [params.commentbox]
