@@ -209,6 +209,44 @@
     }
   }
 
+  // On a phone held upright the arrows stand below the picture. Beside it, they made it
+  // smaller than it is in the text.
+  @media #{$media-size-phone} and (orientation: portrait) {
+    dialog.lightbox {
+      inline-size: 100%;
+      border-inline: 0;
+      border-radius: 0;
+    }
+
+    .lightbox {
+      &__stage {
+        grid-template-columns: 1fr 1fr;
+        gap: 0.65rem;
+        padding-inline: 0;
+      }
+
+      &__figure {
+        grid-area: 1 / 1 / auto / -1;
+      }
+
+      &__nav--prev {
+        justify-self: end;
+      }
+
+      &__nav--next {
+        justify-self: start;
+      }
+
+      &__img {
+        max-block-size: calc(100dvh - 15rem);
+      }
+
+      &__caption {
+        padding-inline: 0.85rem;
+      }
+    }
+  }
+
   @media screen {
     .dark-theme .lightbox__figure.is-drawing:not(.no-invert, [data-raw-colors="true"]) .lightbox__img,
     html[data-theme="dark"] .lightbox__figure.is-drawing:not(.no-invert, [data-raw-colors="true"]) .lightbox__img {
