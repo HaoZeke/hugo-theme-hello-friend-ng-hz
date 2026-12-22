@@ -1,3 +1,5 @@
+@use "config" as *;
+
 @layer components {
   html:has(dialog[open]) {
     overflow: hidden;
