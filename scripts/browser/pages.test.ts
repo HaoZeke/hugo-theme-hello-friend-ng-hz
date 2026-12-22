@@ -17,6 +17,7 @@ interface Row {
   title: string;
   link: string;
   section: string;
+  contents: string;
 }
 
 const rows = (await (await fetch(`${site.origin}/index.json`)).json()) as Row[];
@@ -59,6 +60,24 @@ const expectedFiles = (tab: Tab, selector: string): Promise<string[]> =>
     return isPacked ? ["search-index.capnp.gz", "search-text.capnp.gz"] : ["index.json"];
   }, selector);
 
+/** The text of the elements that a reader can see. The others are hidden or folded away. */
+const textsShown = (selector: string): string[] =>
+  [...document.querySelectorAll(selector)]
+    .filter((element) => element.checkVisibility())
+    .map((element) => element.textContent?.trim() ?? "");
+
+/** Leaves the page, and goes back to it. */
+async function leaveAndComeBack(t: TestContext, tab: Tab, leave: () => Promise<void>): Promise<void> {
+  const path = await tab.run(() => {
+    Object.assign(window, { wasHereBefore: true });
+    return location.pathname;
+  });
+  await leave();
+  await tab.back();
+  await tab.until(isOnPage, path);
+  t.diagnostic(`The browser had kept the page: ${await tab.run(() => "wasHereBefore" in window)}`);
+}
+
 /** What people read in attributes and lists look for in them, where it was escaped twice. */
 function escapedTwice(): string[] {
   const names = ["alt", "aria-label", "title", "data-title", "data-search"];
@@ -85,14 +104,12 @@ test("the search page finds a post by its title, and shows it again after going 
   await tab.until(isFound, post.link);
   assert.equal(await tab.run(() => new URLSearchParams(location.search).get("q")), post.title);
 
-  await tab.run(() => void Object.assign(window, { wasHereBefore: true }));
-  await tab.click(`#search-results a.search-link[href$="${post.link}"]`);
-  await tab.until(isOnPage, post.link);
-  await tab.back();
-  await tab.until(isOnPage, "/search/");
+  await leaveAndComeBack(t, tab, async () => {
+    await tab.click(`#search-results a.search-link[href$="${post.link}"]`);
+    await tab.until(isOnPage, post.link);
+  });
   await tab.until(isFound, post.link);
   assert.equal(await tab.run(() => document.querySelector<HTMLInputElement>("#search-query")?.value), post.title);
-  t.diagnostic(`The browser had kept the page: ${await tab.run(() => "wasHereBefore" in window)}`);
 });
 
 test("the site's own index answers when Pagefind does not", async (t) => {
@@ -161,6 +178,42 @@ test("DocSearch opens with a key, and the search page takes over when Algolia do
   await tab.until(isFound, post.link);
 });
 
+test("the search page finds only what is in the sections that are switched on", async (t) => {
+  const tab = await openTab(t);
+  await tab.go("/search/");
+  const switches = 'input[name="search-section"]';
+  const sections = await tab.run(
+    (wanted) => [...document.querySelectorAll<HTMLInputElement>(wanted)].map(({ value }) => value),
+    switches,
+  );
+  const [first = "", second = ""] = sections.filter((name) => rows.some(({ section }) => section === name));
+  if (!second) return t.skip("This site searches one section");
+
+  // The word on the most pages of both sections. A search does not have to read every part of a page.
+  const pagesWithWords = (name: string): Map<string, number> => {
+    const pages = new Map<string, number>();
+    for (const { contents } of rows.filter(({ section }) => section === name)) {
+      const words = new Set(contents.toLowerCase().match(/\b[a-z]{6,}\b/g));
+      for (const word of words) pages.set(word, (pages.get(word) ?? 0) + 1);
+    }
+    return pages;
+  };
+  const inFirst = pagesWithWords(first);
+  const inSecond = pagesWithWords(second);
+  const pagesInBoth = (word: string): number => Math.min(inFirst.get(word) ?? 0, inSecond.get(word) ?? 0);
+  const word = [...inFirst.keys()].reduce((best, other) => (pagesInBoth(other) > pagesInBoth(best) ? other : best), "");
+  if (!word) return t.skip("No word is in both sections");
+  for (const wanted of [first, second]) {
+    await tab.go(`/search/?q=${word}&section=${wanted}`);
+    await tab.until(() => document.querySelector("#search-results a.search-link") !== null);
+    const paths = await tab.run(() =>
+      [...document.querySelectorAll<HTMLAnchorElement>("#search-results a.search-link")].map((link) => link.pathname),
+    );
+    const found = paths.map((path) => rows.find(({ link }) => new URL(link, site.origin).pathname === path)?.section);
+    assert.deepEqual([...new Set(found)], [wanted], `${word} in ${wanted}`);
+  }
+});
+
 test("the series with the latest post comes first", async (t) => {
   const tab = await openTab(t);
   await tab.go("/series/");
@@ -171,23 +224,79 @@ test("the series with the latest post comes first", async (t) => {
   assert.deepEqual(dates, [...dates].sort((a, b) => b - a));
 });
 
-test("a list of projects is still filtered after going back", async (t) => {
+/** The lists that a reader can filter, each with its field and what holds the names. */
+const LISTS = [
+  {
+    path: "/stats/",
+    list: "[data-meerkat-rollup]:not([data-meerkat-embedded])",
+    field: "[data-meerkat-filter]",
+    names: ".meerkat-project__name",
+  },
+  { path: "/series/", list: "[data-collections-root]", field: "[data-collections-filter]", names: ".collection-title" },
+  { path: "/packages/", list: "[data-packages-catalog]", field: "[data-pkg-filter]", names: ".pkg-row__name" },
+];
+
+/** Types a name into the field of a list. Returns it, or "" when none of the last names makes a difference. */
+async function narrowDown(tab: Tab, field: string, names: string): Promise<string> {
+  const all = await tab.run(textsShown, names);
+  if (all.length < 2) return "";
+  await tab.click(field);
+  for (const name of all.slice(-5).reverse()) {
+    await tab.type(name);
+    const matching = await tab.run(textsShown, names);
+    assert.ok(matching.includes(name), `${name} does not find itself`);
+    if (matching.length !== all.length) return name;
+    await tab.press("Escape");
+  }
+  return "";
+}
+
+for (const { path, list, field, names } of LISTS) {
+  test(`the list on ${path} is still filtered after going back`, async (t) => {
+    const tab = await openTab(t);
+    await tab.reduceMotion();
+    await tab.go(path);
+    const lists = await tab.run((wanted) => document.querySelectorAll(wanted).length, list);
+    if (lists !== 1) return t.skip(`This page has ${lists} such lists, and only a single one keeps its state`);
+    const [input, items] = [`${list} ${field}`, `${list} ${names}`];
+    if (!(await has(tab, input))) return t.skip("This list has no filter");
+    const name = await narrowDown(tab, input, items);
+    if (!name) return t.skip("No name narrows this list down");
+
+    const matching = await tab.run(textsShown, items);
+    await leaveAndComeBack(t, tab, () => tab.go("/"));
+    const hasText = (wanted: string, text: string): boolean =>
+      document.querySelector<HTMLInputElement>(wanted)?.value === text;
+    await tab.until(hasText, input, name);
+    assert.deepEqual(await tab.run(textsShown, items), matching);
+  });
+}
+
+test("the repositories with write access are downloaded once the reader opens them", async (t) => {
   const tab = await openTab(t);
-  await tab.go("/stats/");
-  if (!(await has(tab, "[data-meerkat-filter]"))) return t.skip("This site has no list of projects");
-  const shown = () =>
-    [...document.querySelectorAll<HTMLElement>("[data-meerkat-item]:not([hidden])")].map((item) => item.dataset.name);
-  const name = (await tab.run(shown)).at(-1) ?? assert.fail("The list is empty");
-  const isOnly = (wanted: string): boolean => {
-    const items = document.querySelectorAll<HTMLElement>("[data-meerkat-item]:not([hidden])");
-    return items.length === 1 && items[0]?.dataset.name === wanted;
-  };
-  await tab.click("[data-meerkat-filter]");
+  await tab.reduceMotion();
+  await tab.go("/packages/");
+  const source = await tab.run(() => document.querySelector<HTMLElement>("[data-write-access]")?.dataset.writeAccessSrc);
+  if (!source) return t.skip("This site has no such list");
+  const address = new URL(source, site.origin).href;
+  const downloads = (): number => tab.requests.filter((request) => request === address).length;
+  assert.equal(downloads(), 0);
+  await tab.click("[data-write-access] > summary");
+  await tab.until(() => !/^(?:Loading…)?$/.test(document.querySelector("[data-wa-status]")?.textContent ?? ""));
+  assert.equal(downloads(), 1);
+  const [status = ""] = await tab.run(textsShown, "[data-wa-status]");
+  assert.doesNotMatch(status, /^Could not/);
+
+  const names = "[data-wa-orgs] .wa__org-name";
+  const name = (await tab.run(textsShown, names)).at(-1);
+  if (!name) return t.skip("The list is empty");
+  await tab.click("[data-wa-org-filter]");
   await tab.type(name);
-  await tab.until(isOnly, name);
-  await tab.go("/");
-  await tab.back();
-  await tab.until(isOnPage, "/stats/");
-  await tab.until(isOnly, name);
-  assert.equal(await tab.run(() => document.querySelector<HTMLInputElement>("[data-meerkat-filter]")?.value), name);
+  const matching = await tab.run(textsShown, names);
+  assert.ok(matching.includes(name));
+  assert.deepEqual(matching.filter((text) => !text.toLowerCase().includes(name.toLowerCase())), []);
+
+  await tab.click("[data-wa-orgs] button:not([hidden])");
+  assert.equal(await tab.run(() => document.activeElement?.matches("[data-wa-repos-title]")), true);
+  assert.deepEqual(await tab.run(textsShown, "[data-wa-repos-title]"), matching.slice(0, 1));
 });
