@@ -447,6 +447,8 @@ HUGO_PARAMS_SEARCH_INDEXFORMAT=capnp hugo --gc --minify
 node themes/hello-friend-ng-hz/scripts/encode-site-data.ts public
 ```
 
+With Hugo Modules, run the script from a clone of the theme at the version that your `go.mod` names.
+
 Leave `indexFormat` in `[params.search]` at its default, `"json"`, because `hugo server` does not write the packed files. `index.json` is published in both cases, and browsers that cannot unpack the files (Safari before 16.4, Firefox before 113) keep reading it.
 
 The files are gzipped [Cap'n Proto](https://capnproto.org/) messages, described in [`schema/site_data.capnp`](../schema/site_data.capnp).

@@ -1,6 +1,6 @@
 // Decodes the packed search index. The format is schema/site_data.capnp.
 
-import { Message, type Ptr } from "../../vendor/capnp/index.ts";
+import { Message, type Ptr } from "../../third-party/capnp/index.ts";
 import {
   Page_getCategories,
   Page_getDate,

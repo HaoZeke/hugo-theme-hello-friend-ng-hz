@@ -8,14 +8,20 @@ import type {} from "../assets/js/clicky-init.ts";
 import type {} from "../assets/js/plausible-init.ts";
 import { find, openPage } from "./test-support/page.ts";
 
+const directory = new URL("../assets/js/", import.meta.url);
+const scripts = readdirSync(directory, { recursive: true, encoding: "utf8" })
+  .filter((name) => name.endsWith(".ts"))
+  .map((name) => ({ name, source: readFileSync(new URL(name, directory), "utf8") }));
+
 test("no script writes markup or loads anything from a public CDN", () => {
-  const directory = new URL("../assets/js/", import.meta.url);
-  const scripts = readdirSync(directory, { recursive: true, encoding: "utf8" }).filter((name) => name.endsWith(".ts"));
-  assert.ok(scripts.includes("lib/dom.ts"));
-  for (const name of scripts) {
-    const source = readFileSync(new URL(name, directory), "utf8");
+  assert.ok(scripts.some(({ name }) => name === "lib/dom.ts"));
+  for (const { name, source } of scripts) {
     assert.doesNotMatch(source, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|cdn\.jsdelivr\.net/, name);
   }
+});
+
+test("no script imports from a folder named vendor, which Go leaves out of a Hugo Module", () => {
+  for (const { name, source } of scripts) assert.doesNotMatch(source, /["'/]vendor\//, name);
 });
 
 test("Antics finds the opt-out when it loads", async (t) => {

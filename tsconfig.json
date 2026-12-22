@@ -6,7 +6,7 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": [],
     "paths": {
-      "@haozeke/capnp": ["./assets/vendor/capnp/index.ts"]
+      "@haozeke/capnp": ["./assets/third-party/capnp/index.ts"]
     },
 
     "strict": true,

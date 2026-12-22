@@ -24,7 +24,7 @@ import {
   Term_setTitle,
 } from "../../assets/js/capnp/site_data.ts";
 import { type PageList, type PageText, SCHEMA_VERSION } from "../../assets/js/lib/site-data.ts";
-import { MessageBuilder, StructBuilder } from "../../assets/vendor/capnp/index.ts";
+import { MessageBuilder, StructBuilder } from "../../assets/third-party/capnp/index.ts";
 
 // The bindings have no function that starts a List(Text), so these name its pointer.
 const PAGE_TAGS = 6;
