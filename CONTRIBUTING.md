@@ -79,6 +79,7 @@ All theme styles must participate in the canonical cascade layer order declared 
 - Hugo and Node run these files by removing the types, so use only syntax that disappears with them: no `enum`, `namespace`, or parameter properties. Write `import type` for types and keep the `.ts` ending in imports.
 - Hugo does not check types. Run `npm run typecheck`.
 - Test a script the way a reader uses it: open a page with `scripts/test-support/page.ts`, then type, click, and look at the page. `scripts/test-support/network.ts` answers its requests, so tests need no network.
+- Some things only a browser can show: the focus, the Back button, what is downloaded, and whether the content security policy lets a script run. `npm run test:browser` checks them in Chrome on a built `exampleSite`. Set `SITE` to test another folder or a site that is online, and `CHROME` to use another program.
 - `assets/js/capnp/` is generated from `schema/` by the `capnpc-ts` plugin of [capnp-ts](https://github.com/HaoZeke/capnp-ts) `v0.1.2`. Change the schema and generate it again. Only add fields, so that older files stay readable.
 
 ---
@@ -102,7 +103,7 @@ All theme styles must participate in the canonical cascade layer order declared 
 
 - [ ] Conventional Commits pass (`cog check --from-latest-tag --ignore-merge-commits`).
 - [ ] `npm test` and `npm run typecheck` pass with zero failures.
-- [ ] `hugo --gc --minify -s exampleSite --themesDir=../.. -t "$(basename "$PWD")"` completes with zero errors or warnings.
+- [ ] `hugo --gc --minify -s exampleSite --themesDir=../.. -t "$(basename "$PWD")"` completes with zero errors or warnings, and `npm run test:browser` passes on the result.
 - [ ] Tested in both light and dark modes across mobile, tablet, and desktop viewports.
 - [ ] New SCSS lives in the appropriate `@layer` and introduces zero `!important` rules.
 - [ ] Contrast, touch targets (`44px`), and keyboard focus meet WCAG 2.2 AA.

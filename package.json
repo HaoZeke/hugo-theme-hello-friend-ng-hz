@@ -14,6 +14,7 @@
   },
   "scripts": {
     "test": "node --test scripts/*.test.mjs scripts/*.test.ts",
+    "test:browser": "node --test --test-timeout=60000 scripts/browser/*.test.ts",
     "typecheck": "tsc -p . && tsc -p scripts"
   },
   "browserslist": [

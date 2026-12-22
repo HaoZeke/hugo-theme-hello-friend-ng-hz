@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main, develop]
   workflow_dispatch:
+    inputs:
+      site:
+        description: Address of a site that is online, to open it in Chrome as well
 
 permissions:
   contents: read
@@ -94,3 +97,30 @@ jobs:
               console.log(`${folder}/search/: ${packed.length} pages, read by a script of ${script.length} bytes`);
             }
           '
+
+      - name: Build exampleSite with DocSearch and Pagefind
+        env:
+          HUGO_ENVIRONMENT: production
+          HUGO_PARAMS_SEARCH_INDEXFORMAT: capnp
+          HUGO_PARAMS_SEARCH_BACKEND: docsearch
+          HUGO_PARAMS_SEARCH_FALLBACK: pagefind
+          HUGO_PARAMS_ALGOLIA_APPID: EXAMPLE
+          HUGO_PARAMS_ALGOLIA_INDEXNAME: posts
+          HUGO_PARAMS_ALGOLIA_APIKEY: example
+        run: |
+          set -euo pipefail
+          hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --destination public-docsearch --minify --gc
+          node scripts/encode-site-data.ts exampleSite/public-docsearch
+          bash scripts/build-pagefind.sh exampleSite/public-docsearch --force-language en
+
+      - name: Open the site with the command palette in Chrome
+        run: SITE=exampleSite/public npm run test:browser
+
+      - name: Open the site with DocSearch in Chrome
+        run: SITE=exampleSite/public-docsearch npm run test:browser
+
+      - name: Open a site that is online in Chrome
+        if: inputs.site
+        env:
+          SITE: ${{ inputs.site }}
+        run: npm run test:browser
