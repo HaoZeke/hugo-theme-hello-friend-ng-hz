@@ -273,7 +273,7 @@
       {{- end -}}
     {{- end -}}
     {{- if and $bHost (findRE `^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$` $bSiteID) -}}
-      {{- with resources.Get "js/babbler-count.js" -}}
+      {{- with resources.Get "js/babbler-count.ts" -}}
         {{- $babblerCount := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $babblerCount.RelPermalink }}" integrity="{{ $babblerCount.Data.Integrity }}" data-babbler-host="{{ $bHost }}" data-babbler-site="{{ $bSiteID }}"></script>
       {{- end -}}
