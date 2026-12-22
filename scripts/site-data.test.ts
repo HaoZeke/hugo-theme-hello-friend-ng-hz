@@ -166,12 +166,20 @@ test("two files that do not belong together are refused", async (t) => {
   await assert.rejects(openPackedIndex(PAGES_URL, TEXT_URL).pagesWithText(), /do not belong together/);
 });
 
-test("a download that failed can be tried again", async (t) => {
-  const answers = [new Response(null, { status: 503 }), reply(list())];
-  answerFetches(t, () => answers.shift() ?? assert.fail("One request too many"));
-  const index = openPackedIndex(PAGES_URL, TEXT_URL);
-  await assert.rejects(index.pages(), /HTTP 503/);
-  assert.equal((await index.pages()).length, 2);
+test("a download that failed can be tried again, past the cache", async (t) => {
+  openPage(t, "");
+  const files = [reply(list()), reply(text()), Response.json([])];
+  const requests = answerFetches(t, () => {
+    const isFirstTry = requests.length % 2 === 1;
+    return isFirstTry ? new Response(null, { status: 503 }) : (files.shift() ?? assert.fail("One request too many"));
+  });
+  const packed = openPackedIndex(PAGES_URL, TEXT_URL);
+  for (const load of [packed.pages, packed.pagesWithText, openSearchIndex({ index: "/index.json" }).pages]) {
+    await assert.rejects(load(), /HTTP 503/);
+    assert.ok(await load());
+  }
+  const twice = ["default", "reload"];
+  assert.deepEqual(requests.map(({ init }) => init.cache), [...twice, ...twice, ...twice]);
 });
 
 test("a download stops at the size limit, and so does unpacking it", async (t) => {

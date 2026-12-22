@@ -397,7 +397,7 @@ test("a list that did not load says why, and is loaded again when it is opened a
   writeAccess.open = false;
   writeAccess.open = true;
   await settle();
-  assert.equal(requests.length, 2);
+  assert.deepEqual(requests.map(({ init }) => init.cache), ["default", "reload"]);
   assert.equal(organizations().length, 3);
 });
 
@@ -457,6 +457,7 @@ test("a packed list says whether its script or the file did not load, and both a
   const reader = "https://example.com/js/reader.js";
   assert.deepEqual(imports, [reader, `${reader}?r=1`, `${reader}?r=2`]);
   assert.deepEqual([...new Set(requests.map(({ url }) => url))], ["https://example.com/data/write-access.capnp.gz"]);
+  assert.deepEqual(requests.map(({ init }) => init.cache), ["reload", "reload"]);
 });
 
 test("a catalog without organizations still has its filter and its highlights", async (t) => {

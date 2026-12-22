@@ -26,6 +26,6 @@ export function openSearchIndex(settings: DOMStringMap): SearchIndex {
     };
   }
 
-  const pages = once(async () => pagesFromJson(await fetchJsonFile(index)));
+  const pages = once(async (failures) => pagesFromJson(await fetchJsonFile(index, failures)));
   return { pages, pagesWithText: pages };
 }

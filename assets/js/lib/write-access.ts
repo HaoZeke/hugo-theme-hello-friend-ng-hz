@@ -31,9 +31,9 @@ export async function fetchWriteAccess(settings: DOMStringMap, failures: number)
   const { writeAccessSrc, writeAccessReader, writeAccessPacked } = settings;
   if (writeAccessReader && canUnpack()) {
     const { fetchPackedWriteAccess } = await importReader(writeAccessReader, failures);
-    return fetchPackedWriteAccess(requireSameOriginUrl(writeAccessPacked));
+    return fetchPackedWriteAccess(requireSameOriginUrl(writeAccessPacked), failures);
   }
-  return organizationsFromJson(await fetchJsonFile(writeAccessSrc));
+  return organizationsFromJson(await fetchJsonFile(writeAccessSrc, failures));
 }
 
 /** Reads the list that a site wrote. In its first form it had no forges, and was about GitHub. */

@@ -2,7 +2,7 @@
 // can add a packed copy, which needs a reader script (see scripts/encode-site-data.ts).
 
 import type * as SiteDataReader from "../site-data-reader.ts";
-import { importModule } from "./once.ts";
+import { cacheMode, importModule } from "./once.ts";
 import { requireSameOriginUrl } from "./urls.ts";
 
 /**
@@ -24,8 +24,8 @@ export async function importReader(address: string, failures: number): Promise<t
   }
 }
 
-export async function fetchJsonFile(address: string | undefined): Promise<unknown> {
-  const response = await fetch(requireSameOriginUrl(address));
+export async function fetchJsonFile(address: string | undefined, failures: number): Promise<unknown> {
+  const response = await fetch(requireSameOriginUrl(address), { cache: cacheMode(failures) });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.json();
 }
