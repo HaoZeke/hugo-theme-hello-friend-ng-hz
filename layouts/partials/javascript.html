@@ -4,7 +4,7 @@
 {{- $jsOpts := dict "minify" true "target" "es2020" -}}
 
 {{- /* "async", since a deferred script waits for those before it: the menu would come after MathJax. */ -}}
-{{- $secureJS := resources.Get "js/bundle.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $secureJS := resources.Get "js/bundle.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script src="{{ $secureJS.RelPermalink }}" integrity="{{ $secureJS.Data.Integrity }}" async></script>
 
 {{- if partial "snapper-active.html" . }}

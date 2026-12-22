@@ -11,8 +11,14 @@ const BROWSER_NAMES = [
   "history",
   "navigator",
   "localStorage",
+  "getComputedStyle",
+  "getSelection",
+  "requestAnimationFrame",
   "DOMParser",
+  "Node",
   "Element",
+  "HTMLElement",
+  "HTMLIFrameElement",
   "Event",
   "CustomEvent",
   "KeyboardEvent",
@@ -22,11 +28,21 @@ const BROWSER_NAMES = [
 
 let runs = 0;
 
+/** What media queries ask for. */
+export interface Device {
+  width: number;
+  prefersColorScheme: "light" | "dark";
+  prefersReducedMotion: "no-preference" | "reduce";
+  forcedColors: "none" | "active";
+}
+
 export interface TestPage {
   /** The addresses that scripts have sent the reader to. The page itself stays. */
   visits: string[];
   /** Runs a script from assets/js as if the page had loaded it. */
   run(script: string): Promise<void>;
+  /** Changes the reader's device. Media queries that give another result then say so. */
+  change(device: Partial<Device>): void;
 }
 
 /** Opens a page with this markup. It is closed again when the test ends. */
@@ -41,10 +57,25 @@ export function openPage(t: TestContext, markup: string, address = "https://exam
   });
   t.after(() => window.happyDOM.close());
 
-  Object.defineProperty(globalThis, "window", { value: window, configurable: true });
+  const setGlobal = (name: string, value: unknown): void => {
+    Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+  };
+  setGlobal("window", window);
   for (const name of BROWSER_NAMES) {
-    Object.defineProperty(globalThis, name, { value: window[name], configurable: true, writable: true });
+    const value: unknown = window[name];
+    // A function of the window, not a class, has to know its window.
+    setGlobal(name, typeof value === "function" && /^[a-z]/.test(name) ? value.bind(window) : value);
   }
+  setGlobal("ResizeObserver", SizeObserver);
+
+  // happy-dom sends "change" for a media query only when the window gets a new size.
+  const queries: { list: MediaQueryList; matched: boolean }[] = [];
+  setGlobal("matchMedia", (query: string) => {
+    const list = window.matchMedia(query) as unknown as MediaQueryList;
+    queries.push({ list, matched: list.matches });
+    return list;
+  });
+
   document.body.innerHTML = markup;
   for (const option of document.querySelectorAll<HTMLOptionElement>("option[selected]")) {
     option.selected = true; // happy-dom takes the second option when this one comes later.
@@ -73,7 +104,51 @@ export function openPage(t: TestContext, markup: string, address = "https://exam
     visits,
     // The number makes every run a new instance, as it is on a page that has just loaded.
     run: (script) => import(new URL(`../../assets/js/${script}?run=${(runs += 1)}`, import.meta.url).href),
+    change({ width, ...preferences }) {
+      if (width !== undefined) window.innerWidth = width;
+      Object.assign(window.happyDOM.settings.device, preferences);
+      for (const query of queries) {
+        if (query.matched === query.list.matches) continue;
+        query.matched = query.list.matches;
+        query.list.dispatchEvent(new Event("change"));
+      }
+    },
   };
+}
+
+/** happy-dom cannot work out sizes, so tests give them to elements with resize(). */
+class SizeObserver implements ResizeObserver {
+  static all = new Set<SizeObserver>();
+  #targets = new Set<Element>();
+  #callback: ResizeObserverCallback;
+
+  constructor(callback: ResizeObserverCallback) {
+    this.#callback = callback;
+    SizeObserver.all.add(this);
+  }
+  observe(target: Element): void {
+    this.#targets.add(target);
+    setImmediate(() => this.report(target)); // A browser reports every element once at the start.
+  }
+  unobserve(target: Element): void {
+    this.#targets.delete(target);
+  }
+  disconnect(): void {
+    this.#targets.clear();
+  }
+  report(target: Element): void {
+    if (this.#targets.has(target)) this.#callback([{ target } as ResizeObserverEntry], this);
+  }
+}
+
+type Size = "clientWidth" | "clientHeight" | "scrollWidth" | "scrollHeight";
+
+/** Gives an element a size, and tells the scripts that watch it. */
+export function resize(element: Element, sizes: Partial<Record<Size, number>>): void {
+  for (const [name, value] of Object.entries(sizes)) {
+    Object.defineProperty(element, name, { value, configurable: true });
+  }
+  for (const observer of SizeObserver.all) observer.report(element);
 }
 
 /** The only element that matches. */

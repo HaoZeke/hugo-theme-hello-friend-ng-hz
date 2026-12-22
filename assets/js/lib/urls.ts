@@ -20,6 +20,12 @@ export function webUrl(value: unknown): string {
   return parse(value)?.href ?? "";
 }
 
+/** The origin of a service that is reached over HTTPS, or "". */
+export function httpsOrigin(value: unknown): string {
+  const url = parse(value);
+  return url?.protocol === "https:" ? url.origin : "";
+}
+
 /** The full address when it is on this site, otherwise "". */
 export function sameOriginUrl(value: unknown): string {
   const url = parse(value, location.origin);

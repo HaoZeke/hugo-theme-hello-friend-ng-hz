@@ -71,6 +71,22 @@ export function isPlainKey(event: KeyboardEvent): boolean {
   return !(event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey);
 }
 
+/**
+ * Where an arrow key, Home or End leads in a row of links or buttons, from one place to another.
+ * The ends are joined. Undefined for every other key.
+ */
+export function placeAfterKey(
+  key: string,
+  from: number,
+  length: number,
+  [next, previous] = ["ArrowDown", "ArrowUp"],
+): number | undefined {
+  if (key === next) return (from + 1) % length;
+  if (key === previous) return (from <= 0 ? length : from) - 1;
+  if (key === "Home") return 0;
+  return key === "End" ? length - 1 : undefined;
+}
+
 export function isEditable(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(EDITABLE) !== null;
 }

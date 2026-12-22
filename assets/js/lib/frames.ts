@@ -1,0 +1,38 @@
+// Frames that show a page of another site. The two sides can only send each other messages.
+
+import { isRecord, text } from "./json.ts";
+import { httpsOrigin } from "./urls.ts";
+
+/** Sends a message to the page in a frame. */
+export function sendToFrame(frame: HTMLIFrameElement, origin: string, message: object): void {
+  if (origin) frame.contentWindow?.postMessage(message, origin);
+}
+
+/** Runs for every message from the page in one of these frames, and for no other. */
+export function onFrameMessage(
+  frames: string,
+  originOf: (frame: HTMLIFrameElement) => string,
+  receive: (frame: HTMLIFrameElement, message: Record<string, unknown>) => void,
+): void {
+  window.addEventListener("message", ({ data, origin, source }) => {
+    if (!source || !isRecord(data)) return;
+    for (const frame of document.querySelectorAll<HTMLIFrameElement>(frames)) {
+      if (frame.contentWindow === source && originOf(frame) === origin) receive(frame, data);
+    }
+  });
+}
+
+/** Gives a frame the height that its page asks for, within limits. */
+export function fitFrame(frame: HTMLIFrameElement, height: unknown, min: number, max: number): void {
+  const pixels = Math.round(Number.parseFloat(text(height)));
+  if (Number.isFinite(pixels)) frame.style.height = `${Math.min(max, Math.max(min, pixels))}px`;
+}
+
+/** Changes the theme of a page that reads it from its address. */
+export function setThemeInAddress(frame: HTMLIFrameElement, theme: string): void {
+  if (!httpsOrigin(frame.src)) return;
+  const url = new URL(frame.src);
+  if (url.searchParams.get("theme") === theme) return;
+  url.searchParams.set("theme", theme);
+  frame.src = url.href;
+}

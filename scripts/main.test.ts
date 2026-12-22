@@ -1,0 +1,121 @@
+// The boxes that wide tables and formulas scroll in, and the button that copies a post's address.
+
+import assert from "node:assert/strict";
+import { type TestContext, test } from "node:test";
+import { click, find, openPage, resize, settle } from "./test-support/page.ts";
+
+const TABLES = `
+  <main><div class="post-content">
+    <div class="table-scroll" id="named" role="group" aria-labelledby="caption">
+      <table><caption id="caption">Rates</caption></table>
+    </div>
+    <div class="table-scroll" id="plain" data-scroll-label="Table 2"><table></table></div>
+    <div class="math-block" id="formula"></div>
+  </div></main>`;
+
+const attributesOf = (id: string): (string | null)[] =>
+  ["tabindex", "role", "aria-label"].map((name) => find(`#${id}`).getAttribute(name));
+
+test("a table is a stop for the keyboard, with a name, while it is wider than its box", async (t) => {
+  await openPage(t, TABLES).run("main.ts");
+  resize(find("#plain"), { clientWidth: 300, scrollWidth: 301 });
+  assert.deepEqual(attributesOf("plain"), [null, null, null]);
+  // The box keeps its size when only the table grows.
+  Object.defineProperty(find("#plain"), "scrollWidth", { value: 500 });
+  resize(find("#plain table"), {});
+  assert.deepEqual(attributesOf("plain"), ["0", "group", "Table 2"]);
+  resize(find("#plain"), { clientWidth: 600 });
+  assert.deepEqual(attributesOf("plain"), [null, null, null]);
+
+  resize(find("#named"), { clientWidth: 300, scrollWidth: 500 });
+  assert.deepEqual(attributesOf("named"), ["0", "group", null]);
+  resize(find("#named"), { clientWidth: 600 });
+  assert.deepEqual(attributesOf("named"), [null, "group", null]);
+});
+
+test("a formula is measured again when it has been drawn", async (t) => {
+  await openPage(t, TABLES).run("main.ts");
+  await settle();
+  Object.defineProperties(find("#formula"), { clientWidth: { value: 300 }, scrollWidth: { value: 500 } });
+  document.dispatchEvent(new Event("mathjax:typeset"));
+  assert.deepEqual(attributesOf("formula"), ["0", null, null]);
+});
+
+test("a table that a script adds later is watched too", async (t) => {
+  await openPage(t, TABLES).run("main.ts");
+  const added = document.createElement("div");
+  added.className = "table-scroll";
+  added.id = "added";
+  find(".post-content").append(added);
+  Object.defineProperties(added, { clientWidth: { value: 300 }, scrollWidth: { value: 500 } });
+  await settle();
+  assert.deepEqual(attributesOf("added"), ["0", null, null]);
+});
+
+const SHARING = `
+  <div class="sharing-icons">
+    <button type="button" data-share-copy data-url="https://example.com/a/" hidden>
+      <svg></svg><span class="sharing-icons__text">Copy link</span>
+    </button>
+    <span class="sharing-icons__status" data-share-status role="status"></span>
+  </div>`;
+
+async function openSharing(t: TestContext) {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  await openPage(t, SHARING).run("main.ts");
+  const button = find("button");
+  const press = async (): Promise<void> => {
+    click(button);
+    await settle();
+  };
+  return { button, label: find(".sharing-icons__text"), status: find("[role=status]"), press };
+}
+
+test("the button copies the address of the post, and says so for a moment", async (t) => {
+  const { button, label, status, press } = await openSharing(t);
+  assert.equal(button.hidden, false);
+  await press();
+  assert.equal(await navigator.clipboard.readText(), "https://example.com/a/");
+  assert.equal(label.textContent, "Copied");
+  assert.equal(status.textContent, "Link copied to clipboard");
+  assert.equal(button.dataset.copied, "true");
+
+  // Another press starts the moment again.
+  t.mock.timers.tick(2000);
+  await press();
+  t.mock.timers.tick(2000);
+  assert.equal(label.textContent, "Copied");
+  t.mock.timers.tick(500);
+  assert.equal(label.textContent, "Copy link");
+  assert.equal(status.textContent, "");
+  assert.equal(button.dataset.copied, undefined);
+});
+
+test("without a clipboard, the text is copied from a field that is gone again at once", async (t) => {
+  const { button, status, press } = await openSharing(t);
+  Object.defineProperty(navigator, "clipboard", { value: undefined });
+  const copied: string[] = [];
+  Object.assign(document, {
+    execCommand(command: string): boolean {
+      const field = document.activeElement as HTMLTextAreaElement;
+      copied.push(command, field.value.slice(field.selectionStart, field.selectionEnd));
+      return true;
+    },
+  });
+  button.focus();
+  await press();
+  assert.deepEqual(copied, ["copy", "https://example.com/a/"]);
+  assert.equal(status.textContent, "Link copied to clipboard");
+  assert.equal(document.activeElement, button);
+  assert.equal(document.querySelector("textarea"), null);
+});
+
+test("the reader is told when the browser refuses to copy", async (t) => {
+  const { button, label, status, press } = await openSharing(t);
+  t.mock.method(navigator.clipboard, "writeText", () => Promise.reject(new Error("Not allowed")));
+  Object.assign(document, { execCommand: () => false });
+  await press();
+  assert.equal(status.textContent, "Could not copy link");
+  assert.equal(label.textContent, "Copy link");
+  assert.equal(button.dataset.copied, undefined);
+});
