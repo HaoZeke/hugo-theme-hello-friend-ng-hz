@@ -77,6 +77,11 @@
     border-inline-end: 1px solid var(--border);
     padding-inline-end: 0.5rem;
 
+    // The line parts the menu from what stands beside it.
+    &:not(:has(~ :not([hidden]))) {
+      border-inline-end-color: transparent;
+    }
+
     &__inner {
       display: flex;
       flex-wrap: wrap;
@@ -190,6 +195,64 @@
 }
 
 @layer utilities {
+  // The buttons and the folded menu come with a script, after the first paint. The header has
+  // room for them from the start, so that the page does not move. If the script does not
+  // come, the menu unfolds.
+  @media screen and (scripting: enabled) {
+    #toggleTheme[hidden] {
+      display: flex;
+      visibility: hidden;
+    }
+
+    @media #{$media-size-tablet} {
+      .header:not(.has-menu-toggle):has(.menu) {
+        #toggleMenu[hidden] {
+          display: flex;
+          visibility: hidden;
+        }
+
+        .header__right {
+          inline-size: auto;
+        }
+
+        .menu {
+          inline-size: 0;
+          max-block-size: 0;
+          overflow: hidden;
+          visibility: hidden;
+        }
+
+        .header__right,
+        .menu {
+          animation: menu-without-script 0s 8s forwards;
+        }
+
+        #toggleMenu[hidden],
+        #toggleTheme[hidden] {
+          animation: button-without-script 0s 8s forwards;
+        }
+      }
+    }
+  }
+
+  @keyframes menu-without-script {
+    to {
+      inline-size: 100%;
+      max-block-size: 100rem;
+      overflow: visible;
+      visibility: visible;
+    }
+  }
+
+  @keyframes button-without-script {
+    to {
+      inline-size: 0;
+      min-inline-size: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+  }
+
   @media (forced-colors: active) {
     .header.has-menu-toggle .menu {
       border: 2px solid CanvasText;

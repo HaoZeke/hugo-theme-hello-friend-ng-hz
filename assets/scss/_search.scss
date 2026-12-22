@@ -11,6 +11,11 @@
       text-underline-offset: 0.18em;
     }
 
+    // The form is hidden at first, and _main.scss keeps its place by this value.
+    .search-container {
+      display: block;
+    }
+
     #search-query {
       display: block;
       inline-size: 100%;

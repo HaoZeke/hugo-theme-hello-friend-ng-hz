@@ -1,3 +1,5 @@
+@use "config" as *;
+
 @layer components {
   html:has(dialog[open]) {
     overflow: hidden;
@@ -7,8 +9,10 @@
     cursor: zoom-in;
   }
 
+  // The script puts a picture into this button. Both are blocks, so the button takes no
+  // more room than the picture alone.
   .post-content .lightbox__trigger {
-    display: inline-block;
+    display: block;
     padding: 0;
     margin: 0;
     border: 0;
@@ -22,17 +26,14 @@
     }
 
     &:has(> img.center) {
-      display: block;
       margin-inline: auto;
     }
 
     &:has(> img.left) {
-      display: block;
       margin-inline-end: auto;
     }
 
     &:has(> img.right) {
-      display: block;
       margin-inline-start: auto;
     }
   }
@@ -207,6 +208,44 @@
       line-height: 1.45;
       color: var(--fg-secondary);
       text-align: center;
+    }
+  }
+
+  // On a phone held upright the arrows stand below the picture. Beside it, they made it
+  // smaller than it is in the text.
+  @media #{$media-size-phone} and (orientation: portrait) {
+    dialog.lightbox {
+      inline-size: 100%;
+      border-inline: 0;
+      border-radius: 0;
+    }
+
+    .lightbox {
+      &__stage {
+        grid-template-columns: 1fr 1fr;
+        gap: 0.65rem;
+        padding-inline: 0;
+      }
+
+      &__figure {
+        grid-area: 1 / 1 / auto / -1;
+      }
+
+      &__nav--prev {
+        justify-self: end;
+      }
+
+      &__nav--next {
+        justify-self: start;
+      }
+
+      &__img {
+        max-block-size: calc(100dvh - 15rem);
+      }
+
+      &__caption {
+        padding-inline: 0.85rem;
+      }
     }
   }
 

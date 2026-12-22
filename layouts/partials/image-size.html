@@ -1,0 +1,27 @@
+{{- /*
+  The size of a picture under assets/ or static/, so that the page can keep its place.
+  Takes the path. Both numbers are 0 if the size is not known. "fluid" is true for an SVG picture
+  without a size of its own, see svg-size.html.
+*/ -}}
+{{- $size := dict "width" 0 "height" 0 -}}
+{{- $name := strings.TrimPrefix "/" (replaceRE `[?#].*$` "" .) -}}
+{{- if and $name (not (hasPrefix $name "/")) (not (in $name ":")) (not (in $name `\`)) (not (in $name "..")) -}}
+  {{- $res := resources.Get $name -}}
+  {{- $file := printf "static/%s" $name -}}
+  {{- if strings.HasSuffix (lower $name) ".svg" -}}
+    {{- if $res -}}
+      {{- $size = partial "svg-size.html" $res.Content -}}
+    {{- else if fileExists $file -}}
+      {{- $size = partial "svg-size.html" (readFile $file) -}}
+    {{- end -}}
+  {{- else if $res -}}
+    {{- if and (eq $res.MediaType.MainType "image") (in (slice "jpeg" "png" "gif" "webp" "bmp" "tiff") $res.MediaType.SubType) -}}
+      {{- $size = dict "width" $res.Width "height" $res.Height -}}
+    {{- end -}}
+  {{- else if fileExists $file -}}
+    {{- with try (imageConfig $file) -}}
+      {{- if not .Err -}}{{- $size = dict "width" .Value.Width "height" .Value.Height -}}{{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $size -}}

@@ -31,6 +31,16 @@
     max-inline-size: 100%;
     block-size: auto;
 
+    // An SVG picture without a size of its own fills the column, as browsers draw it. In a table
+    // it keeps the size of its viewBox, so that the other columns keep their room.
+    &[data-fluid] {
+      min-inline-size: 1.5rem;
+
+      &:not(:is(td, th) *) {
+        inline-size: 2000px;
+      }
+    }
+
     &.left {
       margin-inline-end: auto;
     }
@@ -178,6 +188,27 @@
   [hidden],
   .hidden {
     display: none;
+  }
+
+  // These parts come with their scripts. They keep their place until then, so that what
+  // follows does not move.
+  @media screen and (scripting: enabled) {
+    :is(
+        .archive-filter,
+        .topic-filter,
+        .collection-controls,
+        .meerkat-controls,
+        .ook-shelf__controls,
+        .search-container,
+        .sembr-inline-toggle,
+        .sharing-icons__item--copy,
+        .ook-tools > button,
+        .ook-copy > button,
+        .footer__tools > button
+      )[hidden] {
+      display: revert-layer;
+      visibility: hidden;
+    }
   }
 
   .hide-on-phone {

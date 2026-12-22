@@ -99,6 +99,7 @@ MathJax 3 is **auto-gated** in `layouts/_default/baseof.html`:
 - Before checking for math delimiters, Hugo strips `<pre>`, `<code>`, `<script>`, and `<style>` blocks from `.Content`.
 - MathJax loads **only** if the remaining prose contains `\(`, `\[`, `$$...$$`, or `\begin{align|alignat|equation|eqnarray|flalign|gather|multline}*`.
 - Dollar signs and LaTeX examples inside code blocks never falsely load MathJax, and non-math pages incur zero MathJax requests.
+- The menu and the theme button work before MathJax has loaded.
 
 Override auto-detection explicitly in any page's frontmatter when needed:
 
@@ -455,7 +456,7 @@ Positional arguments: `0=data`, `1=chart`, `2=sort`.
 | Parameter | Default | Description |
 | :--- | :--- | :--- |
 | `data` | `params.meerkat.dataFile` or `"adoption_rollup"` | Key under `site.Data` (without `.json`) |
-| `chart` | `params.meerkat.chart` | Single static chart path rendered above the project cards |
+| `chart` | `params.meerkat.chart` | Single static chart path rendered above the project cards (the build reads the size of a local file, SVG included, so nothing moves when the chart loads) |
 | `charts` | — | Additional chart path(s) (slice in partials or comma-separated string in shortcodes; deduplicated with `chart`) |
 | `chartClass` | `"plot"` | `<figure>` theme class for charts: `"plot"`, `"diagram"`, or `"none"` |
 | `category` | — | Filter projects by `category` or `category_name` (when set, embedded contributions are omitted) |
@@ -1036,7 +1037,7 @@ Provided by `layouts/shortcodes/image.html` with `loading="lazy"` and `decoding=
 | `src` | Yes | — | Image path or URL |
 | `alt` | No | — | Plain-text alternative description |
 | `position` | No | `left` | `left`, `center`, `right` |
-| `style` | No | — | Inline CSS string |
+| `style` | No | — | Inline CSS string (with a `height` or `max-height` the picture keeps its shape) |
 
 ```markdown
 {{< image src="/images/example.png" alt="Architecture overview" position="center" style="border-radius: 8px;" >}}
@@ -1060,7 +1061,7 @@ Standard [Hugo `figure` shortcode](https://gohugo.io/shortcodes/figure/) works d
 
 - **Headings** (`layouts/_default/_markup/render-heading.html`): adds an accessible `#` permalink anchor to every `h2` and `h3` (`aria-label="Permalink: ..."`), revealed on hover, keyboard focus, and touch screens.
 - **Tables** (`layouts/_default/_markup/render-table.html`): wraps Markdown tables in a keyboard-focusable `<div class="table-scroll" role="group" tabindex="0">` with `scope="col"` headers, alignment classes, and `font-variant-numeric: tabular-nums`.
-- **Images** (`layouts/_default/_markup/render-image.html` + `layouts/partials/responsive-image.html` + `layouts/shortcodes/figure.html`): resolves relative and mounted paths against page bundle resources and global `assets/`, generates responsive WebP `<picture><source type="image/webp" srcset="480w, 800w, 1200w, orig">` variants without upscaling (opt out via `[params.responsiveImages] enabled = false`), emits intrinsic `width` and `height` to prevent layout shift, adds `loading="lazy"` and `decoding="async"` by default (and `loading="eager" decoding="sync" fetchpriority="high"` on cover hero images), and preserves `title`, query/fragment parts, and safe Markdown image attributes.
+- **Images** (`layouts/_default/_markup/render-image.html` + `layouts/partials/responsive-image.html` + `layouts/shortcodes/figure.html`): resolves relative and mounted paths against page bundle resources and global `assets/`, generates responsive WebP `<picture><source type="image/webp" srcset="480w, 800w, 1200w, orig">` variants without upscaling (opt out via `[params.responsiveImages] enabled = false`), emits intrinsic `width` and `height` to prevent layout shift (an SVG without a size of its own fills the text column, and in a table it keeps the size of its `viewBox`), adds `loading="lazy"` and `decoding="async"` by default (and `loading="eager" decoding="sync" fetchpriority="high"` on cover hero images), and preserves `title`, query/fragment parts, and safe Markdown image attributes.
 - **Alert blockquotes** (`layouts/_default/_markup/render-blockquote.html`): turns GitHub/Obsidian `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, and `[!CAUTION]` blockquotes into WCAG AA `<aside class="alert ...">` callouts with localized headings.
 
 ### Cover Images

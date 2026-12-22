@@ -106,44 +106,34 @@
 
   {{- $width := index . "width" | default (index $attrs "width") -}}
   {{- $height := index . "height" | default (index $attrs "height") -}}
-  {{- if and (not $width) (not $height) $isRaster (gt $resWidth 0) (gt $resHeight 0) -}}
-    {{- $width = $resWidth -}}
-    {{- $height = $resHeight -}}
-  {{- else if and (not $width) (not $height) $res (eq $res.MediaType.MainType "image") (eq $res.MediaType.SubType "svg+xml") -}}
-    {{- $svgMatch := findRE `(?i)<(?:[a-z0-9_-]+:)?svg\b[^>]*>` $res.Content 1 -}}
-    {{- if gt (len $svgMatch) 0 -}}
-      {{- $svgTag := index $svgMatch 0 -}}
-      {{- $wMatch := findRE `(?i)\bwidth=["']([0-9]+(?:\.[0-9]+)?)(?:px)?["']` $svgTag 1 -}}
-      {{- $hMatch := findRE `(?i)\bheight=["']([0-9]+(?:\.[0-9]+)?)(?:px)?["']` $svgTag 1 -}}
-      {{- if and (gt (len $wMatch) 0) (gt (len $hMatch) 0) -}}
-        {{- $cw := replaceRE `^.*=["']([0-9]+)(?:\.[0-9]+)?(?:px)?["']$` "$1" (index $wMatch 0) -}}
-        {{- $ch := replaceRE `^.*=["']([0-9]+)(?:\.[0-9]+)?(?:px)?["']$` "$1" (index $hMatch 0) -}}
-        {{- if and (ne $cw "0") (ne $ch "0") -}}
-          {{- $width = $cw -}}
-          {{- $height = $ch -}}
-        {{- end -}}
-      {{- else -}}
-        {{- $vbMatch := findRE `(?i)\bviewBox=["']\s*-?[0-9]+(?:\.[0-9]+)?[\s,]+-?[0-9]+(?:\.[0-9]+)?[\s,]+([0-9]+(?:\.[0-9]+)?)[\s,]+([0-9]+(?:\.[0-9]+)?)\s*["']` $svgTag 1 -}}
-        {{- if gt (len $vbMatch) 0 -}}
-          {{- $nums := findRE `-?[0-9]+(?:\.[0-9]+)?` (index $vbMatch 0) -}}
-          {{- if ge (len $nums) 4 -}}
-            {{- $cw := replaceRE `\..*$` "" (index $nums 2) -}}
-            {{- $ch := replaceRE `\..*$` "" (index $nums 3) -}}
-            {{- if and (ne $cw "0") (ne $ch "0") -}}
-              {{- $width = $cw -}}
-              {{- $height = $ch -}}
-            {{- end -}}
-          {{- end -}}
-        {{- end -}}
-      {{- end -}}
+  {{- $style := index . "style" | default "" -}}
+  {{- /*
+    A style with a height and no width leaves the width to the shape of the picture, and a stated
+    width would spoil that. A fluid SVG picture (see svg-size.html) has no width of its own, so it
+    keeps the stated one if the style only limits the height.
+  */ -}}
+  {{- $inStyle := `(?i)(?:^|[;\s])(?:%s)\s*:` -}}
+  {{- $setsWidth := findRE (printf $inStyle `width|inline-size`) $style 1 -}}
+  {{- $setsHeight := and (not $setsWidth) (findRE (printf $inStyle `height|block-size`) $style 1) -}}
+  {{- $limitsHeight := and (not $setsWidth) (findRE (printf $inStyle `(?:max|min)-(?:height|block-size)`) $style 1) -}}
+  {{- $size := dict -}}
+  {{- if not (or $width $height $setsHeight) -}}
+    {{- if and $isRaster (gt $resWidth 0) (gt $resHeight 0) -}}
+      {{- $size = dict "width" $resWidth "height" $resHeight -}}
+    {{- else if and $res (eq $res.MediaType.Type "image/svg+xml") -}}
+      {{- $size = partial "svg-size.html" $res.Content -}}
     {{- end -}}
+  {{- end -}}
+  {{- $fluid := $size.fluid -}}
+  {{- if or $fluid (not $limitsHeight) -}}
+    {{- $width = or $width $size.width -}}
+    {{- $height = or $height $size.height -}}
   {{- end -}}
 
   {{- $alt := index . "alt" | default "" -}}
   {{- $title := index . "title" | default (index $attrs "title") -}}
   {{- $class := index . "class" | default (index $attrs "class") -}}
   {{- $id := index . "id" | default (index $attrs "id") -}}
-  {{- $style := index . "style" | default "" -}}
 
   {{- $fetchpriority := lower (strings.TrimSpace (printf "%v" (index . "fetchpriority" | default (index $attrs "fetchpriority") | default ""))) -}}
   {{- $loading := cond (eq $fetchpriority "high") "eager" "lazy" -}}
@@ -197,6 +187,8 @@
     {{- end -}}
   {{- end -}}
 
+  {{- /* Browsers take the width of a picture that states none from "sizes". */ -}}
+  {{- if and $limitsHeight (not $width) -}}{{- $defaultSizes = printf "(max-width: %[1]dpx) 100vw, %[1]dpx" $resWidth -}}{{- end -}}
   {{- $sizes := index . "sizes" | default (index $attrs "sizes") | default $defaultSizes -}}
   {{- $hasAttrSrcset := and (isset $attrs "srcset") (ne (strings.TrimSpace (printf "%v" (index $attrs "srcset"))) "") -}}
   {{- $webpSrcset := slice -}}
@@ -240,6 +232,7 @@
   {{- with $id }} id="{{ . }}"{{- end }}
   {{- with $width }} width="{{ . }}"{{- end }}
   {{- with $height }} height="{{ . }}"{{- end }}
+  {{- if $fluid }} data-fluid="true"{{- end }}
   {{- with $loading }} loading="{{ . }}"{{- end }}
   {{- with $decoding }} decoding="{{ . }}"{{- end }}
   {{- with $fetchpriority }} fetchpriority="{{ . }}"{{- end }}
