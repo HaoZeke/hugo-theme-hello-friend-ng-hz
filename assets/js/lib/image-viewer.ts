@@ -84,10 +84,10 @@ export function buildImageViewer(images: readonly ViewedImage[]): OpenViewer {
   previous.addEventListener("click", () => show(shown - 1));
   next.addEventListener("click", () => show(shown + 1));
   dialog.addEventListener("keydown", (event) => {
+    if (!isPlainKey(event)) return;
     const at = placeAfterKey(event.key, shown, images.length, ["ArrowRight", "ArrowLeft"]);
     if (at !== undefined && images.length > 1) show(at);
-    else if (event.key !== "c" || !isPlainKey(event)) return;
-    else if (!colors.hidden && singleKeyShortcutsEnabled()) toggleColors();
+    else if (event.key === "c" && !colors.hidden && singleKeyShortcutsEnabled()) toggleColors();
     else return;
     event.preventDefault();
   });

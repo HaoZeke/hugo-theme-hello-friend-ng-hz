@@ -176,6 +176,14 @@ test("keys and buttons lead round all images", async (t) => {
   await until(() => status().textContent === "3 / 3: Third");
 });
 
+test("keys with a modifier are left to the browser", async (t) => {
+  await openPost(t, THREE);
+  open(1);
+  assert.equal(press(viewer(), "ArrowLeft", { altKey: true }).defaultPrevented, false);
+  assert.equal(press(viewer(), "ArrowRight", { metaKey: true }).defaultPrevented, false);
+  assert.equal(picture().alt, "Second");
+});
+
 test("no search opens around the viewer", async (t) => {
   await openPost(t, THREE);
   const heard: string[] = [];
