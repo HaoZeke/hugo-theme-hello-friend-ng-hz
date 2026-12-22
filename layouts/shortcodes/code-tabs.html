@@ -38,7 +38,8 @@
     role="tabpanel"
     id="{{ $panelId }}"
     aria-labelledby="{{ $tabId }}"
-    data-tab-key="{{ $tab.key }}"{{ if ne $i 0 }} hidden{{ end }}>
+    data-tab-key="{{ $tab.key }}"
+    data-tab-label="{{ $tab.label }}"{{ if ne $i 0 }} hidden{{ end }}>
     {{ $tab.html | safeHTML }}
   </div>
   {{- end }}

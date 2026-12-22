@@ -12,12 +12,13 @@ const FOLD_SRC = readFileSync(join(ROOT, "assets/js/codefold.js"), "utf8");
 function matches(el, compound) {
   const tag = compound.match(/^[a-z]+/)?.[0];
   const names = [...compound.matchAll(/\.([\w-]+)/g)].map(m => m[1]);
+  const [, name, part] = compound.match(/\[(\w+)\*="(.+)"\]/) || [];
   if (tag && el.tagName !== tag) return false;
-  if (!names.every(name => el.className.split(" ").includes(name))) return false;
-  return !compound.endsWith(":last-child") || el.parentElement?.elements.at(-1) === el;
+  if (name && !el.getAttribute(name)?.includes(part)) return false;
+  return names.every(className => el.className.split(" ").includes(className));
 }
 
-// Enough DOM for the two scripts: a tree, attributes, and tag, class, :last-child,
+// Enough DOM for the two scripts: a tree, attributes, and tag, class, [name*="part"],
 // descendant and ":scope >" selectors.
 class El {
   constructor(tagName, className = "", children = []) {
@@ -35,6 +36,10 @@ class El {
 
   get elements() {
     return this.childNodes.filter(node => node instanceof El);
+  }
+
+  get children() {
+    return this.elements;
   }
 
   get textContent() {
@@ -78,11 +83,13 @@ class El {
   }
 
   cloneNode() {
-    return new El(
+    const clone = new El(
       this.tagName,
       this.className,
       this.childNodes.map(node => (node instanceof El ? node.cloneNode() : node)),
     );
+    clone.attributes = new Map(this.attributes);
+    return clone;
   }
 
   descendants() {
@@ -105,6 +112,14 @@ class El {
 
   querySelector(selector) {
     return this.querySelectorAll(selector)[0] || null;
+  }
+
+  matches(selector) {
+    return matches(this, selector);
+  }
+
+  scrollIntoView() {
+    this.scrolledIntoView = true;
   }
 
   closest(selector) {
@@ -195,16 +210,24 @@ test("the copied text has no line numbers", async () => {
       new El("td", "lntd", [new El("pre", "chroma", [new El("code", "language-bash", ["pixi list\n"])])]),
     ]),
   ]);
+  // Hugo writes this with noClasses = true.
+  const number = new El("span", "", ["1"]);
+  number.setAttribute("style", "white-space:pre;-webkit-user-select:none;user-select:none;margin-right:0.4em");
+  const unclassed = new El("div", "highlight", [
+    new El("pre", "", [new El("code", "language-bash", [number, "pixi info\n"])]),
+  ]);
   const bar = header();
-  const body = new El("body", "", [wrapper(bar, inline), table]);
+  const body = new El("body", "", [wrapper(bar, inline), table, unclassed]);
   const copied = [];
   run(COPY_SRC, body, { navigator: { clipboard: { writeText: async text => { copied.push(text); } } } });
+  const status = body.querySelector(".screen-reader-text");
+  assert.equal(status.textContent, "", "the live region is there before the first message");
 
-  await bar.querySelector(".copy-code-button").click();
-  await table.querySelector(".copy-code-button").click();
+  for (const block of [bar, table, unclassed]) await block.querySelector(".copy-code-button").click();
 
-  assert.deepEqual(copied, ["pixi add numpy\npixi run python\n", "pixi list\n"]);
+  assert.deepEqual(copied, ["pixi add numpy\npixi run python\n", "pixi list\n", "pixi info\n"]);
   assert.equal(bar.querySelector(".copy-code-button").textContent, "Copied");
+  assert.equal(status.textContent, "Copied to clipboard");
 });
 
 test("the fold button closes the block it controls", () => {
@@ -216,8 +239,9 @@ test("the fold button closes the block it controls", () => {
   short.scrollHeight = 60;
   const outer = wrapper(header(), wrapped);
   const body = new El("body", "", [outer, bare, wrapper(short)]);
+  bare.prepend(new El("button", "copy-code-button", ["Copy"]));
 
-  run(FOLD_SRC, body);
+  run(FOLD_SRC, body, { window: { matchMedia: () => ({ matches: true }) } });
 
   assert.deepEqual(outer.elements.map(el => el.className), ["code-block__header", "highlight", "button fold"]);
   assert.deepEqual(
@@ -231,6 +255,11 @@ test("the fold button closes the block it controls", () => {
   assert.equal(button.getAttribute("aria-expanded"), "false");
   assert.equal(wrapped.hasAttribute("data-folded"), true);
   assert.equal(wrapped.querySelector("pre").inert, true);
+  assert.deepEqual(
+    bare.elements.map(el => [el.tagName, el.inert]),
+    [["button", undefined], ["pre", true]],
+    "the Copy button of a folded block still works",
+  );
 
   button.click();
 
@@ -238,4 +267,9 @@ test("the fold button closes the block it controls", () => {
   assert.equal(button.getAttribute("aria-expanded"), "true");
   assert.equal(wrapped.hasAttribute("data-folded"), false);
   assert.equal(wrapped.querySelector("pre").inert, false);
+  assert.equal(outer.scrolledIntoView, undefined);
+
+  button.click();
+
+  assert.equal(outer.scrolledIntoView, true, "the header bar comes back into view with the block");
 });

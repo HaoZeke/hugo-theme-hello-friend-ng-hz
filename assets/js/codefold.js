@@ -4,7 +4,7 @@
   const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function countCodeLines(block) {
-    const code = block.querySelector(".lntd:last-child code") || block.querySelector("pre code") || block.querySelector("pre");
+    const code = [...block.querySelectorAll("pre code")].at(-1) || block.querySelector("pre");
     if (!code) return 0;
     const text = (code.textContent || "").replace(/\n$/, "");
     return text ? text.split("\n").length : 0;
@@ -39,12 +39,13 @@
       button.className = "button fold";
       button.setAttribute("aria-controls", block.id);
 
-      const pres = [...block.querySelectorAll("pre")];
+      const wrapper = block.closest(".highlight-wrapper");
+      const parts = [...block.children].filter(part => !part.matches(".copy-code-button"));
 
       function show(expanded) {
         block.toggleAttribute("data-folded", !expanded);
-        for (const pre of pres) {
-          pre.inert = !expanded;
+        for (const part of parts) {
+          part.inert = !expanded;
         }
         const action = expanded ? "Collapse code" : "Expand code";
         button.setAttribute("aria-expanded", String(expanded));
@@ -56,15 +57,15 @@
       button.addEventListener("click", () => {
         const expand = block.hasAttribute("data-folded");
         show(expand);
-        if (!expand && typeof block.scrollIntoView === "function") {
-          block.scrollIntoView({
+        // The wrapper also holds the header bar.
+        if (!expand) {
+          (wrapper || block).scrollIntoView({
             behavior: reduceMotion() ? "auto" : "smooth",
             block: "nearest",
           });
         }
       });
 
-      const wrapper = block.closest(".highlight-wrapper");
       if (wrapper) wrapper.append(button);
       else block.after(button);
     });

@@ -1,21 +1,25 @@
 (() => {
   let liveRegion;
 
+  function createLiveRegion() {
+    const region = document.createElement("span");
+    region.className = "screen-reader-text";
+    region.setAttribute("role", "status");
+    region.setAttribute("aria-live", "polite");
+    region.setAttribute("aria-atomic", "true");
+    document.body.appendChild(region);
+    return region;
+  }
+
   function announce(message) {
-    if (!liveRegion) {
-      liveRegion = document.createElement("span");
-      liveRegion.className = "screen-reader-text";
-      liveRegion.setAttribute("role", "status");
-      liveRegion.setAttribute("aria-live", "polite");
-      liveRegion.setAttribute("aria-atomic", "true");
-      document.body.appendChild(liveRegion);
-    }
     liveRegion.textContent = "";
     requestAnimationFrame(() => { liveRegion.textContent = message; });
   }
 
   function bindCopy(button, read, target) {
     if (!button || !target) return;
+    // A screen reader announces changes only in a region that was there before them.
+    liveRegion ||= createLiveRegion();
     const label = button.textContent;
     let timer;
     button.hidden = false;
@@ -72,7 +76,8 @@
     // A block with a header bar keeps its button there; any other block holds it itself.
     const header = block.parentElement?.querySelector(":scope > .code-block__header");
     if ((header || block).querySelector(":scope > .copy-code-button")) return;
-    const code = block.querySelector(".lntd:last-child code") || block.querySelector("pre code");
+    // Line numbers in a table come first, as a code element of their own.
+    const code = [...block.querySelectorAll("pre code")].at(-1);
     if (!code) return;
     const button = document.createElement("button");
     button.className = "copy-code-button";
@@ -83,7 +88,8 @@
     else block.prepend(button);
     bindCopy(button, () => {
       const copy = code.cloneNode(true);
-      copy.querySelectorAll(".ln, .lnt").forEach(n => n.remove());
+      // With inline styles (noClasses), line numbers have no class.
+      copy.querySelectorAll('.ln, .lnt, [style*="user-select:none"]').forEach(n => n.remove());
       return copy.textContent;
     }, code);
   });

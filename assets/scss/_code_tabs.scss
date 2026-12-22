@@ -89,12 +89,18 @@
 
         > code {
           inline-size: auto;
+          min-block-size: 1lh;
         }
 
         .line {
           display: block;
         }
       }
+    }
+
+    // A break after a hyphen would turn one flag into two.
+    .code-flag {
+      white-space: nowrap;
     }
 
     &:not(.code-block--titled) > .code-block__header {
@@ -116,7 +122,22 @@
     }
   }
 
+  // On a small phone the label and the button would leave no room for the first word.
+  :is(blockquote, li) > .code-block--oneline:not(.code-block--titled) {
+    container-type: inline-size;
+  }
+
+  @container (max-width: 18rem) {
+    .code-block--oneline:not(.code-block--titled) .code-block__lang {
+      display: none;
+    }
+  }
+
   .code-block--diff .chroma {
+    .line:has(:is(.gi, .gd):not(:empty)) {
+      display: block;
+    }
+
     .line:has(.gi:not(:empty)) {
       background-color: color-mix(in oklch, #4caf50 18%, transparent);
     }
@@ -126,9 +147,18 @@
     }
   }
 
+  // The lowest values that keep every token of the palette at a contrast of 4.5:1.
+  .code-block--focus {
+    --code-dimmed: 0.7;
+
+    html[data-syntax-theme="auto"] & {
+      --code-dimmed: 0.88;
+    }
+  }
+
   .code-block--focus .chroma {
     .line:not(.hl) {
-      opacity: 0.55;
+      opacity: var(--code-dimmed);
       transition: opacity var(--transition);
     }
 
@@ -222,6 +252,29 @@
 
     .code-block--focus .chroma .line:not(.hl) {
       opacity: 1;
+    }
+  }
+}
+
+// Without the script, and on paper, no tab can be selected: show every panel under its label.
+@layer utilities {
+  @media (scripting: none), print {
+    .code-tabs__list {
+      display: none;
+    }
+
+    .code-tabs__panel {
+      &[hidden] {
+        display: block;
+      }
+
+      &::before {
+        content: attr(data-tab-label);
+        display: block;
+        margin-block-end: 0.4rem;
+        color: var(--fg-secondary);
+        font: 600 0.88rem/1.3 var(--font-sans);
+      }
     }
   }
 }

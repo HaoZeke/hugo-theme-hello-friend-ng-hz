@@ -40,6 +40,8 @@
       margin-inline-end: 0.4em;
       padding-inline: 0.4em;
       color: #c0c6d0;
+      -webkit-user-select: none;
+      user-select: none;
     }
 
     /* Keywords, preprocessor & insertions */

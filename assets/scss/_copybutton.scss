@@ -31,12 +31,12 @@
       background-color: var(--surface-code);
     }
 
-    > pre {
-      &:focus-visible {
-        outline: 2px solid var(--fg-code);
-        outline-offset: -2px;
-      }
+    pre:focus-visible {
+      outline: 2px solid var(--fg-code);
+      outline-offset: -2px;
+    }
 
+    > pre {
       // As wide as the longest line, so tints and end padding follow a sideways scroll.
       > code {
         display: block;
@@ -48,7 +48,7 @@
 
       // Tinted lines run from edge to edge; the text stays in line with its neighbours.
       // Chroma can open a diff row with an empty span of the previous kind.
-      .line:is(.hl, :has(:is(.gi, .gd):not(:empty))) {
+      .line:is(.hl, :where(:has(:is(.gi, .gd):not(:empty)))) {
         --bleed: calc(var(--code-pad-inline) + var(--code-indent, 0px));
 
         display: block;
@@ -136,11 +136,10 @@
     }
   }
 
+  // Not `auto`: browsers put a scrolling box without a control into the Tab order.
   .highlight[data-folded] {
     max-block-size: 21rem;
-    overflow: auto;
-    scrollbar-color: var(--border-code) transparent;
-    scrollbar-width: thin;
+    overflow: hidden;
   }
 
   .button.fold {
@@ -180,6 +179,11 @@
 
       > pre > code {
         inline-size: auto;
+      }
+
+      // A number that wraps would push the ones below it past their lines.
+      .lnt {
+        white-space: pre;
       }
     }
 

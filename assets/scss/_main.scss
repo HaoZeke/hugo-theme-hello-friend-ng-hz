@@ -258,9 +258,9 @@
   }
 
   @media (forced-colors: active) {
+    // Without an offset here, a ring that a component draws inside a clipped box stays there.
     :is(a, button, summary, input, select, textarea, [tabindex]):focus-visible {
       outline: 2px solid Highlight;
-      outline-offset: 2px;
     }
   }
 
@@ -307,6 +307,7 @@
     .chroma,
     .chroma * {
       background: transparent;
+      border-color: currentColor;
       color: #111;
     }
 
@@ -364,7 +365,7 @@
       white-space: pre-wrap;
       overflow-wrap: anywhere;
 
-      &:not(.chroma) {
+      &:not(.chroma, .highlight *) {
         border: 1px solid #bbb;
       }
     }
