@@ -140,6 +140,14 @@ test("the search page opens when DocSearch is not set up, or its files cannot be
   }
 });
 
+test("the link in the footer says where the search page is when nothing else does", async (t) => {
+  const { visits, run } = openPage(t, '<div id="docsearch-footer"><a href="/blog/search/">Search</a></div>');
+  await run("quick-search.ts");
+  press(document.body, "/");
+  await settle();
+  assert.deepEqual(visits, ["https://example.com/blog/search/"]);
+});
+
 test("the search page opens when DocSearch does not start, and the next click tries again", async (t) => {
   const site = await openSite(t);
   click(headerLink());

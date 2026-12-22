@@ -44,7 +44,9 @@ if (container || pageSearch) mountQuickSearch(container, pageSearch);
 function mountQuickSearch(container: HTMLElement | null, pageSearch: HTMLInputElement | null): void {
   const settings: DOMStringMap = container?.dataset ?? {};
   const footerLink = container?.querySelector("a") ?? null;
-  const searchPage = sameOriginUrl(settings.searchUrl) || sameOriginUrl("/search/");
+  // A site's own copy of footer.html can be older than the data attribute.
+  const searchPage =
+    sameOriginUrl(settings.searchUrl) || sameOriginUrl(footerLink?.href) || sameOriginUrl("/search/");
   const loadStyles = fileLoader("link", settings.docsearchCss, settings.docsearchCssIntegrity);
   const loadScript = fileLoader("script", settings.docsearchJs, settings.docsearchJsIntegrity);
 
