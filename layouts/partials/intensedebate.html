@@ -13,11 +13,11 @@
     {{- end -}}
   {{- end -}}
   {{- if and (findRE `^[A-Za-z0-9._-]{1,128}$` $rawID 1) (not (in $falsy (lower $rawID))) -}}
-    {{- with resources.Get "js/intensedebate-init.js" -}}
+    {{- with resources.Get "js/intensedebate-init.ts" -}}
       {{- $idInit := . | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
 <span id="IDCommentsPostTitle" hidden></span>
 <script defer src="{{ $idInit.RelPermalink }}" integrity="{{ $idInit.Data.Integrity }}" data-intensedebate-id="{{ $rawID }}"></script>
-<script defer src="https://www.intensedebate.com/js/genericCommentWrapperV2.js"{{ with $integrity }} integrity="{{ . }}"{{ end }} crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script defer src="https://www.intensedebate.com/js/genericCommentWrapperV2.js"{{ with $integrity }} integrity="{{ . }}" crossorigin="anonymous"{{ end }} referrerpolicy="no-referrer"></script>
     {{- end -}}
   {{- else -}}
     {{- warnf "Invalid params.intensedebate.accountID ignored: %q" $rawID -}}

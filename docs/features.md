@@ -1090,6 +1090,8 @@ comments: true
 
 Configure **one** provider in `hugo.toml`. (`layouts/partials/comments.html` evaluates providers in an `if / else if` chain in the order: Disqus -> Utterances -> IntenseDebate -> GraphComments -> CommentBox -> Remarkbox -> Remark42 -> Babbler / TtechComments.)
 
+For CommentBox and Remark42, `integrity` sets the checksum of the script. Leave it out for GraphComments, IntenseDebate and Remarkbox: their servers do not let other sites read their scripts, so a browser cannot check them, and it refuses to run them when there is a checksum.
+
 ### Utterances (GitHub Issues)
 
 ```toml
