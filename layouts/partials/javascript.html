@@ -39,7 +39,7 @@
 <script src="{{ $fnJS.RelPermalink }}" integrity="{{ $fnJS.Data.Integrity }}" defer></script>
 {{- else if and (eq $fnMode "littlefoot") $hasFootnotes }}
 <script src="https://cdn.jsdelivr.net/npm/littlefoot@4.1.2/dist/littlefoot.js" integrity="sha384-f+YQtY2v1+/+qF0HN7s+o9f9SYSsSVLu4CHeEK7as6JBmIeocw4f3qCTxp08XcvU" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-{{- with resources.Get "js/littlefoot-init.js" -}}
+{{- with resources.Get "js/littlefoot-init.ts" -}}
   {{- $lfInit := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script src="{{ $lfInit.RelPermalink }}" integrity="{{ $lfInit.Data.Integrity }}" defer></script>
 {{- end -}}
@@ -54,7 +54,7 @@
       {{- $clarityRaw = strings.TrimSpace (printf "%v" .) -}}
     {{- end -}}
     {{- if and $clarityRaw (not (in $falsy (lower $clarityRaw))) (findRE `^[A-Za-z0-9_-]{1,64}$` $clarityRaw) -}}
-      {{- with resources.Get "js/clarity-init.js" -}}
+      {{- with resources.Get "js/clarity-init.ts" -}}
         {{- $clarityJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $clarityJS.RelPermalink }}" integrity="{{ $clarityJS.Data.Integrity }}" data-clarity-id="{{ $clarityRaw }}"></script>
       {{- end -}}
