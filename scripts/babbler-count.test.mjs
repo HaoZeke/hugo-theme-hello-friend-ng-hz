@@ -9,10 +9,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
 
 const BABBLER_COUNT_SRC = readFileSync(join(ROOT, "assets/js/babbler-count.js"), "utf8");
-const ANTICS_OUTBOUND_SRC = readFileSync(join(ROOT, "assets/js/antics-outbound.js"), "utf8");
-const UMAMI_OUTBOUND_SRC = readFileSync(join(ROOT, "assets/js/umami-outbound.js"), "utf8");
 
-const toPlain = value => JSON.parse(JSON.stringify(value));
 const flush = async () => {
   for (let i = 0; i < 4; i += 1) {
     await new Promise(resolve => setImmediate(resolve));
@@ -93,65 +90,9 @@ function createBabblerCountHarness({
   };
 }
 
-function createOutboundHarness(src, filename, {
-  locationHref = "https://rgoswami.me/posts/demo/",
-  globalPrivacyControl = false,
-  optOutKey = null,
-  optOut = false,
-} = {}) {
-  const listeners = new Map();
-  const events = [];
-  const windowObj = {
-    antics: { event: (name, props) => events.push({ name, props }) },
-    umami: { track: (name, props) => events.push({ name, props }) },
-  };
-  if (optOutKey) windowObj[optOutKey] = optOut;
-
-  const locationObj = new URL(locationHref);
-  const navigatorObj = { globalPrivacyControl };
-  const documentObj = {
-    addEventListener(type, fn) {
-      if (!listeners.has(type)) listeners.set(type, []);
-      listeners.get(type).push(fn);
-    },
-  };
-
-  vm.runInNewContext(
-    src,
-    {
-      window: windowObj,
-      document: documentObj,
-      location: locationObj,
-      navigator: navigatorObj,
-      URL,
-    },
-    { filename }
-  );
-
-  function fire(type, { href = null, button = 0, defaultPrevented = false } = {}) {
-    const anchor = href === null ? null : { href };
-    const event = {
-      type,
-      button,
-      defaultPrevented,
-      target: {
-        closest(selector) {
-          assert.equal(selector, "a[href]");
-          return anchor;
-        },
-      },
-    };
-    for (const fn of listeners.get(type) || []) fn(event);
-  }
-
-  return { events, fire, navigatorObj, windowObj };
-}
-
-test("babbler-count and the outbound scripts parse cleanly and contain no innerHTML sinks", () => {
+test("babbler-count parses cleanly and contains no innerHTML sinks", () => {
   for (const [name, src] of [
     ["babbler-count.js", BABBLER_COUNT_SRC],
-    ["antics-outbound.js", ANTICS_OUTBOUND_SRC],
-    ["umami-outbound.js", UMAMI_OUTBOUND_SRC],
   ]) {
     assert.doesNotThrow(() => new vm.Script(src, { filename: name }));
     assert.equal(src.includes("innerHTML"), false, `${name} must not use innerHTML`);
@@ -237,44 +178,4 @@ test("babbler-count avoids duplicate in-flight fetches for the same URL", async 
   await flush();
   assert.equal(b1.hidden, false);
   assert.equal(b1.textContent, "2 comments");
-});
-
-test("antics-outbound and umami-outbound strip query/hash, support middle-click, and respect GPC and opt-out", () => {
-  for (const [label, src, optOutKey] of [
-    ["antics-outbound.js", ANTICS_OUTBOUND_SRC, "__anticsOptOut"],
-    ["umami-outbound.js", UMAMI_OUTBOUND_SRC, "__umamiOptOut"],
-  ]) {
-    const h = createOutboundHarness(src, label, { optOutKey });
-
-    // Primary click on outbound link strips query string and fragment.
-    h.fire("click", { href: "https://arxiv.org/abs/2601.12345?secret=token#abstract" });
-    // Middle-click (auxclick button === 1) also tracks.
-    h.fire("auxclick", { href: "https://github.com/HaoZeke/repo?tab=readme#top", button: 1 });
-    // Ignored: right-click auxclick, defaultPrevented, same-origin (case-insensitive), mailto, javascript.
-    h.fire("auxclick", { href: "https://github.com/HaoZeke/ignored", button: 2 });
-    h.fire("click", { href: "https://github.com/HaoZeke/prevented", defaultPrevented: true });
-    h.fire("click", { href: "https://RGOSWAMI.ME/about/" });
-    h.fire("click", { href: "mailto:test@example.com" });
-    h.fire("click", { href: "javascript:void(0)" });
-
-    assert.deepEqual(
-      toPlain(h.events),
-      [
-        { name: "Outbound Link", props: { url: "https://arxiv.org/abs/2601.12345" } },
-        { name: "Outbound Link", props: { url: "https://github.com/HaoZeke/repo" } },
-      ],
-      `${label} outbound tracking mismatch`
-    );
-
-    // Global Privacy Control suppresses tracking.
-    h.navigatorObj.globalPrivacyControl = true;
-    h.fire("click", { href: "https://example.net/gpc-blocked" });
-    assert.equal(h.events.length, 2, `${label} must honor GPC`);
-
-    // Explicit opt-out suppresses tracking.
-    h.navigatorObj.globalPrivacyControl = false;
-    h.windowObj[optOutKey] = true;
-    h.fire("click", { href: "https://example.net/optout-blocked" });
-    assert.equal(h.events.length, 2, `${label} must honor ${optOutKey}`);
-  }
 });

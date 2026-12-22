@@ -132,7 +132,7 @@
     {{- end }}
 <script defer{{ if $errors }} data-errors="true"{{ end }}{{ with $token }} data-token="{{ . }}"{{ end }}{{ with $api }} data-api="{{ . }}"{{ end }} src="{{ $src }}"{{ with $integrity }} integrity="{{ . }}"{{ end }}{{ if or $isCrossOrigin $integrity }} crossorigin="anonymous"{{ end }} referrerpolicy="strict-origin-when-cross-origin"></script>
     {{- if $outbound -}}
-      {{- with resources.Get "js/antics-outbound.js" -}}
+      {{- with resources.Get "js/antics-outbound.ts" -}}
         {{- $outboundJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $outboundJS.RelPermalink }}" integrity="{{ $outboundJS.Data.Integrity }}"></script>
       {{- end -}}

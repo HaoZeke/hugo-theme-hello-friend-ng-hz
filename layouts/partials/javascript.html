@@ -168,7 +168,7 @@
     {{- end -}}
     {{- if and $uSiteID $uOrigin }}
 <script defer src="{{ $uOrigin }}/script.js" data-website-id="{{ $uSiteID }}"{{ with $uIntegrity }} integrity="{{ . }}"{{ end }} crossorigin="anonymous" referrerpolicy="strict-origin-when-cross-origin"></script>
-      {{- with resources.Get "js/umami-outbound.js" -}}
+      {{- with resources.Get "js/umami-outbound.ts" -}}
         {{- $umamiOut := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $umamiOut.RelPermalink }}" integrity="{{ $umamiOut.Data.Integrity }}"></script>
       {{- end -}}
