@@ -31,7 +31,7 @@ See it running in production at **[rgoswami.me](https://rgoswami.me)**.
 
 - **Hugo Extended** `>= 0.141.0` (uses `css.Sass` with Dart Sass, `css.PostCSS`, and `try`)
 - **Dart Sass** (`sass-embedded`) available on `PATH`
-- **Node.js** with `postcss`, `postcss-cli`, and `autoprefixer` installed (required by `config/postcss.config.js`). The commands in `scripts/` that end in `.ts` need Node.js `>= 22.18`.
+- **Node.js** with `postcss`, `postcss-cli`, and `autoprefixer`, all three in the same `node_modules` folder. The commands in `scripts/` that end in `.ts` need Node.js `>= 22.18`.
 
 ---
 

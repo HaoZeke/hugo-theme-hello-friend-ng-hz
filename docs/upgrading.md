@@ -18,6 +18,16 @@ The theme works with the current version of Hugo and with every one since 0.141.
 
 Older versions know only the names on the left, so change them in your configuration when you change your version of Hugo.
 
+### A Copy of `head.html`
+
+The file `config/postcss.config.js` is gone. If your site has its own `layouts/partials/head.html`, replace `css.PostCSS (dict "config" "config/postcss.config.js")` in it with this:
+
+```go-html-template
+css.PostCSS (dict "use" "autoprefixer" "noMap" true)
+```
+
+`postcss`, `postcss-cli`, and `autoprefixer` have to be in the same `node_modules` folder then.
+
 ---
 
 ## From Version 2 to 3
