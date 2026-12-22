@@ -590,7 +590,7 @@ Generate valid, zero-dependency EPUB 3 anthologies for every series (with embedd
   dir = "/epub" # site-relative output directory (default: "/epub")
 ```
 
-Run `scripts/build_epub.py` after `hugo` (and before `scripts/check-site.mjs` so every download link is verified):
+Run `scripts/build_epub.py` after `hugo` (and before `scripts/check-site.ts` so every download link is verified):
 
 ```bash
 python3 themes/hello-friend-ng-hz/scripts/build_epub.py \
@@ -1475,12 +1475,12 @@ enableGitInfo = true
 
 Two standalone validation scripts ship under `scripts/` for local checks and CI pipelines without needing a live preview server.
 
-### `scripts/check-site.mjs` (Built Site & Feed Validator)
+### `scripts/check-site.ts` (Built Site & Feed Validator)
 
 Node.js script (requires `parse5`) that audits a built `public/` directory directly from `sitemap.xml`: validates semantic landmarks and heading order, duplicate IDs, image `alt` text, form/checkbox labels, unsplit TeX display math delimiters in prose, internal links and `#anchor` targets, multi-part series navigation order, `post_code` archive-to-article link parity, `/index.json`, `/feed.json`, and RSS XML feeds.
 
 ```bash
-node themes/hello-friend-ng-hz/scripts/check-site.mjs public \
+node themes/hello-friend-ng-hz/scripts/check-site.ts public \
   --sections posts,snippets \
   --require-index \
   --require-feed \

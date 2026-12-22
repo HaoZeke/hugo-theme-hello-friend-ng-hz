@@ -338,7 +338,7 @@ jobs:
             echo "Unexpected !important in ${css_files[0]}" >&2
             exit 1
           fi
-          node scripts/check-site.mjs exampleSite/public --sections=posts --strict-authors
-          node scripts/check-site.mjs exampleSite/public-subpath --base-path=/blog --sections=posts --strict-authors
+          node scripts/check-site.ts exampleSite/public --sections=posts --strict-authors
+          node scripts/check-site.ts exampleSite/public-subpath --base-path=/blog --sections=posts --strict-authors
           node scripts/prepare-snapper.mjs --help >/dev/null
           python3 scripts/check_post_code.py --help >/dev/null

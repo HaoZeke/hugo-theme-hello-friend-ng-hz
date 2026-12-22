@@ -1,0 +1,137 @@
+// Checks a whole site: every page in its sitemap, what the pages say about each other, and the
+// files that list them. The other files in this folder have one part of this each.
+
+import type { Parser } from "../html.ts";
+import { checkCodeLinks } from "./code-links.ts";
+import { checkBlogroll, checkFeedsPage } from "./directories.ts";
+import { checkJsonFeed } from "./json-feed.ts";
+import { checkLinks, linkedPaths } from "./links.ts";
+import { checkOpml, opmlFilesOf } from "./opml.ts";
+import { type Page, readPage } from "./page.ts";
+import { checkRssFeeds } from "./rss.ts";
+import { checkSearchIndex } from "./search-index.ts";
+import { checkSeries } from "./series.ts";
+import { detectBasePath, readLanguages, readSitemap } from "./sitemap.ts";
+import { checkStylesheets } from "./styles.ts";
+
+/** The files of a site. A path that ends with a slash is that of a page. */
+export interface SiteFiles {
+  exists(path: string): boolean;
+  read(path: string): string;
+}
+
+/** Whether a file has to be there. With "auto" it is checked when it is. */
+export type Presence = "require" | "auto" | "skip";
+
+export interface Options {
+  /** The folders with articles, such as "posts". */
+  sections: string[];
+  /** The folder of the site on its server, such as "/blog/". Without it, the sitemap tells. */
+  basePath?: string;
+  searchIndex: Presence;
+  jsonFeed: Presence;
+  /** The number of items in the JSON feed of a site that has as many articles. */
+  feedLimit?: number;
+  checkRss: boolean;
+  require404: boolean;
+  /** The paths of styles that may have !important. */
+  ignoreCss?: RegExp;
+  /** Whether everything that names the authors of an article must name the same. */
+  strictAuthors: boolean;
+}
+
+/** What the checks share. */
+export interface Site {
+  /** The address of the home page. */
+  home: URL;
+  basePath: string;
+  files: SiteFiles;
+  options: Options;
+  parser: Parser;
+  /** The pages in the sitemap, by their paths. */
+  pages: Map<string, Page>;
+  report(name: string, reason: string): void;
+}
+
+/** Takes what is wrong with the page or the file that is being checked. */
+export type Report = (reason: string) => void;
+
+/** How much was checked, and what is wrong. */
+export interface Result {
+  pages: number;
+  articles: number;
+  searchEntries: number;
+  feedItems: number;
+  rssFeeds: number;
+  opmlFeeds: number;
+  errors: string[];
+}
+
+export function checkSite(files: SiteFiles, options: Options, parser: Parser): Result {
+  const result: Result = {
+    pages: 0,
+    articles: 0,
+    searchEntries: 0,
+    feedItems: 0,
+    rssFeeds: 0,
+    opmlFeeds: 0,
+    errors: [],
+  };
+  const fail = (reason: string): Result => ({ ...result, errors: [`sitemap.xml: ${reason}`] });
+  if (!files.exists("/sitemap.xml")) return fail("missing sitemap.xml");
+  const sitemap = readSitemap("sitemap.xml", files.read("/sitemap.xml"), parser);
+  const [address] = sitemap.addresses;
+  if (!address) return fail("no URLs in sitemap.xml");
+  const first = URL.parse(address);
+  if (!first) return fail(`invalid first URL ${address}`);
+
+  const basePath = options.basePath ?? detectBasePath(first, sitemap, files);
+  // Many pages can have the same thing wrong with a file. One message is enough.
+  const errors = new Set<string>();
+  const site: Site = {
+    home: new URL(basePath, first.origin),
+    basePath,
+    files,
+    options,
+    parser,
+    pages: new Map(),
+    report: (name, reason) => void errors.add(`${name}: ${reason}`),
+  };
+  const languages = readLanguages(sitemap, site);
+  const pages = [...site.pages.values()];
+  for (const page of pages) checkLinks(page.addresses, page.path, site);
+  checkCodeLinks(site);
+  checkSeries(site);
+  checkStylesheets(new Set(pages.flatMap((page) => page.stylesheets)), site);
+  checkNotFoundPage(languages[0]?.prefix ?? "", site);
+
+  const opmlFiles = new Set(pages.flatMap((page) => page.opmlFiles).filter((path) => files.exists(path)));
+  for (const language of languages) {
+    const home = `${language.prefix}/`;
+    if (!site.pages.has(home)) site.report(language.sitemap, `missing home page ${home}`);
+    result.articles += language.articles.size;
+    result.searchEntries += checkSearchIndex(language, site);
+    result.feedItems += checkJsonFeed(language, site);
+    if (options.checkRss) result.rssFeeds += checkRssFeeds(language, site);
+    const ownFiles = opmlFilesOf(language, site);
+    for (const file of ownFiles) opmlFiles.add(file);
+    checkFeedsPage(language, ownFiles, site);
+    checkBlogroll(language, ownFiles, site);
+  }
+  for (const file of opmlFiles) checkOpml(file, site);
+  return { ...result, pages: pages.length, opmlFeeds: opmlFiles.size, errors: [...errors] };
+}
+
+/** Checks the page for addresses that lead nowhere. It is in no sitemap. */
+function checkNotFoundPage(prefix: string, site: Site): void {
+  const path = "/404.html";
+  if (!site.files.exists(path)) {
+    if (site.options.require404) site.report(path, `missing ${path}`);
+    return;
+  }
+  const page = readPage(path, prefix, site);
+  checkLinks(page.addresses, path, site);
+  checkStylesheets(page.stylesheets, site);
+  const linked = linkedPaths(page, site);
+  if (!linked.has("/") && !linked.has(`${prefix}/`)) site.report(path, "missing recovery link to home");
+}
