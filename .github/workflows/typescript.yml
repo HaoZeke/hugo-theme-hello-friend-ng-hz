@@ -1,0 +1,96 @@
+name: TypeScript
+
+on:
+  push:
+    branches: [main, develop, "feat/**"]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+
+      - name: Install the type checker, happy-dom and the style tools
+        run: |
+          set -euo pipefail
+          npm install --ignore-scripts --no-save \
+            typescript@7.1.2 \
+            @types/node@24.19.5 \
+            happy-dom@21.0.4 \
+            postcss@8.5.35 \
+            postcss-cli@12.0.0 \
+            autoprefixer@10.7.1 \
+            sass-embedded@1.109.0
+          rm -f "${PWD}/node_modules/.bin/sass"
+          echo "${PWD}/node_modules/.bin" >> "${GITHUB_PATH}"
+          echo "${PWD}/node_modules/sass-embedded-linux-x64/dart-sass" >> "${GITHUB_PATH}"
+          echo "NODE_PATH=${PWD}/node_modules" >> "${GITHUB_ENV}"
+
+      - name: Check types
+        run: npm run typecheck
+
+      - name: Run TypeScript tests
+        run: node --test scripts/*.test.ts
+
+      - name: Setup Hugo Extended
+        uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3
+        with:
+          hugo-version: "0.148.2"
+          extended: true
+
+      - name: Build exampleSite with a packed search index
+        env:
+          HUGO_ENVIRONMENT: production
+          HUGO_PARAMS_SEARCH_INDEXFORMAT: capnp
+        run: |
+          set -euo pipefail
+          hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --minify --gc
+          node scripts/encode-site-data.ts exampleSite/public
+
+      - name: Read the packed search index with the script that the pages name
+        run: |
+          set -euo pipefail
+          node --input-type=module --eval '
+            import assert from "node:assert/strict";
+            import { readFileSync } from "node:fs";
+            import { pathToFileURL } from "node:url";
+
+            const site = "exampleSite/public";
+            const fileOf = (address) => site + new URL(address, "https://example.com").pathname;
+            globalThis.fetch = async (address) => new Response(readFileSync(fileOf(address)));
+
+            for (const folder of ["", "/fr"]) {
+              const html = readFileSync(`${site}${folder}/search/index.html`, "utf8");
+              const [json, reader, pages, text] = ["index", "index-reader", "index-pages", "index-text"].map(
+                (name) => new RegExp(` data-${name}="?([^"\\s>]+)`).exec(html)?.[1] ?? assert.fail(`No data-${name}`),
+              );
+              const { openPackedIndex } = await import(pathToFileURL(fileOf(reader)).href);
+              const packed = await openPackedIndex(pages, text).pagesWithText();
+              const rows = JSON.parse(readFileSync(fileOf(json), "utf8"));
+              const parts = ({ title, link, contents }) => ({ title, link, contents });
+              assert.deepEqual(packed.map(parts), rows.map(parts));
+              assert.ok(packed.length);
+              const script = readFileSync(fileOf(reader), "utf8");
+              assert.ok(!script.includes("initRoot"), "The reader also has the code that writes the format");
+              console.log(`${folder}/search/: ${packed.length} pages, read by a script of ${script.length} bytes`);
+            }
+          '
