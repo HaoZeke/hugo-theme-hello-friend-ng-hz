@@ -220,3 +220,102 @@ other = "Next part"
 
 [nextPartLabel]
 other = "Next part, {{ .Title }}"
+
+
+# Archives, tags and authors
+#
+[collectionStartWith]
+other = "Start with"
+
+[collectionLatest]
+other = "Latest"
+
+[entryCountUnit]
+one   = "entry"
+other = "entries"
+
+[filterTags]
+one   = "Filter {{ .Count }} tag"
+other = "Filter {{ .Count }} tags"
+
+[selectedTags]
+other = "Selected tags"
+
+[jumpToLetter]
+other = "Jump to a letter"
+
+[taxonomy]
+other = "Categories and tags"
+
+[authorBio]
+other = "Bio"
+
+
+# Feeds and blogroll
+#
+[feed]
+other = "Feed"
+
+[feedFor]
+other = "Feed for {{ .Title }}"
+
+[feedsFor]
+other = "Feeds for {{ .Title }}"
+
+[feedsAndDownloads]
+other = "Feeds and downloads"
+
+[feedsAndDownloadsFor]
+other = "Feeds and downloads for {{ .Title }}"
+
+[blogroll]
+other = "Blogroll"
+
+[downloadOpml]
+other = "Download OPML"
+
+[siteCountUnit]
+one   = "site"
+other = "sites"
+
+
+# Notes on a post
+#
+[lastUpdated]
+other = "Updated"
+
+[backlinksMore]
+other = "and {{ .Count }} more"
+
+[postContext]
+other = "Post context"
+
+[inReplyTo]
+other = "In reply to"
+
+[bookmarkOf]
+other = "Bookmark of"
+
+[liked]
+other = "Liked"
+
+[reposted]
+other = "Reposted"
+
+[freshnessNotice]
+other = "Freshness notice"
+
+[freshnessUpdatedHeading]
+other = "Updated guide available:"
+
+[freshnessSupersededPrefix]
+other = "This article has been superseded by"
+
+[freshnessNewerPost]
+other = "a newer post"
+
+[freshnessArchivalHeading]
+other = "Archival note:"
+
+[freshnessArchivalBody]
+other = "This article was last updated in {{ .Year }} ({{ .Years }} {{ if eq .Years 1 }}year{{ else }}years{{ end }} ago); some commands, APIs, or external links may have changed."
