@@ -163,7 +163,7 @@ For light-mode-adaptive syntax highlighting (WCAG AA tokens on `#f6f7f9` in ligh
 
 `layouts/_default/_markup/render-codeblock.html` enhances Markdown fenced code blocks while preserving `.highlight-wrapper > .highlight` for copy and folding scripts:
 
-- **Header bar:** A bar above the code holds the fence's language and the Copy button. Pass `{title="path/to/file.rs"}` (aliases: `filename`, `file`, `caption`) to start it with a filename. Plain text (`text`, `plaintext`, `plain`, `txt`, or no language) gets no label, so without a title it has no bar and Copy sits in the corner.
+- **Header bar:** A bar above the code holds the fence's language and the Copy button. Pass `{title="path/to/file.rs"}` (aliases: `filename`, `file`, `caption`) to start it with a filename. Plain text (`text`, `plaintext`, `plain`, `txt`, or no language) gets no label, so without a title it has no bar. Copy then sits beside the code, or in a bar above it when the longest line needs the full width.
 - **One-line blocks:** A single line gets no bar and no line number. It wraps with a hanging indent instead of scrolling sideways, never inside a flag such as `--theme`, and its label and Copy button share the first row. Set `{linenos=true}` on the fence to number it anyway.
 - **Diff tinting & focus dimming:** `diff` fences tint added/removed lines. `{diff=true}` does the same for a fence in another language, which then has the colours of a diff instead of its own. `{focus=true}` paired with Chroma's `hl_lines` dims non-highlighted lines.
 - **Synced tabbed examples (`{{< code-tabs >}}` / `{{< tab >}}`):** Render accessible ARIA tablists (`assets/js/code-tabs.js`, loaded only on pages with code tabs) whose selected tab key persists across tab groups with the same `group` via `localStorage`. Without JavaScript, and on paper, all tabs are shown one below the other, each under its label:
@@ -187,7 +187,7 @@ uv pip install numpy
 
 `assets/js/copyClipboard.js` loads automatically (deferred and SRI-fingerprinted) on posts and any page containing `<pre>` or `post_code` data:
 
-- Adds a keyboard-accessible **Copy** button to every `.highlight` code block: in the header bar when there is one, otherwise in the corner of the block.
+- Adds a keyboard-accessible **Copy** button to every `.highlight` code block: in the header bar when there is one, otherwise beside or above the code. It never covers the code.
 - Automatically strips Chroma line numbers from copied text. They are also left out when a reader selects code by hand.
 - Announces status changes to screen readers via a polite `role="status"` live region and selects the code text as a fallback if clipboard access is blocked.
 - Also powers one-click copying for `.post-code` git checkout commands and `.cite-this-page` BibTeX entries.

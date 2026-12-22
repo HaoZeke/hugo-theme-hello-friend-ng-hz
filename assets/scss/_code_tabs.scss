@@ -1,9 +1,6 @@
 @layer components {
   // Header bar, code and fold control share one surface, so they read as a single block.
   .code-block {
-    --code-bar: color-mix(in oklch, var(--surface-code) 92%, var(--fg-code));
-    --code-rule: color-mix(in oklch, var(--fg-code) 18%, transparent);
-
     isolation: isolate;
     margin-block: 1.1rem;
     border: 1px solid var(--outline-code);
@@ -59,6 +56,16 @@
     }
   }
 
+  // The header bar holds the button, or the first row does when there is only one line.
+  .code-block__header + .highlight,
+  .code-block--oneline > .highlight {
+    display: block;
+
+    &::before {
+      content: none;
+    }
+  }
+
   .code-block__title {
     min-inline-size: 0;
     font-weight: 600;
@@ -76,7 +83,6 @@
   // One line has no columns to keep, so it wraps with a hanging indent. Its label and button
   // float beside the first row, and the rows below use the full width.
   .code-block--oneline {
-    --code-copy-room: 0px;
     --code-indent: 2ch;
 
     .highlight {
@@ -118,7 +124,6 @@
       float: inline-end;
       margin-block: 0.7rem -0.2rem;
       margin-inline: 0.75rem 0.7rem;
-      box-shadow: none;
     }
   }
 

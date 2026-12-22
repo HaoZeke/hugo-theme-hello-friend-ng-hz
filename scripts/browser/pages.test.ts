@@ -46,6 +46,28 @@ const isOnPage = (path: string): boolean =>
 const isFound = (link: string): boolean =>
   document.querySelector(`#search-results a.search-link[href$="${link}"]`) !== null;
 
+/** The start of each listing that has text under its Copy button. */
+const coveredListings = (): string[] =>
+  [...document.querySelectorAll(".copy-code-button")].flatMap((button) => {
+    const { left, right, top, bottom } = button.getBoundingClientRect();
+    const listings = button.closest(".code-block, .highlight")?.querySelectorAll("pre") ?? [];
+    return [...listings].filter((pre) => {
+      const view = pre.getBoundingClientRect(); // Text outside of it is scrolled away.
+      const isUnder = (text: DOMRect): boolean =>
+        Math.min(text.right, view.right) > left &&
+        Math.max(text.left, view.left) < right &&
+        text.bottom > top &&
+        text.top < bottom;
+      const texts = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      while (texts.nextNode()) {
+        range.selectNodeContents(texts.currentNode);
+        if (String(range).trim() && [...range.getClientRects()].some(isUnder)) return true;
+      }
+      return false;
+    }).map((pre) => pre.innerText.slice(0, 60));
+  });
+
 /** The files of the site's own index that a tab has downloaded. */
 function indexFiles(tab: Tab): string[] {
   const names = tab.requests.map((address) => address.split("/").at(-1) ?? "");
@@ -64,6 +86,21 @@ test("no script fails on the main pages and the latest posts", async (t) => {
   const pages = ["/", "/posts/", "/series/", "/tags/", "/stats/", "/packages/", "/search/", "/404.html"];
   const latest = rows.slice(0, 10).map(({ link }) => link);
   for (const page of [...pages, ...latest]) await tab.go(page);
+});
+
+test("no Copy button lies on code, on phones and on wide screens", async (t) => {
+  const tab = await openTab(t);
+  const posts = rows.filter(({ section }) => section === "posts").slice(0, 10);
+  let count = 0;
+  for (const width of [360, 1280]) {
+    await tab.resize(width);
+    for (const { link } of posts) {
+      await tab.go(link);
+      assert.deepEqual(await tab.run(coveredListings), [], `${link} at ${width} px`);
+      count += await tab.run(() => document.querySelectorAll(".copy-code-button").length);
+    }
+  }
+  t.diagnostic(`${count} buttons looked at`);
 });
 
 test("the search page finds a post by its title, and shows it again after going back", async (t) => {

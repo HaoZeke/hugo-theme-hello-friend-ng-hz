@@ -10,6 +10,8 @@
   .highlight {
     --code-pad-block: 0.7rem;
     --code-pad-inline: 1rem;
+    --code-bar: color-mix(in oklch, var(--surface-code) 92%, var(--fg-code));
+    --code-rule: color-mix(in oklch, var(--fg-code) 18%, transparent);
   }
 
   .highlight {
@@ -120,19 +122,42 @@
     }
   }
 
-  // Without a header bar the button sits in the corner, level with the first row. That row ends
-  // before the button, and the shadows hide what scrolls past on either side of it.
-  .highlight > .copy-code-button {
-    position: absolute;
-    z-index: 1;
-    inset-block-start: 0.5rem;
-    inset-inline-end: 0.5rem;
-    box-shadow: -0.5rem 0 var(--surface-code), 0.5rem 0 var(--surface-code);
+  // Without a header bar the button has a slot of its own beside the code. If the longest line
+  // needs that room, the code moves below the slot, which then spans the block as a header bar.
+  .highlight {
+    display: flex;
+    flex-flow: row-reverse wrap;
 
-    ~ .chroma .line:first-child,
-    ~ pre:not(.chroma) > code {
-      display: block;
-      padding-inline-end: var(--code-copy-room, 6rem);
+    &::before {
+      --slot: 5rem;
+      // Nothing while the slot is beside the code, everything once it has a row to itself.
+      --bar: clamp(0px, (100% - var(--slot) - 1rem) * 999, 100%);
+
+      flex: 1 0 var(--slot);
+      block-size: 2.5rem;
+      background:
+        linear-gradient(var(--code-rule), var(--code-rule)) bottom / var(--bar) 1px no-repeat,
+        linear-gradient(var(--code-bar), var(--code-bar)) top / var(--bar) 100% no-repeat;
+      content: "";
+    }
+
+    // Tinted lines and inline styles (noClasses) colour the code from edge to edge, so it
+    // always gets the full width.
+    &:has(.hl, .gi, .gd, > [style])::before {
+      flex-basis: 100%;
+    }
+
+    > :not(.copy-code-button) {
+      flex: 999 1 auto;
+      min-inline-size: 0;
+      max-inline-size: 100%;
+    }
+
+    > .copy-code-button {
+      position: absolute;
+      z-index: 1;
+      inset-block-start: 0.45rem;
+      inset-inline-end: 0.5rem;
     }
   }
 
@@ -157,6 +182,17 @@
 }
 
 @layer utilities {
+  // No button without the script, and none on paper.
+  @media (scripting: none), print {
+    .highlight {
+      display: block;
+
+      &::before {
+        content: none;
+      }
+    }
+  }
+
   @media (forced-colors: active) {
     .copy-code-button,
     .button.fold {
@@ -175,8 +211,6 @@
     }
 
     .highlight {
-      --code-copy-room: 0px;
-
       > pre > code {
         inline-size: auto;
       }
