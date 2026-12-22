@@ -183,6 +183,15 @@ test("Babbler's frame can be added later, name its own host and have a theme of 
   assert.deepEqual(loadFrame(added).received(), [["light", "https://other.example"]]);
 });
 
+test("a frame that is still empty gets no message, which the browser would report as an error", async (t) => {
+  const page = openPage(t, MARKUP + COMMENTS);
+  const frame = find<HTMLIFrameElement>("iframe");
+  Object.defineProperty(frame, "contentDocument", { value: { URL: "about:blank" } });
+  const { received } = loadFrame(frame);
+  await page.run("theme.ts");
+  assert.deepEqual(received(), []);
+});
+
 test("Babbler's frame gets the height that it asks for, within limits, and only from its own host", async (t) => {
   await openThemed(t, COMMENTS);
   const { style } = find("iframe");

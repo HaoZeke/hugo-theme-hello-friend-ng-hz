@@ -3,9 +3,11 @@
 import { isRecord, text } from "./json.ts";
 import { httpsOrigin } from "./urls.ts";
 
-/** Sends a message to the page in a frame. */
+/** Sends a message to the page in a frame, once that has loaded. */
 export function sendToFrame(frame: HTMLIFrameElement, origin: string, message: object): void {
-  if (origin) frame.contentWindow?.postMessage(message, origin);
+  // Before that the frame has an empty page of this site, and the browser would report an error.
+  if (!origin || frame.contentDocument?.URL === "about:blank") return;
+  frame.contentWindow?.postMessage(message, origin);
 }
 
 /** Runs for every message from the page in one of these frames, and for no other. */
