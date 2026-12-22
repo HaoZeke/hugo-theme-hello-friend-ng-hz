@@ -1349,7 +1349,7 @@ What this enables:
 - Hugo Modules and subpath-safe static rendering via `site.Data.webmentions` (`data/webmentions/<slug>.json`, where `<slug>` is the site-relative path with trailing `/` removed and `/` replaced by `--`, or `index` for the homepage; single-file `data/webmentions.json` is also supported)
 - Automatic filtering of `wm-private` entries, strict `http(s)://` URL validation, reaction counts and avatar grid for `like-of`, `repost-of`, `bookmark-of`, and `rsvp` with accessible fallback initials, and deterministically sorted conversation (`in-reply-to`, `mention-of`) with client-side pagination (`assets/js/webmention-pagination.ts`, loaded only on pages exceeding `perPage`)
 
-Fetch and incrementally merge webmentions from `webmention.io` at build time with the bundled zero-dependency Node.js script (`scripts/fetch-webmentions.ts`):
+Fetch and incrementally merge webmentions from `webmention.io` at build time with the bundled zero-dependency script (`scripts/fetch-webmentions.ts`), which needs Node.js 22.18 or newer:
 
 ```bash
 WEBMENTIONS_DOMAIN=example.com WEBMENTIONS_TOKEN="$WEBMENTIONS_TOKEN" \
@@ -1358,7 +1358,7 @@ WEBMENTIONS_DOMAIN=example.com WEBMENTIONS_TOKEN="$WEBMENTIONS_TOKEN" \
 
 Pass `--all` for an initial full backfill, `--since-days 30` (default) or `--since <iso>` for incremental CI builds, `--base-path /blog` for subpath deployments, and `--strict` to fail if credentials are unset. Run `node scripts/fetch-webmentions.ts --help` for all options.
 
-Send outgoing webmentions from built HTML articles with the zero-dependency, SSRF-hardened sender (`scripts/send-webmentions.ts`). It connects only to the public addresses it has just validated, limits requests per host and per run, appends every delivery to its log at once so a rerun never repeats it, and leaves targets without an endpoint alone for 30 days:
+Send outgoing webmentions from built HTML articles with the zero-dependency, SSRF-hardened sender (`scripts/send-webmentions.ts`), which needs Node.js 22.18 or newer. It connects only to the public addresses it has just validated, and limits requests per host and per run. Every delivery goes into its log at once, and so does every target without an endpoint. Keep this file (`.sent_webmentions.log`, or the one you name with `--log`) between runs. Then no webmention is sent twice, and targets without an endpoint are left alone for 30 days:
 
 ```bash
 node themes/hello-friend-ng-hz/scripts/send-webmentions.ts \
@@ -1475,11 +1475,13 @@ enableGitInfo = true
 
 ## Site & Source QA Scripts
 
-Two standalone validation scripts ship under `scripts/` for local checks and CI pipelines without needing a live preview server.
+Two validation scripts ship under `scripts/` for local checks and CI pipelines. Neither needs a live preview server.
 
 ### `scripts/check-site.ts` (Built Site & Feed Validator)
 
-Node.js script (requires `parse5`) that audits a built `public/` directory directly from `sitemap.xml`: validates semantic landmarks and heading order, duplicate IDs, image `alt` text, form/checkbox labels, unsplit TeX display math delimiters in prose, internal links and `#anchor` targets, multi-part series navigation order, `post_code` archive-to-article link parity, `/index.json`, `/feed.json`, and RSS XML feeds.
+Audits a built `public/` directory directly from `sitemap.xml`. Every page needs one `main` and one `h1` with text, unique IDs, `alt` text for images, names for checkboxes and dialogs, and whole TeX displays in its paragraphs. Inline scripts, inline event handlers, and `!important` are errors. It also checks internal links and `#anchor` targets, the order of multi-part series, `post_code` archive-to-article link parity, `/index.json`, `/feed.json`, and the RSS and OPML feeds.
+
+This needs Node.js 22.18 or newer and `parse5`, which can be in the `node_modules` of your site. Run the script from the theme's folder, as here. A copy of the file alone does not work, since it uses other files of the theme.
 
 ```bash
 node themes/hello-friend-ng-hz/scripts/check-site.ts public \
@@ -1498,6 +1500,8 @@ node themes/hello-friend-ng-hz/scripts/check-site.ts public \
 | `--require-feed` / `--no-feed` | Auto (validate if present) | Require or skip `/feed.json` validation |
 | `--feed-limit <n>` | `<=` article count | Expected maximum item count in `/feed.json` |
 | `--check-rss` / `--no-rss` | `--check-rss` | Validate `/index.xml` and `/<section>/index.xml` when present |
+| `--require-404` | off | Require `/404.html`, which is checked whenever it exists |
+| `--ignore-css <regex>` | — | Allow `!important` in local stylesheets whose path matches |
 | `--strict-authors` | off | Require `h-entry`, `p-author`, `meta[name=author]`, JSON-LD `BlogPosting`, and feed author parity |
 | `-h`, `--help` | — | Print usage help |
 

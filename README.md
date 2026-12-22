@@ -31,7 +31,7 @@ See it running in production at **[rgoswami.me](https://rgoswami.me)**.
 
 - **Hugo Extended** `>= 0.141.0` (uses `css.Sass` with Dart Sass, `css.PostCSS`, and `try`)
 - **Dart Sass** (`sass-embedded`) available on `PATH`
-- **Node.js** with `postcss`, `postcss-cli`, and `autoprefixer` installed (required by `config/postcss.config.js`)
+- **Node.js** with `postcss`, `postcss-cli`, and `autoprefixer` installed (required by `config/postcss.config.js`). The commands in `scripts/` that end in `.ts` need Node.js `>= 22.18`.
 
 ---
 
@@ -192,6 +192,7 @@ When readers are offline, open `/search/` directly, or follow the DocSearch no-r
 
 - **[Features Guide](docs/features.md)** — Alerts, sticky TOC, auto-gated MathJax 3, syntax highlighting & native code copy/folding, `data/post_code.toml` checkout panels, BibTeX citation box, **OokCite** (`ookcite-collection`, `ookcite-work`, `ookcite-bib`, `ookcite-reading-list`, `#refs` enrichment), **Meerkat** (`meerkat-rollup`, `meerkat-project`, `meerkat-contributions`), **Maintained Packages Catalog** (`packages-catalog`), **Snapper** semantic line breaks (`prepare-snapper.mjs`, WASM, zero-config JS fallback, shortcodes), **Antics** analytics, visitor badges & dashboard widgets, **Babbler** comments, exports, counts & hosted search, **OwlRSS** & footer service badges, per-page **PDF** downloads, series navigation, Littlefoot footnotes, dark-aware plots & diagrams, built-in & DocSearch search, `data/tag_titles.toml`, multi-author pages, sharing buttons, `robots.txt` & `llms.txt`, RSS sorting, JSON-LD `@graph`, QA scripts (`check-site.ts`, `check_post_code.py`), IndieWeb/Webmentions, and all 29 social icons.
 - **[Customization Guide](docs/customization.md)** — CSS `@layer` cascade customization (zero `!important` required), complete CSS custom property token reference, light/dark/high-contrast palettes, typography & bundled fonts, Sass variables (`[params.style]`), logo/homepage/favicon options, scoped `customCSS`/`customJS`, and Hugo layout/partial override hooks (`extra-head.html`, integration & catalog partials).
+- **[Upgrading](docs/upgrading.md)** — What a site may have to change for a new major version.
 - **[Contributing Guide](CONTRIBUTING.md)** — Local development environment, testing with `exampleSite`, CSS `@layer` and WCAG 2.2 AA standards, adding new social icons, and PR checklist.
 
 ---
