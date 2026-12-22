@@ -13,6 +13,7 @@ Hello Friend NG-HZ is built around CSS Cascade Layers (`@layer`) and CSS custom 
 - [Homepage Configuration](#homepage-configuration)
 - [Favicons & Theme Color](#favicons--theme-color)
 - [Templates, Hooks & Partial Overrides](#templates-hooks--partial-overrides)
+- [Packed Search Index](#packed-search-index)
 
 ---
 
@@ -425,3 +426,27 @@ Any file you place in your site's `layouts/` or `i18n/` directory overrides the 
 | `layouts/index.llmstxt.txt` | Customize generated `/llms.txt` discovery index |
 | `layouts/_default/rss.xml` | Customize RSS feed sorting or item elements |
 | `i18n/en.toml` (or `de`, `es`, `fr`, `hi`, `it`, `pt-br`) | Customize UI strings (`readingTime`, `tableOfContents`, `wordCount`, `notFound`, `archives`, `home`, `postAvailable`) |
+
+---
+
+## Packed Search Index
+
+The built-in search and the command palette read `index.json`, which holds the full text of every page. A site with many long posts can offer the same data as two smaller downloads:
+
+| File | Content |
+| :--- | :--- |
+| `search-index.capnp.gz` | Title, address, section, summary, dates, and topics of every page |
+| `search-text.capnp.gz` | The text of every page, which is most of the size |
+
+The command palette then opens with the first file alone, and downloads the text when a reader starts to search.
+
+Turn it on for a production build and pack the index after Hugo has written it. This needs Node.js `>= 22.18`:
+
+```bash
+HUGO_PARAMS_SEARCH_INDEXFORMAT=capnp hugo --gc --minify
+node themes/hello-friend-ng-hz/scripts/encode-site-data.ts public
+```
+
+Leave `indexFormat` in `[params.search]` at its default, `"json"`, because `hugo server` does not write the packed files. `index.json` is published in both cases, and browsers that cannot unpack the files (Safari before 16.4, Firefox before 113) keep reading it.
+
+The files are gzipped [Cap'n Proto](https://capnproto.org/) messages, described in [`schema/site_data.capnp`](../schema/site_data.capnp).
