@@ -16,14 +16,14 @@
     {{- if and $latest (not $latest.Date.IsZero) }}{{ $updated = $latest.Date.Unix }}{{ end -}}
     {{- $item := cond $series (index .Pages.ByDate 0) $latest -}}
     {{- $epubHref := cond $series (partial "series-epub-href.html" .) "" -}}
-    {{- $titlePlain := .LinkTitle | markdownify | plainify | strings.TrimSpace -}}
+    {{- $titlePlain := .LinkTitle | markdownify | plainify | htmlUnescape | strings.TrimSpace -}}
     {{- $introPlain := "" -}}
     {{- if .Content -}}
       {{- $introPlain = .Content | plainify -}}
     {{- else if $item -}}
       {{- $introPlain = printf "%s %s" (cond $series "Start with" "Latest") ($item.LinkTitle | markdownify | plainify) -}}
     {{- end -}}
-    {{- $searchText := lower (replaceRE `\s+` " " (strings.TrimSpace (printf "%s %s" $titlePlain $introPlain))) -}}
+    {{- $searchText := lower (replaceRE `\s+` " " (strings.TrimSpace (printf "%s %s" $titlePlain ($introPlain | htmlUnescape)))) -}}
     {{- $prepared = $prepared | append (dict
       "page" .
       "count" $count

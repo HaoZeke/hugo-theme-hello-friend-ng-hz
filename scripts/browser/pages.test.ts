@@ -59,11 +59,22 @@ const expectedFiles = (tab: Tab, selector: string): Promise<string[]> =>
     return isPacked ? ["search-index.capnp.gz", "search-text.capnp.gz"] : ["index.json"];
   }, selector);
 
-test("no script fails on the main pages and the latest posts", async (t) => {
+/** What people read in attributes and lists look for in them, where it was escaped twice. */
+function escapedTwice(): string[] {
+  const names = ["alt", "aria-label", "title", "data-title", "data-search"];
+  return [...document.querySelectorAll("*")]
+    .flatMap((element) => names.map((name) => element.getAttribute(name) ?? ""))
+    .filter((text) => /&(?:amp|hellip|[mn]dash|[lr][ds]quo);/.test(text));
+}
+
+test("the main pages and the latest posts have no failing script and no text with entity codes", async (t) => {
   const tab = await openTab(t);
   const pages = ["/", "/posts/", "/series/", "/tags/", "/stats/", "/packages/", "/search/", "/404.html"];
   const latest = rows.slice(0, 10).map(({ link }) => link);
-  for (const page of [...pages, ...latest]) await tab.go(page);
+  for (const page of [...pages, ...latest]) {
+    await tab.go(page);
+    assert.deepEqual(await tab.run(escapedTwice), [], page);
+  }
 });
 
 test("the search page finds a post by its title, and shows it again after going back", async (t) => {

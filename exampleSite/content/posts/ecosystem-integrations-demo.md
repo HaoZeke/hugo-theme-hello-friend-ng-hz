@@ -36,6 +36,12 @@ Snapper records cut points at build time (or runs via WASM or pure-JS fallback i
 Identifiers such as `10.5281/zenodo.0000001` and inline math like \(E = mc^2\) stay intact even when semantic breaks are enabled elsewhere.
 {{< /no-sembr >}}
 
+## Figures
+
+A figure without an `alt` text takes it from the caption:
+
+{{< figure src="images/sample-plot.svg" caption="The solver's residual, which falls with every step" >}}
+
 ## Citations with OokCite
 
 ### Single work card
