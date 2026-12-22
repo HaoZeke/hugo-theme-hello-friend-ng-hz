@@ -161,6 +161,16 @@ test("DocSearch opens with a key, and the search page takes over when Algolia do
   await tab.until(isFound, post.link);
 });
 
+test("the series with the latest post comes first", async (t) => {
+  const tab = await openTab(t);
+  await tab.go("/series/");
+  const dates = await tab.run(() =>
+    [...document.querySelectorAll<HTMLElement>("[data-collections-item]")].map(({ dataset }) => Number(dataset.updated)),
+  );
+  if (dates.length < 2) return t.skip("This site has fewer than two series");
+  assert.deepEqual(dates, [...dates].sort((a, b) => b - a));
+});
+
 test("a list of projects is still filtered after going back", async (t) => {
   const tab = await openTab(t);
   await tab.go("/stats/");

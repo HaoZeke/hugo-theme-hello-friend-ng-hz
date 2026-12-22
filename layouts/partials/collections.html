@@ -1,5 +1,5 @@
 {{- $series := eq .Data.Plural "series" -}}
-{{- $terms := .Pages.ByTitle -}}
+{{- $terms := .Pages.ByLinkTitle -}}
 {{- if $series }}{{ $terms = .Pages.ByDate.Reverse }}{{ end -}}
 {{- $prepared := slice -}}
 {{- $hasMinutes := false -}}
@@ -36,6 +36,8 @@
     ) -}}
   {{- end -}}
 {{- end -}}
+{{- /* The page of a series can have a date of its own, but its latest post is what counts. */ -}}
+{{- if $series }}{{ $prepared = sort $prepared "updated" "desc" }}{{ end -}}
 {{- $defaultSort := cond $series "recent" "alpha" -}}
 {{- $pluralRaw := lower (strings.TrimSpace (.Data.Plural | default "collections")) -}}
 {{- $singular := "collection" -}}
