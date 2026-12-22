@@ -165,7 +165,7 @@ Configure the initial fallback theme in `hugo.toml`:
   defaultTheme = "dark" # "dark", "light", or "auto"
 ```
 
-At page load, a tiny inline script in `layouts/_default/baseof.html` runs before first paint (eliminating flash of wrong theme), followed by `assets/js/theme.js`:
+At page load, a tiny script (`assets/js/theme-init.ts`) runs before the first paint, so that the wrong theme never shows. `assets/js/theme.ts` follows it:
 
 1. If `localStorage.getItem("theme")` is `"dark"` or `"light"`, that explicit reader choice wins.
 2. Otherwise, the theme follows OS `prefers-color-scheme`:
