@@ -3,7 +3,9 @@
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
 import { organizationsFromJson } from "../assets/js/lib/write-access.ts";
-import { answerFetches } from "./test-support/network.ts";
+import { fetchPackedWriteAccess } from "../assets/js/site-data-reader.ts";
+import { encodeWriteAccess } from "./lib/site-data.ts";
+import { answerFetches, answerImports } from "./test-support/network.ts";
 import { choose, click, comeBack, find, openPage, press, settle, textsOf, type, until } from "./test-support/page.ts";
 
 const CATALOG = `
@@ -426,6 +428,35 @@ test("a copy of the catalog from version 2.0.0 shows its organizations", async (
   assert.deepEqual(organizations(), ["lab", "Atoms", "tools"]);
   type(part<HTMLInputElement>("[data-wa-org-filter]"), "zzz");
   assert.equal(part("[data-wa-status]").textContent, "No matching organizations");
+});
+
+test("a packed list says whether its script or the file did not load, and both are loaded again", async (t) => {
+  const packed = `<details data-write-access-reader="/js/reader.js" data-write-access-packed="/data/write-access.capnp.gz"`;
+  let isDown = true;
+  const imports = answerImports(() => {
+    if (isDown) throw new Error("Failed to fetch dynamically imported module: https://example.com/js/reader.js");
+    return { fetchPackedWriteAccess };
+  });
+  const bytes = encodeWriteAccess(organizationsFromJson(WRITE_ACCESS));
+  const { requests, part, writeAccess, organizations } = await openCatalog(t, {
+    at: "#pkg-eco-upstream",
+    markup: CATALOG.replace("<details", packed),
+    answers: [() => new Response(null, { status: 404 }), () => new Response(new Uint8Array(bytes))],
+  });
+  const openAgain = (): void => {
+    writeAccess.open = false;
+    writeAccess.open = true;
+  };
+  await until(() => part("[data-wa-status]").textContent === "Could not load list (its script did not load).");
+
+  isDown = false;
+  openAgain();
+  await until(() => part("[data-wa-status]").textContent === "Could not load list (HTTP 404).");
+  openAgain();
+  await until(() => organizations().length === 3);
+  const reader = "https://example.com/js/reader.js";
+  assert.deepEqual(imports, [reader, `${reader}?r=1`, `${reader}?r=2`]);
+  assert.deepEqual([...new Set(requests.map(({ url }) => url))], ["https://example.com/data/write-access.capnp.gz"]);
 });
 
 test("a catalog without organizations still has its filter and its highlights", async (t) => {

@@ -348,9 +348,11 @@
       {{- $wasrc = partial "inline/packages-catalog-relpath.html" $cand -}}
     {{- end -}}
   {{- end }}
+  {{- $wareader := cond (strings.HasSuffix $wasrc ".json") (partial "packed-data-reader.html" .) "" }}
   <section class="packages-eco packages-eco--upstream" id="{{ $idPrefix }}-eco-upstream" data-ecosystem="upstream">
     {{ $hWaOpen }}{{ .title | default "Write access" }}{{ $hWaClose }}
-    <details class="wa" data-write-access{{ with $wasrc }} data-write-access-src="{{ . }}"{{ end }}>
+    <details class="wa" data-write-access{{ with $wasrc }} data-write-access-src="{{ . }}"{{ end }}
+      {{- with $wareader }} data-write-access-reader="{{ . }}" data-write-access-packed="{{ strings.TrimSuffix ".json" $wasrc }}.capnp.gz"{{ end }}>
       <summary class="wa__bar">
         <span class="wa__bar-title">{{ .title | default "Write access" }}</span>
         <span class="wa__bar-main">

@@ -14,8 +14,14 @@ export function canUnpack(): boolean {
   return typeof DecompressionStream !== "undefined";
 }
 
-export function importReader(address: string, failures: number): Promise<typeof SiteDataReader> {
-  return importModule(requireSameOriginUrl(address), failures);
+export async function importReader(address: string, failures: number): Promise<typeof SiteDataReader> {
+  const url = requireSameOriginUrl(address);
+  try {
+    return await importModule<typeof SiteDataReader>(url, failures);
+  } catch (cause) {
+    // A page can show this. The browser's own message is long, because it has the whole address.
+    throw new Error("its script did not load", { cause });
+  }
 }
 
 export async function fetchJsonFile(address: string | undefined): Promise<unknown> {

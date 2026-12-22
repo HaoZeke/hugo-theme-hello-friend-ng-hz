@@ -447,12 +447,22 @@ The command palette then opens with the first file alone, and downloads the text
 Turn it on for a production build and pack the index after Hugo has written it. This needs Node.js `>= 22.18`:
 
 ```bash
-HUGO_PARAMS_SEARCH_INDEXFORMAT=capnp hugo --gc --minify
+HUGO_PARAMS_DATAFORMAT=capnp hugo --gc --minify --cleanDestinationDir
 node themes/hello-friend-ng-hz/scripts/encode-site-data.ts public
 ```
 
+`--cleanDestinationDir` removes the packed files of an earlier build, so that they are never published with newer pages. A site with a packages catalog has to name one more file, see [Packed List of Repositories](#packed-list-of-repositories).
+
 With Hugo Modules, run the script from a clone of the theme at the version that your `go.mod` names.
 
-Leave `indexFormat` in `[params.search]` at its default, `"json"`, because `hugo server` does not write the packed files. `index.json` is published in both cases, and browsers that cannot unpack the files (Safari before 16.4, Firefox before 113) keep reading it.
+Leave `dataFormat` in `[params]` at its default, `"json"`, because `hugo server` does not write the packed files. `index.json` is published in both cases, and browsers that cannot unpack the files (Safari before 16.4, Firefox before 113) keep reading it.
 
 The files are gzipped [Cap'n Proto](https://capnproto.org/) messages, described in [`schema/site_data.capnp`](../schema/site_data.capnp).
+
+### Packed List of Repositories
+
+With this setting, the **Write access** section of a packages catalog reads a packed copy of the file that `upstream.data_url` names, and shows an error when that copy is missing. On a site with such a section, give the encoder the path of that file below `public` as well:
+
+```bash
+node themes/hello-friend-ng-hz/scripts/encode-site-data.ts public data/write-access.json
+```

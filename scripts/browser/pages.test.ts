@@ -276,14 +276,17 @@ test("the repositories with write access are downloaded once the reader opens th
   const tab = await openTab(t);
   await tab.reduceMotion();
   await tab.go("/packages/");
-  const source = await tab.run(() => document.querySelector<HTMLElement>("[data-write-access]")?.dataset.writeAccessSrc);
-  if (!source) return t.skip("This site has no such list");
-  const address = new URL(source, site.origin).href;
-  const downloads = (): number => tab.requests.filter((request) => request === address).length;
-  assert.equal(downloads(), 0);
+  const [json, packed] = await tab.run(() => {
+    const settings = document.querySelector<HTMLElement>("[data-write-access]")?.dataset;
+    const addressOf = (file?: string): string | undefined => file && new URL(file, location.href).href;
+    return [addressOf(settings?.writeAccessSrc), addressOf(settings?.writeAccessPacked)];
+  });
+  if (!json) return t.skip("This site has no such list");
+  const downloads = (): string[] => tab.requests.filter((address) => address === json || address === packed);
+  assert.deepEqual(downloads(), []);
   await tab.click("[data-write-access] > summary");
   await tab.until(() => !/^(?:Loading…)?$/.test(document.querySelector("[data-wa-status]")?.textContent ?? ""));
-  assert.equal(downloads(), 1);
+  assert.deepEqual(downloads(), [packed ?? json]);
   const [status = ""] = await tab.run(textsShown, "[data-wa-status]");
   assert.doesNotMatch(status, /^Could not/);
 

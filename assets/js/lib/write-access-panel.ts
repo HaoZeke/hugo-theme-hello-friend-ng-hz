@@ -43,13 +43,13 @@ interface Row {
 
 /** The list is only downloaded once the reader opens this part of the page. */
 function mountOrganizations(section: HTMLDetailsElement): ShowForge | undefined {
+  if (!section.dataset.writeAccessSrc) return undefined; // The page has only the highlights.
   const part = <Kind extends HTMLElement>(name: string) => section.querySelector<Kind>(`[data-wa-${name}]`);
   const input = part<HTMLInputElement>("org-filter");
   const status = part("status");
   const table = part("orgs");
   const showRepositories = mountRepositories(section);
-  const source = section.dataset.writeAccessSrc;
-  if (!source || !input || !status || !table || !showRepositories) return undefined;
+  if (!input || !status || !table || !showRepositories) return undefined;
   // The catalog of version 2.0.0, which sites may have copied, has none of these.
   const sortSelect = part<HTMLSelectElement>("org-sort");
   const empty = part("org-empty");
@@ -88,10 +88,10 @@ function mountOrganizations(section: HTMLDetailsElement): ShowForge | undefined 
     showRepositories(chosen?.organization ?? null);
   };
 
-  const load = once(async () => {
+  const load = once(async (failures) => {
     status.textContent = "Loading…";
     try {
-      const organizations = await fetchWriteAccess(source);
+      const organizations = await fetchWriteAccess(section.dataset, failures);
       rows = organizations.map((organization) => {
         const row = createRow(organization);
         row.button.setAttribute("aria-controls", part("repos")?.id ?? "");

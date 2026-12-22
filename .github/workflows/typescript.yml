@@ -66,14 +66,14 @@ jobs:
           hugo-version: "0.148.2"
           extended: true
 
-      - name: Build exampleSite with a packed search index
+      - name: Build exampleSite with packed data files
         env:
           HUGO_ENVIRONMENT: production
-          HUGO_PARAMS_SEARCH_INDEXFORMAT: capnp
+          HUGO_PARAMS_DATAFORMAT: capnp
         run: |
           set -euo pipefail
           hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --minify --gc
-          node scripts/encode-site-data.ts exampleSite/public
+          node scripts/encode-site-data.ts exampleSite/public data/write-access.json
 
       - name: Read the packed search index with the script that the pages name
         run: |
@@ -107,7 +107,7 @@ jobs:
       - name: Build exampleSite with DocSearch and Pagefind
         env:
           HUGO_ENVIRONMENT: production
-          HUGO_PARAMS_SEARCH_INDEXFORMAT: capnp
+          HUGO_PARAMS_DATAFORMAT: capnp
           HUGO_PARAMS_SEARCH_BACKEND: docsearch
           HUGO_PARAMS_SEARCH_FALLBACK: pagefind
           HUGO_PARAMS_ALGOLIA_APPID: EXAMPLE
@@ -116,7 +116,7 @@ jobs:
         run: |
           set -euo pipefail
           hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --destination public-docsearch --minify --gc
-          node scripts/encode-site-data.ts exampleSite/public-docsearch
+          node scripts/encode-site-data.ts exampleSite/public-docsearch data/write-access.json
           bash scripts/build-pagefind.sh exampleSite/public-docsearch --force-language en
 
       - name: Open the site with the command palette in Chrome

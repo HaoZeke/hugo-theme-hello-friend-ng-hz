@@ -1,7 +1,14 @@
-// Decodes the packed search index. The format is schema/site_data.capnp.
+// Decodes the packed data files of a site. The format is schema/site_data.capnp.
 
 import { Message, type Ptr } from "../../third-party/capnp/index.ts";
 import {
+  Organization_getCount,
+  Organization_getForge,
+  Organization_getHost,
+  Organization_getName,
+  Organization_getPrivateCount,
+  Organization_getRepositories,
+  Organization_getUrl,
   Page_getCategories,
   Page_getDate,
   Page_getIsoDate,
@@ -12,6 +19,9 @@ import {
   Page_getTags,
   Page_getTerms,
   Page_getTitle,
+  Repository_getAccess,
+  Repository_getName,
+  Repository_getUrl,
   SearchIndex_getPages,
   SearchIndex_getRevision,
   SearchIndex_getSchemaVersion,
@@ -21,8 +31,12 @@ import {
   Term_getKind,
   Term_getPath,
   Term_getTitle,
+  WriteAccess_getOrganizations,
+  WriteAccess_getSchemaVersion,
 } from "../capnp/site_data.ts";
 import type { SearchPage } from "./search-page.ts";
+import { webUrl } from "./urls.ts";
+import { type Organization, addressOn } from "./write-access.ts";
 
 export const SCHEMA_VERSION = 1;
 
@@ -45,7 +59,7 @@ export function decodePageList(bytes: Uint8Array): PageList {
   requireVersion(SearchIndex_getSchemaVersion(root));
   return {
     revision: SearchIndex_getRevision(root),
-    pages: items(SearchIndex_getPages(root), (list, at) => toPage(list.listGetStruct(at))),
+    pages: structs(SearchIndex_getPages(root), toPage),
   };
 }
 
@@ -58,8 +72,14 @@ export function decodePageText(bytes: Uint8Array): PageText {
   };
 }
 
+export function decodeWriteAccess(bytes: Uint8Array): Organization[] {
+  const root = openMessage(bytes);
+  requireVersion(WriteAccess_getSchemaVersion(root));
+  return structs(WriteAccess_getOrganizations(root), toOrganization);
+}
+
 function openMessage(bytes: Uint8Array): Ptr {
-  if (bytes.length > MAX_BYTES) throw new Error("The search index is too large");
+  if (bytes.length > MAX_BYTES) throw new Error("The file is too large");
   const message = Message.viewFlat(bytes, {
     maxSegments: 1,
     depthLimit: 8,
@@ -69,13 +89,13 @@ function openMessage(bytes: Uint8Array): Ptr {
   });
   const headerBytes = 8;
   if (bytes.length !== headerBytes + message.segWords(0) * 8) {
-    throw new Error("The search index is cut short or has extra bytes");
+    throw new Error("The file is cut short or has extra bytes");
   }
   return message.root("struct");
 }
 
 function requireVersion(version: number): void {
-  if (version !== SCHEMA_VERSION) throw new Error(`Unknown search index version ${version}`);
+  if (version !== SCHEMA_VERSION) throw new Error(`Unknown format version ${version}`);
 }
 
 function toPage(page: Ptr): SearchPage {
@@ -90,11 +110,37 @@ function toPage(page: Ptr): SearchPage {
     readingTime: Page_getReadingTime(page),
     tags: texts(Page_getTags(page)),
     categories: texts(Page_getCategories(page)),
-    terms: items(Page_getTerms(page), (list, at) => {
-      const term = list.listGetStruct(at);
-      return { kind: Term_getKind(term), title: Term_getTitle(term), path: Term_getPath(term) };
+    terms: structs(Page_getTerms(page), (term) => ({
+      kind: Term_getKind(term),
+      title: Term_getTitle(term),
+      path: Term_getPath(term),
+    })),
+  };
+}
+
+function toOrganization(organization: Ptr): Organization {
+  const name = Organization_getName(organization);
+  const host = Organization_getHost(organization);
+  return {
+    name,
+    forge: Organization_getForge(organization),
+    host,
+    url: webUrl(Organization_getUrl(organization)) || addressOn(host, name),
+    count: Organization_getCount(organization),
+    privateCount: Organization_getPrivateCount(organization),
+    repositories: structs(Organization_getRepositories(organization), (repo) => {
+      const repoName = Repository_getName(repo);
+      return {
+        name: repoName,
+        access: Repository_getAccess(repo),
+        url: webUrl(Repository_getUrl(repo)) || addressOn(host, name, repoName),
+      };
     }),
   };
+}
+
+function structs<T>(list: Ptr, read: (struct: Ptr) => T): T[] {
+  return items(list, (from, at) => read(from.listGetStruct(at)));
 }
 
 function texts(list: Ptr): string[] {

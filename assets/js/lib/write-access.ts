@@ -2,6 +2,7 @@
 // publishes the names of the public ones, and only the number of the private ones.
 
 import { isRecord, records, text } from "./json.ts";
+import { canUnpack, fetchJsonFile, importReader } from "./site-files.ts";
 import { requireSameOriginUrl, webUrl } from "./urls.ts";
 
 export interface Repository {
@@ -25,10 +26,14 @@ export interface Organization {
   repositories: Repository[];
 }
 
-export async function fetchWriteAccess(source: string): Promise<Organization[]> {
-  const response = await fetch(requireSameOriginUrl(source));
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return organizationsFromJson(await response.json());
+/** Downloads the list that the data attributes name. */
+export async function fetchWriteAccess(settings: DOMStringMap, failures: number): Promise<Organization[]> {
+  const { writeAccessSrc, writeAccessReader, writeAccessPacked } = settings;
+  if (writeAccessReader && canUnpack()) {
+    const { fetchPackedWriteAccess } = await importReader(writeAccessReader, failures);
+    return fetchPackedWriteAccess(requireSameOriginUrl(writeAccessPacked));
+  }
+  return organizationsFromJson(await fetchJsonFile(writeAccessSrc));
 }
 
 /** Reads the list that a site wrote. In its first form it had no forges, and was about GitHub. */
@@ -49,10 +54,11 @@ function toOrganization(org: Fields, forge: Fields): Organization {
     .filter((repo) => !repo.private)
     .map((repo) => {
       const fullName = text(repo.full_name);
+      const repoName = text(repo.name) || fullName;
       return {
-        name: text(repo.name) || fullName,
+        name: repoName,
         access: text(repo.access) || "write",
-        url: webUrl(repo.url) || addressOn(host, fullName),
+        url: webUrl(repo.url) || addressOn(host, fullName) || addressOn(host, name, repoName),
       };
     });
   const privateCount = Number(org.private_count) || 0;
@@ -67,6 +73,7 @@ function toOrganization(org: Fields, forge: Fields): Organization {
   };
 }
 
-function addressOn(host: string, path: string): string {
-  return host && path ? webUrl(`https://${host}/${path}`) : "";
+/** Where a forge has an organization, or one of its repositories. "" when a name is missing. */
+export function addressOn(host: string, ...names: string[]): string {
+  return host && names.every(Boolean) ? webUrl(`https://${host}/${names.join("/")}`) : "";
 }
