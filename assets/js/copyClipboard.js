@@ -69,7 +69,9 @@
   }
 
   document.querySelectorAll(".highlight").forEach(block => {
-    if (block.querySelector(":scope > .copy-code-button")) return;
+    // A block with a header bar keeps its button there; any other block holds it itself.
+    const header = block.parentElement?.querySelector(":scope > .code-block__header");
+    if ((header || block).querySelector(":scope > .copy-code-button")) return;
     const code = block.querySelector(".lntd:last-child code") || block.querySelector("pre code");
     if (!code) return;
     const button = document.createElement("button");
@@ -77,7 +79,8 @@
     button.type = "button";
     button.textContent = "Copy";
     button.setAttribute("aria-label", "Copy code to clipboard");
-    block.prepend(button);
+    if (header) header.append(button);
+    else block.prepend(button);
     bindCopy(button, () => {
       const copy = code.cloneNode(true);
       copy.querySelectorAll(".ln, .lnt").forEach(n => n.remove());

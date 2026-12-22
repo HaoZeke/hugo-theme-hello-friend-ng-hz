@@ -6,7 +6,7 @@
     border-inline-start-width: 4px;
     border-radius: var(--radius-sm);
 
-    code {
+    code:not(pre > code) {
       background: color-mix(in oklch, currentColor 7%, transparent);
       color: inherit;
       padding: 0.1em 0.3em;

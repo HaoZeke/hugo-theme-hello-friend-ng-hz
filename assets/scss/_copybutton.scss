@@ -1,107 +1,146 @@
-$highlight-wrapper-display: block;
-
-$highlight-position: relative;
-$highlight-z-index: 0;
-$highlight-padding: 0;
-$highlight-margin: 0;
-$highlight-border-radius: 4px;
-
-$chroma-color: #d0d0d0;
-$chroma-padding: 10px;
-
-$lntd-padding-first: 7px 7px 7px 10px;
-$lntd-padding-last: 7px 10px 7px 7px;
-
-$copy-code-button-font-size: 13px;
-$copy-code-button-font-weight: 700;
-$copy-code-button-line-height: 14px;
-$copy-code-button-letter-spacing: 0.5px;
-$copy-code-button-width: 65px;
-$copy-code-button-color: #fff;
-$copy-code-button-bg-color: #393b46;
-$copy-code-button-border-color: #8e9099;
-$copy-code-button-padding: 4px 8px 5px;
-$copy-code-button-margin: 0;
-$copy-code-button-opacity: 1;
-$copy-code-button-hover-opacity: 1;
-$copy-code-button-hover-color: #222225;
-$copy-code-button-hover-bg-color: #d8dae2;
-
+// Code surface, copy button and fold control. Header bars, modifiers and tabs are in _code_tabs.scss.
 @layer components {
   .highlight-wrapper {
-    display: $highlight-wrapper-display;
+    display: block;
     max-inline-size: 100%;
     min-inline-size: 0;
   }
 
+  .highlight-wrapper,
   .highlight {
-    position: $highlight-position;
-    z-index: $highlight-z-index;
+    --code-pad-block: 0.7rem;
+    --code-pad-inline: 1rem;
+  }
+
+  .highlight {
+    position: relative;
+    z-index: 0;
     max-inline-size: 100%;
     min-inline-size: 0;
-    padding: $highlight-padding;
-    margin: $highlight-margin;
-    border-radius: $highlight-border-radius;
+    margin-block: 1.1rem;
+    border: 1px solid var(--outline-code);
+    border-radius: var(--radius-md);
+    background-color: var(--surface-code);
+    overflow: hidden;
 
-    &:has(> .copy-code-button) > :is(pre, .chroma) {
-      padding-block-start: 3.25rem;
+    > :is(pre, .chroma) {
+      margin: 0;
+      padding: var(--code-pad-block) var(--code-pad-inline);
+      border-radius: 0;
+      color: var(--fg-code);
+      background-color: var(--surface-code);
     }
 
-    > .chroma {
-      color: var(--fg-code, #{$chroma-color});
-      background-color: var(--surface-code);
-      padding: $chroma-padding;
+    > pre {
+      &:focus-visible {
+        outline: 2px solid var(--fg-code);
+        outline-offset: -2px;
+      }
 
-      .lntd {
+      // As wide as the longest line, so tints and end padding follow a sideways scroll.
+      > code {
+        display: block;
+        inline-size: max-content;
+        min-inline-size: 100%;
+        padding-inline-start: var(--code-indent, 0px);
+        text-indent: calc(-1 * var(--code-indent, 0px));
+      }
+
+      // Tinted lines run from edge to edge; the text stays in line with its neighbours.
+      // Chroma can open a diff row with an empty span of the previous kind.
+      .line:is(.hl, :has(:is(.gi, .gd):not(:empty))) {
+        --bleed: calc(var(--code-pad-inline) + var(--code-indent, 0px));
+
+        display: block;
+        inline-size: auto;
+        margin-inline: calc(-1 * var(--bleed)) calc(-1 * var(--code-pad-inline));
+        padding-inline: var(--bleed) var(--code-pad-inline);
+      }
+
+      .line.hl {
+        padding-inline-start: calc(var(--bleed) - 0.16rem);
+      }
+    }
+
+    // Line numbers in a table: [markup.highlight] lineNumbersInTable = true.
+    .lntable {
+      scrollbar-width: thin;
+    }
+
+    .lntd {
+      padding: 0;
+
+      &:last-child {
+        inline-size: 100%;
+      }
+
+      + .lntd .hl {
+        border-inline-start: 0;
+      }
+
+      pre {
         margin: 0;
-
-        &:first-child {
-          padding: $lntd-padding-first;
-        }
-
-        &:last-child {
-          padding: $lntd-padding-last;
-        }
+        padding: 0;
+        border-radius: 0;
+        overflow: visible;
       }
     }
   }
 
   .copy-code-button {
-    position: absolute;
-    z-index: 2;
-    inset-block-start: 4px;
-    inset-inline-end: 4px;
-    font-size: $copy-code-button-font-size;
-    font-weight: $copy-code-button-font-weight;
-    line-height: $copy-code-button-line-height;
-    letter-spacing: $copy-code-button-letter-spacing;
-    min-inline-size: $copy-code-button-width;
-    min-block-size: var(--touch-target);
-    color: $copy-code-button-color;
-    background-color: $copy-code-button-bg-color;
-    border: 1px solid $copy-code-button-border-color;
-    border-radius: var(--radius-sm);
-    white-space: nowrap;
-    padding: $copy-code-button-padding;
-    margin: $copy-code-button-margin;
-    cursor: pointer;
-    opacity: $copy-code-button-opacity;
+    --copy-size: 1.6rem;
 
-    &:where(:hover, :focus-visible, :active) {
-      color: $copy-code-button-hover-color;
-      background-color: $copy-code-button-hover-bg-color;
-      opacity: $copy-code-button-hover-opacity;
+    flex: none;
+    min-inline-size: 4rem;
+    min-block-size: var(--copy-size);
+    margin: 0;
+    padding: 0 0.6rem;
+    border: 1px solid var(--border-code);
+    border-radius: var(--radius-sm);
+    background-color: var(--surface-code);
+    color: var(--fg-code);
+    font: 600 0.75rem/1 var(--font-sans);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+
+    // A full touch target without a taller button.
+    &::after {
+      position: absolute;
+      inset: calc((var(--copy-size) - var(--touch-target)) / 2) 0;
+      content: "";
+    }
+
+    &:where(:hover, :active) {
+      background-color: color-mix(in oklch, var(--surface-code) 78%, var(--fg-code));
     }
 
     &:focus-visible {
-      outline: 2px solid $copy-code-button-hover-color;
-      outline-offset: -3px;
+      outline: 2px solid var(--fg-code);
+      outline-offset: 2px;
+    }
+  }
+
+  // Without a header bar the button sits in the corner, level with the first row. That row ends
+  // before the button, and the shadows hide what scrolls past on either side of it.
+  .highlight > .copy-code-button {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: 0.5rem;
+    inset-inline-end: 0.5rem;
+    box-shadow: -0.5rem 0 var(--surface-code), 0.5rem 0 var(--surface-code);
+
+    ~ .chroma .line:first-child,
+    ~ pre:not(.chroma) > code {
+      display: block;
+      padding-inline-end: var(--code-copy-room, 6rem);
     }
   }
 
   .highlight[data-folded] {
     max-block-size: 21rem;
     overflow: auto;
+    scrollbar-color: var(--border-code) transparent;
+    scrollbar-width: thin;
   }
 
   .button.fold {
@@ -136,8 +175,12 @@ $copy-code-button-hover-bg-color: #d8dae2;
       overflow: visible;
     }
 
-    .highlight:has(> .copy-code-button) > :is(pre, .chroma) {
-      padding-block-start: $chroma-padding;
+    .highlight {
+      --code-copy-room: 0px;
+
+      > pre > code {
+        inline-size: auto;
+      }
     }
 
     .copy-code-button,

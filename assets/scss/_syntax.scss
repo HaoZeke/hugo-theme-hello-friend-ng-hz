@@ -3,6 +3,7 @@
   html[data-syntax-theme="auto"] {
     --surface-code: light-dark(#f6f7f9, #1c1c1c);
     --fg-code: light-dark(#24292e, #e2e3ea);
+    --outline-code: light-dark(var(--border), transparent);
   }
 }
 
@@ -92,7 +93,6 @@
     .chroma {
       color: light-dark(#24292e, #c0c6d0);
       background-color: var(--surface-code);
-      border: 1px solid light-dark(var(--border), transparent);
 
       .hl {
         background-color: light-dark(#e3effc, #313b43);
@@ -131,17 +131,6 @@
 
       .ne {
         color: light-dark(#7c5100, #ffe08b);
-      }
-    }
-
-    .copy-code-button {
-      color: light-dark(#222, #fff);
-      background-color: light-dark(#eaeaea, #393b46);
-      border-color: light-dark(#767676, #8e9099);
-
-      &:where(:hover, :focus-visible, :active) {
-        color: light-dark(#fff, #222225);
-        background-color: light-dark(#095699, #d8dae2);
       }
     }
   }

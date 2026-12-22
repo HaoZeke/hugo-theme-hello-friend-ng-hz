@@ -64,8 +64,9 @@
         }
       });
 
-      const parent = block.closest(".highlight-wrapper") || block;
-      parent.after(button);
+      const wrapper = block.closest(".highlight-wrapper");
+      if (wrapper) wrapper.append(button);
+      else block.after(button);
     });
   }
 

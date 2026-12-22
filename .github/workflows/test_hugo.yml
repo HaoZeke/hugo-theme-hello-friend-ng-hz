@@ -185,6 +185,22 @@ jobs:
             echo "Private webmention leaked into rendered HTML" >&2
             exit 1
           fi
+          # One line of code has no line number, and plain text has no language label.
+          node -e '
+            const html = require("node:fs").readFileSync(process.argv[1], "utf8");
+            const blocks = html.split("<div class=\"highlight-wrapper ").slice(1).map(part => part.split("</pre>", 1)[0]);
+            const find = text => blocks.find(block => block.includes(text)) || "";
+            const numbered = block => /class="?ln"?>/.test(block);
+            const labelled = block => /class="?code-block__lang"?>/.test(block);
+            const [command, listing, source] = ["--all-series", "series-hugo-101.epub", "l2_norm"].map(find);
+            const ok = command.includes("code-block--oneline") && labelled(command) && !numbered(command)
+              && numbered(listing) && !labelled(listing)
+              && numbered(source) && labelled(source);
+            if (!ok) {
+              console.error("Unexpected code block markup in " + process.argv[1]);
+              process.exit(1);
+            }
+          ' "$other_html"
           css_files=(exampleSite/public/main.min.*.css)
           if [ "${#css_files[@]}" -eq 0 ] || [ ! -s "${css_files[0]}" ]; then
             echo "Expected non-empty exampleSite/public/main.min.*.css" >&2

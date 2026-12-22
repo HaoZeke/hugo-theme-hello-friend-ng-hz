@@ -159,11 +159,12 @@ For light-mode-adaptive syntax highlighting (WCAG AA tokens on `#f6f7f9` in ligh
   theme = "auto"
 ```
 
-### Filename Headers, Diff Tinting & Synced Code Tabs
+### Code Blocks, Filename Headers & Synced Code Tabs
 
 `layouts/_default/_markup/render-codeblock.html` enhances Markdown fenced code blocks while preserving `.highlight-wrapper > .highlight` for copy and folding scripts:
 
-- **Filename headers & language badges:** Pass `{title="path/to/file.rs"}` (aliases: `filename`, `file`, `caption`) on any code fence to display a header bar with the filename and language badge.
+- **Header bar:** A bar above the code holds the fence's language and the Copy button. Pass `{title="path/to/file.rs"}` (aliases: `filename`, `file`, `caption`) to start it with a filename. Plain text (`text`, `plaintext`, `plain`, `txt`, or no language) gets no label, so without a title it has no bar and Copy sits in the corner.
+- **One-line blocks:** A single line gets no bar and no line number. It wraps with a hanging indent instead of scrolling sideways, and its label and Copy button share the first row. Set `{linenos=true}` on the fence to number it anyway.
 - **Diff tinting & focus dimming:** `diff` fences (or `{diff=true}`) tint added/removed lines; `{focus=true}` paired with Chroma's `hl_lines` dims non-highlighted lines.
 - **Synced tabbed examples (`{{< code-tabs >}}` / `{{< tab >}}`):** Render accessible ARIA tablists (`assets/js/code-tabs.js`, loaded only on pages with code tabs) whose selected tab key persists across tab groups with the same `group` via `localStorage`:
 
@@ -186,7 +187,7 @@ uv pip install numpy
 
 `assets/js/copyClipboard.js` loads automatically (deferred and SRI-fingerprinted) on posts and any page containing `<pre>` or `post_code` data:
 
-- Adds a keyboard-accessible **Copy** button to every `.highlight` code block.
+- Adds a keyboard-accessible **Copy** button to every `.highlight` code block: in the header bar when there is one, otherwise in the corner of the block.
 - Automatically strips Chroma line numbers (`.ln` / `.lnt`) from copied text.
 - Announces status changes to screen readers via a polite `role="status"` live region and selects the code text as a fallback if clipboard access is blocked.
 - Also powers one-click copying for `.post-code` git checkout commands and `.cite-this-page` BibTeX entries.
@@ -200,7 +201,7 @@ Enable native accessible collapsing on tall `.highlight` code blocks (`> 23rem`)
   codefold = true
 ```
 
-`assets/js/codefold.js` has **zero third-party CDN dependencies** and loads **only** on pages containing `class="highlight"`. Folded blocks remain keyboard-scrollable (`role="region"`, `tabindex="0"`, `aria-controls`, `aria-expanded`), collapse scrolling respects `prefers-reduced-motion: reduce`, and `@media print` automatically expands all folded code blocks.
+`assets/js/codefold.js` has **zero third-party CDN dependencies** and loads **only** on pages containing `class="highlight"`. The **Expand code** / **Collapse code** button (`aria-controls`, `aria-expanded`) is a bar at the foot of the block. While a block is folded its code is `inert`, so it takes no keyboard focus. Collapse scrolling respects `prefers-reduced-motion: reduce`, and `@media print` automatically expands all folded code blocks.
 
 ### Optional PrismJS
 
