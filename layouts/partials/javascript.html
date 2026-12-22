@@ -303,7 +303,7 @@
 {{- end -}}
 
 {{- if and .IsPage (or (.HasShortcode "sidenote") (in .Content "class=\"sidenote")) -}}
-  {{- with resources.Get "js/sidenotes.js" -}}
+  {{- with resources.Get "js/sidenotes.ts" -}}
     {{- $sidenoteJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $sidenoteJS.RelPermalink }}" integrity="{{ $sidenoteJS.Data.Integrity }}"></script>
   {{- end -}}
