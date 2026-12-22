@@ -599,6 +599,8 @@ python3 themes/hello-friend-ng-hz/scripts/build_epub.py \
   --site public --base-path /blog --all-series --out-dir public/epub
 ```
 
+A book has to work offline: images from the site itself are packed into it, while images on other sites and embedded videos or slides become links.
+
 ---
 
 ## Footnotes & Native Popovers

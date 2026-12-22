@@ -36,7 +36,7 @@
 <div class="{{ delimit $classes " " }}"{{ with $id }} id="{{ . }}"{{ end }}{{ with $lang }} data-lang="{{ lower . }}"{{ end }}>
   {{- if or $title $label }}
   <div class="code-block__header">
-    {{- with $title }}<span class="code-block__title">{{ . }}</span>{{ end }}
+    {{- with $title }}<span class="code-block__title">{{ . }}</span> {{ end }}
     {{- with $label }}<span class="code-block__lang">{{ . }}</span>{{ end }}
   </div>
   {{- end }}

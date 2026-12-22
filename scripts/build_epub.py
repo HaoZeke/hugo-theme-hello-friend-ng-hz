@@ -48,7 +48,6 @@ DROP_TAGS = frozenset(
         "style",
         "noscript",
         "template",
-        "iframe",
         "form",
         "button",
         "input",
@@ -93,8 +92,67 @@ DROP_CLASSES = frozenset(
 
 HEADING_ANCHOR_CLASSES = frozenset({"heading-anchor", "hanchor"})
 DEFAULT_MODIFIED_ISO = "1980-01-01T00:00:00Z"
+LINK_SCHEMES = frozenset({"http", "https", "mailto", "tel"})
+YOUTUBE_EMBED_RE = re.compile(r"(?:https?:)?//www\.youtube(?:-nocookie)?\.com/embed/([\w-]+)")
 
+XHTML_NS = "http://www.w3.org/1999/xhtml"
 XML_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9._:-]*$")
+TAG_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9._-]*$")
+
+# The HTML attributes a book can use, besides aria-* and data-*. XHTML allows no unknown ones, such
+# as the entry-spacing of a Pandoc bibliography, and no obsolete ones, such as align.
+BOOK_ATTRS = frozenset(
+    "abbr about alt cite class colspan content controls coords data datatype datetime default dir headers height high "
+    "href hreflang id itemid itemprop itemref itemscope itemtype kind label lang loop low max media min muted name "
+    "open optimum poster prefix preload property rel resource rev reversed role rowspan scope shape span src srclang "
+    "start style tabindex target title translate type typeof usemap value vocab width xmlns".split()
+)
+SIZED_TAGS = frozenset({"canvas", "embed", "img", "object", "video"})
+
+# HTML lets authors leave out some end tags. These start tags end an open <p>.
+P_ENDING_TAGS = frozenset(
+    "address article aside blockquote center dd details dialog dir div dl dt fieldset figcaption figure footer "
+    "form h1 h2 h3 h4 h5 h6 header hgroup hr li main menu nav ol p pre search section summary table ul".split()
+)
+P_SCOPE = frozenset("button caption foreignobject math object svg table td template th".split())
+# Start tag -> (open elements it ends, elements that stop the search for one).
+IMPLIED_END_TAGS = {
+    "li": (frozenset({"li"}), P_SCOPE | {"menu", "ol", "ul"}),
+    "dt": (frozenset({"dd", "dt"}), P_SCOPE | {"dl"}),
+    "dd": (frozenset({"dd", "dt"}), P_SCOPE | {"dl"}),
+    "td": (frozenset({"td", "th"}), frozenset({"table", "tr"})),
+    "th": (frozenset({"td", "th"}), frozenset({"table", "tr"})),
+    "tr": (frozenset({"caption", "colgroup", "tr"}), frozenset({"table"})),
+    "colgroup": (frozenset({"caption", "colgroup"}), frozenset({"table"})),
+    "thead": (frozenset({"caption", "colgroup", "tbody", "tfoot", "thead"}), frozenset({"table"})),
+    "tbody": (frozenset({"caption", "colgroup", "tbody", "tfoot", "thead"}), frozenset({"table"})),
+    "tfoot": (frozenset({"caption", "colgroup", "tbody", "tfoot", "thead"}), frozenset({"table"})),
+}
+
+# The HTML parser lowercases every name, but SVG in XHTML is case-sensitive.
+SVG_TAGS = {
+    name.lower(): name
+    for name in (
+        "altGlyph altGlyphDef altGlyphItem animateColor animateMotion animateTransform clipPath feBlend "
+        "feColorMatrix feComponentTransfer feComposite feConvolveMatrix feDiffuseLighting feDisplacementMap "
+        "feDistantLight feDropShadow feFlood feFuncA feFuncB feFuncG feFuncR feGaussianBlur feImage feMerge "
+        "feMergeNode feMorphology feOffset fePointLight feSpecularLighting feSpotLight feTile feTurbulence "
+        "foreignObject glyphRef linearGradient radialGradient textPath"
+    ).split()
+}
+SVG_ATTRS = {
+    name.lower(): name
+    for name in (
+        "attributeName attributeType baseFrequency baseProfile calcMode clipPathUnits diffuseConstant edgeMode "
+        "filterUnits glyphRef gradientTransform gradientUnits kernelMatrix kernelUnitLength keyPoints keySplines "
+        "keyTimes lengthAdjust limitingConeAngle markerHeight markerUnits markerWidth maskContentUnits maskUnits "
+        "numOctaves pathLength patternContentUnits patternTransform patternUnits pointsAtX pointsAtY pointsAtZ "
+        "preserveAlpha preserveAspectRatio primitiveUnits refX refY repeatCount repeatDur requiredExtensions "
+        "requiredFeatures specularConstant specularExponent spreadMethod startOffset stdDeviation stitchTiles "
+        "surfaceScale systemLanguage tableValues targetX targetY textLength viewBox viewTarget xChannelSelector "
+        "yChannelSelector zoomAndPan"
+    ).split()
+}
 ILLEGAL_XML_CHARS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 IMAGE_MIME_TYPES = {
@@ -181,6 +239,26 @@ pre {
 
 pre code {
   font-size: 1em;
+}
+
+.code-block__header, .code-tabs__label {
+  margin: 0.9em 0 0.25em;
+  font-size: 0.8em;
+  color: #444;
+  page-break-after: avoid;
+  break-after: avoid;
+}
+
+.code-block__title, .code-tabs__label {
+  font-weight: bold;
+}
+
+.code-block__header + .highlight pre {
+  margin-top: 0;
+}
+
+.ln {
+  color: #777;
 }
 
 figure {
@@ -284,10 +362,23 @@ class _DOMBuilder(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         t = tag.lower()
+        if t in P_ENDING_TAGS:
+            self._end_open(frozenset({"p"}), P_SCOPE)
+        if t in IMPLIED_END_TAGS:
+            self._end_open(*IMPLIED_END_TAGS[t])
         node = Node(t, list(attrs))
         self._stack[-1].children.append(node)
         if t not in VOID_ELEMENTS:
             self._stack.append(node)
+
+    def _end_open(self, tags: frozenset[str], scope: frozenset[str]) -> None:
+        """End the nearest open element named in tags, unless one named in scope comes first."""
+        for idx in range(len(self._stack) - 1, 0, -1):
+            if self._stack[idx].tag in tags:
+                del self._stack[idx:]
+                return
+            if self._stack[idx].tag in scope:
+                return
 
     def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         t = tag.lower()
@@ -631,6 +722,9 @@ class AssetRegistry:
 
         if fs_path in self._by_source:
             return self._by_source[fs_path].zip_path.removeprefix("OEBPS/")
+        media_type = IMAGE_MIME_TYPES.get(ext) or mimetypes.guess_type(fs_path.name)[0] or ""
+        if not media_type.startswith("image/"):
+            return None
 
         if ext in NON_CORE_IMAGE_EXTS:
             print(
@@ -639,7 +733,6 @@ class AssetRegistry:
                 file=sys.stderr,
             )
 
-        media_type = IMAGE_MIME_TYPES.get(ext) or mimetypes.guess_type(fs_path.name)[0] or "application/octet-stream"
         data = fs_path.read_bytes()
         digest = hashlib.sha256(data).hexdigest()[:10]
         stem = re.sub(r"[^A-Za-z0-9._-]+", "-", fs_path.stem).strip("-") or "img"
@@ -656,6 +749,26 @@ class AssetRegistry:
         return rel_href
 
 
+def _book_attrs(node: Node) -> list[tuple[str, str | None]]:
+    """Return the attributes that XHTML allows on an HTML element."""
+    attrs: list[tuple[str, str | None]] = []
+    styles: list[str] = []
+    for name, value in node.attrs:
+        k = name.lower()
+        if k in ("height", "width") and not (node.tag in SIZED_TAGS and re.fullmatch(r"[0-9]+", value or "")):
+            # Only media have a size, and only in whole pixels. Any other width is a style.
+            width = re.fullmatch(r"\s*([0-9]+(?:\.[0-9]+)?)(%|px)?\s*", value or "")
+            if width and k == "width":
+                styles.insert(0, f"width: {width[1]}{width[2] or 'px'}")
+        elif k == "style":
+            styles.append(value or "")
+        elif k in BOOK_ATTRS or ":" in k or k.startswith(("aria-", "data-")):
+            attrs.append((k, value))
+    if styles:
+        attrs.append(("style", "; ".join(styles)))
+    return attrs
+
+
 def _serialize_xhtml_node(
     node: Node | str,
     *,
@@ -666,14 +779,16 @@ def _serialize_xhtml_node(
     assets: AssetRegistry,
     headings: list[tuple[str, str]],
     in_svg: bool = False,
+    in_math: bool = False,
     in_footnotes: bool = False,
+    in_link: bool = False,
 ) -> str:
     if isinstance(node, str):
         return _xml_escape(node, is_attr=False)
 
     tag = node.tag
     classes = node.classes()
-    if tag in DROP_TAGS:
+    if tag in DROP_TAGS and not (in_svg and tag == "style"):
         return ""
     if classes & DROP_CLASSES:
         return ""
@@ -681,30 +796,58 @@ def _serialize_xhtml_node(
     if node.has_attr("hidden") or node.has_attr("popover"):
         return ""
 
+    now_svg = in_svg or tag == "svg"
+    now_math = in_math or tag == "math"
     now_footnotes = in_footnotes or ("footnotes" in classes) or ((node.attr("role") or "").lower() == "doc-endnotes")
+
+    def render(children: Iterable[Node | str], *, svg: bool = now_svg) -> str:
+        return "".join(
+            _serialize_xhtml_node(
+                child,
+                page_url_path=page_url_path,
+                base_origin=base_origin,
+                base_path=base_path,
+                chapter_map=chapter_map,
+                assets=assets,
+                headings=headings,
+                in_svg=svg,
+                in_math=now_math,
+                in_footnotes=now_footnotes,
+                in_link=in_link or tag == "a",
+            )
+            for child in children
+        )
+
+    def link_out(url: str, text: str) -> str:
+        """Link to what a book may not hold: an image from another site, or a page in a frame."""
+        text = " ".join(text.split())
+        target = None if in_link else _rewrite_href(url, page_url_path, base_origin, chapter_map, base_path=base_path)
+        if not target:
+            return _xml_escape(f"[{text}]") if text else ""
+        return f'<a href="{_xml_escape(target, is_attr=True)}">{_xml_escape(text or target)}</a>'
 
     # Unwrap <picture>: drop <source> candidates and keep the raster fallback <img>
     if tag == "picture":
-        parts: list[str] = []
-        for child in node.children:
-            if isinstance(child, str):
-                if child.strip():
-                    parts.append(_xml_escape(child, is_attr=False))
-            else:
-                parts.append(
-                    _serialize_xhtml_node(
-                        child,
-                        page_url_path=page_url_path,
-                        base_origin=base_origin,
-                        base_path=base_path,
-                        chapter_map=chapter_map,
-                        assets=assets,
-                        headings=headings,
-                        in_svg=in_svg,
-                        in_footnotes=now_footnotes,
-                    )
-                )
-        return "".join(parts)
+        return render(c for c in node.children if isinstance(c, Node) or c.strip())
+    # A name with a colon or another odd character is no element XHTML knows; keep what it holds.
+    if not TAG_NAME_RE.match(tag):
+        return render(node.children)
+    # A page shows one tab at a time; a book has room for all of them, each under its label.
+    if "code-tabs" in classes:
+        labels = {el.attr("id"): _heading_text(el) for el in node.iter_elements() if el.attr("role") == "tab"}
+        return "".join(
+            f'<p class="code-tabs__label">{_xml_escape(labels.get(el.attr("aria-labelledby")) or "")}</p>'
+            f"{render(el.children)}"
+            for el in node.iter_elements()
+            if el.attr("role") == "tabpanel"
+        )
+
+    if tag == "iframe":
+        src = (node.attr("src") or "").strip()
+        video = YOUTUBE_EMBED_RE.match(src)
+        return link_out(f"https://www.youtube.com/watch?v={video[1]}" if video else src, node.attr("title") or "")
+    # The box around a frame keeps room for it. The link that takes its place needs none.
+    frame_box = tag == "div" and any(isinstance(c, Node) and c.tag == "iframe" for c in node.children)
 
     rewritten_img_src: str | None = None
     if tag == "img":
@@ -722,26 +865,21 @@ def _serialize_xhtml_node(
             if rewritten_img_src is None:
                 alt_text = " ".join((node.attr("alt") or "").split())
                 return _xml_escape(f"[{alt_text}]", is_attr=False) if alt_text else ""
+        elif parsed_src.scheme != "data":
+            return link_out(raw_src, node.attr("alt") or "")
 
-    now_svg = in_svg or tag == "svg"
     attrs_out: list[tuple[str, str]] = []
     seen_attrs: set[str] = set()
 
-    if tag == "svg":
-        if node.attr("xmlns") is None:
-            attrs_out.append(("xmlns", "http://www.w3.org/2000/svg"))
-            seen_attrs.add("xmlns")
-        if node.attr("xmlns:xlink") is None and any(
-            k.startswith("xlink:") for k, _ in node.attrs
-        ):
-            attrs_out.append(("xmlns:xlink", "http://www.w3.org/1999/xlink"))
-            seen_attrs.add("xmlns:xlink")
+    if tag == "svg" and node.attr("xmlns") is None:
+        attrs_out.append(("xmlns", "http://www.w3.org/2000/svg"))
+        seen_attrs.add("xmlns")
     elif tag == "math" and node.attr("xmlns") is None:
         attrs_out.append(("xmlns", "http://www.w3.org/1998/Math/MathML"))
         seen_attrs.add("xmlns")
 
-    for raw_k, raw_v in node.attrs:
-        k = raw_k if now_svg else raw_k.lower()
+    for raw_k, raw_v in node.attrs if now_svg or now_math else _book_attrs(node):
+        k = SVG_ATTRS.get(raw_k, raw_k) if now_svg else raw_k
         if not XML_NAME_RE.match(k):
             continue
         if ":" in k:
@@ -750,9 +888,7 @@ def _serialize_xhtml_node(
                 continue
         if k.lower().startswith("on"):
             continue
-        if k.lower() in ("popovertarget", "popovertargetaction"):
-            continue
-        if tag == "img" and k in ("srcset", "sizes", "loading", "decoding", "fetchpriority"):
+        if frame_box and k == "style":
             continue
         if k in seen_attrs:
             continue
@@ -763,7 +899,10 @@ def _serialize_xhtml_node(
             if rewritten_img_src is not None:
                 val = rewritten_img_src
         elif tag == "a" and k == "href":
-            val = _rewrite_href(val, page_url_path, base_origin, chapter_map, base_path=base_path)
+            target = _rewrite_href(val, page_url_path, base_origin, chapter_map, base_path=base_path)
+            if target is None:
+                continue
+            val = target
 
         seen_attrs.add(k)
         attrs_out.append((k, val))
@@ -786,7 +925,7 @@ def _serialize_xhtml_node(
     # Record h2 headings with IDs for chapter navigation
     if tag == "h2":
         hid = node.attr("id")
-        if hid:
+        if hid and all(hid != seen for seen, _ in headings):
             htext = _heading_text(node)
             if htext:
                 headings.append((hid, htext))
@@ -795,21 +934,24 @@ def _serialize_xhtml_node(
     if tag in VOID_ELEMENTS:
         return f"<{tag}{attr_str} />"
 
-    inner = "".join(
-        _serialize_xhtml_node(
-            child,
-            page_url_path=page_url_path,
-            base_origin=base_origin,
-            base_path=base_path,
-            chapter_map=chapter_map,
-            assets=assets,
-            headings=headings,
-            in_svg=now_svg,
-            in_footnotes=now_footnotes,
+    if now_svg and tag == "foreignobject":
+        # HTML again inside an SVG: every element has to say so.
+        inner = render(
+            (
+                dataclasses.replace(child, attrs=[("xmlns", XHTML_NS), *child.attrs])
+                if isinstance(child, Node) and child.attr("xmlns") is None
+                else child
+                for child in node.children
+            ),
+            svg=False,
         )
-        for child in node.children
-    )
-    return f"<{tag}{attr_str}>{inner}</{tag}>"
+    else:
+        inner = render(node.children)
+    if now_svg:
+        tag = SVG_TAGS.get(tag, tag)
+    # On the web, a style sheet keeps line numbers apart from the code. Not every reader has one.
+    gap = "  " if tag == "span" and "ln" in classes else ""
+    return f"<{tag}{attr_str}>{inner}</{tag}>{gap}"
 
 
 def _rewrite_href(
@@ -819,54 +961,43 @@ def _rewrite_href(
     chapter_map: dict[str, str],
     *,
     base_path: str = "",
-) -> str:
+) -> str | None:
+    """Point a link at its chapter, or at the web when the book does not hold the page.
+
+    Returns None for a link that has no use in a book, such as a javascript: URL.
+    """
     h = href.strip()
-    if not h or h.startswith("#") or h.startswith("mailto:") or h.startswith("tel:"):
+    if not h or h.startswith("#"):
         return h
-    parsed = urllib.parse.urlparse(h)
-    if parsed.scheme.lower() in ("http", "https"):
-        if _is_same_origin(parsed, base_origin):
-            norm = _strip_base_path(_normalize_path(parsed.path), base_path)
-            if norm in chapter_map:
-                frag = f"#{parsed.fragment}" if parsed.fragment else ""
-                return chapter_map[norm] + frag
-        return h
-    if parsed.scheme:
-        return h
-
-    if parsed.path.startswith("/"):
-        target = _strip_base_path(_normalize_path(parsed.path), base_path)
-    else:
-        base_dir = page_url_path if page_url_path.endswith("/") else posixpath.dirname(page_url_path) + "/"
-        target = _normalize_path(posixpath.normpath(posixpath.join(base_dir, parsed.path)))
-
-    frag = f"#{parsed.fragment}" if parsed.fragment else ""
-    if target in chapter_map:
-        return chapter_map[target] + frag
-    if base_origin:
-        return base_origin.rstrip("/") + base_path + target + frag
-    return h
+    page_url = (base_origin.rstrip("/") or "http://site.invalid") + urllib.parse.quote(base_path + page_url_path)
+    try:
+        parsed = urllib.parse.urlparse(urllib.parse.urljoin(page_url, h))
+    except ValueError:
+        return None
+    if parsed.scheme not in LINK_SCHEMES:
+        return None
+    if _is_same_origin(parsed, page_url):
+        chapter = chapter_map.get(_strip_base_path(_normalize_path(parsed.path), base_path))
+        if chapter:
+            return chapter + (f"#{parsed.fragment}" if parsed.fragment else "")
+        if not base_origin:
+            return h
+    return urllib.parse.urlunparse(parsed._replace(path=urllib.parse.quote(parsed.path, safe="/%:@!$&'()*+,;=~")))
 
 
 def _normalize_iso_timestamp(raw: str) -> str:
     """Return a CCYY-MM-DDThh:mm:ssZ UTC timestamp required by EPUB 3 dcterms:modified."""
     cleaned = (raw or "").strip()
-    if cleaned:
-        iso_input = f"{cleaned[:-1]}+00:00" if cleaned.endswith(("Z", "z")) else cleaned
-        try:
-            dt = datetime.datetime.fromisoformat(iso_input)
-        except ValueError:
-            dt = None
-        if dt is not None:
-            if dt.tzinfo is not None:
-                dt = dt.astimezone(datetime.timezone.utc)
-            return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
-        m = re.match(r"^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}:\d{2}))?", cleaned)
-        if m:
-            date_part = m.group(1)
-            time_part = m.group(2) or "00:00:00"
-            return f"{date_part}T{time_part}Z"
-    return DEFAULT_MODIFIED_ISO
+    if cleaned.endswith(("Z", "z")):
+        cleaned = f"{cleaned[:-1]}+00:00"
+    try:
+        dt = datetime.datetime.fromisoformat(cleaned)
+        if dt.tzinfo is not None:
+            dt = dt.astimezone(datetime.timezone.utc)
+    except (ValueError, OverflowError):
+        return DEFAULT_MODIFIED_ISO
+    # isoformat, unlike strftime, pads the year of Hugo's zero date to four digits.
+    return dt.replace(tzinfo=None, microsecond=0).isoformat() + "Z"
 
 
 def _extract_origin(canonical: str) -> str:
@@ -921,7 +1052,8 @@ def _render_chapter_xhtml(
     xhtml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<!DOCTYPE html>\n'
-        f'<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" '
+        f'<html xmlns="{XHTML_NS}" xmlns:epub="http://www.idpf.org/2007/ops" '
+        f'xmlns:xlink="http://www.w3.org/1999/xlink" '
         f'xml:lang="{_xml_escape(article.language, is_attr=True)}" '
         f'lang="{_xml_escape(article.language, is_attr=True)}">\n'
         "<head>\n"
@@ -1024,11 +1156,7 @@ def _render_toc_ncx(
         play_order += 1
         ch_order = play_order
         sub_points: list[str] = []
-        seen_hids: set[str] = set()
         for hid, htitle in headings:
-            if hid in seen_hids:
-                continue
-            seen_hids.add(hid)
             play_order += 1
             sub_points.append(
                 f'      <navPoint id="navPoint-{play_order}" playOrder="{play_order}">\n'
@@ -1150,7 +1278,8 @@ def build_epub(
         raise ValueError("At least one article path is required")
 
     norm_base = _normalize_base_path(base_path)
-    articles = [extract_article(site_root, p, base_path=norm_base) for p in article_paths]
+    found = (extract_article(site_root, p, base_path=norm_base) for p in article_paths)
+    articles = list({a.url_path: a for a in found}.values())
     base_origin = next((_extract_origin(a.canonical) for a in articles if a.canonical), "")
     title = book_title or articles[0].title
     description = book_description if book_description is not None else articles[0].description
@@ -1195,34 +1324,31 @@ def build_epub(
         assets=assets.assets,
     )
 
-    dt_match = re.match(r"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$", latest_mod)
-    if dt_match:
-        zip_dt = (
-            int(dt_match.group(1)),
-            int(dt_match.group(2)),
-            int(dt_match.group(3)),
-            int(dt_match.group(4)),
-            int(dt_match.group(5)),
-            int(dt_match.group(6)),
-        )
-        if zip_dt[0] < 1980:
-            zip_dt = (1980, 1, 1, 0, 0, 0)
-    else:
-        zip_dt = (1980, 1, 1, 0, 0, 0)
+    # ZIP dates start in 1980. The timestamps all have one format, so they sort as text.
+    zip_stamp = datetime.datetime.fromisoformat(max(latest_mod, DEFAULT_MODIFIED_ISO)[:-1])
+    zip_dt = zip_stamp.timetuple()[:6]
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(out_path, "w") as zf:
-        # EPUB 3 spec: mimetype MUST be the first entry and MUST be uncompressed (ZIP_STORED)
-        zf.writestr(_zip_info("mimetype", zip_dt, zipfile.ZIP_STORED), b"application/epub+zip")
-        zf.writestr(_zip_info("META-INF/container.xml", zip_dt, zipfile.ZIP_DEFLATED), CONTAINER_XML.encode("utf-8"))
-        zf.writestr(_zip_info("OEBPS/content.opf", zip_dt, zipfile.ZIP_DEFLATED), content_opf.encode("utf-8"))
-        zf.writestr(_zip_info("OEBPS/nav.xhtml", zip_dt, zipfile.ZIP_DEFLATED), nav_xhtml.encode("utf-8"))
-        zf.writestr(_zip_info("OEBPS/toc.ncx", zip_dt, zipfile.ZIP_DEFLATED), toc_ncx.encode("utf-8"))
-        zf.writestr(_zip_info("OEBPS/style.css", zip_dt, zipfile.ZIP_DEFLATED), EINK_CSS.encode("utf-8"))
-        for _, fname, _, xhtml, _, _ in chapter_payloads:
-            zf.writestr(_zip_info(f"OEBPS/{fname}", zip_dt, zipfile.ZIP_DEFLATED), xhtml.encode("utf-8"))
-        for asset in assets.assets:
-            zf.writestr(_zip_info(asset.zip_path, zip_dt, zipfile.ZIP_DEFLATED), asset.data)
+    # Readers never see a half-written book: the file gets its name once it is complete.
+    part_path = out_path.with_name(out_path.name + ".part")
+    try:
+        with zipfile.ZipFile(part_path, "w") as zf:
+            # EPUB 3 spec: mimetype MUST be the first entry and MUST be uncompressed (ZIP_STORED)
+            zf.writestr(_zip_info("mimetype", zip_dt, zipfile.ZIP_STORED), b"application/epub+zip")
+            zf.writestr(
+                _zip_info("META-INF/container.xml", zip_dt, zipfile.ZIP_DEFLATED), CONTAINER_XML.encode("utf-8")
+            )
+            zf.writestr(_zip_info("OEBPS/content.opf", zip_dt, zipfile.ZIP_DEFLATED), content_opf.encode("utf-8"))
+            zf.writestr(_zip_info("OEBPS/nav.xhtml", zip_dt, zipfile.ZIP_DEFLATED), nav_xhtml.encode("utf-8"))
+            zf.writestr(_zip_info("OEBPS/toc.ncx", zip_dt, zipfile.ZIP_DEFLATED), toc_ncx.encode("utf-8"))
+            zf.writestr(_zip_info("OEBPS/style.css", zip_dt, zipfile.ZIP_DEFLATED), EINK_CSS.encode("utf-8"))
+            for _, fname, _, xhtml, _, _ in chapter_payloads:
+                zf.writestr(_zip_info(f"OEBPS/{fname}", zip_dt, zipfile.ZIP_DEFLATED), xhtml.encode("utf-8"))
+            for asset in assets.assets:
+                zf.writestr(_zip_info(asset.zip_path, zip_dt, zipfile.ZIP_DEFLATED), asset.data)
+        part_path.replace(out_path)
+    finally:
+        part_path.unlink(missing_ok=True)
 
     return out_path
 
@@ -1247,28 +1373,30 @@ def main(argv: list[str] | None = None) -> int:
 
     base_path = _normalize_base_path(args.base_path)
 
+    def export(dest: Path, *, series: str = "", post: str = "") -> bool:
+        try:
+            title, parts = discover_series(site_root, series, base_path=base_path) if series else (None, [post])
+            build_epub(site_root, parts, dest, book_title=title, base_path=base_path)
+        except (OSError, ValueError) as exc:
+            print(f"Could not write {dest}: {exc}", file=sys.stderr)
+            return False
+        print(f"Wrote {dest} ({len(parts)} {'chapter' if len(parts) == 1 else 'chapters'})")
+        return True
+
+    def series_dest(slug: str) -> Path:
+        return args.out_dir / f"series-{_safe_filename_slug(slug)}.epub"
+
     if args.all_series:
-        slugs = list_all_series(site_root)
-        for slug in slugs:
-            stitle, parts = discover_series(site_root, slug, base_path=base_path)
-            dest = args.out_dir / f"series-{_safe_filename_slug(slug)}.epub"
-            build_epub(site_root, parts, dest, book_title=stitle, base_path=base_path)
-            print(f"Wrote {dest} ({len(parts)} chapters)")
-        return 0
+        # A list, so that one broken series does not keep the others from being written.
+        done = [export(series_dest(slug), series=slug) for slug in list_all_series(site_root)]
+        return 0 if all(done) else 1
 
     if args.series:
-        stitle, parts = discover_series(site_root, args.series, base_path=base_path)
-        dest = args.out or (args.out_dir / f"series-{_safe_filename_slug(args.series)}.epub")
-        build_epub(site_root, parts, dest, book_title=stitle, base_path=base_path)
-        print(f"Wrote {dest} ({len(parts)} chapters)")
-        return 0
+        return 0 if export(args.out or series_dest(args.series), series=args.series) else 1
 
     post_path = args.post or f"/posts/{args.slug.strip('/')}/"
     slug_name = _safe_filename_slug(_strip_base_path(_normalize_path(post_path), base_path).strip("/").split("/")[-1] or "article")
-    dest = args.out or (args.out_dir / f"{slug_name}.epub")
-    build_epub(site_root, [post_path], dest, base_path=base_path)
-    print(f"Wrote {dest}")
-    return 0
+    return 0 if export(args.out or args.out_dir / f"{slug_name}.epub", post=post_path) else 1
 
 
 if __name__ == "__main__":
