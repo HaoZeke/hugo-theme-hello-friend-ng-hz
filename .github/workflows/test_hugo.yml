@@ -232,6 +232,23 @@ jobs:
             grep -Fq " data-$service-integrity=\"$sum\"" <<< "$tags"
           done
 
+      - name: Verify the warning about scripts of a site with an old name
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/assets/js"
+          printf '%s\n' 'baseURL = "https://example.com/"' 'params.customJS = ["/js/menu.js"]' > "$site/hugo.toml"
+          for name in menu own mathjax-config; do echo "window.$name = 1;" | tr - _ > "$site/assets/js/$name.js"; done
+          build() {
+            hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" 2>&1 | tee "$site/build.log"
+          }
+          build
+          grep -o 'does not read assets/js/[^ ]*' "$site/build.log" > "$site/warnings.txt"
+          test "$(cat "$site/warnings.txt")" = 'does not read assets/js/mathjax-config.js'
+          mv "$site/assets/js/mathjax-config.js" "$site/assets/js/mathjax-config.ts"
+          build
+          if grep 'does not read assets/js/' "$site/build.log"; then exit 1; fi
+
       - name: Verify build outputs
         run: |
           set -euo pipefail

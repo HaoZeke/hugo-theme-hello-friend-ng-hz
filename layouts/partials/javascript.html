@@ -2,6 +2,7 @@
 {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
 {{- $falsy := slice "false" "0" "no" "off" "" -}}
 {{- $jsOpts := dict "minify" true "target" "es2020" -}}
+{{- partialCached "renamed-scripts.html" . -}}
 
 {{- /* "async", since a deferred script waits for those before it: the menu would come after MathJax. */ -}}
 {{- $secureJS := resources.Get "js/bundle.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
