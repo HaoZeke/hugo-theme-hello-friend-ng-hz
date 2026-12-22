@@ -201,7 +201,7 @@ Enable native accessible collapsing on tall `.highlight` code blocks (`> 23rem`)
   codefold = true
 ```
 
-`assets/js/codefold.js` has **zero third-party CDN dependencies** and loads **only** on pages containing `class="highlight"`. The **Expand code** / **Collapse code** button (`aria-controls`, `aria-expanded`) is a bar at the foot of the block. While a block is folded its code is `inert`, so it takes no keyboard focus. Collapse scrolling respects `prefers-reduced-motion: reduce`, and `@media print` automatically expands all folded code blocks.
+`assets/js/codefold.js` has **zero third-party CDN dependencies** and loads **only** on pages containing `class="highlight"`. The **Expand code** / **Collapse code** button (`aria-controls`, `aria-expanded`) is a bar at the foot of the block. While a block is folded its last rows fade out, and its code is `inert`, so it takes no keyboard focus. Collapse scrolling respects `prefers-reduced-motion: reduce`, and `@media print` automatically expands all folded code blocks.
 
 ### Optional PrismJS
 

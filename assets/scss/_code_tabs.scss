@@ -86,7 +86,7 @@
     --code-indent: 2ch;
 
     .highlight {
-      overflow: visible;
+      overflow: clip; // Unlike `hidden`, this lets the text flow around the two.
 
       > pre {
         overflow: visible;
