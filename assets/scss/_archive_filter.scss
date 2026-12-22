@@ -87,6 +87,11 @@
     color: var(--fg-secondary);
     font-variant-numeric: tabular-nums;
     margin-inline-start: auto;
+
+    // An empty status would still take a gap in its row.
+    &:empty {
+      position: absolute;
+    }
   }
 
   .archive-filter__empty {
