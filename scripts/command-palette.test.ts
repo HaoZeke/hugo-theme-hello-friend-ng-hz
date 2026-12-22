@@ -3,7 +3,17 @@
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
 import { answerFetches } from "./test-support/network.ts";
-import { click, find, openPage, press, settle, textsOf, type, until } from "./test-support/page.ts";
+import {
+  HIDDEN_DIALOGS,
+  click,
+  find,
+  openPage,
+  press,
+  settle,
+  textsOf,
+  type,
+  until,
+} from "./test-support/page.ts";
 
 const MARKUP = `
   <a id="header-link" href="/search/" data-command-palette-open>Search</a>
@@ -309,6 +319,14 @@ test("the keys do nothing while another dialog is open, not even what the browse
     assert.equal(press(find("#other"), "/").defaultPrevented, true);
     assert.equal(press(find("#other input"), "/").defaultPrevented, false); // The reader types it.
     assert.equal(dialog().open, false);
+  }
+});
+
+test("a dialog that is in the page but hidden does not switch the keys off", async (t) => {
+  for (const markup of HIDDEN_DIALOGS) {
+    await openSite(t, { markup });
+    assert.equal(opens(document, "k", { ctrlKey: true }), true, markup);
+    assert.equal(opens(document, "/"), true, markup);
   }
 });
 

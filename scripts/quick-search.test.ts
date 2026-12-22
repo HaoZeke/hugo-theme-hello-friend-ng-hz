@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
 import type {} from "../assets/js/quick-search.ts";
-import { click, comeBack, find, openPage, press, settle } from "./test-support/page.ts";
+import { HIDDEN_DIALOGS, click, comeBack, find, openPage, press, settle } from "./test-support/page.ts";
 
 const INTEGRITY = `sha384-${"A".repeat(64)}`;
 const SEARCH_PAGE = "https://example.com/search/";
@@ -297,6 +297,14 @@ test("Ctrl+K with another key is left to the browser", async (t) => {
   // With Caps Lock on, the key is a capital as well.
   assert.equal(press(document.body, "K", { ctrlKey: true }).defaultPrevented, true);
   assert.equal(site.files.length, 2);
+});
+
+test("a dialog that is in the page but hidden does not switch the keys off", async (t) => {
+  for (const markup of HIDDEN_DIALOGS) {
+    const site = await openSite(t, { markup });
+    press(document.body, "/");
+    assert.equal(site.files.length, 2, markup);
+  }
 });
 
 test("the keys do nothing while a dialog is open, not even what the browser does with them", async (t) => {

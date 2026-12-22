@@ -28,6 +28,14 @@ const BROWSER_NAMES = [
 
 let runs = 0;
 
+/** A dialog that a service such as a consent manager has in every page, hidden in one of many ways. */
+export const HIDDEN_DIALOGS = [
+  '<div aria-modal="true" style="display: none">Cookies</div>',
+  '<div aria-modal="true" style="visibility: hidden">Cookies</div>',
+  '<div aria-modal="true" style="opacity: 0">Cookies</div>',
+  '<div aria-hidden="true"><div aria-modal="true">Cookies</div></div>',
+];
+
 /** What media queries ask for. */
 export interface Device {
   width: number;

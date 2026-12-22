@@ -1,6 +1,7 @@
 // Opens Algolia DocSearch. Its files are downloaded when it is first asked for, and the
 // site's own search page takes over whenever DocSearch does not work.
 
+import { isDialogOpen } from "./lib/dialog.ts";
 import {
   byId,
   isCommandK,
@@ -192,7 +193,7 @@ function mountQuickSearch(container: HTMLElement | null, pageSearch: HTMLInputEl
       if (isSlash(event) && !singleKeyShortcutsEnabled()) return;
       // A browser has uses of its own for these keys, such as its address bar.
       event.preventDefault();
-      if (event.repeat || isDialogOpen()) return;
+      if (event.repeat || isDialogOpen() || isPopoverOpen()) return;
       if (pageSearch) focusPageSearch();
       else void openDocSearch(null);
     },
@@ -245,8 +246,8 @@ function isDocSearchOpen(): boolean {
   return document.body.classList.contains("DocSearch--active");
 }
 
-function isDialogOpen(): boolean {
-  if (document.querySelector('dialog[open], [aria-modal="true"]')) return true;
+/** DocSearch would open below a popover. */
+function isPopoverOpen(): boolean {
   try {
     return document.querySelector(":popover-open") !== null;
   } catch {

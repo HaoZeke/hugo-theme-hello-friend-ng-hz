@@ -39,6 +39,12 @@ export function openDialog(dialog: HTMLDialogElement, opener?: HTMLElement): voi
 
 /** Whether a dialog covers the page. Nothing else should open over it. */
 export function isDialogOpen(): boolean {
-  // Services such as a consent manager can have a hidden one in the page.
-  return [...document.querySelectorAll('dialog[open], [aria-modal="true"]')].some(isShown);
+  return [...document.querySelectorAll('dialog[open], [aria-modal="true"]')].some(coversPage);
+}
+
+/** Services such as a consent manager have theirs in every page, and hide it in one of many ways. */
+function coversPage(dialog: Element): boolean {
+  if (!isShown(dialog) || dialog.closest('[aria-hidden="true"]')) return false;
+  const { visibility, opacity } = getComputedStyle(dialog);
+  return visibility !== "hidden" && opacity !== "0";
 }
