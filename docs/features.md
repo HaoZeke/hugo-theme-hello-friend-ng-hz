@@ -843,7 +843,7 @@ You can also append custom service links via `[[params.services]]` (or map entri
 
 ### Built-In Zero-Dependency Search (`/search/`)
 
-The theme includes a fast, zero-dependency client-side full-text search powered by `layouts/_default/index.json` and `assets/js/archive-search.js`.
+The theme includes a fast, zero-dependency client-side full-text search powered by `layouts/_default/index.json` and `assets/js/archive-search.ts`.
 
 1. Enable `"JSON"` output on `home` and configure `[params.search]` in `hugo.toml`:
 
@@ -899,7 +899,7 @@ To publish a clean JSON document index for Babbler to ingest (`layouts/index.bab
   home = ["HTML", "RSS", "JSON", "JSONFeed", "BabblerSearch"]
 ```
 
-`layouts/index.babblersearch.json` emits a JSON array of `{ id, url, title, section, content, tags }` for `searchableSections` (or all configured content sections). `assets/js/babbler-search.js` validates returned links against the site origin and strips remote markup via `DOMParser` before rendering snippets.
+`layouts/index.babblersearch.json` emits a JSON array of `{ id, url, title, section, content, tags }` for `searchableSections` (or all configured content sections). `assets/js/lib/babbler.ts` validates returned links against the site origin and strips remote markup via `DOMParser` before rendering snippets.
 
 ### Optional Lazy-Loaded Algolia DocSearch (Self-Hosted)
 
