@@ -951,7 +951,16 @@ Add the `OpenSearch` output format to emit `/opensearch.xml` (`layouts/index.ope
 
 - **Native `<dialog>` Command Palette (`assets/js/command-palette.js`):** Active whenever `[params.search] enable = true` and DocSearch is not mounted. Opens via the header/footer Search triggers or `Ctrl+K` / `Cmd+K` (or `/` when single-key shortcuts are enabled) to search posts with highlighted `<mark>` matches, jump straight to on-page article headings (prefix `#` for dedicated section-outline filtering, or match headings inline during normal queries), navigate rapidly (`↑`/`↓`, `PageUp`/`PageDown`, `Home`/`End`), hand queries off to `/search/?q=<query>` via the dynamic footer link or trailing **Search full archive** action, navigate sections, or trigger contextual page commands (theme toggle, Snapper toggle, jump to table of contents, jump to source code, jump to discussion, next/previous series part, cite this page, copy page URL, print / save as PDF, keyboard shortcuts). Modifier clicks on the header Search link continue opening `/search/` natively, and clicking Search on `/search/` focuses the page query input directly.
 - **Smart 404 Suggestions (`assets/js/smart-404.js`):** On `404.html`, scores the requested URL slug against `/index.json` and surfaces the closest matching pages inside a polite `aria-live` region alongside a site search form.
-- **Client-Side Archive Filter (`assets/js/archive-filter.js`):** Section, taxonomy, and author archives show how many entries each year has. An archive with more than one entry that is not split into pages also gets a text filter and **With code** / **In a series** chips, because they need the whole list. To put every archive on one page, set `paginate = 1000` under `[params.section]`.
+- **Client-Side Archive Filter (`assets/js/archive-filter.js`):** Section, taxonomy, and author archives show how many entries each year has. An archive with more than one entry that is not split into pages also gets a text filter and **With code** / **In a series** chips, because they need the whole list. To keep an archive on one page, give it a large page size: `paginate: 1000` in the front matter of its index page, or, for a section without one, a cascade in the site configuration. `paginate` under `[params.section]` sets the page size of all archives.
+
+  ```toml
+  [[cascade]]
+    [cascade.params]
+      paginate = 1000
+    [cascade.target]
+      path = "/posts"
+  ```
+
 - **Keyboard Shortcuts Dialog (`assets/js/keyboard-shortcuts.js`):** Press `?` (or use the footer **Keyboard shortcuts** button) to inspect available keys (`Ctrl+K`/`/`, `t` theme, `s` Snapper, `?` help, `Esc` close). Includes a persisted WCAG 2.1.4 checkbox (`localStorage["hf-shortcuts"]`) to disable all single-character shortcuts while keeping `Ctrl+K` / `Cmd+K` and button triggers active. Opt out site-wide with `[params] keyboardShortcuts = false`.
 
 ---

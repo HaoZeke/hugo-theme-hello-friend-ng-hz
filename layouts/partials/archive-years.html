@@ -1,14 +1,16 @@
 {{- /*
   The entries of an archive by year, and the links to its other pages. Takes the page of
   the archive and its entries in groups of a year. The number beside a year counts all of
-  its entries, also when some of them are on another page.
+  its entries, also when some of them are on another page. The archive's own `paginate`
+  goes before the page size of the site.
 */ -}}
 {{- $totals := dict -}}
 {{- range .groups -}}
   {{- $totals = merge $totals (dict .Key (len .Pages)) -}}
 {{- end -}}
+{{- $size := .page.Params.paginate | default site.Params.section.paginate | default site.Params.paginate -}}
 {{- $pager := false -}}
-{{- with site.Params.section.paginate | default site.Params.paginate -}}
+{{- with $size -}}
   {{- $pager = $.page.Paginate $.groups . -}}
 {{- else -}}
   {{- $pager = .page.Paginate .groups -}}
