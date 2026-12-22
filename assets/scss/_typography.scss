@@ -90,46 +90,43 @@
     font-family: var(--font-mono);
   }
 
+  // The mark hangs in the start padding, so everything inside the quote shares one edge.
   blockquote {
+    position: relative;
     background: var(--bg-blockquote);
     border-inline-start: 0.5rem solid var(--border-blockquote);
     border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
     margin-block: 1.5em;
     margin-inline: 0.625rem;
-    padding: 0.65em 0.9em;
+    padding-block: 0.8em;
+    padding-inline: 2.75em 1em;
     quotes: "\201C" "\201D" "\2018" "\2019";
 
     @media #{$media-size-phone} {
       margin-inline: 0;
-      padding: 0.65em 0.75em;
+      padding-inline: 2.5em 0.75em;
     }
 
     &::before {
+      position: absolute;
+      inset-block-start: 0.12em;
+      inset-inline-start: 0.17em;
       color: var(--border-blockquote);
       content: open-quote;
       font-size: 3.5em;
-      line-height: 0.1em;
-      margin-inline-end: 0.2em;
-      vertical-align: -0.35em;
+      line-height: 1;
     }
 
-    p {
-      display: inline;
-
-      &:first-of-type {
-        margin-block-start: 0;
-      }
-
-      &:last-of-type {
-        margin-block-end: 0;
-      }
+    // Close the level without printing a mark. Otherwise every later quote on the page counts as nested.
+    &::after {
+      content: no-close-quote;
     }
   }
 
   @container post (max-width: 36rem) {
     blockquote {
       margin-inline: 0;
-      padding: 0.65em 0.75em;
+      padding-inline: 2.5em 0.75em;
     }
   }
 
@@ -140,6 +137,14 @@
 }
 
 @layer components {
+  blockquote > :first-child {
+    margin-block-start: 0;
+  }
+
+  blockquote > :last-child {
+    margin-block-end: 0;
+  }
+
   .post-content {
     // MathJax gives numbered equations a minimum width to allow for the tag.
     // Contain that width at the paragraph, including the number itself.
