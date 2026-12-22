@@ -23,6 +23,11 @@ export function onReturn(run: () => void): void {
   });
 }
 
+/** How to scroll to a part of the page: at once for a reader who has asked for less motion. */
+export function scrollBehavior(): ScrollBehavior {
+  return matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+}
+
 /** Adds a child element. The text is set as text, never as markup. */
 export function append<Tag extends keyof HTMLElementTagNameMap>(
   parent: ParentNode,

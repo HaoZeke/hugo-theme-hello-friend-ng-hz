@@ -217,12 +217,12 @@
 {{- end }}
 
 {{- if and .Site.Params.Codefold .IsPage (findRE `\bclass="[^"]*\bhighlight\b` .Content 1) }}
-{{- $codefold := resources.Get "js/codefold.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $codefold := resources.Get "js/codefold.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $codefold.RelPermalink }}" integrity="{{ $codefold.Data.Integrity }}"></script>
 {{- end }}
 
 {{- if or (and .IsPage (or (in (partial "content-sections.html" .) .Section) (partial "post-code-data.html" .))) (findRE "<pre" .Content 1) }}
-{{- $copyClipboard := resources.Get "js/copyClipboard.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $copyClipboard := resources.Get "js/copyClipboard.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $copyClipboard.RelPermalink }}" integrity="{{ $copyClipboard.Data.Integrity }}"></script>
 {{- end }}
 
@@ -282,7 +282,7 @@
 {{- end -}}
 
 {{- if or (.HasShortcode "code-tabs") (in .Content "data-code-tabs") -}}
-  {{- with resources.Get "js/code-tabs.js" -}}
+  {{- with resources.Get "js/code-tabs.ts" -}}
     {{- $codeTabsJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $codeTabsJS.RelPermalink }}" integrity="{{ $codeTabsJS.Data.Integrity }}"></script>
   {{- end -}}

@@ -1,6 +1,6 @@
 // What the command palette offers on the page it is opened on.
 
-import { byId, fragmentTarget } from "./dom.ts";
+import { byId, fragmentTarget, scrollBehavior } from "./dom.ts";
 import { headingText, wordsOf } from "./text.ts";
 import { sameOriginUrl } from "./urls.ts";
 
@@ -174,7 +174,6 @@ function jumpTo(target: HTMLElement, palette: Palette): void {
   } else if (target.tabIndex < 0) {
     target.tabIndex = -1; // Makes it able to take the focus.
   }
-  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  target.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+  target.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
   (summary ?? target).focus({ preventScroll: true });
 }
