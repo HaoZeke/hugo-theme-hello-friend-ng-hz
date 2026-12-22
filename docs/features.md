@@ -1182,7 +1182,7 @@ Cookieless analytics rendered by `layouts/partials/antics.html`, with optional e
   script = "/antics.js?v=2026-04-19-attention"     # default script path (overridden when hash is set)
   errors = false                                   # emit data-errors="true" (alias: trackErrors; overrides errors if both set)
   outboundLinks = false                            # default false; loads assets/js/antics-outbound.js (respects GPC & __anticsOptOut)
-  optOutGlobal = false                             # default false; loads assets/js/antics-optout.js before tracker to set __anticsOptOut
+  optOutGlobal = false                             # default false; true sets __anticsOptOut and leaves the tracker out, so nothing is requested from host
   # token = "your_site_token"                      # optional [A-Za-z0-9_-]{1,128} -> data-token
   # api = "https://antics-api.example.com/ingest"  # optional https:// ingest endpoint override -> data-api
   # hash = "0123456789abcdef"                      # optional hex hash (8-64 chars) -> loads /antics/h/<hash>
