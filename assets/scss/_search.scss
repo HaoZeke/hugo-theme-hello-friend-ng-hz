@@ -172,6 +172,11 @@
 
       button {
         min-block-size: var(--touch-target);
+
+        &[aria-busy="true"] {
+          color: var(--fg-secondary);
+          cursor: progress;
+        }
       }
     }
 

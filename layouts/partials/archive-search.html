@@ -115,13 +115,15 @@
     {{- end -}}
   {{- end -}}
 {{- end -}}
+{{- $index := partial "search-index.html" . -}}
 <main class="posts search-page" id="main-content" tabindex="-1">
   <h1 class="post-title">{{ .Title | default (i18n "search" | default "Search") }}</h1>
   <p>Browse <a href="{{ "tags/" | relLangURL }}">tags</a>,
     <a href="{{ "categories/" | relLangURL }}">categories</a> or
     <a href="{{ "series/" | relLangURL }}">series</a>.</p>
   <noscript>Searching the full text requires JavaScript.</noscript>
-  <form role="search" class="search-container" hidden data-index="{{ "index.json" | relLangURL }}"
+  <form role="search" class="search-container" hidden data-index="{{ $index.json }}"
+    {{- with $index.reader }} data-index-reader="{{ . }}" data-index-pages="{{ $index.pages }}" data-index-text="{{ $index.text }}"{{ end }}
     {{- if $usePagefind }} data-pagefind-base="{{ "/" | relURL }}"{{ end }}
     {{- if $pagefindPrimary }} data-backend="pagefind" data-pagefind-bundle="{{ $pagefindBundle }}"
     {{- else if $babbler }} data-backend="babbler" data-babbler-host="{{ $host }}" data-babbler-site="{{ $siteID }}" data-babbler-origin="{{ $origin }}" data-babbler-comments="{{ if $incComments }}true{{ else }}false{{ end }}"
@@ -186,22 +188,5 @@
     <button type="button" id="search-load-more" class="button outline">Show more results</button>
   </div>
 </main>
-{{- $jsOpts := dict "minify" true "target" "es2020" -}}
-{{- with resources.Get "js/algolia-fallback.js" }}
-  {{- $fallback := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script src="{{ $fallback.RelPermalink }}" integrity="{{ $fallback.Data.Integrity }}" defer></script>
-{{- end }}
-{{- if $usePagefind }}
-  {{- with resources.Get "js/pagefind-search.js" }}
-    {{- $pf := . | resources.Minify | resources.Fingerprint "sha512" }}
-<script src="{{ $pf.RelPermalink }}" integrity="{{ $pf.Data.Integrity }}" defer></script>
-  {{- end }}
-{{- end }}
-{{- if $babbler }}
-  {{- with resources.Get "js/babbler-search.js" }}
-    {{- $hosted := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script src="{{ $hosted.RelPermalink }}" integrity="{{ $hosted.Data.Integrity }}" defer></script>
-  {{- end }}
-{{- end }}
-{{- $script := resources.Get "js/archive-search.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $script := resources.Get "js/archive-search.ts" | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
 <script src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}" defer></script>
