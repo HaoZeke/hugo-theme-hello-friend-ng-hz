@@ -91,12 +91,6 @@ theme = "hello-friend-ng-hz" # omit if using [[module.imports]]
 enableEmoji = true
 enableRobotsTXT = true
 
-[outputFormats]
-  [outputFormats.JSONFeed]
-    mediaType = "application/json"
-    baseName = "feed"
-    isPlainText = true
-
 [outputs]
   home = ["HTML", "RSS", "JSON", "JSONFeed"]
 

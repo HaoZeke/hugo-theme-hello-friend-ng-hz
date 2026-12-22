@@ -1,0 +1,50 @@
+# Defaults that Hugo merges into every site using this theme. A definition of the
+# same name in the site configuration wins.
+#
+# Nothing here is published until a site lists it under [outputs]. Every format in
+# layouts/ needs its definition all the same: Hugo takes the middle part of a file
+# name like index.opensearch.xml for an output format only when that format exists,
+# and would otherwise use the template for the home page's RSS feed.
+
+[mediaTypes]
+  [mediaTypes."application/opensearchdescription+xml"]
+    suffixes = ["xml"]
+  [mediaTypes."text/x-opml"]
+    suffixes = ["opml"]
+
+[outputFormats]
+  # Kept at application/json: a new type with the suffix "json" could become the
+  # type of every other .json file, because Hugo looks types up by suffix.
+  [outputFormats.JSONFeed]
+    mediaType = "application/json"
+    baseName = "feed"
+    isPlainText = true
+
+  [outputFormats.OPML]
+    mediaType = "text/x-opml"
+    baseName = "blogroll"
+    isPlainText = true
+    notAlternative = true
+
+  [outputFormats.OpenSearch]
+    mediaType = "application/opensearchdescription+xml"
+    baseName = "opensearch"
+    isPlainText = true
+    notAlternative = true
+
+  [outputFormats.LLMsTxt]
+    mediaType = "text/plain"
+    baseName = "llms"
+    isPlainText = true
+    notAlternative = true
+
+  [outputFormats.BabblerSearch]
+    mediaType = "application/json"
+    baseName = "babbler-search"
+    isPlainText = true
+    notAlternative = true
+
+  [outputFormats.TOML]
+    mediaType = "application/toml"
+    isPlainText = true
+    notAlternative = true

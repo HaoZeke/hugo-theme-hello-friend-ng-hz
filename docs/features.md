@@ -888,16 +888,9 @@ Route `/search/` queries to a Babbler site search endpoint (`GET <host>/api/site
     includeComments = true                  # adds a "Comments" filter checkbox on /search/
 ```
 
-To publish a clean JSON document index for Babbler to ingest (`layouts/index.babblersearch.json`), register the optional `BabblerSearch` output format and include `"BabblerSearch"` alongside `"JSON"` (keeping `"JSON"` ensures local fallback works seamlessly):
+To publish a clean JSON document index for Babbler to ingest (`layouts/index.babblersearch.json`), add the optional `BabblerSearch` output format alongside `"JSON"` (keeping `"JSON"` ensures local fallback works seamlessly):
 
 ```toml
-[outputFormats]
-  [outputFormats.BabblerSearch]
-    mediaType = "application/json"
-    baseName = "babbler-search"
-    isPlainText = true
-    notAlternative = true
-
 [outputs]
   home = ["HTML", "RSS", "JSON", "JSONFeed", "BabblerSearch"]
 ```
@@ -943,20 +936,9 @@ When either `backend = "pagefind"` or `fallback = "pagefind"` is enabled, articl
 
 ### Optional OpenSearch 1.1 Discovery (`/opensearch.xml`)
 
-Register the `OpenSearch` output format to emit `/opensearch.xml` (`layouts/index.opensearch.xml`) and advertise `<link rel="search" type="application/opensearchdescription+xml">` in `<head>` so browsers can register the site's `/search/?q={searchTerms}` endpoint directly in the address bar:
+Add the `OpenSearch` output format to emit `/opensearch.xml` (`layouts/index.opensearch.xml`) and advertise `<link rel="search" type="application/opensearchdescription+xml">` in `<head>` so browsers can register the site's `/search/?q={searchTerms}` endpoint directly in the address bar:
 
 ```toml
-[mediaTypes]
-  [mediaTypes."application/opensearchdescription+xml"]
-    suffixes = ["xml"]
-
-[outputFormats]
-  [outputFormats.OpenSearch]
-    mediaType = "application/opensearchdescription+xml"
-    baseName = "opensearch"
-    isPlainText = true
-    notAlternative = true
-
 [outputs]
   home = ["HTML", "RSS", "JSON", "JSONFeed", "OpenSearch"]
 ```
@@ -1369,20 +1351,16 @@ node themes/hello-friend-ng-hz/scripts/send-webmentions.mjs \
 
 ### Blogroll, OPML 2.0 Export & `/feeds/` Hub
 
-- **Blogroll + OPML (`layouts/_default/blogroll.html`, `layouts/partials/blogroll-opml.opml`):** Populate `data/blogroll.toml` with grouped or flat feeds, add `content/blogroll.md` with `layout: "blogroll"`, and register `[mediaTypes."text/x-opml"]` + `[outputFormats.OPML]` (added to `outputs.home`) to publish a deterministic `/blogroll.opml` export alongside the HTML directory.
+- **Blogroll + OPML (`layouts/_default/blogroll.html`, `layouts/partials/blogroll-opml.opml`):** Populate `data/blogroll.toml` with grouped or flat feeds, add `content/blogroll.md` with `layout: "blogroll"`, and add `"OPML"` to `outputs.home` to publish a deterministic `/blogroll.opml` export alongside the HTML directory.
 - **Feeds Directory (`layouts/_default/feeds.html`):** Create `content/feeds.md` with `layout: "feeds"` to publish a single discovery hub listing site-wide, section, series, featured/top tag, category, Babbler comment, and OPML feeds.
 
 ### JSON Feed 1.1 & Configurable RSS (`[params.rss]`)
 
+The theme's own `hugo.toml` defines the `JSONFeed`, `OPML`, `OpenSearch`, `LLMsTxt`, and `BabblerSearch` output formats. A site only lists the ones it wants under `[outputs]`; a definition of the same name in the site configuration replaces the theme's.
+
 Enable JSON Feed 1.1 (`layouts/home.jsonfeed.json`) alongside RSS (`layouts/_default/rss.xml`) in `hugo.toml`:
 
 ```toml
-[outputFormats]
-  [outputFormats.JSONFeed]
-    mediaType = "application/json"
-    baseName = "feed"
-    isPlainText = true
-
 [outputs]
   home = ["HTML", "RSS", "JSON", "JSONFeed"]
   term = ["HTML", "RSS", "JSONFeed"]
@@ -1412,20 +1390,13 @@ enableRobotsTXT = true
   ]
 ```
 
-### `llms.txt` Discovery Index (`LLMSTXT` & `[params.llms]`)
+### `llms.txt` Discovery Index (`LLMsTxt` & `[params.llms]`)
 
-Publish a plain-text `/llms.txt` summary (`layouts/index.llmstxt.txt`) listing site navigation, content sections, recent articles, and feeds by registering the optional `LLMSTXT` output format:
+Publish a plain-text `/llms.txt` summary (`layouts/index.llmstxt.txt`) listing site navigation, content sections, recent articles, and feeds by adding the optional `LLMsTxt` output format:
 
 ```toml
-[outputFormats]
-  [outputFormats.LLMSTXT]
-    mediaType = "text/plain"
-    baseName = "llms"
-    isPlainText = true
-    notAlternative = true
-
 [outputs]
-  home = ["HTML", "RSS", "JSON", "JSONFeed", "LLMSTXT"]
+  home = ["HTML", "RSS", "JSON", "JSONFeed", "LLMsTxt"]
 
 [params.llms]
   description = "Technical essays, benchmarks, and notes." # falls back to params.description / summary / homeSubtitle

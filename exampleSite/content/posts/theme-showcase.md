@@ -227,7 +227,7 @@ Markdown tables render through `_default/_markup/render-table.html` inside a foc
 | Component | Configuration Key | JS Required | Output Format |
 | :--- | :--- | :---: | ---: |
 | Full-text search | `[params.search]` | Optional | `index.json` |
-| JSON Feed 1.1 | `[outputFormats.JSONFeed]` | No | `feed.json` |
+| JSON Feed 1.1 | `[outputs]` | No | `feed.json` |
 | Reproducible code panel | `data/post_code.toml` | Copy only | HTML |
 | BibTeX citation card | Built-in (`cite-this-page`) | Copy only | `@online` |
 | MathJax 3 equations | `math: true` | Yes | TeX CHTML |

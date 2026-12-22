@@ -97,7 +97,9 @@ jobs:
           test -s exampleSite/public/feeds/index.html
           test -s exampleSite/public/blogroll/index.html
           test -s exampleSite/public/blogroll.opml
-          test -s exampleSite/public/opensearch.xml
+          grep -q '<rss' exampleSite/public/index.xml
+          grep -q '<OpenSearchDescription' exampleSite/public/opensearch.xml
+          grep -q '<rss' exampleSite/public/fr/index.xml
           test -s exampleSite/public/fr/opensearch.xml
           test -s exampleSite/public/llms.txt
           test -s exampleSite/public/pagefind/pagefind.js
