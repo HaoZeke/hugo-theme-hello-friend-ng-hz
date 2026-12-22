@@ -7,8 +7,10 @@
     cursor: zoom-in;
   }
 
+  // The script puts a picture into this button. Both are blocks, so the button takes no
+  // more room than the picture alone.
   .post-content .lightbox__trigger {
-    display: inline-block;
+    display: block;
     padding: 0;
     margin: 0;
     border: 0;
@@ -22,17 +24,14 @@
     }
 
     &:has(> img.center) {
-      display: block;
       margin-inline: auto;
     }
 
     &:has(> img.left) {
-      display: block;
       margin-inline-end: auto;
     }
 
     &:has(> img.right) {
-      display: block;
       margin-inline-start: auto;
     }
   }
