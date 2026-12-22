@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v3.0.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/e0f2dbc8dd1807d2a15274b166f1719b5a86748e..v3.0.1) - 2026-12-22
+#### Bug Fixes
+- (**images**) let a style make an SVG icon as small as it says - ([d0d0976](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d0d097680c2e674e8730916e7793cf14e152504d)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**images**) keep a picture with a limited width inside its column - ([e0f2dbc](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e0f2dbc8dd1807d2a15274b166f1719b5a86748e)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**lightbox**) leave every picture where the page has it - ([1ac3328](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/1ac33285359b1111ade32b01a290c2370507b38e)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**browser**) click where a picture is, not where it was - ([e76ed24](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e76ed249b43f711958166f893282723440d59218)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v3.0.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/5d1c6fde69d361f6c4c9e3d545e29ee29a674897..v3.0.0) - 2026-12-22
 #### Features
 - (**archive**) lead from the filter to its first result - ([7133cc2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7133cc26a31e48b3c80b98d2f5664251eb780c55)) - [@HaoZeke](https://github.com/HaoZeke)
