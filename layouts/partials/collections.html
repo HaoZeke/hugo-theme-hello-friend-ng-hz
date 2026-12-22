@@ -54,12 +54,12 @@
   <h1>{{ .Title }}</h1>
   {{ with .Content }}<div class="archive-intro">{{ . }}</div>{{ end }}
   {{- if ge (len $prepared) 2 }}
-  <div class="collection-controls" data-collections-controls hidden data-default-sort="{{ $defaultSort }}" data-singular="{{ $singular }}" data-plural="{{ $pluralNoun }}">
+  <div class="collection-controls" data-collections-controls hidden data-default-sort="{{ $defaultSort }}" data-singular="{{ $singular }}" data-plural="{{ $pluralNoun }}" data-pagefind-ignore>
     <label class="collection-controls__label" for="collection-query">Filter {{ $pluralNoun }}</label>
-    <input id="collection-query" type="search" data-collections-filter placeholder="Type to filter…" autocomplete="off" spellcheck="false" />
+    <input id="collection-query" type="search" data-collections-filter aria-controls="collection-list" placeholder="Type to filter…" autocomplete="off" spellcheck="false" />
     <div class="collection-controls__sort">
       <label class="collection-controls__label" for="collection-sort">Sort</label>
-      <select id="collection-sort" data-collections-sort>
+      <select id="collection-sort" data-collections-sort aria-controls="collection-list">
         {{- if $series }}
         <option value="recent" selected>Latest updated</option>
         <option value="entries">Most entries</option>
@@ -74,14 +74,14 @@
         {{- end }}
       </select>
     </div>
-    <span id="collection-count" class="collection-controls__count" data-collections-count role="status" aria-live="polite"></span>
+    <span id="collection-count" class="collection-controls__count" data-collections-count role="status" aria-live="polite" aria-atomic="true"></span>
   </div>
-  <div class="collection-empty" data-collections-empty hidden>
+  <div class="collection-empty no-sembr" data-collections-empty hidden data-pagefind-ignore>
     <p data-collections-empty-msg></p>
     <button type="button" class="collection-empty__clear" data-collections-clear>Clear filter</button>
   </div>
   {{- end }}
-  <ul class="collection-list" role="list" data-collections-list>
+  <ul id="collection-list" class="collection-list" role="list" data-collections-list>
     {{- range $idx, $entry := $prepared }}
       {{- $term := $entry.page -}}
       {{- $count := $entry.count -}}
@@ -93,14 +93,14 @@
           <div class="collection-head">
             <a class="collection-link" href="{{ $term.RelPermalink }}">
               <span class="collection-title">{{ $term.LinkTitle | markdownify }}</span>
-              <span class="topic-count">{{ $count }} {{ if eq $count 1 }}entry{{ else }}entries{{ end }}{{ if and $series (gt $totalMin 0) }} · {{ $totalMin }} min{{ end }}</span>
+              <span class="topic-count">{{ $count }} {{ if eq $count 1 }}entry{{ else }}entries{{ end }}{{ if and $series (gt $totalMin 0) }}<span aria-hidden="true"> · </span>{{ $totalMin }} min{{ end }}</span>
             </a>
             <a class="archive-feeds__link archive-feeds__link--epub" href="{{ $epubHref }}" type="application/epub+zip" download aria-label="Download {{ $entry.titlePlain }} as EPUB 3">EPUB</a>
           </div>
           {{- else }}
           <a class="collection-link" href="{{ $term.RelPermalink }}">
             <span class="collection-title">{{ $term.LinkTitle | markdownify }}</span>
-            <span class="topic-count">{{ $count }} {{ if eq $count 1 }}entry{{ else }}entries{{ end }}{{ if and $series (gt $totalMin 0) }} · {{ $totalMin }} min{{ end }}</span>
+            <span class="topic-count">{{ $count }} {{ if eq $count 1 }}entry{{ else }}entries{{ end }}{{ if and $series (gt $totalMin 0) }}<span aria-hidden="true"> · </span>{{ $totalMin }} min{{ end }}</span>
           </a>
           {{- end }}
           {{- if $term.Content }}

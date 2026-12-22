@@ -154,12 +154,16 @@ jobs:
             if (feed.version !== "https://jsonfeed.org/version/1.1") process.exit(1);
             if (!feed.description || !Array.isArray(feed.authors) || !feed.authors.length) process.exit(1);
             if (!Array.isArray(feed.items) || !feed.items.length || !feed.items[0].summary) process.exit(1);
+            if (feed.items.some(row => /&(?:amp|quot|lt|gt|#34|#39|mdash|ldquo|rdquo);/.test(row.summary || ""))) process.exit(1);
+            const osXml = fs.readFileSync("exampleSite/public/opensearch.xml", "utf8");
+            if (/&amp;(?:amp|quot|lt|gt|#\d+);/.test(osXml)) process.exit(1);
             const idx = JSON.parse(fs.readFileSync("exampleSite/public/index.json", "utf8"));
             if (!Array.isArray(idx) || !idx.length) process.exit(1);
             if (!idx.every(row => typeof row.isoDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(row.isoDate))) process.exit(1);
             if (idx.some(row => /&(?:amp|quot|lt|gt|#34|#39|mdash|ldquo|rdquo);/.test(row.snippet || ""))) process.exit(1);
           '
           grep -Eq 'aria-current="?page"?' exampleSite/public/index.html
+          grep -Eq 'class="?header"?[^>]*data-pagefind-ignore|data-pagefind-ignore[^>]*class="?header"?' exampleSite/public/index.html
           grep -Eq 'class="?heading-anchor"?[^>]*data-pagefind-ignore|data-pagefind-ignore[^>]*class="?heading-anchor"?' exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
           grep -Eq 'id="?command-palette"?[^>]*data-pagefind-ignore|data-pagefind-ignore[^>]*id="?command-palette"?' exampleSite/public/index.html
           grep -Eq 'id="?keyboard-shortcuts-dialog"?[^>]*data-pagefind-ignore|data-pagefind-ignore[^>]*id="?keyboard-shortcuts-dialog"?' exampleSite/public/index.html
@@ -167,6 +171,9 @@ jobs:
           grep -Eq 'class="?article-contents__count"?>[0-9]+<span class="?screen-reader-text"?' exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
           grep -Eq 'class="?archive-feeds"?[^>]*role="?group"?|role="?group"?[^>]*class="?archive-feeds"?' exampleSite/public/series/hugo-101/index.html
           grep -Eq 'class="?topic-filter"?[^>]*data-pagefind-ignore|data-pagefind-ignore[^>]*class="?topic-filter"?' exampleSite/public/tags/index.html
+          grep -Eq 'class="?collection-controls"?[^>]*data-pagefind-ignore|data-pagefind-ignore[^>]*class="?collection-controls"?' exampleSite/public/series/index.html
+          grep -Eq 'aria-controls="?collection-list"?' exampleSite/public/series/index.html
+          grep -Eq 'class="?packages-tools"?[^>]*data-pagefind-ignore|data-pagefind-ignore[^>]*class="?packages-tools"?' exampleSite/public/packages/index.html
           # Verify Webmentions render in both root and subpath builds, filter wm-private, and gate pagination JS.
           demo_html="exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html"
           demo_sub="exampleSite/public-subpath/posts/2026/11/ecosystem-integrations-demo/index.html"

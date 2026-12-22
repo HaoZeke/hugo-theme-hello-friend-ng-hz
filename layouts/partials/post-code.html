@@ -23,7 +23,7 @@
   {{- end -}}
   {{- $command := printf "git clone --filter=blob:none %s.git\ncd %s\ngit switch --detach %s" $repo $name .commit -}}
   {{- if .submodules }}{{ $command = printf "%s\ngit submodule update --init --recursive" $command }}{{ end -}}
-  <aside class="post-code" id="article-code" tabindex="-1" aria-label="Code for this article" data-code-commit="{{ .commit }}"{{ if partial "pagefind-enabled.html" $ }} data-pagefind-ignore{{ end }}>
+  <aside class="post-code" id="article-code" tabindex="-1" aria-label="Code for this article" data-code-commit="{{ .commit }}" data-pagefind-ignore>
     <div class="post-code__links">
       <a class="post-code__source" href="{{ $source }}" target="_blank" rel="noopener noreferrer">{{ .label | default "Source code" }}</a>
       <span class="post-code__repo">{{ .repository }}</span>

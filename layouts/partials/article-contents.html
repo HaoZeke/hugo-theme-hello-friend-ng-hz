@@ -1,6 +1,6 @@
 {{- if and .Params.toc (in .TableOfContents "<li>") -}}
   {{- $tocCount := len (findRE `<li\b` .TableOfContents) -}}
-  <details id="toc" class="article-contents"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
+  <details id="toc" class="article-contents" data-pagefind-ignore>
     <summary id="tocTitle"><span>{{ i18n "tableOfContents" }}</span>{{- if gt $tocCount 0 }} <span class="article-contents__count">{{ $tocCount }}<span class="screen-reader-text"> {{ if eq $tocCount 1 }}section{{ else }}sections{{ end }}</span></span>{{- end }}</summary>
     {{ replace .TableOfContents `id="TableOfContents"` `id="TableOfContents" aria-labelledby="tocTitle"` 1 | safeHTML }}
   </details>

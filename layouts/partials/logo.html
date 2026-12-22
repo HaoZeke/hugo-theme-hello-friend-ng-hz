@@ -15,8 +15,9 @@
         {{- end -}}
     {{- end -}}
 {{- end -}}
+{{- $logoExternal := or (hasPrefix $logoHref "http://") (hasPrefix $logoHref "https://") -}}
 <div class="logo">
-<a href="{{ $logoHref }}"{{ if and .IsHome (eq $logoHref site.Home.RelPermalink) }} aria-current="page"{{ end }}>
+<a href="{{ $logoHref }}"{{ if $logoExternal }} rel="noopener noreferrer"{{ else if and .IsHome (eq $logoHref site.Home.RelPermalink) }} aria-current="page"{{ end }}>
         {{ if .Site.Params.Logo.path }}
             {{- $rawLogo := strings.TrimSpace (printf "%v" .Site.Params.Logo.path) -}}
             {{- $logoImg := $rawLogo -}}

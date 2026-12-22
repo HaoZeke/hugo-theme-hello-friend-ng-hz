@@ -1,7 +1,7 @@
 {{- range .GetTerms "series" -}}
   {{- $epubHref := partial "series-epub-href.html" . -}}
   {{- $seriesTitle := .Title | markdownify | plainify -}}
-  <nav class="series-index" aria-label="All posts in {{ $seriesTitle }}"{{ if partial "pagefind-enabled.html" $ }} data-pagefind-ignore{{ end }}>
+  <nav class="series-index" aria-label="All posts in {{ $seriesTitle }}" data-pagefind-ignore>
     {{- if $epubHref }}
     <div class="series-index__head">
       <h2><a href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a></h2>
