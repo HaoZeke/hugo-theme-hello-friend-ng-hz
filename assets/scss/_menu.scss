@@ -221,6 +221,11 @@
         .menu {
           animation: menu-without-script 0s 8s forwards;
         }
+
+        #toggleMenu[hidden],
+        #toggleTheme[hidden] {
+          animation: button-without-script 0s 8s forwards;
+        }
       }
     }
   }
@@ -231,6 +236,15 @@
       max-block-size: 100rem;
       overflow: visible;
       visibility: visible;
+    }
+  }
+
+  @keyframes button-without-script {
+    to {
+      inline-size: 0;
+      min-inline-size: 0;
+      padding: 0;
+      overflow: hidden;
     }
   }
 
