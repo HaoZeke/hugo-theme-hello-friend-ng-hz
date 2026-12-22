@@ -991,7 +991,7 @@ Pin frequently visited tags as quick-pick pills at the top of `/tags/`:
   featuredTags = ["fortran", "python", "nix", "hpc"]
 ```
 
-`/tags/` also provides alphabetical A–Z jump links, popularity sorting (`A–Z` vs `Most entries`, synced to `?sort=count`), and instant client-side filtering (`assets/js/tag-filter.js`) with `?q=` URL synchronization, `Escape` to clear, `ArrowDown` keyboard jump to the first visible tag, and a zero-match **Clear filter** state.
+`/tags/` also provides alphabetical A–Z jump links, popularity sorting (`A–Z` vs `Most entries`, synced to `?sort=count`), and instant client-side filtering (`assets/js/tag-filter.ts`) with `?q=` URL synchronization, `Escape` to clear, `ArrowDown` keyboard jump to the first visible tag, and a zero-match **Clear filter** state.
 
 ### Multi-Author Support & Author Bios
 
