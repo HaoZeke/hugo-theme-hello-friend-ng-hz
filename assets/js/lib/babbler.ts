@@ -4,7 +4,7 @@ import { isRecord, records } from "./json.ts";
 import type { BackendFactory, SearchResult } from "./search-results.ts";
 import { fetchJson } from "./service.ts";
 import { clip, headingText, plainText } from "./text.ts";
-import { hostedSearchUrl, localizedUrl, trustedOrigins } from "./urls.ts";
+import { localizedUrl, serviceId, serviceUrl, trustedOrigins } from "./urls.ts";
 
 const TIMEOUT = 6000;
 const PER_PAGE = 20;
@@ -30,8 +30,9 @@ export async function askBabbler(
   settings: DOMStringMap,
   { query, perPage, timeout, signal, comments, section }: HostedQuery,
 ): Promise<{ hits: Hit[]; comments: Hit[] }> {
-  const url = hostedSearchUrl(settings.babblerHost, settings.babblerSite);
-  if (!url) throw new Error("Babbler is not configured");
+  const site = serviceId(settings.babblerSite);
+  const url = serviceUrl(settings.babblerHost, `api/sites/${site}/search`);
+  if (!site || !url) throw new Error("Babbler is not configured");
   if (!navigator.onLine) throw new Error("Offline");
   url.searchParams.set("q", query);
   url.searchParams.set("per_page", String(perPage));

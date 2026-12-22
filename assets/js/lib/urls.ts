@@ -2,7 +2,6 @@
 // Every helper returns one that is safe to fetch or link to, or nothing.
 
 const CONTROL_OR_BACKSLASH = /[\x00-\x1f\x7f\\]/;
-const SITE_ID = /^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$/;
 
 function parse(value: unknown, base?: string): URL | null {
   const raw = typeof value === "string" ? value.trim() : "";
@@ -72,13 +71,18 @@ export function localizedUrl(value: unknown, origins: ReadonlySet<string>): URL 
   return local;
 }
 
-/** The search endpoint of a Babbler host. Null when the host or the site ID is not usable. */
-export function hostedSearchUrl(host: unknown, siteId: unknown): URL | null {
-  const url = parse(host);
-  const id = typeof siteId === "string" ? siteId.trim() : "";
-  if (url?.protocol !== "https:" || !SITE_ID.test(id)) return null;
-  url.pathname = `${url.pathname.replace(/\/+$/, "")}/api/sites/${encodeURIComponent(id)}/search`;
+/** An address below that of a service, which can have a path itself. Null when it is not on HTTPS. */
+export function serviceUrl(service: unknown, path: string): URL | null {
+  const url = parse(service);
+  if (url?.protocol !== "https:") return null;
+  url.pathname = `${url.pathname.replace(/\/+$/, "")}/${path}`;
   url.search = "";
   url.hash = "";
   return url;
+}
+
+/** The ID that a service has given a site, or "". Nothing in it has a meaning in an address. */
+export function serviceId(value: unknown): string {
+  const id = typeof value === "string" ? value.trim() : "";
+  return /^\w[\w.~-]{0,127}$/.test(id) ? id : "";
 }

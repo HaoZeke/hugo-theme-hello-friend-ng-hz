@@ -9,11 +9,12 @@ import { pagesFromJson } from "../assets/js/lib/search-page.ts";
 import { clip, excerpt, headingText, plainText } from "../assets/js/lib/text.ts";
 import {
   assetUrl,
-  hostedSearchUrl,
   localizedUrl,
   requireSameOriginUrl,
   sameOriginUrl,
   searchPageUrl,
+  serviceId,
+  serviceUrl,
   trustedOrigins,
   webUrl,
 } from "../assets/js/lib/urls.ts";
@@ -76,15 +77,22 @@ test("a link from a hosted service leads to this copy of the site, or is dropped
   assert.equal(localize("javascript:alert(1)"), undefined);
 });
 
-test("a hosted search needs HTTPS and a plain site ID", () => {
+test("a service is reached over HTTPS, and can be below a path", () => {
+  assert.equal(serviceUrl("https://search.example", "api/search")?.href, "https://search.example/api/search");
   assert.equal(
-    hostedSearchUrl("https://search.example/base/?a=1", "my-site")?.href,
-    "https://search.example/base/api/sites/my-site/search",
+    serviceUrl("https://search.example/base/?a=1#b", "api/search")?.href,
+    "https://search.example/base/api/search",
   );
-  assert.equal(hostedSearchUrl("http://search.example", "my-site"), null);
-  assert.equal(hostedSearchUrl("https://user:secret@search.example", "my-site"), null);
-  assert.equal(hostedSearchUrl("https://search.example", "../other"), null);
-  assert.equal(hostedSearchUrl("https://search.example", undefined), null);
+  for (const service of ["http://search.example", "https://user:secret@search.example", "/base", undefined]) {
+    assert.equal(serviceUrl(service, "api/search"), null, service);
+  }
+});
+
+test("the ID of a site has no sign that means something in an address", () => {
+  for (const id of ["my-site", "0a1b2c", "example.com", "_a~b"]) assert.equal(serviceId(` ${id} `), id);
+  for (const id of ["../other", "..", "a/b", "a b", "a?b", "ä", "", "a".repeat(129), undefined, 7]) {
+    assert.equal(serviceId(id), "", String(id));
+  }
 });
 
 test("markup is reduced to its text", (t) => {

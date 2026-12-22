@@ -80,7 +80,7 @@ function goOffline(): void {
 
 function describeFile(file: DocSearchFile): (string | null)[] {
   const address = "src" in file ? file.src : file.href;
-  return [address, file.integrity, file.getAttribute("crossorigin"), file.getAttribute("referrerpolicy")];
+  return [address, ...["integrity", "crossorigin", "referrerpolicy"].map((name) => file.getAttribute(name))];
 }
 
 test("the first click loads DocSearch and opens it, and later ones only open it", async (t) => {

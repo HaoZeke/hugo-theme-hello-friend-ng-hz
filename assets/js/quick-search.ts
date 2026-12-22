@@ -10,8 +10,9 @@ import {
   isSlash,
   singleKeyShortcutsEnabled,
 } from "./lib/dom.ts";
-import { once } from "./lib/once.ts";
-import { assetUrl, sameOriginUrl, searchPageUrl } from "./lib/urls.ts";
+import { fileLoader } from "./lib/load-file.ts";
+import { once, withTimeout } from "./lib/once.ts";
+import { sameOriginUrl, searchPageUrl } from "./lib/urls.ts";
 
 interface SearchClient {
   search(...requests: unknown[]): Promise<unknown>;
@@ -36,7 +37,6 @@ declare global {
 }
 
 const LOAD_TIMEOUT = 8000;
-const INTEGRITY = /^sha(?:256|384|512)-[A-Za-z0-9+/]+=*(?:\s+sha(?:256|384|512)-[A-Za-z0-9+/]+=*)*$/;
 
 const container = byId("docsearch-footer");
 const pageSearch = byId<HTMLInputElement>("search-query");
@@ -204,42 +204,6 @@ function mountQuickSearch(container: HTMLElement | null, pageSearch: HTMLInputEl
   });
   // A reader who comes back to this page does not expect DocSearch to open by itself.
   window.addEventListener("pagehide", stopWaiting);
-}
-
-/** Loads a stylesheet or a script once. Null when its address or its integrity value is not usable. */
-function fileLoader(tag: "link" | "script", address: unknown, integrity = ""): (() => Promise<void>) | null {
-  const url = assetUrl(address);
-  if (!url || (integrity && !INTEGRITY.test(integrity))) return null;
-  return once(
-    () =>
-      new Promise<void>((resolve, reject) => {
-        const element =
-          tag === "link"
-            ? Object.assign(document.createElement("link"), { rel: "stylesheet", href: url.href })
-            : Object.assign(document.createElement("script"), { src: url.href });
-        if (integrity) element.integrity = integrity;
-        if (url.origin !== location.origin) {
-          element.crossOrigin = "anonymous";
-          element.referrerPolicy = "no-referrer";
-        }
-        element.onload = () => resolve();
-        element.onerror = () => {
-          element.remove();
-          reject(new Error(`Could not load ${url.href}`));
-        };
-        // The styles go first, so that the ones of the theme win.
-        if (tag === "link") document.head.prepend(element);
-        else document.head.append(element);
-      }),
-  );
-}
-
-function withTimeout<T>(work: Promise<T>, milliseconds: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`No answer in ${milliseconds} ms`)), milliseconds);
-  });
-  return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
 }
 
 function isDocSearchOpen(): boolean {
