@@ -1,6 +1,7 @@
 // The command palette: a dialog that finds posts and runs commands.
 
 import { askBabbler, hostedPages } from "./lib/babbler.ts";
+import { isDialogOpen, mountDialog, openDialog } from "./lib/dialog.ts";
 import {
   append,
   byId,
@@ -205,19 +206,19 @@ function mountPalette(
     choose(items[active]);
   };
 
-  const open = (): void => {
+  const open = (opener?: HTMLElement): void => {
     if (dialog.open) return;
-    dialog.showModal();
+    openDialog(dialog, opener);
     input.focus();
     input.select();
     refresh();
   };
 
   /** Uses the search page's own field when there is one. */
-  const openOrFocusPageSearch = (): void => {
+  const openOrFocusPageSearch = (opener?: HTMLElement): void => {
     const field = byId("search-query");
     if (field && !field.closest("[hidden]")) field.focus();
-    else open();
+    else open(opener);
   };
 
   input.addEventListener("input", () => {
@@ -256,19 +257,7 @@ function mountPalette(
     run.abort();
     input.setAttribute("aria-expanded", "false");
   });
-  // A click on the backdrop has the dialog itself as its target. A press that started
-  // inside, for example to select text, does not count.
-  let pressedBackdrop = false;
-  dialog.addEventListener("pointerdown", (event) => {
-    pressedBackdrop = event.target === dialog;
-  });
-  dialog.addEventListener("click", (event) => {
-    if (pressedBackdrop && event.target === dialog) dialog.close();
-    pressedBackdrop = false;
-  });
-  for (const button of dialog.querySelectorAll("[data-dialog-close]")) {
-    button.addEventListener("click", () => dialog.close());
-  }
+  mountDialog(dialog);
 
   const triggers = "[data-command-palette-open], [data-command-palette-trigger]";
   for (const trigger of document.querySelectorAll<HTMLElement>(triggers)) {
@@ -276,30 +265,20 @@ function mountPalette(
     trigger.addEventListener("click", (event) => {
       if (!isPlainClick(event)) return;
       event.preventDefault();
-      if ("href" in trigger) openOrFocusPageSearch();
-      else open();
+      if ("href" in trigger) openOrFocusPageSearch(trigger);
+      else open(trigger);
     });
   }
 
   document.addEventListener("keydown", (event) => {
-    if (event.defaultPrevented || event.isComposing || event.repeat) return;
+    if (event.defaultPrevented || event.isComposing) return;
     if (!isCommandK(event) && !(isSlash(event) && singleKeyShortcutsEnabled())) return;
     if (isEditable(event.target)) return;
     // A site can add DocSearch by itself, which answers the same keys.
-    if (document.querySelector("dialog[open], .DocSearch-Modal, .DocSearch-Button, #docsearch")) return;
+    if (document.querySelector(".DocSearch-Modal, .DocSearch-Button, #docsearch")) return;
     event.preventDefault();
-    openOrFocusPageSearch();
+    if (!event.repeat && !isDialogOpen()) openOrFocusPageSearch();
   });
-  // While the palette is open, its keys do not reach other scripts that listen for them.
-  window.addEventListener(
-    "keydown",
-    (event) => {
-      if (!dialog.open || !(isCommandK(event) || isSlash(event))) return;
-      event.stopPropagation();
-      if (isCommandK(event) || !isEditable(event.target)) event.preventDefault();
-    },
-    true,
-  );
 }
 
 function toItem(page: SearchResult): PaletteItem[] {

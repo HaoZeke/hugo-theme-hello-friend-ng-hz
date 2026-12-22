@@ -23,6 +23,11 @@ export function onReturn(run: () => void): void {
   });
 }
 
+/** Whether an element has a place on the page. It has none in a closed <details>, for example. */
+export function isShown(element: Element): boolean {
+  return element.checkVisibility?.() ?? element.getClientRects().length > 0;
+}
+
 /** How to scroll to a part of the page: at once for a reader who has asked for less motion. */
 export function scrollBehavior(): ScrollBehavior {
   return matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
