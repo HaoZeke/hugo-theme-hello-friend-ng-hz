@@ -27,6 +27,7 @@
     display: inline-flex;
     align-items: center;
     min-block-size: var(--touch-target);
+    margin: 0;
     padding: 0.2rem 0.65rem;
     border: 1px solid var(--border-control);
     border-radius: var(--radius-sm);
