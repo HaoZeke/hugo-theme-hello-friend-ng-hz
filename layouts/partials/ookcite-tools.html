@@ -135,7 +135,7 @@
   {{- end -}}
   {{- $unknownSiteHost := eq $siteHost "" -}}
   {{- $sameOrigin := and (ne $siteHost "") (ne $apiHostName "") (eq $apiHostName $siteHost) -}}
-<div class="ook-tools no-sembr" role="group" aria-label="Reading list in OokCite"{{ if ne $mode "dialog" }} data-mode="{{ $mode }}"{{ end }}{{ if eq $endpoint "reading-list" }} data-endpoint="reading-list"{{ end }}{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
+<div class="ook-tools no-sembr" role="group" aria-label="Reading list in OokCite"{{ if ne $mode "dialog" }} data-mode="{{ $mode }}"{{ end }}{{ if eq $endpoint "reading-list" }} data-endpoint="reading-list"{{ end }} data-pagefind-ignore>
   {{- if and (eq $mode "dialog") (ne $endpoint "reading-list") }}
   <button type="button" data-ook-open hidden aria-haspopup="dialog">Browse{{ with $opts.count }} all {{ . }}{{ end }} in OokCite</button>
   {{- end }}

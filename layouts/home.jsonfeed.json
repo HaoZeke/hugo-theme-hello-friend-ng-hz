@@ -30,7 +30,7 @@
   {{- if not $itemTitle -}}{{- $itemTitle = .Title -}}{{- end -}}
   {{- $itemSummary := "" -}}
   {{- with or .Description .Summary -}}
-    {{- $itemSummary = . | plainify | htmlUnescape | replaceRE `\s+#\s+` " " | replaceRE `\s+#$` "" | replaceRE `\s+` " " | strings.TrimSpace | truncate 280 -}}
+    {{- $itemSummary = . | plainify | htmlUnescape | replaceRE `\s+#\s+` " " | replaceRE `\s+#$` "" | replaceRE `\s+` " " | strings.TrimSpace | truncate 280 | htmlUnescape -}}
   {{- end -}}
   {{- $itemImg := "" -}}
   {{- $rawImg := "" -}}

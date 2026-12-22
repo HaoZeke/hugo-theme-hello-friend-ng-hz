@@ -206,7 +206,7 @@
   {{- end -}}
 
   {{- if gt (len $items) 0 }}
-  <nav class="site-services" aria-label="Site tools"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
+  <nav class="site-services" aria-label="Site tools" data-pagefind-ignore>
     {{- range $items }}
       {{- $isExternal := hasPrefix .url "https://" -}}
       {{- $vb := .viewBox | default "0 0 36 36" -}}

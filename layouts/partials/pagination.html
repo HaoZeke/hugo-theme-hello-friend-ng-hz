@@ -1,5 +1,5 @@
 {{- if or .Paginator.HasPrev .Paginator.HasNext -}}
-<nav class="pagination" aria-label="{{ i18n "pagination" | default "Pagination" }}"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
+<nav class="pagination" aria-label="{{ i18n "pagination" | default "Pagination" }}" data-pagefind-ignore>
     <div class="pagination__buttons">
         {{ if .Paginator.HasPrev }}
             <span class="button previous">

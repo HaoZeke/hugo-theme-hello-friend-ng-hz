@@ -20,6 +20,12 @@ $_logo-cursor-duration: map.get($_logo-vars, "logo-cursor-duration") or map.get(
       align-items: center;
       min-block-size: var(--touch-target);
       text-decoration: none;
+      border-radius: 0.25rem;
+
+      &:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+      }
     }
 
     img {
@@ -76,6 +82,17 @@ $_logo-cursor-duration: map.get($_logo-vars, "logo-cursor-duration") or map.get(
     .logo__cursor {
       animation: none;
       opacity: 1;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .logo a:focus-visible {
+      outline: 2px solid Highlight;
+    }
+
+    .logo__cursor {
+      background: CanvasText;
+      forced-color-adjust: none;
     }
   }
 

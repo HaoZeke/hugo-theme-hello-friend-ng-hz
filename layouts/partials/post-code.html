@@ -155,7 +155,7 @@
         {{- $note = strings.TrimSpace (printf "%v" .) -}}
       {{- end -}}
     {{- end -}}
-  <aside class="post-code" id="article-code" tabindex="-1" aria-label="Code for this article" data-code-commit="{{ $commit }}"{{ if partial "pagefind-enabled.html" $ }} data-pagefind-ignore{{ end }}>
+  <aside class="post-code" id="article-code" tabindex="-1" aria-label="Code for this article" data-code-commit="{{ $commit }}" data-pagefind-ignore>
     <div class="post-code__links">
       <a class="post-code__source" href="{{ $source }}" target="_blank" rel="noopener noreferrer">{{ $label }}</a>
       <span class="post-code__repo">{{ $repoPath }}</span>

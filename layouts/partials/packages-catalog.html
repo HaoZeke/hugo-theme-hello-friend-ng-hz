@@ -180,7 +180,7 @@
     </nav>
     {{- end }}
 
-    <div class="packages-tools">
+    <div class="packages-tools" data-pagefind-ignore>
       <label class="packages-filter">
         <span class="packages-filter__label">Filter packages</span>
         <input type="search" class="packages-filter__input" data-pkg-filter
@@ -248,7 +248,7 @@
   </header>
 
   {{- if or $ecosystems (gt $upCount 0) (gt $retiredCount 0) }}
-  <nav class="packages-toc" aria-label="Jump to section">
+  <nav class="packages-toc" aria-label="Jump to section" data-pagefind-ignore>
     {{- range $ecoIdx, $eco := $ecosystems }}
     {{- $ecoID := partial "inline/packages-catalog-slug.html" (dict "raw" $eco.id "fallback" (printf "eco-%d" $ecoIdx)) }}
     <a href="#{{ $idPrefix }}-eco-{{ $ecoID }}" class="packages-toc__link packages-toc__link--{{ $ecoID }}">
@@ -269,7 +269,7 @@
     </a>
     {{- end }}
   </nav>
-  <div class="packages-filter-empty" data-pkg-filter-empty hidden>
+  <div class="packages-filter-empty" data-pkg-filter-empty hidden data-pagefind-ignore>
     <p class="packages-filter-empty__msg" data-pkg-filter-empty-msg></p>
     <button type="button" class="packages-filter-empty__clear" data-pkg-filter-clear>Clear filter</button>
   </div>
@@ -384,7 +384,7 @@
 
         {{- with .forge_summary }}
         {{- if reflect.IsSlice . }}
-        <div class="wa__forges" data-wa-forges role="group" aria-label="Filter by forge">
+        <div class="wa__forges" data-wa-forges role="group" aria-label="Filter by forge" data-pagefind-ignore>
           <button type="button" class="wa__forge is-active" data-forge="all" aria-pressed="true">All</button>
           {{- range . }}
           {{- if reflect.IsMap . }}
@@ -429,7 +429,7 @@
         <div class="wa__block">
           <div class="wa__org-head">
             {{ $hWaLabelOpen }}Organizations{{ $hWaLabelClose }}
-            <div class="wa__org-controls">
+            <div class="wa__org-controls" data-pagefind-ignore>
               <label class="wa__filter">
                 <span class="wa__filter-label">Filter organizations</span>
                 <input type="search" class="wa__filter-input" data-wa-org-filter
@@ -445,7 +445,7 @@
             </div>
           </div>
           <p class="wa__status" data-wa-status role="status" aria-live="polite" hidden></p>
-          <div class="wa__org-empty" data-wa-org-empty hidden>
+          <div class="wa__org-empty" data-wa-org-empty hidden data-pagefind-ignore>
             <p class="wa__org-empty-msg" data-wa-org-empty-msg role="status" aria-live="polite"></p>
             <button type="button" class="wa__org-empty-clear" data-wa-org-clear>Clear filter</button>
           </div>

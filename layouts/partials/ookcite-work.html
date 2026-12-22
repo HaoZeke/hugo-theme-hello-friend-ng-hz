@@ -237,7 +237,7 @@
     {{- if or $authors $venue $year }}
   <p class="ook-work__meta">
       {{- with $authors }}<span class="ook-work__authors">{{ . }}</span>{{ end -}}
-      {{- if and $authors (or $venue $year) }} · {{ end -}}
+      {{- if and $authors (or $venue $year) }}<span aria-hidden="true"> · </span>{{ end -}}
       {{- with $venue }}<cite class="ook-work__venue">{{ . }}</cite>{{ end -}}
       {{- if and $venue $year }} ({{ $year }}){{ else if $year }}{{ $year }}{{ end -}}
   </p>
@@ -248,7 +248,7 @@
   {{- end }}
   {{- $workLabel := (or $title $doi $queryID "this work") | plainify -}}
   {{- if or $doiURL $ookURL (and $formatted $url (ne $url $doiURL)) }}
-  <div class="ook-work__actions"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
+  <div class="ook-work__actions" data-pagefind-ignore>
     {{- if and $formatted $url (ne $url $doiURL) }}
     <a href="{{ $url }}"{{ if hasPrefix $url "https://" }} target="_blank" rel="noopener noreferrer"{{ end }} aria-label="View {{ $workLabel }}">View work</a>
     {{- end }}

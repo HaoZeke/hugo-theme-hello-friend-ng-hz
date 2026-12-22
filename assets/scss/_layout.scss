@@ -205,6 +205,26 @@
     }
   }
 
+  @media (forced-colors: active) {
+    .header {
+      border-block-end: 1px solid CanvasText;
+    }
+
+    .homePage .home-social a {
+      border: 1px solid transparent;
+
+      &:hover,
+      &:focus-visible {
+        border-color: LinkText;
+        outline: 2px solid Highlight;
+      }
+    }
+
+    .homePage .home-latest {
+      border-block-start-color: CanvasText;
+    }
+  }
+
   @media print {
     #comments,
     .homePage .home-social {

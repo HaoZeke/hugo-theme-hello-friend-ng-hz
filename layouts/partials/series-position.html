@@ -6,7 +6,7 @@
     {{- if eq $part $ -}}
       {{- $partNum := add $i 1 -}}
       {{- $partTotal := len $parts -}}
-      <nav class="series-position" aria-label="{{ i18n "seriesReadingOrder" (dict "Title" $termPlain) | default (printf "Reading order for %s" $termPlain) }}"{{ if partial "pagefind-enabled.html" $ }} data-pagefind-ignore{{ end }}>
+      <nav class="series-position" aria-label="{{ i18n "seriesReadingOrder" (dict "Title" $termPlain) | default (printf "Reading order for %s" $termPlain) }}" data-pagefind-ignore>
         <a href="{{ $term.RelPermalink }}">{{ $term.Title | markdownify }}</a>
         <span>{{ i18n "seriesPartOf" (dict "Current" $partNum "Total" $partTotal) | default (printf "Part %d of %d" $partNum $partTotal) }}</span>
         {{- if gt $i 0 }}
