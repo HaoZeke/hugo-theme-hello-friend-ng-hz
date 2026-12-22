@@ -77,6 +77,11 @@
     border-inline-end: 1px solid var(--border);
     padding-inline-end: 0.5rem;
 
+    // The line parts the menu from what stands beside it.
+    &:not(:has(~ :not([hidden]))) {
+      border-inline-end-color: transparent;
+    }
+
     &__inner {
       display: flex;
       flex-wrap: wrap;
