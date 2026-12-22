@@ -100,7 +100,7 @@ jobs:
           grep -q '<rss' exampleSite/public/index.xml
           grep -q '<OpenSearchDescription' exampleSite/public/opensearch.xml
           grep -q '<rss' exampleSite/public/fr/index.xml
-          if grep -El '<a=|class="lnt?"' exampleSite/public/index.xml exampleSite/public/posts/index.xml; then exit 1; fi
+          if grep -El '(<|&lt;)a=|class=("|&#34;)lnt?("|&#34;)' exampleSite/public/index.xml exampleSite/public/posts/index.xml; then exit 1; fi
           test -s exampleSite/public/fr/opensearch.xml
           test -s exampleSite/public/llms.txt
           test -s exampleSite/public/pagefind/pagefind.js

@@ -7,14 +7,13 @@
 # and would otherwise use the template for the home page's RSS feed.
 
 [mediaTypes]
-  [mediaTypes."application/opensearchdescription+xml"]
-    suffixes = ["xml"]
   [mediaTypes."text/x-opml"]
     suffixes = ["opml"]
 
+# JSON Feed and OpenSearch keep the general types for JSON and XML. Hugo looks a type
+# up by suffix and takes the first one by name, so a type of their own could become the
+# type of every .json or .xml file, templates included.
 [outputFormats]
-  # Kept at application/json: a new type with the suffix "json" could become the
-  # type of every other .json file, because Hugo looks types up by suffix.
   [outputFormats.JSONFeed]
     mediaType = "application/json"
     baseName = "feed"
@@ -27,7 +26,7 @@
     notAlternative = true
 
   [outputFormats.OpenSearch]
-    mediaType = "application/opensearchdescription+xml"
+    mediaType = "application/xml"
     baseName = "opensearch"
     isPlainText = true
     notAlternative = true

@@ -1358,7 +1358,12 @@ node themes/hello-friend-ng-hz/scripts/send-webmentions.mjs \
 
 ### JSON Feed 1.1 & Configurable RSS (`[params.rss]`)
 
-The theme's own `hugo.toml` defines the `JSONFeed`, `OPML`, `OpenSearch`, `LLMsTxt`, and `BabblerSearch` output formats. A site only lists the ones it wants under `[outputs]`; a definition of the same name in the site configuration replaces the theme's.
+The theme's own `hugo.toml` defines the `JSONFeed`, `OPML`, `OpenSearch`, `LLMsTxt`, `BabblerSearch`, and `TOML` output formats. A site only lists the ones it wants under `[outputs]`; a definition of the same name in the site configuration replaces the theme's.
+
+Two things to know when a site has text or JSON templates of its own:
+
+- A template for a format the site defines itself needs the format in its name: `layouts/index.humans.txt` for a format `Humans`, not `layouts/index.txt`. Hugo would otherwise pick the theme's `index.llmstxt.txt` or `home.jsonfeed.json`.
+- `LLMsTxt` is the second format that writes `.txt` files, so Hugo parses a partial such as `example.txt` as HTML and prints the result as it is. Write `{{ partial "example.txt" . | string }}` to have it escaped.
 
 Enable JSON Feed 1.1 (`layouts/home.jsonfeed.json`) alongside RSS (`layouts/_default/rss.xml`) in `hugo.toml`:
 
