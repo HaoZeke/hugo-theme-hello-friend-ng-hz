@@ -16,26 +16,17 @@ $social-colors: (
 );
 
 @layer components {
-  .resp-sharing-button__link,
-  .resp-sharing-button__icon {
-    display: inline-block;
-  }
-
   .resp-sharing-button__link {
+    display: inline-flex;
+    align-items: center;
     text-decoration: none;
     color: #fff;
-    margin: 0.5em;
-  }
-
-  .resp-sharing-button {
-    border: 1px solid transparent;
-    border-radius: 5px;
-    transition: background-color 25ms ease-out;
-    padding: 0.5em 0.75em;
-    font-family: var(--font-sans);
+    margin: 0.35em;
   }
 
   .resp-sharing-button__icon {
+    display: inline-flex;
+    align-items: center;
     stroke: #fff;
     fill: none;
 
@@ -45,6 +36,19 @@ $social-colors: (
       margin-inline-end: 0.4em;
       vertical-align: top;
     }
+  }
+
+  .resp-sharing-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: var(--touch-target);
+    min-block-size: var(--touch-target);
+    border: 1px solid transparent;
+    border-radius: 5px;
+    transition: background-color 25ms ease-out;
+    padding: 0.5em 0.75em;
+    font-family: var(--font-sans);
   }
 
   .resp-sharing-button--small svg {
@@ -67,6 +71,31 @@ $social-colors: (
         background-color: list.nth($colors, 2);
         border-color: list.nth($colors, 2);
       }
+    }
+  }
+}
+
+@layer utilities {
+  @media (prefers-reduced-motion: reduce) {
+    .resp-sharing-button {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .resp-sharing-button {
+      border: 1px solid ButtonBorder;
+    }
+
+    .resp-sharing-button__link:focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+  }
+
+  @media print {
+    .resp-sharing-button__link {
+      display: none;
     }
   }
 }

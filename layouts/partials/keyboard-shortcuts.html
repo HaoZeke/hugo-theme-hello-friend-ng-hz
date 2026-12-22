@@ -1,5 +1,5 @@
 {{- if ne .Site.Params.keyboardShortcuts false -}}
-<dialog id="keyboard-shortcuts-dialog" class="shortcuts-dialog" aria-labelledby="shortcuts-dialog-title">
+<dialog id="keyboard-shortcuts-dialog" class="shortcuts-dialog" aria-labelledby="shortcuts-dialog-title" data-pagefind-ignore>
   <div class="shortcuts-dialog__panel">
     <div class="shortcuts-dialog__header">
       <h2 id="shortcuts-dialog-title">{{ i18n "keyboardShortcuts" | default "Keyboard shortcuts" }}</h2>

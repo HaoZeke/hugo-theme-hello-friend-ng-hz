@@ -1,7 +1,7 @@
 {{- $categories := .GetTerms "categories" -}}
 {{- $tags := .GetTerms "tags" -}}
 {{- if or $categories $tags }}
-  <nav class="article-terms" aria-label="{{ i18n "taxonomy" | default "Categories and tags" }}">
+  <nav class="article-terms" aria-label="{{ i18n "taxonomy" | default "Categories and tags" }}" data-pagefind-ignore>
     {{- with $categories }}
       <div>
         <span>Categories</span>
@@ -25,7 +25,7 @@
   </nav>
 {{- end }}
 {{- if and .GitInfo site.Params.gitUrl }}
-  <p class="article-revision">
+  <p class="article-revision" data-pagefind-ignore>
     <span class="article-revision__label">Revision</span>
     <a href="{{ site.Params.gitUrl }}{{ .GitInfo.Hash }}"{{ if hasPrefix site.Params.gitUrl "https://" }} target="_blank"{{ end }} rel="noopener noreferrer" aria-label="Source revision {{ .GitInfo.AbbreviatedHash }}"><code>{{ .GitInfo.AbbreviatedHash }}</code></a>
   </p>

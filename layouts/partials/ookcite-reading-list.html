@@ -356,7 +356,7 @@
     {{- end }}
   </header>
   {{- if and $showExports (or $exportBase $localBibRel) }}
-  <nav class="ook-shelf__exports" aria-label="Export {{ $title | plainify }}">
+  <nav class="ook-shelf__exports" aria-label="Export {{ $title | plainify }}" data-pagefind-ignore>
     <span class="ook-shelf__exports-label">Export:</span>
     {{- if $exportBase }}
     <a href="{{ $exportBase }}/export.bib" download>BibTeX (.bib)</a>
@@ -370,7 +370,7 @@
   {{- end }}
   {{- if gt (len $prepared) 0 }}
     {{- if gt (len $prepared) 1 }}
-  <div class="ook-shelf__controls" data-ook-shelf-controls hidden>
+  <div class="ook-shelf__controls" data-ook-shelf-controls data-pagefind-ignore hidden>
     <label class="ook-shelf__field" for="{{ $idPrefix }}-filter">
       <span class="ook-shelf__label">Filter</span>
       <input id="{{ $idPrefix }}-filter" type="search" class="ook-shelf__input" data-ook-shelf-filter placeholder="title, author, venue, year, or DOI…" autocomplete="off" spellcheck="false" />
@@ -388,7 +388,7 @@
     </label>
     <span class="ook-shelf__count" data-ook-shelf-count role="status" aria-live="polite" aria-atomic="true"></span>
   </div>
-  <div class="ook-shelf__filter-empty" data-ook-shelf-empty hidden>
+  <div class="ook-shelf__filter-empty" data-ook-shelf-empty data-pagefind-ignore hidden>
     <p class="ook-shelf__filter-empty-msg" data-ook-shelf-empty-msg></p>
     <button type="button" class="ook-shelf__filter-empty-clear" data-ook-shelf-clear>Clear filter</button>
   </div>

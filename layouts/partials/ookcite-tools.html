@@ -140,7 +140,7 @@
   <button type="button" data-ook-open hidden aria-haspopup="dialog">Browse{{ with $opts.count }} all {{ . }}{{ end }} in OokCite</button>
   {{- end }}
   <a href="{{ $share }}" target="_blank" rel="noopener noreferrer">Cite &amp; save</a>
-  <a href="{{ $api }}/export.bib" download>Download .bib</a>
+  <a href="{{ $api }}/export.bib" target="_blank" rel="noopener noreferrer" download>Download .bib</a>
   {{- if eq $mode "iframe" }}
     {{- if $unknownSiteHost -}}
       {{- warnf "site.BaseURL has no parseable hostname; refusing to render OokCite allow-scripts allow-same-origin iframe." -}}

@@ -416,12 +416,36 @@
     {{- end }}
 
     {{- $resolvedCharts := slice -}}
-    {{- range $charts -}}
-      {{- with partial "static-asset.html" . }}{{ $resolvedCharts = $resolvedCharts | append . }}{{ end -}}
+    {{- range $rawChart := $charts -}}
+      {{- with partial "static-asset.html" $rawChart -}}
+        {{- $cw := 0 -}}
+        {{- $ch := 0 -}}
+        {{- if not (or (hasPrefix $rawChart "https://") (hasPrefix $rawChart "http://")) -}}
+          {{- $cleanChart := strings.TrimPrefix "/" $rawChart -}}
+          {{- if and $cleanChart (not (hasPrefix $rawChart "//")) (not (in $cleanChart ":")) (not (in $cleanChart `\`)) (not (in $cleanChart "..")) (not (strings.HasSuffix (lower $cleanChart) ".svg")) -}}
+            {{- with resources.Get $cleanChart -}}
+              {{- if and (eq .MediaType.MainType "image") (in (slice "jpeg" "png" "gif" "webp" "bmp" "tiff") .MediaType.SubType) -}}
+                {{- $cw = .Width -}}
+                {{- $ch = .Height -}}
+              {{- end -}}
+            {{- else -}}
+              {{- if fileExists (printf "static/%s" $cleanChart) -}}
+                {{- with try (imageConfig (printf "static/%s" $cleanChart)) -}}
+                  {{- if not .Err -}}
+                    {{- $cw = .Value.Width -}}
+                    {{- $ch = .Value.Height -}}
+                  {{- end -}}
+                {{- end -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+        {{- $resolvedCharts = $resolvedCharts | append (dict "src" . "w" $cw "h" $ch) -}}
+      {{- end -}}
     {{- end -}}
-    {{- range $i, $src := $resolvedCharts }}
+    {{- range $i, $chartItem := $resolvedCharts }}
     <figure class="meerkat-project-detail__chart{{ if ne $chartClass "none" }} {{ $chartClass }}{{ end }}">
-      <img src="{{ $src }}" alt="{{ $name }} adoption chart{{ if gt (len $resolvedCharts) 1 }} ({{ add $i 1 }} of {{ len $resolvedCharts }}){{ end }}" loading="lazy" decoding="async" />
+      <img src="{{ $chartItem.src }}" alt="{{ $name }} adoption chart{{ if gt (len $resolvedCharts) 1 }} ({{ add $i 1 }} of {{ len $resolvedCharts }}){{ end }}"{{ if and (gt $chartItem.w 0) (gt $chartItem.h 0) }} width="{{ $chartItem.w }}" height="{{ $chartItem.h }}"{{ end }} loading="lazy" decoding="async" />
     </figure>
     {{- end }}
 

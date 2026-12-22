@@ -92,7 +92,7 @@
           {{- with $cap -}}{{ $.Page.RenderString (dict "display" "inline") . }}{{- end -}}
           {{- if and $cap $attr }} {{ end -}}
           {{- with $attr -}}
-            {{- if $attrLink }}<a href="{{ $attrLink }}" rel="noopener noreferrer">{{ end -}}
+            {{- if $attrLink }}<a href="{{ $attrLink }}"{{ if findRE `^(?i:https?://)` $attrLink 1 }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ end -}}
             {{ $.Page.RenderString (dict "display" "inline") . }}
             {{- if $attrLink }}</a>{{ end -}}
           {{- end -}}

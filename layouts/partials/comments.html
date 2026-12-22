@@ -23,7 +23,7 @@
   {{- end -}}
 {{- end -}}
 {{- if or $hasDisqus (ne (strings.TrimSpace (printf "%s" $provider)) "") -}}
-<div class="pagination__title">
+<div class="pagination__title"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
     <span class="pagination__title-h">Comments</span>
     <hr aria-hidden="true" />
 </div>

@@ -119,6 +119,17 @@ $copy-code-button-hover-bg-color: #d8dae2;
 }
 
 @layer utilities {
+  @media (forced-colors: active) {
+    .copy-code-button,
+    .button.fold {
+      border-color: ButtonBorder;
+
+      &:focus-visible {
+        outline: 2px solid Highlight;
+      }
+    }
+  }
+
   @media print {
     .highlight[data-folded] {
       max-block-size: none;

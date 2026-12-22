@@ -40,14 +40,14 @@
         {{- end -}}
       {{- end -}}
       {{- if gt (len $picks) 0 }}
-        <nav class="topic-picks" aria-label="{{ i18n "selectedTags" | default "Selected tags" }}" data-tag-browse>
+        <nav class="topic-picks" aria-label="{{ i18n "selectedTags" | default "Selected tags" }}" data-tag-browse data-pagefind-ignore>
           {{- range $picks }}
             <a href="{{ .RelPermalink }}">{{ partial "topic-title.html" . }}</a>
           {{- end }}
         </nav>
       {{- end }}
       {{- if gt (len $sortedLetters) 0 }}
-      <div class="topic-filter" hidden>
+      <div class="topic-filter" hidden data-pagefind-ignore>
         <label for="tag-query">{{ i18n "filterTags" (dict "Count" (len .Pages)) | default (printf "Filter %d tags" (len .Pages)) }}</label>
         <input id="tag-query" type="search" autocomplete="off" spellcheck="false" aria-controls="tag-list tag-ranked">
         <div class="topic-filter__sort">
@@ -59,11 +59,11 @@
         </div>
         <span role="status" aria-atomic="true" id="tag-count"></span>
       </div>
-      <div class="topic-empty" id="tag-empty" hidden>
+      <div class="topic-empty" id="tag-empty" hidden data-pagefind-ignore>
         <p id="tag-empty-msg"></p>
         <button type="button" class="topic-empty__clear" id="tag-clear">Clear filter</button>
       </div>
-      <nav class="topic-jump" aria-label="{{ i18n "jumpToLetter" | default "Jump to a letter" }}" data-tag-browse>
+      <nav class="topic-jump" aria-label="{{ i18n "jumpToLetter" | default "Jump to a letter" }}" data-tag-browse data-pagefind-ignore>
         {{- range $sortedLetters }}
           {{- $letterID := cond (eq . "#") "letter-other" (printf "letter-%s" (. | anchorize)) }}
           <a href="#{{ $letterID }}">{{ . }}</a>

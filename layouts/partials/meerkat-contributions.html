@@ -284,7 +284,7 @@
     {{- end }}
 
     {{- if gt (len $list) 1 }}
-    <div class="meerkat-controls" data-meerkat-controls hidden>
+    <div class="meerkat-controls" data-meerkat-controls data-pagefind-ignore hidden>
       <div class="meerkat-controls__row">
         <label class="meerkat-controls__field" for="{{ $idPrefix }}-filter">
           <span class="meerkat-controls__label">Filter</span>
@@ -311,7 +311,7 @@
       </div>
       {{- end }}
     </div>
-    <div class="meerkat-filter-empty" data-meerkat-empty hidden>
+    <div class="meerkat-filter-empty" data-meerkat-empty data-pagefind-ignore hidden>
       <p class="meerkat-filter-empty__msg" data-meerkat-empty-msg></p>
       <button type="button" class="meerkat-filter-empty__clear" data-meerkat-clear>Clear filters</button>
     </div>
