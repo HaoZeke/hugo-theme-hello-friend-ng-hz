@@ -455,7 +455,7 @@ Positional arguments: `0=data`, `1=chart`, `2=sort`.
 | Parameter | Default | Description |
 | :--- | :--- | :--- |
 | `data` | `params.meerkat.dataFile` or `"adoption_rollup"` | Key under `site.Data` (without `.json`) |
-| `chart` | `params.meerkat.chart` | Single static chart path rendered above the project cards |
+| `chart` | `params.meerkat.chart` | Single static chart path rendered above the project cards (the build reads the size of a local file, SVG included, so nothing moves when the chart loads) |
 | `charts` | — | Additional chart path(s) (slice in partials or comma-separated string in shortcodes; deduplicated with `chart`) |
 | `chartClass` | `"plot"` | `<figure>` theme class for charts: `"plot"`, `"diagram"`, or `"none"` |
 | `category` | — | Filter projects by `category` or `category_name` (when set, embedded contributions are omitted) |

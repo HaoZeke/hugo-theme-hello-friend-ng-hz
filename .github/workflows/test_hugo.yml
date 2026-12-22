@@ -101,6 +101,24 @@ jobs:
           test "$(wc -l < "$site/links.txt")" -eq 4
           while read -r link; do test -s "$site/public$link"; done < "$site/links.txt"
 
+      - name: Verify that pictures and charts state their size
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts" "$site/assets/img" "$site/static/img" "$site/data"
+          printf '%s\n' 'baseURL = "https://example.com/"' > "$site/hugo.toml"
+          svg='<svg xmlns="http://www.w3.org/2000/svg" stroke-width="2"'
+          printf '%s\n' "$svg width=\"760\" height=\"544.5px\"></svg>" > "$site/static/img/attributes.svg"
+          printf '%s\n' "$svg width=\"100%\" viewBox=\"0 -5 320.5 200\"></svg>" > "$site/assets/img/viewbox.svg"
+          printf '%s\n' "$svg></svg>" > "$site/static/img/none.svg"
+          printf '%s\n' '{"projects": [{"name": "demo"}]}' > "$site/data/adoption_rollup.json"
+          printf '%s\n' '---' 'title: Post' 'date: 2026-01-01' '---' '![A picture](/img/viewbox.svg)' '' \
+            '{{< meerkat-rollup charts="/img/attributes.svg,/img/viewbox.svg,/img/none.svg" >}}' > "$site/content/posts/post.md"
+          hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
+          sizes="$(grep -oE '<img src="/img/[^>]*' "$site/public/posts/post/index.html" \
+            | sed -E 's|.*/img/([a-z]+)\..* width="([0-9]+)" height="([0-9]+)".*|\1 \2 \3|; s|.*/img/([a-z]+)\..*|\1|')"
+          test "$sizes" = "$(printf '%s\n' 'viewbox 320 200' 'attributes 760 544' 'viewbox 320 200' 'none')"
+
       - name: Verify archives with several pages, and with one
         run: |
           set -euo pipefail

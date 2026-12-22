@@ -110,33 +110,9 @@
     {{- $width = $resWidth -}}
     {{- $height = $resHeight -}}
   {{- else if and (not $width) (not $height) $res (eq $res.MediaType.MainType "image") (eq $res.MediaType.SubType "svg+xml") -}}
-    {{- $svgMatch := findRE `(?i)<(?:[a-z0-9_-]+:)?svg\b[^>]*>` $res.Content 1 -}}
-    {{- if gt (len $svgMatch) 0 -}}
-      {{- $svgTag := index $svgMatch 0 -}}
-      {{- $wMatch := findRE `(?i)\bwidth=["']([0-9]+(?:\.[0-9]+)?)(?:px)?["']` $svgTag 1 -}}
-      {{- $hMatch := findRE `(?i)\bheight=["']([0-9]+(?:\.[0-9]+)?)(?:px)?["']` $svgTag 1 -}}
-      {{- if and (gt (len $wMatch) 0) (gt (len $hMatch) 0) -}}
-        {{- $cw := replaceRE `^.*=["']([0-9]+)(?:\.[0-9]+)?(?:px)?["']$` "$1" (index $wMatch 0) -}}
-        {{- $ch := replaceRE `^.*=["']([0-9]+)(?:\.[0-9]+)?(?:px)?["']$` "$1" (index $hMatch 0) -}}
-        {{- if and (ne $cw "0") (ne $ch "0") -}}
-          {{- $width = $cw -}}
-          {{- $height = $ch -}}
-        {{- end -}}
-      {{- else -}}
-        {{- $vbMatch := findRE `(?i)\bviewBox=["']\s*-?[0-9]+(?:\.[0-9]+)?[\s,]+-?[0-9]+(?:\.[0-9]+)?[\s,]+([0-9]+(?:\.[0-9]+)?)[\s,]+([0-9]+(?:\.[0-9]+)?)\s*["']` $svgTag 1 -}}
-        {{- if gt (len $vbMatch) 0 -}}
-          {{- $nums := findRE `-?[0-9]+(?:\.[0-9]+)?` (index $vbMatch 0) -}}
-          {{- if ge (len $nums) 4 -}}
-            {{- $cw := replaceRE `\..*$` "" (index $nums 2) -}}
-            {{- $ch := replaceRE `\..*$` "" (index $nums 3) -}}
-            {{- if and (ne $cw "0") (ne $ch "0") -}}
-              {{- $width = $cw -}}
-              {{- $height = $ch -}}
-            {{- end -}}
-          {{- end -}}
-        {{- end -}}
-      {{- end -}}
-    {{- end -}}
+    {{- $svgSize := partial "svg-size.html" $res.Content -}}
+    {{- $width = $svgSize.width -}}
+    {{- $height = $svgSize.height -}}
   {{- end -}}
 
   {{- $alt := index . "alt" | default "" -}}
