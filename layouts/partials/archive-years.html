@@ -8,7 +8,7 @@
 {{- range .groups -}}
   {{- $totals = merge $totals (dict .Key (len .Pages)) -}}
 {{- end -}}
-{{- $size := .page.Params.paginate | default site.Params.section.paginate | default site.Params.paginate -}}
+{{- $size := or .page.Params.paginate site.Params.section.paginate site.Params.paginate -}}
 {{- $pager := false -}}
 {{- with $size -}}
   {{- $pager = $.page.Paginate $.groups . -}}

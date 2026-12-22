@@ -132,6 +132,9 @@ jobs:
           "${build[@]}" --destination both
           whole "$site/both/notes"
           grep -q 'class="navPagi"' "$site/both/tags/demo/index.html"
+          printf '%s\n' '---' 'title: Notes' 'paginate: false' '---' > "$site/content/notes/_index.md"
+          "${build[@]}" --destination off
+          test "$(grep -o '<li class="archive-entry"' "$site/off/notes/index.html" | wc -l)" -eq 2
 
       - name: Verify build outputs
         run: |
