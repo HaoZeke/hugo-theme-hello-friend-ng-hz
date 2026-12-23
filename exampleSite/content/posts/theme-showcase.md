@@ -172,7 +172,7 @@ def trace(matrix: list[list[float]]) -> float:
 
 ## Mathematical Typesetting with MathJax
 
-MathJax 3 loads automatically whenever `math: true` is set or TeX delimiters appear in the rendered prose.[^3] Inline expressions such as the squared-exponential kernel \( k(\mathbf{x}, \mathbf{x}') = \sigma_f^2 \exp\bigl(-\|\mathbf{x} - \mathbf{x}'\|_2^2 / (2\ell^2)\bigr) \) and convergence criterion \( \|\nabla E(\mathbf{x})\|_\infty < 10^{-5}\,\mathrm{eV/\mathring{A}} \) align seamlessly with surrounding text.
+MathJax 4 loads automatically whenever `math: true` is set or TeX delimiters appear in the rendered prose.[^3] Inline expressions such as the squared-exponential kernel \( k(\mathbf{x}, \mathbf{x}') = \sigma_f^2 \exp\bigl(-\|\mathbf{x} - \mathbf{x}'\|_2^2 / (2\ell^2)\bigr) \) and convergence criterion \( \|\nabla E(\mathbf{x})\|_\infty < 10^{-5}\,\mathrm{eV/\mathring{A}} \) align seamlessly with surrounding text.
 
 Display equations scroll safely inside narrow viewports without causing horizontal page overflow:
 
@@ -230,7 +230,7 @@ Markdown tables render through `_default/_markup/render-table.html` inside a foc
 | JSON Feed 1.1 | `[outputs]` | No | `feed.json` |
 | Reproducible code panel | `data/post_code.toml` | Copy only | HTML |
 | BibTeX citation card | Built-in (`cite-this-page`) | Copy only | `@online` |
-| MathJax 3 equations | `math: true` | Yes | TeX CHTML |
+| MathJax 4 equations | `math: true` | Yes | TeX CHTML |
 | Littlefoot footnotes | `littlefoot = true` | Progressive | HTML |
 
 Native `<details>` disclosures work out of the box for supplementary derivations, logs, or benchmark tables:
@@ -270,4 +270,4 @@ The theme ships opt-in partials, shortcodes, assets, and footer badges for compa
 
 [^1]: Every interactive enhancement (copy buttons, native Popover API footnotes, full-text search, and theme toggling) degrades gracefully when JavaScript is disabled.
 [^2]: The external pre-paint script (`assets/js/theme-init.ts`) runs synchronously before first paint with SHA-512 SRI (strict-CSP compatible, no `'unsafe-inline'`) so light and dark readers never see a flash of unstyled colors.
-[^3]: Enabling `[markup.goldmark.extensions.passthrough]` in `config.toml` passes inline and display TeX delimiters straight through to MathJax 3 or build-time KaTeX (`[params.math] engine = "katex"`) without requiring escaped backslashes or underscores.
+[^3]: Enabling `[markup.goldmark.extensions.passthrough]` in `config.toml` passes inline and display TeX delimiters straight through to MathJax or build-time KaTeX (`[params.math] engine = "katex"`) without requiring escaped backslashes or underscores.
