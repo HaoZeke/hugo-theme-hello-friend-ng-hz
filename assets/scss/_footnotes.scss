@@ -72,53 +72,16 @@
   }
 
   .footnote-popover {
-    position: fixed;
     inset: auto;
     left: var(--fn-left, 1rem);
     top: var(--fn-top, 1rem);
-    margin: 0;
-    padding: 0;
     inline-size: min(24rem, calc(100vw - 1.5rem));
     max-block-size: min(55dvh, 22rem);
-    overflow: auto;
-    overscroll-behavior: contain;
-    background-color: var(--bg-secondary);
-    color: var(--fg);
-    border: 1px solid var(--border-control);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-md);
-    font-family: var(--font-sans);
-    font-size: 0.92rem;
-    line-height: #{$body-line-height};
-    opacity: 0;
-    transform: translateY(4px);
-    transition:
-      opacity var(--transition),
-      transform var(--transition),
-      overlay var(--transition) allow-discrete,
-      display var(--transition) allow-discrete;
-
-    &:popover-open {
-      opacity: 1;
-      transform: translateY(0);
-
-      @starting-style {
-        opacity: 0;
-        transform: translateY(4px);
-      }
-    }
+    line-height: $body-line-height;
+    @include popover-box;
 
     &__head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-      padding: 0.4rem 0.75rem;
-      border-block-end: 1px solid var(--border);
-      background-color: var(--bg-header);
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      color: var(--fg-secondary);
+      @include popover-head;
     }
 
     &__title {
@@ -126,30 +89,9 @@
     }
 
     &__close {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-inline-size: var(--touch-target);
-      min-block-size: var(--touch-target);
       padding: 0;
-      border: 1px solid transparent;
-      border-radius: var(--radius-sm);
-      background: transparent;
-      color: var(--fg-secondary);
       font-size: 1.15rem;
-      line-height: 1;
-      cursor: pointer;
-
-      &:where(:hover, :focus-visible) {
-        color: var(--fg);
-        background-color: var(--highlight);
-        border-color: var(--border-control);
-      }
-
-      &:focus-visible {
-        outline: 2px solid var(--focus-ring);
-        outline-offset: 2px;
-      }
+      @include popover-button;
     }
 
     &__body {
