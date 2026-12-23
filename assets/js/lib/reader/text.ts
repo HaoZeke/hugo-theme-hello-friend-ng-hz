@@ -14,7 +14,7 @@ const LEFT_OUT =
   "button, .footnote-ref, .footnote-backref, .chapter-meta, .ln, .lnt, .code-block__header, .screen-reader-text";
 
 /** The part of the text that is in one node: a text node, a picture or a formula. */
-interface Piece {
+export interface Piece {
   node: Text | Element;
   start: number;
   end: number;
@@ -89,6 +89,19 @@ export function boxAt({ pieces }: ChapterText, offset: number): DOMRect | undefi
   const piece = pieces[index];
   const [box] = piece ? boxesOf(piece, Math.max(0, offset - piece.start)) : [];
   return box ?? firstShown(pieces, index + 1)?.boxes[0];
+}
+
+/** Whether the text at a place has a line on the page. It has none while it is folded away. */
+export function isOnPage({ pieces }: ChapterText, offset: number): boolean {
+  const piece = pieces[indexAt(pieces, offset)];
+  return piece !== undefined && [...boxesOf(piece)].length > 0;
+}
+
+/** The element whose lines a node stands in, such as a paragraph. A link within a line does not count. */
+export function blockOf(node: Node): Element | null {
+  let element = node.parentElement;
+  while (element && INLINE.has(element.localName)) element = element.parentElement;
+  return element;
 }
 
 /** The element of a chapter with this ID. Something else on the page can have the same one. */
