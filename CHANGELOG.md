@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.6.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.5.0..v4.6.0) - 2026-12-23
+#### Features
+- (**code**) let readers run and change the R code of an article - ([27467de](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/27467de1075e73356dc2c67acdd7111bdc6e792c)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**scripts**) run R code in a worker of the page - ([0f5a1df](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/0f5a1df02d1b81ebfa02431606c675682794673a)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**scripts**) fetch R for the browser and the packages of a site - ([93a5de8](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/93a5de84b8bb3574b67ac1611888f502d9bfc252)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**example**) show R code that readers can run - ([75fdd90](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/75fdd90ec0b93e0adfb0a5771b2e5f27751209e6)) - [@HaoZeke](https://github.com/HaoZeke)
+- explain how readers can run the code of an article - ([3c0188b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/3c0188b880be20b0b367e602675efcd1aa5a40de)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**browser**) give a whole file four minutes - ([f15b331](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f15b33187a4aa49158f9a138e98c01f0376400ce)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**browser**) run code with R itself - ([17be68d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/17be68d4b1435d5ac61c902955ac22a374fb19a9)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**browser**) give each file the headers that the site has for it - ([f2a1a01](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f2a1a016ebd001a4c13bb31f4adbae589d6a9bd1)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**code**) check which listings get the marks to run - ([80a599c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/80a599c1a8cb2d2fbe1e6f242dfc4ddd73d31d17)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**code**) try the runs of code with a stand-in for R - ([783b6f3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/783b6f3b754ef9a61d896810671277e049ea8cc0)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Refactoring
+- (**scripts**) share how the code of a listing is read - ([5e1e227](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/5e1e2276a5108f029dd830a897651a3cf8ff04e3)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.5.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.4.0..v4.5.0) - 2026-12-23
 #### Features
 - (**epub**) say in a book where the site keeps each image - ([f9766cf](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f9766cf20b7b442fe903062849a9262d07fcf2ba)) - [@HaoZeke](https://github.com/HaoZeke)
