@@ -334,6 +334,26 @@ jobs:
           page="$(feeds 'url = "https://owlrss.example.com/"')"
           test "$(grep -o 'href="https://owlrss.example.com/"' <<< "$page" | wc -l)" -eq 2
 
+      - name: Verify which fonts a page asks for first
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content"
+          printf '%s\n' '---' 'title: Page' '---' 'Text.' > "$site/content/page.md"
+          # Builds the site with these settings, and prints the fonts of its home page and of the other page.
+          fonts() {
+            printf '%s\n' 'baseURL = "https://example.com/"' "$@" > "$site/hugo.toml" &&
+              hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" > "$site/build.log" &&
+              for page in index page/index; do
+                grep -o '<link rel="preload" href="[^"]*" as="font"' "$site/public/$page.html" \
+                  | sed -E 's|.*/([^/]+)\.woff2".*|\1|' | paste -sd ' '
+              done
+          }
+          test "$(fonts)" = "$(printf '%s\n' 'Bookerly-Bold Geomanist-Regular' 'Bookerly-Bold Geomanist-Regular')"
+          test "$(fonts 'params.fonts.preload = "/fonts/Hack/Hack-Bold.woff2"' '[[cascade]]' 'target.kind = "page"' \
+            'params.fonts.preload = ["/fonts/Hack/Hack-Bold.woff2", "/fonts/Hack/Hack-Regular.woff2"]')" \
+            = "$(printf '%s\n' 'Hack-Bold' 'Hack-Bold Hack-Regular')"
+
       - name: Verify the warning about scripts of a site with an old name
         run: |
           set -euo pipefail

@@ -35,9 +35,9 @@
 </title>
 {{ end }}
 
-{{- /* The fonts of the headings and of the text. */ -}}
+{{- /* The fonts of the headings and of the text. A page can have a list of its own, also from "cascade". */ -}}
 {{- $preloadFonts := slice "/fonts/Bookerly/Bookerly-Bold.woff2" "/fonts/Geomanist/Geomanist-Regular.woff2" -}}
-{{- with site.Params.fonts -}}
+{{- with .Param "fonts" -}}
   {{- if and (reflect.IsMap .) (isset . "preload") -}}
     {{- $p := index . "preload" -}}
     {{- if reflect.IsSlice $p -}}

@@ -237,7 +237,15 @@ A page asks for the fonts of its headings and of its text before it has read its
   preload = ["/fonts/Inter-UI/Inter-UI-Bold.woff2", "/fonts/Inter-UI/Inter-UI-Regular.woff2"]
 ```
 
-Name only fonts that are on the first screen of every page.
+Name only fonts that are on the first screen of every page. For a font that only some pages use, give these pages a list of their own, in their front matter or with `cascade`:
+
+```toml
+[[cascade]]
+  [cascade.target]
+    kind = "page"
+  [cascade.params.fonts]
+    preload = ["/fonts/Bookerly/Bookerly-Bold.woff2", "/fonts/my-font/Regular.woff2"]
+```
 
 ### Fluid Sizing & OpenType Features
 
