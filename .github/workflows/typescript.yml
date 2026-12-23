@@ -32,7 +32,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: HaoZeke/capnp-ts
-          ref: 085d98389c8695b4e0d163c95a5c28bbf1c67eec # v0.1.2
+          ref: c238548bdd83a49a4c5ccfd70984fb223b0ddbf8 # v0.2.0
           path: capnp-ts
           persist-credentials: false
 
@@ -46,8 +46,8 @@ jobs:
           set -euo pipefail
           for file in assets/third-party/capnp/*.ts; do
             name="${file##*/}"
-            # NOTICE says what is different in these two.
-            case "${name}" in builder.ts | index.ts) continue ;; esac
+            # This one is not from capnp-ts. It exports the part the theme uses.
+            [[ "${name}" == index.ts ]] && continue
             diff -u "capnp-ts/packages/runtime/src/${name}" "${file}"
           done
 
@@ -61,7 +61,7 @@ jobs:
           capnp compile -o- schema/site_data.capnp > "${RUNNER_TEMP}/site_data.request"
           plugin="${PWD}/capnp-ts/packages/codegen/src/plugin.ts"
           cd "${RUNNER_TEMP}/generated"
-          node --experimental-transform-types --no-warnings "${plugin}" ../site_data.request
+          node "${plugin}" ../site_data.request
           diff -u site_data.ts "${GITHUB_WORKSPACE}/assets/js/capnp/site_data.ts"
 
   check:
