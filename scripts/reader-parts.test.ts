@@ -89,8 +89,7 @@ test("a place in a book is kept as a share of it, and leads back to the same pla
 });
 
 test("a place is found again by its words when the chapter has changed", () => {
-  const at = (text: string, offset: number, words: string): number =>
-    placeIn(text, { chapter: "", offset, words, share: 0, at: 0 });
+  const at = (text: string, offset: number, words: string): number => placeIn(text, { offset, words });
   assert.equal(at("New lines. The heat of the sun.", 0, "The heat"), 11);
   assert.equal(at("heat, heat and heat", 7, "heat"), 6, "the nearest one");
   assert.equal(at("heat, heat and heat", 12, "heat"), 15);

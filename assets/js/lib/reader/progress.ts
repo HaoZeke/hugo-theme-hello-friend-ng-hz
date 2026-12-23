@@ -68,7 +68,7 @@ export function wordsAt(content: string, offset: number): string {
 }
 
 /** Finds a place again. The chapter can have changed since, so the nearest place with these words counts. */
-export function placeIn(content: string, { offset, words }: Progress): number {
+export function placeIn(content: string, { offset, words }: Pick<Progress, "offset" | "words">): number {
   const at = Math.min(offset, content.length);
   const before = content.lastIndexOf(words, at);
   const after = content.indexOf(words, at);
