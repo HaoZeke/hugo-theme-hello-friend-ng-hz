@@ -28,6 +28,8 @@ css.PostCSS (dict "use" "autoprefixer" "noMap" true)
 
 `postcss`, `postcss-cli`, and `autoprefixer` have to be in the same `node_modules` folder then.
 
+The rule for the fade from one page to the next has moved from the style sheet to this file. Without its `<style>` element, pages change without the fade.
+
 ### Scripts of Your Own
 
 `babbler-count`, `keyboard-shortcuts`, and `smart-404` are written in TypeScript now too. Copies of templates can go on asking for the names in `.js`. But if your site has a file of its own with one of these names in `assets/js/`, rename it to `.ts`, or it no longer replaces the theme's file.

@@ -21,6 +21,8 @@
 {{- $themeColorDark := site.Params.themeColorDark | default site.Params.themeColor | default $faviconThemeColor | default "#252627" -}}
 <meta name="theme-color" content="{{ $themeColorLight }}" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="{{ $themeColorDark }}" media="(prefers-color-scheme: dark)" />
+{{- /* Fades from one page to the next. Chrome decides on that when it reads "<body>", which can be before the style sheet arrives. */}}
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
 <link rel="canonical" href="{{ .Permalink }}" />
 {{ hugo.Generator }}
 {{ block "title" . }}

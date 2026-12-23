@@ -1,11 +1,5 @@
 @use "config" as *;
 
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
-  }
-}
-
 @layer base {
   :root {
     accent-color: var(--link);

@@ -16,10 +16,6 @@ after(async () => {
 const { rows, postWith } = site;
 const post = rows.find(({ section }) => section === "posts") ?? assert.fail("The site has no posts");
 
-// Chrome can look for @view-transition before the stylesheet has arrived. It then shows the
-// next page without the fade, and reports this.
-const MISSED_FADE = /^InvalidStateError: Transition was aborted because of invalid state\. ViewTransition opt-in disabled/;
-
 // No other host can be reached here, so a frame that should show one has a page of the browser in it.
 const EMPTY_FRAME = /^Failed to execute 'postMessage' on 'DOMWindow': .* recipient window's origin \('null'\)/;
 
@@ -29,7 +25,7 @@ const problems: string[] = [];
 /** Opens a tab for a test. */
 async function openTab(t: TestContext, ...expected: RegExp[]): Promise<Tab> {
   const tab = await chrome.openTab();
-  const known = [MISSED_FADE, EMPTY_FRAME, ...expected];
+  const known = [EMPTY_FRAME, ...expected];
   t.after(async () => {
     await tab.close();
     for (const problem of tab.problems) {
