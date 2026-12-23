@@ -5,6 +5,39 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.5.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.4.0..v4.5.0) - 2026-12-23
+#### Features
+- (**epub**) say in a book where the site keeps each image - ([f9766cf](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f9766cf20b7b442fe903062849a9262d07fcf2ba)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**js**) read a book on a page of the site - ([fdf0dcb](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/fdf0dcb3d280ccf09e31fe66146eea2a2f518425)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**js**) list the contents of a book and search its text - ([f513daa](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f513daa3bbbc28d96c200a9fbf623c0f82b07baa)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**js**) show the chapters of a book, one at a time - ([dc500e8](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/dc500e8be8d653f1eea2357300d7f56315e3e419)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**js**) draw the formulas of one chapter after the other - ([d967eee](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d967eeee8b1a71a7e84292d0e2a41d90961a0722)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**js**) keep the look of a book and the place in it - ([0ffe51c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/0ffe51c81138d3e7b423f476534e227b1113e89e)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**js**) move through a chapter by scrolling or by pages - ([61ef68e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/61ef68e33ae189b90170df3da7071d9e35111014)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**js**) find places in the text of a chapter - ([c0288be](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c0288be136bb5c4d63ac97c2e8d36ff5fbac919f)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**js**) read the book of a series in the browser - ([6c098db](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6c098dbb93fd183b2d5d109c9bd0d5bbac0a9f00)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) add a page where the books of the series can be read - ([cbc243e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/cbc243e7dddfb2c6b4874be54800fcf3bed94b43)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**series**) lead from every series to its book in the browser - ([c9c0a94](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c9c0a94d300e717b0122c13fd6ec0c134e3ecc86)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**example**) write a unit that MathJax can show - ([913f88a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/913f88aca21917757da60e437c2e71a0b15a7030)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**reader**) say how to read the books of the series in the browser - ([75e9de1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/75e9de154d3dc7f57170ba8f3c6201bb309c4424)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**browser**) read every book of a site in Chrome - ([323c936](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/323c936d34dc7b14c831293d0e12762a2bddc839)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**browser**) keep the checks of texts in a module of their own - ([9284831](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9284831addae66285458fa42371fd0dfea16e827)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**browser**) turn the wheel, swipe, and press the keys that turn pages - ([0608662](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/0608662901cb3b1ec789f90b560792fac9947b70)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) open a book, turn its pages and come back to the last place - ([6d4da15](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6d4da15bc5b684b64757b55e75a0f5662626a2a6)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) try the flows, the keys and every part around the text - ([9a82f04](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9a82f04db07a46f98464032c633c385d4df2c476)) - [@HaoZeke](https://github.com/HaoZeke)
+- compare elements of a page without the window behind them - ([c6f9314](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c6f931411fb51d613e05fe4d2d80e9d16fca73a3)) - [@HaoZeke](https://github.com/HaoZeke)
+#### CI & Automation
+- check that every series leads to its book on the page for reading - ([1e60fdc](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/1e60fdce38caf85300993ab40b4c4f03039196db)) - [@HaoZeke](https://github.com/HaoZeke)
+- build the books for both example sites that Chrome opens - ([77b1005](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/77b1005b544f97302829a80f0430aea60e99f3aa)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Refactoring
+- (**js**) share how a list scrolls to its current line - ([895d558](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/895d5583345780f1c817e0aac4b9130ab7c4bc73)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**js**) split what works on a text from the scripts of a post - ([c3bc1c0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c3bc1c0a5ee0f7fcb08424f7345f673c3a332810)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.4.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.3.0..v4.4.0) - 2026-12-23
 #### Features
 - (**js**) show what a link leads to while the mouse rests on it - ([2b4c419](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2b4c4197292115c80338ba0cd1cb148f738ed9c5)) - [@HaoZeke](https://github.com/HaoZeke)
