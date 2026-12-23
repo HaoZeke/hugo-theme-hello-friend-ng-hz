@@ -337,7 +337,7 @@ Positional arguments: `0=token`, `1=title`, `2=mode`. Snake-case aliases (such a
 | `siteBase` | — | Optional `https://` web host override for the web component |
 | `apiBase` | — | Optional `https://` API host override for the web component |
 
-`assets/js/ookcite-embed.js` loads **only** on pages with an OokCite token, shortcode, or `.ook-copy`/`.ook-tools` markup. In `dialog` and `inline` modes, the web component loads on demand and syncs with live light/dark toggles; in `iframe` mode, `theme`, `compact`, `hide_header`, `group_by`, and `limit` are passed via query parameters with `postMessage` theme sync (`ookcite:theme`) and auto-height resizing (`ookcite:resize`).
+`assets/js/ookcite-embed.ts` loads **only** on pages with an OokCite token, shortcode, or `.ook-copy`/`.ook-tools` markup. In `dialog` and `inline` modes, the web component loads on demand and syncs with live light/dark toggles. A copied entry is announced to screen readers, and the buttons that open an abstract or a BibTeX entry say whether it is open. In `iframe` mode, `theme`, `compact`, `hide_header`, `group_by`, and `limit` are passed via query parameters with `postMessage` theme sync (`ookcite:theme`) and auto-height resizing (`ookcite:resize`).
 
 ### `ookcite-work` (Single-Paper Citation Card)
 

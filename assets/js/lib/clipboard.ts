@@ -52,9 +52,10 @@ async function copyText(text: string): Promise<boolean> {
 
 /** The way of older browsers: a command copies what is selected in a field. */
 function copyFromField(text: string): boolean {
-  const focused = document.activeElement;
+  const outer = document.activeElement;
+  const focused = outer?.shadowRoot?.activeElement ?? outer;
   // While a dialog is open, nothing outside it can be selected.
-  const field = append(focused?.closest("dialog") ?? document.body, "textarea", "clipboard-proxy");
+  const field = append(outer?.closest("dialog") ?? document.body, "textarea", "clipboard-proxy");
   field.value = text;
   field.readOnly = true;
   field.focus({ preventScroll: true });

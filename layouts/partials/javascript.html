@@ -209,7 +209,7 @@
 
 {{- $ookDisabled := and (ne .Site.Params.Ookcite nil) (not (partial "integration-enabled.html" .Site.Params.Ookcite)) -}}
 {{- if and (not $ookDisabled) (or (ne (partial "ookcite-token.html" .) "") (.HasShortcode "ookcite-collection") (.HasShortcode "ookcite-work") (.HasShortcode "ookcite-bib") (.HasShortcode "ookcite-reading-list") (in .Content "ook-copy") (in .Content "ook-tools")) }}
-{{- $ookciteJS := resources.Get "js/ookcite-embed.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $ookciteJS := resources.Get "js/ookcite-embed.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $ookciteJS.RelPermalink }}" integrity="{{ $ookciteJS.Data.Integrity }}"></script>
 {{- end }}
 

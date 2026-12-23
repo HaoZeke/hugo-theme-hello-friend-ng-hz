@@ -10,6 +10,18 @@ export function sendToFrame(frame: HTMLIFrameElement, origin: string, message: o
   frame.contentWindow?.postMessage(message, origin);
 }
 
+/** Runs when a page has loaded in one of these frames, also in one that is added later. */
+export function onFrameLoad(frames: string, run: (frame: HTMLIFrameElement) => void): void {
+  // A "load" event does not bubble, but it can be captured.
+  document.addEventListener(
+    "load",
+    ({ target }) => {
+      if (target instanceof HTMLIFrameElement && target.matches(frames)) run(target);
+    },
+    true,
+  );
+}
+
 /** Runs for every message from the page in one of these frames, and for no other. */
 export function onFrameMessage(
   frames: string,
