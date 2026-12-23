@@ -586,6 +586,7 @@ test("DocSearch opens with a key, and the search page takes over when Algolia do
   await tab.until(isReady);
   // Chrome puts the focus in the field, and DocSearch listens for Escape one frame later.
   await tab.run(() => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve))));
+  assert.deepEqual(await tab.namesOf("dialog"), ["Search"]);
   await tab.press("Escape");
   await tab.until(() => document.querySelector(".DocSearch-Modal") === null);
   await tab.press("/");

@@ -2,6 +2,7 @@
 // site's own search page takes over whenever DocSearch does not work.
 
 import { isDialogOpen, isDocSearchOpen } from "./lib/dialog.ts";
+import { describeDocSearch } from "./lib/docsearch-window.ts";
 import { byId, isCommandK, isEditable, isPlainClick, isSlash } from "./lib/dom.ts";
 import { fileLoader } from "./lib/load-file.ts";
 import { once, withTimeout } from "./lib/once.ts";
@@ -73,10 +74,12 @@ function mountQuickSearch(container: HTMLElement | null, pageSearch: HTMLInputEl
     return Object.assign(Object.create(client), { search });
   };
 
-  const returnFocusOnClose = (): void => {
+  /** Describes the window when it opens, and gives the focus back when it closes. */
+  const watchWindow = (): void => {
     let wasOpen = false;
     const observer = new MutationObserver(() => {
       const isOpen = isDocSearchOpen();
+      if (isOpen && !wasOpen) describeDocSearch();
       if (wasOpen && !isOpen && returnTo) {
         // The footer link is gone once the button of the widget has taken its place.
         (returnTo.isConnected ? returnTo : widgetButton())?.focus({ preventScroll: true });
@@ -119,7 +122,7 @@ function mountQuickSearch(container: HTMLElement | null, pageSearch: HTMLInputEl
     if (!button) throw new Error("DocSearch did not add its button");
     button.setAttribute("aria-label", "Search");
     button.setAttribute("aria-keyshortcuts", "Control+k Meta+k /");
-    returnFocusOnClose();
+    watchWindow();
     return button;
   });
 
