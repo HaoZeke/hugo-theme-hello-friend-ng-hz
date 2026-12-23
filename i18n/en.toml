@@ -102,6 +102,9 @@ other = "Toggle one sentence per line"
 [shortcutToggleLinkPreviews]
 other = "Turn link previews on or off"
 
+[shortcutRunCode]
+other = "Run the code that you edit"
+
 [shortcutShowHelp]
 other = "Show or hide keyboard shortcuts"
 

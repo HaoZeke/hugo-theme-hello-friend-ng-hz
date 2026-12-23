@@ -85,7 +85,8 @@ const KEYS = {
   o: { code: "KeyO", windowsVirtualKeyCode: 79, text: "o" },
 };
 const CONTROL = 2;
-const PATIENCE = 10_000;
+/** How long something in the page can take, in milliseconds. R alone needs some seconds to start. */
+const PATIENCE = 20_000;
 
 // The protocol has hundreds of messages, and few of their fields are used here.
 type Fields = any;

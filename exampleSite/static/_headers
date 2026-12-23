@@ -1,0 +1,13 @@
+# What the server sends with each file, on hosts that read this file, such as Cloudflare Pages.
+
+# All scripts of the theme are files, so the policy can refuse those that are written into a page.
+/*
+  Content-Security-Policy: default-src 'self' https:; script-src 'self' https: 'wasm-unsafe-eval'; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data:; object-src 'none'
+
+# R makes code from text, which no page has to allow for that. It runs in a worker with a policy of its own.
+/webr/r/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; connect-src 'self'
+  Cache-Control: public, max-age=31536000, immutable
+/webr/packages/*
+  Cache-Control: public, max-age=31536000, immutable

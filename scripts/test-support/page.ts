@@ -200,7 +200,7 @@ export function click(target: EventTarget, init: MouseEventInit = {}): MouseEven
   return event;
 }
 
-export function type(field: HTMLInputElement, text: string): void {
+export function type(field: HTMLInputElement | HTMLTextAreaElement, text: string): void {
   field.value = text;
   field.dispatchEvent(new Event("input", { bubbles: true }));
 }

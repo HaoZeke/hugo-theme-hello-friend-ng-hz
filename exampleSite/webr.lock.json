@@ -1,0 +1,18 @@
+{
+  "wanted": [
+    "glue"
+  ],
+  "without": [],
+  "webr": {
+    "version": "0.6.1",
+    "integrity": "sha512-dOyIK2ul4zbtrbylcfSdgS8uC7vygr6f4uUbCVJaqpKaPlSNo2cr+cjjI1RgzrS5GSiwAmrmVSI++M8fTnQupg=="
+  },
+  "packages": {
+    "glue": {
+      "version": "1.8.1",
+      "license": "MIT + file LICENSE",
+      "needs": [],
+      "sha256": "b4fee129d54ecf9245e06dc4d12545b11ad4935fe06a654db69d39838193a417"
+    }
+  }
+}
