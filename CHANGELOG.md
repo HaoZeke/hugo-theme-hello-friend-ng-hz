@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v4.0.2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/b9e27a861e28d02c3b24e2286bab2812b47af740..v4.0.2) - 2026-12-23
+#### Bug Fixes
+- (**packages**) start and end no line of figures with a dot - ([6b6badc](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6b6badc035ebafada104ebca28398c89779e137b)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**toc**) keep the count beside the title in the side column - ([b9e27a8](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b9e27a861e28d02c3b24e2286bab2812b47af740)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.0.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/1326eeb5fac278ac3d3f0458eee7810a35413b90..v4.0.1) - 2026-12-23
 #### Bug Fixes
 - (**footnotes**) keep the text in its place when the numbers become buttons - ([f0ca064](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f0ca0645ac3aaddf31196b2fae4e0e4852a75e33)) - [@HaoZeke](https://github.com/HaoZeke)
