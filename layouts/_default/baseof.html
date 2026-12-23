@@ -38,7 +38,7 @@
             {{- $meerkatChart = strings.TrimSpace (printf "%v" .) -}}
           {{- end -}}
         {{- end -}}
-        {{- $hasPlot := or (findRE `\bclass="[^"]*\bplot\b` .Content 1) (ne $meerkatChart "") -}}
+        {{- $hasPlot := or (findRE `\bclass="[^"]*\bplot\b` .Content 1) (ne $meerkatChart "") (eq .Layout "reader") -}}
         {{- if $hasPlot }}
           {{ with resources.Get "figures/plot-ink.svg" }}{{ .Content | safeHTML }}{{ end }}
         {{- end }}

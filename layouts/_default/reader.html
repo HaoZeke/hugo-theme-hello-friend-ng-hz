@@ -1,0 +1,55 @@
+{{ define "main" }}
+{{- /*
+  The books of the series, and a reader that opens one of them. "?book=<name>" in the address says
+  which one, see js/reader.ts. Without JavaScript, this is a list of books to download.
+*/ -}}
+{{- $books := slice -}}
+{{- with site.Taxonomies.series -}}
+  {{- range .Alphabetical -}}
+    {{- $term := .Page -}}
+    {{- $read := partial "reader-href.html" (dict "term" $term) -}}
+    {{- if $read -}}
+      {{- $minutes := 0 -}}
+      {{- range $term.Pages }}{{ $minutes = add $minutes .ReadingTime }}{{ end -}}
+      {{- $epub := partial "series-epub-href.html" $term -}}
+      {{- $books = $books | append (dict
+        "title" ($term.LinkTitle | markdownify | plainify | htmlUnescape | strings.TrimSpace)
+        "name" (strings.TrimPrefix "series-" (path.BaseName $epub))
+        "read" $read
+        "epub" $epub
+        "posts" $term.RelPermalink
+        "chapters" (len $term.Pages)
+        "minutes" $minutes
+        "updated" (index $term.Pages.ByDate.Reverse 0).Date.Unix
+      ) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end }}
+<main class="posts reader-page" id="main-content" tabindex="-1">
+  <div class="reader-shelf" data-reader-shelf>
+    <h1>{{ .Title }}</h1>
+    {{- with .Content }}
+    <div class="archive-intro">{{ . }}</div>
+    {{- end }}
+    <noscript><p>{{ i18n "readerNeedsScript" | default "To read a book here, turn on JavaScript. Every e-reader can open the EPUB files." }}</p></noscript>
+    <p role="status" data-reader-unknown hidden>{{ i18n "readerUnknown" | default "This book is not here. These are the books of this site." }}</p>
+    <ul class="reader-shelf__books" role="list">
+      {{- range sort $books "updated" "desc" }}
+      <li class="reader-book" data-reader-book="{{ .name }}" data-title="{{ .title }}" data-epub="{{ .epub }}" data-posts="{{ .posts }}">
+        {{- /* The color stays the same when other books come. */}}
+        <a class="reader-book__cover" href="{{ .read }}" data-cover="{{ mod (hash.FNV32a (path.BaseName .epub)) 7 }}">
+          <span class="reader-book__title">{{ .title }}</span>
+          <span class="reader-book__progress" data-reader-progress hidden></span>
+        </a>
+        <p class="reader-book__facts">{{ i18n "chapterCount" .chapters | default (printf "%d chapters" .chapters) }} <span aria-hidden="true">·</span> {{ i18n "readingTimeShort" .minutes | default (printf "%d min" .minutes) }}</p>
+        <p class="archive-feeds" data-pagefind-ignore>
+          <a class="archive-feeds__link" href="{{ .posts }}" aria-label="{{ i18n "postsOf" (dict "Title" .title) | default (printf "Posts of %s" .title) }}">{{ i18n "posts" | default "Posts" }}</a>
+          <a class="archive-feeds__link archive-feeds__link--epub" href="{{ .epub }}" type="application/epub+zip" download aria-label="Download {{ .title }} as EPUB 3">EPUB</a>
+        </p>
+      </li>
+      {{- end }}
+    </ul>
+  </div>
+  {{ partial "reader-frame.html" . }}
+</main>
+{{ end }}

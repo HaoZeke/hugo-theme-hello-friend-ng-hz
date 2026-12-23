@@ -1,5 +1,5 @@
 {{- /*
   Whether a page has previews of what its links lead to: an article with links, where the site or
-  the page has turned them on.
+  the page has turned them on. The links in an open book mostly lead to another part of it.
 */ -}}
-{{- return (and .IsPage (partial "integration-enabled.html" (.Param "linkPreviews")) (in .Content "<a ")) -}}
+{{- return (and .IsPage (ne .Layout "reader") (partial "integration-enabled.html" (.Param "linkPreviews")) (in .Content "<a ")) -}}

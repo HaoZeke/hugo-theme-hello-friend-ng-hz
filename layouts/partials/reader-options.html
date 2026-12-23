@@ -1,0 +1,46 @@
+{{- /*
+  How a book looks. The markup holds what is usual, and js/lib/reader/options.ts keeps the choice of
+  the reader. Every name here is a "data-*" attribute of the reader in scss/reader.scss.
+*/ -}}
+{{- $choices := slice
+  (dict "name" "flow" "title" (i18n "readerFlow" | default "Reading flow") "usual" "pages" "values" (slice
+    (slice "pages" (i18n "readerFlowPages" | default "Pages"))
+    (slice "scroll" (i18n "readerFlowScroll" | default "Scroll"))))
+  (dict "name" "font" "title" (i18n "readerFont" | default "Font") "usual" "serif" "values" (slice
+    (slice "serif" (i18n "readerFontSerif" | default "Serif"))
+    (slice "sans" (i18n "readerFontSans" | default "Sans"))
+    (slice "system" (i18n "readerFontSystem" | default "System"))))
+  (dict "name" "lines" "title" (i18n "readerLines" | default "Space between lines") "usual" "normal" "values" (slice
+    (slice "tight" (i18n "readerSmall" | default "Small"))
+    (slice "normal" (i18n "readerMedium" | default "Medium"))
+    (slice "loose" (i18n "readerLarge" | default "Large"))))
+  (dict "name" "width" "title" (i18n "readerWidth" | default "Length of lines") "usual" "normal" "values" (slice
+    (slice "narrow" (i18n "readerShort" | default "Short"))
+    (slice "normal" (i18n "readerMedium" | default "Medium"))
+    (slice "wide" (i18n "readerLong" | default "Long"))))
+  (dict "name" "align" "title" (i18n "readerAlign" | default "Alignment") "usual" "start" "values" (slice
+    (slice "start" (i18n "readerAlignStart" | default "Left"))
+    (slice "justify" (i18n "readerAlignJustify" | default "Justified"))))
+-}}
+<div class="reader__sheet" id="reader-options" role="dialog" aria-label="{{ i18n "readerOptionsTitle" | default "Reading options" }}" popover>
+  <label class="reader__switch"><input type="checkbox" role="switch" autocomplete="off" data-reader-theme><span>{{ i18n "readerDark" | default "Dark theme" }}</span></label>
+  <form autocomplete="off" data-reader-form>
+    <div class="reader__size">
+      <label for="reader-size">{{ i18n "readerSize" | default "Size of the text" }}</label>
+      <output for="reader-size" aria-live="off">100 %</output>
+      <input id="reader-size" type="range" name="size" min="80" max="220" step="10" value="100" autofocus>
+    </div>
+    {{- range $choices }}
+    {{- $choice := . }}
+    <fieldset class="reader__choice">
+      <legend>{{ .title }}</legend>
+      {{- range .values }}
+      {{- $value := index . 0 }}
+      <label><input type="radio" name="{{ $choice.name }}" value="{{ $value }}"{{ if eq $value $choice.usual }} checked{{ end }}><span>{{ index . 1 }}</span></label>
+      {{- end }}
+    </fieldset>
+    {{- end }}
+    <label class="reader__switch"><input type="checkbox" role="switch" name="hyphens"><span>{{ i18n "readerHyphens" | default "Break long words" }}</span></label>
+    <button type="reset">{{ i18n "readerReset" | default "Back to the usual look" }}</button>
+  </form>
+</div>
