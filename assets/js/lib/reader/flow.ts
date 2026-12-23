@@ -237,8 +237,9 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   const { signal } = stop;
   const sizes = new ResizeObserver(refresh);
   sizes.observe(view);
-  // The box of the text has the size of a page, whatever is in it.
-  for (const type of ["toggle", "load"]) box.addEventListener(type, refresh, { capture: true, signal });
+  // The box of the text has the size of a page, whatever is in it. Words stand in the place of an
+  // image that has not come.
+  for (const type of ["toggle", "load", "error"]) box.addEventListener(type, refresh, { capture: true, signal });
   document.addEventListener("mathjax:typeset", refresh, { signal });
   document.fonts?.addEventListener("loadingdone", refresh, { signal });
   // The words that the browser has found stay in view while its search bar takes room from the page.

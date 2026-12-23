@@ -807,6 +807,16 @@ test("a picture has come before the reader turns to its page", async (t) => {
   assert.equal(await tab.run(() => window.isInView(document.querySelector("#last-picture"))), true);
 });
 
+test("no page is missing when the pictures do not come", async (t) => {
+  const tab = await openTab(t, 390, 844);
+  await tab.block(["gif", "jpeg", "jpg", "png", "svg", "webp"].map((type) => `*.${type}*`));
+  const hasPicture = (): boolean => document.querySelector("[data-reader-text] img") !== null;
+  if (!(await findChapter(tab, () => tab.run(hasPicture)))) return skip(t, "picture in a book");
+  await tab.run(settle, true);
+  const { pages } = await tab.run(findPlace);
+  assert.equal((await tab.run(lookAtPages)).last, pages);
+});
+
 test("a text that scrolls stays in its place when something above it grows, and leads to the next chapter", async (t) => {
   const tab = await openTab(t, 900);
   const book = await findChapter(tab, ({ chapter, chapters, pages }) => chapter < chapters && pages > 3);

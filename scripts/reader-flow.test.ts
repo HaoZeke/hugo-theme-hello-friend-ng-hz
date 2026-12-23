@@ -80,6 +80,16 @@ test("larger letters make more pages, and the first words in view stay there", (
   assert.equal(flow.place(), 50);
 });
 
+test("the pages are counted again when something in the text has got another size", (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  flow.open(text, "start");
+  for (const [type, size, count] of [["load", 2, 10], ["error", 1, 5], ["toggle", 2, 10]] as const) {
+    enlarge(size);
+    frameOf().text.firstElementChild?.dispatchEvent(new Event(type)); // It does not bubble.
+    assert.deepEqual(flow.page(), { at: 0, count }, type);
+  }
+});
+
 test("another place in view can be the one that stays there", (t) => {
   const pages = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
   pages.flow.open(pages.text, "start");
