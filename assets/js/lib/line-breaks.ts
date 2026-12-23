@@ -34,6 +34,7 @@ export const NO_TEXT = [
   ".cite-this-page",
   ".collection-controls",
   ".command-palette",
+  ".csl-entry", // It has a period after each of its parts.
   ".footnote-popover",
   ".littlefoot-footnote",
   ".littlefoot__popover",
