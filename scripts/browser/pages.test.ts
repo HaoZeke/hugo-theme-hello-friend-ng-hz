@@ -159,6 +159,43 @@ test("the text of buttons that are pressed can be read in forced colors", async 
   t.diagnostic(`Pressed: ${pressed.join(", ")}`);
 });
 
+/** Empty fields whose example is too faint in a theme, each with its contrast. */
+const faintExamples = (theme: string): string[] => {
+  document.documentElement.dataset.theme = theme;
+  document.body.classList.toggle("dark-theme", theme === "dark");
+  const pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  if (!pen) throw new Error("This browser cannot draw");
+  const luminanceOf = (color: string): number => {
+    pen.fillStyle = color;
+    pen.fillRect(0, 0, 1, 1);
+    const [red = 0, green = 0, blue = 0] = [...pen.getImageData(0, 0, 1, 1).data].map((part) => {
+      const share = part / 255;
+      return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const backgroundOf = (element: Element): string => {
+    const { backgroundColor } = getComputedStyle(element);
+    const below = backgroundColor === "rgba(0, 0, 0, 0)" ? element.parentElement : null;
+    return below ? backgroundOf(below) : backgroundColor;
+  };
+  return [...document.querySelectorAll<HTMLInputElement>("input[placeholder]")].flatMap((field) => {
+    const colors = [getComputedStyle(field, "::placeholder").color, backgroundOf(field)];
+    const [dark = 0, light = 0] = colors.map(luminanceOf).sort((a, b) => a - b);
+    const contrast = (light + 0.05) / (dark + 0.05);
+    return contrast < 4.5 ? [`${field.placeholder} ${contrast.toFixed(2)}`] : [];
+  });
+};
+
+test("the examples in empty fields can be read in both themes", async (t) => {
+  const tab = await openTab(t);
+  await tab.reduceMotion();
+  for (const page of ["/404.html", "/packages/", "/posts/", "/series/", "/stats/", post.link]) {
+    await tab.go(page);
+    for (const theme of ["light", "dark"]) assert.deepEqual(await tab.run(faintExamples, theme), [], page);
+  }
+});
+
 test("no Copy button lies on code, on phones and on wide screens", async (t) => {
   const tab = await openTab(t);
   const posts = rows.filter(({ section }) => section === "posts").slice(0, 10);

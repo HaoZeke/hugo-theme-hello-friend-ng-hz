@@ -264,11 +264,6 @@
       outline-offset: 1px;
       border-color: var(--link);
     }
-
-    &::placeholder {
-      color: var(--fg-secondary);
-      opacity: 1;
-    }
   }
 
   .packages-filter__status {

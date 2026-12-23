@@ -77,10 +77,6 @@
       max-inline-size: none;
     }
 
-    &::placeholder {
-      color: var(--fg-secondary);
-    }
-
     &:focus-visible {
       outline: 2px solid var(--focus-ring);
       outline-offset: 1px;

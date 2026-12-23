@@ -24,6 +24,12 @@
     font-size: inherit;
   }
 
+  // The gray that browsers take is too faint on a dark page.
+  ::placeholder {
+    color: var(--fg-secondary);
+    opacity: 1;
+  }
+
   p,
   figcaption {
     text-wrap: pretty;
