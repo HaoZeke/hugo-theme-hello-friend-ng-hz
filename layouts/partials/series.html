@@ -5,7 +5,12 @@
     {{- if $epubHref }}
     <div class="series-index__head">
       <h2><a href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a></h2>
-      <a class="archive-feeds__link archive-feeds__link--epub" href="{{ $epubHref }}" type="application/epub+zip" download aria-label="Download {{ $seriesTitle }} as EPUB 3">EPUB</a>
+      <span class="archive-feeds">
+        {{- with partial "reader-href.html" (dict "term" . "page" $) }}
+        <a class="archive-feeds__link" href="{{ . }}" aria-label="Read {{ $seriesTitle }} as a book">{{ i18n "readBook" | default "Read" }}</a>
+        {{- end }}
+        <a class="archive-feeds__link archive-feeds__link--epub" href="{{ $epubHref }}" type="application/epub+zip" download aria-label="Download {{ $seriesTitle }} as EPUB 3">EPUB</a>
+      </span>
     </div>
     {{- else }}
     <h2><a href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a></h2>

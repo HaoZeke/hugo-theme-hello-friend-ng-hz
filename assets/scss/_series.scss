@@ -52,7 +52,7 @@
       margin: 0;
     }
 
-    .archive-feeds__link {
+    .archive-feeds {
       flex-shrink: 0;
     }
   }
@@ -136,9 +136,7 @@
   }
 
   @media print {
-    .series-position,
-    .series-index .archive-feeds__link--epub,
-    .collection-list .archive-feeds__link--epub {
+    .series-position {
       display: none;
     }
   }
