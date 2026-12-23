@@ -1464,7 +1464,7 @@ Configure `[params.author]` in `hugo.toml` to emit linked `schema.org` JSON-LD `
 - Homepage emits `@graph` combining `schema.org/WebSite` (`publisher` linked by `@id`) and `schema.org/Person` (`identifier`, `sameAs`, `alternateName`).
 - Single pages in configured content sections (`posts`, `snippets`, etc.) emit `@graph` combining `schema.org/BlogPosting` (linking matching authors to the `Person` entity) and `schema.org/Person`, plus `<meta name="prism.genre" content="blogentry">` for Zotero and reference managers.
 - `[[params.social]]` entries with `rel` containing `me`, `[params.author].sameAs`, and `orcid` automatically populate `<link rel="me">` in `<head>`.
-- The description of a page is `description` in its front matter. Without one, it is the text before the first heading, or, where an article begins with a heading, the text below it. `llms.txt` and the JSON feed use the same text.
+- The description of a page is `description` in its front matter. Without one, it is the first text that stands before a heading, a note, code, a table or a figure. It has no footnote numbers, and entries of a list get a full stop between them. `llms.txt` and the JSON feed use the same text.
 - OpenGraph (skipped only when `params.isTheme = true`), Twitter Cards (`summary_large_image` when a page image or cover is present), and Schema microdata are included automatically.
 - For scoping custom site assets to specific page types (`home`, `single`, `list`, `all`), see [Custom Stylesheets & Scripts](customization.md#custom-stylesheets--scripts-customcss--customjs) in the Customization Guide.
 

@@ -4,15 +4,27 @@
   keeps its text but not its header bar or its line numbers.
   Usage: partial "plain-text.html" (dict "html" (or .Description .Summary) "length" 160)
 
-  With "lead" true, it is the text before the first heading. Where an article begins with a
-  heading, it is the text below it. The words of a heading would run into those around them.
+  With "lead" true, it is the first text that stands before a heading, a note, code, a table or a
+  figure, whose words would run into it. It has no numbers of footnotes, and a paragraph or an
+  entry of a list that ends without a full stop gets one. An article with nothing but such parts
+  keeps all of its text.
 */ -}}
 {{- $html := .html | default "" | replaceRE `(?s)<div class="code-block__header">.*?</div>` "" -}}
 {{- $text := "" -}}
 {{- if .lead -}}
-  {{- $heading := "\x1e" -}}
-  {{- range split ($html | replaceRE `(?is)<h[1-6]\b.*?</h[1-6]>` $heading) $heading -}}
-    {{- if not $text -}}{{- $text = partial "search-text.html" . -}}{{- end -}}
+  {{- /* Two characters that no text has: "\x1e" for each part to leave out, "\x1f" for the end of a paragraph. */ -}}
+  {{- $lead := $html | replaceRE `(?is)\s*<sup\b[^>]*\bid="?fnref[^>]*>.*?</sup>|<div class="footnotes".*` "" -}}
+  {{- $lead = $lead | replaceRE `(?is)<h[1-6]\b.*?</h[1-6]>|<pre\b.*?</pre>|<table\b.*?</table>|<figure\b.*?</figure>|<details\b.*?</details>|<aside\b.*?</aside>` "\x1e" -}}
+  {{- /* A note of Org mode, and a paragraph in bold that serves as a heading. */ -}}
+  {{- $lead = $lead | replaceRE `(?is)<div class="[^"]*\balert\b[^"]*">\s*(?:<div class="alert-heading">.*?</div>)?.*?</div>|<p\b[^>]*>\s*<strong>[^<]*</strong>\s*</p>` "\x1e" -}}
+  {{- $lead = $lead | replaceRE `(?i)</(?:p|li|dt|dd)>` "\x1f" -}}
+  {{- range split $lead "\x1e" -}}
+    {{- if not $text -}}
+      {{- $text = strings.Trim (partial "search-text.html" . | replaceRE "[\\s\x1f]*\x1f[\\s\x1f]*" "\x1f") "\x1f " -}}
+    {{- end -}}
   {{- end -}}
+  {{- $text = $text | replaceRE "([.!?:;,…。！？：；、][\\p{Pe}\\p{Pf}\"']*)\x1f" "$1 " -}}
+  {{- $text = $text | replaceRE "([\\p{Latin}\\p{Greek}\\p{Cyrillic}\\p{N}\\p{Pe}\\p{Pf}\"'%])\x1f" "$1. " -}}
+  {{- $text = replace $text "\x1f" " " -}}
 {{- end -}}
 {{- return (($text | default (partial "search-text.html" $html)) | truncate .length | htmlUnescape) -}}
