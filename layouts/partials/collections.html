@@ -91,14 +91,14 @@
           <div class="collection-head">
             <a class="collection-link" href="{{ $term.RelPermalink }}">
               <span class="collection-title">{{ $term.LinkTitle | markdownify }}</span>
-              <span class="topic-count">{{ $count }} {{ i18n "entryCountUnit" $count | default (cond (eq $count 1) "entry" "entries") }}{{ if and $series (gt $totalMin 0) }}<span aria-hidden="true"> · </span>{{ i18n "readingTimeShort" $totalMin | default (printf "%d min" $totalMin) }}{{ end }}</span>
+              <span class="topic-count">{{ $count }} {{ i18n "entryCountUnit" $count | default (cond (eq $count 1) "entry" "entries") }}{{ if and $series (gt $totalMin 0) }} <span aria-hidden="true">·</span> {{ i18n "readingTimeShort" $totalMin | default (printf "%d min" $totalMin) }}{{ end }}</span>
             </a>
             <a class="archive-feeds__link archive-feeds__link--epub" href="{{ $epubHref }}" type="application/epub+zip" download aria-label="Download {{ $entry.titlePlain }} as EPUB 3">EPUB</a>
           </div>
           {{- else }}
           <a class="collection-link" href="{{ $term.RelPermalink }}">
             <span class="collection-title">{{ $term.LinkTitle | markdownify }}</span>
-            <span class="topic-count">{{ $count }} {{ i18n "entryCountUnit" $count | default (cond (eq $count 1) "entry" "entries") }}{{ if and $series (gt $totalMin 0) }}<span aria-hidden="true"> · </span>{{ i18n "readingTimeShort" $totalMin | default (printf "%d min" $totalMin) }}{{ end }}</span>
+            <span class="topic-count">{{ $count }} {{ i18n "entryCountUnit" $count | default (cond (eq $count 1) "entry" "entries") }}{{ if and $series (gt $totalMin 0) }} <span aria-hidden="true">·</span> {{ i18n "readingTimeShort" $totalMin | default (printf "%d min" $totalMin) }}{{ end }}</span>
           </a>
           {{- end }}
           {{- if $term.Content }}
