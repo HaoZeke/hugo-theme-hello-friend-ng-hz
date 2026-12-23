@@ -181,7 +181,7 @@ enableMissingTranslationPlaceholders = false
   # lowercaseStarts = false
   # maxWidth = 80
   # extraAbbreviations = ["Fig", "Eq"]
-  # wasm = "/snapper-wasm/snapper_fmt.js" # optional browser WASM fallback
+  # wasm = "/snapper-wasm/snapper_fmt.js" # where the site has Snapper for the browser
 
 [params.meerkat]
   enabled = true

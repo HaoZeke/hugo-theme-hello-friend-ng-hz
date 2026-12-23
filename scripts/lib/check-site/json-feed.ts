@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from "node:util";
 import { text } from "../../../assets/js/lib/json.ts";
 import { linkedPath } from "./addresses.ts";
 import { namesOf } from "./authors.ts";
-import { elementsIn } from "./elements.ts";
+import { elementsIn } from "../elements.ts";
 import { checkLinks } from "./links.ts";
 import { articleAt, entryName, fieldsOf, readListing } from "./listing.ts";
 import { type Page, readContent } from "./page.ts";

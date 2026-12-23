@@ -2,6 +2,7 @@
   "name": "hello-friend-ng-hz",
   "version": "3.2.1",
   "private": true,
+  "type": "module",
   "description": "A fast, accessible Hugo theme for technical blogs and research notes.",
   "author": "Rohit Goswami <rgoswami@ieee.org>",
   "license": "MIT",
@@ -13,7 +14,7 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "test": "node --test scripts/*.test.mjs scripts/*.test.ts",
+    "test": "node --test scripts/*.test.ts",
     "test:browser": "node --test --test-timeout=60000 scripts/browser/*.test.ts",
     "test:packed-files": "node --test scripts/built-site/packed-files.test.ts",
     "typecheck": "tsc -p . && tsc -p scripts"

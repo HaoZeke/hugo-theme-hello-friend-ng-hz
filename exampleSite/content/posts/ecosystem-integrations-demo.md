@@ -30,7 +30,7 @@ Use the shortcode below to add an in-page control, or rely on the global header/
 
 Scientific posts often mix narrative text with identifiers and units.
 Readers using screen magnification appreciate when sentences do not sprawl across the entire viewport width.
-Snapper records cut points at build time (or runs via WASM or pure-JS fallback in the browser) so toggling semantic breaks does not reflow math or code blocks.
+The start of each sentence is marked after the build or in the browser, and code blocks and mathematics stay as they are.
 
 {{< no-sembr >}}
 Identifiers such as `10.5281/zenodo.0000001` and inline math like \(E = mc^2\) stay intact even when semantic breaks are enabled elsewhere.

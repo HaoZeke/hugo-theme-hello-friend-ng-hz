@@ -9,28 +9,9 @@
 <script src="{{ $secureJS.RelPermalink }}" integrity="{{ $secureJS.Data.Integrity }}" async></script>
 
 {{- if partial "snapper-active.html" . }}
-{{- $sembr := resources.Get "js/sembr.js" | resources.Minify | resources.Fingerprint "sha512" }}
-{{- $snapperWasm := "" -}}
-{{- $snapperDefault := "" -}}
-{{- with .Site.Params.Snapper -}}
-  {{- if reflect.IsMap . -}}
-    {{- with .wasm -}}
-      {{- $w := strings.TrimSpace (printf "%v" .) -}}
-      {{- if and $w (not (hasPrefix $w "//")) (not (in $w ":")) (not (in $w `\`)) (not (in $w "..")) (not (findRE $badURLChars $w 1)) -}}
-        {{- $trimmedWasm := strings.TrimPrefix "/" $w -}}
-        {{- if and $trimmedWasm (not (hasPrefix $trimmedWasm "/")) -}}
-          {{- with try (urls.Parse $trimmedWasm) -}}
-            {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) -}}
-              {{- $snapperWasm = $trimmedWasm | relURL -}}
-            {{- end -}}
-          {{- end -}}
-        {{- end -}}
-      {{- end -}}
-    {{- end -}}
-    {{- with .default -}}{{- $snapperDefault = printf "%v" . -}}{{- end -}}
-  {{- end -}}
-{{- end }}
-<script src="{{ $sembr.RelPermalink }}" integrity="{{ $sembr.Data.Integrity }}" defer{{ with $snapperWasm }} data-snapper-wasm="{{ . }}"{{ end }}{{ with $snapperDefault }} data-sembr-default="{{ . }}"{{ end }}></script>
+{{- $snapper := partial "snapper-config.html" . }}
+{{- $sembr := resources.Get "js/sembr.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script src="{{ $sembr.RelPermalink }}" integrity="{{ $sembr.Data.Integrity }}" defer data-sembr-default="{{ $snapper.default }}"{{ with $snapper.wasm }} data-snapper-wasm="{{ . }}"{{ end }}></script>
 {{- end }}
 
 {{- $hasFootnotes := and .IsPage (in .Content "footnote-ref") -}}
@@ -228,7 +209,7 @@
 
 {{- $ookDisabled := and (ne .Site.Params.Ookcite nil) (not (partial "integration-enabled.html" .Site.Params.Ookcite)) -}}
 {{- if and (not $ookDisabled) (or (ne (partial "ookcite-token.html" .) "") (.HasShortcode "ookcite-collection") (.HasShortcode "ookcite-work") (.HasShortcode "ookcite-bib") (.HasShortcode "ookcite-reading-list") (in .Content "ook-copy") (in .Content "ook-tools")) }}
-{{- $ookciteJS := resources.Get "js/ookcite-embed.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $ookciteJS := resources.Get "js/ookcite-embed.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $ookciteJS.RelPermalink }}" integrity="{{ $ookciteJS.Data.Integrity }}"></script>
 {{- end }}
 

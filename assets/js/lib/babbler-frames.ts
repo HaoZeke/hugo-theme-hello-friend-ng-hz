@@ -2,7 +2,7 @@
 // use, and they say how high they are.
 
 import { currentTheme, followTheme } from "./color-theme.ts";
-import { fitFrame, onFrameMessage, sendToFrame } from "./frames.ts";
+import { fitFrame, onFrameLoad, onFrameMessage, sendToFrame } from "./frames.ts";
 import { httpsOrigin } from "./urls.ts";
 
 const FRAMES = "#ttech-comments iframe, iframe[data-babbler-frame]";
@@ -28,16 +28,7 @@ function sendTheme(frame: HTMLIFrameElement): void {
 
 export function mountBabblerFrames(): void {
   followTheme(() => document.querySelectorAll<HTMLIFrameElement>(FRAMES).forEach(sendTheme));
-
-  // Babbler's own script can add its frame later, so this listens for all of them at once.
-  // A "load" event does not bubble, but it can be captured.
-  document.addEventListener(
-    "load",
-    ({ target }) => {
-      if (target instanceof HTMLIFrameElement && target.matches(FRAMES)) sendTheme(target);
-    },
-    true,
-  );
+  onFrameLoad(FRAMES, sendTheme); // Babbler's own script can add its frame later.
   onFrameMessage(FRAMES, originOf, (frame, { type, height }) => {
     if (type === "ttech-comments-theme-request") sendTheme(frame);
     if (type === "ttech-comments-resize") fitFrame(frame, height, 120, 12_000);

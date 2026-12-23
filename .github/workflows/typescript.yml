@@ -78,14 +78,16 @@ jobs:
             > exampleSite/content/notes/note.md
           echo 'HUGO_PARAMS_SEARCH_SEARCHABLESECTIONS=["posts", "notes"]' >> "${GITHUB_ENV}"
 
-      - name: Build exampleSite with packed data files
+      - name: Build exampleSite with packed data files, and a line for each sentence
         env:
           HUGO_ENVIRONMENT: production
           HUGO_PARAMS_DATAFORMAT: capnp
+          HUGO_PARAMS_SNAPPER_DEFAULT: "on"
         run: |
           set -euo pipefail
           hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --minify --gc
           node scripts/encode-site-data.ts exampleSite/public data/write-access.json
+          node scripts/prepare-snapper.ts exampleSite/public --wasm scripts/test-support/snapper
 
       - name: Read the packed data files with the script that the pages name
         run: SITE=exampleSite/public npm run test:packed-files
@@ -98,10 +100,12 @@ jobs:
           HUGO_PARAMS_ALGOLIA_APPID: EXAMPLE
           HUGO_PARAMS_ALGOLIA_INDEXNAME: posts
           HUGO_PARAMS_ALGOLIA_APIKEY: example
+          HUGO_PARAMS_SNAPPER_DEFAULT: "on"
         run: |
           set -euo pipefail
           hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --destination public-docsearch --minify --gc
           bash scripts/build-pagefind.sh exampleSite/public-docsearch --force-language en
+          node scripts/prepare-snapper.ts exampleSite/public-docsearch --wasm scripts/test-support/snapper
 
       - name: Open the site with the command palette in Chrome
         run: SITE=exampleSite/public WITHOUT=DocSearch npm run test:browser

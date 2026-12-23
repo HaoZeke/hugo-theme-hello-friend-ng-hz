@@ -12,7 +12,7 @@ import {
   valuesOf,
   withTag,
   wordsOf,
-} from "./elements.ts";
+} from "../elements.ts";
 import type { Report } from "./site.ts";
 import { usesImportant } from "./styles.ts";
 

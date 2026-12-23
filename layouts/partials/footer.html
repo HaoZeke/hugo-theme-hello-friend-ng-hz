@@ -36,23 +36,23 @@
                 {{- $dsCssUrl := strings.TrimSpace (printf "%v" (index $alg "docsearchcss" | default "")) -}}
                 {{- $dsCssSri := strings.TrimSpace (printf "%v" (index $alg "docsearchcssintegrity" | default "")) -}}
                 {{- if not $dsCssUrl -}}
-                  {{- with resources.Get "vendor/docsearch/style.min.css" -}}
+                  {{- with resources.Get "third-party/docsearch/style.min.css" -}}
                     {{- $dsCSS := . | resources.Fingerprint "sha384" -}}
                     {{- $dsCssUrl = $dsCSS.RelPermalink -}}
                     {{- $dsCssSri = $dsCSS.Data.Integrity -}}
                   {{- else -}}
-                    {{- errorf "missing assets/vendor/docsearch/style.min.css" -}}
+                    {{- errorf "missing assets/third-party/docsearch/style.min.css" -}}
                   {{- end -}}
                 {{- end -}}
                 {{- $dsJsUrl := strings.TrimSpace (printf "%v" (index $alg "docsearchjs" | default "")) -}}
                 {{- $dsJsSri := strings.TrimSpace (printf "%v" (index $alg "docsearchjsintegrity" | default "")) -}}
                 {{- if not $dsJsUrl -}}
-                  {{- with resources.Get "vendor/docsearch/docsearch.umd.js" -}}
+                  {{- with resources.Get "third-party/docsearch/docsearch.umd.js" -}}
                     {{- $dsJS := . | resources.Fingerprint "sha384" -}}
                     {{- $dsJsUrl = $dsJS.RelPermalink -}}
                     {{- $dsJsSri = $dsJS.Data.Integrity -}}
                   {{- else -}}
-                    {{- errorf "missing assets/vendor/docsearch/docsearch.umd.js" -}}
+                    {{- errorf "missing assets/third-party/docsearch/docsearch.umd.js" -}}
                   {{- end -}}
                 {{- end -}}
                 {{- $searchUrl := "search/" | relLangURL -}}

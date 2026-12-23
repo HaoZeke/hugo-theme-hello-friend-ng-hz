@@ -77,9 +77,19 @@ async function expectNoJump(t: TestContext, path: string, parts: string[]): Prom
   await Promise.all(WIDTHS.map(compare));
 }
 
+const isOnSite = async (path: string): Promise<boolean> => (await fetch(new URL(path, site.origin))).ok;
+
 for (const path of ["/", "/posts/", "/series/", "/categories/", "/tags/", "/stats/", "/packages/", "/search/"]) {
   test(`nothing on ${path} moves when the scripts come`, async (t) => {
-    if (!(await fetch(new URL(path, site.origin))).ok) return skip(t, path);
+    if (!(await isOnSite(path))) return skip(t, path);
+    await expectNoJump(t, path, [...HEADER, "#main-content", ".footer"]);
+  });
+}
+
+// Pages of text, which not every site has.
+for (const path of ["/about/", "/colophon/", "/tools/"]) {
+  if (!(await isOnSite(path))) continue;
+  test(`nothing on ${path} moves when the scripts come`, async (t) => {
     await expectNoJump(t, path, [...HEADER, "#main-content", ".footer"]);
   });
 }
@@ -94,6 +104,43 @@ test("the start of the latest post does not move when the scripts come", async (
   const link = await site.postWith(/\sclass="?post-content\b/);
   if (!link) return skip(t, "post");
   await expectNoJump(t, link, [...HEADER, ".post-content > *"]);
+});
+
+/** Whether each sentence after the first starts at the left edge of its paragraph, and what a copy of one gets. */
+const lookAtSentences = (): { starts: boolean[]; copy: string } => {
+  const marks = [...document.querySelectorAll(".post-content > p:not(:has(br)) > .snapper-br")];
+  const starts = marks.map((mark) => {
+    const text = document.createRange();
+    text.setStartAfter(mark);
+    if (mark.parentElement?.lastChild) text.setEndAfter(mark.parentElement.lastChild);
+    const left = text.getClientRects()[0]?.left ?? Number.NaN;
+    return Math.abs(left - (mark.parentElement?.getBoundingClientRect().left ?? 0)) < 1;
+  });
+  const paragraph = marks[0]?.parentElement;
+  if (paragraph) getSelection()?.selectAllChildren(paragraph);
+  return { starts, copy: String(getSelection()) };
+};
+
+test("each sentence has its line before the scripts come, and a copy of the text has no more lines", async (t) => {
+  const link = await site.postWith(/\sclass="?snapper-br\b/);
+  if (!link) return skip(t, "sentences on lines of their own");
+  await expectNoJump(t, link, [...HEADER, ".snapper-br"]);
+
+  const tab = await openTab(t, 1000);
+  const letCome = await tab.holdScripts((address) => !address.includes("/theme-init."));
+  await tab.go(link, "painted");
+  const { starts, copy } = await tab.run(lookAtSentences);
+  assert.ok(starts.length, "No paragraph has two sentences");
+  assert.deepEqual(starts.filter((isAtStart) => !isAtStart), []);
+  assert.match(copy, /[^\n]{20}/);
+  assert.doesNotMatch(copy, /\n/);
+
+  await letCome();
+  await tab.until(() => document.querySelector(".sembr-toggle:not([hidden])") !== null);
+  await tab.click(".sembr-toggle");
+  const joined = await tab.run(lookAtSentences);
+  assert.ok(joined.starts.includes(false), "The button has not joined the lines");
+  assert.equal(joined.copy, copy);
 });
 
 /**

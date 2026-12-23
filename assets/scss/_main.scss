@@ -227,19 +227,10 @@
     user-select: none;
   }
 
-  // Semantic line breaks reading mode (toggled by sembr.js)
-  [data-sembr="on"] [data-snapper-preline="1"] {
-    white-space: pre-line;
-  }
-
-  [data-sembr="on"] .snapper-br {
-    display: block;
-    block-size: 0;
-    overflow: hidden;
-  }
-
-  [data-sembr="on"] .snapper-br > span {
-    display: none;
+  // A new line in front of a sentence, which is no part of the text when somebody copies it. See sembr.ts.
+  [data-sembr="on"] .snapper-br::before {
+    content: "\a";
+    white-space: pre;
   }
 
   // Inert offscreen proxy for clipboard fallback (must not reveal on :focus)

@@ -1,7 +1,28 @@
-{{- /* Extract validated Snapper configuration options from [params.snapper] for HTML data attributes. */ -}}
-{{- $out := dict -}}
+{{- /*
+  Extract validated Snapper configuration options from [params.snapper] for HTML data attributes.
+  "default" is always there: it tells the scripts that this page can have a line for each sentence.
+*/ -}}
+{{- $out := dict "default" "off" -}}
 {{- $cfg := site.Params.Snapper -}}
 {{- if reflect.IsMap $cfg -}}
+  {{- with index $cfg "default" -}}
+    {{- if in (slice "on" "true" "1" "yes") (lower (strings.TrimSpace (printf "%v" .))) -}}
+      {{- $out = merge $out (dict "default" "on") -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- with index $cfg "wasm" -}}
+    {{- $w := strings.TrimSpace (printf "%v" .) -}}
+    {{- $path := strings.TrimPrefix "/" $w -}}
+    {{- if and $path (not (hasPrefix $path "/")) (not (in $w ":")) (not (in $w "..")) (not (findRE `[\x00-\x1f\x7f\s\\<>"'\x60]` $w 1)) -}}
+      {{- with try (urls.Parse $path) -}}
+        {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) -}}
+          {{- $out = merge $out (dict "wasm" (relURL $path)) -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
   {{- with index $cfg "engine" -}}
     {{- $eng := lower (strings.TrimSpace (printf "%v" .)) -}}
     {{- if in (slice "auto" "precomputed" "wasm" "js") $eng -}}

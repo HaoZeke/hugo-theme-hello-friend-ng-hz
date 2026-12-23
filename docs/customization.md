@@ -449,7 +449,7 @@ Any file you place in your site's `layouts/` or `i18n/` directory overrides the 
 | `layouts/_default/rss.xml` | Customize RSS feed sorting or item elements |
 | `i18n/en.toml` (or `de`, `es`, `fr`, `hi`, `it`, `pt-br`) | Customize UI strings (`readingTime`, `tableOfContents`, `wordCount`, `notFound`, `archives`, `home`, `postAvailable`) |
 
-A template or partial that loads a script from `assets/js/` has to build it with `js.Build`, as the theme's own files do. Since version 3, most of these scripts end in `.ts`. A copy from an older version still asks for the `.js` file, and a script of your own that replaces one of the theme's needs the new name as well. [Upgrading](upgrading.md) says what to change.
+A template or partial that loads a script from `assets/js/` has to build it with `js.Build`, as the theme's own files do. All of these scripts end in `.ts`. A copy from an older version still asks for the `.js` file, and a script of your own that replaces one of the theme's needs the new name as well. [Upgrading](upgrading.md) says what to change.
 
 The filters in `archive-filter.html`, `collections.html`, `meerkat-rollup.html`, `meerkat-contributions.html`, `ookcite-reading-list.html`, and `layouts/tags/list.html` show only when the script finds all of their parts. The same is true for the pages of a long conversation in `webmention.html`. A script looks for its parts by `data-` attributes, `id`s, and classes, so keep those in your copy. The archive filter also needs those in `archive-year.html`.
 
