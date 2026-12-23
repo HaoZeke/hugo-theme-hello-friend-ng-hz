@@ -112,13 +112,23 @@ function escapedTwice(): string[] {
     .filter((text) => /&(?:amp|hellip|[mn]dash|[lr][ds]quo);/.test(text));
 }
 
-test("the main pages and the latest posts have no text with entity codes", async (t) => {
+/** Words that a screen reader reads as one, since the space between them is in a part that is hidden from it. */
+const joinedWords = (): string[] =>
+  [...document.querySelectorAll('main [aria-hidden="true"]')].flatMap(({ previousSibling, nextSibling }) => {
+    const [before, after] = [previousSibling?.textContent ?? "", nextSibling?.textContent ?? ""];
+    return /\w$/.test(before) && /^\w/.test(after) ? [`${before.slice(-20)}${after.slice(0, 20)}`] : [];
+  });
+
+test("the main pages and the latest posts have no text with entity codes or with joined words", async (t) => {
   const tab = await openTab(t);
+  await tab.go("/series/");
+  const series = await tab.run(() => document.querySelector<HTMLAnchorElement>(".collection-link")?.pathname);
   const pages = ["/", "/posts/", "/series/", "/tags/", "/stats/", "/packages/", "/search/", "/404.html"];
   const latest = rows.slice(0, 10).map(({ link }) => link);
-  for (const page of [...pages, ...latest]) {
+  for (const page of [...pages, ...(series ? [series] : []), ...latest]) {
     await tab.go(page);
     assert.deepEqual(await tab.run(escapedTwice), [], page);
+    assert.deepEqual(await tab.run(joinedWords), [], page);
   }
 });
 

@@ -13,7 +13,7 @@
       {{- partial "feed-links.html" (dict "page" . "epub" $epubHref) -}}
     </div>
     {{- if gt $count 0 }}
-    <p class="series-summary">{{ $count }} {{ if eq $count 1 }}part{{ else }}parts{{ end }}{{ if gt $totalMin 0 }}<span aria-hidden="true"> · </span>{{ $totalMin }} min total read{{ end }}</p>
+    <p class="series-summary">{{ $count }} {{ if eq $count 1 }}part{{ else }}parts{{ end }}{{ if gt $totalMin 0 }} <span aria-hidden="true">·</span> {{ $totalMin }} min total read{{ end }}</p>
     {{- end }}
     {{ with .Content }}<div class="archive-intro">{{ . }}</div>{{ end }}
     {{ partial "series-list.html" (dict "term" . "current" nil) }}
