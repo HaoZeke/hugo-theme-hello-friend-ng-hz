@@ -167,6 +167,16 @@ export function find<Kind extends HTMLElement>(selector: string, root: ParentNod
   return match;
 }
 
+/**
+ * Fails unless this is the expected element, or none. assert.equal() would write down both elements
+ * with everything that hangs on them. That is the whole window, and it takes all memory.
+ */
+export function expectElement(element: Element | null | undefined, expected: Element | null | undefined): void {
+  if ((element ?? null) === (expected ?? null)) return;
+  const [found, wanted] = [element, expected].map((each) => each?.outerHTML.slice(0, 80) ?? "no element");
+  throw new Error(`Found ${found}, not ${wanted}`);
+}
+
 /** The text of every element that matches. */
 export function textsOf(selector: string, root: ParentNode = document): string[] {
   return [...root.querySelectorAll(selector)].map((element) => element.textContent ?? "");

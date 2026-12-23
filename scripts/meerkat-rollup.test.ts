@@ -7,6 +7,7 @@ import {
   choose,
   click,
   comeBack,
+  expectElement,
   find,
   openPage,
   press,
@@ -150,7 +151,7 @@ test("an item has to match every word, and one button brings everything back", a
 
   click(find("[data-meerkat-clear]"));
   assert.equal(filter.value, "");
-  assert.equal(document.activeElement, filter);
+  expectElement(document.activeElement, filter);
   assert.equal(empty.hidden, true);
   assert.equal(shown().length, 3);
 });

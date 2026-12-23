@@ -6,7 +6,19 @@ import { organizationsFromJson } from "../assets/js/lib/write-access.ts";
 import { fetchPackedWriteAccess } from "../assets/js/site-data-reader.ts";
 import { encodeWriteAccess } from "./lib/site-data.ts";
 import { answerFetches, answerImports } from "./test-support/network.ts";
-import { choose, click, comeBack, find, openPage, press, settle, textsOf, type, until } from "./test-support/page.ts";
+import {
+  choose,
+  click,
+  comeBack,
+  expectElement,
+  find,
+  openPage,
+  press,
+  settle,
+  textsOf,
+  type,
+  until,
+} from "./test-support/page.ts";
 
 const CATALOG = `
   <section data-packages-catalog>
@@ -205,7 +217,7 @@ test("a query without a match offers a button that clears it", async (t) => {
 
   click(part("[data-pkg-filter-clear]"));
   assert.equal(filter.value, "");
-  assert.equal(document.activeElement, filter);
+  expectElement(document.activeElement, filter);
   assert.equal(empty.hidden, true);
   assert.equal(location.search, "");
 });
@@ -324,7 +336,7 @@ test("organizations are filtered and sorted, and the meters compare them", async
   t.mock.timers.tick(250);
   assert.equal(status.textContent, "1 of 3 organizations");
   assert.equal(press(filter, "ArrowDown").defaultPrevented, true);
-  assert.equal(document.activeElement, organization("lab"));
+  expectElement(document.activeElement, organization("lab"));
 
   type(filter, "zzz");
   assert.equal(empty.hidden, false);
@@ -332,7 +344,7 @@ test("organizations are filtered and sorted, and the meters compare them", async
   t.mock.timers.tick(250);
   assert.equal(status.textContent, "No matching organizations");
   click(part("[data-wa-org-clear]"));
-  assert.equal(document.activeElement, filter);
+  expectElement(document.activeElement, filter);
   assert.equal(empty.hidden, true);
   assert.deepEqual(organizations(), ["Atoms", "lab", "tools"]);
   t.mock.timers.tick(250);
@@ -352,7 +364,7 @@ test("an organization shows its public repositories, and how many are private", 
   assert.equal(organization("lab").getAttribute("aria-controls"), panel.id);
   assert.equal(organization("lab").getAttribute("aria-pressed"), "true");
   assert.equal(title.textContent, "lab");
-  assert.equal(document.activeElement, title);
+  expectElement(document.activeElement, title);
   assert.equal(meta.textContent, "github github.com/lab · 6 repos · 4 public · 2 private (not listed)");
   assert.deepEqual(textsOf("[role=listitem]", list), ["arraysadmin", "plotswrite", "notesmaintain"]);
   for (const link of panel.querySelectorAll("a")) {
@@ -382,7 +394,7 @@ test("a name without an address that can be used is not a link", async (t) => {
   click(organization("old"));
   assert.equal(part("[data-wa-repos-meta]").textContent, "attic · 1 repo");
   assert.deepEqual(textsOf("[role=listitem]", part("[data-wa-repos-list]")), ["relicwrite"]);
-  assert.equal(part("[data-wa-repos]").querySelector("a"), null);
+  expectElement(part("[data-wa-repos]").querySelector("a"), null);
 });
 
 test("a forge narrows down the highlights and the organizations, also before those have arrived", async (t) => {

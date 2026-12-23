@@ -4,7 +4,19 @@ import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
 import { type Backends, mountArchiveSearch } from "../assets/js/lib/archive-page.ts";
 import type { SearchRequest, SearchResult, SearchResults } from "../assets/js/lib/search-results.ts";
-import { choose, click, comeBack, find, openPage, press, settle, textsOf, type, until } from "./test-support/page.ts";
+import {
+  choose,
+  click,
+  comeBack,
+  expectElement,
+  find,
+  openPage,
+  press,
+  settle,
+  textsOf,
+  type,
+  until,
+} from "./test-support/page.ts";
 
 const MARKUP = `
   <form class="search-container" hidden>
@@ -325,7 +337,7 @@ test("a search without results offers other topics and a way to start over", asy
   await untilStatus("Type at least two characters.");
   assert.equal(document.querySelectorAll("form :checked[type=checkbox]").length, 5);
   assert.equal(find<HTMLSelectElement>("#search-sort").value, "relevance");
-  assert.equal(document.activeElement, field());
+  expectElement(document.activeElement, field());
   assert.equal(location.search, "");
 
   click(find("[data-search-suggest]"));
@@ -370,18 +382,18 @@ test("the arrow keys lead through the results, and Escape leads back", async (t)
   const list = find("#search-results");
   const [first, second] = list.querySelectorAll("a");
   assert.equal(press(field(), "ArrowDown").defaultPrevented, true);
-  assert.equal(document.activeElement, first);
+  expectElement(document.activeElement, first);
   press(list, "ArrowDown");
-  assert.equal(document.activeElement, second);
+  expectElement(document.activeElement, second);
   press(list, "ArrowDown");
-  assert.equal(document.activeElement, second);
+  expectElement(document.activeElement, second);
   press(list, "ArrowUp");
   press(list, "ArrowUp");
-  assert.equal(document.activeElement, field());
+  expectElement(document.activeElement, field());
 
   press(field(), "ArrowDown");
   press(list, "Escape");
-  assert.equal(document.activeElement, field());
+  expectElement(document.activeElement, field());
   assert.equal(field().value, "rust");
   press(field(), "Escape");
   assert.equal(field().value, "");

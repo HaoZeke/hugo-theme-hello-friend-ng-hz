@@ -6,6 +6,7 @@ import { answerFetches } from "./test-support/network.ts";
 import {
   HIDDEN_DIALOGS,
   click,
+  expectElement,
   find,
   openPage,
   press,
@@ -85,7 +86,7 @@ test("the palette opens with commands and recent posts, and gives the focus back
   assert.equal(find("#footer-button").hidden, false);
   assert.equal(click(link).defaultPrevented, true);
   assert.equal(dialog().open, true);
-  assert.equal(document.activeElement, input());
+  expectElement(document.activeElement, input());
   await untilStatus("Quick commands and recent posts");
   assert.deepEqual(titles(), [
     "Copy page URL",
@@ -99,7 +100,7 @@ test("the palette opens with commands and recent posts, and gives the focus back
 
   click(find("[data-dialog-close]"));
   assert.equal(dialog().open, false);
-  assert.equal(document.activeElement, link);
+  expectElement(document.activeElement, link);
   await until(() => input().getAttribute("aria-expanded") === "false");
 });
 
@@ -226,7 +227,7 @@ test("# lists the sections of the page, and Enter goes to one", async (t) => {
   press(input(), "Enter");
   const heading = find("#memory-layout");
   assert.equal(dialog().open, false);
-  assert.equal(document.activeElement, heading);
+  expectElement(document.activeElement, heading);
   assert.equal(heading.getAttribute("tabindex"), "-1");
   assert.equal(location.hash, "#memory-layout");
 
@@ -246,13 +247,13 @@ test("commands lead to the parts of a page and to the rest of its series", async
   };
   await run("table of contents");
   assert.equal(find<HTMLDetailsElement>("#toc").open, true);
-  assert.equal(document.activeElement, find("#toc summary"));
+  expectElement(document.activeElement, find("#toc summary"));
   await run("source code");
-  assert.equal(document.activeElement, find("#article-code"));
+  expectElement(document.activeElement, find("#article-code"));
   await run("bibtex");
-  assert.equal(document.activeElement, find(".cite-this-page summary"));
+  expectElement(document.activeElement, find(".cite-this-page summary"));
   await run("discussion");
-  assert.equal(document.activeElement, find("#ttech-comments"));
+  expectElement(document.activeElement, find("#ttech-comments"));
   await run("callbacks");
   assert.deepEqual(visits, ["https://example.com/posts/part-3/"]);
 });
@@ -370,7 +371,7 @@ test("while the palette is open, its keys reach no other search", async (t) => {
 test("on the search page its own field takes the focus", async (t) => {
   await openSite(t, { markup: '<input id="search-query">' });
   assert.equal(click(find("#header-link")).defaultPrevented, true);
-  assert.equal(document.activeElement, find("#search-query"));
+  expectElement(document.activeElement, find("#search-query"));
   assert.equal(dialog().open, false);
   click(find("#footer-button"));
   assert.equal(dialog().open, true);

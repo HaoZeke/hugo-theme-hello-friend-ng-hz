@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
 import type {} from "../assets/js/quick-search.ts";
-import { HIDDEN_DIALOGS, click, comeBack, find, openPage, press, settle } from "./test-support/page.ts";
+import { HIDDEN_DIALOGS, click, comeBack, expectElement, find, openPage, press, settle } from "./test-support/page.ts";
 
 const INTEGRITY = `sha384-${"A".repeat(64)}`;
 const SEARCH_PAGE = "https://example.com/search/";
@@ -271,7 +271,7 @@ test("the focus goes back when DocSearch closes", async (t) => {
   await openDocSearch(await openSite(t), footerLink());
   await showDocSearch(true);
   await showDocSearch(false);
-  assert.equal(document.activeElement, find(".DocSearch-Button"));
+  expectElement(document.activeElement, find(".DocSearch-Button"));
 });
 
 test("links from DocSearch to this site open in the same tab", async (t) => {
@@ -366,11 +366,11 @@ test("a key that is held down opens DocSearch once", async (t) => {
 test("on the search page its own field takes the focus", async (t) => {
   const site = await openSite(t, { markup: SEARCH_FIELD });
   assert.equal(click(headerLink()).defaultPrevented, true);
-  assert.equal(document.activeElement, searchField());
+  expectElement(document.activeElement, searchField());
   assert.deepEqual([searchField().selectionStart, searchField().selectionEnd], [0, 4]);
   searchField().blur();
   assert.equal(reachesDocSearch(document.body, "/"), false);
-  assert.equal(document.activeElement, searchField());
+  expectElement(document.activeElement, searchField());
   assert.deepEqual(site.files, []);
 
   // The link in the footer is the way to Algolia from here.
@@ -382,7 +382,7 @@ test("on the search page the footer link leads to the field when there is no con
   const site = await openSite(t, { markup: SEARCH_FIELD });
   goOffline();
   click(footerLink());
-  assert.equal(document.activeElement, searchField());
+  expectElement(document.activeElement, searchField());
   assert.deepEqual(site.visits, []);
 });
 
