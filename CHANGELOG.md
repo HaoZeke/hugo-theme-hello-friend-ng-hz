@@ -3,6 +3,25 @@
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v4.0.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/191b50579d3a0b0ee4dc4d1628d6241a9c2dfb52..v4.0.0) - 2026-12-23
+#### Features
+- ![BREAKING](https://img.shields.io/badge/BREAKING-red) (**js**) put sentences on their lines before any other script comes - ([2192849](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/21928499f925bab480aa295099e626ed2aea336c)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- ![BREAKING](https://img.shields.io/badge/BREAKING-red) (**ookcite**) announce a copied entry, and ask for each list once - ([02379c2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/02379c2c1f73ccf9a37c820675ef740bfe389116)) - [@HaoZeke](https://github.com/HaoZeke)
+- ![BREAKING](https://img.shields.io/badge/BREAKING-red) (**search**) keep DocSearch for sites that use the theme as a module - ([992299a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/992299a610c5629413c992b393ec7f1bb71be0d7)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- say where the sentences come from, and what version 4 changes - ([a3843a6](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a3843a69ec93499b14864a8ac63a3b362064ae46)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**browser**) look at the sentences before and after the scripts come - ([bc7ed0c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/bc7ed0c1bdb766e867bbdc4602becf3900cca17c)) - [@HaoZeke](https://github.com/HaoZeke)
+- let an answered import have a default export - ([188a853](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/188a853b8c16e00434c0d7d13ab2a3d81a366471)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Build & Packaging
+- (**npm**) say that the scripts are ES modules - ([a775d37](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a775d376fcee60dbed64617ab3f2dfa561b27a3d)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Refactoring
+- ![BREAKING](https://img.shields.io/badge/BREAKING-red) (**js**) remove the names of scripts that ended in .js - ([48b1d73](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/48b1d730abc62ba3f4a9b321b6c23326a4f50f14)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**scripts**) let every command use the readers of parsed elements - ([191b505](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/191b50579d3a0b0ee4dc4d1628d6241a9c2dfb52)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v3.2.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/77e709fb0af3e48fd9465eb68724e02ddabcac0e..v3.2.1) - 2026-12-23
 #### Bug Fixes
 - (**assets**) give own files in static/ an address for each version - ([77e709f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/77e709fb0af3e48fd9465eb68724e02ddabcac0e)) - [@HaoZeke](https://github.com/HaoZeke)
