@@ -729,7 +729,7 @@ Opt in via `hugo.toml` (disable per page with `relatedPosts: false` or `backlink
 
 ## Semantic Line Breaks (Snapper)
 
-Enabling `[params.snapper]` adds a **"One sentence per line"** button to the footer of reading pages. The browser remembers the choice of each reader (in `localStorage`, under `"sembr"`). Code blocks, mathematics, tables, figures, controls, and everything with the class `no-sembr` stay as they are. The number of a footnote stays with its sentence, and a copied paragraph has no additional line breaks.
+Enabling `[params.snapper]` adds a **"One sentence per line"** button to the footer of reading pages. The browser remembers the choice of each reader (in `localStorage`, under `"sembr"`). Code blocks, mathematics, tables, figures, controls, the entries of a bibliography, and everything with the class `no-sembr` stay as they are. The number of a footnote stays with its sentence, and a copied paragraph has no additional line breaks.
 
 It needs nothing else: `enabled = true` is enough for a set of simple rules, which know common abbreviations. A site can also have its sentences found by [Snapper](https://snapper.turtletech.us/) itself, [after the build](#preparing-the-pages-after-the-build) or in the browser:
 

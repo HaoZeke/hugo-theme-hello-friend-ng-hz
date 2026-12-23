@@ -95,7 +95,7 @@ test("a copy of the page layout without the settings takes them from the script"
 });
 
 test("only text for reading gets marks", async (t) => {
-  const others = ["meerkat-rollup", "post-freshness", "cite-this-page", "no-sembr", "ttech-comments"];
+  const others = ["meerkat-rollup", "cite-this-page", "csl-entry", "link-preview", "no-sembr", "ttech-comments"];
   const parts = others.map((name) => `<div class="${name}"><p>One. Two.</p></div>`).join("");
   const page = openPost(t, `${parts}<p id="text">One. Two.</p>`, { sembrDefault: "on" });
   await page.run("sembr.ts");

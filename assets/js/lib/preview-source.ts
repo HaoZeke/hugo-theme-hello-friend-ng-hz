@@ -43,7 +43,7 @@ const MEDIA = "img, svg, math, canvas";
 const LEFT_OUT = [
   "script, style, link, template, iframe, object, embed, audio, video, dialog, form",
   "button, select, textarea, input:not([disabled])",
-  '.heading-anchor, sup[id*="fnref"], .footnote-backref, .sidenote',
+  '.heading-anchor, sup[id*="fnref"], .footnote-backref, .sidenote, .snapper-br',
 ].join();
 /** What only the original may have: its ID, its references to others, and what scripts have added to it. */
 const NOT_COPIED = [
@@ -55,6 +55,7 @@ const NOT_COPIED = [
   "tabindex",
   "data-folded",
   "data-lightbox-ready",
+  "data-snapper-done",
 ];
 /** Formulas in TeX, which MathJax sets on their own page only. */
 const TEX = /\\\(|\\\[|\$\$/;
