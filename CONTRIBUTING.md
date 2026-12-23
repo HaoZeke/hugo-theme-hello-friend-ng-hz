@@ -98,7 +98,7 @@ All theme styles must participate in the canonical cascade layer order declared 
 
 - Develop on topic branches branched from `develop` and merge back to `develop`.
 - Write [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `security:`, `perf:`, `refactor:`, `docs:`, `test:`, `build:`, `ci:`, `chore:`) verified via [Cocogitto](https://docs.cocogitto.io/) (`cog.toml`).
-- Releases merge `develop` into `main` (`--no-ff`) and tag with `v`-prefixed semver tags (`cog bump --auto`).
+- Releases merge `develop` into `main` (`--no-ff`) and tag with `v`-prefixed semver tags (`cog bump --auto`). The page of a release comes once the tests have passed on its tag.
 
 ## Pull Request Checklist
 
