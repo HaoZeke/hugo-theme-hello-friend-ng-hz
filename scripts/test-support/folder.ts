@@ -19,8 +19,13 @@ export function folderWith(t: TestContext, files: Record<string, string> = {}): 
   return folder;
 }
 
-/** Runs one of the scripts in this folder's parent as a command. */
+/** Runs one of the scripts in this folder's parent as a command, which has to end by itself. */
 export function runScript(name: string, ...options: string[]): SpawnSyncReturns<string> {
   const script = fileURLToPath(new URL(`../${name}`, import.meta.url));
-  return spawnSync(process.execPath, [script, ...options], { encoding: "utf8" });
+  const result = spawnSync(process.execPath, [script, ...options], { encoding: "utf8" });
+  if (result.status === null) {
+    const { signal, error, stderr } = result;
+    throw new Error(`${name} ended with ${signal ?? error}: ${stderr}`);
+  }
+  return result;
 }

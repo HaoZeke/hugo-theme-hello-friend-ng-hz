@@ -73,7 +73,7 @@
         {{- end }}
       </select>
     </div>
-    <span id="collection-count" class="collection-controls__count" data-collections-count role="status" aria-live="polite" aria-atomic="true"></span>
+    <span id="collection-count" class="collection-controls__count" data-collections-count role="status" aria-live="polite" aria-atomic="true">{{ len $prepared }} {{ $pluralNoun }}</span>
   </div>
   <div class="collection-empty no-sembr" data-collections-empty hidden data-pagefind-ignore>
     <p data-collections-empty-msg></p>

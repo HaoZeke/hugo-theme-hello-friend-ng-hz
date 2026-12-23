@@ -3,10 +3,9 @@
   {{ partial "collections.html" . }}
 {{- else }}
 {{- $author := dict -}}
-{{- $authorKey := or .Params.Title .Title -}}
 {{- with index (partial "site-data.html" .) "authors" -}}
   {{- if reflect.IsMap . -}}
-    {{- $found := or (index . $authorKey) (index . $.Data.Term) (index . (lower $authorKey)) -}}
+    {{- $found := or (index . $.Title) (index . $.Data.Term) (index . (lower $.Title)) -}}
     {{- if and $found (reflect.IsMap $found) -}}
       {{- $author = $found -}}
     {{- end -}}

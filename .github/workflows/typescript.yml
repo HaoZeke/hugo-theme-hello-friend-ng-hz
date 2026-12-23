@@ -25,8 +25,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The oldest version that package.json allows, and the current one.
-        node: ["22.18", "24"]
+        # The oldest versions that package.json and theme.toml allow, and the current ones.
+        include:
+          - node: "22.18"
+            hugo: "0.141.0"
+          - node: "24"
+            hugo: "0.173.0"
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -64,7 +68,7 @@ jobs:
       - name: Setup Hugo Extended
         uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3
         with:
-          hugo-version: "0.148.2"
+          hugo-version: ${{ matrix.hugo }}
           extended: true
 
       - name: Give exampleSite a second section to search in, so that readers have a choice

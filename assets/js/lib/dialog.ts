@@ -39,7 +39,12 @@ export function openDialog(dialog: HTMLDialogElement, opener?: HTMLElement): voi
 
 /** Whether a dialog covers the page. Nothing else should open over it. */
 export function isDialogOpen(): boolean {
-  return [...document.querySelectorAll('dialog[open], [aria-modal="true"]')].some(coversPage);
+  return isDocSearchOpen() || [...document.querySelectorAll('dialog[open], [aria-modal="true"]')].some(coversPage);
+}
+
+/** DocSearch covers the page too, but does not say so in its markup. */
+export function isDocSearchOpen(): boolean {
+  return document.body.classList.contains("DocSearch--active");
 }
 
 /** Services such as a consent manager have theirs in every page, and hide it in one of many ways. */

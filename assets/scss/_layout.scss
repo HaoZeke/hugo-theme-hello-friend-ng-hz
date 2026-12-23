@@ -64,6 +64,15 @@
     justify-self: center;
   }
 
+  // Scripts add to the end of these pages. The footer starts below the window, where the reader
+  // does not see it move.
+  .search-page,
+  .posts__404 {
+    @media screen and (scripting: enabled) {
+      min-block-size: 100vh;
+    }
+  }
+
   .footer {
     color: var(--fg-secondary);
     grid-area: footer;

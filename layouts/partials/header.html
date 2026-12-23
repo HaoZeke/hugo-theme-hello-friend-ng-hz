@@ -26,18 +26,19 @@
             {{ partial "menu.html" . }}
             {{ end }}
 
-            {{- if gt (len site.Languages) 1 }}
+            {{- if gt (len site.Home.AllTranslations) 1 }}
             <nav class="lang-switcher" aria-label="{{ i18n "translations" | default "Translations" }}">
                 {{- range site.Home.AllTranslations }}
                     {{- $lang := .Lang -}}
+                    {{- $label := (partial "language.html" .Language).label | default $lang -}}
                     {{- $target := .RelPermalink -}}
                     {{- range $.AllTranslations -}}
                         {{- if eq .Lang $lang -}}{{- $target = .RelPermalink -}}{{- end -}}
                     {{- end -}}
                     {{- if eq $lang $.Lang -}}
-                        <span class="lang-switcher__item is-current" aria-current="true" lang="{{ $lang }}">{{ upper $lang }}<span class="screen-reader-text"> ({{ .Language.LanguageName | default $lang }})</span></span>
+                        <span class="lang-switcher__item is-current" aria-current="true" lang="{{ $lang }}">{{ upper $lang }}<span class="screen-reader-text"> ({{ $label }})</span></span>
                     {{- else -}}
-                        <a class="lang-switcher__item" href="{{ $target }}" hreflang="{{ $lang }}" lang="{{ $lang }}">{{ upper $lang }}<span class="screen-reader-text"> ({{ .Language.LanguageName | default $lang }})</span></a>
+                        <a class="lang-switcher__item" href="{{ $target }}" hreflang="{{ $lang }}" lang="{{ $lang }}">{{ upper $lang }}<span class="screen-reader-text"> ({{ $label }})</span></a>
                     {{- end -}}
                 {{- end }}
             </nav>

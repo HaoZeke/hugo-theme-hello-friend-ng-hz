@@ -1,7 +1,7 @@
 {{- /* Returns the subpath-safe EPUB 3 download URL for a series term page, or "" when disabled/ineligible. */ -}}
 {{- $epubHref := "" -}}
 {{- $epubCfg := site.Params.Epub -}}
-{{- if and . (partial "integration-enabled.html" $epubCfg) (gt (len .Pages) 0) (eq .Site.Language.Lang site.Sites.Default.Language.Lang) -}}
+{{- if and . (partial "integration-enabled.html" $epubCfg) (gt (len .Pages) 0) (partial "language.html" .Site.Language).isDefault -}}
   {{- $epubDir := "/epub" -}}
   {{- if reflect.IsMap $epubCfg -}}
     {{- with index $epubCfg "dir" -}}
@@ -23,7 +23,7 @@
     {{- $safe = replaceRE `\.{2,}` "." $safe -}}
     {{- $safe = replaceRE `-{2,}` "-" $safe -}}
     {{- if not $safe }}{{ $safe = "book" }}{{ end -}}
-    {{- /* "C" and "C#" must not share a book. _series_filename() in scripts/build_epub.py makes the same name. */ -}}
+    {{- /* "C" and "C~" must not share a book. _series_filename() in scripts/build_epub.py makes the same name. */ -}}
     {{- if findRE `[^A-Za-z0-9._+-]` $rawSlug 1 -}}
       {{- $safe = printf "%s-%s" $safe (substr (sha256 $rawSlug) 0 8) -}}
     {{- end -}}

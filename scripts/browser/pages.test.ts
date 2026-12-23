@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { type TestContext, after, test } from "node:test";
 import { type Tab, startChrome } from "./chrome.ts";
-import { openSite } from "./site.ts";
+import { openSite, skip, without } from "./site.ts";
 
 const site = await openSite();
 const chrome = await startChrome(site.origin);
@@ -13,28 +13,8 @@ after(async () => {
   site.close();
 });
 
-/** What a build of the example site lacks. All tests but the one for that have to run on such a build. */
-const without = process.env.WITHOUT;
-
-/** Skips a test on a site that does not have what it is about. */
-function skip(t: TestContext, missing: string): void {
-  if (without !== undefined) assert.equal(missing, without);
-  t.skip(`This site has no ${missing}`);
-}
-
-interface Row {
-  title: string;
-  link: string;
-  section: string;
-  contents: string;
-}
-
-const rows = (await (await fetch(`${site.origin}/index.json`)).json()) as Row[];
+const { rows, postWith } = site;
 const post = rows.find(({ section }) => section === "posts") ?? assert.fail("The site has no posts");
-
-// Chrome can look for @view-transition before the stylesheet has arrived. It then shows the
-// next page without the fade, and reports this.
-const MISSED_FADE = /^InvalidStateError: Transition was aborted because of invalid state\. ViewTransition opt-in disabled/;
 
 // No other host can be reached here, so a frame that should show one has a page of the browser in it.
 const EMPTY_FRAME = /^Failed to execute 'postMessage' on 'DOMWindow': .* recipient window's origin \('null'\)/;
@@ -45,7 +25,7 @@ const problems: string[] = [];
 /** Opens a tab for a test. */
 async function openTab(t: TestContext, ...expected: RegExp[]): Promise<Tab> {
   const tab = await chrome.openTab();
-  const known = [MISSED_FADE, EMPTY_FRAME, ...expected];
+  const known = [EMPTY_FRAME, ...expected];
   t.after(async () => {
     await tab.close();
     for (const problem of tab.problems) {
@@ -63,16 +43,6 @@ const isOnPage = (path: string): boolean =>
 
 const isFound = (link: string): boolean =>
   document.querySelector(`#search-results a.search-link[href$="${link}"]`) !== null;
-
-/** The latest post that has this in its HTML, or "" when there is none. */
-async function postWith(part: RegExp): Promise<string> {
-  for (const { section, link } of rows) {
-    if (section !== "posts") continue;
-    const page = await fetch(new URL(link, site.origin));
-    if (part.test(await page.text())) return link;
-  }
-  return "";
-}
 
 /** The start of each listing that has text under its Copy button. */
 const coveredListings = (): string[] =>
@@ -311,6 +281,17 @@ test("the site's own index answers when Pagefind does not", async (t) => {
   await tab.go(`/search/?q=${encodeURIComponent(post.title)}`);
   await tab.until(isFound, post.link);
   assert.deepEqual(indexFiles(tab), await expectedFiles(tab, "form.search-container"));
+});
+
+test("the page for a wrong address suggests the post that the reader may have meant", async (t) => {
+  const tab = await openTab(t);
+  await tab.go(post.link.replace(/.\/?$/, "/")); // Its last letter is missing.
+  if (!(await has(tab, "#not-found-suggestions"))) return skip(t, "suggestions for wrong addresses");
+  const isSuggested = (link: string): boolean =>
+    document.querySelector(`#not-found-suggestions:not([hidden]) a[href$="${link}"]`) !== null;
+  await tab.until(isSuggested, post.link);
+  // The text of all pages is most of the index, and is not needed here.
+  assert.deepEqual(indexFiles(tab), (await expectedFiles(tab, "#not-found-suggestions")).slice(0, 1));
 });
 
 test("the palette opens with a key, finds a post, and gives the focus back", async (t) => {

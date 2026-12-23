@@ -95,10 +95,6 @@
       margin-block: 0.75rem 0.25rem;
       font: 0.925rem/1.4 var(--font-sans);
 
-      &[hidden] {
-        display: none;
-      }
-
       &__label {
         color: var(--fg-secondary);
         font-weight: 600;
@@ -127,6 +123,7 @@
     }
 
     #search-status {
+      min-block-size: 1lh; // It is empty until the script comes.
       font-size: 1rem;
       color: var(--fg-secondary);
     }

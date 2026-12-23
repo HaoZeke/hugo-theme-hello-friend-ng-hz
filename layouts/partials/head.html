@@ -21,6 +21,8 @@
 {{- $themeColorDark := site.Params.themeColorDark | default site.Params.themeColor | default $faviconThemeColor | default "#252627" -}}
 <meta name="theme-color" content="{{ $themeColorLight }}" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="{{ $themeColorDark }}" media="(prefers-color-scheme: dark)" />
+{{- /* Fades from one page to the next. Chrome decides on that when it reads "<body>", which can be before the style sheet arrives. */}}
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
 <link rel="canonical" href="{{ .Permalink }}" />
 {{ hugo.Generator }}
 {{ block "title" . }}
@@ -86,7 +88,7 @@
 {{- end -}}
 {{- $sassVars := merge (dict "site_url" (strings.TrimSuffix "/" site.BaseURL)) $logoVars (site.Params.style | default dict) -}}
 {{- $options := (dict "targetPath" "main.css" "outputStyle" "compressed" "enableSourceMap" true "transpiler" "dartsass" "vars" $sassVars) -}}
-{{- $style := resources.Get "scss/main.scss" | css.Sass $options | css.PostCSS (dict "config" "config/postcss.config.js") | resources.Minify | resources.Fingerprint -}}
+{{- $style := resources.Get "scss/main.scss" | css.Sass $options | css.PostCSS (dict "use" "autoprefixer" "noMap" true) | resources.Minify | resources.Fingerprint -}}
 <link rel="stylesheet" href="{{ $style.RelPermalink }}" integrity="{{ $style.Data.Integrity }}">
 
 {{- $sriPattern := `^(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==)(?:\s+(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==))*$` -}}
@@ -388,7 +390,7 @@
 {{- $metaTitle := cond .IsHome site.Title (partial "topic-title.html" . | markdownify | plainify | htmlUnescape | strings.TrimSpace) -}}
 {{- $imgAlt := cond $hasPageImg (.Params.coverAlt | default $metaTitle | plainify) site.Title -}}
 {{- $twitterCard := cond $hasPageImg "summary_large_image" "summary" -}}
-{{- $inLang := site.Language.LanguageCode | default site.Language.Lang | default "en" -}}
+{{- $inLang := (partial "language.html" site.Language).locale -}}
 
 {{- $person := dict "@type" "Person" "@id" $personID "name" $personName "url" $personURL -}}
 {{- if and $authorFullName $authorByline (ne $authorFullName $authorByline) -}}
@@ -436,8 +438,7 @@
 {{- end }}
 
 {{- if not site.Params.isTheme }}
-{{- $rawLocale := site.Language.LanguageCode | default site.Language.Lang | default "en" -}}
-{{- $localeParts := split (replace (strings.TrimSpace $rawLocale) "-" "_") "_" -}}
+{{- $localeParts := split (replace (strings.TrimSpace $inLang) "-" "_") "_" -}}
 {{- $ogLocale := lower (index $localeParts 0) -}}
 {{- if eq (len $localeParts) 2 -}}
   {{- with index $localeParts 1 -}}{{- $ogLocale = printf "%s_%s" $ogLocale (upper .) -}}{{- end -}}

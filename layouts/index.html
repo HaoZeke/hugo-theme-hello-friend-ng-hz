@@ -47,7 +47,12 @@
                         {{- end }}
                     </p>
                     {{- end }}
-                    {{- $latestSummary := or .Description .Params.summary | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+                    {{- $latestSummary := .Description -}}
+                    {{- if not $latestSummary -}}
+                        {{- /* Hugo 0.169.0 deprecated .Params.summary and has a method instead. */ -}}
+                        {{- if ge hugo.Version "0.169.0" }}{{ $latestSummary = .RawSummary }}{{ else }}{{ $latestSummary = .Params.summary }}{{ end -}}
+                    {{- end -}}
+                    {{- $latestSummary = $latestSummary | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
                     {{- with $latestSummary }}
                         <p class="home-latest-summary">{{ . | truncate 160 }}</p>
                     {{- end }}

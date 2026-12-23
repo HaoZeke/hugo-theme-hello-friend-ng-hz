@@ -1,7 +1,7 @@
 <nav id="menu" class="menu" aria-label="Main">
   {{- $here := strings.TrimSuffix "/" .RelPermalink -}}
   {{- $base := strings.TrimSuffix "/" ("" | relURL) -}}
-  {{- $langPrefix := printf "%s/" site.Language.Lang -}}
+  {{- $lang := (partial "language.html" site.Language).name -}}
   <ul class="menu__inner" role="list">
     {{- range slice .Site.Menus.main .Site.Menus.other }}
       {{- range . }}
@@ -15,7 +15,7 @@
             {{- $rel = "/" -}}
           {{- end -}}
           {{- $clean := strings.TrimPrefix "/" $rel -}}
-          {{- if or (hasPrefix $clean $langPrefix) (eq $clean site.Language.Lang) -}}
+          {{- if or (eq $clean $lang) (hasPrefix $clean (printf "%s/" $lang)) -}}
             {{- $url = $clean | relURL -}}
           {{- else -}}
             {{- $url = $clean | relLangURL -}}

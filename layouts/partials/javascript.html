@@ -247,12 +247,12 @@
 {{- end }}
 
 {{- if and (eq .Kind "404") (site.Home.OutputFormats.Get "JSON") }}
-{{- $smart404 := resources.Get "js/smart-404.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $smart404 := resources.Get "js/smart-404.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $smart404.RelPermalink }}" integrity="{{ $smart404.Data.Integrity }}"></script>
 {{- end }}
 
 {{- if ne .Site.Params.keyboardShortcuts false }}
-{{- $shortcuts := resources.Get "js/keyboard-shortcuts.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $shortcuts := resources.Get "js/keyboard-shortcuts.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $shortcuts.RelPermalink }}" integrity="{{ $shortcuts.Data.Integrity }}"></script>
 {{- end }}
 
@@ -273,7 +273,7 @@
       {{- end -}}
     {{- end -}}
     {{- if and $bHost (findRE `^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$` $bSiteID) -}}
-      {{- with resources.Get "js/babbler-count.js" -}}
+      {{- with resources.Get "js/babbler-count.ts" -}}
         {{- $babblerCount := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $babblerCount.RelPermalink }}" integrity="{{ $babblerCount.Data.Integrity }}" data-babbler-host="{{ $bHost }}" data-babbler-site="{{ $bSiteID }}"></script>
       {{- end -}}

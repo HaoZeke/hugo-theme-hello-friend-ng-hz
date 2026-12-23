@@ -1,11 +1,5 @@
 @use "config" as *;
 
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
-  }
-}
-
 @layer base {
   :root {
     accent-color: var(--link);
@@ -200,6 +194,7 @@
         .meerkat-controls,
         .ook-shelf__controls,
         .search-container,
+        .search-container[hidden] ~ .search-suggestions,
         .sembr-inline-toggle,
         .sharing-icons__item--copy,
         .ook-tools > button,

@@ -951,7 +951,7 @@ Add the `OpenSearch` output format to emit `/opensearch.xml` (`layouts/index.ope
 ### Command Palette, Smart 404, Archive Filter & Keyboard Shortcuts
 
 - **Native `<dialog>` Command Palette (`assets/js/command-palette.ts`):** Active whenever `[params.search] enable = true` and DocSearch is not mounted. Opens via the header/footer Search triggers or `Ctrl+K` / `Cmd+K` (or `/` when single-key shortcuts are enabled) to search posts with highlighted `<mark>` matches, jump straight to on-page article headings (prefix `#` for dedicated section-outline filtering, or match headings inline during normal queries), navigate rapidly (`↑`/`↓`, `PageUp`/`PageDown`, `Home`/`End`), hand queries off to `/search/?q=<query>` via the dynamic footer link or trailing **Search full archive** action, navigate sections, or trigger contextual page commands (theme toggle, Snapper toggle, jump to table of contents, jump to source code, jump to discussion, next/previous series part, cite this page, copy page URL, print / save as PDF, keyboard shortcuts). Modifier clicks on the header Search link continue opening `/search/` natively, and clicking Search on `/search/` focuses the page query input directly.
-- **Smart 404 Suggestions (`assets/js/smart-404.js`):** On `404.html`, scores the requested URL slug against `/index.json` and surfaces the closest matching pages inside a polite `aria-live` region alongside a site search form.
+- **Smart 404 Suggestions (`assets/js/smart-404.ts`):** On `404.html`, compares the words of the address with the addresses, titles, tags and categories of all pages in the site's own search index, and shows up to five pages that fit, next to a search form. With a [packed index](customization.md#packed-search-index) this reads only the list of pages, not their text.
 - **Client-Side Archive Filter (`assets/js/archive-filter.ts`):** The archive of a section, tag, category or author shows how many entries each year has. When it has more than one entry and is not split into pages, it also gets a text filter, from which `ArrowDown` leads to the first result, and **With code** / **In a series** chips if there are such entries; they need the whole list. To keep an archive on one page, give it a large page size: `paginate: 1000` in the front matter of its index page, or, for a section without one, a cascade in the site configuration. `paginate` under `[params.section]` sets the page size of all these archives.
 
   ```toml
@@ -962,7 +962,7 @@ Add the `OpenSearch` output format to emit `/opensearch.xml` (`layouts/index.ope
       path = "/posts"
   ```
 
-- **Keyboard Shortcuts Dialog (`assets/js/keyboard-shortcuts.js`):** Press `?` (or use the footer **Keyboard shortcuts** button) to inspect available keys (`Ctrl+K`/`/`, `t` theme, `s` Snapper, `?` help, `Esc` close). Includes a persisted WCAG 2.1.4 checkbox (`localStorage["hf-shortcuts"]`) to disable all single-character shortcuts while keeping `Ctrl+K` / `Cmd+K` and button triggers active. Opt out site-wide with `[params] keyboardShortcuts = false`.
+- **Keyboard Shortcuts Dialog (`assets/js/keyboard-shortcuts.ts`):** Press `?` (or use the footer **Keyboard shortcuts** button) to inspect available keys (`Ctrl+K`/`/`, `t` theme, `s` Snapper, `?` help, `Esc` close). Includes a persisted WCAG 2.1.4 checkbox (`localStorage["hf-shortcuts"]`) to disable all single-character shortcuts while keeping `Ctrl+K` / `Cmd+K` and button triggers active. Opt out site-wide with `[params] keyboardShortcuts = false`.
 
 ---
 
@@ -1127,7 +1127,7 @@ Resolved by `layouts/partials/babbler-config.html` in precedence order `[params.
   mode = "widget"                         # "widget" (default, widget.js + <noscript> link) or "iframe" (lazy embed.html)
   rss = false                             # emit site + per-page comment RSS <link rel="alternate"> tags and export link
   exports = false                         # render HTML / PDF / JSON discussion export links under comments
-  counts = false                          # hydrate {{ partial "babbler-count.html" . }} placeholders via babbler-count.js
+  counts = false                          # hydrate {{ partial "babbler-count.html" . }} placeholders via babbler-count.ts
   version = "4"                           # cache-bust ?v= query param (default: "4")
   # font = "Geomanist, sans-serif"        # optional typography override
   # size = "15px"                         # optional base font-size override
@@ -1140,7 +1140,7 @@ Resolved by `layouts/partials/babbler-config.html` in precedence order `[params.
 
 - **RSS discovery (`rss = true`):** Emits `<link rel="alternate" type="application/rss+xml">` in `<head>` for the site-wide comment feed (`/api/sites/<siteID>/rss`) and, on single pages, an additional per-page comment feed (`?url=<Permalink>`), plus an `RSS` link in `.babbler-exports`.
 - **Exports (`exports = true`):** Adds a `<nav class="babbler-exports">` bar linking to `/api/comments/export.{html,pdf,json}` for the current page.
-- **Live comment counts (`counts = true`):** Loads deferred SRI-fingerprinted `assets/js/babbler-count.js` to populate `<span class="babbler-count" data-babbler-count>` elements emitted by `{{ partial "babbler-count.html" . }}` in custom list cards or post headers (elements stay `hidden` when the count is `0` or unreachable).
+- **Live comment counts (`counts = true`):** Loads deferred SRI-fingerprinted `assets/js/babbler-count.ts` to populate `<span class="babbler-count" data-babbler-count>` elements emitted by `{{ partial "babbler-count.html" . }}` in custom list cards or post headers (elements stay `hidden` when the count is `0` or unreachable).
 - For hosted site search backed by Babbler, see [Babbler Hosted Search](#babbler-hosted-search-with-automatic-local-fallback).
 
 ### GraphComments
@@ -1389,9 +1389,12 @@ Enable JSON Feed 1.1 (`layouts/home.jsonfeed.json`) alongside RSS (`layouts/_def
 
 [params.rss]
   sort = "publishDate" # "publishDate" (default), "date", or "lastmod"
+  # fullText = false     # only a summary of every entry
+  # fullTextItems = 20   # full text for the latest 20 entries of each feed, a summary for the others
 ```
 
-- `layouts/_default/rss.xml` attaches `static/rss.xsl` for readable browser previews, emits full-text `<content:encoded>` alongside `<description>`, filters the home feed to configured content sections (`content-sections.html`), sorts items by `publishDate`, `date`, or `lastmod` (also accepting `byDate` / `byLastmod`), and emits multi-author `<dc:creator>` elements.
+- `layouts/_default/rss.xml` attaches `static/rss.xsl` for readable browser previews, emits full-text `<content:encoded>` alongside `<description>` (for the latest entries only if `fullTextItems` says how many, so that a site with hundreds of long posts can keep all of them in a small feed), filters the home feed to configured content sections (`content-sections.html`), sorts items by `publishDate`, `date`, or `lastmod` (also accepting `byDate` / `byLastmod`), and emits multi-author `<dc:creator>` elements.
+- The text in RSS and JSON feeds has no line numbers and no elements for the colors of code, which mean nothing without the theme's styles. With `noClasses = true` the colors are part of the text, and stay.
 - `layouts/home.jsonfeed.json` publishes a complete JSON Feed 1.1 home feed with `description`, site `authors`, auto-detected `icon`/`favicon`, `rssLimit` support, plainified item titles, `summary`, and per-item `image` metadata.
 - `layouts/_default/list.jsonfeed.json` enables per-tag and per-series JSON Feed 1.1 alongside RSS whenever `term = ["HTML", "RSS", "JSONFeed"]` is configured, with discoverable RSS/JSON pills next to taxonomy headings (`layouts/partials/feed-links.html`).
 - `head.html` automatically links both `application/rss+xml` and `application/feed+json` (page-level and site-wide), emits `og:image:width`/`height` for local images, and supports opt-in build-time Open Graph social cards (`[params.ogCard] enable = true`).

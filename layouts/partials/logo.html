@@ -7,8 +7,8 @@
         {{- $logoHref = site.Home.RelPermalink -}}
     {{- else if and (not (hasPrefix $raw "//")) (not (in $raw ":")) (not (in $raw `\`)) -}}
         {{- $clean := strings.TrimPrefix "/" $raw -}}
-        {{- $langPrefix := printf "%s/" site.Language.Lang -}}
-        {{- if or (hasPrefix $clean $langPrefix) (eq $clean site.Language.Lang) -}}
+        {{- $lang := (partial "language.html" site.Language).name -}}
+        {{- if or (eq $clean $lang) (hasPrefix $clean (printf "%s/" $lang)) -}}
             {{- $logoHref = $clean | relURL -}}
         {{- else -}}
             {{- $logoHref = $clean | relLangURL -}}

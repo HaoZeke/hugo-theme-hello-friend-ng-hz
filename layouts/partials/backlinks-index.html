@@ -40,7 +40,7 @@
 {{- end -}}
 
 {{- $index := newScratch -}}
-{{- $contentSections := partialCached "content-sections.html" site.Home "site" site.Language.Lang -}}
+{{- $contentSections := partialCached "content-sections.html" site.Home "site" -}}
 {{- range $src := $allPages -}}
   {{- if not (in $contentSections $src.Section) -}}{{- continue -}}{{- end -}}
   {{- $srcRel := $src.RelPermalink -}}

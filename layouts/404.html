@@ -20,8 +20,10 @@
             </form>
             {{- end }}
             {{- if site.Home.OutputFormats.Get "JSON" }}
+            {{- $index := partial "search-index.html" . }}
             <p class="screen-reader-text" role="status" aria-atomic="true" id="not-found-suggestions-status"></p>
-            <section class="not-found-suggestions" id="not-found-suggestions" hidden data-index="{{ "index.json" | relLangURL }}" aria-labelledby="not-found-suggestions-title">
+            <section class="not-found-suggestions" id="not-found-suggestions" hidden aria-labelledby="not-found-suggestions-title" data-index="{{ $index.json }}"
+              {{- with $index.reader }} data-index-reader="{{ . }}" data-index-pages="{{ $index.pages }}" data-index-text="{{ $index.text }}"{{ end }}>
                 <h2 id="not-found-suggestions-title">{{ i18n "closestMatches" | default "Closest matches" }}</h2>
                 <ul class="not-found-suggestions__list" id="not-found-suggestions-list" role="list"></ul>
             </section>

@@ -130,3 +130,6 @@ other = "शृंखला में"
 
 [filterPlaceholder]
 other = "शीर्षक या टैग से फ़िल्टर करें…"
+
+[undated]
+other = "बिना तारीख के"

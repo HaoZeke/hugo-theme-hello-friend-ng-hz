@@ -130,3 +130,6 @@ other = "In una serie"
 
 [filterPlaceholder]
 other = "Filtra per titolo o tag…"
+
+[undated]
+other = "Senza data"

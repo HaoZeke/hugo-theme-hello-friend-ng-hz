@@ -1,12 +1,14 @@
 {{ define "main" }}
 {{- $homeRSS := site.Home.OutputFormats.Get "rss" -}}
 {{- $homeJSON := site.Home.OutputFormats.Get "jsonfeed" -}}
+{{- $fullTextItems := 0 -}}
+{{- if reflect.IsMap site.Params.rss -}}{{- $fullTextItems = int (index site.Params.rss "fulltextitems" | default 0) -}}{{- end -}}
 {{- $blogrollPage := site.GetPage "/blogroll" -}}
 {{- $opml := site.Home.OutputFormats.Get "OPML" -}}
 {{- if and (not $opml) $blogrollPage -}}
   {{- $opml = $blogrollPage.OutputFormats.Get "OPML" -}}
 {{- end -}}
-{{- $sections := partialCached "content-sections.html" site.Home "site" site.Language.Lang -}}
+{{- $sections := partialCached "content-sections.html" site.Home "site" -}}
 {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
 {{- $hasOpmlFeed := ne $homeRSS nil -}}
 {{- if and $opml (not $hasOpmlFeed) -}}
@@ -177,7 +179,10 @@
           <span class="directory-item__title">All recent writing (RSS 2.0)</span>
           <a class="directory-feed-link" href="{{ .RelPermalink }}" type="application/rss+xml">{{ .RelPermalink }}</a>
         </div>
-        <p class="directory-item__desc">Full syndication across sections with an XSLT stylesheet for browser previews.</p>
+        <p class="directory-item__desc">
+          {{- if gt $fullTextItems 0 }}The latest {{ $fullTextItems }} entries in full, and a summary of the others.
+          {{- else }}Full syndication across sections with an XSLT stylesheet for browser previews.{{ end -}}
+        </p>
       </li>
       {{- end }}
       {{- with $homeJSON }}

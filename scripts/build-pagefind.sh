@@ -4,7 +4,8 @@
 # The repository never commits the Pagefind binary. This script downloads the
 # matching prebuilt release archive for the host OS/architecture, verifies its
 # SHA-256 digest, caches the extracted binary alongside a .sha256 stamp, and
-# indexes SITE_DIR while excluding `[data-pagefind-ignore]` elements.
+# indexes SITE_DIR without `[data-pagefind-ignore]` elements and without the line numbers
+# and language names of code.
 #
 # Usage: build-pagefind.sh [SITE_DIR] [EXTRA_PAGEFIND_ARGS...]
 #   SITE_DIR              Built Hugo output directory (default: public)
@@ -208,11 +209,14 @@ if [[ "${cache_valid}" -eq 0 ]]; then
 fi
 
 "${bin_path}" --version
+pagefind_args=(--site "${site_dir}")
+for selector in "[data-pagefind-ignore]" ".ln" ".lnt" ".code-block__lang"; do
+  pagefind_args+=(--exclude-selectors "${selector}")
+done
 if [[ "${#extra_args[@]}" -gt 0 ]]; then
-  "${bin_path}" --site "${site_dir}" --exclude-selectors "[data-pagefind-ignore]" "${extra_args[@]}"
-else
-  "${bin_path}" --site "${site_dir}" --exclude-selectors "[data-pagefind-ignore]"
+  pagefind_args+=("${extra_args[@]}")
 fi
+"${bin_path}" "${pagefind_args[@]}"
 
 if [[ ! -s "${site_dir}/pagefind/pagefind.js" || ! -s "${site_dir}/pagefind/pagefind-entry.json" ]]; then
   echo "build-pagefind: expected non-empty ${site_dir}/pagefind/pagefind.js and ${site_dir}/pagefind/pagefind-entry.json" >&2

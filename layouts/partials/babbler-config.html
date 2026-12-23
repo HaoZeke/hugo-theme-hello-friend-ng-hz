@@ -68,7 +68,7 @@
     {{- $rawTheme := lower (strings.TrimSpace (printf "%v" (index $raw "theme" | default "auto"))) -}}
     {{- $theme := cond (in (slice "auto" "light" "dark") $rawTheme) $rawTheme "auto" -}}
 
-    {{- $locale := site.Language.Lang | default "en" -}}
+    {{- $locale := (partial "language.html" site.Language).name -}}
     {{- with index $raw "locale" -}}
       {{- $cand := strings.TrimSpace (printf "%v" .) -}}
       {{- if $cand }}{{ $locale = $cand }}{{ end -}}
