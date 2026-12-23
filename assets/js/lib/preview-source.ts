@@ -29,10 +29,6 @@ interface Page {
   address: string;
 }
 
-/** Links that are tools of the page. */
-const TOOLS = ".footnote-ref, .footnote-backref, .heading-anchor, [download]";
-/** Parts of a page whose links have no previews, or a single link without one. */
-const NO_PREVIEWS = "pre, [data-no-preview]";
 const HEADING = "h1, h2, h3, h4, h5, h6";
 /** Elements that are only a part of a text. Someone who links to one means the text around it. */
 const INLINE = "a, abbr, b, cite, code, dfn, em, i, img, kbd, mark, q, s, small, span, strong, sub, sup, u, var";
@@ -80,7 +76,6 @@ export function previewSource(): PreviewSource {
 
   return {
     has(link) {
-      if (link.matches(TOOLS) || link.closest(NO_PREVIEWS) || !link.textContent?.trim()) return false;
       const address = localizedUrl(link.href, origins);
       if (!address) return false;
       if (isThisPage(address)) {
@@ -142,7 +137,11 @@ function firstEntries(main: Element): Node | undefined {
 
 function description(page: Document): Node | undefined {
   const meta = page.querySelector('meta[property="og:description"]') ?? page.querySelector('meta[name="description"]');
-  const text = collapse(meta?.getAttribute("content") ?? "");
+  return paragraphOf(collapse(meta?.getAttribute("content") ?? ""));
+}
+
+/** A paragraph with this text. Undefined when there is none. */
+export function paragraphOf(text: string): HTMLElement | undefined {
   if (!text) return undefined;
   const paragraph = document.createElement("p");
   paragraph.textContent = text;
@@ -249,7 +248,7 @@ function leadsToPage({ pathname }: URL): boolean {
 }
 
 /** Whether the reader has asked the browser to load less. Some browsers do not tell. */
-function savesData(): boolean {
+export function savesData(): boolean {
   return (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
 }
 
