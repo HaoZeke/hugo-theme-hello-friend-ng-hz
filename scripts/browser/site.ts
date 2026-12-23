@@ -47,11 +47,6 @@ const CONTENT_TYPES: Record<string, string> = {
   ".wasm": "application/wasm",
 };
 
-// For a site without a _headers file. Scripts have to be files, as the theme promises.
-const STRICT_POLICY =
-  "default-src 'self' https:; script-src 'self' https: 'wasm-unsafe-eval'; " +
-  "style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data:; object-src 'none'";
-
 export async function openSite(): Promise<Site> {
   const site = process.env.SITE ?? "exampleSite/public";
   const isOnline = /^https?:/.test(site);
@@ -73,14 +68,15 @@ export async function openSite(): Promise<Site> {
 }
 
 async function serve(site: string): Promise<Server> {
-  const policy = policyOf(site);
+  const rules = readRules(site);
   const server = createServer(({ url = "/" }, response) => {
-    const path = join(site, decodeURIComponent(new URL(url, "http://localhost").pathname));
+    const { pathname } = new URL(url, "http://localhost");
+    const path = join(site, decodeURIComponent(pathname));
     const file = existsSync(path) && statSync(path).isDirectory() ? join(path, "index.html") : path;
     const isFound = existsSync(file);
     response.writeHead(isFound ? 200 : 404, {
       "Content-Type": CONTENT_TYPES[isFound ? extname(file) : ".html"] ?? "application/octet-stream",
-      "Content-Security-Policy": policy,
+      "Content-Security-Policy": policyFor(pathname, rules),
     });
     response.end(readFileSync(isFound ? file : join(site, "404.html")));
   });
@@ -96,9 +92,32 @@ async function serve(site: string): Promise<Server> {
   };
 }
 
-/** The policy that the _headers file of a site sets for all of its pages. */
-function policyOf(site: string): string {
+/** A rule of a _headers file. A star in its path is for any text. */
+interface Rule {
+  paths: RegExp;
+  lines: string[];
+}
+
+function readRules(site: string): Rule[] {
   const file = join(site, "_headers");
-  const rules = existsSync(file) ? readFileSync(file, "utf8") : "";
-  return /^\/\*\n(?:[ \t].*\n)*?[ \t]+Content-Security-Policy: (.+)$/m.exec(rules)?.[1] ?? STRICT_POLICY;
+  const rules: Rule[] = [];
+  for (const line of existsSync(file) ? readFileSync(file, "utf8").split("\n") : []) {
+    if (/^\s/.test(line)) rules.at(-1)?.lines.push(line.trim());
+    else if (line.startsWith("/")) {
+      const pattern = line.trim().replace(/[.+?()[\]{}|^$\\]/g, "\\$&").replace("*", ".*");
+      rules.push({ paths: new RegExp(`^${pattern}$`), lines: [] });
+    }
+  }
+  return rules;
+}
+
+/** The policy for a path, from all rules that fit it. One of them can take away ("! Name") what others have set. */
+function policyFor(path: string, rules: Rule[]): string {
+  let policies: string[] = [];
+  for (const line of rules.filter(({ paths }) => paths.test(path)).flatMap(({ lines }) => lines)) {
+    const [, isRemoved, policy] = /^(! )?Content-Security-Policy(?:: (.+))?$/i.exec(line) ?? [];
+    if (isRemoved) policies = [];
+    else if (policy) policies.push(policy);
+  }
+  return policies.join(", ");
 }
