@@ -33,7 +33,9 @@ const readingList = (id: string): string => `
     </ol>
   </section>`;
 
+/** Opens the lists. The timers stand still until a test moves them. */
 async function openLists(t: TestContext, ...ids: string[]) {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const markup = ids.map(readingList).join("");
   await openPage(t, markup, "https://example.com/reading/?q=lee").run("ookcite-shelf.ts");
   return ids.map((id) => ({
@@ -52,6 +54,7 @@ test("works are sorted by year or title, and those without a year go last", asyn
 
   choose(list.sort, "year-desc");
   assert.deepEqual(list.shown(), ["Writing", "Manifesto", "Principles", "A draft"]);
+  t.mock.timers.tick(250);
   assert.equal(list.count.textContent, "4 works · Newest first");
   choose(list.sort, "year-asc");
   assert.deepEqual(list.shown(), ["Manifesto", "Principles", "Writing", "A draft"]);
@@ -67,6 +70,7 @@ test("every list on a page works on its own, and none of them uses the address",
   assert.equal(first.filter.value, "");
   type(first.filter, "2016 rivera");
   assert.deepEqual(first.shown(), ["Manifesto"]);
+  t.mock.timers.tick(250);
   assert.equal(first.count.textContent, "1 of 4 works");
   assert.equal(second.shown().length, 4);
   assert.equal(location.search, "?q=lee");

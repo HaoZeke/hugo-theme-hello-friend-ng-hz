@@ -2,20 +2,22 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://www.conventionalcommits.org/) for commit guidelines.
 
+[Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
+
 - - -
-## [v4.1.3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/87e27f3e2873bf8b0cde386f92bab9b43e787e62..v4.1.3) - 2026-12-23
+## [v4.1.3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.1.2..v4.1.3) - 2026-12-23
 #### Build & Packaging
 - (**deps**) take the runtime of capnp-ts v0.2.0 unchanged - ([87e27f3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/87e27f3e2873bf8b0cde386f92bab9b43e787e62)) - [@HaoZeke](https://github.com/HaoZeke)
 
 - - -
 
-## [v4.1.2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/8e41c2300d35c97cf35ae2779b182386af94794e..v4.1.2) - 2026-12-23
+## [v4.1.2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.1.1..v4.1.2) - 2026-12-23
 #### Bug Fixes
 - (**codefold**) let readers find and hear the code in a folded block - ([8e41c23](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/8e41c2300d35c97cf35ae2779b182386af94794e)) - [@HaoZeke](https://github.com/HaoZeke)
 
 - - -
 
-## [v4.1.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/d404e874c6c6576d4192ea5e2658318ac77e244d..v4.1.1) - 2026-12-23
+## [v4.1.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.1.0..v4.1.1) - 2026-12-23
 #### Bug Fixes
 - (**a11y**) keep the words around a hidden separator apart - ([834f5c7](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/834f5c738f3e7f8a2164ab775d942c985e289f77)) - [@HaoZeke](https://github.com/HaoZeke)
 - (**series**) keep series with the same date in the order of their titles - ([6527d7e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6527d7e673e4fd0c28af9c5cdf4edd401e19ba22)) - [@HaoZeke](https://github.com/HaoZeke)
@@ -26,7 +28,7 @@ All notable changes to this project will be documented in this file. See [Conven
 
 - - -
 
-## [v4.1.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/a226d60c4a13de5b1af99274073a6358e5977349..v4.1.0) - 2026-12-23
+## [v4.1.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.0.2..v4.1.0) - 2026-12-23
 #### Features
 - (**check-site**) check the policy, the web manifest and all loaded files - ([5f24299](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/5f24299d79622439f58a90aaa8b5fe3c84e7099c)) - [@HaoZeke](https://github.com/HaoZeke)
 #### Bug Fixes
@@ -39,14 +41,14 @@ All notable changes to this project will be documented in this file. See [Conven
 
 - - -
 
-## [v4.0.2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/b9e27a861e28d02c3b24e2286bab2812b47af740..v4.0.2) - 2026-12-23
+## [v4.0.2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.0.1..v4.0.2) - 2026-12-23
 #### Bug Fixes
 - (**packages**) start and end no line of figures with a dot - ([6b6badc](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6b6badc035ebafada104ebca28398c89779e137b)) - [@HaoZeke](https://github.com/HaoZeke)
 - (**toc**) keep the count beside the title in the side column - ([b9e27a8](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b9e27a861e28d02c3b24e2286bab2812b47af740)) - [@HaoZeke](https://github.com/HaoZeke)
 
 - - -
 
-## [v4.0.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/1326eeb5fac278ac3d3f0458eee7810a35413b90..v4.0.1) - 2026-12-23
+## [v4.0.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.0.0..v4.0.1) - 2026-12-23
 #### Bug Fixes
 - (**footnotes**) keep the text in its place when the numbers become buttons - ([f0ca064](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f0ca0645ac3aaddf31196b2fae4e0e4852a75e33)) - [@HaoZeke](https://github.com/HaoZeke)
 #### Tests
@@ -54,7 +56,7 @@ All notable changes to this project will be documented in this file. See [Conven
 
 - - -
 
-## [v4.0.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/191b50579d3a0b0ee4dc4d1628d6241a9c2dfb52..v4.0.0) - 2026-12-23
+## [v4.0.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v3.2.1..v4.0.0) - 2026-12-23
 #### Features
 - ![BREAKING](https://img.shields.io/badge/BREAKING-red) (**js**) put sentences on their lines before any other script comes - ([2192849](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/21928499f925bab480aa295099e626ed2aea336c)) - [@HaoZeke](https://github.com/HaoZeke)
 #### Bug Fixes
@@ -73,13 +75,13 @@ All notable changes to this project will be documented in this file. See [Conven
 
 - - -
 
-## [v3.2.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/77e709fb0af3e48fd9465eb68724e02ddabcac0e..v3.2.1) - 2026-12-23
+## [v3.2.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v3.2.0..v3.2.1) - 2026-12-23
 #### Bug Fixes
 - (**assets**) give own files in static/ an address for each version - ([77e709f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/77e709fb0af3e48fd9465eb68724e02ddabcac0e)) - [@HaoZeke](https://github.com/HaoZeke)
 
 - - -
 
-## [v3.2.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/03ffd3b1c8496989d747e3e53346e211cefd00b1..v3.2.0) - 2026-12-23
+## [v3.2.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v3.1.0..v3.2.0) - 2026-12-23
 #### Features
 - (**head**) let a page name the fonts that it preloads - ([7bdd8a9](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7bdd8a999c41aa7d724ef00dc7cb45301c800758)) - [@HaoZeke](https://github.com/HaoZeke)
 #### Bug Fixes
@@ -94,7 +96,8 @@ All notable changes to this project will be documented in this file. See [Conven
 
 - - -
 
-## [v3.1.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/8f05213e37a233743a7c8fc5048acf2af7ea407e..v3.1.0) - 2026-12-23
+## [v3.1.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v3.0.1..v3.1.0) - 2026-12-23
+A site with its own copy of `layouts/partials/head.html` does not build until that copy is changed. See [From Version 3.0 to 3.1](docs/upgrading.md#from-version-30-to-31).
 #### Features
 - (**js**) keep the old names of the last scripts for copied templates - ([9ea5b4b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9ea5b4b471c4e9c714a3d61b480367117401587d)) - [@HaoZeke](https://github.com/HaoZeke)
 - (**rss**) give only the latest entries their full text, if a site says so - ([bdabb6d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/bdabb6d34dc457f0c6b09cc718f5d8150c91de4d)) - [@HaoZeke](https://github.com/HaoZeke)
@@ -122,7 +125,7 @@ All notable changes to this project will be documented in this file. See [Conven
 
 - - -
 
-## [v3.0.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/e0f2dbc8dd1807d2a15274b166f1719b5a86748e..v3.0.1) - 2026-12-22
+## [v3.0.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v3.0.0..v3.0.1) - 2026-12-22
 #### Bug Fixes
 - (**images**) let a style make an SVG icon as small as it says - ([d0d0976](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d0d097680c2e674e8730916e7793cf14e152504d)) - [@HaoZeke](https://github.com/HaoZeke)
 - (**images**) keep a picture with a limited width inside its column - ([e0f2dbc](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e0f2dbc8dd1807d2a15274b166f1719b5a86748e)) - [@HaoZeke](https://github.com/HaoZeke)
@@ -132,7 +135,7 @@ All notable changes to this project will be documented in this file. See [Conven
 
 - - -
 
-## [v3.0.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/5d1c6fde69d361f6c4c9e3d545e29ee29a674897..v3.0.0) - 2026-12-22
+## [v3.0.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v2.2.1..v3.0.0) - 2026-12-22
 #### Features
 - (**archive**) lead from the filter to its first result - ([7133cc2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7133cc26a31e48b3c80b98d2f5664251eb780c55)) - [@HaoZeke](https://github.com/HaoZeke)
 - (**scripts**) warn about scripts of a site that have an old name - ([4f18581](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/4f18581d3bc32ffa0366e19ca9ad09835c237213)) - [@HaoZeke](https://github.com/HaoZeke)
@@ -180,7 +183,7 @@ All notable changes to this project will be documented in this file. See [Conven
 
 - - -
 
-## [v2.2.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/a0d3eecf1a07fc4eec212bfb7f999c3ad88fe26d..v2.2.1) - 2026-12-22
+## [v2.2.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v2.2.0..v2.2.1) - 2026-12-22
 #### Bug Fixes
 - (**charts**) state the size of SVG charts - ([c9ae99d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c9ae99d12e05b2e77e6a1a1c58d7e154ad5b59cb)) - [@HaoZeke](https://github.com/HaoZeke)
 - (**comments**) keep the page from waiting for the comment service - ([ea4a4c9](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/ea4a4c9b4f2e45e163a69b5bb208f04fb4c0bf6b)) - [@HaoZeke](https://github.com/HaoZeke)
@@ -203,7 +206,7 @@ All notable changes to this project will be documented in this file. See [Conven
 
 - - -
 
-## [v2.2.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/78b72ebae4f62eccf805156c49a7507ccba5ba06..v2.2.0) - 2026-12-22
+## [v2.2.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v2.1.0..v2.2.0) - 2026-12-22
 #### Features
 - (**archive**) let one archive set its own page size - ([fd3138f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/fd3138f30efff5fa93e8d14c63c5ca4c10a30333)) - [@HaoZeke](https://github.com/HaoZeke)
 #### Bug Fixes
@@ -224,7 +227,7 @@ All notable changes to this project will be documented in this file. See [Conven
 
 - - -
 
-## [v2.1.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/53b78b36dc2de8bab53d6a603efd53e2af0a5b82..v2.1.0) - 2026-12-22
+## [v2.1.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v2.0.0..v2.1.0) - 2026-12-22
 #### Features
 - (**a11y,snapper**) add prepare-snapper tests, ARIA/Pagefind fixes, and forced-colors polish - ([9b1bb6a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9b1bb6acff79742582ee80fdc377b6362d444f1c)) - [@HaoZeke](https://github.com/HaoZeke)
 - (**archive**) add client-side archive filter and year counts - ([55ded4a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/55ded4a6169650cb9afb29453274db6738e0e6b3)) - [@HaoZeke](https://github.com/HaoZeke)

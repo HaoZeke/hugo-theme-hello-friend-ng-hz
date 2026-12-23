@@ -55,7 +55,7 @@ interface Setup {
   markup?: string;
   address?: string;
   settings?: Record<string, string>;
-  answer?: (url: URL) => Response;
+  answer?: (url: URL) => Response | Promise<Response>;
 }
 
 async function openSite(t: TestContext, { markup = "", address, settings = {}, answer }: Setup = {}) {
@@ -182,6 +182,21 @@ test("commands work without the index, which is asked for again the next time", 
   assert.equal(titles()[0], "Copy page URL");
   isDown = false;
   await search("fortran", "1 match");
+});
+
+test("commands do not wait for an index that takes too long", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const visits = await openSite(t, { answer: () => new Promise(() => {}) });
+  click(find("#footer-button"));
+  t.mock.timers.tick(10_000);
+  await untilStatus("Quick commands (search index unavailable)");
+  assert.equal(titles()[0], "Copy page URL");
+
+  type(input(), "rust");
+  press(input(), "Enter");
+  t.mock.timers.tick(10_000);
+  await until(() => visits.length > 0);
+  assert.deepEqual(visits, ["https://example.com/search/?q=rust"]);
 });
 
 test("a hosted search answers first, and the site's own index when that is down", async (t) => {

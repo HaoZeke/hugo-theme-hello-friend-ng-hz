@@ -39,10 +39,12 @@ async function endpointIn(page: Response, pageUrl: string): Promise<string | und
   return endpointInHtml(text, pageUrl);
 }
 
-/** Tells an endpoint that the source links to the target. Returns whether it took the webmention. */
-export function sendMention(source: string, target: string, endpoint: string, network: Network): Promise<boolean> {
+/** Tells an endpoint that the source links to the target. Throws when it does not take the webmention. */
+export function sendMention(source: string, target: string, endpoint: string, network: Network): Promise<void> {
   const form = new URLSearchParams({ source, target });
-  return fetchPublic(endpoint, { headers: SENDER, form }, network, (response) => response.ok);
+  return fetchPublic(endpoint, { headers: SENDER, form }, network, (response, address) => {
+    if (!response.ok) throw new Error(`${address} answered with status ${response.status}`);
+  });
 }
 
 /** A parameter of a link in a header, such as `title="Home"` or `rel=webmention`. */

@@ -139,6 +139,8 @@ test("Pagefind pages are fetched thirty at first, and then as many as asked for"
   assert.deepEqual([first.results.length, first.total], [30, 54]);
   const second = await first.more?.(20);
   assert.deepEqual([second?.results.length, second?.total], [20, 54]);
+  const again = await first.more?.(20); // The search page does this when the answer has taken too long.
+  assert.deepEqual(again?.results, second?.results);
   const last = await second?.more?.(20);
   assert.deepEqual([last?.results.length, last?.total, last?.more], [4, 54, undefined]);
   assert.equal(last?.results.at(-1)?.link, "https://example.com/posts/53/");

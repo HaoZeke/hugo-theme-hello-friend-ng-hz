@@ -159,6 +159,11 @@
       {{- with $data.updated }}
       <span>snapshot <time datetime="{{ . }}">{{ . }}</time></span>
       {{- end }}
+      {{- if gt $upCount 0 }}
+      {{- with $upstream.updated }}
+      <span>write access as of <time datetime="{{ . }}">{{ . }}</time></span>
+      {{- end }}
+      {{- end }}
     </p>
 
     {{- if gt $total 0 }}

@@ -1,3 +1,5 @@
+@use "config" as *;
+
 @layer layout {
   .footer {
     padding: 0 clamp(0.9rem, 4vw, 2rem) 1.7rem;
@@ -190,9 +192,7 @@
       border-color: var(--fg);
 
       @media (forced-colors: active) {
-        color: HighlightText;
-        background: Highlight;
-        border-color: Highlight;
+        @include highlighted;
       }
     }
   }

@@ -112,12 +112,30 @@ function escapedTwice(): string[] {
     .filter((text) => /&(?:amp|hellip|[mn]dash|[lr][ds]quo);/.test(text));
 }
 
-/** Words that a screen reader reads as one, since the space between them is in a part that is hidden from it. */
-const joinedWords = (): string[] =>
-  [...document.querySelectorAll('main [aria-hidden="true"]')].flatMap(({ previousSibling, nextSibling }) => {
-    const [before, after] = [previousSibling?.textContent ?? "", nextSibling?.textContent ?? ""];
+/**
+ * Words that people read as one. For a screen reader, the space between them is in a part that is
+ * hidden from it. For the others, it was at the end of a text in a flex box, which drops it there.
+ */
+const joinedWords = (): string[] => {
+  const heard = [...document.querySelectorAll('main [aria-hidden="true"]')].flatMap((mark) => {
+    const [before, after] = [mark.previousSibling?.textContent ?? "", mark.nextSibling?.textContent ?? ""];
     return /\w$/.test(before) && /^\w/.test(after) ? [`${before.slice(-20)}${after.slice(0, 20)}`] : [];
   });
+  const range = document.createRange();
+  const edgesOf = (node: Node): DOMRect => {
+    range.selectNode(node);
+    return range.getBoundingClientRect();
+  };
+  const boxes = [...document.querySelectorAll("main *")].filter((box) => /flex$/.test(getComputedStyle(box).display));
+  const seen = boxes.flatMap((box) => [...box.childNodes]).flatMap((node) => {
+    const next = node.nextSibling;
+    if (!next || !(node instanceof Text || next instanceof Text)) return [];
+    const words = `${node.textContent}|${next.textContent}`;
+    const isJoined = /\w(?:\s+\||\|\s)\s*\w/.test(words) && Math.abs(edgesOf(next).left - edgesOf(node).right) < 1;
+    return isJoined ? [words.replace(/\s+/g, " ")] : [];
+  });
+  return [...heard, ...seen];
+};
 
 test("the main pages and the latest posts have no text with entity codes or with joined words", async (t) => {
   const tab = await openTab(t);
@@ -129,6 +147,104 @@ test("the main pages and the latest posts have no text with entity codes or with
     await tab.go(page);
     assert.deepEqual(await tab.run(escapedTwice), [], page);
     assert.deepEqual(await tab.run(joinedWords), [], page);
+  }
+});
+
+/** The words of the headings that have a link to themselves. */
+const headingsWithLink = (): string[] =>
+  [...document.querySelectorAll("main .heading-anchor")].map(({ previousElementSibling: text }) =>
+    (text?.textContent ?? "").replace(/\s+/g, " ").trim(),
+  );
+
+test("a screen reader has each heading without its link, and each link with its heading", async (t) => {
+  const tab = await openTab(t);
+  const post = await findInPosts(tab, () => document.querySelector(".heading-anchor") !== null);
+  if (!post) return skip(t, "headings");
+  const headings = await tab.run(headingsWithLink);
+  const [names, links] = [await tab.namesOf("heading"), await tab.namesOf("link")];
+  assert.deepEqual(headings.filter((text) => !names.includes(text)), []);
+  assert.deepEqual(headings.filter((text) => !links.includes(`Permalink: ${text}`)), []);
+  t.diagnostic(headings.join(", "));
+});
+
+/** A word in the middle of a heading. */
+const wordInHeading = (): string | undefined => {
+  const headings = [...document.querySelectorAll("main :is(h2, h3)[id]")];
+  return headings.map(({ firstChild }) => / ([a-z]{5,})\b/i.exec(firstChild?.textContent ?? "")?.[1]).find(Boolean);
+};
+
+test("the word that was searched for stands apart from the words beside it", async (t) => {
+  const tab = await openTab(t);
+  const post = await findInPosts(tab, wordInHeading);
+  if (!post) return skip(t, "heading of two words");
+  await tab.go(`/search/?q=${post.found}`);
+  await tab.until(() => document.querySelector("#search-results mark") !== null);
+  assert.deepEqual(await tab.run(joinedWords), [], post.found);
+  const headings = await tab.run(textsShown, ".search-subresult-link");
+  t.diagnostic(`${post.found}: ${headings.join(", ") || "no headings"}`);
+});
+
+/** Text that vanishes in forced colors, because it has the color of the box that the browser puts behind it. */
+const lostTexts = (): string[] => {
+  const sample = document.body.appendChild(document.createElement("div"));
+  sample.style.color = "Canvas";
+  const { color: colorOfBox } = getComputedStyle(sample);
+  sample.remove();
+  return [...document.body.querySelectorAll("*")].flatMap((element) => {
+    const isText = [...element.childNodes].some((node) => node instanceof Text && node.data.trim());
+    const { color, forcedColorAdjust } = getComputedStyle(element);
+    const isLost = isText && color === colorOfBox && forcedColorAdjust === "auto";
+    return isLost ? [`${element.className}: ${element.textContent}`] : [];
+  });
+};
+
+test("the text of buttons that are pressed can be read in forced colors", async (t) => {
+  const tab = await openTab(t);
+  await tab.forceColors();
+  const pressed: string[] = [];
+  for (const page of ["/posts/", "/packages/", "/stats/", post.link]) {
+    await tab.go(page);
+    assert.deepEqual(await tab.run(lostTexts), [], page);
+    pressed.push(...(await tab.run(textsShown, '[aria-pressed="true"]')).filter(Boolean));
+  }
+  if (!pressed.length) return skip(t, "pressed button");
+  t.diagnostic(`Pressed: ${pressed.join(", ")}`);
+});
+
+/** Empty fields whose example is too faint in a theme, each with its contrast. */
+const faintExamples = (theme: string): string[] => {
+  document.documentElement.dataset.theme = theme;
+  document.body.classList.toggle("dark-theme", theme === "dark");
+  const pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  if (!pen) throw new Error("This browser cannot draw");
+  const luminanceOf = (color: string): number => {
+    pen.fillStyle = color;
+    pen.fillRect(0, 0, 1, 1);
+    const [red = 0, green = 0, blue = 0] = [...pen.getImageData(0, 0, 1, 1).data].map((part) => {
+      const share = part / 255;
+      return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const backgroundOf = (element: Element): string => {
+    const { backgroundColor } = getComputedStyle(element);
+    const below = backgroundColor === "rgba(0, 0, 0, 0)" ? element.parentElement : null;
+    return below ? backgroundOf(below) : backgroundColor;
+  };
+  return [...document.querySelectorAll<HTMLInputElement>("input[placeholder]")].flatMap((field) => {
+    const colors = [getComputedStyle(field, "::placeholder").color, backgroundOf(field)];
+    const [dark = 0, light = 0] = colors.map(luminanceOf).sort((a, b) => a - b);
+    const contrast = (light + 0.05) / (dark + 0.05);
+    return contrast < 4.5 ? [`${field.placeholder} ${contrast.toFixed(2)}`] : [];
+  });
+};
+
+test("the examples in empty fields can be read in both themes", async (t) => {
+  const tab = await openTab(t);
+  await tab.reduceMotion();
+  for (const page of ["/404.html", "/packages/", "/posts/", "/series/", "/stats/", post.link]) {
+    await tab.go(page);
+    for (const theme of ["light", "dark"]) assert.deepEqual(await tab.run(faintExamples, theme), [], page);
   }
 });
 
@@ -145,6 +261,30 @@ test("no Copy button lies on code, on phones and on wide screens", async (t) => 
     }
   }
   t.diagnostic(`${count} buttons looked at`);
+});
+
+test("a formula that is wider than its line scrolls, and the page does not", async (t) => {
+  const tab = await openTab(t);
+  await tab.resize(320);
+  await tab.go(post.link);
+  await tab.run(() => {
+    const [short = "", long = ""] = [1, 16].map((count) => `<math>${"<mi>x</mi><mo>+</mo>".repeat(count)}</math>`);
+    const text = document.createElement("p");
+    text.id = "formulas";
+    // MathJax is on another host. It and KaTeX put their formulas into elements like these.
+    text.innerHTML = [short, long]
+      .map((math) => `<mjx-container>${math}</mjx-container> and <span class="katex">${math}</span>`)
+      .join(", ");
+    document.querySelector(".post-content")?.append(text);
+    document.dispatchEvent(new Event("mathjax:typeset"));
+  });
+  const hasWidePage = (): boolean => document.documentElement.scrollWidth > document.documentElement.clientWidth;
+  const canScroll = (): boolean[] =>
+    [...document.querySelectorAll("#formulas > *")].map((formula) => formula.scrollWidth > formula.clientWidth);
+  assert.equal(await tab.run(hasWidePage), false);
+  assert.deepEqual(await tab.run(canScroll), [false, false, true, true]);
+  await tab.resize(1280);
+  await tab.until(() => document.querySelector("#formulas .is-wide") === null);
 });
 
 /** Goes through the latest posts until a look at one finds something. */
@@ -334,6 +474,28 @@ test("the count of the table of contents stands beside its title, also with two 
   }
 });
 
+test("a dot stands between two figures about the packages, and none where a line starts", async (t) => {
+  const tab = await openTab(t);
+  const findFigures = (): { isFirst: boolean; hasDot: boolean }[] => {
+    const figures = [...document.querySelectorAll(".packages-meta > *")];
+    figures[0]?.scrollIntoView({ block: "center", behavior: "instant" });
+    const start = figures[0]?.getBoundingClientRect().left ?? 0;
+    return figures.map((figure) => {
+      const { left, top } = figure.getBoundingClientRect();
+      // The dot is a pseudo-element of the figure, in the middle of the gap before it.
+      return { isFirst: left - start < 1, hasDot: document.elementFromPoint(left - 12, top + 6) === figure };
+    });
+  };
+  for (const width of [320, 480, 1280]) {
+    await tab.resize(width);
+    await tab.go("/packages/");
+    const figures = await tab.run(findFigures);
+    if (figures.length < 2) return skip(t, "figures about packages");
+    assert.deepEqual(figures.map(({ hasDot }) => hasDot), figures.map(({ isFirst }) => !isFirst), `${width} px`);
+    t.diagnostic(`${width} px: ${figures.length} figures on ${figures.filter(({ isFirst }) => isFirst).length} lines`);
+  }
+});
+
 test("a footnote that the mouse has opened stays open once the reader clicks on its number", async (t) => {
   const link = await postWith(/\sclass="?footnote-ref\b/);
   if (!link) return skip(t, "footnotes");
@@ -446,6 +608,7 @@ test("DocSearch opens with a key, and the search page takes over when Algolia do
   await tab.until(isReady);
   // Chrome puts the focus in the field, and DocSearch listens for Escape one frame later.
   await tab.run(() => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve))));
+  assert.deepEqual(await tab.namesOf("dialog"), ["Search"]);
   await tab.press("Escape");
   await tab.until(() => document.querySelector(".DocSearch-Modal") === null);
   await tab.press("/");

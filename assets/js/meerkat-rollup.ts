@@ -22,7 +22,8 @@ function compare(a: HTMLElement, b: HTMLElement, order: string): number {
 }
 
 /** The category buttons already say how many there are, so this only says what the reader changed. */
-function describe({ shown, total, noun, isFiltered, order }: ListView): string {
+function describe({ shown, total, noun, isFiltered, wasFiltered, order }: ListView): string {
   if (isFiltered) return `${shown} of ${total} ${noun}`;
-  return order && `${total} ${noun} · sorted by ${order}`;
+  if (order) return `${total} ${noun} · sorted by ${order}`;
+  return wasFiltered ? `${total} ${noun}` : "";
 }

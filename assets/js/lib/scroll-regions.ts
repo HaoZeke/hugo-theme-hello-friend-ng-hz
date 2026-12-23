@@ -2,9 +2,12 @@
 // that has the focus, so each is a stop for the Tab key while it has something to scroll.
 
 const REGIONS = '.post-content .table-scroll, .content .table-scroll, .math-block, mjx-container[display="true"]';
+const FORMULAS = ".post-content mjx-container, .post-content .katex";
+
+const isTooNarrow = (box: HTMLElement): boolean => box.scrollWidth > box.clientWidth + 1;
 
 function update(region: HTMLElement): void {
-  const overflows = region.scrollWidth > region.clientWidth + 1;
+  const overflows = isTooNarrow(region);
   if (overflows) region.tabIndex = 0;
   else region.removeAttribute("tabindex");
 
@@ -17,6 +20,19 @@ function update(region: HTMLElement): void {
   } else {
     region.removeAttribute("role");
     region.removeAttribute("aria-label");
+  }
+}
+
+/** A formula in the text has no line breaks. It is such a box only while it is wider than its line. */
+function updateFormulas(): void {
+  const formulas = [...document.querySelectorAll<HTMLElement>(FORMULAS)].filter((formula) => !formula.closest(REGIONS));
+  for (const { classList } of formulas) classList.add("is-wide"); // Only a box can say that it is too narrow.
+  const wide = new Set(formulas.filter(isTooNarrow));
+  for (const formula of formulas) {
+    formula.classList.toggle("is-wide", wide.has(formula));
+    if (formula.matches("mjx-container")) continue; // MathJax makes it a stop itself, for its menu.
+    if (wide.has(formula)) formula.tabIndex = 0;
+    else formula.removeAttribute("tabindex");
   }
 }
 
@@ -42,6 +58,10 @@ export function mountScrollRegions(): void {
   findNew();
   const main = document.querySelector("main");
   if (main) new MutationObserver(findNew).observe(main, { childList: true, subtree: true });
-  // A formula is drawn into a box that keeps its size.
-  document.addEventListener("mathjax:typeset", () => regions.forEach(update));
+  updateFormulas();
+  window.addEventListener("resize", updateFormulas);
+  document.addEventListener("mathjax:typeset", () => {
+    regions.forEach(update); // A formula is drawn into a box that keeps its size.
+    updateFormulas();
+  });
 }

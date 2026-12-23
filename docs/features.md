@@ -112,7 +112,7 @@ math: false   # force disable
 
 Or force-enable with `math: true`.
 
-MathJax configuration lives in `assets/js/mathjax-config.ts` (bundled with `js.Build` and SHA-512 SRI, loading the `[tex]/ams` and `[tex]/unicode` packages with `tags: "ams"` for numbered equations, externalized from inline `<script>` for strict CSP compatibility). Wide display equations scroll horizontally inside `.post-content` without breaking mobile page layout.
+MathJax configuration lives in `assets/js/mathjax-config.ts` (bundled with `js.Build` and SHA-512 SRI, loading the `[tex]/ams` and `[tex]/unicode` packages with `tags: "ams"` for numbered equations, externalized from inline `<script>` for strict CSP compatibility). Wide display equations, and formulas in the text that are wider than their line, scroll horizontally inside `.post-content` without breaking mobile page layout.
 
 ### Opt-In Build-Time KaTeX (`transform.ToMath`)
 
@@ -546,7 +546,7 @@ Built-in capabilities:
 - **CSP-clean interactive script (`assets/js/packages-catalog.ts`)** loads **only** on pages containing the catalog (zero inline scripts or styles).
 - **Live filtering:** Filters active and retired packages by multi-word queries across name, summary, ecosystem, role, and maintainer notes with a polite `aria-live` status readout (including matched ecosystem counts), shareable `?q=` URL synchronization (when a single catalog is present), `ArrowDown` jump to the first visible package link, `Escape` to clear, an explicit empty state with a **Clear filter** recovery button, hidden non-matching ecosystems and jump links, automatic open/restore of retired `<details>` panels during search or hash/jump navigation, and filter state restoration across back/forward cache navigation.
 - **Native `<progress>` distribution meters:** Renders per-ecosystem package count bars and jump links above the ledger.
-- **Lazy multi-forge write-access ledger:** When `upstream.data_url` points to a same-origin JSON manifest, expanding the **Write access** `<details>` panel fetches it once on demand and renders forge filter tabs, live organization filtering with zero-match clear recovery, **Most repos** / **A–Z** organization sorting, and public repository tables.
+- **Lazy multi-forge write-access ledger:** When `upstream.data_url` points to a same-origin JSON manifest, expanding the **Write access** `<details>` panel fetches it once on demand and renders forge filter tabs, live organization filtering with zero-match clear recovery, **Most repos** / **A–Z** organization sorting, and public repository tables. The line below the heading gives the figures of `upstream` (`total`, `forge_count`, `org_count`) and, with `upstream.updated`, the date they were taken on, which can be older than that of the catalog (`updated`).
 - **Retired registries:** Collapsible **Retired** section grouped into per-registry `<details>` disclosures with `last_touched` metadata.
 - **Single-page ergonomics:** Pages using `{{< packages-catalog >}}` automatically suppress the Snapper toggle (`snapper-active.html`) and avoid duplicating header PDF buttons (`layouts/_default/single.html`).
 
@@ -936,6 +936,8 @@ To add a command-palette modal triggered by the header/footer Search buttons or 
 
 The theme bundles `@docsearch/js@3.9.0` and `@docsearch/css@3.9.0` under `assets/third-party/docsearch/` and fingerprints them via Hugo Pipes with **SHA-384 Subresource Integrity (`integrity`)**. `assets/js/quick-search.ts` loads those first-party assets **only** when a reader clicks Search or presses `Ctrl+K` / `Cmd+K` / `/`, while `<head>` emits `<link rel="preconnect" href="https://<appID>-dsn.algolia.net" crossorigin>` to warm DNS/TLS ahead of the first query. When offline (`navigator.onLine === false`), if an asset fails to load, or if JavaScript is disabled, search routes cleanly to `/search/`.
 
+DocSearch does not tell screen readers that its window has opened, or how much it has found. `assets/js/lib/docsearch-window.ts` adds both.
+
 ### Optional Pagefind Static Search (Primary or Hybrid Fallback)
 
 For pre-indexed chunked static search as either the primary backend (`backend = "pagefind"`) or an offline archive fallback alongside DocSearch or Babbler (`fallback = "pagefind"`):
@@ -947,7 +949,7 @@ For pre-indexed chunked static search as either the primary backend (`backend = 
   # pagefindBundle = "/pagefind/pagefind.js" # optional subpath override
 ```
 
-When either `backend = "pagefind"` or `fallback = "pagefind"` is enabled, articles automatically emit `data-pagefind-body`, `data-pagefind-filter="section:<section>"`, `data-pagefind-meta`, and `data-pagefind-ignore` on non-body chrome (byline, TOC, PDF/code/series/citation, freshness, IndieWeb, syndication, backlinks, and related-posts panels). Build the pinned Pagefind index with `bash themes/hello-friend-ng-hz/scripts/build-pagefind.sh public --force-language en` after `hugo`; results include up to 3 same-origin in-page heading sub-results per page and lazy batch pagination via `"Show more results"`. If the Pagefind bundle is absent, `/search/` falls back transparently to local `index.json`.
+When either `backend = "pagefind"` or `fallback = "pagefind"` is enabled, articles automatically emit `data-pagefind-body`, `data-pagefind-filter="section:<section>"`, `data-pagefind-meta`, and `data-pagefind-ignore` on non-body chrome (byline, TOC, PDF/code/series/citation, freshness, IndieWeb, syndication, backlinks, and related-posts panels). Build the pinned Pagefind index with `bash themes/hello-friend-ng-hz/scripts/build-pagefind.sh public --force-language en` after `hugo`; results include up to 3 same-origin in-page heading sub-results per page and lazy batch pagination via `"Show more results"`. If the Pagefind bundle is absent or has not answered after 10 seconds, `/search/` falls back transparently to local `index.json`.
 
 ### Optional OpenSearch 1.1 Discovery (`/opensearch.xml`)
 
@@ -1370,7 +1372,7 @@ WEBMENTIONS_DOMAIN=example.com WEBMENTIONS_TOKEN="$WEBMENTIONS_TOKEN" \
 
 The script asks for the last 30 days, or for the time that `--since-days` or `--since <iso>` gives, and adds what it gets to the files in `data/webmentions`. A build that starts from a fresh checkout has only the files that are in git. Commit them, or pass `--all` in each build. Otherwise a webmention leaves its page after 30 days. Pass `--base-path /blog` for subpath deployments, and `--strict` to fail if credentials are unset. Run `node scripts/fetch-webmentions.ts --help` for all options.
 
-Send outgoing webmentions from built HTML articles with the zero-dependency, SSRF-hardened sender (`scripts/send-webmentions.ts`), which needs Node.js 22.18 or newer. It connects only to the public addresses it has just validated, and limits requests per host and per run. Every delivery goes into its log at once, and so does every failure and every target without an endpoint. Keep this file (`.sent_webmentions.log`, or the one you name with `--log`) between runs. Then no webmention is sent twice, and targets without an endpoint are left alone for 30 days. A webmention that failed is tried again after a day, and then after 2, 4, 8, 16 and always 30 days:
+Send outgoing webmentions from built HTML articles with the zero-dependency, SSRF-hardened sender (`scripts/send-webmentions.ts`), which needs Node.js 22.18 or newer. It connects only to the public addresses it has just validated, and limits requests per host and per run. Every delivery goes into its log at once, and so does every failure and every target without an endpoint. Keep this file (`.sent_webmentions.log`, or the one you name with `--log`) between runs. Then no webmention is sent twice, and targets without an endpoint are left alone for 30 days. A webmention that failed is tried again after a day, and then after 2, 4, 8, 16 and always 30 days. The output names each one that failed, and says why:
 
 ```bash
 node themes/hello-friend-ng-hz/scripts/send-webmentions.ts \

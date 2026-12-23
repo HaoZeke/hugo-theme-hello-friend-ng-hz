@@ -1,3 +1,5 @@
+@use "config" as *;
+
 @layer components {
   .archive-feeds {
     display: inline-flex;
@@ -331,8 +333,7 @@
       font-weight: 700;
 
       @media (forced-colors: active) {
-        background: Highlight;
-        color: HighlightText;
+        @include highlighted;
         border: 2px solid CanvasText;
       }
     }

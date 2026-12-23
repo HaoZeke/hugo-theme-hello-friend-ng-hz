@@ -18,6 +18,16 @@ const MARKUP = `
 
 const SEARCH_FIELD = '<input id="search-query" value="rust">';
 
+/** What DocSearch 3.9 adds to the page when it opens. */
+const WINDOW = `
+  <div class="DocSearch DocSearch-Container" role="button" tabindex="0" aria-expanded="true" aria-haspopup="listbox"
+    aria-labelledby="docsearch-label">
+    <div class="DocSearch-Modal">
+      <header class="DocSearch-SearchBar"><input class="DocSearch-Input"></header>
+      <div class="DocSearch-Dropdown"></div>
+    </div>
+  </div>`;
+
 type DocSearch = NonNullable<Window["docsearch"]>;
 type DocSearchFile = HTMLLinkElement | HTMLScriptElement;
 
@@ -214,6 +224,32 @@ test("the query moves to the search page when Algolia does not answer", async (t
   window.dispatchEvent(new Event("online"));
   click(headerLink());
   assert.equal(site.opens, 2);
+});
+
+test("the window of DocSearch says that it covers the page, and how much it has found", async (t) => {
+  await openDocSearch(await openSite(t));
+  document.body.insertAdjacentHTML("beforeend", WINDOW);
+  document.body.classList.add("DocSearch--active");
+  await settle();
+  const dialog = find('[role="dialog"]');
+  assert.equal(dialog.className, "DocSearch-Modal");
+  assert.equal(dialog.getAttribute("aria-modal"), "true");
+  assert.equal(dialog.getAttribute("aria-label"), "Search");
+  assert.deepEqual(dialog.parentElement?.getAttributeNames(), ["class"]);
+
+  const messageFor = async (query: string, results: string): Promise<string | null> => {
+    find<HTMLInputElement>(".DocSearch-Input").value = query;
+    find(".DocSearch-Dropdown").innerHTML = results;
+    await settle();
+    t.mock.timers.tick(250);
+    return find('[role="status"]', dialog).textContent;
+  };
+  const hit = '<li class="DocSearch-Hit">A post</li>';
+  assert.equal(await messageFor("", hit), "", "What the reader has opened before is no result");
+  assert.equal(await messageFor("rust", hit), "1 result");
+  assert.equal(await messageFor("r", hit + hit), "2 results");
+  const nothing = '<p class="DocSearch-Title">No results for "<strong>cobol</strong>"</p>';
+  assert.equal(await messageFor("cobol", nothing), 'No results for "cobol"');
 });
 
 test("the focus goes back when DocSearch closes", async (t) => {

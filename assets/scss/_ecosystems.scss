@@ -1,3 +1,5 @@
+@use "config" as *;
+
 @layer components {
   .meerkat-rollup {
     container: meerkat / inline-size;
@@ -177,14 +179,12 @@
         border-color: var(--fg);
 
         .meerkat-controls__cat-n {
-          color: var(--bg);
+          color: inherit;
           opacity: 0.85;
         }
 
         @media (forced-colors: active) {
-          color: HighlightText;
-          background: Highlight;
-          border-color: Highlight;
+          @include highlighted;
         }
       }
     }

@@ -3,6 +3,7 @@
 import { setAddressParams, textInAddress } from "./address.ts";
 import { fragmentTarget, onReturn } from "./dom.ts";
 import { mountFilterField } from "./filter-field.ts";
+import { listStatus } from "./status.ts";
 import { wordsOf } from "./text.ts";
 
 /** Only one catalog on a page can keep its query in the address. */
@@ -21,8 +22,10 @@ export function mountPackageFilter(catalog: HTMLElement, usesAddress: boolean): 
   const groups = [...catalog.querySelectorAll<HTMLDetailsElement>(".retired-wa, .retired-reg")];
   /** The groups that were open when the reader began to filter. */
   let openBefore: Set<HTMLElement> | undefined;
+  const say = listStatus(status);
+  let wasFiltered = false;
 
-  const paint = (): void => {
+  const paint = (isImmediate: boolean): void => {
     const query = input.value.trim();
     const words = wordsOf(query);
     let matches = 0;
@@ -45,21 +48,25 @@ export function mountPackageFilter(catalog: HTMLElement, usesAddress: boolean): 
     if (!query) openBefore = undefined;
 
     const ecosystems = sections.filter((section) => !section.hidden).length;
-    status.textContent = query ? describe(matches, ecosystems) : "";
+    wasFiltered ||= query !== "";
+    let message = "";
+    if (query) message = describe(matches, ecosystems);
+    else if (wasFiltered) message = "Showing all packages";
+    say(message, isImmediate);
     if (emptyMessage) emptyMessage.textContent = `No packages match “${query}”.`;
     if (empty) empty.hidden = !query || matches > 0;
   };
 
   const start = (): void => {
     if (usesAddress) input.value ||= textInAddress("q");
-    paint();
+    paint(true);
   };
 
   mountFilterField({
     input,
     clearButton: catalog.querySelector<HTMLElement>("[data-pkg-filter-clear]"),
     update: () => {
-      paint();
+      paint(false);
       if (usesAddress) setAddressParams({ q: input.value.trim() });
     },
     firstResult: () => catalog.querySelector<HTMLElement>(".pkg-row:not([hidden]) a"),

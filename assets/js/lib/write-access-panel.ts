@@ -3,10 +3,14 @@
 
 import { append, onReturn } from "./dom.ts";
 import { mountFilterField } from "./filter-field.ts";
-import { once } from "./once.ts";
+import { once, withTimeout } from "./once.ts";
 import { describeList } from "./sorted-list.ts";
+import { listStatus } from "./status.ts";
 import { wordsOf } from "./text.ts";
 import { type Organization, fetchWriteAccess } from "./write-access.ts";
+
+/** How long the list of organizations can take to load, in milliseconds. */
+const PATIENCE = 30_000;
 
 /** Shows what is on one forge, or everything for "". */
 type ShowForge = (forge: string) => void;
@@ -55,10 +59,11 @@ function mountOrganizations(section: HTMLDetailsElement): ShowForge | undefined 
   const empty = part("org-empty");
   const emptyMessage = part("org-empty-msg");
 
+  const say = listStatus(status);
   let rows: Row[] | undefined;
   let forge = "";
 
-  const paint = (): void => {
+  const paint = (isImmediate: boolean): void => {
     if (!rows) return; // The list has not arrived.
     const query = input.value.trim();
     const words = wordsOf(query);
@@ -71,7 +76,7 @@ function mountOrganizations(section: HTMLDetailsElement): ShowForge | undefined 
     }
     const total = onForge.length;
     const noun = total === 1 ? "organization" : "organizations";
-    status.textContent = describeList({ shown: matching.size, total, noun, isFiltered: query !== "", order: "" });
+    say(describeList({ shown: matching.size, total, noun, isFiltered: query !== "", order: "" }), isImmediate);
     if (emptyMessage) emptyMessage.textContent = `No organizations match “${query}”.`;
     if (empty) empty.hidden = !query || matching.size > 0;
   };
@@ -89,9 +94,9 @@ function mountOrganizations(section: HTMLDetailsElement): ShowForge | undefined 
   };
 
   const load = once(async (failures) => {
-    status.textContent = "Loading…";
+    say("Loading…", true);
     try {
-      const organizations = await fetchWriteAccess(section.dataset, failures);
+      const organizations = await withTimeout(fetchWriteAccess(section.dataset, failures), PATIENCE);
       rows = organizations.map((organization) => {
         const row = createRow(organization);
         row.button.setAttribute("aria-controls", part("repos")?.id ?? "");
@@ -99,9 +104,9 @@ function mountOrganizations(section: HTMLDetailsElement): ShowForge | undefined 
         return row;
       });
       sortRows();
-      paint();
+      paint(true);
     } catch (error) {
-      status.textContent = `Could not load list (${error instanceof Error ? error.message : error}).`;
+      say(`Could not load list (${error instanceof Error ? error.message : error}).`, true);
       throw error;
     }
   });
@@ -112,13 +117,13 @@ function mountOrganizations(section: HTMLDetailsElement): ShowForge | undefined 
   mountFilterField({
     input,
     clearButton: part("org-clear"),
-    update: paint,
+    update: () => paint(false),
     firstResult: () => table.querySelector<HTMLElement>("button:not([hidden])"),
   });
   sortSelect?.addEventListener("change", sortRows);
   section.addEventListener("toggle", loadWhenOpen);
   onReturn(() => {
-    paint();
+    paint(true);
     loadWhenOpen(); // Leaving the page may have interrupted the download.
   });
   status.hidden = false; // Screen readers announce changes only in an element that was there before.
@@ -127,7 +132,7 @@ function mountOrganizations(section: HTMLDetailsElement): ShowForge | undefined 
   return (wanted) => {
     forge = wanted;
     choose(null);
-    paint();
+    paint(false);
   };
 }
 
