@@ -1,65 +1,95 @@
 {{- /*
-  og-card.html — strictly opt-in build-time Open Graph card generator ([params.ogCard] enable = true).
-  Returns a dict { url, width, height, type } or false when disabled, unsupported script, or base image is unavailable.
+  og-card.html: the picture that other sites show beside a link to a page ([params.ogCard]
+  enable = true). On top of the picture "baseimage", it has the date of an article, or whether a list
+  is about a tag or a series, then the title, the authors, and the site.
+
+  Returns a dict with "url", "width", "height" and "type", or false where there is no card: without
+  the setting, without that picture, and for text that Hugo or the font cannot draw.
 */ -}}
 {{- $result := false -}}
-{{- $cfg := site.Params.ogCard -}}
-{{- if partial "integration-enabled.html" $cfg -}}
-  {{- $cfgMap := cond (reflect.IsMap $cfg) $cfg dict -}}
-  {{- $basePath := strings.TrimPrefix "/" (strings.TrimSpace (printf "%v" (index $cfgMap "baseimage" | default "img/og-base.png"))) -}}
-  {{- with resources.Get $basePath -}}
-    {{- if and (eq .MediaType.MainType "image") (in (slice "jpeg" "png" "gif" "webp" "bmp" "tiff") .MediaType.SubType) (gt .Width 0) (gt .Height 0) -}}
-      {{- $title := cond $.IsHome site.Title (partial "topic-title.html" $ | markdownify | plainify | htmlUnescape | strings.TrimSpace) -}}
-      {{- /* Skip scripts requiring complex text shaping (RTL/Indic/Thai) unsupported by Hugo images.Text. */ -}}
-      {{- if not (findRE `[\x{0590}-\x{06FF}\x{0900}-\x{09FF}\x{0E00}-\x{0E7F}]` $title 1) -}}
-        {{- $siteLabel := site.Title -}}
-        {{- $fg := strings.TrimSpace (printf "%v" (index $cfgMap "color" | default "#dfe1e8")) -}}
-        {{- $muted := strings.TrimSpace (printf "%v" (index $cfgMap "mutedcolor" | default "#91cdff")) -}}
-        {{- $w := float .Width -}}
-        {{- $h := float .Height -}}
-        {{- $scale := div $w 1200.0 -}}
-        {{- $padX := int (mul $w 0.0667) -}}
-        {{- $titleY := int (mul $h 0.254) -}}
-        {{- $siteY := int (mul $h 0.825) -}}
-        {{- $titleSize := int (mul 54.0 $scale) -}}
-        {{- if lt $titleSize 16 -}}{{- $titleSize = 16 -}}{{- end -}}
-        {{- $siteSize := int (mul 30.0 $scale) -}}
-        {{- if lt $siteSize 12 -}}{{- $siteSize = 12 -}}{{- end -}}
-        {{- $titleLead := int (mul 14.0 $scale) -}}
-        {{- if lt $titleLead 4 -}}{{- $titleLead = 4 -}}{{- end -}}
-        {{- $siteLead := int (mul 8.0 $scale) -}}
-        {{- if lt $siteLead 2 -}}{{- $siteLead = 2 -}}{{- end -}}
-        {{- $titleOpts := dict
-          "color" $fg
-          "size" $titleSize
-          "linespacing" $titleLead
-          "x" $padX
-          "y" $titleY
-        -}}
-        {{- $siteOpts := dict
-          "color" $muted
-          "size" $siteSize
-          "linespacing" $siteLead
-          "x" $padX
-          "y" $siteY
-        -}}
-        {{- with index $cfgMap "font" -}}
-          {{- $fontPath := strings.TrimPrefix "/" (strings.TrimSpace (printf "%v" .)) -}}
-          {{- with resources.Get $fontPath -}}
-            {{- $titleOpts = merge $titleOpts (dict "font" .) -}}
-            {{- $siteOpts = merge $siteOpts (dict "font" .) -}}
-          {{- end -}}
-        {{- end -}}
-        {{- $titleText := printf "%s" ($title | truncate 110) -}}
-        {{- if and (findRE `[\x{3000}-\x{9FFF}\x{AC00}-\x{D7AF}]` $titleText 1) (not (in $titleText "\n")) -}}
-          {{- $titleText = delimit (findRE `.{1,18}` $titleText) "\n" -}}
-        {{- end -}}
-        {{- $siteText := printf "%s" $siteLabel -}}
-        {{- $filters := slice (images.Text $titleText $titleOpts) (images.Text $siteText $siteOpts) -}}
-        {{- $card := . | images.Filter $filters -}}
-        {{- $result = dict "url" $card.Permalink "width" $card.Width "height" $card.Height "type" $card.MediaType.Type -}}
-      {{- end -}}
+{{- if partial "integration-enabled.html" site.Params.ogCard -}}
+  {{- $cfg := dict "baseimage" "img/og-base.png" "color" "#ffffff" "mutedcolor" "#91cdff" -}}
+  {{- if reflect.IsMap site.Params.ogCard -}}{{- $cfg = merge $cfg site.Params.ogCard -}}{{- end -}}
+  {{- $base := resources.Get $cfg.baseimage -}}
+  {{- if not $base -}}{{- warnf "params.ogCard.baseimage: %q is not in assets/" $cfg.baseimage -}}{{- end -}}
+  {{- $ownFont := false -}}
+  {{- with $cfg.font -}}
+    {{- $ownFont = resources.Get . -}}
+    {{- if not $ownFont -}}{{- warnf "params.ogCard.font: %q is not in assets/" . -}}{{- end -}}
+  {{- end -}}
+
+  {{- $above := "" -}}
+  {{- if .IsPage -}}
+    {{- $date := cond (not .PublishDate.IsZero) .PublishDate .Date -}}
+    {{- if not $date.IsZero -}}{{- $above = time.Format "2 January 2006" $date -}}{{- end -}}
+  {{- else if eq .Kind "term" -}}
+    {{- $above = humanize .Data.Singular -}}
+  {{- end -}}
+  {{- $title := cond .IsHome site.Title (partial "topic-title.html" . | markdownify | plainify | htmlUnescape) -}}
+  {{- $authors := cond .IsPage (delimit (partial "article-authors.html" .) ", ") (cond .IsHome "" site.Title) -}}
+  {{- $site := cond (or .IsHome (eq $authors site.Title)) (urls.Parse site.BaseURL).Host site.Title -}}
+  {{- $texts := dict -}}
+  {{- range $part, $text := dict "above" $above "title" $title "authors" $authors "site" $site -}}
+    {{- /* The fonts have no emoji. */ -}}
+    {{- $texts = merge $texts (dict $part (strings.TrimSpace (replaceRE `\s*[\x{2600}-\x{27BF}\x{FE0F}\x{200D}\x{1F000}-\x{1FAFF}]+` "" $text))) -}}
+  {{- end -}}
+  {{- $all := delimit $texts " " -}}
+  {{- /* Hugo sets one character after the other, which is wrong for the scripts from Hebrew to Burmese, and for Khmer. */ -}}
+  {{- $drawable := and $texts.title (not (findRE `[\x{0590}-\x{109F}\x{1780}-\x{17FF}]` $all 1)) -}}
+  {{- if not $ownFont -}}
+    {{- $drawable = and $drawable (not (findRE `[^\P{L}\p{Latin}\p{Greek}\p{Cyrillic}\p{Common}]` $all 1)) -}}
+  {{- end -}}
+
+  {{- if and $drawable $base (in (slice "jpeg" "png" "gif" "webp" "bmp" "tiff") $base.MediaType.SubType) -}}
+    {{- /* All lengths below are for a picture that is 1200 pixels wide. */ -}}
+    {{- $scale := div (float $base.Width) 1200.0 -}}
+    {{- $height := div (float $base.Height) $scale -}}
+    {{- $bold := or $ownFont (resources.Get "fonts/literata/Literata-Bold.ttf") -}}
+    {{- $medium := or $ownFont (resources.Get "fonts/literata/Literata-Medium.ttf") -}}
+    {{- /* The height of a line is the ascent of its font. Only in Literata, that includes some space. */ -}}
+    {{- $leading := cond (not $ownFont) 0.0 0.2 -}}
+
+    {{- /* The longer a title, the smaller it is. Its longest word has to fit into a line of 1040 pixels. */ -}}
+    {{- $title = truncate 160 $texts.title | htmlUnescape -}}
+    {{- $length := strings.RuneCount $title -}}
+    {{- $size := cond (le $length 44) 84 (cond (le $length 64) 72 (cond (le $length 100) 60 48)) -}}
+    {{- if findRE `[\x{2E80}-\x{9FFF}\x{AC00}-\x{D7AF}]` $title 1 -}}
+      {{- /* Hugo ends a line only at a space, which Chinese and Japanese do not have. */ -}}
+      {{- $size = 60 -}}
+      {{- $title = delimit (findRE `.{1,17}` $title) "\n" -}}
+    {{- else -}}
+      {{- $longest := 1 -}}
+      {{- range split $title " " -}}{{- $longest = math.Max $longest (strings.RuneCount .) -}}{{- end -}}
+      {{- $size = math.Min $size (div 1700.0 $longest) -}}
     {{- end -}}
+    {{- $lines := slice (dict "text" $title "font" $bold "size" $size "color" $cfg.color "y" 124) -}}
+
+    {{- with $texts.above -}}
+      {{- $lines = $lines | append (dict "text" . "font" $medium "size" 28 "color" $cfg.mutedcolor "y" 72) -}}
+    {{- end -}}
+    {{- with $texts.authors -}}
+      {{- $lines = $lines | append (dict "text" (truncate 60 . | htmlUnescape) "font" $medium "size" 32 "color" $cfg.color "y" (sub $height 148)) -}}
+    {{- end -}}
+    {{- with $texts.site -}}
+      {{- $lines = $lines | append (dict "text" (truncate 70 . | htmlUnescape) "font" $medium "size" 26 "color" $cfg.mutedcolor "y" (sub $height 102)) -}}
+    {{- end -}}
+
+    {{- $filters := slice -}}
+    {{- range $lines -}}
+      {{- $filters = $filters | append (images.Text .text (dict
+        "font" .font
+        "color" .color
+        "size" (int (mul .size $scale))
+        "linespacing" (int (mul .size $leading $scale))
+        "x" (int (mul 80 $scale))
+        "y" (int (mul .y $scale))
+      )) -}}
+    {{- end -}}
+    {{- /* Hugo fills a line up to 20 pixels before the edge. On this narrower picture, the margins become equal. */ -}}
+    {{- $width := math.Min $base.Width (sub $base.Width (sub (mul 80 $scale) 20)) -}}
+    {{- $text := $base.Crop (printf "%dx%d Left" (int $width) $base.Height) | images.Filter $filters -}}
+    {{- $card := $base | images.Filter (images.Overlay $text 0 0) -}}
+    {{- $result = dict "url" $card.Permalink "width" $card.Width "height" $card.Height "type" $card.MediaType.Type -}}
   {{- end -}}
 {{- end -}}
 {{- return $result -}}

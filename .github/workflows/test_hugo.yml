@@ -293,13 +293,13 @@ jobs:
           grep -q 'The latest 2 entries in full' "$site/public/feeds/index.html"
           test "$(count 'params.rss.fullText = false')" -eq 0
 
-      - name: Verify that no heading runs into the description of a page
+      - name: Verify the descriptions of pages
         run: |
           set -euo pipefail
           site="$(mktemp -d)"
           mkdir -p "$site/content/posts"
           printf '%s\n' 'baseURL = "https://example.com/"' 'outputs.home = ["html", "jsonfeed", "llmstxt"]' \
-            'params.description = "A site."' > "$site/hugo.toml"
+            'markup.goldmark.renderer.unsafe = true' 'params.description = "A site."' > "$site/hugo.toml"
           # Writes a post with this name. The arguments are its lines.
           post() {
             printf '%s\n' '---' "title: $1" 'date: 2026-01-01' "${@:2}" > "$site/content/posts/$1.md"
@@ -307,6 +307,14 @@ jobs:
           post lead '---' 'Why it broke & how.' '' '## Background' '' 'It was old.'
           post heading '---' '## Background' '' 'It was old.' '' '### More' '' 'And slow.'
           post plain '---' 'It was old.' '' 'And slow.'
+          post list '---' '- It was old' '- And "slow."' '- So what?'
+          post number '---' 'The first one[^1], and' 'the last one.[^1]' '' '[^1]: Of two.'
+          post code '---' 'It is short:' '' '```sh' 'true' '```' '' 'And fast.'
+          post note '---' '> [!NOTE]' '> Of 2020.' '' 'It was old.'
+          post bold '---' '**Then**' '' 'It was old.'
+          # What Org mode makes of a note.
+          post org '---' 'It was old' '' '<div class="note-alert alert">' '<div class="alert-heading">' '' '**Note**' '' \
+            '</div>' '' 'Of 2020.' '' '</div>'
           post own 'description: My own words.' '---' '## Background' '' 'It was old.'
           post bare '---' '## Background'
           post empty '---'
@@ -318,6 +326,8 @@ jobs:
             const plain = text => text.replaceAll("&amp;", "&");
             const wanted = {
               lead: "Why it broke & how.", heading: "It was old.", plain: "It was old. And slow.",
+              list: "It was old. And “slow.” So what?", number: "The first one, and the last one.",
+              code: "It is short:", note: "It was old.", bold: "It was old.", org: "It was old",
               own: "My own words.", bare: "Background", empty: "A site.",
             };
             for (const [name, text] of Object.entries(wanted)) {

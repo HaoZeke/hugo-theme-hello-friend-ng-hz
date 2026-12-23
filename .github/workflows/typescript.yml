@@ -121,8 +121,15 @@ jobs:
       - name: Give exampleSite a second section to search in, so that readers have a choice
         run: |
           mkdir -p exampleSite/content/notes
-          printf '%s\n' '---' 'title: "A note"' 'date: 2026-01-01' '---' 'This example is in a section of its own.' \
-            > exampleSite/content/notes/note.md
+          # Writes a note into the file $1. The title is $2, and its length decides the size of its letters on a share card.
+          note() {
+            printf '%s\n' '---' "title: '$2'" 'date: 2026-01-01' '---' 'This example is in a section of its own.' \
+              > "exampleSite/content/notes/$1.md"
+          }
+          note note 'A note'
+          note three-lines 'Which measurements would tell internationalization from accents'
+          note four-lines 'Where a programming environment without documentation is only a sign of underestimated complexity'
+          note five-lines 'Whatever a comprehensive misunderstanding of straightforward recommendations contributes to unsatisfactory implementations, and how a conversation corrects it'
           echo 'HUGO_PARAMS_SEARCH_SEARCHABLESECTIONS=["posts", "notes"]' >> "${GITHUB_ENV}"
 
       - name: Build exampleSite with packed data files, and a line for each sentence

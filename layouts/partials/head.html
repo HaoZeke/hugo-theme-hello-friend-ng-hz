@@ -323,11 +323,7 @@
       {{- end -}}
     {{- end -}}
   {{- else -}}
-    {{- $ogCard := false -}}
-    {{- if or .IsPage .IsHome -}}
-      {{- $ogCard = partial "og-card.html" . -}}
-    {{- end -}}
-    {{- with $ogCard -}}
+    {{- with partial "og-card.html" . -}}
       {{- $img = .url -}}
       {{- $imgWidth = .width -}}
       {{- $imgHeight = .height -}}
