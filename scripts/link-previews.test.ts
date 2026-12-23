@@ -26,7 +26,8 @@ const ICE = `
     <div class="post-content">
       <p>Ice floats.</p>
       ${heading("melting", "Melting")}
-      <p>At 273 K<sup id="fnref:1"><a href="#fn:1">1</a></sup>, see <a href="#table--points">Table 1</a>.</p>
+      <p data-snapper-done>At 273 K<sup id="fnref:1"><a href="#fn:1">1</a></sup>, see
+        <a href="#table--points">Table 1</a>. <span class="snapper-br"></span>It melts.</p>
       <h3 id="salt">With salt</h3>
       <p>Lower. <img src="salt.png" role="button" tabindex="0"></p>
       ${heading("numbers", "Numbers")}
@@ -217,7 +218,7 @@ test("a link to a part of a page shows that part, without what belongs to its pa
       title: "Melting",
       details: "Ice",
       content:
-        '<p>At 273 K, see <a href="https://example.com/posts/ice/#table--points">Table 1</a>.</p>' +
+        '<p>At 273 K, see <a href="https://example.com/posts/ice/#table--points">Table 1</a>. It melts.</p>' +
         '<h3>With salt</h3><p>Lower. <img src="https://example.com/posts/ice/salt.png"></p>',
     },
     "table--points": {

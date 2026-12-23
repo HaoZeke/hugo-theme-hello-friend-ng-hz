@@ -36,6 +36,7 @@ export const NO_TEXT = [
   ".command-palette",
   ".csl-entry", // It has a period after each of its parts.
   ".footnote-popover",
+  ".link-preview",
   ".littlefoot-footnote",
   ".littlefoot__popover",
   ".meerkat-filter-empty",
