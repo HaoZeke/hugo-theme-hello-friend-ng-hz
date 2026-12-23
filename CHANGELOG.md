@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.8.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.7.0..v4.8.0) - 2026-12-23
+#### Features
+- (**reader**) show the citation of a chapter - ([7ef68f8](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7ef68f87c01f1d5027e2254b435939f11172f171)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) highlight words, set bookmarks and write notes - ([b1ff1a1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b1ff1a1b58b34e4e2582adeceef003476594fe18)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) let a place in view stay there when the text changes its size - ([5de0ab5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/5de0ab51ccc1bd46e0f0b98c02f0c89cc5f24152)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) keep what the reader marks in a book - ([2cc83dc](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2cc83dc2b9444dca3ea516b57b4fdca43975ec6d)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) color the formulas in what a search finds - ([64662c5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/64662c5ebb190d572b31d4b435ad3384d275b5b3)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) find the words that a selection covers, and say what is in view - ([33254cf](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/33254cf2b75e871b4902769a73c90e7e24bb8aec)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**reader**) name the chapter below the text on a narrow phone - ([d54f550](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d54f550deecc3a96433b2df0d118d01b37312149)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) count the pages again when a picture does not come - ([9e37aed](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9e37aed9e1278113f295b384c3d1eb5711e5ed7d)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) keep the number of a footnote beside its word - ([b23269e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b23269e2275a853d953a575920978efc27f424c2)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**reader**) describe highlights, bookmarks, notes and citations - ([20293f6](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/20293f61df00e6de0067c1a72c20c6bf6abace07)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.7.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.6.0..v4.7.0) - 2026-12-23
 #### Features
 - (**check-site**) report values that Hugo has refused - ([fd808e5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/fd808e58d8baa58e68af82ed4a344a3f1944a83d)) - [@HaoZeke](https://github.com/HaoZeke)
