@@ -458,6 +458,7 @@ jobs:
           grep -q 'data-pkg-filter-empty' exampleSite/public/packages/index.html
           grep -q 'data-ecosystem=' exampleSite/public/packages/index.html
           grep -q 'data-notes=' exampleSite/public/packages/index.html
+          grep -Eq '<span>write access as of <time datetime="?2025-12-01"?>2025-12-01</time></span>' exampleSite/public/packages/index.html
           grep -q 'data-collections-controls' exampleSite/public/series/index.html
           grep -q 'data-collections-sort' exampleSite/public/series/index.html
           grep -q 'collections-filter\.' exampleSite/public/series/index.html
