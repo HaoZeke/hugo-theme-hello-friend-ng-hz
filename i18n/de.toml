@@ -90,6 +90,9 @@ other = "Ein Satz pro Zeile umschalten"
 [shortcutToggleLinkPreviews]
 other = "Linkvorschau ein- oder ausschalten"
 
+[shortcutRunCode]
+other = "Den bearbeiteten Code ausführen"
+
 [shortcutShowHelp]
 other = "Tastaturkürzel anzeigen oder ausblenden"
 

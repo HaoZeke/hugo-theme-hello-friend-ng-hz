@@ -1,0 +1,2 @@
+{{- /* Whether readers can run code of a page. render-codeblock.html marks the blocks. */ -}}
+{{- return (and .IsPage (in .Content "data-run=\"r\"")) -}}

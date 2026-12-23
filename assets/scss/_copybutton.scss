@@ -89,12 +89,14 @@
     }
   }
 
-  .copy-code-button {
-    --copy-size: 1.6rem;
+  // Copy, and the buttons of code that readers can run.
+  .copy-code-button,
+  .code-block__button {
+    --button-size: 1.6rem;
 
     flex: none;
     min-inline-size: 4rem;
-    min-block-size: var(--copy-size);
+    min-block-size: var(--button-size);
     margin: 0;
     padding: 0 0.6rem;
     border: 1px solid var(--border-code);
@@ -108,7 +110,7 @@
     // A full touch target without a taller button.
     &::after {
       position: absolute;
-      inset: calc((var(--copy-size) - var(--touch-target)) / 2) 0;
+      inset: calc((var(--button-size) - var(--touch-target)) / 2) 0;
       content: "";
     }
 
@@ -119,6 +121,12 @@
     &:focus-visible {
       outline: 2px solid var(--fg-code);
       outline-offset: 2px;
+    }
+
+    &:disabled {
+      background-color: transparent;
+      color: color-mix(in oklch, var(--fg-code) 60%, var(--surface-code));
+      cursor: default;
     }
   }
 
@@ -199,6 +207,7 @@
 
   @media (forced-colors: active) {
     .copy-code-button,
+    .code-block__button,
     .button.fold {
       border-color: ButtonBorder;
 
@@ -234,6 +243,7 @@
     }
 
     .copy-code-button,
+    .code-block__button,
     .fold {
       display: none;
     }

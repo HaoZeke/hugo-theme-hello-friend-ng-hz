@@ -90,6 +90,9 @@ other = "प्रति पंक्ति एक वाक्य टॉगल 
 [shortcutToggleLinkPreviews]
 other = "लिंक पूर्वावलोकन चालू या बंद करें"
 
+[shortcutRunCode]
+other = "संपादित किया जा रहा कोड चलाएँ"
+
 [shortcutShowHelp]
 other = "कीबोर्ड शॉर्टकट दिखाएँ या छिपाएँ"
 

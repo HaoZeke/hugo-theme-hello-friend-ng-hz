@@ -7,12 +7,23 @@
 
   Plain text gets no label, because "text" tells the reader nothing. A single line
   gets no number, unless the fence asks for one with linenos.
+
+  A block that readers can run has data-run with the language, for run-code.ts. The page,
+  the site or the fence asks for it with runCode or {run=true}.
 */ -}}
 {{- $lang := strings.TrimSpace (.Type | default "") -}}
 {{- $attrs := .Attributes | default dict -}}
 {{- $title := strings.TrimSpace (printf "%v" (or (index $attrs "title") (index $attrs "filename") (index $attrs "file") (index $attrs "caption") "")) -}}
 {{- $isDiff := or (eq (lower $lang) "diff") (partial "integration-enabled.html" (index $attrs "diff")) -}}
 {{- $isFocus := partial "integration-enabled.html" (index $attrs "focus") -}}
+{{- $run := "" -}}
+{{- if and (eq (lower $lang) "r") (partial "integration-enabled.html" (index $attrs "run" | default (.Page.Param "runCode"))) -}}
+  {{- if fileExists "static/webr/index.json" -}}
+    {{- $run = "r" -}}
+  {{- else -}}
+    {{- warnidf "run-code-files" "Readers cannot run the code in %s, because static/webr is not there. Fetch it with scripts/fetch-webr.ts." .Page.File -}}
+  {{- end -}}
+{{- end -}}
 {{- $extraClass := strings.TrimSpace (printf "%v" (index $attrs "class" | default "")) -}}
 {{- $id := strings.TrimSpace (printf "%v" (index $attrs "id" | default "")) -}}
 
@@ -44,7 +55,7 @@
 {{- if and $isFocus $hasHighlight -}}{{- $classes = $classes | append "code-block--focus" -}}{{- end -}}
 {{- if $extraClass -}}{{- $classes = $classes | append $extraClass -}}{{- end -}}
 
-<div class="{{ delimit $classes " " }}"{{ with $id }} id="{{ . }}"{{ end }}{{ with $lang }} data-lang="{{ lower . }}"{{ end }}>
+<div class="{{ delimit $classes " " }}"{{ with $id }} id="{{ . }}"{{ end }}{{ with $lang }} data-lang="{{ lower . }}"{{ end }}{{ with $run }} data-run="{{ . }}"{{ end }}>
   {{- if or $title $label }}
   <div class="code-block__header">
     {{- with $title }}<span class="code-block__title">{{ . }}</span> {{ end }}

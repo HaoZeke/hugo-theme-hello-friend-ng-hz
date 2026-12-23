@@ -1,0 +1,136 @@
+// Code that readers can change and run, and what it puts out. The buttons are in _copybutton.scss.
+@layer components {
+  .code-block[data-run] > .code-block__header {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  // Takes the place of the listing, with every line where it was.
+  .code-block__editor {
+    display: block;
+    inline-size: 100%;
+    margin: 0;
+    padding: var(--code-pad-block) var(--code-pad-inline);
+    border: 0;
+    background-color: var(--surface-code);
+    color: var(--fg-code);
+    font: inherit;
+    font-family: var(--font-mono);
+    font-feature-settings: normal;
+    overscroll-behavior-x: contain;
+    resize: none;
+    scrollbar-color: var(--border-code) transparent;
+    scrollbar-width: thin;
+
+    &:focus-visible {
+      outline: 2px solid var(--fg-code);
+      outline-offset: -2px;
+    }
+  }
+
+  // The editor shows every line, so there is nothing to unfold.
+  .code-block[data-edited] > .fold {
+    display: none;
+  }
+
+  .code-result {
+    border-block-start: 1px solid var(--code-rule);
+    font-size: 0.85em;
+
+    // The surface of code is dark on a light page too, unless it follows the page.
+    html:not([data-syntax-theme="auto"]) & {
+      color-scheme: dark;
+    }
+
+    &__progress {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.3rem 0.75rem;
+      padding: 0.6rem var(--code-pad-inline);
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
+
+      > progress {
+        flex: 1 1 8rem;
+        min-inline-size: 0;
+        accent-color: var(--link);
+      }
+    }
+
+    &__content:not(:empty) {
+      padding-block: 0.6rem;
+    }
+
+    &__note {
+      padding: 0.2rem var(--code-pad-inline);
+      color: color-mix(in oklch, var(--fg-code) 78%, var(--surface-code));
+      font-family: var(--font-sans);
+    }
+
+    &__text {
+      max-block-size: 26rem;
+      max-block-size: 20.5lh; // The half of a line tells that there are more.
+      margin: 0;
+      padding: 0.2rem var(--code-pad-inline);
+      border-radius: 0;
+      background: none;
+      color: inherit;
+
+      &--message {
+        color: color-mix(in oklch, var(--fg-code) 78%, var(--surface-code));
+      }
+
+      &--error {
+        color: light-dark(#a61c1c, #ff968c);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--fg-code);
+        outline-offset: -2px;
+      }
+    }
+
+    &__plot {
+      display: block;
+      inline-size: min(100%, 42rem);
+      margin: 0.4rem auto;
+    }
+  }
+
+  // A plot has white paper. On a dark page it gets the colours that plots in figures get there.
+  @media screen and (forced-colors: none) {
+    .dark-theme .code-result__plot,
+    html[data-theme="dark"] .code-result__plot {
+      filter: url("#plot-ink");
+    }
+
+    @media (prefers-color-scheme: dark) {
+      html[data-theme="auto"] .code-result__plot {
+        filter: url("#plot-ink");
+      }
+    }
+  }
+}
+
+// On paper a listing breaks its lines, and an editor would cut them. The listing has the same code.
+@layer utilities {
+  @media print {
+    .code-block__editor {
+      display: none;
+    }
+
+    .code-block[data-edited] > .highlight {
+      display: block;
+    }
+
+    .code-result {
+      color-scheme: light;
+
+      &__text {
+        max-block-size: none;
+        overflow: visible;
+      }
+    }
+  }
+}

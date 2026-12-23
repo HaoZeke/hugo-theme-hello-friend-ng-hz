@@ -90,6 +90,9 @@ other = "Alternar una oración por línea"
 [shortcutToggleLinkPreviews]
 other = "Activar o desactivar la vista previa de enlaces"
 
+[shortcutRunCode]
+other = "Ejecutar el código que se edita"
+
 [shortcutShowHelp]
 other = "Mostrar u ocultar atajos de teclado"
 

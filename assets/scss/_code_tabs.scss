@@ -81,7 +81,8 @@
   }
 
   // One line has no columns to keep, so it wraps with a hanging indent. Its label and button
-  // float beside the first row, and the rows below use the full width.
+  // float beside the first row, and the rows below use the full width. A title and the buttons
+  // of code that readers can run need the header bar.
   .code-block--oneline {
     --code-indent: 2ch;
 
@@ -109,14 +110,14 @@
       white-space: nowrap;
     }
 
-    &:not(.code-block--titled) > .code-block__header {
+    &:not(.code-block--titled, [data-run]) > .code-block__header {
       min-block-size: 0;
       padding: 0;
       border: 0;
       background: none;
     }
 
-    &:not(.code-block--titled) > .code-block__header,
+    &:not(.code-block--titled, [data-run]) > .code-block__header,
     .highlight > .copy-code-button {
       position: relative;
       z-index: 1;
