@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.4.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.3.0..v4.4.0) - 2026-12-23
+#### Features
+- (**js**) show what a link leads to while the mouse rests on it - ([2b4c419](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2b4c4197292115c80338ba0cd1cb148f738ed9c5)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**seo**) give the cards of links a longer description - ([d2d1a7c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d2d1a7c85e6bb554ee78d629c97977bdb2501224)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**js**) show a preview as its text is written - ([dd27293](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/dd2729386de5ce30a61c1d6403fcab0032465dbc)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**js**) keep the entry of a bibliography on running lines - ([cc15fa0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/cc15fa04394c965273b2f5a94ff6db04f6e2bc92)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- describe the previews of links - ([f29ab02](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f29ab029b1c7e643f5ce43ae4fde5f7b7dbef6c6)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**js**) cover the previews of links - ([b5d72a2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b5d72a2e8d49c4edd4616a9dee882a834fabdb89)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Refactoring
+- (**scss**) share the box and the bar of popovers - ([a14016f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a14016f1626c3c0dd2987280eba2cde255462646)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.3.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.2.3..v4.3.0) - 2026-12-23
 #### Features
 - (**seo**) draw share cards with date, title, authors and site - ([3e791b2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/3e791b2f345d2731b00eb561fdea7689847bd0c1)) - [@HaoZeke](https://github.com/HaoZeke)
