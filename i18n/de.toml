@@ -87,11 +87,17 @@ other = "Helles / dunkles Design umschalten"
 [shortcutToggleSnapper]
 other = "Ein Satz pro Zeile umschalten"
 
+[shortcutToggleLinkPreviews]
+other = "Linkvorschau ein- oder ausschalten"
+
 [shortcutShowHelp]
 other = "Tastaturkürzel anzeigen oder ausblenden"
 
 [shortcutCloseDialog]
 other = "Geöffneten Dialog schließen"
+
+[enableLinkPreviews]
+other = "Vorschau zeigen, wenn die Maus auf einem Link ruht"
 
 
 # posts/single.html

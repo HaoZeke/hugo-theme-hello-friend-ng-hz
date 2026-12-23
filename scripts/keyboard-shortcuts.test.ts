@@ -1,4 +1,4 @@
-// The keys "?", "t" and "s", and the dialog that lists all keyboard shortcuts.
+// The keys "?", "t", "s" and "l", and the dialog that lists all keyboard shortcuts.
 
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
@@ -12,8 +12,13 @@ const MARKUP = `
   <input type="search" id="query">
   <dialog id="keyboard-shortcuts-dialog">
     <button type="button" data-dialog-close>Close</button>
+    <input type="checkbox" id="link-previews-enabled" checked>
     <input type="checkbox" id="shortcuts-enabled" checked>
   </dialog>`;
+
+const KEYS = ["t", "s", "l", "?"];
+/** The buttons that the letters press, each with a name for it. */
+const BUTTONS = { theme: "#toggleTheme", breaks: ".sembr-toggle", previews: "#link-previews-enabled" };
 
 interface Page {
   markup?: string;
@@ -26,7 +31,7 @@ async function openShortcuts(t: TestContext, { markup = "", stored }: Page = {})
   const page = openPage(t, MARKUP + markup);
   if (stored) localStorage.setItem("hf-shortcuts", stored);
   const pressed: string[] = [];
-  for (const [name, button] of [["theme", "#toggleTheme"], ["breaks", ".sembr-toggle"]] as const) {
+  for (const [name, button] of Object.entries(BUTTONS)) {
     find(button).addEventListener("click", () => pressed.push(name));
   }
   await page.run("keyboard-shortcuts.ts");
@@ -70,11 +75,16 @@ test("the command palette can open the list", async (t) => {
   assert.equal(dialog().open, true);
 });
 
-test("t and s press their buttons", async (t) => {
+test("t, s and l press their buttons", async (t) => {
   const pressed = await openShortcuts(t);
-  assert.equal(press(document.body, "t").defaultPrevented, true);
-  assert.equal(press(document.body, "s").defaultPrevented, true);
-  assert.deepEqual(pressed, ["theme", "breaks"]);
+  for (const key of ["t", "s", "l"]) assert.equal(press(document.body, key).defaultPrevented, true, key);
+  assert.deepEqual(pressed, ["theme", "breaks", "previews"]);
+});
+
+test("a key without its button is left alone", async (t) => {
+  await openShortcuts(t);
+  for (const button of Object.values(BUTTONS)) find(button).remove();
+  for (const key of ["t", "s", "l"]) assert.equal(press(document.body, key).defaultPrevented, false, key);
 });
 
 test("s works on a page that has the line breaks but no button for them", async (t) => {
@@ -89,7 +99,7 @@ test("s works on a page that has the line breaks but no button for them", async 
 
 test("the keys are left alone together with others, while they are held down, and in a field", async (t) => {
   const pressed = await openShortcuts(t);
-  for (const key of ["t", "s", "?"]) {
+  for (const key of KEYS) {
     for (const other of ["ctrlKey", "metaKey", "altKey", "repeat", "isComposing"]) {
       assert.equal(press(document.body, key, { [other]: true }).defaultPrevented, false, `${other} and ${key}`);
     }
@@ -104,7 +114,7 @@ test("the keys are left alone together with others, while they are held down, an
 test("nothing happens behind a dialog, but one that is hidden does not count", async (t) => {
   for (const markup of ["<dialog open></dialog>", '<div aria-modal="true"></div>']) {
     const pressed = await openShortcuts(t, { markup });
-    for (const key of ["t", "s", "?"]) assert.equal(press(document.body, key).defaultPrevented, false, markup);
+    for (const key of KEYS) assert.equal(press(document.body, key).defaultPrevented, false, markup);
     assert.deepEqual(pressed, []);
     assert.equal(dialog().open, false);
   }
@@ -120,7 +130,7 @@ test("nothing happens behind a dialog, but one that is hidden does not count", a
 test("nothing happens behind DocSearch, or behind the list itself", async (t) => {
   const pressed = await openShortcuts(t);
   document.body.classList.add("DocSearch--active");
-  for (const key of ["t", "s", "?"]) press(document.body, key);
+  for (const key of KEYS) press(document.body, key);
   assert.equal(dialog().open, false);
   document.body.classList.remove("DocSearch--active");
 
@@ -137,7 +147,7 @@ test("the reader can turn the keys off and on, and the page's other scripts know
   switchKeys(false);
   assert.equal(dataset.singleKeyShortcuts, "off");
   assert.equal(localStorage.getItem("hf-shortcuts"), "off");
-  for (const key of ["t", "s", "?"]) assert.equal(press(document.body, key).defaultPrevented, false, key);
+  for (const key of KEYS) assert.equal(press(document.body, key).defaultPrevented, false, key);
   click(opener());
   assert.equal(dialog().open, true, "The button still works");
   dialog().close();

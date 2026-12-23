@@ -55,6 +55,13 @@ export function pageCommands(settings: DOMStringMap): PaletteItem[] {
       palette.close();
     });
   }
+  const previews = byId("link-previews-enabled");
+  if (previews) {
+    command("Toggle link previews", "Shortcut: l", "popup hover links mouse on off toggle", (palette) => {
+      palette.close();
+      previews.click();
+    });
+  }
 
   const place = (title: string, meta: string, keywords: string, target: HTMLElement | null): void => {
     if (target) command(title, meta, keywords, (palette) => jumpTo(target, palette));

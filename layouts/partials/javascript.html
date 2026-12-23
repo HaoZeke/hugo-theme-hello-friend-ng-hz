@@ -27,6 +27,11 @@
 {{- end -}}
 {{- end }}
 
+{{- if partial "link-previews-active.html" . }}
+{{- $previews := resources.Get "js/link-previews.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script src="{{ $previews.RelPermalink }}" integrity="{{ $previews.Data.Integrity }}" defer></script>
+{{- end }}
+
 {{- with .Site.Params.MicrosoftClarity -}}
   {{- if partial "integration-enabled.html" . -}}
     {{- $clarityRaw := "" -}}

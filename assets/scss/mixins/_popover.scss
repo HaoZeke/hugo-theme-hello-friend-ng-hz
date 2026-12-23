@@ -1,0 +1,76 @@
+// A box next to a word in the text, in a popover of the browser. The style sheet that includes these
+// says where the box stands and how large it gets.
+
+/// The box itself, and how it comes and goes. Include it after the declarations of a rule: it has
+/// nested rules, and Sass would move declarations that follow them.
+@mixin popover-box($background: var(--bg-secondary)) {
+  position: fixed;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background-color: $background;
+  color: var(--fg);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity var(--transition),
+    transform var(--transition),
+    overlay var(--transition) allow-discrete,
+    display var(--transition) allow-discrete;
+
+  &:popover-open {
+    opacity: 1;
+    transform: translateY(0);
+
+    @starting-style {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+}
+
+/// The bar at the top of the box, which says what it shows.
+@mixin popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.4rem 0.75rem;
+  border-block-end: 1px solid var(--border);
+  background-color: var(--bg-header);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--fg-secondary);
+}
+
+/// A button in the bar.
+@mixin popover-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--touch-target);
+  min-block-size: var(--touch-target);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-secondary);
+  line-height: 1;
+  cursor: pointer;
+
+  &:where(:hover, :focus-visible) {
+    color: var(--fg);
+    background-color: var(--highlight);
+    border-color: var(--border-control);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}

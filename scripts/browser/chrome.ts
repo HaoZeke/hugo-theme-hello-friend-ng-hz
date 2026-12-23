@@ -63,6 +63,7 @@ const KEYS = {
   " ": { code: "Space", windowsVirtualKeyCode: 32, text: " " },
   "/": { code: "Slash", windowsVirtualKeyCode: 191, text: "/" },
   k: { code: "KeyK", windowsVirtualKeyCode: 75, text: "k" },
+  l: { code: "KeyL", windowsVirtualKeyCode: 76, text: "l" },
 };
 const CONTROL = 2;
 const PATIENCE = 10_000;

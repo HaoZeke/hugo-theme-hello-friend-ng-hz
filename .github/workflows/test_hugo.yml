@@ -318,6 +318,7 @@ jobs:
           post own 'description: My own words.' '---' '## Background' '' 'It was old.'
           post bare '---' '## Background'
           post empty '---'
+          post long '---' "$(seq -s ' ' 1000 1100)."
           hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
           node -e '
             const { equal, deepEqual } = require("node:assert");
@@ -329,22 +330,29 @@ jobs:
               list: "It was old. And “slow.” So what?", number: "The first one, and the last one.",
               code: "It is short:", note: "It was old.", bold: "It was old.", org: "It was old",
               own: "My own words.", bare: "Background", empty: "A site.",
+              long: Array.from({ length: 101 }, (_, index) => 1000 + index).join(" ") + ".",
             };
+            // What is left of a text where there is only room for so many characters.
+            const cut = (text, room) => text.length > room ? `${text.slice(0, text.lastIndexOf(" ", room))} …` : text;
+            const cutAll = (texts, room) =>
+              Object.fromEntries(Object.entries(texts).map(([name, text]) => [name, cut(text, room)]));
+            const places = [[`name="description"`, 155], [`property="og:description"`, 300], [`name="twitter:description"`, 155]];
             for (const [name, text] of Object.entries(wanted)) {
               const page = read(`posts/${name}/index.html`);
-              for (const key of [`name="description"`, `property="og:description"`, `name="twitter:description"`]) {
-                equal(plain(page.split(`<meta ${key} content="`)[1].split(`"`)[0]), text, `${name}, ${key}`);
+              for (const [key, room] of places) {
+                equal(plain(page.split(`<meta ${key} content="`)[1].split(`"`)[0]), cut(text, room), `${name}, ${key}`);
               }
               const data = page.split(`<script type="application/ld+json">`)[1].split("</script>")[0];
               const [posting] = JSON.parse(data)["@graph"];
-              equal(posting.description, text, name);
+              equal(posting.description, cut(text, 155), name);
             }
             const { empty, ...texts } = wanted;
             const items = JSON.parse(read("feed.json")).items;
-            deepEqual(Object.fromEntries(items.filter(item => item.summary).map(item => [item.title, item.summary])), texts);
+            deepEqual(Object.fromEntries(items.filter(item => item.summary).map(item => [item.title, item.summary])),
+              cutAll(texts, 280));
             const lines = read("llms.txt").split("\n").filter(line => line.includes("/posts/") && line.includes("(2026-"));
             deepEqual(Object.fromEntries(lines.map(line => [line.split("]")[0].slice(3), line.split("): ")[1] ?? ""])),
-              { ...texts, empty: "" });
+              { ...cutAll(texts, 160), empty: "" });
           ' "$site/public"
 
       - name: Verify that share links carry the title and the address
