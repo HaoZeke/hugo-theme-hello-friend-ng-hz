@@ -99,14 +99,20 @@ other = "Basculer entre thème clair et sombre"
 [shortcutToggleSnapper]
 other = "Basculer une phrase par ligne"
 
+[shortcutToggleLinkPreviews]
+other = "Activer ou désactiver l'aperçu des liens"
+
 [shortcutShowHelp]
 other = "Afficher ou masquer les raccourcis clavier"
 
 [shortcutCloseDialog]
 other = "Fermer la boîte de dialogue ouverte"
 
+[enableLinkPreviews]
+other = "Afficher un aperçu quand la souris s'arrête sur un lien"
+
 [enableSingleKeyShortcuts]
-other = "Activer les raccourcis à touche unique (/, t, s, ?)"
+other = "Activer les raccourcis à touche unique"
 
 [relatedPosts]
 other = "Articles connexes"

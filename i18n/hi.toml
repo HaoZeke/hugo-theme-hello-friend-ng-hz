@@ -87,11 +87,17 @@ other = "लाइट / डार्क थीम बदलें"
 [shortcutToggleSnapper]
 other = "प्रति पंक्ति एक वाक्य टॉगल करें"
 
+[shortcutToggleLinkPreviews]
+other = "लिंक पूर्वावलोकन चालू या बंद करें"
+
 [shortcutShowHelp]
 other = "कीबोर्ड शॉर्टकट दिखाएँ या छिपाएँ"
 
 [shortcutCloseDialog]
 other = "खुला संवाद बंद करें"
+
+[enableLinkPreviews]
+other = "माउस किसी लिंक पर रुके तो पूर्वावलोकन दिखाएँ"
 
 
 # posts/single.html

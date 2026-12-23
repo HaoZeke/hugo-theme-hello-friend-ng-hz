@@ -87,11 +87,17 @@ other = "Cambia tema chiaro / scuro"
 [shortcutToggleSnapper]
 other = "Attiva/disattiva una frase per riga"
 
+[shortcutToggleLinkPreviews]
+other = "Attiva o disattiva l'anteprima dei link"
+
 [shortcutShowHelp]
 other = "Mostra o nascondi le scorciatoie da tastiera"
 
 [shortcutCloseDialog]
 other = "Chiudi finestra aperta"
+
+[enableLinkPreviews]
+other = "Mostra un'anteprima quando il mouse si ferma su un link"
 
 
 # posts/single.html

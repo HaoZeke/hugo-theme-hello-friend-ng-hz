@@ -87,11 +87,17 @@ other = "Alternar tema claro / oscuro"
 [shortcutToggleSnapper]
 other = "Alternar una oración por línea"
 
+[shortcutToggleLinkPreviews]
+other = "Activar o desactivar la vista previa de enlaces"
+
 [shortcutShowHelp]
 other = "Mostrar u ocultar atajos de teclado"
 
 [shortcutCloseDialog]
 other = "Cerrar diálogo abierto"
+
+[enableLinkPreviews]
+other = "Mostrar una vista previa cuando el ratón se detiene sobre un enlace"
 
 
 # posts/single.html

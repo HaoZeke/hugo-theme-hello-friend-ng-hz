@@ -1,0 +1,119 @@
+@use "config" as *;
+
+@layer components {
+  /*
+   * What a link leads to, in a box above or below it. The edge of the box next to the link is fixed,
+   * and the box gets no higher than the space on that side of the link.
+   */
+  .link-preview {
+    inset: auto;
+    left: var(--link-preview-left, 1rem);
+    top: var(--link-preview-top, auto);
+    bottom: var(--link-preview-bottom, auto);
+    inline-size: min(28rem, calc(100% - 1.5rem));
+    max-block-size: min(60dvh, 26rem, var(--link-preview-space, 100dvh));
+    line-height: $body-line-height;
+    overflow-wrap: anywhere;
+    @include popover-box($background: var(--bg)); // It shows a part of a page.
+
+    &__head {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 1;
+      @include popover-head;
+    }
+
+    &__off {
+      padding-inline: 0.6rem;
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      @include popover-button;
+    }
+
+    &__text {
+      padding: 0.75rem 1rem 1rem;
+    }
+
+    &__title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 1.1rem;
+      font-weight: $bold;
+      line-height: $heading-line-height;
+      text-wrap: balance;
+    }
+
+    &__details {
+      margin-block: 0.25rem 0;
+      color: var(--fg-secondary);
+      font-size: 0.85em;
+    }
+
+    &__content {
+      margin-block-start: 0.6rem;
+
+      &:first-child {
+        margin-block-start: 0;
+      }
+
+      > :last-child {
+        margin-block-end: 0;
+      }
+
+      > :is(ul, ol) {
+        margin-inline-start: 1.25rem;
+      }
+
+      :is(h2, h3, h4, h5, h6) {
+        margin-block: 1em 0.35em;
+        font-size: 1.04em;
+      }
+
+      img {
+        inline-size: auto;
+        max-block-size: 14rem;
+      }
+    }
+  }
+
+  /* Says whether previews are on. Screen readers hear only of a region that is there before its text. */
+  .link-previews-status {
+    position: fixed;
+    inset-block-end: 1rem;
+    inset-inline: 1rem;
+    z-index: 40;
+    inline-size: fit-content;
+    margin-inline: auto;
+
+    &:not(:empty) {
+      padding: 0.6rem 1rem;
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-md);
+      background-color: var(--bg-secondary);
+      box-shadow: var(--shadow-md);
+      font-size: 0.92rem;
+    }
+  }
+}
+
+@layer utilities {
+  @media (prefers-reduced-motion: reduce) {
+    .link-preview {
+      transform: none;
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .link-preview {
+      border-color: CanvasText;
+    }
+  }
+
+  @media print {
+    .link-preview,
+    .link-previews-status {
+      display: none;
+    }
+  }
+}
