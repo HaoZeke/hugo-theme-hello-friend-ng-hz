@@ -163,6 +163,7 @@ jobs:
           set -euo pipefail
           hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --destination public-docsearch --minify --gc
           bash scripts/build-pagefind.sh exampleSite/public-docsearch --force-language en
+          python3 scripts/build_epub.py --site exampleSite/public-docsearch --all-series --out-dir exampleSite/public-docsearch/epub
           node scripts/prepare-snapper.ts exampleSite/public-docsearch --wasm scripts/test-support/snapper
 
       - name: Open the site with the command palette in Chrome
