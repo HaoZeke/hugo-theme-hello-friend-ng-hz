@@ -20,12 +20,16 @@ declare global {
   }
 }
 
+// layouts/partials/mathjax.html knows where the files are.
+const { mathjaxFonts }: DOMStringMap = document.currentScript?.dataset ?? {};
+
 window.MathJax = {
-  loader: { load: ["[tex]/unicode", "[tex]/ams", "ui/safe"] },
+  loader: { load: ["[tex]/unicode", "ui/safe"] },
   tex: {
-    packages: { "[+]": ["unicode", "ams"] },
+    packages: { "[+]": ["unicode"] },
     tags: "ams",
   },
+  output: mathjaxFonts ? { fontPath: mathjaxFonts } : {},
   startup: {
     // The reader of a book has one chapter after the other on the page, and asks for each.
     typeset: !document.querySelector("[data-reader]"),
@@ -36,6 +40,10 @@ window.MathJax = {
     },
   },
   options: {
+    // Screen readers get a hidden MathML copy of each formula and say it in their own words. MathJax can
+    // speak as well, but that keeps a page with many formulas busy for much longer. Readers turn it on
+    // in the menu of a formula: "Options", "Semantic Enrichment", and then "Speech".
+    menuOptions: { settings: { assistiveMml: true, enrich: false, speech: false, braille: false } },
     safeOptions: {
       allow: {
         URLs: "safe",

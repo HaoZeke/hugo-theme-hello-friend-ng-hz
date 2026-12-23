@@ -6,7 +6,7 @@ Every built-in feature of Hello Friend NG-HZ with copy-pasteable TOML, Markdown,
 
 - [Alerts & Callouts](#alerts--callouts)
 - [Sticky Table of Contents](#sticky-table-of-contents)
-- [MathJax 3 (Auto-Gated LaTeX)](#mathjax-3-auto-gated-latex)
+- [MathJax 4 (Auto-Gated LaTeX)](#mathjax-4-auto-gated-latex)
 - [Syntax Highlighting, Copy Button & Code Folding](#syntax-highlighting-copy-button--code-folding)
 - [Reproducible Code Checkout Panels (`data/post_code.toml`)](#reproducible-code-checkout-panels-datapost_codetoml)
 - [BibTeX Citation Box (`Cite this page`)](#bibtex-citation-box-cite-this-page)
@@ -93,9 +93,9 @@ Configure heading depth in `hugo.toml`:
 
 ---
 
-## MathJax 3 (Auto-Gated LaTeX)
+## MathJax 4 (Auto-Gated LaTeX)
 
-MathJax 3 is **auto-gated** in `layouts/_default/baseof.html`:
+MathJax 4 is **auto-gated** in `layouts/_default/baseof.html`:
 
 - Before checking for math delimiters, Hugo strips `<pre>`, `<code>`, `<script>`, and `<style>` blocks from `.Content`.
 - MathJax loads **only** if the remaining prose contains `\(`, `\[`, `$$...$$`, or `\begin{align|alignat|equation|eqnarray|flalign|gather|multline}*`.
@@ -114,6 +114,8 @@ math: false   # force disable
 Or force-enable with `math: true`.
 
 MathJax configuration lives in `assets/js/mathjax-config.ts` (bundled with `js.Build` and SHA-512 SRI, loading the `[tex]/ams` and `[tex]/unicode` packages with `tags: "ams"` for numbered equations, externalized from inline `<script>` for strict CSP compatibility). Wide display equations, and formulas in the text that are wider than their line, scroll horizontally inside `.post-content` without breaking mobile page layout.
+
+Screen readers find a hidden MathML copy in every formula and read it in their own way. A right click on a formula, or the space bar, opens a menu with more for readers: the TeX source, a larger view, SVG in place of fonts, and speech or braille from MathJax itself ("Options", "Semantic Enrichment", and then "Speech" or "Braille"). MathJax remembers what they choose.
 
 ### Opt-In Build-Time KaTeX (`transform.ToMath`)
 

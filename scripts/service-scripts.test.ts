@@ -210,6 +210,16 @@ test("the page is told when MathJax has written its formulas", async (t) => {
   assert.deepEqual(steps, ["written", "told"]);
 });
 
+test("MathJax takes its fonts from where the page says", async (t) => {
+  const fontPath = "https://files.example/%%FONT%%-font@%%VERSION%%";
+  await start(t, "mathjax-config.ts", { settings: { mathjaxFonts: fontPath } });
+  assert.deepEqual(window.MathJax?.output, { fontPath });
+
+  // A site can have a template of its own that says nothing about them. MathJax has a default.
+  await start(t, "mathjax-config.ts");
+  assert.deepEqual(window.MathJax?.output, {});
+});
+
 test("a formula can link to a website or a mail address, and to nothing else", async (t) => {
   await start(t, "mathjax-config.ts");
   const { safeOptions } = window.MathJax?.options as {

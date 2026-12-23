@@ -11,6 +11,6 @@ Ce site présente le thème **[hello-friend-ng-hz](https://github.com/HaoZeke/hu
 
 - **Couches de cascade CSS** et modes sombre/clair accessibles
 - **Table des matières fixe**, ancres de titres et tableaux défilables
-- **Équations MathJax 3** en ligne et en bloc
+- **Équations MathJax 4** en ligne et en bloc
 - **Recherche plein texte intégrée** sur `index.json` sans dépendance externe
 - **Navigation par séries**, **panneaux de code reproductible**, **cartes de citation BibTeX** et **flux JSON Feed + RSS**

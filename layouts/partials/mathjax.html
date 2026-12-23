@@ -1,7 +1,11 @@
 {{- /*
-  mathjax.html — CSP-safe MathJax 3 loader (external fingerprinted config + SRI).
-  No 'unsafe-inline' or 'unsafe-eval' needed in script-src.
+  Loads MathJax 4 and its settings. Both are files, so a policy needs no 'unsafe-inline' and no 'unsafe-eval'.
 */ -}}
-{{- $mjCfg := resources.Get "js/mathjax-config.ts" | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
-<script src="{{ $mjCfg.RelPermalink }}" integrity="{{ $mjCfg.Data.Integrity }}" defer></script>
-<script id="MathJax-script" defer src="https://unpkg.com/mathjax@3.2.2/es5/tex-chtml.js" integrity="sha384-AHAnt9ZhGeHIrydA1Kp1L7FN+2UosbF7RQg6C+9Is/a7kDpQ1684C2iH2VWil6r4" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+{{- $src := "https://unpkg.com/mathjax@4.1.3/tex-chtml.js" -}}
+{{- $checksum := "sha384-IgpmJyK7IVIVd18E1Ubslp9a1s6/6VBt9aJFbpzNIJPPMaxwEV7OxR/xY0hHbSck" -}}
+{{- /* MathJax writes the name of its font and its own version into this address. */ -}}
+{{- $fonts := "https://unpkg.com/@mathjax/%%FONT%%-font@%%VERSION%%" -}}
+{{- $jsOpts := dict "minify" true "target" "es2020" -}}
+{{- $settings := resources.Get "js/mathjax-config.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script src="{{ $settings.RelPermalink }}" integrity="{{ $settings.Data.Integrity }}" data-mathjax-fonts="{{ $fonts }}" defer></script>
+<script id="MathJax-script" src="{{ $src }}" integrity="{{ $checksum }}" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>

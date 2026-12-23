@@ -1,6 +1,6 @@
 {{- /*
   render-passthrough.html — Goldmark math passthrough hook.
-  Default engine ("mathjax"): preserves delimiters for client-side MathJax 3 (full AMS/Unicode).
+  Default engine ("mathjax"): preserves delimiters for client-side MathJax 4 (full AMS/Unicode).
   Opt-in engine ("katex"): renders zero-CDN, zero-JS MathML at build time via Hugo transform.ToMath.
 */ -}}
 {{- $engine := partial "math-engine.html" .Page -}}
