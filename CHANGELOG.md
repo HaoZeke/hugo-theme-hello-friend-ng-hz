@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v4.1.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/d404e874c6c6576d4192ea5e2658318ac77e244d..v4.1.1) - 2026-12-23
+#### Bug Fixes
+- (**a11y**) keep the words around a hidden separator apart - ([834f5c7](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/834f5c738f3e7f8a2164ab775d942c985e289f77)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**series**) keep series with the same date in the order of their titles - ([6527d7e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6527d7e673e4fd0c28af9c5cdf4edd401e19ba22)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**webmentions**) say that a fresh checkout needs all of them - ([d404e87](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d404e874c6c6576d4192ea5e2658318ac77e244d)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Refactoring
+- (**lightbox**) drop conditions that always hold - ([82d03d4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/82d03d4d2301a07aa5b4f4e013b4cd67ff9f5d2e)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.1.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/a226d60c4a13de5b1af99274073a6358e5977349..v4.1.0) - 2026-12-23
 #### Features
 - (**check-site**) check the policy, the web manifest and all loaded files - ([5f24299](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/5f24299d79622439f58a90aaa8b5fe3c84e7099c)) - [@HaoZeke](https://github.com/HaoZeke)
