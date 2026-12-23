@@ -6,7 +6,7 @@ import { chmodSync, readFileSync, readdirSync, statSync, symlinkSync } from "nod
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { runCommand, sectionsIn, wholeNumber } from "./lib/command.ts";
+import { messageOf, runCommand, sectionsIn, wholeNumber } from "./lib/command.ts";
 import { htmlFilesIn, replaceFile } from "./lib/files.ts";
 import { decodeEntities, loadParser } from "./lib/html.ts";
 import { readText } from "./lib/response.ts";
@@ -54,6 +54,14 @@ test("options have whole numbers within limits, and lists of sections", () => {
   }
   assert.throws(() => wholeNumber("--wait", "99", 100), /of at least 100$/);
   assert.deepEqual(sectionsIn(" /posts/, snippets,,posts"), ["posts", "snippets"]);
+});
+
+test("the message of a request that took too long says so", () => {
+  const cause = new DOMException("The operation was aborted due to timeout", "TimeoutError");
+  const aborted = Object.assign(new Error("The operation was aborted", { cause }), { name: "AbortError" });
+  assert.equal(messageOf(aborted), cause.message);
+  assert.equal(messageOf(new Error("No answer", { cause })), "No answer");
+  assert.equal(messageOf("No error"), "No error");
 });
 
 test("a site's HTML files are found in every folder", (t) => {

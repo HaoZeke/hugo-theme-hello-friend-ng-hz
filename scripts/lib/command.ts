@@ -59,5 +59,7 @@ export function trimSlashes(path: string): string {
 }
 
 export function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  if (!(error instanceof Error)) return String(error);
+  // Of a request that took too long, Node says only that it was aborted. The reason is the cause of that.
+  return error.name === "AbortError" && error.cause instanceof Error ? error.cause.message : error.message;
 }
