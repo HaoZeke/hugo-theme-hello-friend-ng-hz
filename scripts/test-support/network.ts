@@ -43,8 +43,10 @@ registerHooks({
     if (!url.startsWith("https://")) return next(url, context);
     const module = answerImport(url.slice(0, url.lastIndexOf("#")));
     served.set(url, module);
+    const address = JSON.stringify(url);
     const source = Object.keys(module)
-      .map((name) => `export const ${name} = globalThis.servedModules.get(${JSON.stringify(url)}).${name};`)
+      // The name can be "default", which no variable can have.
+      .map((name, index) => `const v${index} = servedModules.get(${address}).${name}; export { v${index} as ${name} };`)
       .join("\n");
     return { format: "module", source, shortCircuit: true };
   },
