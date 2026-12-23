@@ -319,6 +319,38 @@ jobs:
             "https://api.whatsapp.com/send?text=$text" \
             "mailto:?subject=$title&body=$url")"
 
+      - name: Verify the BibTeX copies beside a list of references
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          shared="api/v1/shared/example_token"
+          mkdir -p "$site/content/posts" "$site/$shared"
+          printf '%s\n' 'baseURL = "https://example.com/"' 'markup.goldmark.renderer.unsafe = true' \
+            'security.http.urls = ["^https://localhost:8443/"]' '[params.ookcite]' 'apiHost = "https://localhost:8443"' \
+            > "$site/hugo.toml"
+          printf '%s\n' '---' 'title: Post' 'date: 2026-01-01' 'ookcite: example_token' '---' '<div id="refs" class="references">' \
+            '<div id="ref-one" class="csl-entry">One. <a href="https://doi.org/10.1000/one">https://doi.org/10.1000/one</a>.</div>' \
+            '<div id="ref-two" class="csl-entry">Two. <a href="https://doi.org/10.1000/two">https://doi.org/10.1000/two</a>.</div>' \
+            '<div id="ref-three" class="csl-entry">Three.</div>' '</div>' > "$site/content/posts/post.md"
+          # The second work is there twice, so nobody can say which entry belongs to the list.
+          printf '%s\n' '@article{one2001,' '  title = {One},' '  author = {Doe, Jane},' '  year = {2001},' \
+            '  user_fields = {title,entry\_{}type},' '  doi = {10.1000/ONE},' '  affiliation = {Example University},' \
+            '  abstract = {What it is about.},' '  cited_by_count = {3},' '  oo_id = {doi:10.1000/one},' '  oo_citation_key = {},' '}' '' \
+            '@book{two2002,' '  title = {Two},' '  doi = {10.1000/two},' '}' '' \
+            '@book{again2002,' '  title = {Two, again},' '  doi = {10.1000/two},' '}' > "$site/$shared/export.bib"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=localhost' -addext 'subjectAltName = DNS:localhost' \
+            -keyout "$site/key.pem" -out "$site/cert.pem" 2> "$site/openssl.log"
+          (cd "$site" && exec openssl s_server -accept 8443 -cert cert.pem -key key.pem -WWW) > "$site/server.log" 2>&1 &
+          server=$!
+          curl --silent --show-error --fail --retry 30 --retry-connrefused --retry-delay 1 --cacert "$site/cert.pem" \
+            "https://localhost:8443/$shared/export.bib" | cmp - "$site/$shared/export.bib"
+          SSL_CERT_FILE="$site/cert.pem" hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
+          kill "$server"
+          page="$site/public/posts/post/index.html"
+          test "$(grep -o '<textarea id="bib-[^"]*"' "$page")" = '<textarea id="bib-ref-one"'
+          test "$(sed -n '/<textarea id="bib-/,/<\/textarea>/p' "$page" | sed -E 's/^ *<textarea[^>]*>//; s/<\/textarea>.*//')" \
+            = "$(printf '%s\n' '@article{one2001,' '  title = {One},' '  author = {Doe, Jane},' '  year = {2001},' '  doi = {10.1000/ONE},' '}')"
+
       - name: Verify that OwlRSS is linked only with an address
         run: |
           set -euo pipefail

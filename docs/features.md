@@ -305,7 +305,7 @@ Integrate [OokCite](https://ookcite.turtletech.us/) shared reading lists, single
 
 ### Pandoc `#refs` Enrichment & Auto-Detection
 
-1. **Frontmatter token:** Set `ookcite: "your_share_token"` (alias `ookciteToken`) in frontmatter. At build time (`layouts/partials/ookcite-bibliography.html`), when `fetchRemoteBib = true`, Hugo fetches `<apiHost>/api/v1/shared/<token>/export.bib`, matches DOIs inside Pandoc `<div id="refs"><div class="csl-entry">` blocks, attaches accessible **Copy BibTeX** / **View BibTeX** controls (`ookcite-copy.html`), and places the **Browse in OokCite / Cite & save / Download .bib** toolbar (`ookcite-tools.html`) above `#refs`.
+1. **Frontmatter token:** Set `ookcite: "your_share_token"` (alias `ookciteToken`) in frontmatter. At build time (`layouts/partials/ookcite-bibliography.html`), when `fetchRemoteBib = true`, Hugo fetches `<apiHost>/api/v1/shared/<token>/export.bib`, matches DOIs inside Pandoc `<div id="refs"><div class="csl-entry">` blocks, attaches accessible **Copy BibTeX** / **View BibTeX** controls (`ookcite-copy.html`) without the abstract and the fields that OokCite keeps for itself, and places the **Browse in OokCite / Cite & save / Download .bib** toolbar (`ookcite-tools.html`) above `#refs`.
 2. **Auto-detected link:** With `autoDetect = true`, linking to `<host>/shared/<token>` anywhere in a post automatically attaches the toolbar and deep-links the footer OokCite badge to that collection.
 
 ### `ookcite-collection` Shortcode & `ookcite-tools.html` Partial
