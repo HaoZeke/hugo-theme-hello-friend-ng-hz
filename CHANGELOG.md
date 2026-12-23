@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.2.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.2.0..v4.2.1) - 2026-12-23
+#### Bug Fixes
+- (**ookcite**) leave the list of edited fields out of the copies - ([fd3815f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/fd3815fa3ef5a1df00fbf4d7ad49e8296cdc394d)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.2.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.1.3..v4.2.0) - 2026-12-23
 #### Features
 - (**packages**) say when the write-access figures were taken - ([8e986c9](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/8e986c9c8744c447959253948e322d4ad347e1d9)) - [@HaoZeke](https://github.com/HaoZeke)
