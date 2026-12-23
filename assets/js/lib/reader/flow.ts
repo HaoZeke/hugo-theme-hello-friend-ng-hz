@@ -17,6 +17,8 @@ export interface Flow {
   place(): number;
   /** Whether the line at a place is in view. */
   shows(place: number): boolean;
+  /** Keeps a place that is in view there when the text gets another size. */
+  hold(place: number): void;
   /** The page in view, when there are pages. */
   page(): { at: number; count: number } | null;
   /** Whether nothing of the chapter comes after what is in view. */
@@ -104,6 +106,10 @@ export function scrollingFlow({ bar, text: box, foot }: Frame, onMove: () => voi
     shows(wanted) {
       const line = boxAt(text, wanted);
       return line !== undefined && middleOf(line) >= edge() && middleOf(line) < foot.getBoundingClientRect().top;
+    },
+    hold(wanted) {
+      place = wanted;
+      remember();
     },
     page: () => null,
     isAtEnd() {
@@ -276,6 +282,9 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     shows(wanted) {
       const line = boxAt(text, wanted);
       return line !== undefined && pageOf(line) === at;
+    },
+    hold(wanted) {
+      place = wanted;
     },
     page: () => ({ at, count }),
     isAtEnd: () => at === count - 1,

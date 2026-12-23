@@ -80,6 +80,27 @@ test("larger letters make more pages, and the first words in view stay there", (
   assert.equal(flow.place(), 50);
 });
 
+test("another place in view can be the one that stays there", (t) => {
+  const pages = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  pages.flow.open(pages.text, "start");
+  pages.flow.turn(1);
+  pages.flow.hold(90);
+  enlarge();
+  pages.flow.refresh();
+  assert.deepEqual(pages.flow.page(), { at: 3, count: 10 });
+  assert.equal(pages.flow.place(), 90);
+  pages.flow.stop();
+
+  const scroll = openFlow(t, "scroll", `<p>${linesOf(40)}</p>`);
+  scroll.flow.open(scroll.text, 100);
+  const top = window.scrollY;
+  scroll.flow.hold(120);
+  enlarge();
+  resize(frameOf().text, {});
+  assert.equal(window.scrollY, top + 12 * LINE, "twice as many lines are above the place now");
+  assert.equal(scroll.flow.place(), 120);
+});
+
 test("a page is turned from where the reader is, also right after the view has got another size", (t) => {
   const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
   flow.open(text, "start");
