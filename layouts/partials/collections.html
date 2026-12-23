@@ -1,11 +1,9 @@
 {{- $series := eq .Data.Plural "series" -}}
-{{- $terms := .Pages.ByLinkTitle -}}
-{{- if $series }}{{ $terms = .Pages.ByDate.Reverse }}{{ end -}}
 {{- $startWith := i18n "collectionStartWith" | default "Start with" -}}
 {{- $latestWord := i18n "collectionLatest" | default "Latest" -}}
 {{- $prepared := slice -}}
 {{- $hasMinutes := false -}}
-{{- range $terms -}}
+{{- range .Pages.ByLinkTitle -}}
   {{- $count := len .Pages -}}
   {{- if gt $count 0 -}}
     {{- $totalMin := 0 -}}
