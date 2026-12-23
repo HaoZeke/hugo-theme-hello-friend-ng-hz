@@ -172,7 +172,7 @@ def trace(matrix: list[list[float]]) -> float:
 
 ## Mathematical Typesetting with MathJax
 
-MathJax 3 loads automatically whenever `math: true` is set or TeX delimiters appear in the rendered prose.[^3] Inline expressions such as the squared-exponential kernel \( k(\mathbf{x}, \mathbf{x}') = \sigma_f^2 \exp\bigl(-\|\mathbf{x} - \mathbf{x}'\|_2^2 / (2\ell^2)\bigr) \) and convergence criterion \( \|\nabla E(\mathbf{x})\|_\infty < 10^{-5}\,\mathrm{eV/\AA} \) align seamlessly with surrounding text.
+MathJax 3 loads automatically whenever `math: true` is set or TeX delimiters appear in the rendered prose.[^3] Inline expressions such as the squared-exponential kernel \( k(\mathbf{x}, \mathbf{x}') = \sigma_f^2 \exp\bigl(-\|\mathbf{x} - \mathbf{x}'\|_2^2 / (2\ell^2)\bigr) \) and convergence criterion \( \|\nabla E(\mathbf{x})\|_\infty < 10^{-5}\,\mathrm{eV/\mathring{A}} \) align seamlessly with surrounding text.
 
 Display equations scroll safely inside narrow viewports without causing horizontal page overflow:
 
