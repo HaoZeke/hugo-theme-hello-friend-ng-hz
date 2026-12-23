@@ -16,6 +16,7 @@ const BROWSER_NAMES = [
   "requestAnimationFrame",
   "DOMParser",
   "Node",
+  "NodeFilter",
   "Element",
   "HTMLElement",
   "HTMLIFrameElement",
