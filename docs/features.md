@@ -816,8 +816,8 @@ Opt into the **OwlRSS** feed-reader footer badge (`assets/img/services/owlrss.sv
 # Option 1: dedicated [params.owlrss] table
 [params.owlrss]
   enabled = true
-  url = "https://owlrss.turtletech.us/" # optional https:// link override
-  badge = true                          # default: true
+  url = "https://owlrss.example.com/" # the page that the links open
+  badge = true                        # default: true
 ```
 
 ```toml
@@ -826,6 +826,8 @@ Opt into the **OwlRSS** feed-reader footer badge (`assets/img/services/owlrss.sv
 [params.services]
   items = ["owlrss"]
 ```
+
+OwlRSS has no public page yet, so the theme does not know an address for it. Without `url` there is no badge, and the feeds page has no button "Open with OwlRSS".
 
 You can also append custom service links via `[[params.services]]` (or map entries inside `[params.services] items`):
 
@@ -1061,7 +1063,7 @@ Standard [Hugo `figure` shortcode](https://gohugo.io/shortcodes/figure/) works d
 
 - **Headings** (`layouts/_default/_markup/render-heading.html`): adds an accessible `#` permalink anchor to every `h2` and `h3` (`aria-label="Permalink: ..."`), revealed on hover, keyboard focus, and touch screens.
 - **Tables** (`layouts/_default/_markup/render-table.html`): wraps Markdown tables in a `<div class="table-scroll">` with `scope="col"` headers, alignment classes, and `font-variant-numeric: tabular-nums`. While a table is wider than this box, the Tab key stops at the box and the arrow keys scroll it. A screen reader calls it by the caption of the table, or by its number on the page.
-- **Images** (`layouts/_default/_markup/render-image.html` + `layouts/partials/responsive-image.html` + `layouts/shortcodes/figure.html`): resolves relative and mounted paths against page bundle resources and global `assets/`, generates responsive WebP `<picture><source type="image/webp" srcset="480w, 800w, 1200w, orig">` variants without upscaling (opt out via `[params.responsiveImages] enabled = false`), emits intrinsic `width` and `height` to prevent layout shift (an SVG without a size of its own fills the text column, and in a table it keeps the size of its `viewBox`), adds `loading="lazy"` and `decoding="async"` by default (and `loading="eager" decoding="sync" fetchpriority="high"` on cover hero images), and preserves `title`, query/fragment parts, and safe Markdown image attributes.
+- **Images** (`layouts/_default/_markup/render-image.html` + `layouts/partials/responsive-image.html` + `layouts/shortcodes/figure.html`): resolves relative and mounted paths against page bundle resources and global `assets/`, generates responsive WebP `<picture><source type="image/webp" srcset="480w, 800w, 1200w, orig">` variants without upscaling (opt out via `[params.responsiveImages] enabled = false`), emits intrinsic `width` and `height` to prevent layout shift (an SVG without a size of its own fills the text column, and in a table it keeps the size of its `viewBox`; a picture of up to 48 pixels in width keeps its size in a table, where larger ones give way to the text), adds `loading="lazy"` and `decoding="async"` by default (and `loading="eager" decoding="sync" fetchpriority="high"` on cover hero images), and preserves `title`, query/fragment parts, and safe Markdown image attributes.
 - **Alert blockquotes** (`layouts/_default/_markup/render-blockquote.html`): turns GitHub/Obsidian `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, and `[!CAUTION]` blockquotes into WCAG AA `<aside class="alert ...">` callouts with localized headings.
 
 ### Cover Images
@@ -1304,6 +1306,7 @@ Enable accessible, zero-tracker share links at the bottom of single pages (`layo
 ```
 
 - **Supported `networks` values:** `bluesky`, `mastodon`, `linkedin`, `reddit`, `hackernews` (alias `hn`), `twitter` (alias `x`), `facebook`, `whatsapp`, `email`, and `copy` (handled by `assets/js/main.ts` with polite `aria-live` status feedback).
+- **Mastodon:** The link opens [Mastodon's share page](https://share.joinmastodon.org/), where readers choose their server. The title and the address stand behind `#`, so only the browser gets to see them.
 - **Legacy toggle:** Setting `sharingIcons = true` under `[params]` enables the default network list when `[params.sharing]` is unset.
 - **Per-page overrides:** Disable with `sharing: false` (or `sharingIcons: false`), or override any key via a frontmatter map:
 

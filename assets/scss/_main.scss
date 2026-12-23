@@ -35,6 +35,11 @@
       min-inline-size: 1.5rem;
     }
 
+    // Pictures in a table give way to the text of the other columns. An icon would vanish then.
+    &[data-icon]:is(:is(td, th) *) {
+      max-inline-size: none;
+    }
+
     &.left {
       margin-inline-end: auto;
     }

@@ -1,39 +1,63 @@
-// Metric-matched system fallback faces prevent CLS during webfont swap.
-@font-face {
-  font-family: "Bookerly Fallback";
-  src: local("Georgia"), local("Times New Roman");
-  size-adjust: 98.79%;
-  ascent-override: 106.99%;
-  descent-override: 26.42%;
-  line-gap-override: 0%;
+@use "sass:list";
+@use "sass:math";
+
+// Until a web font arrives, a font of the system stands in for it. It is scaled so that text is
+// about as wide and as high as in the web font, and most lines break in the same places. A row has
+// the weights, the scale, and the names of fonts that are equally wide. If a system has fonts of
+// several rows for the same weight, the last row counts.
+@mixin stand-in($family, $ascent, $descent, $rows...) {
+  @each $weights, $scale, $fonts in $rows {
+    $sources: ();
+
+    @each $font in $fonts {
+      $sources: list.append($sources, local($font), $separator: comma);
+    }
+
+    @font-face {
+      font-family: $family;
+      font-weight: $weights;
+      src: $sources;
+      size-adjust: $scale;
+      // The scale applies to these two as well.
+      ascent-override: math.percentage(math.div($ascent, $scale));
+      descent-override: math.percentage(math.div($descent, $scale));
+      line-gap-override: 0%;
+    }
+  }
 }
 
-@font-face {
-  font-family: "Geomanist Fallback";
-  src: local("Arial"), local("Helvetica Neue"), local("Liberation Sans");
-  size-adjust: 94.22%;
-  ascent-override: 79.6%;
-  descent-override: 26.53%;
-  line-gap-override: 0%;
-}
-
-@font-face {
-  font-family: "Inter UI Fallback";
-  src: local("Arial"), local("Helvetica Neue"), local("Liberation Sans");
-  size-adjust: 101.69%;
-  ascent-override: 94.57%;
-  descent-override: 23.05%;
-  line-gap-override: 0%;
-}
-
-@font-face {
-  font-family: "Cascadia Fallback";
-  src: local("DejaVu Sans Mono"), local("Menlo"), local("Consolas"), local("Courier New");
-  size-adjust: 97.33%;
-  ascent-override: 95.32%;
-  descent-override: 24.08%;
-  line-gap-override: 0%;
-}
+@include stand-in(
+  "Bookerly Fallback",
+  105.7%,
+  26.1%,
+  (400, 117%, "Liberation Serif"),
+  (600 800, 114.5%, "Liberation Serif Bold"),
+  (400, 107.3%, "Georgia"),
+  (600 800, 96.1%, "Georgia Bold" "Georgia-Bold")
+);
+@include stand-in(
+  "Geomanist Fallback",
+  75%,
+  25%,
+  (400, 98%, "Roboto" "Roboto-Regular"),
+  (600 800, 100%, "Roboto Bold" "Roboto-Bold" "Roboto" "Roboto-Regular"),
+  (400, 97.5%, "Arial" "Liberation Sans"),
+  (600 800, 94.5%, "Arial Bold" "Arial-BoldMT" "Liberation Sans Bold")
+);
+@include stand-in(
+  "Inter UI Fallback",
+  96.2%,
+  23.4%,
+  (400, 106.2%, "Arial" "Liberation Sans"),
+  (600 800, 101%, "Arial Bold" "Arial-BoldMT" "Liberation Sans Bold")
+);
+@include stand-in(
+  "Cascadia Fallback",
+  92.8%,
+  23.4%,
+  (400, 97.4%, "DejaVu Sans Mono" "Menlo-Regular" "Liberation Mono" "Droid Sans Mono"),
+  (400, 106.6%, "Consolas")
+);
 
 // Inter UI (WOFF2-only; relative to root main.css for subpath safety)
 @font-face {

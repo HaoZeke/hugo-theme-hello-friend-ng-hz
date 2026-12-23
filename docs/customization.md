@@ -208,11 +208,13 @@ Override the font custom properties in your unlayered stylesheet:
 ```css
 /* Switch to Inter UI + Bookerly + Hack */
 :root {
-  --font-sans: "Inter UI", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-serif: Bookerly, Georgia, serif;
+  --font-sans: "Inter UI", "Inter UI Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: Bookerly, "Bookerly Fallback", Georgia, serif;
   --font-mono: Hack, ui-monospace, SFMono-Regular, monospace;
 }
 ```
+
+`"Bookerly Fallback"`, `"Geomanist Fallback"`, `"Inter UI Fallback"`, and `"Cascadia Fallback"` are fonts of the reader's system, scaled so that text takes about as much room as in the web font. Put each one right behind its web font, so that the page keeps its lines when the web font arrives.
 
 Or use pure system fonts with zero font downloads:
 
@@ -225,6 +227,25 @@ Or use pure system fonts with zero font downloads:
 ```
 
 > If you switch away from the bundled fonts and want to avoid emitting unused `@font-face` rules, place an empty (or custom) `assets/scss/_fonts.scss` in your site root to shadow the theme's file.
+
+### Preload
+
+A page asks for the fonts of its headings and of its text before it has read its style sheet. By default these are `Bookerly-Bold.woff2` and `Geomanist-Regular.woff2`. A site with other fonts names its own, and `preload = false` turns this off:
+
+```toml
+[params.fonts]
+  preload = ["/fonts/Inter-UI/Inter-UI-Bold.woff2", "/fonts/Inter-UI/Inter-UI-Regular.woff2"]
+```
+
+Name only fonts that are on the first screen of every page. For a font that only some pages use, give these pages a list of their own, in their front matter or with `cascade`:
+
+```toml
+[[cascade]]
+  [cascade.target]
+    kind = "page"
+  [cascade.params.fonts]
+    preload = ["/fonts/Bookerly/Bookerly-Bold.woff2", "/fonts/my-font/Regular.woff2"]
+```
 
 ### Fluid Sizing & OpenType Features
 

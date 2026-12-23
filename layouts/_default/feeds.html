@@ -74,10 +74,8 @@
   {{- end -}}
 {{- end -}}
 {{- $owlCfg := site.Params.Owlrss -}}
-{{- $owlDisabled := and (ne $owlCfg nil) (not (partial "integration-enabled.html" $owlCfg)) -}}
-{{- $showOwl := and (not site.Params.DisableTurtleTechAttribution) (not $owlDisabled) -}}
-{{- $owlURL := "https://owlrss.turtletech.us/" -}}
-{{- if reflect.IsMap $owlCfg -}}
+{{- $owlURL := "" -}}
+{{- if and (reflect.IsMap $owlCfg) (partial "integration-enabled.html" $owlCfg) (not site.Params.DisableTurtleTechAttribution) -}}
   {{- with index $owlCfg "url" -}}
     {{- $cand := strings.TrimSpace (printf "%v" .) -}}
     {{- if and $cand (hasPrefix (lower $cand) "https://") (not (findRE $badURLChars $cand 1)) -}}
@@ -155,10 +153,10 @@
     <div class="archive-intro">{{ . }}</div>
   {{- end }}
 
-  {{- if or $showOwl $blogrollPage $showOpml }}
+  {{- if or $owlURL $blogrollPage $showOpml }}
   <div class="directory-actions">
-    {{- if $showOwl }}
-      <a class="directory-action" href="{{ $owlURL }}" rel="noopener noreferrer">Open with OwlRSS</a>
+    {{- with $owlURL }}
+      <a class="directory-action" href="{{ . }}" rel="noopener noreferrer">Open with OwlRSS</a>
     {{- end }}
     {{- with $blogrollPage }}
       <a class="directory-action" href="{{ .RelPermalink }}">Blogroll</a>

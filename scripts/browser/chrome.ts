@@ -223,6 +223,10 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
       if (stage === "loaded") return isLoaded;
       await until(() => performance.getEntriesByName("first-contentful-paint").length > 0);
       await until(() => document.readyState !== "loading" && document.fonts.status === "loaded");
+      // Text in a font that has just come is drawn with the next frame, and has a new place only then.
+      await run(async () => {
+        for (let frame = 0; frame < 2; frame += 1) await new Promise(requestAnimationFrame);
+      });
     },
     back: () => run(() => history.back()),
     press: async (key, { ctrlKey = false } = {}) => {

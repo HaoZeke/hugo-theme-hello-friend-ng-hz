@@ -1,5 +1,5 @@
-// The scripts of a page come after it is painted. Nothing may move then, and the header has to
-// work before the scripts of other hosts have answered.
+// The scripts and the fonts of a page can come after it is painted. Nothing may move then, and the
+// header has to work before the scripts of other hosts have answered.
 
 import assert from "node:assert/strict";
 import { type TestContext, after, test } from "node:test";
@@ -94,6 +94,74 @@ test("the start of the latest post does not move when the scripts come", async (
   const link = await site.postWith(/\sclass="?post-content\b/);
   if (!link) return skip(t, "post");
   await expectNoJump(t, link, [...HEADER, ".post-content > *"]);
+});
+
+/**
+ * How large text is in the stand-in for each web font: the width, the ascent and the descent, in
+ * percent of those in the web font. The computer needs one font of each kind, for example the
+ * Liberation fonts. Slanted faces do not count, since they are for single words.
+ */
+const compareStandIns = async (): Promise<[string, number[]][]> => {
+  const canvas = document.createElement("canvas").getContext("2d");
+  const text = document.querySelector("main")?.innerText.replace(/\s+/g, " ") ?? "";
+  const measure = async (font: string): Promise<number[]> => {
+    // This also fails when only one of several rules for a stand-in has a font.
+    await document.fonts.load(font).catch(() => {});
+    if (!canvas) return [];
+    canvas.font = font;
+    const { width, fontBoundingBoxAscent, fontBoundingBoxDescent } = canvas.measureText(text);
+    return [width, fontBoundingBoxAscent, fontBoundingBoxDescent];
+  };
+  const faces = [...document.fonts].map(({ family, style, weight }) => ({
+    family: family.replaceAll('"', "").toLowerCase(),
+    style,
+    weight: weight.split(" ")[0],
+  }));
+  const rows: [string, number[]][] = [];
+  for (const { family, style, weight } of faces) {
+    if (style !== "normal" || !faces.some((face) => face.family === `${family} fallback`)) continue;
+    const own = await measure(`${weight} 1000px "${family}"`);
+    const other = await measure(`${weight} 1000px "${family} fallback"`);
+    rows.push([`${family} ${weight}`, other.map((size, index) => Math.round((100 * size) / (own[index] ?? 0)))]);
+  }
+  return rows;
+};
+
+test("text takes as much room in the stand-in for a web font as in the font", async (t) => {
+  const tab = await openTab(t, 1000);
+  await tab.go("/posts/");
+  const rows = await tab.run(compareStandIns);
+  if (!rows.length) return skip(t, "stand-in for a font");
+  assert.deepEqual(rows.filter(([, sizes]) => sizes.some((size) => !(Math.abs(size - 100) <= 3))), []);
+});
+
+/** The fonts that a page asks for before it has read its style sheet, but does not use. */
+const unusedPreloads = async (): Promise<string[]> => {
+  await document.fonts.ready;
+  const keyOf = (family: string, style: string, weight: string): string =>
+    [family.replaceAll('"', ""), style || "normal", weight].join(" ");
+  const loaded = [...document.fonts].filter(({ status }) => status === "loaded");
+  const keys = new Set(loaded.map(({ family, style, weight }) => keyOf(family, style, weight)));
+  const files = [...document.styleSheets]
+    .filter(({ href }) => href?.startsWith(location.origin))
+    .flatMap(({ cssRules }) => [...cssRules])
+    .filter((rule) => rule instanceof CSSFontFaceRule)
+    .map(({ style }) => ["font-family", "font-style", "font-weight", "src"].map((name) => style.getPropertyValue(name)))
+    .filter(([family = "", style = "", weight = ""]) => keys.has(keyOf(family, style, weight)))
+    .map(([, , , source]) => source)
+    .join();
+  return [...document.querySelectorAll<HTMLLinkElement>('link[rel="preload"][as="font"]')]
+    .map(({ href }) => href.slice(href.lastIndexOf("/")))
+    .filter((file) => !files.includes(file));
+};
+
+test("a page uses every font that it asks for first", async (t) => {
+  const link = site.rows.find(({ section }) => section === "posts")?.link;
+  for (const path of ["/", "/posts/", ...(link ? [link] : [])]) {
+    const tab = await openTab(t, 1000);
+    await tab.go(path);
+    assert.deepEqual({ path, unused: await tab.run(unusedPreloads) }, { path, unused: [] });
+  }
 });
 
 test("the header works while the scripts of other hosts have not come", async (t) => {

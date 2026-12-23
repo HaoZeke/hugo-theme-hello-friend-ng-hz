@@ -237,7 +237,9 @@
   {{- with $id }} id="{{ . }}"{{- end }}
   {{- with $width }} width="{{ . }}"{{- end }}
   {{- with $height }} height="{{ . }}"{{- end }}
-  {{- if $fluid }} data-fluid="true"{{- end }}
+  {{- if $fluid }} data-fluid="true"
+  {{- else if and (not $setsWidth) (findRE `^\s*([0-9]|[1-3][0-9]|4[0-8])(px)?\s*$` (printf "%v" $width) 1) }} data-icon="true"
+  {{- end }}
   {{- with $loading }} loading="{{ . }}"{{- end }}
   {{- with $decoding }} decoding="{{ . }}"{{- end }}
   {{- with $fetchpriority }} fetchpriority="{{ . }}"{{- end }}

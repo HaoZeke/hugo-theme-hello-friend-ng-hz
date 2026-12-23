@@ -147,19 +147,21 @@ jobs:
             styled og-base.png 'max-height: 100px; width: 50%'
             styled og-base.png 'border-width: 1px;max-width:37.5rem'
             styled og-base.png 'max-width: 50%'
-            printf '%s\n' "{{< meerkat-rollup charts=\"${charts%,}\" >}}"
+            printf '%s\n' "{{< meerkat-rollup charts=\"${charts%,}\" >}}" '' '| Icon |' '| --- |' '| ![An icon](/img/resource.gif) |'
           } > "$site/content/posts/post.md"
           hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
           sizes="$(grep -oE '<img src="/img/[^>]*' "$site/public/posts/post/index.html" \
-            | sed -E 's|.*/img/([a-z-]+)\..* width="([0-9]+)" height="([0-9]+)"( data-(fluid))?.*|\1 \2 \3 \5|; s|.*/img/([a-z-]+)\..*|\1|; s| $||')"
+            | sed -E 's#.*/img/([a-z-]+)\..* width="([0-9]+)" height="([0-9]+)"( data-(fluid|icon))?.*#\1 \2 \3 \5#; s|.*/img/([a-z-]+)\..*|\1|; s| $||')"
           # A picture without a size of its own is fluid: the style sheet lets it fill the column.
+          # A small one is an icon: it keeps its size in a table.
           # If a style sets the height of a picture, a stated width would pull it out of shape.
           test "$sizes" = "$(printf '%s\n' 'points 614 461' 'box 321 200 fluid' \
             'points' 'resource' 'box' 'box 321 200 fluid' 'points 614 461' 'og-base' 'og-base 1200 630' \
             'og-base 1200 630' 'og-base 1200 630' \
             'pixels 760 545' 'inches 576 384' 'letters' 'none' 'tiny 24 16 fluid' \
-            'points 614 461' 'box 321 200 fluid' 'gif 3 2' 'resource 3 2')"
+            'points 614 461' 'box 321 200 fluid' 'gif 3 2' 'resource 3 2' 'resource 3 2 icon')"
           grep -q 'img\[data-fluid\]' "$site"/public/main.*css
+          grep -Eq 'img\[data-icon\][^{]*\{max-inline-size:none' "$site"/public/main.*css
           # Without a stated width, a small picture would be as wide as "sizes" says.
           grep -q ' sizes="(max-width: 1200px) 100vw, 1200px"><img src="/img/og-base.png" [^>]*max-height' "$site/public/posts/post/index.html"
           # On a phone, a picture with a limit in pixels would be wider than the text.
@@ -290,6 +292,69 @@ jobs:
           test "$(count 'params.rss.fullTextItems = 2')" -eq 2
           grep -q 'The latest 2 entries in full' "$site/public/feeds/index.html"
           test "$(count 'params.rss.fullText = false')" -eq 0
+
+      - name: Verify that share links carry the title and the address
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts"
+          printf '%s\n' 'baseURL = "https://example.com/"' '[params.sharing]' 'via = "@demo"' \
+            'networks = ["bluesky", "mastodon", "linkedin", "reddit", "hn", "x", "facebook", "whatsapp", "email", "copy"]' \
+            > "$site/hugo.toml"
+          printf '%s\n' '---' "title: 'C# & C++: 100%'" 'date: 2026-01-01' '---' 'Text.' > "$site/content/posts/post.md"
+          hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
+          title='C%23%20%26%20C%2b%2b%3a%20100%25'
+          url='https%3a%2f%2fexample.com%2fposts%2fpost%2f'
+          text="$title%20%e2%80%94%20%40demo%20$url"
+          links="$(grep -o '<a class="sharing-icons__item[^>]*' "$site/public/posts/post/index.html" \
+            | sed -E 's/.* href="([^"]*)".*/\1/; s/&amp;/\&/g')"
+          test "$links" = "$(printf '%s\n' \
+            "https://bsky.app/intent/compose?text=$text" \
+            "https://share.joinmastodon.org/#text=$title%20$url" \
+            "https://www.linkedin.com/sharing/share-offsite/?url=$url" \
+            "https://www.reddit.com/submit?url=$url&title=$title" \
+            "https://news.ycombinator.com/submitlink?u=$url&t=$title" \
+            "https://x.com/intent/tweet?text=$title&url=$url&via=demo" \
+            "https://www.facebook.com/sharer/sharer.php?u=$url" \
+            "https://api.whatsapp.com/send?text=$text" \
+            "mailto:?subject=$title&body=$url")"
+
+      - name: Verify that OwlRSS is linked only with an address
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content"
+          printf '%s\n' '---' 'title: Feeds' 'layout: feeds' '---' > "$site/content/feeds.md"
+          # Prints the feeds page. The arguments are further lines for [params.owlrss].
+          feeds() {
+            printf '%s\n' 'baseURL = "https://example.com/"' '[params.owlrss]' 'enabled = true' "$@" > "$site/hugo.toml" &&
+              hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" > "$site/build.log" &&
+              cat "$site/public/feeds/index.html"
+          }
+          page="$(feeds)"
+          if grep -q 'OwlRSS' <<< "$page"; then exit 1; fi
+          page="$(feeds 'url = "https://owlrss.example.com/"')"
+          test "$(grep -o 'href="https://owlrss.example.com/"' <<< "$page" | wc -l)" -eq 2
+
+      - name: Verify which fonts a page asks for first
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content"
+          printf '%s\n' '---' 'title: Page' '---' 'Text.' > "$site/content/page.md"
+          # Builds the site with these settings, and prints the fonts of its home page and of the other page.
+          fonts() {
+            printf '%s\n' 'baseURL = "https://example.com/"' "$@" > "$site/hugo.toml" &&
+              hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" > "$site/build.log" &&
+              for page in index page/index; do
+                grep -o '<link rel="preload" href="[^"]*" as="font"' "$site/public/$page.html" \
+                  | sed -E 's|.*/([^/]+)\.woff2".*|\1|' | paste -sd ' '
+              done
+          }
+          test "$(fonts)" = "$(printf '%s\n' 'Bookerly-Bold Geomanist-Regular' 'Bookerly-Bold Geomanist-Regular')"
+          test "$(fonts 'params.fonts.preload = "/fonts/Hack/Hack-Bold.woff2"' '[[cascade]]' 'target.kind = "page"' \
+            'params.fonts.preload = ["/fonts/Hack/Hack-Bold.woff2", "/fonts/Hack/Hack-Regular.woff2"]')" \
+            = "$(printf '%s\n' 'Hack-Bold' 'Hack-Bold Hack-Regular')"
 
       - name: Verify the warning about scripts of a site with an old name
         run: |

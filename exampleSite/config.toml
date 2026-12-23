@@ -226,9 +226,10 @@ enableMissingTranslationPlaceholders = false
 #   exports = true
 #   counts = true
 
-# Optional: OwlRSS footer badge
+# Optional: OwlRSS footer badge, and a button on the feeds page
 # [params.owlrss]
 #   enabled = true
+#   url = "https://owlrss.example.com/"
 
 # Optional: robots.txt directives (requires enableRobotsTXT = true)
 # [params.robots]

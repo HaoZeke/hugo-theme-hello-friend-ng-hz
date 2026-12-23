@@ -158,13 +158,13 @@
     {{- end -}}
   {{- end -}}
 
-  {{- /* OwlRSS (enabled via [params.owlrss] when built-ins are shown, or explicitly listed in [params.services] items) */ -}}
+  {{- /* OwlRSS (enabled via [params.owlrss] when built-ins are shown, or explicitly listed in [params.services] items). It needs a "url". */ -}}
   {{- $owlCfg := site.Params.Owlrss -}}
   {{- $owlDisabled := and (ne $owlCfg nil) (not (partial "integration-enabled.html" $owlCfg)) -}}
   {{- $owlListed := in $explicitTokens "owlrss" -}}
   {{- $owlOn := and (not $owlDisabled) (or (and $showBuiltins (partial "integration-enabled.html" $owlCfg)) $owlListed) -}}
   {{- $owlBadge := true -}}
-  {{- $owlURL := "https://owlrss.turtletech.us/" -}}
+  {{- $owlURL := "" -}}
   {{- if reflect.IsMap $owlCfg -}}
     {{- if isset $owlCfg "badge" }}{{ $owlBadge = not (not (index $owlCfg "badge")) }}{{ end -}}
     {{- with index $owlCfg "url" -}}
@@ -173,7 +173,7 @@
   {{- else if and $owlCfg (not (eq (printf "%T" $owlCfg) "bool")) -}}
     {{- with partial "inline/site-services-https.html" $owlCfg }}{{ $owlURL = . }}{{ end -}}
   {{- end -}}
-  {{- if and $owlOn $owlBadge -}}
+  {{- if and $owlOn $owlBadge $owlURL -}}
     {{- $items = $items | append (dict "name" "OwlRSS" "label" "Feeds with OwlRSS" "url" $owlURL "icon" "img/services/owlrss.svg" "viewBox" "0 0 128 128" "fragment" "mascot") -}}
   {{- end -}}
 
