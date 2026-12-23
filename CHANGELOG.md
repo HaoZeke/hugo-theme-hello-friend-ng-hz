@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v4.1.2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/8e41c2300d35c97cf35ae2779b182386af94794e..v4.1.2) - 2026-12-23
+#### Bug Fixes
+- (**codefold**) let readers find and hear the code in a folded block - ([8e41c23](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/8e41c2300d35c97cf35ae2779b182386af94794e)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.1.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/d404e874c6c6576d4192ea5e2658318ac77e244d..v4.1.1) - 2026-12-23
 #### Bug Fixes
 - (**a11y**) keep the words around a hidden separator apart - ([834f5c7](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/834f5c738f3e7f8a2164ab775d942c985e289f77)) - [@HaoZeke](https://github.com/HaoZeke)
