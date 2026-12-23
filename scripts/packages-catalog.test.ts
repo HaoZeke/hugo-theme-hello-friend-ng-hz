@@ -129,7 +129,7 @@ interface Opened {
   at?: string;
   markup?: string;
   /** Answers the requests for the list of organizations, in turn. */
-  answers?: (() => Response)[];
+  answers?: (() => Response | Promise<Response>)[];
 }
 
 /** Opens the catalog. The timers stand still until a test moves them. */
@@ -421,6 +421,21 @@ test("a list that did not load says why, and is loaded again when it is opened a
   writeAccess.open = true;
   await settle();
   assert.deepEqual(requests.map(({ init }) => init.cache), ["default", "reload"]);
+  assert.equal(organizations().length, 3);
+});
+
+test("a list that takes too long can be asked for again", async (t) => {
+  const { part, writeAccess, organizations } = await openCatalog(t, {
+    at: "#pkg-eco-upstream",
+    answers: [() => new Promise(() => {})],
+  });
+  assert.equal(part("[data-wa-status]").textContent, "Loading…");
+  t.mock.timers.tick(30_000);
+  await settle();
+  assert.equal(part("[data-wa-status]").textContent, "Could not load list (no answer in 30 seconds).");
+  writeAccess.open = false;
+  writeAccess.open = true;
+  await settle();
   assert.equal(organizations().length, 3);
 });
 

@@ -204,6 +204,18 @@ test("the simple rules help out when Snapper fails, and new text asks for it aga
   assert.deepEqual(requests, ["https://example.com/snapper_fmt.js", "https://example.com/snapper_fmt.js?r=1"]);
 });
 
+test("the simple rules help out when Snapper takes too long", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  answerImports(() => ({ ...snapper([]), default: () => new Promise(() => {}) }));
+  const page = openPost(t, "<p>One; two. Three.</p>", { sembrDefault: "on", snapperWasm: "/snapper_fmt.js" });
+  await page.run("sembr.ts");
+  await settle();
+  assert.equal(linesOf("p"), "One; two. Three.");
+  t.mock.timers.tick(10_000);
+  await settle();
+  assert.equal(linesOf("p"), "One; two. |Three.");
+});
+
 test("the simple rules also take over for an option that Snapper lacks, or a text that breaks it", async (t) => {
   const broken = (): string => {
     throw new Error("unreachable");

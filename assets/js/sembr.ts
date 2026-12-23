@@ -14,7 +14,7 @@ import {
   readParagraph,
   simpleStarts,
 } from "./lib/line-breaks.ts";
-import { importModule, once } from "./lib/once.ts";
+import { importModule, once, withTimeout } from "./lib/once.ts";
 import { onPreferenceChange, savePreference } from "./lib/preference.ts";
 import { SENTENCE_LINES, applySentenceLines } from "./lib/sentence-lines.ts";
 import { type Snapper, formatterWith } from "./lib/snapper.ts";
@@ -23,6 +23,8 @@ import { sameOriginUrl } from "./lib/urls.ts";
 const BUTTONS = ".sembr-toggle, [data-sembr-toggle]";
 const WANTED = `p, ${BUTTONS}`;
 const PARAGRAPHS = TEXT.map((part) => `${part} p:not([data-snapper-done])`).join();
+/** How long Snapper can take to load, in milliseconds. */
+const PATIENCE = 10_000;
 
 /** The nodes of this page. */
 const nodes: NodeReader<Node> = {
@@ -123,12 +125,12 @@ async function markLines(): Promise<void> {
   }
 }
 
-/** Snapper, if the site has it and it works, or the simple rules. */
+/** Snapper, if the site has it and it works in time, or the simple rules. */
 async function findSentences(): Promise<Finder> {
   if (engine === "precomputed") return () => [];
   if (engine === "js" || !snapperUrl) return findBySimpleRules;
   try {
-    const find = await loadSnapper();
+    const find = await withTimeout(loadSnapper(), PATIENCE);
     return (text) => {
       try {
         return find(text);

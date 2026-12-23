@@ -3,11 +3,14 @@
 
 import { append, onReturn } from "./dom.ts";
 import { mountFilterField } from "./filter-field.ts";
-import { once } from "./once.ts";
+import { once, withTimeout } from "./once.ts";
 import { describeList } from "./sorted-list.ts";
 import { listStatus } from "./status.ts";
 import { wordsOf } from "./text.ts";
 import { type Organization, fetchWriteAccess } from "./write-access.ts";
+
+/** How long the list of organizations can take to load, in milliseconds. */
+const PATIENCE = 30_000;
 
 /** Shows what is on one forge, or everything for "". */
 type ShowForge = (forge: string) => void;
@@ -93,7 +96,7 @@ function mountOrganizations(section: HTMLDetailsElement): ShowForge | undefined 
   const load = once(async (failures) => {
     say("Loading…", true);
     try {
-      const organizations = await fetchWriteAccess(section.dataset, failures);
+      const organizations = await withTimeout(fetchWriteAccess(section.dataset, failures), PATIENCE);
       rows = organizations.map((organization) => {
         const row = createRow(organization);
         row.button.setAttribute("aria-controls", part("repos")?.id ?? "");
