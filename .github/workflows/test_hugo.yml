@@ -336,6 +336,47 @@ jobs:
           page="$(feeds 'url = "https://owlrss.example.com/"')"
           test "$(grep -o 'href="https://owlrss.example.com/"' <<< "$page" | wc -l)" -eq 2
 
+      - name: Verify that the files of a site change their address with their content
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/static/css" "$site/static/js" "$site/assets/css"
+          printf '%s\n' 'baseURL = "https://example.com/blog/"' 'params.customCSS = ["/css/own.css?a=1", "css/piped.css"]' \
+            'params.customJS = ["/js/own.js"]' > "$site/hugo.toml"
+          echo '.own { background: url("own.png"); }' > "$site/static/css/own.css"
+          echo '.piped { color: red; }' > "$site/assets/css/piped.css"
+          echo 'window.own = 1;' > "$site/static/js/own.js"
+          # Builds the site, and prints the addresses of these three files on its home page.
+          addresses() {
+            rm -rf "$site/public" &&
+              hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" > "$site/build.log" &&
+              grep -oE '(href|src)="[^"]*/(css|js)/(own|piped)\.[^"]*"' "$site/public/index.html" | cut -d '"' -f 2
+          }
+          first="$(addresses)"
+          echo "$first"
+          sum='[0-9a-f]{64}'
+          grep -qE "^/blog/css/own\.$sum\.css\?a=1\$" <<< "$first"
+          grep -qE "^/blog/css/piped\.min\.$sum\.css\$" <<< "$first"
+          grep -qE "^/blog/js/own\.$sum\.js\$" <<< "$first"
+          test "$(wc -l <<< "$first")" -eq 3
+          # The copy has the same content, and the file under its own name stays.
+          for file in css/own.css js/own.js; do
+            cmp "$site/static/$file" "$site/public/$file"
+            cmp "$site/static/$file" "$site/public/${file%.*}".*."${file##*.}"
+          done
+          test "$(addresses)" = "$first"
+          echo '.own { color: green; }' > "$site/static/css/own.css"
+          second="$(addresses)"
+          test "$(comm -13 <(sort <<< "$first") <(sort <<< "$second") | grep -cE "^/blog/css/own\.$sum\.css\?a=1\$")" -eq 1
+          test "$(comm -12 <(sort <<< "$first") <(sort <<< "$second") | wc -l)" -eq 2
+          # The server does not render a page again for such a change, so it links the file itself.
+          hugo server --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" --port 1399 > "$site/server.log" &
+          server=$!
+          curl --silent --show-error --fail --retry 30 --retry-connrefused --retry-delay 1 http://localhost:1399/blog/ > "$site/served.html"
+          kill "$server"
+          grep -q 'href="/blog/css/own.css?a=1"' "$site/served.html"
+          grep -q 'src="/blog/js/own.js"' "$site/served.html"
+
       - name: Verify which fonts a page asks for first
         run: |
           set -euo pipefail
