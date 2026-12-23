@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v3.2.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/77e709fb0af3e48fd9465eb68724e02ddabcac0e..v3.2.1) - 2026-12-23
+#### Bug Fixes
+- (**assets**) give own files in static/ an address for each version - ([77e709f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/77e709fb0af3e48fd9465eb68724e02ddabcac0e)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v3.2.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/03ffd3b1c8496989d747e3e53346e211cefd00b1..v3.2.0) - 2026-12-23
 #### Features
 - (**head**) let a page name the fonts that it preloads - ([7bdd8a9](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7bdd8a999c41aa7d724ef00dc7cb45301c800758)) - [@HaoZeke](https://github.com/HaoZeke)
