@@ -6,7 +6,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
-import { isCommand, runCommand, sectionsIn, wholeNumber } from "./lib/command.ts";
+import { isCommand, messageOf, runCommand, sectionsIn, wholeNumber } from "./lib/command.ts";
 import { htmlFilesIn } from "./lib/files.ts";
 import { type Tag, baseOf, tagsIn, webAddress } from "./lib/html-tags.ts";
 import { pinnedFetch } from "./lib/pinned-fetch.ts";
@@ -234,8 +234,10 @@ export async function sendWebmentions(options: Options, services: Partial<Servic
     try {
       const endpoint = await search;
       if (!endpoint) return "noEndpoint";
-      return options.dryRun || (await sendMention(source, target, endpoint, network)) ? "sent" : "failed";
-    } catch {
+      if (!options.dryRun) await sendMention(source, target, endpoint, network);
+      return "sent";
+    } catch (error) {
+      console.warn(`Webmention from ${source} to ${target} failed: ${messageOf(error)}`);
       return "failed";
     }
   };
