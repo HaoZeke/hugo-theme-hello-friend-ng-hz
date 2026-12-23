@@ -117,3 +117,17 @@ test("no more than the limit is read from an answer", async () => {
   assert.deepEqual(await readText(new Response("é"), 2), { text: "é", complete: true });
   assert.deepEqual(await readText(new Response(null, { status: 204 }), 0), { text: "", complete: true });
 });
+
+test("an answer is read in the encoding that its server names, or else the page", async () => {
+  const textOf = async (type: string, start: string, ...bytes: number[]): Promise<string> => {
+    const body = Buffer.concat([Buffer.from(start), Buffer.from(bytes)]);
+    return (await readText(new Response(body, { headers: { "Content-Type": type } }), 1000)).text.slice(start.length);
+  };
+  const old = '<META http-equiv="Content-Type" content="text/html; charset=windows-1251">';
+  assert.equal(await textOf("text/html; charset=ISO-8859-1", "", 0xe9), "é");
+  assert.equal(await textOf("text/html", "<meta charset=iso-8859-1>", 0xe9), "é");
+  assert.equal(await textOf("text/html", old, 0xe9), "й");
+  assert.equal(await textOf('text/html; charset="utf-8"', old, 0xc3, 0xa9), "é");
+  assert.equal(await textOf("text/plain", old, 0xc3, 0xa9), "é");
+  assert.equal(await textOf("text/html; charset=ice", "", 0xc3, 0xa9), "é");
+});
