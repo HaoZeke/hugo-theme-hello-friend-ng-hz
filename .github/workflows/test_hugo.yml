@@ -476,6 +476,47 @@ jobs:
           test "$(grep -c 'because static/webr is not there' "$site/build.log")" -eq 3
           if grep -rlE 'data-run=|/run-code\.' "$site/public"; then exit 1; fi
 
+      - name: Verify where a page takes MathJax from
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts"
+          printf '%s\n' '---' 'title: Post' 'date: 2026-01-01' 'math: true' '---' 'Text.' > "$site/content/posts/post.md"
+          echo 'baseURL = "https://example.com/blog/"' > "$site/hugo.toml"
+          # Builds the site, and prints the tags of the two scripts.
+          scripts() {
+            rm -rf "$site/public" &&
+              hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" > "$site/build.log" &&
+              grep -oE '<script [^>]*(/mathjax-config\.|id="MathJax-script")[^>]*>' "$site/public/posts/post/index.html"
+          }
+          tags="$(scripts)"
+          grep -qE ' src="https://unpkg\.com/mathjax@4[0-9.]+/tex-chtml\.js" integrity="sha384-[^"]+" crossorigin="anonymous"' <<< "$tags"
+          grep -qF ' data-mathjax-fonts="https://unpkg.com/@mathjax/' <<< "$tags"
+          test ! -e "$site/public/mathjax"
+          # The guide says how to get a copy of one's own. Each part that it names is a small file here.
+          { echo '[module]'; sed -n '/^  mounts = \[$/,/^  \]$/p' docs/features.md; } >> "$site/hugo.toml"
+          sed -nE 's|^.*"(node_modules/[^"]+)".*"assets/mathjax/([^"]+)".*$|\1 \2|p' "$site/hugo.toml" > "$site/parts.txt"
+          test "$(wc -l < "$site/parts.txt")" -eq 9
+          while read -r source target; do
+            if [[ "$source" != *.js ]]; then source+=/one/file.js; target+=/one/file.js; fi
+            mkdir -p "$(dirname "$site/$source")"
+            echo "// $source" > "$site/$source"
+            echo "$target"
+          done < "$site/parts.txt" | sort > "$site/wanted.txt"
+          first="$(scripts)"
+          folder="$(grep -oE ' src="/blog/mathjax/[0-9a-f]{32}/' <<< "$first" | cut -d / -f 4)"
+          files="$site/public/mathjax/$folder"
+          (cd "$files" && find . -type f | cut -c 3- | sort) | diff - "$site/wanted.txt"
+          sum="sha384-$(openssl dgst -sha384 -binary "$files/tex-chtml.js" | base64 -w 0)"
+          # In an attribute, Go writes a plus sign as a character reference.
+          grep -qF " src=\"/blog/mathjax/$folder/tex-chtml.js\" integrity=\"$sum\" defer>" <<< "${first//&#43;/+}"
+          grep -qF ' data-mathjax-fonts="[mathjax]/%%FONT%%-font"' <<< "$first"
+          # Browsers keep these files for good, so another one of them has to give the folder another name.
+          echo '// changed' >> "$site/node_modules/@mathjax/mathjax-newcm-font/svg.js"
+          second="$(scripts)"
+          grep -qE ' src="/blog/mathjax/[0-9a-f]{32}/tex-chtml\.js"' <<< "$second"
+          if grep -qF "/$folder/" <<< "$second"; then exit 1; fi
+
       - name: Verify that share links carry the title and the address
         run: |
           set -euo pipefail

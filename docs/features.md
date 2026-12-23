@@ -119,6 +119,35 @@ Screen readers find a hidden MathML copy in every formula and read it in their o
 
 A strict `Content-Security-Policy` can stay as it is for all of this, because the theme starts the worker for speech from a file of your site instead of a `blob:` address. The policy only has to allow `https://unpkg.com` in `script-src`, `connect-src` and `font-src`, and `'unsafe-inline'` in `style-src`. For readers who choose SVG, `font-src` also needs `data:`, or the parts of their formulas stand too close together.
 
+### Your Own Copy of MathJax
+
+With the files of MathJax in `assets/mathjax/`, your pages take them from there and never ask unpkg.com. The policy then needs `'self'` in place of its address.
+
+`npm install mathjax@4.1.3` gets the version that the theme is tested with. Hugo can read the files from `node_modules`, so they do not have to be in your repository. In `hugo.toml`, name the parts that a page or the menu of a formula can ask for:
+
+```toml
+[module]
+  mounts = [
+    { source = "assets", target = "assets" }, # Hugo's own rule for this folder, which ends with the first other one.
+    { source = "node_modules/mathjax/tex-chtml.js", target = "assets/mathjax/tex-chtml.js" },
+    { source = "node_modules/mathjax/a11y", target = "assets/mathjax/a11y" },
+    { source = "node_modules/mathjax/input/tex/extensions", target = "assets/mathjax/input/tex/extensions" },
+    { source = "node_modules/mathjax/output", target = "assets/mathjax/output" },
+    { source = "node_modules/mathjax/sre", target = "assets/mathjax/sre" },
+    { source = "node_modules/mathjax/ui", target = "assets/mathjax/ui" },
+    { source = "node_modules/@mathjax/mathjax-newcm-font/chtml", target = "assets/mathjax/mathjax-newcm-font/chtml" },
+    { source = "node_modules/@mathjax/mathjax-newcm-font/svg", target = "assets/mathjax/mathjax-newcm-font/svg" },
+    { source = "node_modules/@mathjax/mathjax-newcm-font/svg.js", target = "assets/mathjax/mathjax-newcm-font/svg.js" },
+  ]
+```
+
+These are about 20 MB, and a page with formulas loads less than half a megabyte of them. The theme publishes them below `/mathjax/` in a folder whose name changes with the files, so browsers can keep them for good. Hosts that read a `static/_headers` file, such as Cloudflare Pages and Netlify, tell them so with these lines:
+
+```text
+/mathjax/*
+  Cache-Control: public, max-age=31536000, immutable
+```
+
 ### Opt-In Build-Time KaTeX (`transform.ToMath`)
 
 For zero-CDN, zero-client-JS MathML rendered at Hugo build time, enable Goldmark passthrough and set `[params.math] engine = "katex"` (requires Hugo `>= 0.141`):
