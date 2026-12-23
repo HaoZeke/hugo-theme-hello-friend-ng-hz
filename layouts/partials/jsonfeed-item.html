@@ -21,7 +21,7 @@
   {{- $pub := cond (not .PublishDate.IsZero) .PublishDate .Date -}}
   {{- $itemTitle := .Title | markdownify | plainify | htmlUnescape | strings.TrimSpace -}}
   {{- if not $itemTitle -}}{{- $itemTitle = .Title -}}{{- end -}}
-  {{- $itemSummary := partial "plain-text.html" (dict "html" (or .Description .Summary) "length" 280) -}}
+  {{- $itemSummary := partial "plain-text.html" (dict "html" (or .Description .Summary) "length" 280 "lead" true) -}}
   {{- $itemImg := "" -}}
   {{- $rawImg := "" -}}
   {{- with .Params.images -}}
