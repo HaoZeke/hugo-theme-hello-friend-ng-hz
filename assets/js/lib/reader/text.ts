@@ -31,6 +31,11 @@ export interface Part {
   to: number;
 }
 
+/** A part of the text for a list. White space becomes one space, and a picture leaves nothing. */
+export function inOneLine(text: string): string {
+  return text.replaceAll(PICTURE, "").replace(/\s+/g, " ");
+}
+
 /** Reads the text of a chapter. It is the same before and after the chapter was put into the page. */
 export function readText(chapter: Element): ChapterText {
   const parts: string[] = [];

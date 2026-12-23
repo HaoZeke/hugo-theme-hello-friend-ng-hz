@@ -1,6 +1,7 @@
 // Finds words in a whole book. Words that stand side by side in the query do so in the text as well.
 
 import { clip } from "../text.ts";
+import { inOneLine } from "./text.ts";
 
 export interface Match {
   /** The place of the chapter in the book, and of the match in the text of the chapter. */
@@ -26,11 +27,11 @@ export function findInBook(texts: readonly string[], query: string): Match[] {
 /** A match with the text before it and after it, for a list of results. */
 export function inContext(text: string, { from, to }: Match): { before: string; found: string; after: string } {
   const isCut = from > BEFORE;
-  const before = tidy(text.slice(isCut ? from - BEFORE : 0, from));
+  const before = inOneLine(text.slice(isCut ? from - BEFORE : 0, from));
   return {
     before: isCut ? `…${before.slice(before.indexOf(" ") + 1)}` : before.trimStart(),
-    found: tidy(text.slice(from, to)),
-    after: clip(tidy(text.slice(to, to + 2 * AFTER)).trimEnd(), AFTER),
+    found: inOneLine(text.slice(from, to)),
+    after: clip(inOneLine(text.slice(to, to + 2 * AFTER)).trimEnd(), AFTER),
   };
 }
 
@@ -45,9 +46,4 @@ function patternOf(query: string): RegExp | null {
 function patternOfSign(sign: string): string {
   const same = SAME_SIGNS.find((signs) => signs.includes(sign));
   return same ? `[${same}]` : sign.replace(/[.*+?^${}()|[\]\\/]/, "\\$&");
-}
-
-/** White space becomes one space. A picture leaves nothing. */
-function tidy(text: string): string {
-  return text.replace(/\uFFFC/g, "").replace(/\s+/g, " ");
 }

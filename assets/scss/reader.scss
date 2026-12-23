@@ -19,6 +19,16 @@
   pointer-events: none;
 }
 
+// Parts of the text that js/lib/reader/highlight.ts gives a color. The browser cannot color a drawn
+// formula, so its element has a class with the same name.
+@mixin colored($name) {
+  ::highlight(#{$name}),
+  .reader-tex.#{$name},
+  .reader-tex.#{$name} > mjx-container {
+    @content;
+  }
+}
+
 $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
 
 @layer components {
@@ -411,7 +421,7 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
     color: var(--fg-secondary);
   }
 
-  .reader__matches-chapter {
+  .reader__group {
     position: sticky;
     inset-block-start: -0.25rem;
     z-index: 1;
@@ -448,12 +458,12 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
     }
   }
 
-  ::highlight(reader-match) {
+  @include colored("reader-match") {
     color: #1b1b1b;
     background-color: #ffdf6b;
   }
 
-  ::highlight(reader-match-current) {
+  @include colored("reader-match-current") {
     color: #1b1b1b;
     background-color: #ff9d3c;
   }
@@ -1114,12 +1124,12 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
       outline-offset: -2px;
     }
 
-    ::highlight(reader-match) {
+    @include colored("reader-match") {
       color: MarkText;
       background-color: Mark;
     }
 
-    ::highlight(reader-match-current) {
+    @include colored("reader-match-current") {
       color: HighlightText;
       background-color: Highlight;
     }

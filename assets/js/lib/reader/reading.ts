@@ -41,7 +41,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
     { onOpen, onMove, onTurn: turn },
   );
   const contents = mountContents(contentsPanel, name, book);
-  const panels = mountPanels(frame, [stagePart, foot], (id) => search.showMarks(id === searchPanel.id));
+  const panels = mountPanels(frame, [stagePart, foot], (id) => search.showMatches(id === searchPanel.id));
   const search = mountSearch(searchPanel, book, texts, {
     goTo({ chapter, from }, isFirst) {
       const isUncovered = panels.uncover();

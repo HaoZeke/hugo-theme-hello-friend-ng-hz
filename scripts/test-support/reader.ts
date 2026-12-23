@@ -162,6 +162,20 @@ export function setInLines(step = PAGE.width): () => string {
   };
 }
 
+/** happy-dom cannot color parts of a text. Returns a function that gives the words that have a color. */
+export function addHighlights(t: TestContext): (name: string) => string[] {
+  class Highlight extends Set<Range> {
+    constructor(...ranges: Range[]) {
+      super(ranges);
+    }
+  }
+  const highlights = new Map<string, Set<Range>>();
+  t.after(() => ["Highlight", "CSS"].forEach((name) => Reflect.deleteProperty(globalThis, name)));
+  Object.assign(window, { Highlight });
+  Object.assign(globalThis, { Highlight, CSS: { highlights } });
+  return (name) => [...(highlights.get(name) ?? [])].map(String);
+}
+
 /** Puts a chapter into the reader, and returns its text. */
 export function showChapter(markup: string): ChapterText {
   const { text } = frameOf();

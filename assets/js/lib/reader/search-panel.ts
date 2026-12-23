@@ -1,12 +1,13 @@
-// The search of a book: the places where the words stand, as a list and as marks in the text.
+// The search of a book: the places where the words stand, as a list and as colors in the text.
 
 import { append, isPlainKey, revealIn } from "../dom.ts";
 import { listStatus } from "../status.ts";
 import type { Book } from "./book.ts";
+import { groupByChapter } from "./by-chapter.ts";
+import { colorParts } from "./highlight.ts";
 import { partOf } from "./parts.ts";
 import { findInBook, inContext, type Match } from "./search.ts";
 import type { OpenChapter } from "./stage.ts";
-import { rangeOf } from "./text.ts";
 
 const TYPING_PAUSE = 150;
 /** So many matches are in the list. The keys lead to the others as well. */
@@ -15,8 +16,8 @@ const LIST_LIMIT = 500;
 export interface Search {
   /** Another chapter is on the page now. */
   open(chapter: OpenChapter): void;
-  /** Marks the matches in the text, or takes the marks away. */
-  showMarks(areShown: boolean): void;
+  /** Colors the matches in the text, or takes the color away. */
+  showMatches(areShown: boolean): void;
 }
 
 export interface Reader {
@@ -38,18 +39,13 @@ export function mountSearch(panel: HTMLElement, { chapters }: Book, texts: reado
   /** The match that the reader has gone to last. */
   let current = -1;
   let page: OpenChapter | undefined;
-  let hasMarks = false;
+  let hasColors = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  const mark = (): void => {
-    if (!("Highlight" in window)) return; // The list alone works in every browser.
-    const highlight = (name: string, found: readonly Match[]): void => {
-      const here = hasMarks ? found.filter(({ chapter }) => chapter === page?.index) : [];
-      const ranges = here.flatMap(({ from, to }) => (page ? [rangeOf(page.text, from, to)] : []));
-      CSS.highlights.set(name, new Highlight(...ranges));
-    };
-    highlight("reader-match", matches);
-    highlight("reader-match-current", matches.slice(current, current + 1));
+  const color = (): void => {
+    const here = hasColors ? matches.filter(({ chapter }) => chapter === page?.index) : [];
+    colorParts("reader-match", page?.text, here, 1);
+    colorParts("reader-match-current", page?.text, here.filter((match) => match === matches[current]), 2);
   };
 
   const find = (): void => {
@@ -58,7 +54,7 @@ export function mountSearch(panel: HTMLElement, { chapters }: Book, texts: reado
     matches = findInBook(texts, query);
     current = -1;
     writeList();
-    mark();
+    color();
     const { length } = matches;
     let message = length === 1 ? "1 match" : `${length || "No"} matches`;
     if (length > LIST_LIMIT) message += `, the first ${LIST_LIMIT} are listed`;
@@ -67,22 +63,16 @@ export function mountSearch(panel: HTMLElement, { chapters }: Book, texts: reado
   };
   const writeList = (): void => {
     list.replaceChildren();
-    buttons = [];
-    let group: HTMLElement = list;
-    for (const [at, match] of matches.slice(0, LIST_LIMIT).entries()) {
-      if (match.chapter !== matches[at - 1]?.chapter) {
-        const item = append(list, "li");
-        append(item, "span", "reader__matches-chapter", chapters[match.chapter]?.title);
-        group = append(item, "ol");
-      }
+    const groupFor = groupByChapter(list, (chapter) => chapters[chapter]?.title ?? "");
+    buttons = matches.slice(0, LIST_LIMIT).map((match, at) => {
       const { before, found, after } = inContext(texts[match.chapter] ?? "", match);
-      const button = append(append(group, "li"), "button", "reader__match", before);
+      const button = append(append(groupFor(match.chapter), "li"), "button", "reader__match", before);
       button.type = "button";
       append(button, "mark", "", found);
       button.append(after);
       button.addEventListener("click", () => choose(at));
-      buttons.push(button);
-    }
+      return button;
+    });
   };
 
   const choose = (at: number): void => {
@@ -95,7 +85,7 @@ export function mountSearch(panel: HTMLElement, { chapters }: Book, texts: reado
     button?.setAttribute("aria-current", "true");
     if (button) revealIn(list, button);
     reader.goTo(match, isFirst);
-    mark();
+    color();
   };
   /** Goes from match to match. The ends of the book are joined. */
   const step = (by: 1 | -1): void => {
@@ -130,11 +120,11 @@ export function mountSearch(panel: HTMLElement, { chapters }: Book, texts: reado
   return {
     open(chapter) {
       page = chapter;
-      mark();
+      color();
     },
-    showMarks(areShown) {
-      hasMarks = areShown;
-      mark();
+    showMatches(areShown) {
+      hasColors = areShown;
+      color();
     },
   };
 }
