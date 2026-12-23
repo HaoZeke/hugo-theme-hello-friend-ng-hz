@@ -66,7 +66,10 @@ export function openPage(t: TestContext, markup: string, address = "https://exam
       navigation: { disableMainFrameNavigation: true, disableFallbackToSetURL: true },
     },
   });
-  t.after(() => window.happyDOM.close());
+  t.after(async () => {
+    await settle(); // What a script has started ends on its own page, and not on that of the next test.
+    await window.happyDOM.close();
+  });
 
   const setGlobal = (name: string, value: unknown): void => {
     Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
