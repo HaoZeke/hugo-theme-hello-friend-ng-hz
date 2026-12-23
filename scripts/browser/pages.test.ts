@@ -230,6 +230,26 @@ test("the table of contents marks the section that the reader jumps into", async
   }
 });
 
+test("the count of the table of contents stands beside its title, also with two digits", async (t) => {
+  const link = await postWith(/\sclass="?article-contents__count\b/);
+  if (!link) return skip(t, "table of contents");
+  const tab = await openTab(t);
+  const isBelowTitle = async (): Promise<boolean> => {
+    const count = document.querySelector("#tocTitle .article-contents__count");
+    const title = count?.previousElementSibling;
+    if (!count?.firstChild || !title) throw new Error("No count after the title");
+    count.firstChild.textContent = "88";
+    await document.fonts.ready;
+    return count.getBoundingClientRect().top >= title.getBoundingClientRect().bottom;
+  };
+  // The outline has a column of its own from 1200 px on, and the column is at its narrowest there.
+  for (const width of [360, 1200, 1280, 1440]) {
+    await tab.resize(width);
+    await tab.go(link);
+    assert.equal(await tab.run(isBelowTitle), false, `${link} at ${width} px`);
+  }
+});
+
 test("a footnote that the mouse has opened stays open once the reader clicks on its number", async (t) => {
   const link = await postWith(/\sclass="?footnote-ref\b/);
   if (!link) return skip(t, "footnotes");
