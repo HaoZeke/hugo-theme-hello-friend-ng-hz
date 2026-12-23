@@ -207,6 +207,13 @@
 <script defer src="{{ $codefold.RelPermalink }}" integrity="{{ $codefold.Data.Integrity }}"></script>
 {{- end }}
 
+{{- /* Before the script with the Copy buttons, so that the one that runs the code comes first. */ -}}
+{{- if partial "run-code-active.html" . }}
+{{- $runCode := resources.Get "js/run-code.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $packages := .Param "runCode" }}
+<script defer src="{{ $runCode.RelPermalink }}" integrity="{{ $runCode.Data.Integrity }}" data-webr="{{ "webr/" | relURL }}"{{ if reflect.IsSlice $packages }} data-packages="{{ delimit $packages " " }}"{{ end }}></script>
+{{- end }}
+
 {{- if or (and .IsPage (or (in (partial "content-sections.html" .) .Section) (partial "post-code-data.html" .))) (findRE "<pre" .Content 1) }}
 {{- $copyClipboard := resources.Get "js/copyClipboard.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $copyClipboard.RelPermalink }}" integrity="{{ $copyClipboard.Data.Integrity }}"></script>

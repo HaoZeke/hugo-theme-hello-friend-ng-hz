@@ -1,10 +1,8 @@
 // A Copy button on every block of code, and the ones that a post has for its commands and its citation.
 
 import { copyFor } from "./clipboard.ts";
+import { codeIn, textOf } from "./listing.ts";
 import { addStatus } from "./status.ts";
-
-// With inline styles (noClasses), line numbers have no class.
-const LINE_NUMBERS = '.ln, .lnt, [style*="user-select:none"]';
 
 /** Adds the buttons to a text. What they announce goes into a box, which can hold the text itself. */
 export function mountCopyButtons(text: ParentNode, box: ParentNode): void {
@@ -17,8 +15,7 @@ export function mountCopyButtons(text: ParentNode, box: ParentNode): void {
   for (const block of text.querySelectorAll(".highlight")) {
     // A block with a header bar keeps its button there; any other block holds it itself.
     const header = block.parentElement?.querySelector(":scope > .code-block__header");
-    // Line numbers in a table come first, as a code element of their own.
-    const code = [...block.querySelectorAll("pre code")].at(-1);
+    const code = codeIn(block);
     if (!code || (header ?? block).querySelector(":scope > .copy-code-button")) continue;
     const button = document.createElement("button");
     button.type = "button";
@@ -52,10 +49,4 @@ function copyCode(button: HTMLElement, code: Element, status: HTMLElement): Prom
       return { label: "Copy manually", message: "Text selected; copy manually" };
     },
   });
-}
-
-function textOf(code: Element): string {
-  const copy = code.cloneNode(true) as Element;
-  for (const number of copy.querySelectorAll(LINE_NUMBERS)) number.remove();
-  return copy.textContent ?? "";
 }

@@ -205,6 +205,40 @@ Fold `.highlight` code blocks of more than 17 lines in `hugo.toml`:
 
 `assets/js/codefold.ts` has **zero third-party CDN dependencies** and loads **only** on pages containing `class="highlight"`. A folded block shows its first 13 lines, and the last of them fade out. The **Expand code** / **Collapse code** button (`aria-controls`, `aria-expanded`) is a bar at the foot of the block. The block also opens by itself when the browser's search finds one of the hidden lines, or a link leads to one (`hidden="until-found"`). The Copy button and the reader views of browsers always have the whole code. Collapse scrolling respects `prefers-reduced-motion: reduce`, and `@media print` automatically expands all folded code blocks.
 
+### Code That Readers Can Run (R)
+
+Readers can run the R code of an article, change it, and see its output and its plots below it. They need nothing but their browser: [webR](https://docs.r-wasm.org/webr/latest/) is R for it, and all of its files come from your site.
+
+1. Write the packages that your articles use into `webr.lock.json`, next to the configuration of your site:
+
+   ```json
+   {"wanted": ["dplyr", "ggplot2"]}
+   ```
+
+2. Fetch R, these packages, and those that they need themselves:
+
+   ```bash
+   node themes/hello-friend-ng-hz/scripts/fetch-webr.ts --update
+   ```
+
+   The lock file then has the version and the checksum of each. Commit it, but leave `static/webr/` out of Git. Before it starts Hugo, your build runs the same command without `--update`, and gets the same files again.
+
+3. Turn it on in the front matter of an article, or for all of them under `[params]`:
+
+   ```yaml
+   runCode: true
+   ```
+
+- **Run** starts a listing. The listings of a page share their data, so those above it run first, unless they have run already and nobody has changed them since. **Stop** ends the code, and the next run starts R again.
+- **Edit** opens a listing for changes. `Ctrl+Enter` (`Cmd+Enter`) runs it from there, and **Reset** brings the old code back.
+- `{run=false}` behind the language of a fence leaves the buttons out, for code such as `install.packages("dplyr")`. `{run=true}` adds them to one listing of a page without `runCode`.
+- The page finds the names of packages in the code: `library(dplyr)`, `dplyr::filter` or `"dplyr"`. Name the ones that only another package asks for: `runCode: ["precrec"]`.
+- Nothing is loaded before the first run. R has 13 MB, and to these come the packages that the code of the page uses. If yours does without a package that another one brings along, write it into a second list of the lock file, `"without"`.
+- The repository of webR can build a version again, and then the checksum does not fit any more. With `--mirror https://example.org/webr`, a build takes the packages from your site as it is online, and only the new ones from there.
+- `webr/SOURCES.txt` names the version, the licence and the source of each package, because many of the licences ask for that.
+
+With a content security policy, your pages need `'wasm-unsafe-eval'` in `script-src` and `'self'` in `connect-src`. R also makes small pieces of JavaScript while it runs. Give the files below `webr/r/` a policy of their own that allows this with `'unsafe-eval'`, so that your pages can do without it. If it is missing, R does not answer, and the page says so after two minutes. The [`_headers` file of the example site](../exampleSite/static/_headers) has these rules for Cloudflare Pages. It also lets browsers keep R and the packages for good, because their names change with each version.
+
 ### Optional PrismJS
 
 If you prefer client-side PrismJS over Hugo Chroma:
@@ -1039,7 +1073,7 @@ Add the `OpenSearch` output format to emit `/opensearch.xml` (`layouts/index.ope
       path = "/posts"
   ```
 
-- **Keyboard Shortcuts Dialog (`assets/js/keyboard-shortcuts.ts`):** Press `?` (or use the footer **Keyboard shortcuts** button) to inspect available keys (`Ctrl+K`/`/`, `t` theme, `s` Snapper, `l` link previews, `?` help, `Esc` close). Includes a persisted WCAG 2.1.4 checkbox (`localStorage["hf-shortcuts"]`) to disable all single-character shortcuts while keeping `Ctrl+K` / `Cmd+K` and button triggers active. Opt out site-wide with `[params] keyboardShortcuts = false`.
+- **Keyboard Shortcuts Dialog (`assets/js/keyboard-shortcuts.ts`):** Press `?` (or use the footer **Keyboard shortcuts** button) to inspect available keys (`Ctrl+K`/`/`, `t` theme, `s` Snapper, `l` link previews, `Ctrl+Enter` in code that readers can run, `?` help, `Esc` close). Includes a persisted WCAG 2.1.4 checkbox (`localStorage["hf-shortcuts"]`) to disable all single-character shortcuts while keeping `Ctrl+K` / `Cmd+K` and button triggers active. Opt out site-wide with `[params] keyboardShortcuts = false`.
 
 ---
 

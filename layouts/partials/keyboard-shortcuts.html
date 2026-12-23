@@ -56,6 +56,12 @@
         <dd>{{ i18n "shortcutToggleLinkPreviews" | default "Turn link previews on or off" }}</dd>
       </div>
       {{- end }}
+      {{- if partial "run-code-active.html" . }}
+      <div class="shortcuts-dialog__row">
+        <dt><kbd>Ctrl</kbd>+<kbd>Enter</kbd></dt>
+        <dd>{{ i18n "shortcutRunCode" | default "Run the code that you edit" }}</dd>
+      </div>
+      {{- end }}
       <div class="shortcuts-dialog__row">
         <dt><kbd>?</kbd></dt>
         <dd>{{ i18n "shortcutShowHelp" | default "Show or hide keyboard shortcuts" }}</dd>

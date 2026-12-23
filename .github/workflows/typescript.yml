@@ -132,6 +132,15 @@ jobs:
           note five-lines 'Whatever a comprehensive misunderstanding of straightforward recommendations contributes to unsatisfactory implementations, and how a conversation corrects it'
           echo 'HUGO_PARAMS_SEARCH_SEARCHABLESECTIONS=["posts", "notes"]' >> "${GITHUB_ENV}"
 
+      - name: Keep R for the browser from one run to the next
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: exampleSite/static/webr
+          key: webr-${{ hashFiles('exampleSite/webr.lock.json', 'scripts/fetch-webr.ts', 'scripts/lib/r-packages.ts') }}
+
+      - name: Fetch R for the browser, for the article with code that readers can run
+        run: node scripts/fetch-webr.ts exampleSite/static/webr --lock exampleSite/webr.lock.json
+
       - name: Build exampleSite with packed data files, and a line for each sentence
         env:
           HUGO_ENVIRONMENT: production

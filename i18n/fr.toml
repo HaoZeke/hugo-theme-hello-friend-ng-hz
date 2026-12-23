@@ -102,6 +102,9 @@ other = "Basculer une phrase par ligne"
 [shortcutToggleLinkPreviews]
 other = "Activer ou désactiver l'aperçu des liens"
 
+[shortcutRunCode]
+other = "Exécuter le code en cours de modification"
+
 [shortcutShowHelp]
 other = "Afficher ou masquer les raccourcis clavier"
 
