@@ -1,7 +1,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="author" content="{{ delimit (partial "article-authors.html" .) ", " }}">
-{{- $metaDesc := partial "plain-text.html" (dict "html" (or .Description .Summary site.Params.description site.Params.summary) "length" 155 "lead" true) -}}
+{{- $summary := or .Description .Summary site.Params.description site.Params.summary -}}
+{{- $metaDesc := partial "plain-text.html" (dict "html" $summary "length" 155 "lead" true) -}}
 {{- with $metaDesc }}
 <meta name="description" content="{{ . }}" />
 {{- end }}
@@ -445,7 +446,8 @@
 <meta property="og:url" content="{{ .Permalink }}" />
 <meta property="og:site_name" content="{{ site.Title }}" />
 <meta property="og:title" content="{{ $metaTitle }}" />
-{{- with $metaDesc }}
+{{- /* A card for a link has more room for the text than a list of search results. */}}
+{{- with partial "plain-text.html" (dict "html" $summary "length" 300 "lead" true) }}
 <meta property="og:description" content="{{ . }}" />
 {{- end }}
 <meta property="og:locale" content="{{ $ogLocale }}" />
