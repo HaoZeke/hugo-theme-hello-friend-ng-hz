@@ -3,6 +3,19 @@
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v4.1.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/a226d60c4a13de5b1af99274073a6358e5977349..v4.1.0) - 2026-12-23
+#### Features
+- (**check-site**) check the policy, the web manifest and all loaded files - ([5f24299](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/5f24299d79622439f58a90aaa8b5fe3c84e7099c)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**check-site**) tell an article from what it quotes - ([f17fd4e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f17fd4ea2bbdfe7290cb771478fe1fb3f77b1a96)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**webmentions**) let one that failed wait, so that older ones get a turn - ([a7a026d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a7a026d55e8f0c94816fde163cc2a707a118dd20)) - [@HaoZeke](https://github.com/HaoZeke)
+#### CI & Automation
+- compare the capnp files with their sources - ([75fac62](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/75fac6217302cbd090f3afa86363705dd372c32d)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Refactoring
+- (**js**) read srcset in a module of its own - ([a226d60](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a226d60c4a13de5b1af99274073a6358e5977349)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.0.2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/b9e27a861e28d02c3b24e2286bab2812b47af740..v4.0.2) - 2026-12-23
 #### Bug Fixes
 - (**packages**) start and end no line of figures with a dot - ([6b6badc](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6b6badc035ebafada104ebca28398c89779e137b)) - [@HaoZeke](https://github.com/HaoZeke)
