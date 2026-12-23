@@ -32,7 +32,11 @@
     }
   }
 
-  /* Zero-CDN native HTML Popover API footnotes */
+  /*
+   * Footnotes in the popovers of the browser. A number is a link to the list below the text until
+   * its script makes it a button. Both have the same box, so that the text stays in its place.
+   */
+  [data-footnote-mode="popover"] .footnote-ref,
   .footnote-popover__btn {
     display: inline-flex;
     align-items: center;
@@ -40,7 +44,7 @@
     min-inline-size: 1.55em;
     min-block-size: 1.55em;
     padding: 0 0.32em;
-    margin-inline: 0.1em;
+    margin: 0 0.1em;
     border: 1px solid var(--border-control);
     border-radius: var(--radius-sm);
     background-color: var(--bg-secondary);
@@ -49,6 +53,7 @@
     font-size: 0.78em;
     font-weight: 700;
     line-height: 1;
+    text-decoration: none;
     cursor: pointer;
     vertical-align: baseline;
     transition: background-color var(--transition), color var(--transition), border-color var(--transition);
@@ -234,6 +239,7 @@
 @layer utilities {
   @media (prefers-reduced-motion: reduce) {
     .footnote-popover,
+    .footnote-ref,
     .footnote-popover__btn,
     .littlefoot .littlefoot__button {
       transition: none;

@@ -618,6 +618,7 @@ Interactive hover/click footnote popovers are powered by the zero-CDN **native H
 ```
 
 - `assets/js/footnotes.ts` loads **only** on pages whose rendered HTML contains `footnote-ref`, keeps `<sup id="fnref:...">` intact for Snapper parity, supports keyboard Escape / light-dismiss / hover reveal, and positions via CSS custom properties (`--fn-left`, `--fn-top`) for strict CSP compliance.
+- The number of a footnote is a link to the list until its script makes it a button. Both have the same box, so the text around it stays in its place. The style sheet knows the mode from `data-footnote-mode` on `<html>`.
 - Setting `mode = "littlefoot"` opts back into Littlefoot 4.1.2 from jsDelivr with SHA-384 SRI. Setting `mode = "none"` (or omitting `littlefoot`) uses plain accessible anchor jumps.
 
 ---
