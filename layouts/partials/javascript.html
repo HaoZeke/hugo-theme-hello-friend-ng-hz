@@ -252,7 +252,7 @@
 {{- end }}
 
 {{- if ne .Site.Params.keyboardShortcuts false }}
-{{- $shortcuts := resources.Get "js/keyboard-shortcuts.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $shortcuts := resources.Get "js/keyboard-shortcuts.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $shortcuts.RelPermalink }}" integrity="{{ $shortcuts.Data.Integrity }}"></script>
 {{- end }}
 

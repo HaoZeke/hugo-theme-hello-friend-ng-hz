@@ -1,7 +1,7 @@
 // Opens Algolia DocSearch. Its files are downloaded when it is first asked for, and the
 // site's own search page takes over whenever DocSearch does not work.
 
-import { isDialogOpen } from "./lib/dialog.ts";
+import { isDialogOpen, isDocSearchOpen } from "./lib/dialog.ts";
 import { byId, isCommandK, isEditable, isPlainClick, isSlash } from "./lib/dom.ts";
 import { fileLoader } from "./lib/load-file.ts";
 import { once, withTimeout } from "./lib/once.ts";
@@ -198,10 +198,6 @@ function mountQuickSearch(container: HTMLElement | null, pageSearch: HTMLInputEl
   });
   // A reader who comes back to this page does not expect DocSearch to open by itself.
   window.addEventListener("pagehide", stopWaiting);
-}
-
-function isDocSearchOpen(): boolean {
-  return document.body.classList.contains("DocSearch--active");
 }
 
 /** DocSearch would open below a popover. */
