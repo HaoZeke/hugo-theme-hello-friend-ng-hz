@@ -1316,10 +1316,16 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
     }
   }
 
-  @media (max-width: 22em) {
-    .reader__bar {
+  @media (max-width: 23em) {
+    .reader__bar,
+    .reader__foot {
       gap: 0;
       padding-inline: 0;
+    }
+
+    // The slider below shows it too, and the line has no room for all three.
+    .reader__place-page:not(:empty) + .reader__place-share {
+      display: none;
     }
   }
 

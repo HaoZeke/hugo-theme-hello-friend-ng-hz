@@ -713,7 +713,13 @@ const findMisplaced = (): string[] => {
     .map(({ name }) => name);
 };
 
-test("the buttons around the text have room in a window of every size", async (t) => {
+/** Whether the line below the text has room for the chapter and the page. */
+const isPlaceWhole = (): boolean => {
+  const chapter = document.querySelector("[data-reader-place] > :first-child");
+  return chapter !== null && chapter.scrollWidth <= chapter.clientWidth + 1;
+};
+
+test("the buttons around the text, and the line below it, have room in a window of every size", async (t) => {
   const [book] = books;
   if (!book) return skip(t, "book to read");
   const tab = await openTab(t);
@@ -722,6 +728,7 @@ test("the buttons around the text have room in a window of every size", async (t
     await tab.resize(width);
     await tab.run(settle);
     assert.deepEqual(await tab.run(findMisplaced), [], `${width} px`);
+    assert.equal(await tab.run(isPlaceWhole), true, `${width} px, the line below the text`);
   }
 });
 
