@@ -228,6 +228,17 @@ Or use pure system fonts with zero font downloads:
 
 > If you switch away from the bundled fonts and want to avoid emitting unused `@font-face` rules, place an empty (or custom) `assets/scss/_fonts.scss` in your site root to shadow the theme's file.
 
+### Preload
+
+A page asks for the fonts of its headings and of its text before it has read its style sheet. By default these are `Bookerly-Bold.woff2` and `Geomanist-Regular.woff2`. A site with other fonts names its own, and `preload = false` turns this off:
+
+```toml
+[params.fonts]
+  preload = ["/fonts/Inter-UI/Inter-UI-Bold.woff2", "/fonts/Inter-UI/Inter-UI-Regular.woff2"]
+```
+
+Name only fonts that are on the first screen of every page.
+
 ### Fluid Sizing & OpenType Features
 
 - Root text scales fluidly via `clamp(1.0625rem, 1rem + 0.25vw, 1.25rem)`.

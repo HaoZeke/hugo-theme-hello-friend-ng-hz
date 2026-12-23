@@ -35,7 +35,8 @@
 </title>
 {{ end }}
 
-{{- $preloadFonts := slice "/fonts/Bookerly/Bookerly-Regular.woff2" "/fonts/Geomanist/Geomanist-Regular.woff2" -}}
+{{- /* The fonts of the headings and of the text. */ -}}
+{{- $preloadFonts := slice "/fonts/Bookerly/Bookerly-Bold.woff2" "/fonts/Geomanist/Geomanist-Regular.woff2" -}}
 {{- with site.Params.fonts -}}
   {{- if and (reflect.IsMap .) (isset . "preload") -}}
     {{- $p := index . "preload" -}}

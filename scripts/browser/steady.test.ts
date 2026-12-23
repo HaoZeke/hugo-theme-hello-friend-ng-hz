@@ -135,6 +135,35 @@ test("text takes as much room in the stand-in for a web font as in the font", as
   assert.deepEqual(rows.filter(([, sizes]) => sizes.some((size) => !(Math.abs(size - 100) <= 3))), []);
 });
 
+/** The fonts that a page asks for before it has read its style sheet, but does not use. */
+const unusedPreloads = async (): Promise<string[]> => {
+  await document.fonts.ready;
+  const keyOf = (family: string, style: string, weight: string): string =>
+    [family.replaceAll('"', ""), style || "normal", weight].join(" ");
+  const loaded = [...document.fonts].filter(({ status }) => status === "loaded");
+  const keys = new Set(loaded.map(({ family, style, weight }) => keyOf(family, style, weight)));
+  const files = [...document.styleSheets]
+    .filter(({ href }) => href?.startsWith(location.origin))
+    .flatMap(({ cssRules }) => [...cssRules])
+    .filter((rule) => rule instanceof CSSFontFaceRule)
+    .map(({ style }) => ["font-family", "font-style", "font-weight", "src"].map((name) => style.getPropertyValue(name)))
+    .filter(([family = "", style = "", weight = ""]) => keys.has(keyOf(family, style, weight)))
+    .map(([, , , source]) => source)
+    .join();
+  return [...document.querySelectorAll<HTMLLinkElement>('link[rel="preload"][as="font"]')]
+    .map(({ href }) => href.slice(href.lastIndexOf("/")))
+    .filter((file) => !files.includes(file));
+};
+
+test("a page uses every font that it asks for first", async (t) => {
+  const link = site.rows.find(({ section }) => section === "posts")?.link;
+  for (const path of ["/", "/posts/", ...(link ? [link] : [])]) {
+    const tab = await openTab(t, 1000);
+    await tab.go(path);
+    assert.deepEqual({ path, unused: await tab.run(unusedPreloads) }, { path, unused: [] });
+  }
+});
+
 test("the header works while the scripts of other hosts have not come", async (t) => {
   const link = await site.postWith(/<script\b[^>]*\ssrc="?https:/);
   if (!link) return skip(t, "script of another host");
