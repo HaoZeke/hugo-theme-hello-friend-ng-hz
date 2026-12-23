@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v4.0.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/1326eeb5fac278ac3d3f0458eee7810a35413b90..v4.0.1) - 2026-12-23
+#### Bug Fixes
+- (**footnotes**) keep the text in its place when the numbers become buttons - ([f0ca064](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f0ca0645ac3aaddf31196b2fae4e0e4852a75e33)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**browser**) name every width at which a page moves - ([1326eeb](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/1326eeb5fac278ac3d3f0458eee7810a35413b90)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.0.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/191b50579d3a0b0ee4dc4d1628d6241a9c2dfb52..v4.0.0) - 2026-12-23
 #### Features
 - ![BREAKING](https://img.shields.io/badge/BREAKING-red) (**js**) put sentences on their lines before any other script comes - ([2192849](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/21928499f925bab480aa295099e626ed2aea336c)) - [@HaoZeke](https://github.com/HaoZeke)
