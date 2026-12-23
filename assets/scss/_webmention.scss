@@ -223,6 +223,15 @@
       text-underline-offset: 0.18em;
     }
 
+    &__title {
+      font-weight: 600;
+      margin-block-end: 0.25rem;
+
+      + p {
+        margin-block-start: 0;
+      }
+    }
+
     &__content {
       padding-inline-start: calc(var(--touch-target) + 0.75rem);
       color: var(--fg);

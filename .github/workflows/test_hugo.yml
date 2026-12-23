@@ -588,6 +588,14 @@ jobs:
             echo "Private webmention leaked into rendered HTML" >&2
             exit 1
           fi
+          # A mention from an article shows the title of the article and its first words, and a reply shows in full.
+          grep -q '>Notes on literate bibliographies</a>' "$demo_html"
+          grep -q 'Downloads without a server Referenced this static BibTeX' "$demo_html"
+          grep -q 'who likes the usual layout loses nothing\.' "$demo_html"
+          if grep -q 'ONLY_ON_THE_OTHER_SITE' "$demo_html"; then
+            echo "A mention shows the whole article that it comes from" >&2
+            exit 1
+          fi
           # The menu and the theme button do not wait for scripts of other hosts.
           grep -Eq '<script src="?/js/bundle\.[^>]* async' "$other_html"
           # One line of code has no line number and no break inside a flag, and plain text has no language label.

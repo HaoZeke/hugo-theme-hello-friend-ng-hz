@@ -269,16 +269,25 @@
               {{- end -}}
             {{- end -}}
 
+            {{- /* The HTML comes first. In the plain text of the service, two blocks have no space between them. */ -}}
             {{- $bodyText := "" -}}
             {{- with index . "content" -}}
               {{- if reflect.IsMap . -}}
-                {{- with index . "text" -}}
-                  {{- $bodyText = strings.TrimSpace (printf "%v" .) -}}
-                {{- else with index . "html" -}}
-                  {{- $stripped := printf "%v" . | replaceRE `(?is)<(script|style)\b[^>]*>.*?</(script|style)>` " " -}}
-                  {{- $bodyText = strings.TrimSpace ($stripped | plainify | htmlUnescape) -}}
+                {{- with index . "html" -}}
+                  {{- $spaced := printf "%v" . | replaceRE `(?is)<(script|style)\b[^>]*>.*?</(script|style)>` " " -}}
+                  {{- $spaced = replaceRE `(?i)</?(?:article|aside|blockquote|br|d[dlt]|div|fig\w+|h[1-6r]|li|[ou]l|p|pre|section|table|t[dhr])\b[^>]*>` " " $spaced -}}
+                  {{- $bodyText = $spaced | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
                 {{- end -}}
+                {{- $bodyText = $bodyText | default (strings.TrimSpace (printf "%v" (index . "text" | default ""))) -}}
               {{- end -}}
+            {{- end -}}
+
+            {{- /* A reply is written for this page. A mention can be a whole article, so it shows with its title and its first words. A note has no title, and then its text can be in this field. */ -}}
+            {{- $title := "" -}}
+            {{- if ne $prop "in-reply-to" -}}
+              {{- $title = printf "%v" (index . "name" | default "") | replaceRE `\s+` " " | strings.TrimSpace -}}
+              {{- if hasPrefix $bodyText $title -}}{{- $title = "" -}}{{- end -}}
+              {{- $bodyText = $bodyText | truncate 280 -}}
             {{- end -}}
 
             <article class="webmention h-cite">
@@ -320,10 +329,19 @@
                   {{- end }}
                 </div>
               </div>
-              <div class="webmention__content p-content">
+              <div class="webmention__content">
+                {{- with $title }}
+                <p class="webmention__title p-name">
+                  {{- if $safeItemURL -}}
+                    <a href="{{ $safeItemURL }}" target="_blank" rel="noopener noreferrer ugc">{{ . }}</a>
+                  {{- else -}}
+                    {{ . }}
+                  {{- end -}}
+                </p>
+                {{- end }}
                 {{- if $bodyText }}
-                <p>{{ $bodyText }}</p>
-                {{- else }}
+                <p class="p-content">{{ $bodyText }}</p>
+                {{- else if not $title }}
                 <p class="webmention__content__empty">Mentioned this article.</p>
                 {{- end }}
               </div>
