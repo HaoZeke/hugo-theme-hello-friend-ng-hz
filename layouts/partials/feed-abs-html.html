@@ -1,6 +1,6 @@
 {{- /*
   Normalize HTML for RSS and JSONFeed: strip XML 1.0 control chars, the links on headings, line numbers and colors of code,
-  and absolutize URLs.
+  show the code of every tab, and absolutize URLs.
   An entry is in the feed of the site, its section, its tags and more, so call this with partialCached.
 */ -}}
 {{- $html := printf "%s" (.html | default "") -}}
@@ -31,6 +31,9 @@
     {{- $html = replace $html . (replaceRE `</?span\b[^>]*>` "" .) -}}
   {{- end -}}
 {{- end -}}
+{{- /* A feed runs no script that switches between tabs, so each stands under its label. */ -}}
+{{- $html = replaceRE `(?s)<div class="code-tabs__list".*?</div>` "" $html -}}
+{{- $html = replaceRE `<div\s+class="code-tabs__panel"[^>]*\sdata-tab-label="([^"]*)"[^>]*>` `<div><p><strong>$1</strong></p>` $html -}}
 {{- /* Absolutize root-relative href/src/poster attributes (not protocol-relative //). */ -}}
 {{- $html = replaceRE `(\s)(href|src|poster)="/([^/])` (printf `$1$2="%s/$3` $origin) $html -}}
 {{- /* Absolutize fragment-only href="#...". */ -}}

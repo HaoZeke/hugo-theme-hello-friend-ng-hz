@@ -305,6 +305,25 @@ jobs:
           grep -q 'The latest 2 entries in full' "$site/public/feeds/index.html"
           test "$(count 'params.rss.fullText = false')" -eq 0
 
+      - name: Verify that feeds show the code of every tab
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts"
+          printf '%s\n' 'baseURL = "https://example.com/"' 'outputs.home = ["html", "jsonfeed"]' > "$site/hugo.toml"
+          printf '%s\n' '---' 'title: Tabs' 'date: 2026-01-01' '---' '{{< code-tabs group="os" label="System" >}}' \
+            '{{< tab label="Linux" >}}' '```sh' 'apt install ninja' '```' '{{< /tab >}}' \
+            '{{< tab label="macOS & more" >}}' '```sh' 'brew install ninja' '```' '{{< /tab >}}' \
+            '{{< /code-tabs >}}' > "$site/content/posts/tabs.md"
+          hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" > "$site/build.log"
+          node -e '
+            const assert = require("node:assert");
+            const [item] = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).items;
+            assert.doesNotMatch(item.content_html, /<button|\shidden\b/);
+            const text = item.content_html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+            assert.equal(text, "Linux sh apt install ninja macOS &amp; more sh brew install ninja");
+          ' "$site/public/feed.json"
+
       - name: Verify the descriptions of pages
         run: |
           set -euo pipefail
