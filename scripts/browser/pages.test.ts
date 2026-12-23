@@ -45,9 +45,9 @@ const isOnPage = (path: string): boolean =>
 const isFound = (link: string): boolean =>
   document.querySelector(`#search-results a.search-link[href$="${link}"]`) !== null;
 
-/** The start of each listing that has text under its Copy button. */
+/** The start of each listing that has text under one of its buttons. */
 const coveredListings = (): string[] =>
-  [...document.querySelectorAll(".copy-code-button")].flatMap((button) => {
+  [...document.querySelectorAll(".copy-code-button, .code-block__button")].flatMap((button) => {
     const { left, right, top, bottom } = button.getBoundingClientRect();
     const listings = button.closest(".code-block, .highlight")?.querySelectorAll("pre") ?? [];
     return [...listings].filter((pre) => {
