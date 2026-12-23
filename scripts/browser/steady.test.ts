@@ -84,6 +84,12 @@ for (const path of ["/", "/posts/", "/series/", "/categories/", "/tags/", "/stat
   });
 }
 
+test("what is on the page for a wrong address stays in its place when suggestions come", async (t) => {
+  const link = site.rows.find(({ section }) => section === "posts")?.link;
+  if (!link) return skip(t, "post");
+  await expectNoJump(t, link.replace(/.\/?$/, "/"), [...HEADER, ".btn-404", "#not-found-search-input"]);
+});
+
 test("the start of the latest post does not move when the scripts come", async (t) => {
   const link = await site.postWith(/\sclass="?post-content\b/);
   if (!link) return skip(t, "post");
