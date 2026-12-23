@@ -1,3 +1,5 @@
+@use "config" as *;
+
 @layer components {
   .archive-year__count {
     font-size: 0.85rem;
@@ -75,10 +77,6 @@
       max-inline-size: none;
     }
 
-    &::placeholder {
-      color: var(--fg-secondary);
-    }
-
     &:focus-visible {
       outline: 2px solid var(--focus-ring);
       outline-offset: 1px;
@@ -106,9 +104,7 @@
 
   @media (forced-colors: active) {
     .archive-filter__chip[aria-pressed="true"] {
-      background: Highlight;
-      color: HighlightText;
-      border-color: Highlight;
+      @include highlighted;
     }
   }
 }

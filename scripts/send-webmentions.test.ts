@@ -164,6 +164,9 @@ function siteWith(t: TestContext, articles: Record<string, string[]>, answer: (r
   const folder = folderWith(t, Object.fromEntries(files));
   const log = join(folder, "logs/sent.log");
   const requests = answerFetches(t, ({ href }, { method }) => answer(`${method} ${href}`));
+  const warnings = t.mock.method(console, "warn", () => {});
+  /** The latest warnings, in their order. */
+  const warned = (count: number) => warnings.mock.calls.slice(-count).map((call) => String(call.arguments[0]));
   const defaults = ["--site-url", SITE, "--public-dir", join(folder, "public"), "--log", log, "--host-delay-ms", "0"];
 
   /** Sends what is new, and returns those parts of the summary that are not 0. */
@@ -172,7 +175,7 @@ function siteWith(t: TestContext, articles: Record<string, string[]>, answer: (r
     const summary = await sendWebmentions(all, { fetch, lookup: publicDns, ...services });
     return Object.fromEntries(Object.entries(summary).filter(([, value]) => value));
   };
-  return { log, requests, send };
+  return { log, requests, send, warned };
 }
 
 test("a webmention is a form with the two addresses", async (t) => {
@@ -213,7 +216,11 @@ test("a dry run sends nothing, and a later run sends only what is new or has fai
     },
   };
   const targets = ["a", "b", "c", "d", "e", "f"].map((name) => `https://${name}.example/`);
-  const { log, requests, send } = siteWith(t, { demo: targets }, (request) => answers[request]?.() ?? assert.fail());
+  const { log, requests, send, warned } = siteWith(
+    t,
+    { demo: targets },
+    (request) => answers[request]?.() ?? assert.fail(),
+  );
 
   assert.deepEqual(await send(["--dry-run"]), { scannedPages: 1, pairsChecked: 6, sent: 5, noEndpoint: 1 });
   assert.deepEqual(linesOf(requests), targets.map((target) => `GET ${target}`));
@@ -231,6 +238,11 @@ test("a dry run sends nothing, and a later run sends only what is new or has fai
     `FAILED\t${NOW}\thttps://example.org/posts/demo/\thttps://f.example/`,
   ];
   assert.equal(readFileSync(log, "utf8"), `${results.join("\n")}\n`);
+  const failure = "Webmention from https://example.org/posts/demo/ to";
+  assert.deepEqual(warned(2), [
+    `${failure} https://c.example/ failed: https://c.example/wm answered with status 500`,
+    `${failure} https://f.example/ failed: https://f.example/wm answered with status 302`,
+  ]);
   // A run that is stopped loses nothing, because each result is in the log before the next request.
   assert.equal(logBeforeLastRequest, `${results.slice(0, -1).join("\n")}\n`);
 
@@ -296,7 +308,7 @@ test("a webmention that fails waits longer each time, and keeps no older article
 test("a page is asked only once in a run, and in the next run only when its problem can be over", async (t) => {
   const final = ["gone", "private", "loop", "missing"].map((name) => `https://${name}.example/`);
   const targets = [...final, "https://flaky.example/", "https://busy.example/"];
-  const { log, requests, send } = siteWith(t, { one: targets, two: targets }, (request) => {
+  const { log, requests, send, warned } = siteWith(t, { one: targets, two: targets }, (request) => {
     if (request.includes("loop")) return new Response(null, { status: 302, headers: { Location: "/" } });
     return new Response(null, { status: request.includes("busy") ? 503 : 404 });
   });
@@ -309,6 +321,8 @@ test("a page is asked only once in a run, and in the next run only when its prob
   assert.deepEqual(summary, { scannedPages: 2, pairsChecked: 8, noEndpoint: 4, skippedNoEndpoint: 4, failed: 4 });
   const asked = ["loop", "loop", "loop", "loop", "missing", "busy"];
   assert.deepEqual(linesOf(requests), asked.map((name) => `GET https://${name}.example/`));
+  const reasons = ["No answer", "https://busy.example/ answered with status 503"];
+  assert.deepEqual(warned(4).map((line) => line.split(" failed: ")[1]), [...reasons, ...reasons]);
   const lines = readFileSync(log, "utf8").split("\n").filter((line) => !line.startsWith("FAILED"));
   assert.deepEqual(lines, [...final.map((target) => `NO_ENDPOINT\t${NOW}\t${target}`), ""]);
 });
@@ -328,10 +342,11 @@ test("a host gets a limited number of webmentions, with time between the request
 
 test("a run ends at its deadline, and so does each of its requests", async (t) => {
   const targets = ["https://a.example/", "https://b.example/", "https://c.example/"];
-  const { log, requests, send } = siteWith(t, { demo: targets }, takesWebmentionsAfter(t, 400));
+  const { log, requests, send, warned } = siteWith(t, { demo: targets }, takesWebmentionsAfter(t, 400));
   const timeout = t.mock.method(AbortSignal, "timeout");
   const summary = await send(["--max-duration-ms", "1000", "--timeout-ms", "800"]);
   assert.deepEqual(summary, { scannedPages: 1, pairsChecked: 2, sent: 1, failed: 1, timedOut: true });
+  assert.match(warned(1).join(), /to https:\/\/b\.example\/ failed: The time of this run is over$/);
   assert.equal(readFileSync(log, "utf8"), "https://example.org/posts/demo/\thttps://a.example/\n");
   const asked = ["GET https://a.example/", "POST https://a.example/wm", "GET https://b.example/"];
   assert.deepEqual(linesOf(requests), asked);

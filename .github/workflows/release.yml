@@ -6,18 +6,23 @@ on:
       - "v*"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  # They run on the tag itself, so a version with a failing test gets no release page.
+  hugo:
+    uses: ./.github/workflows/test_hugo.yml
+
+  typescript:
+    uses: ./.github/workflows/typescript.yml
+
   release:
+    needs: [hugo, typescript]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: write
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -27,5 +32,5 @@ jobs:
           gh release create "$TAG_NAME" \
             --repo "$REPO" \
             --title "$TAG_NAME" \
-            --notes "[Upgrading](https://github.com/$REPO/blob/$TAG_NAME/docs/upgrading.md) says what a site may have to change for a new major version." \
+            --notes "[Upgrading](https://github.com/$REPO/blob/$TAG_NAME/docs/upgrading.md) says what a site may have to change." \
             --generate-notes

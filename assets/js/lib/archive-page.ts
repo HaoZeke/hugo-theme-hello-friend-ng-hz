@@ -2,6 +2,7 @@
 
 import { choiceInAddress, setAddressParams } from "./address.ts";
 import { append, byId, highlight, isPlainKey, onReturn } from "./dom.ts";
+import { TimeoutError, withTimeout } from "./once.ts";
 import {
   type BackendFactory,
   FIRST_BATCH,
@@ -31,11 +32,15 @@ interface Shown {
   visible: number;
   more?: SearchResults["more"];
   loading: boolean;
+  /** Whether a backend has answered. */
+  answered: boolean;
 }
 
 const MIN_QUERY_LENGTH = 2;
 const TYPING_PAUSE = 150;
 const NEXT_BATCH = 20;
+/** How long the page waits for a backend before it asks the next one as well, in milliseconds. */
+const PATIENCE = 10_000;
 const BABBLER_COOLDOWN = 30_000;
 const RESULT_LINKS = "a.search-link, a.search-subresult-link";
 /** Says where results come from, so it needs some. The other notes say why, and are always shown. */
@@ -72,6 +77,8 @@ export function mountArchiveSearch(backends: Backends): void {
   let run = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let babblerRetryAt = 0;
+  /** The backends that took too long. They are asked again, but the next one no longer waits for them. */
+  const late = new Set<SearchBackend>();
 
   const order = (): string => sortSelect?.value || "relevance";
 
@@ -108,7 +115,7 @@ export function mountArchiveSearch(backends: Backends): void {
     if (current.more && current.visible >= current.results.length) {
       current.loading = true;
       moreButton?.setAttribute("aria-busy", "true");
-      const next = await current.more(NEXT_BATCH).catch(() => null);
+      const next = await withTimeout(current.more(NEXT_BATCH), PATIENCE).catch(() => null);
       current.loading = false;
       if (current !== shown) return;
       if (!next) {
@@ -130,24 +137,30 @@ export function mountArchiveSearch(backends: Backends): void {
     }
   };
 
-  /** True when the query is settled: its results are shown, or a newer query has replaced it. */
+  /**
+   * True when the query is settled: results are shown, or a newer query has replaced it. An answer that
+   * comes too late to be waited for is still shown when no other backend has answered.
+   */
   const settledBy = async (
     backend: SearchBackend,
     request: SearchRequest,
     note = "",
     filter: HTMLElement | null = null,
   ): Promise<boolean> => {
-    try {
-      const { results, total, more } = await backend(request);
-      if (request.signal.aborted) return true;
+    const isSettled = (): boolean => request.signal.aborted || shown.answered;
+    const answer = backend(request).then(({ results, total, more }) => {
+      late.delete(backend);
+      if (isSettled()) return;
       if (topicFilter) topicFilter.hidden = topicFilter !== filter;
       if (commentFilter) commentFilter.hidden = commentFilter !== filter;
-      shown = { query: request.query, note, results, total, more, visible: FIRST_BATCH, loading: false };
+      const { query } = request;
+      shown = { query, note, results, total, more, visible: FIRST_BATCH, loading: false, answered: true };
       paint();
-      return true;
-    } catch {
-      return request.signal.aborted;
-    }
+    });
+    await withTimeout(answer, late.has(backend) ? 0 : PATIENCE).catch((error: unknown) => {
+      if (error instanceof TimeoutError) late.add(backend);
+    });
+    return isSettled();
   };
 
   const search = async (request: SearchRequest): Promise<void> => {
@@ -319,7 +332,7 @@ export function mountArchiveSearch(backends: Backends): void {
 }
 
 function nothing(query: string): Shown {
-  return { query, note: "", results: [], total: 0, visible: 0, loading: false };
+  return { query, note: "", results: [], total: 0, visible: 0, loading: false, answered: false };
 }
 
 function checked(boxes: HTMLInputElement[]): string[] {

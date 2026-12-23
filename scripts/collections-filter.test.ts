@@ -33,7 +33,9 @@ const SERIES = `
     </ul>
   </main>`;
 
+/** Opens the list. The timers stand still until a test moves them. */
 async function openSeries(t: TestContext, { query = "", markup = SERIES } = {}) {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   await openPage(t, markup, `https://example.com/series/${query}`).run("collections-filter.ts");
   return {
     filter: find<HTMLInputElement>("[data-collections-filter]"),
@@ -52,6 +54,7 @@ test("series keep the order of the page until the reader chooses another", async
   // Series that are equal go by their title, or by their number of entries first.
   choose(sort, "entries");
   assert.deepEqual(shown(), ["Fortran", "Bayes", "Notes", "Zig"]);
+  t.mock.timers.tick(250);
   assert.equal(count.textContent, "4 series · Most entries");
   choose(sort, "reading");
   assert.deepEqual(shown(), ["Bayes", "Fortran", "Zig", "Notes"]);
@@ -61,8 +64,23 @@ test("series keep the order of the page until the reader chooses another", async
 
   choose(sort, "recent");
   assert.deepEqual(shown(), ["Zig", "Fortran", "Bayes", "Notes"]);
+  t.mock.timers.tick(250);
   assert.equal(count.textContent, "4 series");
   assert.equal(location.search, "");
+});
+
+test("the number of matches is told when the reader pauses", async (t) => {
+  const { filter, count } = await openSeries(t);
+  type(filter, "b");
+  t.mock.timers.tick(249);
+  type(filter, "bayes");
+  t.mock.timers.tick(249);
+  assert.equal(count.textContent, "4 series");
+  t.mock.timers.tick(1);
+  assert.equal(count.textContent, "1 of 4 series");
+  press(filter, "Escape");
+  t.mock.timers.tick(250);
+  assert.equal(count.textContent, "4 series");
 });
 
 test("the address keeps the query and the order", async (t) => {
@@ -93,6 +111,7 @@ test("a list of categories goes by their titles, and says what it lists", async 
   choose(sort, "recent");
   assert.deepEqual(shown(), ["Zig", "Bayes", "Fortran", "Notes"]);
   type(filter, "cobol");
+  t.mock.timers.tick(250);
   assert.equal(count.textContent, "No matching categories");
   assert.equal(find("[data-collections-empty-msg]").textContent, "No categories match “cobol”.");
 });

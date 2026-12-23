@@ -41,6 +41,27 @@ test("a formula is measured again when it has been drawn", async (t) => {
   assert.deepEqual(attributesOf("formula"), ["0", null, null]);
 });
 
+test("a formula in the text gets a box to scroll in while it is wider than its line", async (t) => {
+  await openPage(
+    t,
+    `<main><div class="post-content">
+      <p><mjx-container id="drawn" tabindex="0"></mjx-container> and <span id="built" class="katex"></span></p>
+      <div class="table-scroll"><mjx-container id="in-table"></mjx-container></div>
+    </div></main>`,
+  ).run("main.ts");
+  const formulas = ["drawn", "built", "in-table"].map((id) => find(`#${id}`));
+  const states = () => formulas.map(({ classList, tabIndex }) => [classList.contains("is-wide"), tabIndex]);
+  assert.deepEqual(states(), [[false, 0], [false, -1], [false, -1]]);
+
+  for (const formula of formulas) resize(formula, { clientWidth: 265, scrollWidth: 349 });
+  document.dispatchEvent(new Event("mathjax:typeset"));
+  assert.deepEqual(states(), [[true, 0], [true, 0], [false, -1]]);
+
+  for (const formula of formulas) resize(formula, { clientWidth: 349 });
+  window.dispatchEvent(new Event("resize"));
+  assert.deepEqual(states(), [[false, 0], [false, -1], [false, -1]]);
+});
+
 test("a table that a script adds later is watched too", async (t) => {
   await openPage(t, TABLES).run("main.ts");
   const added = document.createElement("div");

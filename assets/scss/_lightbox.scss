@@ -104,9 +104,7 @@
         border-color: var(--fg);
 
         @media (forced-colors: active) {
-          color: HighlightText;
-          background: Highlight;
-          border-color: Highlight;
+          @include highlighted;
         }
       }
     }

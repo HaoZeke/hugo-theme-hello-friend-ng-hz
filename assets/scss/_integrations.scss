@@ -1,3 +1,5 @@
+@use "config" as *;
+
 @layer components {
   .antics-badge {
     display: inline-flex;
@@ -223,9 +225,7 @@
       border-color: var(--fg);
 
       @media (forced-colors: active) {
-        color: HighlightText;
-        background: Highlight;
-        border-color: Highlight;
+        @include highlighted;
       }
     }
   }

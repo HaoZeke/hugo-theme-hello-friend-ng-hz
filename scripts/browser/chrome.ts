@@ -30,6 +30,8 @@ export interface Tab {
     code: (...args: Args) => Result,
     ...args: Args
   ): Promise<Awaited<Result>>;
+  /** The names that a screen reader has for the elements with a role, such as "heading". */
+  namesOf(role: string): Promise<string[]>;
   /** Waits until a function that runs in the page returns true. */
   until<Args extends unknown[]>(isTrue: (...args: Args) => boolean, ...args: Args): Promise<void>;
   press(key: keyof typeof KEYS, options?: { ctrlKey?: boolean }): Promise<void>;
@@ -48,6 +50,8 @@ export interface Tab {
   collectGarbage(): Promise<void>;
   /** Asks pages for less motion, as a reader can do for the whole computer. What is open is then visible at once. */
   reduceMotion(): Promise<void>;
+  /** Shows pages in the few colors that a reader has chosen for the whole computer. */
+  forceColors(): Promise<void>;
   /** Shows the page as it is on paper, or on the screen again. */
   showAsPrinted(isPrinted: boolean): Promise<void>;
   close(): Promise<void>;
@@ -215,6 +219,10 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
     problems,
     reloads,
     run,
+    namesOf: async (role) => {
+      const { nodes } = await call("Accessibility.getFullAXTree");
+      return nodes.filter((node: Fields) => node.role?.value === role).map((node: Fields) => node.name?.value ?? "");
+    },
     until,
     go: async (path, stage = "loaded") => {
       const isLoaded = new Promise<void>((resolve) => {
@@ -270,6 +278,7 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
     collectGarbage: () => call("HeapProfiler.collectGarbage"),
     reduceMotion: () =>
       call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }),
+    forceColors: () => call("Emulation.setEmulatedMedia", { features: [{ name: "forced-colors", value: "active" }] }),
     showAsPrinted: (isPrinted) => call("Emulation.setEmulatedMedia", { media: isPrinted ? "print" : "" }),
     close: async () => {
       listeners.delete(sessionId);

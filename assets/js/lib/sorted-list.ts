@@ -4,6 +4,7 @@
 import { choiceInAddress, setAddressParams, textInAddress } from "./address.ts";
 import { isPlainKey, onReturn } from "./dom.ts";
 import { mountFilterField } from "./filter-field.ts";
+import { listStatus } from "./status.ts";
 import { wordsOf } from "./text.ts";
 
 export interface SortedList {
@@ -24,6 +25,8 @@ export interface ListView {
   total: number;
   noun: string;
   isFiltered: boolean;
+  /** Whether it was filtered before, so that readers want to know when all of it is back. */
+  wasFiltered: boolean;
   /** The label of the order that the reader chose, or "" for the usual one. */
   order: string;
 }
@@ -47,7 +50,9 @@ export function mountSortedList(root: HTMLElement, options: SortedList): void {
   const categoryOf = (button: HTMLElement): string => button.getAttribute(`data-${name}-cat`) ?? "";
   const orders = [...sortSelect.options];
   const usualOrder = (orders.find((option) => option.hasAttribute("selected")) ?? orders[0])?.value;
+  const say = listStatus(count);
   let category = "";
+  let wasFiltered = false;
 
   const setCategory = (wanted: string): void => {
     category = categoryButtons.some((button) => categoryOf(button) === wanted) ? wanted : "";
@@ -56,7 +61,7 @@ export function mountSortedList(root: HTMLElement, options: SortedList): void {
     }
   };
 
-  const paint = (): void => {
+  const paint = (isImmediate: boolean): void => {
     const query = input.value.trim();
     const words = wordsOf(query);
     let shown = 0;
@@ -69,7 +74,8 @@ export function mountSortedList(root: HTMLElement, options: SortedList): void {
 
     const order = sortSelect.value === usualOrder ? "" : (sortSelect.selectedOptions[0]?.text ?? "");
     const isFiltered = query !== "" || category !== "";
-    count.textContent = describe({ shown, total: items.length, noun, isFiltered, order });
+    say(describe({ shown, total: items.length, noun, isFiltered, wasFiltered, order }), isImmediate);
+    wasFiltered ||= isFiltered;
     const pressed = categoryButtons.find((button) => categoryOf(button) === category);
     const inCategory = category ? ` in “${pressed?.getAttribute(`data-${name}-cat-label`)}”` : "";
     emptyMessage.textContent = `No ${noun}${inCategory}${query ? ` match “${query}”` : ""}.`;
@@ -82,7 +88,7 @@ export function mountSortedList(root: HTMLElement, options: SortedList): void {
   };
 
   const update = (): void => {
-    paint();
+    paint(false);
     if (!usesAddress) return;
     const order = sortSelect.value;
     setAddressParams({
@@ -129,12 +135,12 @@ export function mountSortedList(root: HTMLElement, options: SortedList): void {
   onReturn(() => {
     // A browser may have emptied the field, because of its autocomplete="off".
     if (usesAddress) readAddress();
-    paint();
+    paint(true);
   });
 
   if (usesAddress) readAddress();
   if (sortSelect.value !== usualOrder) sortItems();
-  paint();
+  paint(true);
   controls.hidden = false;
 }
 
@@ -142,7 +148,7 @@ export function mountSortedList(root: HTMLElement, options: SortedList): void {
  * What a list says about itself, unless it has words of its own. The templates write the text for
  * the whole list, so that the controls have their final height before this script comes.
  */
-export function describeList({ shown, total, noun, isFiltered, order }: ListView): string {
+export function describeList({ shown, total, noun, isFiltered, order }: Omit<ListView, "wasFiltered">): string {
   if (isFiltered) return shown ? `${shown} of ${total} ${noun}` : `No matching ${noun}`;
   return order ? `${total} ${noun} · ${order}` : `${total} ${noun}`;
 }

@@ -59,20 +59,20 @@ export const pagefindSearch: BackendFactory = (settings) => {
     const { results: hits } = await pagefind.search(query, { filters });
     inUse.push(hits);
 
-    let read = 0;
-    let shown = 0;
-    const next = async (count: number): Promise<SearchResults> => {
-      const batch = hits.slice(read, read + count);
+    /** Reads the next pages. This changes nothing, so a batch that failed or took too long can be read again. */
+    const read = async (start: number, shown: number, count: number): Promise<SearchResults> => {
+      const batch = hits.slice(start, start + count);
       const settled = await Promise.allSettled(batch.map((hit) => hit.data()));
       const pages = settled.flatMap((outcome) => (outcome.status === "fulfilled" ? [outcome.value] : []));
       const failure = settled.find((outcome) => outcome.status === "rejected");
       if (failure && !pages.length) throw failure.reason;
-      read += batch.length; // Only now, so a batch that failed can be asked for again.
       const results = pages.map(toResult).filter((result) => result.link);
-      shown += results.length;
-      return read < hits.length ? { results, total: hits.length, more: next } : { results, total: shown };
+      const end = start + batch.length;
+      const total = shown + results.length;
+      if (end === hits.length) return { results, total };
+      return { results, total: hits.length, more: (next) => read(end, total, next) };
     };
-    return next(FIRST_BATCH);
+    return read(0, 0, FIRST_BATCH);
   };
 };
 

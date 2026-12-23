@@ -4,7 +4,7 @@ import { askBabbler, hostedPages } from "./lib/babbler.ts";
 import { isDialogOpen, mountDialog, openDialog } from "./lib/dialog.ts";
 import { append, byId, highlight, isCommandK, isEditable, isPlainClick, isSlash } from "./lib/dom.ts";
 import { type Weights, matchPages, prepare } from "./lib/local-search.ts";
-import { once } from "./lib/once.ts";
+import { once, withTimeout } from "./lib/once.ts";
 import { type Palette, type PaletteItem, matchItems, pageCommands, pageHeadings } from "./lib/page-commands.ts";
 import { openSearchIndex } from "./lib/search-index.ts";
 import { type SearchResult, metaLine } from "./lib/search-results.ts";
@@ -14,6 +14,8 @@ import { sameOriginUrl, searchPageUrl } from "./lib/urls.ts";
 
 const TYPING_PAUSE = 100;
 const BABBLER_TIMEOUT = 4500;
+/** How long the palette waits for posts before it shows what else it has, in milliseconds. */
+const PATIENCE = 10_000;
 const MAX_RESULTS = 12;
 const RECENT_POSTS = 6;
 const MIN_SEARCH_LENGTH = 2;
@@ -151,7 +153,7 @@ function mountPalette(
     if (isSearch) status.textContent = "Searching…";
     const commands = matchItems(pageCommands(settings), query, query ? 4 : 5);
     const headings = isSearch ? matchItems(pageHeadings(), query, 3) : [];
-    const pages = await findPosts(query, signal).catch(() => null);
+    const pages = await withTimeout(findPosts(query, signal), PATIENCE).catch(() => null);
     if (signal.aborted) return;
 
     const posts = (pages ?? []).flatMap(toItem);

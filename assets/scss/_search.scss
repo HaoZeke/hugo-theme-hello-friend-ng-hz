@@ -148,9 +148,8 @@
     }
 
     .search-subresult-link {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: var(--touch-target);
+      display: inline-block; // A flex box would drop the space beside a marked word.
+      padding-block: calc((var(--touch-target) - 1lh) / 2);
       font-weight: 600;
       color: var(--link);
       text-decoration: underline;
@@ -333,6 +332,13 @@ button.DocSearch.DocSearch-Button {
 
     .search-page .search-item--comment {
       border-inline-start: 3px solid CanvasText;
+    }
+
+    // Its icons, and the letters that match, would have the color of what is behind them.
+    .DocSearch-Hit[aria-selected="true"] a {
+      --docsearch-highlight-color: Highlight;
+      --docsearch-hit-active-color: HighlightText;
+      forced-color-adjust: none;
     }
   }
 

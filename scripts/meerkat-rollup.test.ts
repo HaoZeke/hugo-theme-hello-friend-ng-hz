@@ -66,7 +66,9 @@ const REPOSITORIES = `
     </ul>
   </section>`;
 
+/** Opens the lists. The timers stand still until a test moves them. */
 async function openStats(t: TestContext, query = "", markup = PROJECTS): Promise<TestPage> {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const page = openPage(t, markup, `https://example.com/stats/${query}`);
   await page.run("meerkat-rollup.ts");
   return page;
@@ -105,12 +107,12 @@ test("the address says what is shown, and follows what the reader changes", asyn
   click(category("python"));
   assert.equal(isPressed(category("")), true);
   assert.deepEqual(shown(), ["files", "plots", "engine"]);
+  t.mock.timers.tick(250);
   assert.equal(count.textContent, "3 projects · sorted by 30d views");
   assert.equal(location.search, "?sort=views");
 
   choose(sort, "downloads");
   assert.deepEqual(shown(), ["plots", "files", "engine"]);
-  assert.equal(count.textContent, "");
   assert.equal(location.search, "");
 
   choose(sort, "name");
@@ -153,6 +155,25 @@ test("an item has to match every word, and one button brings everything back", a
   assert.equal(shown().length, 3);
 });
 
+test("a list says what the reader has changed, and when all of it is back", async (t) => {
+  await openStats(t);
+  const { filter, sort, count } = partsOf("projects");
+  assert.equal(count.textContent, "");
+  choose(sort, "name");
+  t.mock.timers.tick(250);
+  assert.equal(count.textContent, "3 projects · sorted by Name (A–Z)");
+  choose(sort, "downloads");
+  t.mock.timers.tick(250);
+  assert.equal(count.textContent, "");
+
+  type(filter, "python");
+  t.mock.timers.tick(250);
+  assert.equal(count.textContent, "2 of 3 projects");
+  press(filter, "Escape");
+  t.mock.timers.tick(250);
+  assert.equal(count.textContent, "3 projects");
+});
+
 test("Escape clears the text first, and then the category", async (t) => {
   await openStats(t);
   const { filter, category } = partsOf("projects");
@@ -185,6 +206,7 @@ test("a list inside another one works, and leaves the address to that one", asyn
 
   choose(repositories.sort, "reviews");
   assert.deepEqual(repositories.shown(), ["tensors", "arrays"]);
+  t.mock.timers.tick(250);
   assert.equal(repositories.count.textContent, "2 repositories · sorted by Reviewed PRs");
   click(repositories.category("contributor"));
   assert.deepEqual(repositories.shown(), ["tensors"]);

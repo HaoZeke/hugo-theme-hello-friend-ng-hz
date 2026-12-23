@@ -255,6 +255,7 @@
       border-color: CanvasText;
     }
 
+    [data-footnote-mode="popover"] .footnote-ref,
     .footnote-popover__btn,
     .littlefoot .littlefoot__button {
       border-color: ButtonBorder;
@@ -262,9 +263,7 @@
       &:where(:hover, :focus-visible),
       &.is-active,
       &[aria-expanded="true"] {
-        background-color: Highlight;
-        color: HighlightText;
-        border-color: Highlight;
+        @include highlighted;
       }
     }
   }

@@ -13,11 +13,14 @@ export function once<T>(load: (failures: number) => Promise<T>): () => Promise<T
     }));
 }
 
+/** The work has not ended in time. */
+export class TimeoutError extends Error {}
+
 /** Gives up after a time. The work itself goes on, and a later call can still wait for it. */
 export function withTimeout<T>(work: Promise<T>, milliseconds: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`No answer in ${milliseconds} ms`)), milliseconds);
+    timer = setTimeout(() => reject(new TimeoutError(`no answer in ${milliseconds / 1000} seconds`)), milliseconds);
   });
   return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
 }
