@@ -308,6 +308,10 @@ const lookAtPages = (): { cut: string[]; alone: string[]; last: number } => {
     }
   }
 
+  for (const tie of text.querySelectorAll(".reader__tie")) {
+    if (tie.getClientRects().length !== 1) cut.push(`${tie.textContent} (the number of a footnote without its word)`);
+  }
+
   const alone: string[] = [];
   for (const heading of text.querySelectorAll("h2, h3, h4, h5, h6, dt, .code-tabs__label")) {
     const next = heading.nextElementSibling;

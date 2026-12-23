@@ -1022,7 +1022,12 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
       font-size: 0.86em;
     }
 
-    // js/lib/reader/chapter.ts puts every formula into an element of its own.
+    // js/lib/reader/chapter.ts puts the end of a word together with the number of its footnote.
+    .reader__tie {
+      white-space: nowrap;
+    }
+
+    // It also puts every formula into an element of its own.
     p:has(> .reader-tex > mjx-container[display="true"]) {
       max-inline-size: 100%;
       overflow-x: auto;
