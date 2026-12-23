@@ -1,7 +1,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="author" content="{{ delimit (partial "article-authors.html" .) ", " }}">
-{{- $metaDesc := partial "plain-text.html" (dict "html" (or .Description .Summary site.Params.description site.Params.summary) "length" 155) -}}
+{{- $metaDesc := partial "plain-text.html" (dict "html" (or .Description .Summary site.Params.description site.Params.summary) "length" 155 "lead" true) -}}
 {{- with $metaDesc }}
 <meta name="description" content="{{ . }}" />
 {{- end }}

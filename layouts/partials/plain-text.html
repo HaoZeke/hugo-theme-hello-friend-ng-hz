@@ -3,6 +3,16 @@
   descriptions, structured data, feeds, llms.txt, and the snippets of a search index. Code
   keeps its text but not its header bar or its line numbers.
   Usage: partial "plain-text.html" (dict "html" (or .Description .Summary) "length" 160)
+
+  With "lead" true, it is the text before the first heading. Where an article begins with a
+  heading, it is the text below it. The words of a heading would run into those around them.
 */ -}}
 {{- $html := .html | default "" | replaceRE `(?s)<div class="code-block__header">.*?</div>` "" -}}
-{{- return (partial "search-text.html" $html | truncate .length | htmlUnescape) -}}
+{{- $text := "" -}}
+{{- if .lead -}}
+  {{- $heading := "\x1e" -}}
+  {{- range split ($html | replaceRE `(?is)<h[1-6]\b.*?</h[1-6]>` $heading) $heading -}}
+    {{- if not $text -}}{{- $text = partial "search-text.html" . -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return (($text | default (partial "search-text.html" $html)) | truncate .length | htmlUnescape) -}}
