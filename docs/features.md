@@ -926,7 +926,7 @@ To add a command-palette modal triggered by the header/footer Search buttons or 
   # docsearchJsIntegrity = "sha384-..."
 ```
 
-The theme bundles `@docsearch/js@3.9.0` and `@docsearch/css@3.9.0` under `assets/vendor/docsearch/` and fingerprints them via Hugo Pipes with **SHA-384 Subresource Integrity (`integrity`)**. `assets/js/quick-search.ts` loads those first-party assets **only** when a reader clicks Search or presses `Ctrl+K` / `Cmd+K` / `/`, while `<head>` emits `<link rel="preconnect" href="https://<appID>-dsn.algolia.net" crossorigin>` to warm DNS/TLS ahead of the first query. When offline (`navigator.onLine === false`), if an asset fails to load, or if JavaScript is disabled, search routes cleanly to `/search/`.
+The theme bundles `@docsearch/js@3.9.0` and `@docsearch/css@3.9.0` under `assets/third-party/docsearch/` and fingerprints them via Hugo Pipes with **SHA-384 Subresource Integrity (`integrity`)**. `assets/js/quick-search.ts` loads those first-party assets **only** when a reader clicks Search or presses `Ctrl+K` / `Cmd+K` / `/`, while `<head>` emits `<link rel="preconnect" href="https://<appID>-dsn.algolia.net" crossorigin>` to warm DNS/TLS ahead of the first query. When offline (`navigator.onLine === false`), if an asset fails to load, or if JavaScript is disabled, search routes cleanly to `/search/`.
 
 ### Optional Pagefind Static Search (Primary or Hybrid Fallback)
 

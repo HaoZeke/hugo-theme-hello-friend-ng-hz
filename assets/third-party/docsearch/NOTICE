@@ -5,12 +5,12 @@ first-party serving via Hugo Pipes with Subresource Integrity (SRI):
 
 - Package: @docsearch/js@3.9.0
   Upstream file: dist/umd/index.js
-  Local path: assets/vendor/docsearch/docsearch.umd.js
+  Local path: assets/third-party/docsearch/docsearch.umd.js
   SHA-384: sha384-QhsjJ84XKaqUeM7eZpvYApdPamFboJLQg4BD2CCCSiUOL4cWzLp5caae6oW/oAXh
 
 - Package: @docsearch/css@3.9.0
   Upstream file: dist/style.min.css
-  Local path: assets/vendor/docsearch/style.min.css
+  Local path: assets/third-party/docsearch/style.min.css
   SHA-384: sha384-XMwByx5w8uj/lIF/JzG5ifeDnUBe9BURWnnD/Hk81DBN5iGIbno8pG5acrUlEhoA
 
 Upstream project: https://docsearch.algolia.com

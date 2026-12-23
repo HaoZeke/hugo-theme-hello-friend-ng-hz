@@ -174,7 +174,7 @@ title: "Search"
 ---
 ```
 
-For hybrid instant search + offline archive search, pair self-hosted DocSearch (bundled in `assets/vendor/docsearch/` and fingerprinted with SHA-384 SRI by Hugo Pipes, with optional `docsearchCss` / `docsearchJs` CDN overrides) with a Pagefind static index on `/search/`:
+For hybrid instant search + offline archive search, pair self-hosted DocSearch (bundled in `assets/third-party/docsearch/` and fingerprinted with SHA-384 SRI by Hugo Pipes, with optional `docsearchCss` / `docsearchJs` CDN overrides) with a Pagefind static index on `/search/`:
 
 ```toml
 [params.search]
