@@ -15,9 +15,18 @@ export interface ViewedImage {
 }
 
 /** Shows one of the images. The focus goes back to the opener afterwards. */
-export type OpenViewer = (at: number, opener: HTMLElement) => void;
+export type OpenViewer = (images: readonly ViewedImage[], at: number, opener: HTMLElement) => void;
 
-export function buildImageViewer(images: readonly ViewedImage[]): OpenViewer {
+/** A viewer for all images of a page. It is built when it is first opened. */
+export function imageViewer(): OpenViewer {
+  let open: OpenViewer | undefined;
+  return (images, at, opener) => {
+    open ??= buildImageViewer();
+    open(images, at, opener);
+  };
+}
+
+function buildImageViewer(): OpenViewer {
   const dialog = append(document.body, "dialog", "lightbox");
   dialog.id = "article-lightbox";
   dialog.setAttribute("aria-label", "Image viewer");
@@ -43,9 +52,9 @@ export function buildImageViewer(images: readonly ViewedImage[]): OpenViewer {
   picture.decoding = "async";
   const caption = append(figure, "figcaption", "lightbox__caption");
   const next = addButton(stage, "lightbox__nav lightbox__nav--next", "›", "Next image");
-  previous.hidden = next.hidden = images.length < 2;
   mountDialog(dialog);
 
+  let images: readonly ViewedImage[] = [];
   let shown = 0;
 
   const showOriginalColors = (isOriginal: boolean): void => {
@@ -93,7 +102,9 @@ export function buildImageViewer(images: readonly ViewedImage[]): OpenViewer {
     event.preventDefault();
   });
 
-  return (at, opener) => {
+  return (others, at, opener) => {
+    images = others;
+    previous.hidden = next.hidden = images.length < 2;
     show(at);
     openDialog(dialog, opener);
   };

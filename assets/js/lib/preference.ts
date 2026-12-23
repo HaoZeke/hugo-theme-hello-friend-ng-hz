@@ -1,6 +1,7 @@
 // A choice that the reader makes once for the whole site, such as the theme.
 
 import { onReturn } from "./dom.ts";
+import { isRecord } from "./json.ts";
 
 // What the browser has refused to keep. It then holds for this page only.
 const unsaved = new Map<string, string>();
@@ -19,6 +20,16 @@ export function savePreference(name: string, value: string): void {
     unsaved.delete(name);
   } catch {
     unsaved.set(name, value);
+  }
+}
+
+/** A choice that has several parts, and is kept as JSON. It has none when the reader has not made it yet. */
+export function readRecord(name: string): Record<string, unknown> {
+  try {
+    const kept: unknown = JSON.parse(readPreference(name) ?? "{}");
+    return isRecord(kept) ? kept : {};
+  } catch {
+    return {}; // Something else has written there.
   }
 }
 

@@ -1,0 +1,21 @@
+{{- /*
+  Returns the address at which the book of a series opens in the browser, or "" when the series has
+  no book or the site has no page for reading. Context: a dict with "term", the page of the series,
+  and optionally "page", the post to begin with. js/lib/reader/address.ts writes the same addresses.
+*/ -}}
+{{- $href := "" -}}
+{{- $epub := partial "series-epub-href.html" .term -}}
+{{- $reader := partialCached "reader-page.html" . (partial "language.html" site.Language).name -}}
+{{- if and $epub $reader -}}
+  {{- $book := strings.TrimPrefix "series-" (path.BaseName $epub) -}}
+  {{- $href = printf "%s?book=%s" $reader.RelPermalink (urlquery $book) -}}
+  {{- with .page -}}
+    {{- with try (urls.Parse .RelPermalink) -}}
+      {{- if not .Err -}}
+        {{- $chapter := path.Base (strings.TrimRight "/" .Value.Path) -}}
+        {{- $href = printf "%s&chapter=%s" $href (urlquery $chapter) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $href -}}

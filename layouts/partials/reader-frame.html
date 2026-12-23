@@ -1,0 +1,86 @@
+{{- /*
+  The reader, which is empty until js/reader.ts opens a book in it. Scripts find every part by its
+  "data-reader-*" attribute. Context: the page.
+*/ -}}
+<div class="reader" data-reader data-state="loading" data-site-origin="{{ site.BaseURL }}" data-pagefind-ignore>
+  <div class="reader__bar" data-reader-bar>
+    <button type="button" class="screen-reader-text" data-reader-skip>{{ i18n "readerSkip" | default "Skip to the text" }}</button>
+    <a class="reader__tool" href="{{ .RelPermalink }}">
+      {{- partial "reader-icon.html" "books" }}<span class="reader__label">{{ i18n "readerBooks" | default "All books" }}</span></a>
+    <button type="button" class="reader__tool" aria-controls="reader-contents" aria-expanded="false">
+      {{- partial "reader-icon.html" "contents" }}<span class="reader__label">{{ i18n "readerContents" | default "Contents" }}</span></button>
+    <button type="button" class="reader__tool" aria-controls="reader-search" aria-expanded="false">
+      {{- partial "reader-icon.html" "search" }}<span class="reader__label">{{ i18n "search" | default "Search" }}</span></button>
+    <p class="reader__title"><span class="reader__book" data-reader-title></span> <span class="reader__chapter" data-reader-chapter></span></p>
+    <button type="button" class="reader__tool" popovertarget="reader-options">
+      <span class="reader__letters" aria-hidden="true">Aa</span><span class="reader__label">{{ i18n "readerOptions" | default "Options" }}</span></button>
+    <button type="button" class="reader__tool" popovertarget="reader-menu">
+      {{- partial "reader-icon.html" "more" }}<span class="reader__label">{{ i18n "readerMore" | default "More" }}</span></button>
+  </div>
+
+  <div class="reader__body">
+    <aside class="reader__panel" id="reader-contents" aria-labelledby="reader-contents-title" tabindex="-1" data-reader-contents hidden>
+      <div class="reader__panel-head">
+        <h2 id="reader-contents-title">{{ i18n "readerContents" | default "Contents" }}</h2>
+        <button type="button" class="reader__close" data-reader-close aria-label="{{ i18n "readerCloseContents" | default "Close the contents" }}">&times;</button>
+      </div>
+      <div class="reader__entries" data-reader-entries></div>
+    </aside>
+
+    <aside class="reader__panel" id="reader-search" aria-labelledby="reader-search-title" tabindex="-1" data-reader-search hidden>
+      <div class="reader__panel-head">
+        <h2 id="reader-search-title">{{ i18n "readerSearch" | default "Search this book" }}</h2>
+        <button type="button" class="reader__close" data-reader-close aria-label="{{ i18n "readerCloseSearch" | default "Close the search" }}">&times;</button>
+      </div>
+      <form class="reader__query" role="search">
+        <input type="search" aria-labelledby="reader-search-title" autocomplete="off" spellcheck="false" enterkeyhint="search" data-reader-query>
+      </form>
+      <p class="reader__count" role="status" data-reader-count></p>
+      <ol class="reader__matches" role="list" data-reader-matches></ol>
+    </aside>
+
+    <div class="reader__stage" data-reader-stage>
+      <div class="reader__view" tabindex="-1" data-reader-view>
+        <div class="reader__text post-content" tabindex="-1" data-reader-text>
+          <p class="reader__wait">{{ i18n "readerOpening" | default "Opening the book…" }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="reader__failure" role="alert">
+    <h2>{{ i18n "readerFailed" | default "This book could not be opened here" }}</h2>
+    <p data-reader-reason></p>
+    <p class="reader__ways">
+      <button type="button" data-reader-retry>{{ i18n "readerRetry" | default "Try again" }}</button>
+      <a class="button" download type="application/epub+zip" data-reader-epub>{{ i18n "readerDownload" | default "Download as EPUB" }}</a>
+      <a class="button" data-reader-posts>{{ i18n "readerPosts" | default "Read the posts" }}</a>
+    </p>
+  </div>
+
+  <div class="reader__foot" role="group" aria-label="{{ i18n "readerPlace" | default "Place in the book" }}" data-reader-foot>
+    <button type="button" class="reader__tool" aria-label="{{ i18n "previousPage" | default "Previous page" }}" data-reader-back>
+      {{- partial "reader-icon.html" "back" }}</button>
+    <div class="reader__where">
+      <p class="reader__place" data-reader-place></p>
+      <input class="reader__slider" type="range" min="0" max="1000" value="0" aria-label="{{ i18n "readerPlace" | default "Place in the book" }}" autocomplete="off" data-reader-slider>
+    </div>
+    <button type="button" class="reader__tool" aria-label="{{ i18n "nextPage" | default "Next page" }}" data-reader-next>
+      {{- partial "reader-icon.html" "next" }}</button>
+  </div>
+
+  {{ partial "reader-options.html" . }}
+
+  <div class="reader__sheet reader__menu" id="reader-menu" role="dialog" aria-label="{{ i18n "readerMore" | default "More" }}" popover>
+    <a download type="application/epub+zip" data-reader-epub>{{ i18n "readerDownload" | default "Download as EPUB" }}</a>
+    <a data-reader-posts>{{ i18n "readerPosts" | default "Read the posts" }}</a>
+    <button type="button" data-reader-print>{{ i18n "readerPrint" | default "Print this chapter" }}</button>
+    <button type="button" data-shortcuts-open hidden>{{ i18n "keyboardShortcuts" | default "Keyboard shortcuts" }}</button>
+  </div>
+
+  <span class="screen-reader-text" role="status" data-reader-status></span>
+  {{- if eq (partial "math-engine.html" .) "mathjax" }}
+  {{- /* The scripts load with the first chapter that has formulas. */}}
+  <template data-reader-math>{{ partial "mathjax.html" . }}</template>
+  {{- end }}
+</div>

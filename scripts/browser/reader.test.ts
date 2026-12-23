@@ -1,0 +1,720 @@
+// The books of the series, read in the browser. Only a browser knows which line stands on which page,
+// and where the text is after something has moved it. These tests fit any site with this theme.
+
+import assert from "node:assert/strict";
+import { type TestContext, after, test } from "node:test";
+import { setTimeout as pause } from "node:timers/promises";
+import { type Tab, startChrome } from "./chrome.ts";
+import { openSite, skip, without } from "./site.ts";
+import { escapedTwice, joinedWords, lostTexts } from "./texts.ts";
+
+declare global {
+  interface Window {
+    /** How far one page is from the next. The browser rounds the width of columns, so the boxes in them tell it. */
+    pageStep(): number;
+    /** Whether a place begins in the part of the window that shows a book. While that stands between two pages, none does. */
+    isInView(place?: Range | Element | null): boolean;
+    /** The letter that keepLetter() has found. */
+    letter?: Range;
+  }
+}
+
+const site = await openSite();
+const chrome = await startChrome(site.origin);
+after(async () => {
+  await chrome.close();
+  site.close();
+});
+
+/** Errors in the scripts, each with the test that has met it. */
+const problems: string[] = [];
+
+/** Opens a tab for a test. */
+async function openTab(t: TestContext, width = 1280, height = 800): Promise<Tab> {
+  const tab = await chrome.openTab();
+  t.after(async () => {
+    await tab.close();
+    problems.push(...tab.problems.map((problem) => `${t.name}: ${problem}`));
+  });
+  await tab.resize(width, height);
+  return tab;
+}
+
+interface Book {
+  /** What the address calls it. */
+  name: string;
+  title: string;
+  /** The page with the posts of the series. */
+  posts: string;
+}
+
+/** The books on the shelf of the site. */
+async function findBooks(): Promise<Book[]> {
+  const tab = await chrome.openTab();
+  await tab.go("/read/");
+  const books = await tab.run(() =>
+    [...document.querySelectorAll<HTMLElement>("[data-reader-book]")].map(({ dataset }) => ({
+      name: dataset.readerBook ?? "",
+      title: dataset.title ?? "",
+      posts: dataset.posts ?? "",
+    })),
+  );
+  await tab.close();
+  return books;
+}
+const books = await findBooks();
+
+async function openBook(tab: Tab, name: string): Promise<void> {
+  await tab.go(`/read/?book=${encodeURIComponent(name)}`);
+  await waitForBook(tab);
+}
+
+/** Waits for the book that the page opens, and gives the page what the tests need. */
+async function waitForBook(tab: Tab): Promise<void> {
+  await tab.until(() => document.querySelector('[data-reader][data-state="open"]') !== null);
+  await tab.run(settle);
+  await tab.run(() => {
+    const partOf = (name: string): Element => {
+      const part = document.querySelector(`[data-reader-${name}]`);
+      if (!part) throw new Error(`The page has no data-reader-${name}`);
+      return part;
+    };
+    window.pageStep = () => {
+      const { columnCount, columnGap } = getComputedStyle(partOf("text"));
+      const boxes = [...(partOf("text").firstElementChild?.getClientRects() ?? [])];
+      const [first] = boxes;
+      const last = boxes.at(-1);
+      if (!first || !last || boxes.length < 2) {
+        return partOf("view").getBoundingClientRect().width + (Number.parseFloat(columnGap) || 0);
+      }
+      return ((last.left - first.left) / (boxes.length - 1)) * Number.parseInt(columnCount, 10);
+    };
+    window.isInView = (place) => {
+      const box = place?.getClientRects()[0];
+      if (!box) return false;
+      const { scrollLeft } = partOf("view");
+      const view = partOf("view").getBoundingClientRect();
+      const step = window.pageStep();
+      if (Math.abs(scrollLeft - Math.round(scrollLeft / step) * step) > 1) return false;
+      const middle = (box.top + box.bottom) / 2;
+      const isBetweenBars =
+        middle > partOf("bar").getBoundingClientRect().bottom && middle < partOf("foot").getBoundingClientRect().top;
+      return isBetweenBars && box.left > view.left - 2 && box.left < view.right;
+    };
+  });
+}
+
+interface Place {
+  chapter: number;
+  chapters: number;
+  /** The page of the chapter, or 0 when the text scrolls. */
+  page: number;
+  pages: number;
+}
+
+/** Where the reader is. The line below the text says it. */
+const findPlace = (): Place => {
+  const numbersIn = (part: string): number[] =>
+    (document.querySelector(`.reader__place-${part}`)?.textContent?.match(/\d+/g) ?? []).map(Number);
+  const [chapter = 0, chapters = 0] = numbersIn("chapter");
+  const [page = 0, pages = 0] = numbersIn("page");
+  return { chapter, chapters, page, pages };
+};
+
+const isOnPage = (page: number): boolean =>
+  document.querySelector(".reader__place-page")?.textContent?.startsWith(`Page ${page} of `) ?? false;
+
+const isAt = (place: string): boolean => document.querySelector("[data-reader-place]")?.textContent === place;
+
+/** Goes through all chapters until one is open that has what a test needs. */
+async function findChapter(
+  tab: Tab,
+  isWanted: (place: Place) => boolean | Promise<boolean>,
+): Promise<(Place & Book) | undefined> {
+  for (const book of books) {
+    await openBook(tab, book.name);
+    const { chapters } = await tab.run(findPlace);
+    for (let chapter = 1; chapter <= chapters; chapter += 1) {
+      const place = await tab.run(findPlace);
+      if (await isWanted(place)) return { ...place, ...book };
+      await tab.press("n");
+      await tab.run(settle);
+    }
+  }
+  return undefined;
+}
+
+/** Waits until the fonts of a chapter have come, and all of its pictures if wanted, and its pages have been counted. */
+const settle = async (withPictures = false): Promise<void> => {
+  const pictures = withPictures ? [...document.querySelectorAll<HTMLImageElement>("[data-reader-text] img")] : [];
+  for (const picture of pictures) picture.loading = "eager";
+  await Promise.all(pictures.map((picture) => picture.decode().catch(() => {})));
+  await document.fonts.ready;
+  for (let frame = 0; frame < 3; frame += 1) await new Promise(requestAnimationFrame);
+};
+
+/**
+ * Keeps the first letter in view, to look for it later. Returns the text from there on. The label of
+ * a code block does not count: the reader leaves it out, and a narrow window does not show all of them.
+ */
+const keepLetter = (): string => {
+  const texts = document.createTreeWalker(
+    document.querySelector("[data-reader-text]") ?? document.body,
+    NodeFilter.SHOW_TEXT,
+  );
+  while (texts.nextNode()) {
+    const text = texts.currentNode as Text;
+    if (text.parentElement?.closest(".code-block__header")) continue;
+    for (const { index } of text.data.matchAll(/\S/g)) {
+      const letter = document.createRange();
+      letter.setStart(text, index);
+      letter.setEnd(text, index + 1);
+      if (!window.isInView(letter)) continue;
+      window.letter = letter;
+      return text.data.slice(index, index + 40);
+    }
+  }
+  throw new Error("No text is in view");
+};
+
+/** Finds the last heading in the contents of the book. Returns its ID in the text. */
+const findLastEntry = (): string => {
+  const link = [...document.querySelectorAll<HTMLAnchorElement>('#reader-contents a[href*="#"]')].at(-1);
+  if (!link) return "";
+  link.id = "last-entry";
+  return decodeURIComponent(link.hash.slice(1));
+};
+
+const isAtHeading = (id: string): boolean =>
+  document.activeElement?.id === id && window.isInView(document.activeElement);
+
+/** The words in the titles on the shelf that are cut in two, although a cover has room for as many letters. */
+const findCutWords = (): string[] => {
+  const range = document.createRange();
+  return [...document.querySelectorAll(".reader-book__title")].flatMap(({ firstChild: title }) =>
+    [...(title?.textContent ?? "").matchAll(/[\p{L}\p{N}]+/gu)]
+      .filter(({ 0: word, index }) => {
+        if (!title || word.length > 13) return false;
+        range.setStart(title, index);
+        range.setEnd(title, index + word.length);
+        return range.getClientRects().length > 1;
+      })
+      .map(({ 0: word }) => word),
+  );
+};
+
+test("the titles on the shelf are cut only between words", async (t) => {
+  if (!books.length) return skip(t, "book to read");
+  for (const width of [1280, 390, 320]) {
+    const tab = await openTab(t, width);
+    await tab.go("/read/");
+    await tab.run(settle);
+    assert.deepEqual(await tab.run(findCutWords), [], `${width} px`);
+  }
+});
+
+test("a book opens from the shelf, and a post leads to its own chapter", async (t) => {
+  const [book] = books;
+  if (!book) return skip(t, "book to read");
+  const tab = await openTab(t);
+  await tab.go("/read/");
+  await tab.click(".reader-book__cover");
+  await waitForBook(tab);
+  const textOf = (part: string): string => document.querySelector(`[data-reader-${part}]`)?.textContent?.trim() ?? "";
+  assert.equal(await tab.run(textOf, "title"), book.title);
+  assert.equal(await tab.run(() => window.isInView(document.querySelector("[data-reader-text] h1"))), true);
+  const { chapter, page } = await tab.run(findPlace);
+  assert.deepEqual([chapter, page], [1, 1]);
+
+  const post = await site.postWith(/href="?[^\s">]*\/read\/\?book=/);
+  if (!post) return skip(t, "post in a series");
+  await tab.go(post);
+  const title = await tab.run(() => document.querySelector("main h1")?.textContent?.trim());
+  await tab.click('a[href*="/read/?book="]');
+  await waitForBook(tab);
+  assert.equal(await tab.run(textOf, "chapter"), title);
+});
+
+/** A phone, a window with one column, one with two, the same with larger letters, and a phone on its side with the largest. */
+const LOOKS = [
+  { width: 390, height: 844, size: 100 },
+  { width: 900, height: 800, size: 110 },
+  { width: 1280, height: 800, size: 100 },
+  { width: 1700, height: 800, size: 160 },
+  { width: 844, height: 390, size: 220 },
+];
+
+/**
+ * The lines and pictures that are not whole on one page, the headings that stand alone at the end of
+ * a column, and the number of the last page that has something.
+ */
+const lookAtPages = (): { cut: string[]; alone: string[]; last: number } => {
+  const view = document.querySelector("[data-reader-view]");
+  const text = document.querySelector("[data-reader-text]");
+  if (!view || !text) throw new Error("No book is open");
+  const page = view.getBoundingClientRect();
+  const { columnCount, columnGap } = getComputedStyle(text);
+  const columns = Number.parseInt(columnCount, 10);
+  const gap = Number.parseFloat(columnGap);
+  const step = window.pageStep() / columns; // From one column to the next one.
+  const leftOf = (box: DOMRect): number => box.left - page.left + view.scrollLeft;
+  const columnOf = (box: DOMRect): number => Math.floor((leftOf(box) + 1) / step);
+
+  const cut: string[] = [];
+  let last = 0;
+  const check = (box: DOMRect, name: string): void => {
+    if (!box.width) return;
+    const column = columnOf(box);
+    last = Math.max(last, Math.floor(column / columns) + 1);
+    const over = {
+      right: leftOf(box) + box.width - ((column + 1) * step - gap),
+      top: page.top - box.top,
+      bottom: box.bottom - page.bottom,
+    };
+    // The letters of some fonts are a little higher than their line.
+    const isWhole = over.right < 1 && Math.max(over.top, over.bottom) < 1 + box.height / 10;
+    const sides = Object.entries(over).map(([side, pixels]) => `${side} ${pixels.toFixed(1)}`);
+    if (!isWhole) cut.push(`${name} (${sides.join(", ")})`);
+  };
+
+  // What scrolls in a box of its own can be read there. A formula has a hidden copy of its text.
+  const boxes = [...text.querySelectorAll("*")].filter(
+    (part) => part.matches("mjx-container") || /auto|scroll/.test(getComputedStyle(part).overflow),
+  );
+  for (const part of [...boxes, ...text.querySelectorAll("img, svg, video, iframe")]) {
+    check(part.getBoundingClientRect(), part.outerHTML.slice(0, 80));
+  }
+  const texts = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  while (texts.nextNode()) {
+    const node = texts.currentNode as Text;
+    const isRead = node.parentElement?.checkVisibility() && !node.parentElement.closest(".screen-reader-text");
+    if (!isRead || boxes.some((box) => box.contains(node))) continue;
+    // The spaces at the end of a line of code hang over its edge, where nobody sees them.
+    const words = node.parentElement?.closest("pre") ? /\S+/g : /\S.*/gs;
+    for (const { 0: part, index } of node.data.matchAll(words)) {
+      range.setStart(node, index);
+      range.setEnd(node, index + part.length);
+      for (const box of range.getClientRects()) check(box, part.slice(0, 40));
+    }
+  }
+
+  const alone: string[] = [];
+  for (const heading of text.querySelectorAll("h2, h3, h4, h5, h6, dt, .code-tabs__label")) {
+    const next = heading.nextElementSibling;
+    const start = next?.matches(".code-block") ? next.querySelector(".line") : next;
+    // A picture or a table can need a whole column.
+    if (!start?.matches(".line, p, ul, ol, dl, dd, h2, h3, h4, h5, h6, .code-tabs__label")) continue;
+    range.selectNodeContents(start);
+    const end = [...heading.getClientRects()].at(-1);
+    const first = [...range.getClientRects()].find(({ width, height }) => width && height);
+    if (end && first && columnOf(end) !== columnOf(first)) alone.push(heading.textContent?.trim().slice(0, 40) ?? "");
+  }
+  return { cut, alone, last };
+};
+
+for (const { name, title } of books) {
+  test(`every line of "${title}" is whole on one page`, async (t) => {
+    const checkLook = async ({ width, height, size }: (typeof LOOKS)[number]): Promise<string[]> => {
+      const tab = await openTab(t, width, height);
+      await tab.go("/read/");
+      await tab.run((choices) => localStorage.setItem("hf-reader", choices), JSON.stringify({ size }));
+      await openBook(tab, name);
+      const { chapters } = await tab.run(findPlace);
+      const findings: string[] = [];
+      let count = 0;
+      for (let chapter = 1; chapter <= chapters; chapter += 1) {
+        await tab.run(settle, true);
+        const { pages } = await tab.run(findPlace);
+        const { cut, alone, last } = await tab.run(lookAtPages);
+        if (last !== pages) cut.push(`${pages} pages are counted, and page ${last} is the last one with text`);
+        // On a phone that lies on its side, a heading can take a whole page.
+        if (height > 500) cut.push(...alone.map((heading) => `${heading} (alone at the end of a column)`));
+        findings.push(...cut.map((line) => `${width} px, ${size} %, chapter ${chapter}: ${line}`));
+        count += pages;
+        await tab.press("n");
+      }
+      t.diagnostic(`${width} px, ${size} %: ${count} pages`);
+      return findings;
+    };
+    assert.deepEqual((await Promise.all(LOOKS.map(checkLook))).flat(), []);
+  });
+}
+
+/** The places in a chapter and the links to places in the book, each as the name of a chapter and an ID. */
+const findLinks = (): { places: string[]; links: string[] } => {
+  const chapterIn = (address: string): string => new URL(address).searchParams.get("chapter") ?? "";
+  const here = chapterIn(location.href);
+  const ids = [...document.querySelectorAll("[data-reader-text] [id]")].map(({ id }) => `${here}#${id}`);
+  const links = document.querySelectorAll<HTMLAnchorElement>('.reader__body :is(a[href^="?book="], a[href^="#"])');
+  return {
+    places: [`${here}#`, ...ids],
+    links: [...links].map(({ href, hash }) => `${chapterIn(href)}#${decodeURIComponent(hash.slice(1))}`),
+  };
+};
+
+test("every link within a book leads to a place in it", async (t) => {
+  if (!books.length) return skip(t, "book to read");
+  const tab = await openTab(t);
+  for (const { name, title } of books) {
+    await openBook(tab, name);
+    const { chapters } = await tab.run(findPlace);
+    const places = new Set<string>();
+    const links = new Set<string>();
+    for (let chapter = 1; chapter <= chapters; chapter += 1) {
+      const found = await tab.run(findLinks);
+      for (const place of found.places) places.add(place);
+      for (const link of found.links) links.add(link);
+      await tab.press("n");
+    }
+    assert.deepEqual([...links].filter((link) => !places.has(link)), [], title);
+    t.diagnostic(`${title}: ${links.size} links`);
+  }
+});
+
+test("keys, the wheel, a finger and the buttons turn the pages, also from chapter to chapter", async (t) => {
+  const tab = await openTab(t, 900);
+  const start = await findChapter(tab, ({ chapter, chapters, pages }) => chapter < chapters && pages > 3);
+  if (!start) return skip(t, "book with several chapters");
+  const { chapter, chapters, pages } = start;
+  const expectPage = async (page: number): Promise<void> =>
+    assert.deepEqual(await tab.run(findPlace), { chapter, chapters, page, pages });
+
+  await expectPage(1);
+  await tab.press("ArrowRight");
+  await expectPage(2);
+  await tab.press(" ");
+  await expectPage(3);
+  await tab.press("PageUp");
+  await expectPage(2);
+  await tab.click("[data-reader-next]");
+  await expectPage(3);
+  await tab.click("[data-reader-back]");
+  await expectPage(2);
+
+  await tab.wheel("[data-reader-stage]", 120);
+  await tab.until(isOnPage, 3);
+  await pause(300); // The wheel has to rest before it turns another page.
+  await tab.wheel("[data-reader-stage]", -120);
+  await tab.until(isOnPage, 2);
+  await tab.swipe({ x: 600, y: 400 }, -200);
+  await tab.until(isOnPage, 3);
+  await tab.swipe({ x: 300, y: 400 }, 200);
+  await tab.until(isOnPage, 2);
+  await tab.swipe({ x: 880, y: 400 }, 0); // A tap beside the text. Right after a swipe, it is no click for Chrome.
+  await tab.until(isOnPage, 3);
+  await tab.press("o");
+  await tab.swipe({ x: 20, y: 400 }, 0); // This one closes the options, and does nothing else.
+  await tab.until(() => document.querySelector(":popover-open") === null);
+  await expectPage(3);
+
+  await tab.press("Home");
+  for (let page = 1; page <= pages; page += 1) {
+    await expectPage(page);
+    await tab.run(keepLetter); // Fails when the page has no text, or the view stands between two pages.
+    await tab.press("ArrowRight");
+  }
+  const next = await tab.run(findPlace);
+  assert.deepEqual([next.chapter, next.page], [chapter + 1, 1]);
+  assert.equal(await tab.run(() => window.isInView(document.querySelector("[data-reader-text] h1"))), true);
+  await tab.press("ArrowLeft");
+  await expectPage(pages);
+  await tab.press("Home");
+  await tab.press("End");
+  await expectPage(pages);
+});
+
+test("the first words in view stay there when the window, the letters or the flow change", async (t) => {
+  const tab = await openTab(t);
+  if (!(await findChapter(tab, ({ pages }) => pages > 4))) return skip(t, "chapter of several pages");
+  for (let page = 1; page < 4; page += 1) await tab.press("ArrowRight");
+  const words = await tab.run(keepLetter);
+  const chooseFlow = (flow: string): Promise<void> =>
+    tab.run((value) => document.querySelector<HTMLElement>(`[name="flow"][value="${value}"]`)?.click(), flow);
+  const changes = {
+    "on a phone": () => tab.resize(390, 844),
+    "on a phone that lies on its side": () => tab.resize(844, 390),
+    "in a wide window": () => tab.resize(1700, 900),
+    "beside the contents": () => tab.press("c"),
+    "in larger letters": () => tab.press("+"),
+    "in a text that scrolls": () => chooseFlow("scroll"),
+    "in pages again": () => chooseFlow("pages"),
+  };
+  for (const [name, change] of Object.entries(changes)) {
+    await change();
+    await tab.run(settle, true);
+    assert.equal(await tab.run(() => window.isInView(window.letter)), true, `"${words}" ${name}`);
+  }
+});
+
+test("a page is whole again after the browser has moved the text, to a place that it shows or to the focus", async (t) => {
+  const tab = await openTab(t);
+  if (!(await findChapter(tab, ({ pages }) => pages > 2))) return skip(t, "chapter of several pages");
+  /** The last paragraph of the chapter that has a few words. */
+  const findParagraph = (): void => {
+    const paragraphs = [...document.querySelectorAll<HTMLElement>("[data-reader-text] p")];
+    const last = paragraphs.filter((each) => each.checkVisibility() && each.innerText.length > 30).at(-1);
+    if (!last) throw new Error("The chapter has no paragraph");
+    last.id = "last-paragraph";
+    last.tabIndex = -1;
+  };
+  await tab.run(findParagraph);
+  /** The line below the text follows a little later than the text, once that stands still. */
+  const isPastFirst = (): boolean => !document.querySelector(".reader__place-page")?.textContent?.startsWith("Page 1 ");
+
+  // The browser shows a place as well when it has found words there, or when a screen reader is there.
+  await tab.run(() => document.querySelector("#last-paragraph")?.scrollIntoView({ block: "center", inline: "center" }));
+  await tab.until(() => window.isInView(document.querySelector("#last-paragraph")));
+  await tab.until(isPastFirst);
+
+  await tab.press("Home");
+  assert.equal((await tab.run(findPlace)).page, 1);
+  await tab.run(() => document.querySelector<HTMLElement>("#last-paragraph")?.focus());
+  await tab.until(() => window.isInView(document.activeElement));
+  await tab.until(isPastFirst);
+});
+
+test("the contents lead to a heading, the Back button leads back, and the shelf knows the last place", async (t) => {
+  const tab = await openTab(t);
+  const book = await findChapter(tab, ({ pages }) => pages > 3);
+  if (!book) return skip(t, "chapter of several pages");
+  await tab.press("c");
+  await tab.click("[data-reader-next]");
+  const words = await tab.run(keepLetter);
+  const place = await tab.run(() => document.querySelector("[data-reader-place]")?.textContent ?? "");
+
+  const id = await tab.run(findLastEntry);
+  if (!id) return skip(t, "heading in the contents of a book");
+  await tab.click("#last-entry");
+  await tab.until(isAtHeading, id);
+  const isMarked = (): boolean => document.querySelector("#last-entry")?.getAttribute("aria-current") === "location";
+  assert.equal(await tab.run(isMarked), true);
+  assert.equal(await tab.run(isAt, place), false);
+
+  await tab.back();
+  await tab.until(isAt, place);
+  assert.equal(await tab.run(keepLetter), words);
+
+  await tab.press("c");
+  await tab.press("ArrowRight");
+  const last = await tab.run(keepLetter);
+  await tab.go("/read/");
+  const [first, progress = ""] = await tab.run(() => {
+    const first = document.querySelector<HTMLElement>("[data-reader-book]");
+    return [first?.dataset.readerBook, first?.querySelector("[data-reader-progress]:not([hidden])")?.textContent];
+  });
+  assert.equal(first, book.name);
+  assert.match(progress ?? "", /^\d+ % read$/);
+  await tab.click(".reader-book__cover");
+  await waitForBook(tab);
+  assert.equal(await tab.run(keepLetter), last);
+});
+
+test("the book is still open at its page when the reader comes back from the posts", async (t) => {
+  const tab = await openTab(t);
+  const book = await findChapter(tab, ({ pages }) => pages > 2);
+  if (!book) return skip(t, "chapter of several pages");
+  await tab.press("ArrowRight");
+  const words = await tab.run(keepLetter);
+  await tab.go(book.posts);
+  await tab.back();
+  await waitForBook(tab);
+  assert.equal(await tab.run(keepLetter), words);
+  // A site that is online can have widgets for which the browser does not keep its pages.
+  if (without !== undefined) assert.deepEqual(tab.reloads, []);
+});
+
+/** The word that the paragraphs of a chapter have most often. */
+const findCommonWord = (): string => {
+  const counts = new Map<string, number>();
+  for (const { textContent } of document.querySelectorAll("[data-reader-text] p")) {
+    for (const word of textContent?.toLowerCase().match(/\b[a-z]{5,}\b/g) ?? []) {
+      counts.set(word, (counts.get(word) ?? 0) + 1);
+    }
+  }
+  return [...counts].sort(([, a], [, b]) => b - a)[0]?.[0] ?? "";
+};
+
+test("the search marks its matches in the text, and leads from one to the next", async (t) => {
+  const tab = await openTab(t);
+  if (!(await findChapter(tab, ({ pages }) => pages > 2))) return skip(t, "chapter of several pages");
+  const word = await tab.run(findCommonWord);
+  await tab.press("/");
+  assert.equal(await tab.run(() => document.activeElement?.matches("[data-reader-query]")), true);
+  await tab.type(word);
+  await tab.until(() => document.querySelector(".reader__match") !== null);
+  const marks = await tab.run(() => [...(CSS.highlights.get("reader-match") ?? [])].map(String));
+  t.diagnostic(`${word}: ${marks.length} in this chapter`);
+  assert.ok(marks.length > 1);
+  assert.deepEqual(marks.filter((mark) => mark.toLowerCase() !== word), []);
+
+  const isMatchInView = (): boolean => {
+    const [current] = CSS.highlights.get("reader-match-current") ?? [];
+    return current instanceof Range && window.isInView(current);
+  };
+  for (let match = 1; match <= 5; match += 1) {
+    await tab.press("Enter");
+    assert.equal(await tab.run(isMatchInView), true, `match ${match}`);
+  }
+  await tab.press("Escape");
+  assert.equal(await tab.run(() => CSS.highlights.get("reader-match")?.size), 0);
+  assert.equal(await tab.run(() => document.activeElement?.getAttribute("aria-controls")), "reader-search");
+});
+
+test("a footnote opens beside its number, and closes when the reader turns the page", async (t) => {
+  const tab = await openTab(t);
+  const number = ".footnote-popover__btn";
+  const book = await findChapter(tab, () => tab.run((wanted) => document.querySelector(wanted) !== null, number));
+  if (!book) return skip(t, "book with footnotes");
+  await tab.run((wanted) => document.querySelector<HTMLElement>(wanted)?.focus(), number);
+  await tab.until((wanted) => window.isInView(document.querySelector(wanted)), number);
+  await tab.click(number);
+  await tab.until(() => {
+    const note = document.querySelector(":popover-open")?.getBoundingClientRect();
+    return note !== undefined && note.left >= 0 && note.top > 0 && note.right <= innerWidth && note.bottom <= innerHeight;
+  });
+  const place = await tab.run(findPlace);
+  await tab.click("[data-reader-next]");
+  assert.equal(await tab.run(() => document.querySelector(":popover-open") === null), true);
+  assert.notDeepEqual(await tab.run(findPlace), place);
+});
+
+test("on a phone, the contents lie over the text until the reader chooses a place or taps beside them", async (t) => {
+  const tab = await openTab(t, 390, 844);
+  if (!(await findChapter(tab, ({ pages }) => pages > 2))) return skip(t, "chapter of several pages");
+  const id = await tab.run(findLastEntry);
+  if (!id) return skip(t, "heading in the contents of a book");
+  const isCovered = (wanted: boolean): boolean =>
+    document.querySelector("#reader-contents")?.checkVisibility() === wanted &&
+    document.querySelector<HTMLElement>("[data-reader-stage]")?.inert === wanted;
+
+  const button = '[aria-controls="reader-contents"]';
+  await tab.click(button);
+  assert.equal(await tab.run(isCovered, true), true);
+  await tab.swipe({ x: 380, y: 400 }, 0);
+  await tab.until(isCovered, false);
+  await tab.click(button);
+  await tab.click("#last-entry");
+  await tab.until(isAtHeading, id);
+  assert.equal(await tab.run(isCovered, false), true);
+});
+
+test("a picture has come before the reader turns to its page", async (t) => {
+  const tab = await openTab(t, 390, 844);
+  /** How many pages after the one in view the last picture of the chapter is. */
+  const pagesToPicture = (): number => {
+    const picture = [...document.querySelectorAll('[data-reader-text] img[loading="lazy"]')].at(-1);
+    const view = document.querySelector("[data-reader-view]");
+    if (!picture || !view) return 0;
+    picture.id = "last-picture";
+    const { left } = view.getBoundingClientRect();
+    return Math.floor((picture.getBoundingClientRect().left - left + 1) / window.pageStep());
+  };
+  const book = await findChapter(tab, async () => (await tab.run(pagesToPicture)) > 2);
+  if (!book) return skip(t, "picture in a book");
+  for (let count = await tab.run(pagesToPicture); count > 1; count -= 1) await tab.press("ArrowRight");
+  await tab.until(() => {
+    const picture = document.querySelector<HTMLImageElement>("#last-picture");
+    return Boolean(picture?.complete && picture.naturalWidth);
+  });
+  assert.equal(await tab.run(() => window.isInView(document.querySelector("#last-picture"))), false);
+  await tab.press("ArrowRight");
+  assert.equal(await tab.run(() => window.isInView(document.querySelector("#last-picture"))), true);
+});
+
+test("a text that scrolls stays in its place when something above it grows, and leads to the next chapter", async (t) => {
+  const tab = await openTab(t, 900);
+  const book = await findChapter(tab, ({ chapter, chapters, pages }) => chapter < chapters && pages > 3);
+  if (!book) return skip(t, "book with several chapters");
+  await tab.press("o");
+  await tab.click('[name="flow"][value="scroll"]');
+  await tab.press("Escape");
+  await tab.run(() => window.scrollBy({ top: 1000, behavior: "instant" }));
+  await tab.run(settle, true);
+  const words = await tab.run(keepLetter);
+  const placeOfLetter = (): number => window.letter?.getBoundingClientRect().top ?? 0;
+  const top = await tab.run(placeOfLetter);
+  await tab.run(() => {
+    const title = document.querySelector<HTMLElement>("[data-reader-text] h1");
+    if (title) title.style.marginBlockEnd = "700px";
+  });
+  await tab.run(settle);
+  assert.ok(Math.abs((await tab.run(placeOfLetter)) - top) < 2, `"${words}" has moved`);
+
+  await tab.press("End");
+  await tab.until(() => window.isInView(document.querySelector(".reader__next a")));
+  await tab.click(".reader__next a");
+  assert.equal((await tab.run(findPlace)).chapter, book.chapter + 1);
+  assert.equal(await tab.run(() => window.scrollY), 0);
+  await tab.back();
+  await tab.until(() => window.isInView(document.querySelector(".reader__next a")));
+  assert.equal((await tab.run(findPlace)).chapter, book.chapter);
+});
+
+test("on paper, an open book is one chapter and nothing else", async (t) => {
+  const tab = await openTab(t);
+  if (!(await findChapter(tab, ({ pages }) => pages > 2))) return skip(t, "chapter of several pages");
+  await tab.showAsPrinted(true);
+  const { others, columns, free } = await tab.run(() => {
+    const chapter = document.querySelector("[data-reader-text] article") ?? document.body;
+    const isPrinted = (part: Element): boolean => {
+      const { width, height } = part.getBoundingClientRect();
+      return part.checkVisibility() && width * height > 0;
+    };
+    const others = [...document.body.querySelectorAll("*")].filter(
+      (part) => !chapter.contains(part) && !part.contains(chapter) && isPrinted(part),
+    );
+    const { bottom } = chapter.getBoundingClientRect();
+    return {
+      others: others.map(({ outerHTML }) => outerHTML.slice(0, 80)),
+      columns: getComputedStyle(chapter.parentElement ?? chapter).columnCount,
+      free: document.documentElement.scrollHeight - window.scrollY - bottom,
+    };
+  });
+  assert.deepEqual(others, []);
+  assert.equal(columns, "auto");
+  assert.ok(free < 2, `${free} px of paper after the last line`);
+});
+
+test("the shelf and an open book can be read, also in forced colors, and every control has a name", async (t) => {
+  const tab = await openTab(t);
+  await tab.forceColors();
+  const checkTexts = async (): Promise<void> => {
+    assert.deepEqual(await tab.run(escapedTwice), []);
+    assert.deepEqual(await tab.run(joinedWords), []);
+    assert.deepEqual(await tab.run(lostTexts), []);
+    for (const role of ["button", "dialog", "link", "radio", "searchbox", "slider", "switch"]) {
+      assert.deepEqual((await tab.namesOf(role)).filter((name) => !name), [], role);
+    }
+  };
+  await tab.go("/read/");
+  await checkTexts();
+  const [book] = books;
+  if (!book) return skip(t, "book to read");
+  await openBook(tab, book.name);
+  for (const key of ["c", "/", "o"] as const) {
+    await tab.press(key);
+    await checkTexts();
+    await tab.press("Escape");
+  }
+});
+
+test("a book that has not come can be tried again", async (t) => {
+  const [book] = books;
+  if (!book) return skip(t, "book to read");
+  const tab = await openTab(t);
+  await tab.block(["*.epub"]);
+  await tab.go(`/read/?book=${encodeURIComponent(book.name)}`);
+  await tab.until(() => document.querySelector(".reader__failure")?.checkVisibility() ?? false);
+  const reason = await tab.run(() => document.querySelector("[data-reader-reason]")?.textContent);
+  assert.equal(reason, "The server could not be reached.");
+  await tab.block([]);
+  await tab.click("[data-reader-retry]");
+  await waitForBook(tab);
+  assert.equal(await tab.run(() => window.isInView(document.querySelector("[data-reader-text] h1"))), true);
+});
+
+// Node counts a test as skipped even when something fails after it, so this is a test of its own, and the last one.
+test("no script has failed on the page of the reader", () => {
+  assert.deepEqual(problems, []);
+});

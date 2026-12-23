@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
-import { click, find, openPage, press } from "./test-support/page.ts";
+import { click, expectElement, find, openPage, press } from "./test-support/page.ts";
 
 /** What the shortcode writes, with the first tab chosen. */
 const box = (id: string, group: string, keys: string[], panel = (key: string) => `<p>${key}</p>`): string => `
@@ -49,7 +49,7 @@ test("a choice counts for every box of the group that has it", async (t) => {
   assert.deepEqual(["a", "b", "c", "d"].map(shown), ["pixi", "pixi", "pixi", "pixi"]);
   click(tab("a", "uv"));
   assert.deepEqual(["a", "b", "c", "d"].map(shown), ["uv", "uv", "pixi", "pixi"]);
-  assert.equal(document.activeElement, tab("a", "uv"));
+  expectElement(document.activeElement, tab("a", "uv"));
 });
 
 test("the next page starts with the reader's choice", async (t) => {
@@ -81,7 +81,7 @@ test("arrow keys, Home and End lead from tab to tab", async (t) => {
   ] as const) {
     assert.equal(press(document.activeElement as HTMLElement, key).defaultPrevented, true);
     assert.equal(shown("a"), expected);
-    assert.equal(document.activeElement, tab("a", expected));
+    expectElement(document.activeElement, tab("a", expected));
   }
   assert.equal(press(tab("a", "pixi"), "ArrowDown").defaultPrevented, false);
 });

@@ -1217,6 +1217,29 @@ class TestBuildEpub(unittest.TestCase):
         items = book["content.opf"].iter("{http://www.idpf.org/2007/opf}item")
         self.assertEqual([el.get("href") for el in items if el.get("media-type") == "image/png"], images)
 
+    def test_images_say_where_the_site_keeps_them(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "public"
+            out = Path(tmp) / "book.epub"
+            path = _write_post(
+                root,
+                "plots",
+                '<p><img src="My%20plot.png" alt="Beside the post"></p>'
+                '<p><img src="/blog/images/plot.webp?v=2" data-src="/other.png" alt="With a copy for e-ink"></p>'
+                '<p><img src="https://example.com/blog/images/plot.png?v=2" alt="With the name of the server"></p>'
+                '<p><img src="data:image/gif;base64,R0lGODlh" alt="In the page"></p>',
+            )
+            (root / "posts" / "plots" / "My plot.png").write_bytes(SAMPLE_PNG)
+            (root / "images").mkdir()
+            for name in ("plot.png", "plot.webp"):
+                (root / "images" / name).write_bytes(SAMPLE_PNG)
+            build_epub.build_epub(root, [path], out, base_path="/blog")
+            chapter = _read_book(out)["ch01.xhtml"]
+        self.assertEqual(
+            [el.get("data-src") for el in chapter.iter(f"{XHTML}img")],
+            ["/blog/posts/plots/My%20plot.png", "/blog/images/plot.png", "/blog/images/plot.png?v=2", None],
+        )
+
     def test_drawings_load_nothing_from_outside_the_book(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "public"

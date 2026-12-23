@@ -114,6 +114,12 @@ other = "Show a preview when the mouse rests on a link"
 [enableSingleKeyShortcuts]
 other = "Enable single-key shortcuts"
 
+[shortcutTurnPage]
+other = "Turn the page"
+
+[shortcutTurnChapter]
+other = "Previous / next chapter"
+
 
 # posts/single.html
 #
@@ -229,6 +235,142 @@ other = "Next part"
 
 [nextPartLabel]
 other = "Next part, {{ .Title }}"
+
+
+# Books of the series
+#
+[readBook]
+other = "Read"
+
+[readBooks]
+other = "Read as books"
+
+[chapterCount]
+one   = "1 chapter"
+other = "{{ .Count }} chapters"
+
+[posts]
+other = "Posts"
+
+[postsOf]
+other = "Posts of {{ .Title }}"
+
+[readerNeedsScript]
+other = "To read a book here, turn on JavaScript. Every e-reader can open the EPUB files."
+
+[readerUnknown]
+other = "This book is not here. These are the books of this site."
+
+[readerBooks]
+other = "All books"
+
+[readerSkip]
+other = "Skip to the text"
+
+[readerContents]
+other = "Contents"
+
+[readerCloseContents]
+other = "Close the contents"
+
+[readerSearch]
+other = "Search this book"
+
+[readerCloseSearch]
+other = "Close the search"
+
+[readerPlace]
+other = "Place in the book"
+
+[readerMore]
+other = "More"
+
+[readerDownload]
+other = "Download as EPUB"
+
+[readerPosts]
+other = "Read the posts"
+
+[readerPrint]
+other = "Print this chapter"
+
+[readerOpening]
+other = "Opening the book…"
+
+[readerFailed]
+other = "This book could not be opened here"
+
+[readerRetry]
+other = "Try again"
+
+[readerOptions]
+other = "Options"
+
+[readerOptionsTitle]
+other = "Reading options"
+
+[readerDark]
+other = "Dark theme"
+
+[readerSize]
+other = "Size of the text"
+
+[readerFlow]
+other = "Reading flow"
+
+[readerFlowPages]
+other = "Pages"
+
+[readerFlowScroll]
+other = "Scroll"
+
+[readerFont]
+other = "Font"
+
+[readerFontSerif]
+other = "Serif"
+
+[readerFontSans]
+other = "Sans"
+
+[readerFontSystem]
+other = "System"
+
+[readerLines]
+other = "Space between lines"
+
+[readerSmall]
+other = "Small"
+
+[readerMedium]
+other = "Medium"
+
+[readerLarge]
+other = "Large"
+
+[readerWidth]
+other = "Length of lines"
+
+[readerShort]
+other = "Short"
+
+[readerLong]
+other = "Long"
+
+[readerAlign]
+other = "Alignment"
+
+[readerAlignStart]
+other = "Left"
+
+[readerAlignJustify]
+other = "Justified"
+
+[readerHyphens]
+other = "Break long words"
+
+[readerReset]
+other = "Back to the usual look"
 
 
 # Archives, tags and authors

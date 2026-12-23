@@ -186,6 +186,8 @@ function mountQuickSearch(container: HTMLElement | null, pageSearch: HTMLInputEl
       if (event.defaultPrevented || event.isComposing) return;
       if (!isCommandK(event) && !isSlash(event)) return;
       if (isEditable(event.target) || isDocSearchOpen()) return;
+      // An open book has a search of its own, which listens for this key as well.
+      if (isSlash(event) && document.documentElement.dataset.reading !== undefined) return;
       event.stopImmediatePropagation();
       if (isSlash(event) && !singleKeyShortcutsEnabled()) return;
       // A browser has uses of its own for these keys, such as its address bar.

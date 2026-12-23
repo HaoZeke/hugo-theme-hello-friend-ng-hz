@@ -1,0 +1,211 @@
+// The page of the reader with every part that its scripts look for, and a layout for the text in it.
+
+import type { TestContext } from "node:test";
+import { type ChapterText, readText } from "../../assets/js/lib/reader/text.ts";
+import { bookFiles, type TestChapter, zip } from "./epub.ts";
+import { answerFetches, type Fetched } from "./network.ts";
+import { find, openPage, settle, type TestPage, until } from "./page.ts";
+import { addPopovers } from "./popover.ts";
+
+const SITE = "https://example.com";
+
+const book = (name: string, title: string): string =>
+  `<li data-reader-book="${name}" data-title="${title}" data-epub="/epub/series-${name}.epub" data-posts="/series/${name}/">
+    <a href="?book=${name}">${title}</a> <span data-reader-progress hidden></span>
+  </li>`;
+
+/** The parts of layouts/_default/reader.html and of its partials that the scripts work with. */
+export const READER_PAGE = `
+  <button id="toggleTheme">Theme</button>
+  <div data-reader-shelf>
+    <p data-reader-unknown hidden>This book is not here.</p>
+    <ul>${book("physics", "Physics")}${book("music", "Music")}${book("art", "Art")}</ul>
+  </div>
+  <div data-reader data-state="loading" data-site-origin="${SITE}/">
+    <div data-reader-bar>
+      <button data-reader-skip>Skip to the text</button>
+      <button aria-controls="reader-contents" aria-expanded="false">Contents</button>
+      <button aria-controls="reader-search" aria-expanded="false">Search</button>
+      <p><span data-reader-title></span> <span data-reader-chapter></span></p>
+      <button popovertarget="reader-options">Options</button>
+    </div>
+    <div class="reader__body">
+      <aside id="reader-contents" tabindex="-1" data-reader-contents hidden>
+        <button data-reader-close>Close the contents</button>
+        <div data-reader-entries></div>
+      </aside>
+      <aside id="reader-search" tabindex="-1" data-reader-search hidden>
+        <button data-reader-close>Close the search</button>
+        <form><input type="search" data-reader-query></form>
+        <p data-reader-count></p>
+        <ol data-reader-matches></ol>
+      </aside>
+      <div data-reader-stage>
+        <div tabindex="-1" data-reader-view><div tabindex="-1" data-reader-text>Opening the book</div></div>
+      </div>
+    </div>
+    <p data-reader-reason></p>
+    <button data-reader-retry>Try again</button>
+    <div data-reader-foot>
+      <button data-reader-back></button>
+      <p data-reader-place></p>
+      <input type="range" min="0" max="1000" value="0" data-reader-slider>
+      <button data-reader-next></button>
+    </div>
+    <div id="reader-options" role="dialog" popover>
+      <input type="checkbox" data-reader-theme>
+      <form data-reader-form>
+        <output for="reader-size"></output>
+        <input id="reader-size" type="range" name="size" min="80" max="220" step="10" value="100">
+        <input type="radio" name="flow" value="pages" checked>
+        <input type="radio" name="flow" value="scroll">
+        <input type="checkbox" name="hyphens">
+        <button type="reset">Back to the usual look</button>
+      </form>
+    </div>
+    <a data-reader-epub>Download as EPUB</a>
+    <a data-reader-posts>Read the posts</a>
+    <button data-reader-print>Print this chapter</button>
+    <span data-reader-status></span>
+    <template data-reader-math></template>
+  </div>`;
+
+/** The parts of the page that a text stands in. */
+export const frameOf = () => ({
+  bar: find("[data-reader-bar]"),
+  view: find("[data-reader-view]"),
+  text: find("[data-reader-text]"),
+});
+
+/** The layout of setInLines: how high a line and the bar are, and how wide and high a page is, in pixels. */
+export const LINE = 20;
+export const BAR = 50;
+export const PAGE = { width: 300, lines: 5 };
+
+/** A text of so many lines. Each one has ten characters and begins with its number. */
+export const linesOf = (count: number): string =>
+  Array.from({ length: count }, (_, line) => `${String(line).padStart(4, "0")} text `).join("");
+
+/**
+ * Sets the text of the reader in lines of ten characters. There are fewer when the reader has chosen
+ * larger letters. Five lines are a page, when the frame says that the text stands in pages. Each page
+ * begins so many pixels after the one before. Returns a function that gives the text of the page in
+ * view, or of the lines that the window has room for.
+ */
+export function setInLines(step = PAGE.width): () => string {
+  const frame = find("[data-reader]");
+  const { bar, view, text: box } = frameOf();
+  const root = document.documentElement;
+
+  const isPaged = (): boolean => frame.dataset.flow === "pages";
+  const lettersInLine = (): number =>
+    Math.floor(10 / (Number(frame.style.getPropertyValue("--reader-size")) || 1));
+  const lineAt = (offset: number): number => Math.floor(offset / lettersInLine());
+  const boxOfLine = (line: number): DOMRect => {
+    const page = isPaged() ? Math.floor(line / PAGE.lines) : 0;
+    const left = page * step - view.scrollLeft;
+    const top = BAR + (isPaged() ? line % PAGE.lines : line) * LINE - root.scrollTop;
+    return { left, right: left + PAGE.width, width: PAGE.width, top, bottom: top + LINE, height: LINE } as DOMRect;
+  };
+  /** The lines of an element, or of a part of the text in one node. */
+  const boxesOf = (node: Node, from = 0, to?: number): DOMRect[] => {
+    const pieces = readText(box).pieces.filter((piece) => piece.node === node || node.contains(piece.node));
+    const [first] = pieces;
+    if (!first) return [];
+    const end = to === undefined ? (pieces.at(-1) ?? first).end : first.start + to;
+    const top = lineAt(first.start + from);
+    return Array.from({ length: lineAt(end - 1) - top + 1 }, (_, index) => boxOfLine(top + index));
+  };
+  const lines = (): number => lineAt(readText(box).text.length - 1) + 1;
+
+  Object.assign(Range.prototype, {
+    getClientRects(this: Range) {
+      return boxesOf(this.startContainer, this.startOffset, this.endOffset);
+    },
+  });
+  Object.assign(Element.prototype, {
+    getClientRects(this: Element) {
+      // One box for each page that has a part of the element. It is as high as a line here.
+      return boxesOf(this).filter(({ left }, index, lines) => left !== lines[index - 1]?.left);
+    },
+    getBoundingClientRect(this: Element) {
+      if (this === bar) return { top: 0, bottom: BAR };
+      if (this === view) return { left: 0, width: PAGE.width };
+      return boxesOf(this)[0] ?? { left: 0, right: 0, top: 0, bottom: 0 };
+    },
+  });
+
+  Object.defineProperty(view, "scrollWidth", {
+    get: () => (isPaged() ? Math.ceil(lines() / PAGE.lines) - 1 : 0) * step + PAGE.width,
+  });
+  Object.defineProperty(root, "scrollHeight", { get: () => BAR + (isPaged() ? PAGE.lines : lines()) * LINE });
+  Object.assign(window, { innerHeight: BAR + PAGE.lines * LINE });
+
+  // A browser stops at the ends, and the event follows later.
+  const scroll = (element: Element, events: EventTarget, { left = 0, top = 0 }: ScrollToOptions): void => {
+    element.scrollLeft = Math.max(0, Math.min(left, view.scrollWidth - PAGE.width));
+    element.scrollTop = Math.max(0, Math.min(top, root.scrollHeight - window.innerHeight));
+    setImmediate(() => events.dispatchEvent(new Event("scroll")));
+  };
+  Object.assign(view, { scrollTo: (to: ScrollToOptions) => scroll(view, view, to) });
+  Object.assign(window, {
+    scrollTo: (to: ScrollToOptions) => scroll(root, window, to),
+    scrollBy: ({ top = 0 }: ScrollToOptions) => scroll(root, window, { top: root.scrollTop + top }),
+  });
+
+  return () => {
+    const first = isPaged() ? (view.scrollLeft / step) * PAGE.lines : Math.ceil(root.scrollTop / LINE);
+    const letters = lettersInLine();
+    return readText(box).text.slice(first * letters, (first + PAGE.lines) * letters);
+  };
+}
+
+/** Puts a chapter into the reader, and returns its text. */
+export function showChapter(markup: string): ChapterText {
+  const { text } = frameOf();
+  text.innerHTML = `<article>${markup}</article>`;
+  return readText(find("article", text));
+}
+
+export interface OpenReader extends TestPage {
+  requests: Fetched[];
+  /** The popover that is open. */
+  popover(): HTMLElement | undefined;
+  /** The text of the page in view. */
+  inView(): string;
+}
+
+interface Visit {
+  /** What stands behind the address of the page. */
+  query?: string;
+  /** What the browser has kept about this book. */
+  kept?: string;
+  answer?: () => Response;
+}
+
+/**
+ * Opens a book on the page of the reader. Without an answer, the server sends a book with these
+ * chapters. The test turns the clock, so that nothing of it is left for the next one.
+ */
+export async function openReader(
+  t: TestContext,
+  chapters: TestChapter[],
+  { query = "?book=physics", kept, answer }: Visit = {},
+): Promise<OpenReader> {
+  const page = openPage(t, READER_PAGE, `${SITE}/read/${query}`);
+  if (kept) localStorage.setItem("hf-book:physics", kept);
+  t.mock.timers.reset();
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  document.title = "Read :: Example — A site";
+  const popover = addPopovers(t);
+  const requests = answerFetches(t, answer ?? (() => new Response(zip(bookFiles("Physics", chapters)))));
+  const inView = setInLines();
+  await page.run("reader-init.ts");
+  await page.run("reader.ts");
+  // Without a book in the address, the page shows its shelf.
+  if (document.documentElement.dataset.reading !== undefined) {
+    await until(() => find("[data-reader]").dataset.state !== "loading");
+  }
+  await settle();
+  return { ...page, requests, popover, inView };
+}

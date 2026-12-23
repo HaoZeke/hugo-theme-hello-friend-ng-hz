@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
-import { click, find, openPage, settle, textsOf } from "./test-support/page.ts";
+import { click, expectElement, find, openPage, settle, textsOf } from "./test-support/page.ts";
 import { addPopovers } from "./test-support/popover.ts";
 
 const PAGE = `
@@ -55,15 +55,15 @@ test("a number opens its footnote and closes it again", async (t) => {
 
   click(first);
   await settle();
-  assert.equal(openPopover(), firstNote);
+  expectElement(openPopover(), firstNote);
   assert.equal(first.getAttribute("aria-expanded"), "true");
-  assert.equal(document.activeElement, firstNote);
+  expectElement(document.activeElement, firstNote);
 
   click(first);
   await settle();
-  assert.equal(openPopover(), undefined);
+  expectElement(openPopover(), undefined);
   assert.equal(first.getAttribute("aria-expanded"), "false");
-  assert.equal(document.activeElement, first);
+  expectElement(document.activeElement, first);
 });
 
 test("the close button gives the focus back to the number", async (t) => {
@@ -74,26 +74,26 @@ test("the close button gives the focus back to the number", async (t) => {
   close.focus();
   click(close);
   await settle();
-  assert.equal(openPopover(), undefined);
-  assert.equal(document.activeElement, first);
+  expectElement(openPopover(), undefined);
+  expectElement(document.activeElement, first);
 });
 
 test("the mouse shows a footnote after a moment, and hides it after another", async (t) => {
   const { openPopover, first, firstNote } = await openFootnotes(t);
   point("pointerenter", first);
   t.mock.timers.tick(219);
-  assert.equal(openPopover(), undefined);
+  expectElement(openPopover(), undefined);
   t.mock.timers.tick(1);
   await settle();
-  assert.equal(openPopover(), firstNote);
+  expectElement(openPopover(), firstNote);
   assert.equal(first.getAttribute("aria-expanded"), "true");
-  assert.equal(document.activeElement, document.body);
+  expectElement(document.activeElement, document.body);
 
   point("pointerleave", first);
   t.mock.timers.tick(279);
-  assert.equal(openPopover(), firstNote);
+  expectElement(openPopover(), firstNote);
   t.mock.timers.tick(1);
-  assert.equal(openPopover(), undefined);
+  expectElement(openPopover(), undefined);
 });
 
 test("a mouse that only passes over a number opens nothing", async (t) => {
@@ -102,7 +102,7 @@ test("a mouse that only passes over a number opens nothing", async (t) => {
   t.mock.timers.tick(100);
   point("pointerleave", first);
   t.mock.timers.tick(1000);
-  assert.equal(openPopover(), undefined);
+  expectElement(openPopover(), undefined);
 });
 
 test("a footnote stays open while the mouse is on it", async (t) => {
@@ -113,10 +113,10 @@ test("a footnote stays open while the mouse is on it", async (t) => {
   t.mock.timers.tick(200);
   point("pointerenter", firstNote);
   t.mock.timers.tick(1000);
-  assert.equal(openPopover(), firstNote);
+  expectElement(openPopover(), firstNote);
   point("pointerleave", firstNote);
   t.mock.timers.tick(280);
-  assert.equal(openPopover(), undefined);
+  expectElement(openPopover(), undefined);
 });
 
 test("a click keeps a footnote open that the mouse has opened", async (t) => {
@@ -126,12 +126,12 @@ test("a click keeps a footnote open that the mouse has opened", async (t) => {
   await settle();
   click(first);
   await settle();
-  assert.equal(openPopover(), firstNote);
+  expectElement(openPopover(), firstNote);
   assert.equal(first.getAttribute("aria-expanded"), "true");
-  assert.equal(document.activeElement, firstNote);
+  expectElement(document.activeElement, firstNote);
   point("pointerleave", first);
   t.mock.timers.tick(1000);
-  assert.equal(openPopover(), firstNote);
+  expectElement(openPopover(), firstNote);
 });
 
 test("another footnote takes the place of the open one", async (t) => {
@@ -140,28 +140,28 @@ test("another footnote takes the place of the open one", async (t) => {
   await settle();
   click(second);
   await settle();
-  assert.equal(openPopover(), secondNote);
+  expectElement(openPopover(), secondNote);
   assert.deepEqual([first, second].map((number) => number.getAttribute("aria-expanded")), ["false", "true"]);
-  assert.equal(document.activeElement, secondNote);
+  expectElement(document.activeElement, secondNote);
 
   point("pointerenter", first);
   t.mock.timers.tick(220);
   point("pointerleave", first);
   await settle();
-  assert.equal(openPopover(), firstNote);
+  expectElement(openPopover(), firstNote);
   t.mock.timers.tick(280);
-  assert.equal(openPopover(), undefined);
+  expectElement(openPopover(), undefined);
 });
 
 test("a finger opens a footnote only with a tap", async (t) => {
   const { openPopover, first, firstNote } = await openFootnotes(t);
   point("pointerenter", first, "touch");
   t.mock.timers.tick(1000);
-  assert.equal(openPopover(), undefined);
+  expectElement(openPopover(), undefined);
   click(first);
   point("pointerleave", first, "touch");
   t.mock.timers.tick(1000);
-  assert.equal(openPopover(), firstNote);
+  expectElement(openPopover(), firstNote);
 });
 
 test("a footnote stands above its number, or below it, and always inside the window", async (t) => {
@@ -197,5 +197,5 @@ test("without popovers, all numbers stay links to the list", async (t) => {
   const page = openPage(t, PAGE);
   await page.run("footnotes.ts");
   assert.deepEqual(textsOf("a.footnote-ref"), ["1", "2", "9"]);
-  assert.equal(document.querySelector("aside"), null);
+  expectElement(document.querySelector("aside"), null);
 });

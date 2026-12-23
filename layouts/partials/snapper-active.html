@@ -26,4 +26,4 @@
   {{- end -}}
   {{- if .HasShortcode "packages-catalog" }}{{ $on = false }}{{ end -}}
 {{- end -}}
-{{- return (and $on .IsPage (ne .Layout "search")) -}}
+{{- return (and $on .IsPage (not (in (slice "search" "reader") .Layout))) -}}

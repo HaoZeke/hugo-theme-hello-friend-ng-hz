@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
-import { type TestPage, click, find, openPage, press, settle, textsOf } from "./test-support/page.ts";
+import { type TestPage, click, expectElement, find, openPage, press, settle, textsOf } from "./test-support/page.ts";
 
 const HOST = "https://ookcite-api.turtletech.us";
 const FILE = `${HOST}/api/v1/embed/collection.js`;
@@ -118,7 +118,7 @@ test("a button opens the list in a dialog, and asks for everything once", async 
   });
 
   find<HTMLDialogElement>("dialog").close();
-  assert.ok(document.activeElement === button, "The focus has not gone back");
+  expectElement(document.activeElement, button);
   click(button);
   await settle();
   assert.deepEqual([site.files.length, site.requests.length], [0, 1]);

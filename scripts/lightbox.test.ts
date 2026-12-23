@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
-import { click, find, openPage, press, settle, textsOf, until } from "./test-support/page.ts";
+import { click, expectElement, find, openPage, press, settle, textsOf, until } from "./test-support/page.ts";
 
 const SITE = "https://example.com";
 
@@ -62,7 +62,7 @@ test("an image becomes a button with a name, and stays where it is", async (t) =
     ],
   );
   assert.equal(find("picture").parentElement?.tagName, "FIGURE");
-  assert.equal(document.querySelector("dialog"), null);
+  expectElement(document.querySelector("dialog"), null);
 });
 
 test("Enter and Space open an image as they press any button", async (t) => {
@@ -77,12 +77,12 @@ test("Enter and Space open an image as they press any button", async (t) => {
     release(init);
   }
   assert.equal(press(image, "a").defaultPrevented, false);
-  assert.equal(document.querySelector("dialog"), null);
+  expectElement(document.querySelector("dialog"), null);
 
   assert.equal(press(image, "Enter").defaultPrevented, true);
   assert.equal(viewer().open, true);
   viewer().close();
-  assert.equal(document.activeElement, image);
+  expectElement(document.activeElement, image);
   // The browser repeats a key that is held down, also after the viewer has been closed with it.
   assert.equal(press(image, "Enter", { repeat: true }).defaultPrevented, true);
   assert.equal(viewer().open, false);
@@ -137,7 +137,7 @@ test("a click that asks for a new tab is left to the browser", async (t) => {
   for (const init of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { button: 1 }]) {
     assert.equal(click(find("a"), init).defaultPrevented, false);
   }
-  assert.equal(document.querySelector("dialog"), null);
+  expectElement(document.querySelector("dialog"), null);
 });
 
 test("the viewer shows the largest version that the page offers", async (t) => {
@@ -274,7 +274,7 @@ test("in the dark theme, a plot can be seen in its original colors", async (t) =
   colors().focus();
   press(viewer(), "ArrowRight");
   assert.equal(colors().hidden, true);
-  assert.equal(document.activeElement, find(".lightbox__close"));
+  expectElement(document.activeElement, find(".lightbox__close"));
   assert.deepEqual([figure.className, figure.dataset.rawColors], ["lightbox__figure", "false"]);
   assert.equal(press(viewer(), "c").defaultPrevented, false);
   press(viewer(), "ArrowRight");
@@ -304,7 +304,7 @@ test("the focus goes back to the image that opened the viewer", async (t) => {
   press(viewer(), "ArrowRight");
   click(find(".lightbox__close"));
   assert.equal(viewer().open, false);
-  assert.equal(document.activeElement, trigger);
+  expectElement(document.activeElement, trigger);
 
   open(2);
   assert.equal(textsOf("dialog").length, 1);

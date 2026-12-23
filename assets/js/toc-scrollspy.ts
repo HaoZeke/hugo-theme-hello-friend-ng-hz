@@ -1,12 +1,10 @@
 // The table of contents marks the section that the reader is in.
 
 import { openBesideText } from "./lib/beside-text.ts";
-import { byId, fragmentTarget, isShown, scrollBehavior } from "./lib/dom.ts";
+import { byId, fragmentTarget, isShown, revealIn } from "./lib/dom.ts";
 
 /** A section has begun when its heading is in this part of the window. */
 const UPPER_PART = 0.3;
-/** What stays free above and below a link that the table scrolls to. */
-const SPACE = 16;
 
 const contents = byId<HTMLDetailsElement>("toc");
 if (contents) {
@@ -29,7 +27,7 @@ function followReader(contents: HTMLElement): void {
     marked?.removeAttribute("aria-current");
     link?.setAttribute("aria-current", "location");
     marked = link;
-    if (link) reveal(link, contents);
+    if (link) revealIn(contents, link);
   };
   update();
   document.addEventListener("scroll", update, { passive: true });
@@ -58,14 +56,4 @@ function currentHeading(headings: readonly HTMLElement[]): HTMLElement | undefin
     if (top >= 0) break;
   }
   return current;
-}
-
-/** Scrolls the table, and not the page, until a link is well inside it. */
-function reveal(link: HTMLElement, contents: HTMLElement): void {
-  const box = contents.getBoundingClientRect();
-  const { top, bottom } = link.getBoundingClientRect();
-  const above = top - SPACE - box.top;
-  const below = bottom + SPACE - box.bottom;
-  const distance = above < 0 ? above : Math.max(below, 0);
-  if (distance) contents.scrollBy({ top: distance, behavior: scrollBehavior() });
 }
