@@ -246,6 +246,30 @@ test("no Copy button lies on code, on phones and on wide screens", async (t) => 
   t.diagnostic(`${count} buttons looked at`);
 });
 
+test("a formula that is wider than its line scrolls, and the page does not", async (t) => {
+  const tab = await openTab(t);
+  await tab.resize(320);
+  await tab.go(post.link);
+  await tab.run(() => {
+    const [short = "", long = ""] = [1, 16].map((count) => `<math>${"<mi>x</mi><mo>+</mo>".repeat(count)}</math>`);
+    const text = document.createElement("p");
+    text.id = "formulas";
+    // MathJax is on another host. It and KaTeX put their formulas into elements like these.
+    text.innerHTML = [short, long]
+      .map((math) => `<mjx-container>${math}</mjx-container> and <span class="katex">${math}</span>`)
+      .join(", ");
+    document.querySelector(".post-content")?.append(text);
+    document.dispatchEvent(new Event("mathjax:typeset"));
+  });
+  const hasWidePage = (): boolean => document.documentElement.scrollWidth > document.documentElement.clientWidth;
+  const canScroll = (): boolean[] =>
+    [...document.querySelectorAll("#formulas > *")].map((formula) => formula.scrollWidth > formula.clientWidth);
+  assert.equal(await tab.run(hasWidePage), false);
+  assert.deepEqual(await tab.run(canScroll), [false, false, true, true]);
+  await tab.resize(1280);
+  await tab.until(() => document.querySelector("#formulas .is-wide") === null);
+});
+
 /** Goes through the latest posts until a look at one finds something. */
 async function findInPosts<Found>(tab: Tab, look: () => Found | undefined) {
   for (const { link } of rows.filter(({ section }) => section === "posts").slice(0, 30)) {

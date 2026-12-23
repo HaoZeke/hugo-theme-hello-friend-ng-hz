@@ -112,7 +112,7 @@ math: false   # force disable
 
 Or force-enable with `math: true`.
 
-MathJax configuration lives in `assets/js/mathjax-config.ts` (bundled with `js.Build` and SHA-512 SRI, loading the `[tex]/ams` and `[tex]/unicode` packages with `tags: "ams"` for numbered equations, externalized from inline `<script>` for strict CSP compatibility). Wide display equations scroll horizontally inside `.post-content` without breaking mobile page layout.
+MathJax configuration lives in `assets/js/mathjax-config.ts` (bundled with `js.Build` and SHA-512 SRI, loading the `[tex]/ams` and `[tex]/unicode` packages with `tags: "ams"` for numbered equations, externalized from inline `<script>` for strict CSP compatibility). Wide display equations, and formulas in the text that are wider than their line, scroll horizontally inside `.post-content` without breaking mobile page layout.
 
 ### Opt-In Build-Time KaTeX (`transform.ToMath`)
 
