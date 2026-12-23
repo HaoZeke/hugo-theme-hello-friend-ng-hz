@@ -220,6 +220,56 @@ test("MathJax takes its fonts from where the page says", async (t) => {
   assert.deepEqual(window.MathJax?.output, {});
 });
 
+/** Where MathJax has its files for speech. */
+const SPEECH = {
+  path: "https://files.example/sre",
+  worker: "speech-worker.js",
+  maps: "https://files.example/sre/mathmaps",
+};
+
+test("the worker for speech comes from a file of the site, which gets the addresses that it needs", async (t) => {
+  const addresses: string[] = [];
+  class StandIn {
+    onmessage: Worker["onmessage"] = null;
+    constructor(address: string) {
+      addresses.push(address);
+    }
+  }
+  Object.assign(globalThis, { Worker: StandIn });
+  t.after(() => Reflect.deleteProperty(globalThis, "Worker"));
+
+  await start(t, "mathjax-config.ts", { settings: { mathjaxWorker: "/js/mathjax-worker.abc.js" } });
+  const startup = window.MathJax?.startup;
+  assert.ok(startup);
+  startup.defaultReady = () => {
+    startup.adaptor = { createWorker: () => Promise.reject(new Error("The policy forbids blob:")) };
+  };
+  startup.ready();
+  const listener = (): void => {};
+  const worker = await startup.adaptor?.createWorker(listener, SPEECH);
+  assert.equal(worker?.onmessage, listener);
+  const { pathname, search } = new URL(addresses[0] ?? "", "https://example.com");
+  assert.equal(pathname, "/js/mathjax-worker.abc.js");
+
+  // That file, in the worker. MathJax's own one looks for the folder with the languages as soon as it runs.
+  const loaded: unknown[] = [];
+  const self: { maps?: string } = {};
+  Object.assign(globalThis, { self, importScripts: (address: string) => void loaded.push([address, self.maps]) });
+  t.after(() => ["self", "importScripts"].forEach((name) => Reflect.deleteProperty(globalThis, name)));
+  await start(t, "mathjax-worker.ts", { address: `https://example.com/js/mathjax-worker.abc.js${search}` });
+  assert.deepEqual(loaded, [["https://files.example/sre/speech-worker.js", SPEECH.maps]]);
+});
+
+test("without that file, MathJax starts the worker in its own way", async (t) => {
+  await start(t, "mathjax-config.ts");
+  const startup = window.MathJax?.startup;
+  assert.ok(startup);
+  const adaptor = { createWorker: () => Promise.reject(new Error("Not asked here")) };
+  startup.defaultReady = () => void (startup.adaptor = { ...adaptor });
+  startup.ready();
+  assert.equal(startup.adaptor?.createWorker, adaptor.createWorker);
+});
+
 test("a formula can link to a website or a mail address, and to nothing else", async (t) => {
   await start(t, "mathjax-config.ts");
   const { safeOptions } = window.MathJax?.options as {

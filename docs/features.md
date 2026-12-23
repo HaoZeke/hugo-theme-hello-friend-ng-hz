@@ -117,6 +117,8 @@ MathJax configuration lives in `assets/js/mathjax-config.ts` (bundled with `js.B
 
 Screen readers find a hidden MathML copy in every formula and read it in their own way. A right click on a formula, or the space bar, opens a menu with more for readers: the TeX source, a larger view, SVG in place of fonts, and speech or braille from MathJax itself ("Options", "Semantic Enrichment", and then "Speech" or "Braille"). MathJax remembers what they choose.
 
+A strict `Content-Security-Policy` can stay as it is for all of this, because the theme starts the worker for speech from a file of your site instead of a `blob:` address. The policy only has to allow `https://unpkg.com` in `script-src`, `connect-src` and `font-src`, and `'unsafe-inline'` in `style-src`. For readers who choose SVG, `font-src` also needs `data:`, or the parts of their formulas stand too close together.
+
 ### Opt-In Build-Time KaTeX (`transform.ToMath`)
 
 For zero-CDN, zero-client-JS MathML rendered at Hugo build time, enable Goldmark passthrough and set `[params.math] engine = "katex"` (requires Hugo `>= 0.141`):

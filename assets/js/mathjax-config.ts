@@ -1,5 +1,12 @@
 // The settings of MathJax, which loads after this.
 
+/** Where the worker for speech and braille has its files. */
+interface WorkerFiles {
+  path: string;
+  worker: string;
+  maps: string;
+}
+
 declare global {
   interface Window {
     /** The settings. MathJax puts its own object in their place, which has what is optional here. */
@@ -7,8 +14,12 @@ declare global {
       startup: {
         /** Whether MathJax draws the formulas of the page as soon as it can. */
         typeset: boolean;
+        ready(): void;
+        defaultReady?(): void;
         pageReady(): Promise<void>;
         defaultPageReady?(): Promise<void>;
+        /** What MathJax asks for everything that depends on the browser. */
+        adaptor?: { createWorker(listener: Worker["onmessage"], files: WorkerFiles): Promise<Worker> };
         /** Resolves when MathJax can be used. */
         promise?: Promise<void>;
       };
@@ -21,7 +32,7 @@ declare global {
 }
 
 // layouts/partials/mathjax.html knows where the files are.
-const { mathjaxFonts }: DOMStringMap = document.currentScript?.dataset ?? {};
+const { mathjaxFonts, mathjaxWorker }: DOMStringMap = document.currentScript?.dataset ?? {};
 
 window.MathJax = {
   loader: { load: ["[tex]/unicode", "ui/safe"] },
@@ -33,6 +44,11 @@ window.MathJax = {
   startup: {
     // The reader of a book has one chapter after the other on the page, and asks for each.
     typeset: !document.querySelector("[data-reader]"),
+    ready() {
+      const startup = window.MathJax?.startup;
+      startup?.defaultReady?.();
+      if (mathjaxWorker && startup?.adaptor) startup.adaptor.createWorker = createWorker;
+    },
     async pageReady() {
       await window.MathJax?.startup.defaultPageReady?.();
       // The formulas can be wider now than what was there before.
@@ -62,5 +78,13 @@ window.MathJax = {
     },
   },
 };
+
+/** Starts the worker from a file of the site. MathJax would do it from a "blob:" address, which a policy can forbid. */
+async function createWorker(listener: Worker["onmessage"], { path, worker, maps }: WorkerFiles): Promise<Worker> {
+  const files = new URLSearchParams({ worker: `${path}/${worker}`, maps });
+  const started = new Worker(`${mathjaxWorker}?${files}`);
+  started.onmessage = listener;
+  return started;
+}
 
 export {};

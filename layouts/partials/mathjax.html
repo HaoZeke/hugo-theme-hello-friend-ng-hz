@@ -6,6 +6,7 @@
 {{- /* MathJax writes the name of its font and its own version into this address. */ -}}
 {{- $fonts := "https://unpkg.com/@mathjax/%%FONT%%-font@%%VERSION%%" -}}
 {{- $jsOpts := dict "minify" true "target" "es2020" -}}
-{{- $settings := resources.Get "js/mathjax-config.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script src="{{ $settings.RelPermalink }}" integrity="{{ $settings.Data.Integrity }}" data-mathjax-fonts="{{ $fonts }}" defer></script>
+{{- $settings := resources.Get "js/mathjax-config.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" -}}
+{{- $worker := resources.Get "js/mathjax-worker.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script src="{{ $settings.RelPermalink }}" integrity="{{ $settings.Data.Integrity }}" data-mathjax-fonts="{{ $fonts }}" data-mathjax-worker="{{ $worker.RelPermalink }}" defer></script>
 <script id="MathJax-script" src="{{ $src }}" integrity="{{ $checksum }}" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
