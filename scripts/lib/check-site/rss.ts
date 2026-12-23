@@ -4,10 +4,12 @@ import { isDeepStrictEqual } from "node:util";
 import { linkedPath, ownPath, serverPath } from "./addresses.ts";
 import type { Site } from "./site.ts";
 import type { Language } from "./sitemap.ts";
-import { contentsOf, decodeText, rawAttribute, textsOf } from "./xml.ts";
+import { contentsOf, decodeText, rawAttribute, textsOf, withoutCdata } from "./xml.ts";
 
 const STYLESHEET = /<\?xml-stylesheet\b([\s\S]*?)\?>/g;
 const ITEM = /<item\b[^>]*>([\s\S]*?)<\/item>/g;
+/** The text of an item. It can quote markup that says nothing about the item. */
+const BODY = /<(description|content:encoded)\b[^>]*>[\s\S]*?<\/\1>/g;
 const LINK = /<link>([\s\S]*?)<\/link>/g;
 const CATEGORY = /<category\b[^>]*>([\s\S]*?)<\/category>/g;
 const CREATOR = /<dc:creator>([\s\S]*?)<\/dc:creator>/g;
@@ -22,12 +24,12 @@ export function checkRssFeeds(language: Language, site: Site): number {
 }
 
 function checkFeed(feed: string, language: Language, site: Site): void {
-  const xml = site.files.read(feed);
+  const xml = withoutCdata(site.files.read(feed));
   const problem = stylesheetProblem(xml, feed, site);
   if (problem) site.report(feed, problem);
   const items = contentsOf(xml, ITEM);
   if (!items.length && language.articles.size) site.report(feed, "empty RSS feed");
-  for (const item of items) checkItem(item, feed, language, site);
+  for (const item of items) checkItem(item.replace(BODY, ""), feed, language, site);
 }
 
 /** With a stylesheet, a browser shows a feed as a page. Without one, it shows the source. */

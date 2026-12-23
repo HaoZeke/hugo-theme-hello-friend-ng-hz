@@ -225,6 +225,7 @@ test("markup that is not safe, or has no name for a reader, is reported", () => 
     ["<p>\\[ x</p><p>\\]</p>", "split display math delimiter"],
     ["<p>\\begin{align} x \\end{equation}</p>", "split display math delimiter"],
     ["<p>\\[ \\begin{align} \\] \\end{align}</p>", "split display math delimiter"],
+    ["<p>\\[ x \\\\]</p>", "split display math delimiter"],
     ['<input type="Checkbox" aria-label=" " title=" ">', "unlabelled checkbox"],
     ['<label for="box"> </label><input type="checkbox" id="box">', "unlabelled checkbox"],
     ['<label for="other">Wrap <input type="checkbox"></label>', "unlabelled checkbox"],
@@ -248,6 +249,7 @@ test("markup that is safe, and has a name in one of the possible ways, passes", 
     ...[...dataTypes, "speculationrules"].map((type) => `<script type="${type}">{}</script>`),
     '<style>/* !important */ p::before { content: "!important" }</style>',
     "<p>\\[ \\begin{align*} x \\\\[2pt] y \\end{align*} \\]</p><p><code>\\[</code></p>",
+    "<p>\\[ x \\\\\\]</p>",
     '<input type="checkbox" aria-label="Wrap"><input type="checkbox" title="Wrap">',
     '<label for="box">Wrap</label><input type="checkbox" id="box">',
     '<label>Wrap <input type="hidden"><input type="checkbox"></label>',
@@ -318,6 +320,7 @@ test("styles have no !important, unless the site says that a file may have it", 
 });
 
 test("with strict authors, everything about an article names the same authors", () => {
+  const mention = '<div class="p-comment h-cite"><a class="p-author h-card">Grace</a></div>';
   const byline = "/posts/a/: inconsistent article byline";
   const posting = "/posts/a/: wrong BlogPosting author";
   const feed = "feed.json /posts/a/: wrong feed byline";
@@ -329,6 +332,8 @@ test("with strict authors, everything about an article names the same authors", 
     ['p-author">Ada', 'p-author">', ...everywhere],
     ['class="h-entry"', "", byline],
     ["</article>", '<p class="h-entry"></p></article>', byline],
+    ["</article>", `${mention}</article>`],
+    ['class="p-author"', 'class="p-author h-card"'],
     ['content="Ada"', 'content="Emmy"', byline],
     [' content="Ada"', "", byline],
     ['{"name":"Ada"}', '{"name":"Emmy"}', posting],
@@ -572,6 +577,20 @@ test("an RSS feed has a stylesheet, and items that lead to pages of the site", (
   assert.deepEqual(check(empty).errors, ["/index.xml: empty RSS feed"]);
   assert.deepEqual(check(empty, "--sections=notes", "--no-index", "--no-feed").errors, []);
   assert.deepEqual(check({ ...SITE, "/index.xml": "" }, "--no-rss"), { ...check(SITE), rssFeeds: 0 });
+});
+
+test("markup that an RSS item quotes says nothing about the item", () => {
+  const start = `<item><link>${HOST}/posts/a/`;
+  const quotes = [
+    "<content:encoded><![CDATA[</item><link>/b</link><category></category>]]></content:encoded>",
+    "<description><![CDATA[<dc:creator>Emmy</dc:creator>]]></description>",
+    "<description><dc:creator>Emmy</dc:creator><category></category></description>",
+  ];
+  checkChanges("/posts/index.xml", quotes.map((quote) => [start, start.replace("<link>", `${quote}<link>`)]));
+  const creator = "<dc:creator>Ada</dc:creator>";
+  const wrong = "/posts/index.xml /posts/a/: wrong RSS creator";
+  const quoted = `<description>${creator}</description>`;
+  checkChanges("/posts/index.xml", [[creator, quoted, wrong]], "--strict-authors");
 });
 
 test("an OPML file has a title, and outlines with a name and web addresses", () => {

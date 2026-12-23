@@ -28,8 +28,8 @@ const DATA_TYPES = [
   "speculationrules",
 ];
 const FORM_FIELDS = ["button", "input", "meter", "output", "progress", "select", "textarea"];
-/** The ends of a display in TeX: \[ and \], or \begin{…} and \end{…}. */
-const DISPLAY_ENDS = /(?<!\\)\\(?:([[\]])|(begin|end)\{([a-zA-Z*]+)\})/g;
+/** The ends of a display in TeX: \[ and \], or \begin{…} and \end{…}. Two backslashes before them end a line. */
+const DISPLAY_ENDS = /(?<!\\)(?:\\\\)*\\(?:([[\]])|(begin|end)\{([a-zA-Z*]+)\})/g;
 
 export function checkMarkup(elements: Element[], report: Report): void {
   checkIds(elements, report);
