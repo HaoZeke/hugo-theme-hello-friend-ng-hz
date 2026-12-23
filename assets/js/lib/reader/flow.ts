@@ -1,0 +1,278 @@
+// How the reader moves through a chapter: it scrolls as one long text, or it stands in pages. Both
+// know the first place in view and keep it there when the text gets another size.
+
+import { append } from "../dom.ts";
+import { boxAt, type ChapterText, firstInView, unfold } from "./text.ts";
+
+/** A place in the text of a chapter, or one of its ends. */
+export type Target = number | "start" | "end";
+
+export interface Flow {
+  /** Shows a chapter that has just been put into the page. */
+  open(text: ChapterText, target: Target): void;
+  goTo(target: Target): void;
+  /** Turns a page. False when the chapter has no more in this direction. */
+  turn(by: 1 | -1): boolean;
+  /** The first place in view. */
+  place(): number;
+  /** The page in view, when there are pages. */
+  page(): { at: number; count: number } | null;
+  /** Whether nothing of the chapter comes after what is in view. */
+  isAtEnd(): boolean;
+  /** Lays the text out for another size of the letters or of the window. */
+  refresh(): void;
+  stop(): void;
+}
+
+export interface Frame {
+  /** Stays at the top while the text scrolls under it. */
+  bar: HTMLElement;
+  /** The part of the page that shows the text. */
+  view: HTMLElement;
+  text: HTMLElement;
+}
+
+const NOTHING: ChapterText = { text: "", pieces: [] };
+/** What stays free above a line that the reader has jumped to. */
+const MARGIN = 24;
+/** The browser scrolls by whole pixels of the screen. */
+const TOLERANCE = 1;
+
+/** The whole page scrolls, as every other page of the site does. */
+export function scrollingFlow({ bar, text: box }: Frame, onMove: () => void): Flow {
+  const stop = new AbortController();
+  let text = NOTHING;
+  let place = 0;
+  /** How far the line of this place is below the bar, when the page was scrolled by so much. */
+  let distance: number | undefined;
+  let scrolled = 0;
+
+  const edge = (): number => bar.getBoundingClientRect().bottom;
+  const measure = (): number | undefined => {
+    const line = boxAt(text, place);
+    return line && line.top - edge();
+  };
+  const remember = (): void => {
+    distance = measure();
+    scrolled = window.scrollY;
+  };
+  const findPlace = (): number => {
+    const top = edge();
+    return firstInView(text, (line) => (line.top + line.bottom) / 2 < top);
+  };
+
+  // A text also moves when something above it gets another size. That is undone here, so that
+  // only the reader moves it. The scroll position says how far he has.
+  const follow = (): void => {
+    const moved = window.scrollY - scrolled;
+    const now = measure();
+    const drift = now === undefined || distance === undefined ? 0 : now - distance + moved;
+    if (Math.abs(drift) > TOLERANCE) window.scrollBy({ top: drift, behavior: "instant" });
+    if (moved) place = findPlace();
+    remember();
+    if (moved) onMove();
+  };
+  window.addEventListener("scroll", follow, { passive: true, signal: stop.signal });
+  const sizes = new ResizeObserver(follow);
+  sizes.observe(box);
+
+  const goTo = (target: Target): void => {
+    const isStart = target === "start" || (typeof target === "number" && target <= (text.pieces[0]?.start ?? 0));
+    if (typeof target === "number") unfold(text, target);
+    const line = typeof target === "number" ? boxAt(text, target) : undefined;
+    let top = isStart ? 0 : document.documentElement.scrollHeight;
+    if (line && !isStart) top = window.scrollY + line.top - edge() - MARGIN;
+    window.scrollTo({ top, behavior: "instant" });
+    place = typeof target === "number" ? target : isStart ? 0 : findPlace();
+    remember();
+    onMove();
+  };
+
+  return {
+    open(next, target) {
+      text = next;
+      goTo(target);
+    },
+    goTo,
+    turn: () => false,
+    place: () => place,
+    page: () => null,
+    isAtEnd() {
+      const { scrollHeight } = document.documentElement;
+      return window.scrollY + window.innerHeight >= scrollHeight - TOLERANCE;
+    },
+    refresh: follow,
+    stop() {
+      stop.abort();
+      sizes.disconnect();
+    },
+  };
+}
+
+/**
+ * The text stands in columns, one beside the other, and the view shows as many as the styles say.
+ * It is moved by scrolling it sideways, so that the search of the browser and a screen reader can
+ * move it as well.
+ */
+export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow {
+  const stop = new AbortController();
+  /** Reaches to the end of the last page, which can have an empty column. */
+  const end = append(view, "div", "reader__end");
+  let text = NOTHING;
+  let place = 0;
+  /** The selected words, while some of them are in view. The search of the browser selects what it finds. */
+  let selected: Range | undefined;
+  let at = 0;
+  let count = 1;
+  let step = 1;
+  /** The size of the view when the pages were counted. */
+  let size = "";
+  /** How far the view is scrolled to show this page. */
+  let position = 0;
+
+  const sizeOfView = (): string => `${view.clientWidth} x ${view.clientHeight}`;
+  const measure = (): void => {
+    size = sizeOfView();
+    const { columnCount, columnGap } = getComputedStyle(box);
+    const perPage = Number.parseInt(columnCount, 10) || 1;
+    const gap = Number.parseFloat(columnGap) || 0;
+    step = view.getBoundingClientRect().width + gap;
+    // The browser rounds the width of a column, which adds up over many pages. The chapter has a box
+    // in each column, and these tell how far the columns really are from each other.
+    const boxes = [...(box.firstElementChild?.getClientRects() ?? [])];
+    const [first] = boxes;
+    const last = boxes.at(-1);
+    if (first && last && boxes.length > 1) step = ((last.left - first.left) / (boxes.length - 1)) * perPage;
+    end.hidden = true;
+    // Rounded, since something in the last column can be wider than the column.
+    const columns = Math.round((view.scrollWidth + gap) / (step / perPage));
+    end.hidden = false;
+    count = Math.max(1, Math.ceil(columns / perPage));
+    end.style.insetInlineStart = `${count * step - gap - 1}px`;
+  };
+  const start = (): number => view.getBoundingClientRect().left;
+  const pageOf = (line: DOMRect): number => Math.floor((line.left - start() + view.scrollLeft + TOLERANCE) / step);
+  const findSelected = (): void => {
+    const selection = getSelection();
+    const range = selection?.isCollapsed === false ? selection.getRangeAt(0) : undefined;
+    const left = start();
+    const isInView = (line: DOMRect): boolean => line.right > left && line.left < left + step;
+    selected = range && [...range.getClientRects()].some(isInView) ? range : undefined;
+  };
+  /** The nearest page with selected words, or the nearest one of all when no words are selected. */
+  const nearSelected = (page: number): number => {
+    const pages = [...(selected?.getClientRects() ?? [])].map(pageOf);
+    const isNearer = (one: number, other: number): boolean => Math.abs(one - page) < Math.abs(other - page);
+    return pages.reduce((best, next) => (isNearer(next, best) ? next : best), pages[0] ?? Math.round(page));
+  };
+  const show = (page: number): void => {
+    at = Math.min(Math.max(page, 0), count - 1);
+    position = at * step;
+    view.scrollTo({ left: position, top: 0, behavior: "instant" });
+    // An image on the next page comes before that is turned. The browser waits until it is in view.
+    for (const image of box.querySelectorAll<HTMLImageElement>('img[loading="lazy"]')) {
+      if (pageOf(image.getBoundingClientRect()) <= at + 1) image.loading = "eager";
+    }
+    findSelected();
+  };
+  const findPlace = (): number => {
+    const left = start();
+    return firstInView(text, (line) => line.left < left - TOLERANCE);
+  };
+  const turnTo = (page: number): void => {
+    show(page);
+    place = findPlace();
+    onMove();
+  };
+
+  /** Counts the pages, and shows the one with the place that the reader is at, or with the selected words. */
+  const layOut = (): void => {
+    measure();
+    const line = boxAt(text, place);
+    const page = line ? pageOf(line) : count - 1;
+    show(nearSelected(page));
+    if (at !== page) place = findPlace();
+    onMove(); // The page can have another number now.
+  };
+
+  // The browser moves the text as well, for example to a word that it has found. That can take a
+  // while, and end between two pages.
+  const isMoved = (): boolean => {
+    // This is as far as the view goes. It is less when the window has become wider.
+    const farthest = view.scrollWidth - view.clientWidth;
+    return view.scrollTop > 0 || Math.abs(view.scrollLeft - Math.min(position, farthest)) > 2 * TOLERANCE;
+  };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const alignSoon = (): void => {
+    clearTimeout(timer);
+    timer = setTimeout(align, 100);
+  };
+  const align = (): void => turnTo(nearSelected(view.scrollLeft / step));
+  const followScroll = (): void => {
+    findSelected();
+    if (isMoved()) alignSoon();
+    else clearTimeout(timer);
+  };
+
+  const refresh = (): void => {
+    if (!isMoved()) return layOut();
+    measure();
+    alignSoon();
+  };
+  const { signal } = stop;
+  const sizes = new ResizeObserver(refresh);
+  sizes.observe(view);
+  // The box of the text has the size of a page, whatever is in it.
+  for (const type of ["toggle", "load"]) box.addEventListener(type, refresh, { capture: true, signal });
+  document.addEventListener("mathjax:typeset", refresh, { signal });
+  document.fonts?.addEventListener("loadingdone", refresh, { signal });
+  // The words that the browser has found stay in view while its search bar takes room from the page.
+  document.addEventListener("selectionchange", findSelected, { signal });
+  view.addEventListener("scroll", followScroll, { passive: true, signal });
+  view.addEventListener(
+    "focusin",
+    ({ target }) => {
+      if (target === box) return;
+      const pages = [...(target as Element).getClientRects()].map(pageOf);
+      if (!pages.includes(at)) turnTo(pages[0] ?? at);
+    },
+    { signal },
+  );
+
+  const goTo = (target: Target): void => {
+    clearTimeout(timer);
+    if (target === "end") return turnTo(count - 1);
+    place = target === "start" ? 0 : target;
+    selected = undefined;
+    unfold(text, place);
+    layOut();
+  };
+
+  return {
+    open(next, target) {
+      text = next;
+      measure();
+      goTo(target);
+    },
+    goTo,
+    turn(by) {
+      // A panel beside the text can have closed. The observer hears of that when the browser draws the page.
+      if (size !== sizeOfView()) refresh();
+      const page = at + by;
+      if (page < 0 || page >= count) return false;
+      turnTo(page);
+      return true;
+    },
+    place: () => place,
+    page: () => ({ at, count }),
+    isAtEnd: () => at === count - 1,
+    refresh,
+    stop() {
+      stop.abort();
+      clearTimeout(timer);
+      sizes.disconnect();
+      end.remove();
+      view.scrollTo({ left: 0, top: 0, behavior: "instant" });
+    },
+  };
+}
