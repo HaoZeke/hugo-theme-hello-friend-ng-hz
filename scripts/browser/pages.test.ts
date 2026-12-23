@@ -150,6 +150,23 @@ test("the main pages and the latest posts have no text with entity codes or with
   }
 });
 
+/** The words of the headings that have a link to themselves. */
+const headingsWithLink = (): string[] =>
+  [...document.querySelectorAll("main .heading-anchor")].map(({ previousElementSibling: text }) =>
+    (text?.textContent ?? "").replace(/\s+/g, " ").trim(),
+  );
+
+test("a screen reader has each heading without its link, and each link with its heading", async (t) => {
+  const tab = await openTab(t);
+  const post = await findInPosts(tab, () => document.querySelector(".heading-anchor") !== null);
+  if (!post) return skip(t, "headings");
+  const headings = await tab.run(headingsWithLink);
+  const [names, links] = [await tab.namesOf("heading"), await tab.namesOf("link")];
+  assert.deepEqual(headings.filter((text) => !names.includes(text)), []);
+  assert.deepEqual(headings.filter((text) => !links.includes(`Permalink: ${text}`)), []);
+  t.diagnostic(headings.join(", "));
+});
+
 /** A word in the middle of a heading. */
 const wordInHeading = (): string | undefined => {
   const headings = [...document.querySelectorAll("main :is(h2, h3)[id]")];

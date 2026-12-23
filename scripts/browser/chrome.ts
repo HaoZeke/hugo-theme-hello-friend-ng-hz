@@ -30,6 +30,8 @@ export interface Tab {
     code: (...args: Args) => Result,
     ...args: Args
   ): Promise<Awaited<Result>>;
+  /** The names that a screen reader has for the elements with a role, such as "heading". */
+  namesOf(role: string): Promise<string[]>;
   /** Waits until a function that runs in the page returns true. */
   until<Args extends unknown[]>(isTrue: (...args: Args) => boolean, ...args: Args): Promise<void>;
   press(key: keyof typeof KEYS, options?: { ctrlKey?: boolean }): Promise<void>;
@@ -217,6 +219,10 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
     problems,
     reloads,
     run,
+    namesOf: async (role) => {
+      const { nodes } = await call("Accessibility.getFullAXTree");
+      return nodes.filter((node: Fields) => node.role?.value === role).map((node: Fields) => node.name?.value ?? "");
+    },
     until,
     go: async (path, stage = "loaded") => {
       const isLoaded = new Promise<void>((resolve) => {
