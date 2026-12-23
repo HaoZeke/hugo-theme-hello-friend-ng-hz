@@ -32,7 +32,7 @@
           {{- with findRESubmatch `(?im)^ +doi = \{(10(?:\.\d+)?/[^{}\s]+)\},?\r?$` $entry 1 -}}
             {{- $doi := lower (index . 0 1) -}}
             {{- /* Strip bulky service metadata and abstracts from inline copy blocks. */ -}}
-            {{- $bib := replaceRE `(?m)^  (abstract|affiliation|cited_by_count|oo_\w+) = .*\r?\n` "" $entry -}}
+            {{- $bib := replaceRE `(?m)^  (abstract|affiliation|cited_by_count|user_fields|oo_\w+) = .*\r?\n` "" $entry -}}
             {{- if $records.Get $doi -}}
               {{- $records.Set $doi "ambiguous" -}}
             {{- else -}}
