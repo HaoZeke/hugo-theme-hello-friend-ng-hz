@@ -8,6 +8,7 @@ import type { Book } from "./book.ts";
 import { mountContents } from "./contents.ts";
 import { mountFoot } from "./foot.ts";
 import { mountKeys } from "./keys.ts";
+import { mountMarking } from "./marking.ts";
 import { mountOptions, mountThemeSwitch } from "./options.ts";
 import { mountPanels } from "./panels.ts";
 import { partOf } from "./parts.ts";
@@ -30,6 +31,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
   const stagePart = partOf(frame, "stage");
   const contentsPanel = partOf(frame, "contents");
   const searchPanel = partOf(frame, "search");
+  const notesPanel = partOf(frame, "notes");
   const status = partOf(frame, "status");
 
   const options = mountOptions(partOf<HTMLFormElement>(frame, "form"), frame, () => stage.refresh());
@@ -41,15 +43,19 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
     { onOpen, onMove, onTurn: turn },
   );
   const contents = mountContents(contentsPanel, name, book);
-  const panels = mountPanels(frame, [stagePart, foot], (id) => search.showMatches(id === searchPanel.id));
+  const panels = mountPanels(frame, [stagePart, foot], (id) => {
+    search.showMatches(id === searchPanel.id);
+    marking.follow();
+  });
   const search = mountSearch(searchPanel, book, texts, {
-    goTo({ chapter, from }, isFirst) {
-      const isUncovered = panels.uncover();
-      (isFirst ? jump : go)(chapter, from);
-      if (isUncovered) box.focus({ preventScroll: true });
-    },
+    goTo: followPanel,
     place: () => ({ chapter: stage.chapter().index, offset: stage.flow().place() }),
   });
+  const marking = mountMarking(
+    frame,
+    { book, name, texts, shareAt, stage },
+    { openNotes: () => panels.open(notesPanel.id), goTo: (mark) => followPanel(mark, true) },
+  );
   const showPosition = mountFoot(foot, {
     turn,
     goTo(share, isFirst) {
@@ -69,11 +75,13 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
     document.title = `${title} · ${book.title} :: ${siteName}`;
     contents.open(chapter);
     search.open(chapter);
+    marking.open();
   }
 
   function onMove(): void {
     const flow = stage.flow();
     contents.follow(flow.place());
+    marking.follow();
     showPosition({
       chapter: stage.chapter().index,
       chapters: chapters.length,
@@ -115,6 +123,13 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
     save();
     changeHistory("pushState", null);
     go(chapter, goal, id);
+  }
+
+  /** Goes where an entry of a panel leads. A panel that lies over the text makes way for it. */
+  function followPanel({ chapter, from }: { chapter: number; from: number }, isJump: boolean): void {
+    const isUncovered = panels.uncover();
+    (isJump ? jump : go)(chapter, from);
+    if (isUncovered) box.focus({ preventScroll: true });
   }
 
   /** Turns a page. A text that scrolls has none, so this leads to another chapter. */
@@ -174,6 +189,10 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
   mountKeys({
     "/": () => panels.open(searchPanel.id),
     c: () => panels.toggle(contentsPanel.id),
+    m: () => panels.toggle(notesPanel.id),
+    b: marking.bookmark,
+    h: marking.highlight,
+    a: marking.write,
     o: () => void byId("reader-options")?.togglePopover(),
     n: () => jump(stage.chapter().index + 1, "start"),
     p: () => jump(stage.chapter().index - 1, "start"),

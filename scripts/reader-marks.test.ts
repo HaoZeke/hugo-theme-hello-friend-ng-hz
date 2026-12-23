@@ -1,10 +1,13 @@
-// What a reader marks in a book: the list that the browser keeps.
+// What a reader marks in a book: the list that the browser keeps, and the buttons and keys that change it.
 
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { type TestContext, test } from "node:test";
 import { asMarkdown } from "../assets/js/lib/reader/markdown.ts";
 import { keepMarks, type Mark } from "../assets/js/lib/reader/marks.ts";
-import { openPage } from "./test-support/page.ts";
+import { readText } from "../assets/js/lib/reader/text.ts";
+import type { TestChapter } from "./test-support/epub.ts";
+import { click, expectElement, find, openPage, press, settle, textsOf, type } from "./test-support/page.ts";
+import { linesOf, openReader } from "./test-support/reader.ts";
 
 const HEAT = "Heat\nThe heat of the sun.\nIt is warm.\n";
 const LIGHT = "Light\nThe light of the moon.\nIt is bright.\n";
@@ -136,4 +139,339 @@ It is *important*.
 Bookmark: Light The light of the moon. It is bright.
 `,
   );
+});
+
+const SITE = "https://example.com";
+/** Each page has five lines. "0000 text" is the last line of the first page, "0001" to "0005" are on the next one. */
+const CHAPTERS: TestChapter[] = [
+  { post: `${SITE}/posts/heat/`, title: "Heat", body: `<p>${linesOf(20)}</p>` },
+  { post: `${SITE}/posts/light/`, title: "Light", body: `<p>${linesOf(12)}</p>` },
+];
+
+/** What the browser has kept: highlights with these words, in this chapter. */
+function keptMarks(...marks: Partial<Mark>[]): string {
+  const usual = { kind: "words", chapter: "heat", offset: 0, note: "" };
+  return JSON.stringify({ marks: marks.map((mark, index) => ({ at: index + 1, ...usual, ...mark })) });
+}
+
+function selectWords(words: string): void {
+  for (const { node } of readText(find("[data-reader-text] > article")).pieces) {
+    const at = node.textContent?.indexOf(words) ?? -1;
+    if (at >= 0) return getSelection()?.setBaseAndExtent(node, at, node, at + words.length);
+  }
+  assert.fail(`The chapter does not have "${words}"`);
+}
+
+const point = (type: string, target: Element, pointerType = "mouse"): void => {
+  target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType }));
+};
+
+/** Selects words in the text, as the reader does it with the mouse or a finger. */
+function select(t: TestContext, words: string, pointerType?: string): void {
+  const text = find("[data-reader-text]");
+  point("pointerdown", text, pointerType);
+  selectWords(words);
+  point("pointerup", text, pointerType);
+  t.mock.timers.tick(250);
+}
+
+const marker = (): HTMLElement => find("[data-reader-marker]");
+/** The buttons beside the words, while they are on the page. */
+const buttons = (): string[] => (marker().hidden ? [] : textsOf("button:not([hidden])", marker()));
+const isBookmarked = (): boolean => find("[data-reader-bookmark]").getAttribute("aria-pressed") === "true";
+const message = (): string | null => find("[data-reader-status]").textContent;
+
+/** The parts of every entry in the list. */
+const entries = () =>
+  [...document.querySelectorAll("[data-reader-marks] .reader__mark")].map((item) => ({
+    link: find<HTMLButtonElement>(".reader__match", item),
+    cross: find(".reader__close", item),
+    field: find<HTMLTextAreaElement>("textarea", item),
+  }));
+const labels = (): (string | null)[] => entries().map(({ link }) => link.textContent);
+
+test("selected words can be highlighted, and have their color at the next visit", async (t) => {
+  const { colored } = await openReader(t, CHAPTERS);
+  assert.deepEqual(buttons(), []);
+  select(t, "0000 text");
+  assert.deepEqual(buttons(), ["Highlight", "Note"]);
+  const add = find("[data-reader-highlight]");
+  add.focus();
+  click(add);
+  await settle();
+  assert.equal(message(), "Highlighted");
+  assert.deepEqual(colored("reader-mark"), ["0000 text"]);
+  assert.equal(getSelection()?.isCollapsed, true, "their own color can be seen");
+  assert.deepEqual(buttons(), []);
+  expectElement(document.activeElement, find("[data-reader-text]"));
+
+  press(document.body, "ArrowRight");
+  select(t, "0003");
+  assert.equal(press(document.body, "h").defaultPrevented, true);
+  assert.deepEqual(colored("reader-mark"), ["0000 text", "0003"]);
+
+  const next = await openReader(t, CHAPTERS, { marks: localStorage.getItem("hf-marks:physics") ?? "" });
+  assert.deepEqual(next.colored("reader-mark"), ["0000 text", "0003"]);
+  press(document.body, "n");
+  assert.deepEqual(next.colored("reader-mark"), [], "the other chapter has the same words");
+});
+
+test("the key for a highlight says when no words are selected", async (t) => {
+  await openReader(t, CHAPTERS);
+  press(document.body, "h");
+  await settle();
+  assert.equal(message(), "Select words in the text first");
+  assert.deepEqual(labels(), []);
+});
+
+test("the buttons stand below the words, above them, or where the page has room", async (t) => {
+  await openReader(t, CHAPTERS);
+  press(document.body, "ArrowRight");
+  const placeFor = (words: string, pointerType?: string): string => {
+    select(t, words, pointerType);
+    return ["--left", "--top"].map((name) => marker().style.getPropertyValue(name)).join(" ");
+  };
+  assert.equal(placeFor("0001"), "90px 78px");
+  assert.equal(placeFor("0002"), "90px 98px");
+  assert.equal(placeFor("0003"), "90px 112px", "neither fits between the bar and the line below the text");
+  assert.equal(placeFor("0004"), "90px 72px");
+  assert.equal(placeFor("0005"), "90px 92px");
+  assert.equal(placeFor("0001", "touch"), "90px 112px", "the browser has buttons of its own beside the words");
+});
+
+test("the buttons come only for words that the reader has selected himself", async (t) => {
+  await openReader(t, CHAPTERS);
+  selectWords("0000"); // The search of the browser selects what it has found.
+  t.mock.timers.tick(250);
+  assert.deepEqual(buttons(), []);
+  press(document.body, "ArrowRight", { shiftKey: true });
+  selectWords("0000 text");
+  assert.deepEqual(buttons(), [], "he can still be selecting");
+  t.mock.timers.tick(250);
+  assert.deepEqual(buttons(), ["Highlight", "Note"]);
+});
+
+test("a tap on a button counts for the words, even when it clears the selection", async (t) => {
+  const { colored } = await openReader(t, CHAPTERS);
+  select(t, "0000", "touch");
+  const add = find("[data-reader-highlight]");
+  point("pointerdown", add, "touch");
+  getSelection()?.removeAllRanges();
+  t.mock.timers.tick(250);
+  const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+  add.dispatchEvent(down);
+  assert.equal(down.defaultPrevented, true, "the focus stays where it is");
+  click(add);
+  assert.deepEqual(colored("reader-mark"), ["0000"]);
+});
+
+test("the buttons go with the words, and when the reader presses Escape or clicks somewhere else", async (t) => {
+  await openReader(t, CHAPTERS);
+  press(document.body, "c");
+  select(t, "0000");
+  press(document.body, "ArrowRight");
+  assert.deepEqual(buttons(), []);
+  press(document.body, "ArrowLeft");
+  assert.deepEqual(buttons(), ["Highlight", "Note"]);
+  press(document.body, "Escape");
+  assert.deepEqual(buttons(), []);
+  assert.equal(find("#reader-contents").hidden, false, "Escape closes one thing at a time");
+
+  select(t, "0000");
+  assert.deepEqual(buttons(), ["Highlight", "Note"]);
+  point("pointerdown", find("[data-reader-bar]"));
+  assert.deepEqual(buttons(), []);
+});
+
+test("in a narrow window, the buttons make way for a panel", async (t) => {
+  const { change } = await openReader(t, CHAPTERS);
+  change({ width: 400 });
+  select(t, "0000");
+  press(document.body, "c");
+  assert.deepEqual(buttons(), []);
+  press(document.body, "c");
+  assert.deepEqual(buttons(), ["Highlight", "Note"]);
+});
+
+test("a click on highlighted words shows their note, and lets the reader remove both", async (t) => {
+  const marks = keptMarks({ offset: 41, words: "0000 text", note: "About zero" });
+  const { colored } = await openReader(t, CHAPTERS, { marks });
+  const article = find("[data-reader-text] > article");
+  assert.deepEqual(colored("reader-note"), ["0000 text"]);
+  assert.deepEqual(colored("reader-mark"), []);
+  click(article, { clientX: 10, clientY: 100 });
+  assert.deepEqual(buttons(), []);
+  click(article, { clientX: 10, clientY: 135 });
+  assert.deepEqual(buttons(), ["Remove the highlight", "Note"]);
+  assert.equal(find("[data-reader-marked-note]").textContent, "About zero");
+
+  const questions: string[] = [];
+  const answers = [false, true];
+  const confirm = (question: string): boolean | undefined => {
+    questions.push(question);
+    return answers.shift();
+  };
+  Object.assign(window, { confirm });
+  click(find("[data-reader-remove]"));
+  assert.deepEqual(colored("reader-note"), ["0000 text"]);
+  assert.deepEqual(buttons(), ["Remove the highlight", "Note"]);
+  click(find("[data-reader-remove]"));
+  await settle();
+  assert.deepEqual(colored("reader-note"), []);
+  assert.deepEqual(buttons(), []);
+  assert.equal(message(), "Highlight removed");
+  assert.deepEqual(questions, ["The note is removed as well.", "The note is removed as well."]);
+});
+
+test("a bookmark belongs to its page", async (t) => {
+  await openReader(t, CHAPTERS);
+  press(document.body, "ArrowRight");
+  assert.equal(isBookmarked(), false);
+  press(document.body, "b");
+  assert.equal(isBookmarked(), true);
+  assert.match(labels()[0] ?? "", /^Bookmark · \d+ % 0001 text .* 0009 text…$/);
+  press(document.body, "ArrowLeft");
+  assert.equal(isBookmarked(), false);
+  press(document.body, "ArrowRight");
+  assert.equal(isBookmarked(), true);
+  click(find("[data-reader-bookmark]"));
+  await settle();
+  assert.equal(isBookmarked(), false);
+  assert.equal(message(), "Bookmark removed");
+  assert.deepEqual(labels(), []);
+});
+
+test("a key writes a note for the selected words, or for the page", async (t) => {
+  const { colored } = await openReader(t, CHAPTERS);
+  const panel = find("#reader-notes");
+  select(t, "0000");
+  press(document.body, "a");
+  assert.equal(panel.hidden, false);
+  const field = entries()[0]?.field;
+  assert.ok(field);
+  expectElement(document.activeElement, field);
+  type(field, "About zero");
+  assert.deepEqual(colored("reader-note"), ["0000"]);
+  assert.deepEqual(colored("reader-mark"), []);
+  press(field, "b");
+  assert.equal(isBookmarked(), false, "the keys write letters");
+  press(field, "Escape");
+  assert.equal(panel.hidden, true);
+
+  press(document.body, "ArrowRight");
+  press(document.body, "a");
+  assert.equal(isBookmarked(), true);
+  expectElement(document.activeElement, entries()[1]?.field);
+  press(find("[data-reader-notes] [data-reader-close]"), "Escape");
+  press(document.body, "a");
+  assert.equal(entries().length, 2, "the page has its bookmark already");
+  expectElement(document.activeElement, entries()[1]?.field);
+  assert.equal(entries()[0]?.field.value, "About zero");
+});
+
+test("an entry of the list leads to its place, and the Back button leads back", async (t) => {
+  const marks = keptMarks({ offset: 111, words: "0007" }, { chapter: "light", offset: 92, words: "0005" });
+  const { inView, change } = await openReader(t, CHAPTERS, { marks });
+  const panel = find("#reader-notes");
+  press(document.body, "m");
+  assert.deepEqual(textsOf("[data-reader-marks] .reader__group"), ["Heat", "Light"]);
+  click(entries()[0]?.link ?? panel);
+  assert.match(inView(), /0007/);
+  assert.equal(panel.hidden, false);
+  history.back();
+  await settle();
+  assert.match(inView(), /^\s*Heat/);
+
+  change({ width: 400 });
+  click(entries()[1]?.link ?? panel);
+  assert.equal(find("[data-reader-chapter]").textContent, "Light");
+  assert.match(inView(), /0005/);
+  assert.equal(panel.hidden, true, "the panel lay over the text");
+  expectElement(document.activeElement, find("[data-reader-text]"));
+});
+
+test("the list has what is no longer in the book, so that no note is lost", async (t) => {
+  const marks = keptMarks(
+    { offset: 60, words: "9999", note: "About nines" },
+    { chapter: "fire", words: "It burns", note: "About fire" },
+  );
+  const { colored } = await openReader(t, CHAPTERS, { marks });
+  assert.deepEqual(textsOf("[data-reader-marks] .reader__group"), ["Heat", "No longer in this book"]);
+  assert.deepEqual(labels(), [
+    "Highlight · no longer in the text 9999",
+    "Highlight · no longer in the text It burns",
+  ]);
+  assert.deepEqual(entries().map(({ link }) => link.disabled), [false, true]);
+  assert.deepEqual(entries().map(({ field }) => field.value), ["About nines", "About fire"]);
+  assert.deepEqual(colored("reader-note"), []);
+});
+
+test("the focus stays in the list when an entry is removed", async (t) => {
+  const marks = keptMarks(...["0000", "0002", "0004"].map((words, index) => ({ offset: 41 + 20 * index, words })));
+  await openReader(t, CHAPTERS, { marks });
+  press(document.body, "m");
+  const remove = (index: number): void => {
+    const cross = entries()[index]?.cross;
+    cross?.focus();
+    click(cross ?? document.body);
+  };
+  assert.deepEqual(entries().map(({ cross }) => cross.getAttribute("aria-label")), [
+    "Remove the highlight: 0000",
+    "Remove the highlight: 0002",
+    "Remove the highlight: 0004",
+  ]);
+  remove(1);
+  assert.match(labels()[1] ?? "", /0004$/);
+  expectElement(document.activeElement, entries()[1]?.link);
+  remove(1);
+  expectElement(document.activeElement, entries()[0]?.link);
+  remove(0);
+  assert.deepEqual(labels(), []);
+  expectElement(document.activeElement, find("#reader-notes"));
+});
+
+test("everything can be copied as Markdown", async (t) => {
+  await openReader(t, CHAPTERS, { marks: keptMarks({ offset: 41, words: "0000 text", note: "It is *hot*" }) });
+  const copy = find("[data-reader-copy]");
+  assert.equal(copy.hidden, false);
+  click(copy);
+  await settle();
+  assert.equal(copy.textContent, "Copied");
+  assert.equal(message(), "The notes are copied");
+  assert.equal(
+    await navigator.clipboard.readText(),
+    `# Notes on Physics\n\n## Heat\n\n<${SITE}/read/?book=physics&chapter=heat>\n\n> 0000 text\n\nIt is *hot*\n`,
+  );
+  t.mock.timers.tick(2500);
+  assert.equal(copy.textContent, "Copy all as Markdown");
+
+  t.mock.method(navigator.clipboard, "writeText", () => Promise.reject(new Error("Not allowed")));
+  Object.assign(document, { execCommand: () => false });
+  click(copy);
+  await settle();
+  assert.equal(copy.textContent, "Not copied");
+  assert.equal(message(), "The browser did not copy the notes");
+});
+
+test("a book without marks has nothing to copy", async (t) => {
+  await openReader(t, CHAPTERS);
+  assert.equal(find("[data-reader-copy]").hidden, true);
+  press(document.body, "b");
+  assert.equal(find("[data-reader-copy]").hidden, false);
+});
+
+test("the reader is told when the browser refuses to keep his marks", async (t) => {
+  await openReader(t, CHAPTERS, { query: "?book=art" });
+  const warning = find("[data-reader-unkept]");
+  assert.equal(warning.hidden, true);
+  press(document.body, "b");
+  const { localStorage: storage } = globalThis;
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: { getItem: (name: string) => storage.getItem(name), setItem: refuse }, // It is full.
+  });
+  select(t, "0000");
+  press(document.body, "h");
+  assert.equal(warning.hidden, false);
+  assert.equal(entries().length, 2);
 });

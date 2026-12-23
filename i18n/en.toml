@@ -123,6 +123,15 @@ other = "Turn the page"
 [shortcutTurnChapter]
 other = "Previous / next chapter"
 
+[shortcutBookmark]
+other = "Set or remove a bookmark"
+
+[shortcutHighlight]
+other = "Highlight the selected words"
+
+[shortcutWriteNote]
+other = "Write a note"
+
 
 # posts/single.html
 #
@@ -374,6 +383,36 @@ other = "Break long words"
 
 [readerReset]
 other = "Back to the usual look"
+
+[readerNotes]
+other = "Notes"
+
+[readerCloseNotes]
+other = "Close the notes"
+
+[readerNotesHint]
+other = "Select words in the text to highlight them or to write a note. Everything stays in this browser."
+
+[readerNotesUnkept]
+other = "This browser refuses to keep your notes. They are gone when you leave this page, so copy them before."
+
+[readerCopyNotes]
+other = "Copy all as Markdown"
+
+[readerBookmark]
+other = "Bookmark"
+
+[readerMarker]
+other = "Selected words"
+
+[readerHighlight]
+other = "Highlight"
+
+[readerRemoveHighlight]
+other = "Remove the highlight"
+
+[readerNote]
+other = "Note"
 
 
 # Archives, tags and authors

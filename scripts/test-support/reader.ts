@@ -26,7 +26,9 @@ export const READER_PAGE = `
       <button data-reader-skip>Skip to the text</button>
       <button aria-controls="reader-contents" aria-expanded="false">Contents</button>
       <button aria-controls="reader-search" aria-expanded="false">Search</button>
+      <button aria-controls="reader-notes" aria-expanded="false">Notes</button>
       <p><span data-reader-title></span> <span data-reader-chapter></span></p>
+      <button aria-pressed="false" data-reader-bookmark>Bookmark</button>
       <button popovertarget="reader-options">Options</button>
     </div>
     <div class="reader__body">
@@ -40,6 +42,12 @@ export const READER_PAGE = `
         <p data-reader-count></p>
         <ol data-reader-matches></ol>
       </aside>
+      <aside id="reader-notes" tabindex="-1" data-reader-notes hidden>
+        <button data-reader-close>Close the notes</button>
+        <p data-reader-unkept hidden>This browser refuses to keep your notes.</p>
+        <ol data-reader-marks></ol>
+        <button data-reader-copy hidden>Copy all as Markdown</button>
+      </aside>
       <div data-reader-stage>
         <div tabindex="-1" data-reader-view><div tabindex="-1" data-reader-text>Opening the book</div></div>
       </div>
@@ -51,6 +59,12 @@ export const READER_PAGE = `
       <p data-reader-place></p>
       <input type="range" min="0" max="1000" value="0" data-reader-slider>
       <button data-reader-next></button>
+    </div>
+    <div data-reader-marker hidden>
+      <p data-reader-marked-note hidden></p>
+      <button data-reader-highlight>Highlight</button>
+      <button data-reader-remove hidden>Remove the highlight</button>
+      <button data-reader-write>Note</button>
     </div>
     <div id="reader-options" role="dialog" popover>
       <input type="checkbox" data-reader-theme>
@@ -78,10 +92,14 @@ export const frameOf = () => ({
   foot: find("[data-reader-foot]"),
 });
 
-/** The layout of setInLines: how high a line and the bar are, and how wide and high a page is, in pixels. */
+/**
+ * The layout of setInLines, in pixels: how high a line and the bar are, how wide a page is and how many
+ * lines it has, and the size of the buttons beside selected words.
+ */
 export const LINE = 20;
 export const BAR = 50;
 export const PAGE = { width: 300, lines: 5 };
+export const MARKER = { width: 120, height: 30 };
 
 /** A text of so many lines. Each one has ten characters and begins with its number. */
 export const linesOf = (count: number): string =>
@@ -133,7 +151,8 @@ export function setInLines(step = PAGE.width): () => string {
       if (this === bar) return { top: 0, bottom: BAR };
       if (this === foot) return { top: BAR + PAGE.lines * LINE };
       if (this === view) return { left: 0, width: PAGE.width };
-      return boxesOf(this)[0] ?? { left: 0, right: 0, top: 0, bottom: 0 };
+      if (this.matches("[data-reader-marker]")) return MARKER;
+      return boxesOf(this)[0] ?? { left: 0, right: 0, width: 0, top: 0, bottom: 0, height: 0 };
     },
   });
 
@@ -189,13 +208,16 @@ export interface OpenReader extends TestPage {
   popover(): HTMLElement | undefined;
   /** The text of the page in view. */
   inView(): string;
+  /** The words that have the color with this name. */
+  colored(name: string): string[];
 }
 
 interface Visit {
   /** What stands behind the address of the page. */
   query?: string;
-  /** What the browser has kept about this book. */
+  /** What the browser has kept about this book: the place that the reader has left, and his marks. */
   kept?: string;
+  marks?: string;
   answer?: () => Response;
 }
 
@@ -206,16 +228,18 @@ interface Visit {
 export async function openReader(
   t: TestContext,
   chapters: TestChapter[],
-  { query = "?book=physics", kept, answer }: Visit = {},
+  { query = "?book=physics", kept, marks, answer }: Visit = {},
 ): Promise<OpenReader> {
   const page = openPage(t, READER_PAGE, `${SITE}/read/${query}`);
   if (kept) localStorage.setItem("hf-book:physics", kept);
+  if (marks) localStorage.setItem("hf-marks:physics", marks);
   t.mock.timers.reset();
   t.mock.timers.enable({ apis: ["setTimeout"] });
   document.title = "Read :: Example — A site";
   const popover = addPopovers(t);
   const requests = answerFetches(t, answer ?? (() => new Response(zip(bookFiles("Physics", chapters)))));
   const inView = setInLines();
+  const colored = addHighlights(t);
   await page.run("reader-init.ts");
   await page.run("reader.ts");
   // Without a book in the address, the page shows its shelf.
@@ -223,5 +247,5 @@ export async function openReader(
     await until(() => find("[data-reader]").dataset.state !== "loading");
   }
   await settle();
-  return { ...page, requests, popover, inView };
+  return { ...page, requests, popover, inView, colored };
 }

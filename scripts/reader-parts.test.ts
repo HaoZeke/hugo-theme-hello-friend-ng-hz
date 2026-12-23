@@ -209,7 +209,7 @@ function openPanels(t: TestContext) {
   const panels = mountPanels(find("[data-reader]"), covered, (id) => changes.push(id));
   /** The panels that are open, which their buttons have to say too. */
   const open = (): string[] =>
-    ["reader-contents", "reader-search"].filter((id) => {
+    ["reader-contents", "reader-search", "reader-notes"].filter((id) => {
       const isOpen = !find(`#${id}`).hidden;
       assert.equal(find(`[aria-controls="${id}"]`).getAttribute("aria-expanded"), String(isOpen));
       return isOpen;
