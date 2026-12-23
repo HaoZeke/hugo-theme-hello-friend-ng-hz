@@ -4,20 +4,16 @@ This directory vendors the runtime of capnp-ts, an implementation of Cap'n Proto
 in TypeScript. The theme uses it to write and read the data files that a site
 serves to its own scripts (see schema/ and scripts/encode-site-data.ts).
 
-- Package: @haozeke/capnp@0.1.2
+- Package: @haozeke/capnp@0.2.0
   Source repository: https://github.com/HaoZeke/capnp-ts
-  Commit: 085d98389c8695b4e0d163c95a5c28bbf1c67eec (tag v0.1.2)
+  Commit: c238548bdd83a49a4c5ccfd70984fb223b0ddbf8 (tag v0.2.0)
   Upstream path: packages/runtime/src
   Local path: assets/third-party/capnp
 
 The folder is not called "vendor", because Go leaves folders with that name out of
 the module that a site gets when it uses the theme through Hugo Modules.
 
-Local changes:
-
-- builder.ts: the constructors of BuilderPointer, Orphan and StructBuilder
-  assign plain fields. Upstream uses parameter properties, which Node cannot run
-  by removing the types.
-- index.ts is not from upstream. It exports the part this theme uses.
+The files are unchanged, except that index.ts is not from upstream. It exports
+the part this theme uses.
 
 License: MIT License. The full text is in LICENSE, beside this file.
