@@ -1370,7 +1370,7 @@ WEBMENTIONS_DOMAIN=example.com WEBMENTIONS_TOKEN="$WEBMENTIONS_TOKEN" \
 
 Pass `--all` for an initial full backfill, `--since-days 30` (default) or `--since <iso>` for incremental CI builds, `--base-path /blog` for subpath deployments, and `--strict` to fail if credentials are unset. Run `node scripts/fetch-webmentions.ts --help` for all options.
 
-Send outgoing webmentions from built HTML articles with the zero-dependency, SSRF-hardened sender (`scripts/send-webmentions.ts`), which needs Node.js 22.18 or newer. It connects only to the public addresses it has just validated, and limits requests per host and per run. Every delivery goes into its log at once, and so does every target without an endpoint. Keep this file (`.sent_webmentions.log`, or the one you name with `--log`) between runs. Then no webmention is sent twice, and targets without an endpoint are left alone for 30 days:
+Send outgoing webmentions from built HTML articles with the zero-dependency, SSRF-hardened sender (`scripts/send-webmentions.ts`), which needs Node.js 22.18 or newer. It connects only to the public addresses it has just validated, and limits requests per host and per run. Every delivery goes into its log at once, and so does every failure and every target without an endpoint. Keep this file (`.sent_webmentions.log`, or the one you name with `--log`) between runs. Then no webmention is sent twice, and targets without an endpoint are left alone for 30 days. A webmention that failed is tried again after a day, and then after 2, 4, 8, 16 and always 30 days:
 
 ```bash
 node themes/hello-friend-ng-hz/scripts/send-webmentions.ts \

@@ -188,7 +188,7 @@ test("a webmention is a form with the two addresses", async (t) => {
   });
 });
 
-test("a dry run sends nothing, and another run sends only what is new or has failed", async (t) => {
+test("a dry run sends nothing, and a later run sends only what is new or has failed", async (t) => {
   const status = (code: number, location?: string) => () =>
     new Response(null, { status: code, headers: location ? { Location: location } : {} });
   const page = (html: string) => () => new Response(html, { headers: { "Content-Type": "text/html" } });
@@ -225,12 +225,14 @@ test("a dry run sends nothing, and another run sends only what is new or has fai
   const results = [
     "https://example.org/posts/demo/\thttps://a.example/",
     `NO_ENDPOINT\t${NOW}\thttps://b.example/`,
+    `FAILED\t${NOW}\thttps://example.org/posts/demo/\thttps://c.example/`,
     "https://example.org/posts/demo/\thttps://d.example/",
     "https://example.org/posts/demo/\thttps://e.example/",
+    `FAILED\t${NOW}\thttps://example.org/posts/demo/\thttps://f.example/`,
   ];
   assert.equal(readFileSync(log, "utf8"), `${results.join("\n")}\n`);
   // A run that is stopped loses nothing, because each result is in the log before the next request.
-  assert.equal(logBeforeLastRequest, `${results.join("\n")}\n`);
+  assert.equal(logBeforeLastRequest, `${results.slice(0, -1).join("\n")}\n`);
 
   t.mock.timers.setTime(NOW + 15 * DAY);
   const again = { scannedPages: 1, pairsChecked: 2, skippedExisting: 3, skippedNoEndpoint: 1, failed: 2 };
@@ -246,6 +248,8 @@ test("the log can have comments, broken lines and results that are out of date",
     `NO_ENDPOINT\t${NOW - 30 * DAY + 1}\thttps://asked-twice.example/`,
     "NO_ENDPOINT\tyesterday\thttps://broken.example/",
     "NO_ENDPOINT\t123",
+    "FAILED\tyesterday\thttps://example.org/posts/demo/\thttps://broken.example/",
+    "FAILED\t123",
     "https://broken.example/",
     "",
   ];
@@ -274,6 +278,21 @@ test("pages without an endpoint do not keep older articles from their turn", asy
   assert.deepEqual(await send(limit), { scannedPages: 2, pairsChecked: 2, noEndpoint: 2, skippedExisting: 1 });
 });
 
+test("a webmention that fails waits longer each time, and keeps no older article from its turn", async (t) => {
+  const articles = { "2026/new": ["https://down.example/"], "2024/old": ["https://valid.example/"] };
+  const { send } = siteWith(t, articles, (request) => {
+    return request.includes("valid") ? takesWebmentions() : new Response(null, { status: 503 });
+  });
+  assert.deepEqual(await send(["--max-targets", "1"]), { scannedPages: 2, pairsChecked: 1, failed: 1 });
+  assert.deepEqual(await send(), { scannedPages: 2, pairsChecked: 1, sent: 1, skippedFailed: 1 });
+  const tries: number[] = [];
+  for (let day = 0.5; day < 100; day += 0.5) {
+    t.mock.timers.setTime(NOW + day * DAY);
+    if ((await send()).failed) tries.push(day);
+  }
+  assert.deepEqual(tries, [1, 3, 7, 15, 31, 61, 91]);
+});
+
 test("a page is asked only once in a run, and in the next run only when its problem can be over", async (t) => {
   const final = ["gone", "private", "loop", "missing"].map((name) => `https://${name}.example/`);
   const targets = [...final, "https://flaky.example/", "https://busy.example/"];
@@ -290,7 +309,8 @@ test("a page is asked only once in a run, and in the next run only when its prob
   assert.deepEqual(summary, { scannedPages: 2, pairsChecked: 8, noEndpoint: 4, skippedNoEndpoint: 4, failed: 4 });
   const asked = ["loop", "loop", "loop", "loop", "missing", "busy"];
   assert.deepEqual(linesOf(requests), asked.map((name) => `GET https://${name}.example/`));
-  assert.equal(readFileSync(log, "utf8"), final.map((target) => `NO_ENDPOINT\t${NOW}\t${target}\n`).join(""));
+  const lines = readFileSync(log, "utf8").split("\n").filter((line) => !line.startsWith("FAILED"));
+  assert.deepEqual(lines, [...final.map((target) => `NO_ENDPOINT\t${NOW}\t${target}`), ""]);
 });
 
 test("a host gets a limited number of webmentions, with time between the requests", async (t) => {
@@ -308,10 +328,11 @@ test("a host gets a limited number of webmentions, with time between the request
 
 test("a run ends at its deadline, and so does each of its requests", async (t) => {
   const targets = ["https://a.example/", "https://b.example/", "https://c.example/"];
-  const { requests, send } = siteWith(t, { demo: targets }, takesWebmentionsAfter(t, 400));
+  const { log, requests, send } = siteWith(t, { demo: targets }, takesWebmentionsAfter(t, 400));
   const timeout = t.mock.method(AbortSignal, "timeout");
   const summary = await send(["--max-duration-ms", "1000", "--timeout-ms", "800"]);
   assert.deepEqual(summary, { scannedPages: 1, pairsChecked: 2, sent: 1, failed: 1, timedOut: true });
+  assert.equal(readFileSync(log, "utf8"), "https://example.org/posts/demo/\thttps://a.example/\n");
   const asked = ["GET https://a.example/", "POST https://a.example/wm", "GET https://b.example/"];
   assert.deepEqual(linesOf(requests), asked);
   assert.deepEqual(timeout.mock.calls.map((call) => call.arguments), [[800], [600], [200]]);
@@ -358,11 +379,11 @@ test("the command says in one line what it did", async (t) => {
   assert.match(String(line), /^Webmentions \(dry-run\): scanned 0 page\(s\), .*, 0 failed\.$/);
 
   const counts = { scannedPages: 1, pairsChecked: 2, sent: 3, skippedExisting: 4, skippedNoEndpoint: 5 };
-  const summary = { ...counts, skippedHostCap: 6, noEndpoint: 7, failed: 8, timedOut: true };
+  const summary = { ...counts, skippedFailed: 6, skippedHostCap: 7, noEndpoint: 8, failed: 9, timedOut: true };
   assert.equal(
     report(summary, false),
     "Webmentions: scanned 1 page(s), checked 2 new target(s), sent 3, skipped 4 already sent, " +
-      "5 known to have no endpoint and 6 over the per-host limit, 7 without endpoint, 8 failed. " +
-      "Stopped at the run deadline.",
+      "5 known to have no endpoint, 6 that failed lately and 7 over the per-host limit, " +
+      "8 without endpoint, 9 failed. Stopped at the run deadline.",
   );
 });
