@@ -474,6 +474,28 @@ test("the count of the table of contents stands beside its title, also with two 
   }
 });
 
+test("a dot stands between two figures about the packages, and none where a line starts", async (t) => {
+  const tab = await openTab(t);
+  const findFigures = (): { isFirst: boolean; hasDot: boolean }[] => {
+    const figures = [...document.querySelectorAll(".packages-meta > *")];
+    figures[0]?.scrollIntoView({ block: "center", behavior: "instant" });
+    const start = figures[0]?.getBoundingClientRect().left ?? 0;
+    return figures.map((figure) => {
+      const { left, top } = figure.getBoundingClientRect();
+      // The dot is a pseudo-element of the figure, in the middle of the gap before it.
+      return { isFirst: left - start < 1, hasDot: document.elementFromPoint(left - 12, top + 6) === figure };
+    });
+  };
+  for (const width of [320, 480, 1280]) {
+    await tab.resize(width);
+    await tab.go("/packages/");
+    const figures = await tab.run(findFigures);
+    if (figures.length < 2) return skip(t, "figures about packages");
+    assert.deepEqual(figures.map(({ hasDot }) => hasDot), figures.map(({ isFirst }) => !isFirst), `${width} px`);
+    t.diagnostic(`${width} px: ${figures.length} figures on ${figures.filter(({ isFirst }) => isFirst).length} lines`);
+  }
+});
+
 test("a footnote that the mouse has opened stays open once the reader clicks on its number", async (t) => {
   const link = await postWith(/\sclass="?footnote-ref\b/);
   if (!link) return skip(t, "footnotes");
