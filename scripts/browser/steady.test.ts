@@ -54,27 +54,54 @@ const jumpsSince = (start: number): string[] => {
   });
 };
 
+declare global {
+  interface Window {
+    /** How high the elements of the main part were. */
+    heights?: Map<HTMLElement, number>;
+  }
+}
+
+const rememberHeights = (): void => {
+  const elements = document.querySelectorAll<HTMLElement>("main *");
+  window.heights = new Map(Array.from(elements, (element) => [element, element.offsetHeight]));
+};
+
+/** The innermost elements that have another height since then. They tell why the others have moved. */
+const newHeights = (): string[] => {
+  const grown = [...(window.heights ?? [])].filter(([element, height]) => element.offsetHeight !== height);
+  const innermost = grown.filter(([element]) => !grown.some(([other]) => other !== element && element.contains(other)));
+  return innermost.map(([element, height]) => {
+    const start = element.outerHTML.slice(0, 80);
+    return `${height} to ${element.offsetHeight} px high: ${start}`;
+  });
+};
+
 /** The scripts of every page have run. */
 const hasButtons = (): boolean => document.querySelector("#toggleTheme:not([hidden])") !== null;
 
 /** Opens a page at every width, lets its scripts come once it is painted, and compares the places of its parts. */
 async function expectNoJump(t: TestContext, path: string, parts: string[]): Promise<void> {
-  const compare = async (width: number): Promise<void> => {
+  const changesAt = async (width: number): Promise<string[]> => {
     const tab = await openTab(t, width);
     // This one gives the page its theme before anything of it is drawn.
     const letCome = await tab.holdScripts((address) => !address.includes("/theme-init."));
     await tab.go(path, "painted");
     assert.equal(await tab.run(hasButtons), false, "The scripts have not waited");
     const places = await tab.run(measure, parts);
+    await tab.run(rememberHeights);
     const start = await tab.run(() => performance.now());
     await letCome();
     await tab.until(hasButtons);
     await tab.until(() => document.readyState === "complete");
     await pause(500); // For a script that reads a file of the site first.
-    const jumps = await tab.run(jumpsSince, start);
-    assert.deepEqual({ width, ...(await tab.run(measure, parts)), jumps }, { width, ...places, jumps: [] });
+    const now = await tab.run(measure, parts);
+    const moved = parts.filter((part) => String(now[part]) !== String(places[part]));
+    const changes = moved.map((part) => `${part} from ${places[part]} to ${now[part]}`);
+    changes.push(...(await tab.run(jumpsSince, start)));
+    if (changes.length) changes.push(...(await tab.run(newHeights)));
+    return changes.map((change) => `at ${width} px: ${change}`);
   };
-  await Promise.all(WIDTHS.map(compare));
+  assert.deepEqual((await Promise.all(WIDTHS.map(changesAt))).flat(), []);
 }
 
 const isOnSite = async (path: string): Promise<boolean> => (await fetch(new URL(path, site.origin))).ok;
@@ -104,6 +131,12 @@ test("the start of the latest post does not move when the scripts come", async (
   const link = await site.postWith(/\sclass="?post-content\b/);
   if (!link) return skip(t, "post");
   await expectNoJump(t, link, [...HEADER, ".post-content > *"]);
+});
+
+test("the number of a footnote takes the same room as a link and as a button", async (t) => {
+  const link = await site.postWith(/\sclass="?footnote-ref\b/);
+  if (!link) return skip(t, "footnote");
+  await expectNoJump(t, link, [...HEADER, "sup:has(> .footnote-ref, > .footnote-popover__btn)"]);
 });
 
 /** Whether each sentence after the first starts at the left edge of its paragraph, and what a copy of one gets. */
