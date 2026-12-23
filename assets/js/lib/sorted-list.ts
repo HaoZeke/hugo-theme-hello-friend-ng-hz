@@ -138,7 +138,10 @@ export function mountSortedList(root: HTMLElement, options: SortedList): void {
   controls.hidden = false;
 }
 
-/** What a list says about itself, unless it has words of its own. */
+/**
+ * What a list says about itself, unless it has words of its own. The templates write the text for
+ * the whole list, so that the controls have their final height before this script comes.
+ */
 export function describeList({ shown, total, noun, isFiltered, order }: ListView): string {
   if (isFiltered) return shown ? `${shown} of ${total} ${noun}` : `No matching ${noun}`;
   return order ? `${total} ${noun} · ${order}` : `${total} ${noun}`;
