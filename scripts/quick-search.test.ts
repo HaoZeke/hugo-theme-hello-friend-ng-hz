@@ -309,6 +309,16 @@ test("DocSearch does not get the keys that open it from here", async (t) => {
   assert.equal(reachesDocSearch(document.body, "k", { ctrlKey: true }), true);
 });
 
+test("/ is left to an open book, and Ctrl+K still searches the site", async (t) => {
+  const site = await openSite(t);
+  document.documentElement.dataset.reading = "";
+  assert.equal(reachesDocSearch(document.body, "/"), true);
+  assert.equal(press(document.body, "/").defaultPrevented, false);
+  assert.deepEqual(site.files, []);
+  assert.equal(reachesDocSearch(document.body, "k", { ctrlKey: true }), false);
+  assert.equal(site.files.length, 2);
+});
+
 test("/ does nothing when the reader has turned it off, and Ctrl+K still works", async (t) => {
   const site = await openSite(t);
   localStorage.setItem("hf-shortcuts", "off");
