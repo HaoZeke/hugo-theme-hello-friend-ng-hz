@@ -1,4 +1,7 @@
-{{- /* Normalize HTML for RSS and JSONFeed: strip XML 1.0 control chars and code line numbers, and absolutize URLs. */ -}}
+{{- /*
+  Normalize HTML for RSS and JSONFeed: strip XML 1.0 control chars, line numbers and colors of code, and absolutize URLs.
+  An entry is in the feed of the site, its section, its tags and more, so call this with partialCached.
+*/ -}}
 {{- $html := printf "%s" (.html | default "") -}}
 {{- $page := .page -}}
 {{- $origin := .origin | default "" -}}
@@ -20,6 +23,12 @@
 {{- $html = replaceRE `[\x00-\x08\x0B\x0C\x0E-\x1F]` "" $html -}}
 {{- /* Without the theme's styles, a line number runs into its code. */ -}}
 {{- $html = replaceRE `(?s)<span class="lnt?"[^>]*>.*?</span>` "" $html -}}
+{{- /* The spans that color code need those styles too, and can be most of a feed. With noClasses they have colors of their own. */ -}}
+{{- range findRE `(?s)<pre\b[^>]*>.*?</pre>` $html | uniq -}}
+  {{- if not (findRE `<(?:code|span)\b[^>]*\sstyle=` . 1) -}}
+    {{- $html = replace $html . (replaceRE `</?span\b[^>]*>` "" .) -}}
+  {{- end -}}
+{{- end -}}
 {{- /* Absolutize root-relative href/src/poster attributes (not protocol-relative //). */ -}}
 {{- $html = replaceRE `(\s)(href|src|poster)="/([^/])` (printf `$1$2="%s/$3` $origin) $html -}}
 {{- /* Absolutize fragment-only href="#...". */ -}}

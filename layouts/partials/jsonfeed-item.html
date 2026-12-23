@@ -4,7 +4,7 @@
 {{- $item := dict -}}
 {{- with .page -}}
   {{- $page := . -}}
-  {{- $html := partial "feed-abs-html.html" (dict "html" .Content "page" . "origin" $origin) -}}
+  {{- $html := partialCached "feed-abs-html.html" (dict "html" .Content "page" . "origin" $origin) .Permalink "jsonfeed" "text" -}}
   {{- $authors := slice -}}
   {{- range partial "article-authors.html" . -}}
     {{- $authors = $authors | append (dict "name" .) -}}

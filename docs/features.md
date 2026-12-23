@@ -1389,9 +1389,12 @@ Enable JSON Feed 1.1 (`layouts/home.jsonfeed.json`) alongside RSS (`layouts/_def
 
 [params.rss]
   sort = "publishDate" # "publishDate" (default), "date", or "lastmod"
+  # fullText = false     # only a summary of every entry
+  # fullTextItems = 20   # full text for the latest 20 entries of each feed, a summary for the others
 ```
 
-- `layouts/_default/rss.xml` attaches `static/rss.xsl` for readable browser previews, emits full-text `<content:encoded>` alongside `<description>`, filters the home feed to configured content sections (`content-sections.html`), sorts items by `publishDate`, `date`, or `lastmod` (also accepting `byDate` / `byLastmod`), and emits multi-author `<dc:creator>` elements.
+- `layouts/_default/rss.xml` attaches `static/rss.xsl` for readable browser previews, emits full-text `<content:encoded>` alongside `<description>` (for the latest entries only if `fullTextItems` says how many, so that a site with hundreds of long posts can keep all of them in a small feed), filters the home feed to configured content sections (`content-sections.html`), sorts items by `publishDate`, `date`, or `lastmod` (also accepting `byDate` / `byLastmod`), and emits multi-author `<dc:creator>` elements.
+- The text in RSS and JSON feeds has no line numbers and no elements for the colors of code, which mean nothing without the theme's styles. With `noClasses = true` the colors are part of the text, and stay.
 - `layouts/home.jsonfeed.json` publishes a complete JSON Feed 1.1 home feed with `description`, site `authors`, auto-detected `icon`/`favicon`, `rssLimit` support, plainified item titles, `summary`, and per-item `image` metadata.
 - `layouts/_default/list.jsonfeed.json` enables per-tag and per-series JSON Feed 1.1 alongside RSS whenever `term = ["HTML", "RSS", "JSONFeed"]` is configured, with discoverable RSS/JSON pills next to taxonomy headings (`layouts/partials/feed-links.html`).
 - `head.html` automatically links both `application/rss+xml` and `application/feed+json` (page-level and site-wide), emits `og:image:width`/`height` for local images, and supports opt-in build-time Open Graph social cards (`[params.ogCard] enable = true`).

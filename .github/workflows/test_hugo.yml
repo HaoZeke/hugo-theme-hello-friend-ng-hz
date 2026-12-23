@@ -257,6 +257,40 @@ jobs:
             grep -Fq " data-$service-integrity=\"$sum\"" <<< "$tags"
           done
 
+      - name: Verify the text of entries in feeds and in the search index
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts"
+          for day in 1 2 3; do
+            printf '%s\n' '---' "title: Post $day" "date: 2026-01-0$day" '---' 'Some text.' '' '## Code' '' \
+              '```python {title="main.py"}' 'import os' 'print(os.name)' '```' > "$site/content/posts/post-$day.md"
+          done
+          printf '%s\n' '---' 'title: Feeds' 'layout: feeds' '---' > "$site/content/feeds.md"
+          feed="$site/public/index.xml"
+          # Builds the site with these settings, and prints how many entries of the feed have their full text.
+          count() {
+            printf '%s\n' 'baseURL = "https://example.com/"' 'outputs.home = ["html", "rss", "json"]' \
+              'markup.highlight.lineNos = true' "$@" > "$site/hugo.toml" &&
+              hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" > "$site/build.log" &&
+              test "$(grep -c '<item ' "$feed")" -eq 3 &&
+              node -e '
+                const rows = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
+                const text = "Some text. Code main.py import os print(os.name)";
+                require("node:assert").deepEqual(rows.map(row => row.contents), [text, text, text]);
+              ' "$site/public/index.json" &&
+              { grep -c '<content:encoded>' "$feed" || true; }
+          }
+          # Without classes, the colors of code are part of the text, and stay in it.
+          test "$(count 'markup.highlight.noClasses = true')" -eq 3
+          grep -Eq '<code [^>]*><span style=' "$feed"
+          test "$(count 'markup.highlight.noClasses = false')" -eq 3
+          grep -q '<code class="language-python" data-lang="python">import os$' "$feed"
+          if grep -E 'class=("|&#34;)(lnt?|line|cl)("|&#34;)' "$feed"; then exit 1; fi
+          test "$(count 'params.rss.fullTextItems = 2')" -eq 2
+          grep -q 'The latest 2 entries in full' "$site/public/feeds/index.html"
+          test "$(count 'params.rss.fullText = false')" -eq 0
+
       - name: Verify the warning about scripts of a site with an old name
         run: |
           set -euo pipefail
@@ -288,7 +322,7 @@ jobs:
           grep -q '<rss' exampleSite/public/index.xml
           grep -q '<OpenSearchDescription' exampleSite/public/opensearch.xml
           grep -q '<rss' exampleSite/public/fr/index.xml
-          if grep -El '(<|&lt;)a=|class=("|&#34;)lnt?("|&#34;)' exampleSite/public/index.xml exampleSite/public/posts/index.xml; then exit 1; fi
+          if grep -El '(<|&lt;)a=|class=("|&#34;)(lnt?|line|cl)("|&#34;)' exampleSite/public/index.xml exampleSite/public/posts/index.xml; then exit 1; fi
           test -s exampleSite/public/fr/opensearch.xml
           test -s exampleSite/public/llms.txt
           test -s exampleSite/public/pagefind/pagefind.js
@@ -348,7 +382,7 @@ jobs:
             const section = JSON.parse(fs.readFileSync("exampleSite/public/posts/feed.json", "utf8"));
             for (const row of [...feed.items, ...section.items]) {
               if (/&(?:amp|quot|lt|gt|#34|#39|mdash|ldquo|rdquo);/.test(row.summary || "")) process.exit(1);
-              if (/<a=|class="lnt?"/.test(row.content_html)) process.exit(1);
+              if (/<a=|class="(?:lnt?|line|cl)"/.test(row.content_html)) process.exit(1);
             }
             if (!feed.items.some(row => row.content_html.includes(`<a href="${row.url}#fn:1"`))) process.exit(1);
             const osXml = fs.readFileSync("exampleSite/public/opensearch.xml", "utf8");

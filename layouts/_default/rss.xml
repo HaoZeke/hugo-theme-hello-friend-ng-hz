@@ -15,6 +15,8 @@
 {{- end }}
 {{- $sortMode := "" }}
 {{- $fullText := true }}
+{{- /* How many of the latest entries have their full text. All of them, when it is 0. */}}
+{{- $fullTextItems := 0 }}
 {{- $falsy := slice "false" "0" "no" "off" "" }}
 {{- if reflect.IsMap site.Params.rss }}
 {{- $sortMode = lower (strings.TrimSpace (printf "%v" (index site.Params.rss "sort" | default ""))) }}
@@ -22,6 +24,7 @@
 {{- $v := index site.Params.rss "fulltext" }}
 {{- $fullText = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) }}
 {{- end }}
+{{- $fullTextItems = int (index site.Params.rss "fulltextitems" | default 0) }}
 {{- end }}
 {{- if or (eq $sortMode "lastmod") (eq $sortMode "bylastmod") }}
 {{- $pages = $pages.ByLastmod.Reverse }}
@@ -63,7 +66,7 @@
     {{- with .OutputFormats.Get "RSS" }}
     {{ printf "<atom:link href=\"%s\" rel=\"self\" type=\"%s\" />" (.Permalink | transform.XMLEscape) (.MediaType.Type | transform.XMLEscape) | safeHTML }}
     {{- end }}
-    {{- range $pages }}
+    {{- range $index, $_ := $pages }}
     <item xml:base="{{ .Permalink | transform.XMLEscape }}">
       <title>{{ .Title | replaceRE `[\x00-\x08\x0B\x0C\x0E-\x1F]` "" | transform.XMLEscape | safeHTML }}</title>
       <link>{{ .Permalink }}</link>
@@ -102,9 +105,9 @@
       {{- else }}
       <guid>{{ .Permalink }}</guid>
       {{- end }}
-      <description>{{ partial "feed-abs-html.html" (dict "html" .Summary "page" . "origin" $origin) | transform.XMLEscape | safeHTML }}</description>
-      {{- if $fullText }}
-        {{- $html := partial "feed-abs-html.html" (dict "html" .Content "page" . "origin" $origin) }}
+      <description>{{ partialCached "feed-abs-html.html" (dict "html" .Summary "page" . "origin" $origin) .Permalink "rss" "summary" | transform.XMLEscape | safeHTML }}</description>
+      {{- if and $fullText (or (lt $fullTextItems 1) (lt $index $fullTextItems)) }}
+        {{- $html := partialCached "feed-abs-html.html" (dict "html" .Content "page" . "origin" $origin) .Permalink "rss" "text" }}
         {{- $html = replace $html "]]>" "]]]]><![CDATA[>" }}
       <content:encoded>{{ printf "<![CDATA[%s]]>" $html | safeHTML }}</content:encoded>
       {{- end }}
