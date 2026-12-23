@@ -1411,7 +1411,7 @@ Enable JSON Feed 1.1 (`layouts/home.jsonfeed.json`) alongside RSS (`layouts/_def
 - The text in RSS and JSON feeds has no line numbers and no elements for the colors of code, which mean nothing without the theme's styles. With `noClasses = true` the colors are part of the text, and stay.
 - `layouts/home.jsonfeed.json` publishes a complete JSON Feed 1.1 home feed with `description`, site `authors`, auto-detected `icon`/`favicon`, `rssLimit` support, plainified item titles, `summary`, and per-item `image` metadata.
 - `layouts/_default/list.jsonfeed.json` enables per-tag and per-series JSON Feed 1.1 alongside RSS whenever `term = ["HTML", "RSS", "JSONFeed"]` is configured, with discoverable RSS/JSON pills next to taxonomy headings (`layouts/partials/feed-links.html`).
-- `head.html` automatically links both `application/rss+xml` and `application/feed+json` (page-level and site-wide), emits `og:image:width`/`height` for local images, and supports opt-in build-time Open Graph social cards (`[params.ogCard] enable = true`).
+- `head.html` automatically links both `application/rss+xml` and `application/feed+json` (page-level and site-wide), and emits `og:image:width`/`height` for local images.
 
 ### `robots.txt` (`[params.robots]`)
 
@@ -1467,6 +1467,25 @@ Configure `[params.author]` in `hugo.toml` to emit linked `schema.org` JSON-LD `
 - The description of a page is `description` in its front matter. Without one, it is the first text that stands before a heading, a note, code, a table or a figure. It has no footnote numbers, and entries of a list get a full stop between them. `llms.txt` and the JSON feed use the same text.
 - OpenGraph (skipped only when `params.isTheme = true`), Twitter Cards (`summary_large_image` when a page image or cover is present), and Schema microdata are included automatically.
 - For scoping custom site assets to specific page types (`home`, `single`, `list`, `all`), see [Custom Stylesheets & Scripts](customization.md#custom-stylesheets--scripts-customcss--customjs) in the Customization Guide.
+
+### Share Cards (`[params.ogCard]`)
+
+Beside a link, chats and social networks show the picture that the page names: the first one of `images` in its front matter, or its `cover`. For every other page, lists included, the theme can make one, of 1200 by 630 pixels, with the title, the date, the authors and the site:
+
+```toml
+[params.ogCard]
+  enable = true
+  # baseimage = "img/og-base.png"  # the picture below the text, in assets/
+  # color = "#ffffff"              # title and authors
+  # mutedcolor = "#91cdff"         # date and site
+  # font = "fonts/my-font.ttf"     # one TrueType or OpenType font for all of the text, in assets/
+```
+
+- A site puts its colors and its logo on a base picture of its own, `assets/img/og-base.png`, which takes the place of the one in the theme. The text fills the space between 80 pixels from the left edge and 80 pixels from the right one. In the lowest quarter it is short, so a logo fits in the corner on the right.
+- The card of a tag, a category or a series says so in place of the date. It names the site, not an author.
+- If the author and the site have the same name, the card shows the address of the site in place of its title.
+- The font of the cards is [Literata](https://github.com/googlefonts/literata) (`assets/fonts/literata/`, SIL Open Font License 1.1), which has Latin, Greek and Cyrillic letters. Text in other scripts needs a `font`.
+- Hugo cannot set scripts whose letters join or change their order, such as Arabic, Hebrew, Hindi and Thai. Pages with such text keep the picture of the site (`params.images`).
 
 ### Git Commit Links
 
