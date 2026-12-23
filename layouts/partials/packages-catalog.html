@@ -146,22 +146,17 @@
     {{- end }}
     <p class="packages-meta">
       <span><strong>{{ $total }}</strong> registry {{ if eq $total 1 }}entry{{ else }}entries{{ end }}</span>
-      <span class="packages-meta__sep" aria-hidden="true">·</span>
       <span><strong>{{ $ecoN }}</strong> {{ if eq $ecoN 1 }}ecosystem{{ else }}ecosystems{{ end }}</span>
       {{- if gt $upCount 0 }}
-      <span class="packages-meta__sep" aria-hidden="true">·</span>
       <span><strong>{{ $upCount }}</strong> write-access {{ if eq $upCount 1 }}repo{{ else }}repos{{ end }}</span>
       {{- with $upstream.forge_count }}
-      <span class="packages-meta__sep" aria-hidden="true">·</span>
       <span><strong>{{ . }}</strong> {{ if eq . 1 }}forge{{ else }}forges{{ end }}</span>
       {{- end }}
       {{- with $upstream.org_count }}
-      <span class="packages-meta__sep" aria-hidden="true">·</span>
       <span><strong>{{ . }}</strong> {{ if eq . 1 }}org{{ else }}orgs{{ end }}</span>
       {{- end }}
       {{- end }}
       {{- with $data.updated }}
-      <span class="packages-meta__sep" aria-hidden="true">·</span>
       <span>snapshot <time datetime="{{ . }}">{{ . }}</time></span>
       {{- end }}
     </p>

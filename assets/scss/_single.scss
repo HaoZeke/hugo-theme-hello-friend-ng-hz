@@ -420,6 +420,17 @@
         font-size: 0.8rem;
       }
 
+      // This column has no room for the frame of the count, which would fall below the title.
+      .article-contents__count {
+        display: inline;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        font-size: 0.85em;
+        vertical-align: baseline;
+      }
+
       .post-content {
         grid-column: 1;
         grid-row: 1;
