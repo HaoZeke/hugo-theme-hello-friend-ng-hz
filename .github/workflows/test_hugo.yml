@@ -425,18 +425,19 @@ jobs:
           HUGO_PARAMS_ALGOLIA_APIKEY: example
         run: |
           set -euo pipefail
+          module="$(sed -n 's/^module //p' go.mod)"
           sites="$(mktemp -d)"
+          mkdir "$sites/folder" "$sites/module"
+          # The settings of the example site name formats of the theme, and Hugo refuses them without it.
+          touch "$sites/module/config.toml"
+          (cd "$sites/module" && hugo mod init example.com/site && hugo mod get "$module@$GITHUB_SHA")
           for way in folder module; do
-            mkdir "$sites/$way"
             cp -r exampleSite/{assets,content,data,static} "$sites/$way"
             sed -E '/^theme(sDir)? *=/d' exampleSite/config.toml > "$sites/$way/config.toml"
           done
+          printf '%s\n' '[[module.imports]]' "path = '$module'" >> "$sites/module/config.toml"
           hugo --source "$sites/folder" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
-          module="$(sed -n 's/^module //p' go.mod)"
-          cd "$sites/module"
-          hugo mod init example.com/site
-          hugo mod get "$module@$GITHUB_SHA"
-          hugo --theme "$module"
+          hugo --source "$sites/module"
           # A download has no folder with the name "vendor", for example, and no symbolic links.
           diff -r "$sites/folder/public" "$sites/module/public"
 
