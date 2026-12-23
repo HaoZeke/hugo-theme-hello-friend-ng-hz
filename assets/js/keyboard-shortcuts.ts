@@ -1,5 +1,5 @@
-// The keys "?", "t" and "s", the dialog that lists all keyboard shortcuts, and the choice in it to
-// turn off those of a single key. The keys for the search belong to the search.
+// The keys "?", "t", "s" and "l", the dialog that lists all keyboard shortcuts, and the choice in it
+// to turn off those of a single key. The keys for the search belong to the search.
 
 import { isDialogOpen, mountDialog, openDialog } from "./lib/dialog.ts";
 import { byId, isEditable, isPlainKey } from "./lib/dom.ts";
@@ -58,6 +58,7 @@ function actionOf({ key, shiftKey }: KeyboardEvent): (() => void) | undefined {
   if (key === "s" && !shiftKey) {
     return clickOn(document.querySelector(".sembr-toggle, [data-sembr-toggle]")) ?? window.toggleSembr;
   }
+  if (key === "l" && !shiftKey) return clickOn(byId("link-previews-enabled"));
   return undefined;
 }
 

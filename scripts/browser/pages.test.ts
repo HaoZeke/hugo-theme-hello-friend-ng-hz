@@ -525,6 +525,67 @@ test("a footnote that the mouse has opened stays open once the reader clicks on 
   assert.equal(await tab.run(isOpen, false), true);
 });
 
+/** Gives the first link in the text that leads to another page of the site an ID. */
+const markLinkToPage = (): boolean => {
+  const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href ?? location.href;
+  const link = [...document.querySelectorAll<HTMLAnchorElement>(".post-content :is(p, li) > a[href]")].find(
+    (link) =>
+      [location.origin, new URL(canonical).origin].includes(link.origin) &&
+      link.pathname.endsWith("/") &&
+      link.pathname !== location.pathname &&
+      link.checkVisibility(),
+  );
+  if (link) link.id = "link-to-page";
+  return link !== undefined;
+};
+
+/** How far the open preview is from the edges of the window and from its link. Less than 0 is too far. */
+const roomAroundPreview = (link: string): number[] => {
+  const line = document.querySelector(link)?.getClientRects()[0];
+  const box = document.querySelector(".link-preview:popover-open")?.getBoundingClientRect();
+  if (!line || !box) throw new Error("No preview is open");
+  const { clientWidth, clientHeight } = document.documentElement;
+  const toLink = Math.max(line.top - box.bottom, box.top - line.bottom);
+  return [box.left, clientWidth - box.right, box.top, clientHeight - box.bottom, toLink].map(Math.round);
+};
+
+test("the mouse shows a preview of a page beside its link, and a key turns the previews off", async (t) => {
+  const tab = await openTab(t);
+  await tab.reduceMotion();
+  const post = await findInPosts(tab, markLinkToPage);
+  if (!post) return skip(t, "links from one post to another page");
+  if (!(await has(tab, 'script[src*="/link-previews."]'))) return skip(t, "previews of links");
+  const link = "#link-to-page";
+  const isOpen = (wanted: boolean): boolean =>
+    (document.querySelector(".link-preview:popover-open") !== null) === wanted;
+  const wait = (time: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, time));
+
+  for (const width of [390, 1280]) {
+    await tab.resize(width);
+    await tab.hover(link);
+    await tab.until(isOpen, true);
+    const room = await tab.run(roomAroundPreview, link);
+    assert.ok(room.every((distance) => distance >= 0), `${width} px: ${room.join(", ")}`);
+    assert.notEqual((await tab.run(textsShown, ".link-preview__title")).join(), "");
+    await tab.hover(".link-preview__title");
+    await tab.run(wait, 500); // It closes when the mouse has been away from it and from the link for 280 ms.
+    assert.equal(await tab.run(isOpen, true), true);
+    await tab.press("Escape");
+    assert.equal(await tab.run(isOpen, false), true);
+    await tab.hover(".header");
+  }
+
+  if (!(await has(tab, "#link-previews-enabled"))) return skip(t, "list of keyboard shortcuts");
+  await tab.press("l");
+  await tab.until(() => {
+    const status = document.querySelector(".link-previews-status")?.textContent ?? "";
+    return status.startsWith("Link previews are off");
+  });
+  await tab.hover(link);
+  await tab.run(wait, 800);
+  assert.equal(await tab.run(isOpen, false), true);
+});
+
 test("the search page finds a post by its title, and shows it again after going back", async (t) => {
   const tab = await openTab(t);
   await tab.go("/search/");

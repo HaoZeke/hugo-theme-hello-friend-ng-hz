@@ -99,14 +99,20 @@ other = "Toggle light / dark theme"
 [shortcutToggleSnapper]
 other = "Toggle one sentence per line"
 
+[shortcutToggleLinkPreviews]
+other = "Turn link previews on or off"
+
 [shortcutShowHelp]
 other = "Show or hide keyboard shortcuts"
 
 [shortcutCloseDialog]
 other = "Close open dialog"
 
+[enableLinkPreviews]
+other = "Show a preview when the mouse rests on a link"
+
 [enableSingleKeyShortcuts]
-other = "Enable single-key shortcuts (/, t, s, ?)"
+other = "Enable single-key shortcuts"
 
 
 # posts/single.html

@@ -15,6 +15,7 @@ Every built-in feature of Hello Friend NG-HZ with copy-pasteable TOML, Markdown,
 - [Maintained Packages Catalog](#maintained-packages-catalog)
 - [Multi-Part Series Navigation](#multi-part-series-navigation)
 - [Footnotes & Native Popovers](#footnotes--native-popovers)
+- [Link Previews](#link-previews)
 - [Dark-Aware Scientific Plots, Diagrams & Drawings](#dark-aware-scientific-plots-diagrams--drawings)
 - [Semantic Line Breaks (Snapper)](#semantic-line-breaks-snapper)
 - [Per-Page Light & Dark PDF Export](#per-page-light--dark-pdf-export)
@@ -623,6 +624,29 @@ Interactive hover/click footnote popovers are powered by the zero-CDN **native H
 
 ---
 
+## Link Previews
+
+While the mouse rests on a link to another page of the site, or the keyboard is on it, a box beside the link shows what is there:
+
+```toml
+[params.linkPreviews]
+  enable = true
+```
+
+| The link leads to | The box shows |
+| :--- | :--- |
+| An article or another page | Its title, date and reading time, and its [description](#author-identity-json-ld-graph--reference-managers) |
+| A series, a tag or another list | Its title and its first five entries |
+| A part of a page, such as `/posts/ice/#results` | That section, figure, table, listing, or entry of the bibliography. A part with formulas in TeX, which only MathJax on their own page can set, shows the start of the page instead |
+| A part of the same page | The same, as long as it is not in view |
+
+- `assets/js/link-previews.ts` loads only on single pages with links in their text. It reads a page of your site once the mouse has rested on its link for a moment, and asks no other site for anything. Nothing happens on a touch screen, and no page is loaded for readers who have told their browser to save data.
+- The mouse can go onto the box, to scroll it or to follow a link in it. `Esc` closes it.
+- Readers turn the previews off with the button in the box, and off or on with the key `l` or the switch in the list of [keyboard shortcuts](#command-palette-smart-404-archive-filter--keyboard-shortcuts). The browser remembers the choice (in `localStorage`, under `"hf-link-previews"`). All three need that list, which a site has unless it sets `keyboardShortcuts = false`.
+- `linkPreviews: false` in the front matter turns them off for the links of one page, and `linkPreviews: true` on for one page of a site without them. Links inside an element with `data-no-preview` never have one.
+
+---
+
 ## Dark-Aware Scientific Plots, Diagrams & Drawings
 
 `assets/scss/_figures.scss` provides three opt-in `<figure>` classes so technical graphics look crisp in both light and dark themes without exporting duplicate raster assets:
@@ -705,7 +729,7 @@ Opt in via `hugo.toml` (disable per page with `relatedPosts: false` or `backlink
 
 ## Semantic Line Breaks (Snapper)
 
-Enabling `[params.snapper]` adds a **"One sentence per line"** button to the footer of reading pages. The browser remembers the choice of each reader (in `localStorage`, under `"sembr"`). Code blocks, mathematics, tables, figures, controls, and everything with the class `no-sembr` stay as they are. The number of a footnote stays with its sentence, and a copied paragraph has no additional line breaks.
+Enabling `[params.snapper]` adds a **"One sentence per line"** button to the footer of reading pages. The browser remembers the choice of each reader (in `localStorage`, under `"sembr"`). Code blocks, mathematics, tables, figures, controls, the entries of a bibliography, and everything with the class `no-sembr` stay as they are. The number of a footnote stays with its sentence, and a copied paragraph has no additional line breaks.
 
 It needs nothing else: `enabled = true` is enough for a set of simple rules, which know common abbreviations. A site can also have its sentences found by [Snapper](https://snapper.turtletech.us/) itself, [after the build](#preparing-the-pages-after-the-build) or in the browser:
 
@@ -962,7 +986,7 @@ Add the `OpenSearch` output format to emit `/opensearch.xml` (`layouts/index.ope
 
 ### Command Palette, Smart 404, Archive Filter & Keyboard Shortcuts
 
-- **Native `<dialog>` Command Palette (`assets/js/command-palette.ts`):** Active whenever `[params.search] enable = true` and DocSearch is not mounted. Opens via the header/footer Search triggers or `Ctrl+K` / `Cmd+K` (or `/` when single-key shortcuts are enabled) to search posts with highlighted `<mark>` matches, jump straight to on-page article headings (prefix `#` for dedicated section-outline filtering, or match headings inline during normal queries), navigate rapidly (`↑`/`↓`, `PageUp`/`PageDown`, `Home`/`End`), hand queries off to `/search/?q=<query>` via the dynamic footer link or trailing **Search full archive** action, navigate sections, or trigger contextual page commands (theme toggle, Snapper toggle, jump to table of contents, jump to source code, jump to discussion, next/previous series part, cite this page, copy page URL, print / save as PDF, keyboard shortcuts). Modifier clicks on the header Search link continue opening `/search/` natively, and clicking Search on `/search/` focuses the page query input directly.
+- **Native `<dialog>` Command Palette (`assets/js/command-palette.ts`):** Active whenever `[params.search] enable = true` and DocSearch is not mounted. Opens via the header/footer Search triggers or `Ctrl+K` / `Cmd+K` (or `/` when single-key shortcuts are enabled) to search posts with highlighted `<mark>` matches, jump straight to on-page article headings (prefix `#` for dedicated section-outline filtering, or match headings inline during normal queries), navigate rapidly (`↑`/`↓`, `PageUp`/`PageDown`, `Home`/`End`), hand queries off to `/search/?q=<query>` via the dynamic footer link or trailing **Search full archive** action, navigate sections, or trigger contextual page commands (theme toggle, Snapper toggle, link previews on or off, jump to table of contents, jump to source code, jump to discussion, next/previous series part, cite this page, copy page URL, print / save as PDF, keyboard shortcuts). Modifier clicks on the header Search link continue opening `/search/` natively, and clicking Search on `/search/` focuses the page query input directly.
 - **Smart 404 Suggestions (`assets/js/smart-404.ts`):** On `404.html`, compares the words of the address with the addresses, titles, tags and categories of all pages in the site's own search index, and shows up to five pages that fit, next to a search form. With a [packed index](customization.md#packed-search-index) this reads only the list of pages, not their text.
 - **Client-Side Archive Filter (`assets/js/archive-filter.ts`):** The archive of a section, tag, category or author shows how many entries each year has. When it has more than one entry and is not split into pages, it also gets a text filter, from which `ArrowDown` leads to the first result, and **With code** / **In a series** chips if there are such entries; they need the whole list. To keep an archive on one page, give it a large page size: `paginate: 1000` in the front matter of its index page, or, for a section without one, a cascade in the site configuration. `paginate` under `[params.section]` sets the page size of all these archives.
 
@@ -974,7 +998,7 @@ Add the `OpenSearch` output format to emit `/opensearch.xml` (`layouts/index.ope
       path = "/posts"
   ```
 
-- **Keyboard Shortcuts Dialog (`assets/js/keyboard-shortcuts.ts`):** Press `?` (or use the footer **Keyboard shortcuts** button) to inspect available keys (`Ctrl+K`/`/`, `t` theme, `s` Snapper, `?` help, `Esc` close). Includes a persisted WCAG 2.1.4 checkbox (`localStorage["hf-shortcuts"]`) to disable all single-character shortcuts while keeping `Ctrl+K` / `Cmd+K` and button triggers active. Opt out site-wide with `[params] keyboardShortcuts = false`.
+- **Keyboard Shortcuts Dialog (`assets/js/keyboard-shortcuts.ts`):** Press `?` (or use the footer **Keyboard shortcuts** button) to inspect available keys (`Ctrl+K`/`/`, `t` theme, `s` Snapper, `l` link previews, `?` help, `Esc` close). Includes a persisted WCAG 2.1.4 checkbox (`localStorage["hf-shortcuts"]`) to disable all single-character shortcuts while keeping `Ctrl+K` / `Cmd+K` and button triggers active. Opt out site-wide with `[params] keyboardShortcuts = false`.
 
 ---
 
@@ -1464,7 +1488,7 @@ Configure `[params.author]` in `hugo.toml` to emit linked `schema.org` JSON-LD `
 - Homepage emits `@graph` combining `schema.org/WebSite` (`publisher` linked by `@id`) and `schema.org/Person` (`identifier`, `sameAs`, `alternateName`).
 - Single pages in configured content sections (`posts`, `snippets`, etc.) emit `@graph` combining `schema.org/BlogPosting` (linking matching authors to the `Person` entity) and `schema.org/Person`, plus `<meta name="prism.genre" content="blogentry">` for Zotero and reference managers.
 - `[[params.social]]` entries with `rel` containing `me`, `[params.author].sameAs`, and `orcid` automatically populate `<link rel="me">` in `<head>`.
-- The description of a page is `description` in its front matter. Without one, it is the first text that stands before a heading, a note, code, a table or a figure. It has no footnote numbers, and entries of a list get a full stop between them. `llms.txt` and the JSON feed use the same text.
+- The description of a page is `description` in its front matter. Without one, it is the first text that stands before a heading, a note, code, a table or a figure. It has no footnote numbers, and entries of a list get a full stop between them. `llms.txt`, the JSON feed and the cards of links use the same text, each up to a length of its own.
 - OpenGraph (skipped only when `params.isTheme = true`), Twitter Cards (`summary_large_image` when a page image or cover is present), and Schema microdata are included automatically.
 - For scoping custom site assets to specific page types (`home`, `single`, `list`, `all`), see [Custom Stylesheets & Scripts](customization.md#custom-stylesheets--scripts-customcss--customjs) in the Customization Guide.
 

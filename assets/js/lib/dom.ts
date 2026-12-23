@@ -6,11 +6,11 @@ export function byId<Kind extends HTMLElement>(id: string): Kind | null {
   return document.getElementById(id) as Kind | null;
 }
 
-/** The element that a fragment such as "#results" names, found the way a browser finds it. */
-export function fragmentTarget(hash: string): HTMLElement | null {
+/** The element of a page that a fragment such as "#results" names, found the way a browser finds it. */
+export function fragmentTarget(hash: string, page: Document = document): HTMLElement | null {
   const id = hash.slice(1);
   try {
-    return byId(id) ?? byId(decodeURIComponent(id));
+    return page.getElementById(id) ?? page.getElementById(decodeURIComponent(id));
   } catch {
     return null; // A "%" that does not start a code.
   }

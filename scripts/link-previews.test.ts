@@ -1,0 +1,536 @@
+// Previews of what the links of an article lead to, for the mouse and for the keyboard.
+
+import assert from "node:assert/strict";
+import { type TestContext, test } from "node:test";
+import { answerFetches } from "./test-support/network.ts";
+import { click, comeBack, find, openPage, press, resize, settle } from "./test-support/page.ts";
+import { addPopovers } from "./test-support/popover.ts";
+
+const ARTICLE = `
+  <article><div class="post-content">
+    <p><a id="page" href="/posts/ice/">Ice</a> can <a id="part" href="/posts/ice/#melting">melt</a>.</p>
+  </div></article>
+  <dialog><input type="checkbox" id="link-previews-enabled" checked></dialog>`;
+
+/** A heading as the theme renders it, with a link to itself. */
+const heading = (id: string, text: string): string =>
+  `<h2 id="${id}" aria-labelledby="${id}:text"><span id="${id}:text">${text}</span>
+    <a class="heading-anchor" href="#${id}">#</a></h2>`;
+
+const ICE = `
+  <main class="post"><article>
+    <h1>Ice</h1>
+    <div class="byline">
+      <time class="dt-published">2 January 2026</time> <span class="reading-time">3 minutes</span>
+    </div>
+    <div class="post-content">
+      <p>Ice floats.</p>
+      ${heading("melting", "Melting")}
+      <p data-snapper-done>At 273 K<sup id="fnref:1"><a href="#fn:1">1</a></sup>, see
+        <a href="#table--points">Table 1</a>. <span class="snapper-br"></span>It melts.</p>
+      <h3 id="salt">With salt</h3>
+      <p>Lower. <img src="salt.png" role="button" tabindex="0"></p>
+      ${heading("numbers", "Numbers")}
+      <p><a id="table--points"></a></p>
+      <div class="table-caption">Table 1</div>
+      <table><tbody><tr><td>Ice</td><td>273 K</td></tr></tbody></table>
+      <p><a id="figure--cube"></a></p>
+      <figure><img src="/cube.png"></figure>
+      <p><a id="code-snippet--melt"></a></p>
+      <div class="highlight"><button>Copy</button><pre tabindex="0"><code>melt(ice)</code></pre></div>
+      <div class="src-block-caption">Code Snippet 1</div>
+      <ul><li id="cold">It is <b id="very">very</b> cold.</li></ul>
+      ${heading("references", "References")}
+      <div class="references"><div id="ref-pauling" class="csl-entry">Pauling, L. 1935.</div></div>
+    </div>
+  </article></main>`;
+
+/** What a preview says about the start of that page. */
+const START_OF_ICE = {
+  place: "On this site",
+  title: "Ice",
+  details: "2 January 2026 · 3 minutes",
+  content: "<p>How it melts.</p>",
+};
+
+/** The list of a series with this many parts. */
+const seriesOf = (length: number): string => {
+  const parts = Array.from({ length }, (_, at) => `<a class="series-part"><span>Part ${at + 1}</span></a>`);
+  return `<main class="posts"><h1>Water #</h1><p class="series-summary">${length} parts</p>${parts.join("")}</main>`;
+};
+
+const describedAs = (text: string): string => `<meta property="og:description" content="${text}">`;
+
+/** The other pages of the site. */
+const PAGES: Record<string, string> = {
+  "/posts/ice/": describedAs("How it melts.") + ICE,
+  "/posts/sums/":
+    `${describedAs("How to add.")}<main class="post"><h1>Sums</h1><div class="post-content">` +
+    '<p id="sum">It is \\(a + b\\).</p><p id="code">It is <code>\\(a + b\\)</code>.</p></div></main>',
+  "/series/water/": seriesOf(7),
+  "/series/short/": seriesOf(2),
+  "/posts/": '<main class="posts"><h1>Posts</h1><a class="archive-title">Ice</a><nav class="navPagi"></nav></main>',
+  "/about/": `${describedAs("Who we are.")}<main class="posts"><h1>About</h1></main>`,
+  "/bare/": '<main class="post"><h1>Bare</h1></main>',
+  "/old/ice/": '<meta http-equiv="refresh" content="0; url=https://published.example/posts/ice/">',
+};
+
+interface Setup {
+  markup?: string;
+  /** What the reader has chosen before. */
+  stored?: "on" | "off";
+  answer?: (url: URL) => Response;
+}
+
+const pageAt = ({ pathname }: URL): Response => {
+  const page = PAGES[pathname];
+  const init = { status: page ? 200 : 404, headers: { "content-type": "text/html; charset=utf-8" } };
+  return new Response(`<!doctype html><html lang="en">${page ?? ""}`, init);
+};
+
+/** Opens an article with links. The timers stand still until the test lets time pass. */
+async function openArticle(t: TestContext, { markup = ARTICLE, stored, answer = pageAt }: Setup = {}) {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { run } = openPage(t, markup, "https://example.com/posts/trip/");
+  if (stored) localStorage.setItem("hf-link-previews", stored);
+  const openPopover = addPopovers(t);
+  const requests = answerFetches(t, answer);
+  await run("link-previews.ts");
+
+  const pass = async (time: number): Promise<void> => {
+    t.mock.timers.tick(time);
+    await settle();
+  };
+  return {
+    pass,
+    /** Moves the mouse onto a link, and keeps it there until a preview would open. */
+    rest: async (link: Element, at: PointerEventInit = {}): Promise<void> => {
+      move(link, at);
+      await pass(120);
+      await pass(280);
+    },
+    /** What the open preview says. Undefined when none is open. */
+    preview: () => {
+      const box = openPopover();
+      const part = (name: string) => box?.querySelector(`.link-preview__${name}`);
+      return (
+        box && {
+          place: part("place")?.textContent ?? "",
+          title: part("title")?.textContent ?? "",
+          details: part("details")?.textContent ?? "",
+          content: part("content")?.innerHTML.replace(/\s+/g, " ").trim() ?? "",
+        }
+      );
+    },
+    /** The paths of the pages that were loaded. */
+    loaded: () => requests.map(({ url }) => new URL(url).pathname),
+  };
+}
+
+function move(element: Element, init: PointerEventInit = {}): void {
+  element.dispatchEvent(new PointerEvent("pointermove", { pointerType: "mouse", bubbles: true, ...init }));
+}
+
+/** Gives an element its place in the window, which is 768 pixels high. */
+function put(element: Element, rect: Partial<DOMRect>): void {
+  element.getBoundingClientRect = () => rect as DOMRect;
+}
+
+const setting = () => find<HTMLInputElement>("#link-previews-enabled");
+const message = () => find('[role="status"]').textContent;
+
+const linkTo = (address: string): string => `<a href="${address}">A link</a>`;
+const articleWith = (content: string): string => `<div class="post-content">${content}</div>`;
+/** The link in the article. A preview can have one to the same address. */
+const articleLink = (address: string) => find(`body > .post-content > [href="${address}"]`);
+
+test("the mouse shows the start of another page after a moment", async (t) => {
+  const { pass, preview, loaded } = await openArticle(t);
+  const link = find("#page");
+  move(link);
+  await pass(119);
+  assert.deepEqual(loaded(), []);
+  await pass(1);
+  assert.deepEqual(loaded(), ["/posts/ice/"]);
+  await pass(279);
+  assert.equal(preview(), undefined);
+  await pass(1);
+  assert.deepEqual(preview(), START_OF_ICE);
+  assert.equal(find(".link-preview__text").lang, "en");
+  assert.equal(link.getAttribute("aria-details"), "link-preview");
+});
+
+test("a mouse that only passes over a link loads nothing", async (t) => {
+  const { pass, preview, loaded } = await openArticle(t);
+  move(find("#page"));
+  await pass(100);
+  move(document.body);
+  await pass(1000);
+  assert.deepEqual(loaded(), []);
+
+  move(find("#page"));
+  await pass(120);
+  document.documentElement.dispatchEvent(new PointerEvent("pointerleave"));
+  await pass(1000);
+  assert.equal(preview(), undefined);
+});
+
+test("a preview stays while the mouse is on it, and closes a moment after it has left", async (t) => {
+  const { pass, rest, preview } = await openArticle(t);
+  const link = find("#page");
+  await rest(link);
+  move(document.body);
+  await pass(200);
+  move(find(".link-preview__title"));
+  await pass(1000);
+  assert.deepEqual(preview(), START_OF_ICE);
+
+  move(document.body);
+  await pass(279);
+  assert.deepEqual(preview(), START_OF_ICE);
+  await pass(1);
+  assert.equal(preview(), undefined);
+  assert.equal(link.hasAttribute("aria-details"), false);
+});
+
+test("a link that the mouse crosses on its way to the preview gets none", async (t) => {
+  const { pass, rest, preview } = await openArticle(t);
+  await rest(find("#page"));
+  move(find("#part"));
+  await pass(120);
+  move(find("#link-preview"));
+  await pass(1000);
+  assert.deepEqual(preview(), START_OF_ICE);
+});
+
+test("the preview of another link takes the place of the open one, and a page loads only once", async (t) => {
+  const { rest, preview, loaded } = await openArticle(t);
+  await rest(find("#page"));
+  await rest(find("#part"));
+  assert.equal(preview()?.title, "Melting");
+  assert.deepEqual(loaded(), ["/posts/ice/"]);
+  assert.equal(find("[aria-details]").id, "part");
+});
+
+test("a link to a part of a page shows that part, without what belongs to its page only", async (t) => {
+  const parts: Record<string, Partial<typeof START_OF_ICE>> = {
+    melting: {
+      title: "Melting",
+      details: "Ice",
+      content:
+        '<p>At 273 K, see <a href="https://example.com/posts/ice/#table--points">Table 1</a>. It melts.</p>' +
+        '<h3>With salt</h3><p>Lower. <img src="https://example.com/posts/ice/salt.png"></p>',
+    },
+    "table--points": {
+      content:
+        '<div class="table-caption">Table 1</div>' +
+        "<table><tbody><tr><td>Ice</td><td>273 K</td></tr></tbody></table>",
+    },
+    "figure--cube": { content: '<figure><img src="https://example.com/cube.png"></figure>' },
+    "code-snippet--melt": {
+      content:
+        '<div class="highlight"><pre><code>melt(ice)</code></pre></div>' +
+        '<div class="src-block-caption">Code Snippet 1</div>',
+    },
+    cold: { content: "It is <b>very</b> cold." },
+    very: { content: "It is <b>very</b> cold." },
+    "ref-pauling": { content: '<div class="csl-entry">Pauling, L. 1935.</div>' },
+    references: START_OF_ICE, // Of a whole bibliography, nothing is shown.
+    "no-such-part": START_OF_ICE,
+  };
+  const markup = articleWith(Object.keys(parts).map((id) => linkTo(`/posts/ice/#${id}`)).join(""));
+  const { rest, preview } = await openArticle(t, { markup });
+  for (const [id, part] of Object.entries(parts)) {
+    await rest(articleLink(`/posts/ice/#${id}`));
+    assert.deepEqual(preview(), { place: "On this site", title: "Ice", details: "", ...part }, id);
+  }
+});
+
+test("a link to a list shows its first entries", async (t) => {
+  const itemsOf = (...items: string[]): string => `<ul>${items.map((item) => `<li>${item}</li>`).join("")}</ul>`;
+  const lists: Record<string, Partial<typeof START_OF_ICE>> = {
+    "/series/water/": {
+      title: "Water",
+      details: "7 parts",
+      content: itemsOf("Part 1", "Part 2", "Part 3", "Part 4", "Part 5", "and 2 more"),
+    },
+    "/series/short/": { title: "Water", details: "2 parts", content: itemsOf("Part 1", "Part 2") },
+    "/posts/": { title: "Posts", content: itemsOf("Ice", "and more") },
+    "/about/": { title: "About", content: "<p>Who we are.</p>" },
+  };
+  const { rest, preview } = await openArticle(t, { markup: articleWith(Object.keys(lists).map(linkTo).join("")) });
+  for (const [address, list] of Object.entries(lists)) {
+    await rest(articleLink(address));
+    assert.deepEqual(preview(), { place: "On this site", details: "", ...list }, address);
+  }
+});
+
+test("the old address of a page shows the page, also on a copy of the site", async (t) => {
+  const old = "https://published.example/old/ice/";
+  const markup = `<link rel="canonical" href="https://published.example/posts/trip/">${articleWith(linkTo(old))}`;
+  const { rest, preview, loaded } = await openArticle(t, { markup });
+  await rest(articleLink(old));
+  assert.deepEqual(preview(), START_OF_ICE);
+  assert.deepEqual(loaded(), ["/old/ice/", "/posts/ice/"]);
+});
+
+test("a formula in TeX is shown from this page only, where it is set", async (t) => {
+  const markup = articleWith(
+    `${["/posts/sums/#sum", "/posts/sums/#code", "#own"].map(linkTo).join("")}<p id="own">It is \\(a - b\\).</p>`,
+  );
+  const { rest, preview } = await openArticle(t, { markup });
+  await rest(articleLink("/posts/sums/#sum"));
+  assert.equal(preview()?.content, "<p>How to add.</p>");
+  await rest(articleLink("/posts/sums/#code"));
+  assert.equal(preview()?.content, "<p>It is <code>\\(a + b\\)</code>.</p>");
+  put(find("#own"), { top: 2000, bottom: 2020 });
+  await rest(articleLink("#own"));
+  assert.equal(preview()?.content, "<p>It is \\(a - b\\).</p>");
+});
+
+test("a link within the page has a preview only while its target is out of view", async (t) => {
+  const markup = articleWith(`${linkTo("#end")}${heading("end", "The end")}<p>We went home.</p>`);
+  const { pass, rest, preview, loaded } = await openArticle(t, { markup });
+  const [title, text] = [find("#end"), find("#end + p")];
+  const end = { place: "On this page", title: "The end", details: "", content: "<p>We went home.</p>" };
+  const places: [top: number, bottom: number, isShown: boolean][] = [
+    [100, 400, false],
+    [100, 5000, false], // A half of the window is enough of a long section.
+    [600, 900, true],
+    [2000, 2100, true],
+    [-300, 100, true],
+  ];
+  for (const [top, bottom, isShown] of places) {
+    put(title, { top, bottom: top + 30 });
+    put(text, { top: top + 30, bottom });
+    await rest(articleLink("#end"));
+    assert.deepEqual(preview(), isShown ? end : undefined, `${top} to ${bottom}`);
+    move(document.body);
+    await pass(280);
+  }
+  assert.deepEqual(loaded(), []);
+});
+
+test("tools of the page, files and other sites have no previews", async (t) => {
+  const links = [
+    '<a class="footnote-ref" href="/posts/ice/">1</a>',
+    '<a class="heading-anchor" href="/posts/ice/">#</a>',
+    '<a download href="/posts/ice/">Ice</a>',
+    '<a href="/posts/ice/"></a>',
+    '<pre><a href="/posts/ice/">Ice</a></pre>',
+    '<p data-no-preview><a href="/posts/ice/">Ice</a></p>',
+    ...["/ice.pdf", "https://other.example/", "mailto:me@example.com", "/posts/trip/", "#nowhere"].map(linkTo),
+  ];
+  const outside = linkTo("/posts/ice/");
+  const { rest, preview, loaded } = await openArticle(t, { markup: articleWith(links.join("")) + outside });
+  for (const link of document.querySelectorAll("a")) {
+    await rest(link);
+    assert.equal(preview(), undefined, link.outerHTML);
+  }
+  assert.deepEqual(loaded(), []);
+});
+
+test("Escape closes a preview, which comes back when the mouse does", async (t) => {
+  const { pass, rest, preview } = await openArticle(t);
+  const link = find("#page");
+  assert.equal(press(document.body, "Escape").defaultPrevented, false);
+  await rest(link);
+  assert.equal(press(document.body, "Escape").defaultPrevented, true);
+  assert.equal(preview(), undefined);
+  await rest(link);
+  assert.equal(preview(), undefined, "The mouse has only moved on the link");
+  move(document.body);
+  await pass(280);
+  await rest(link);
+  assert.deepEqual(preview(), START_OF_ICE);
+});
+
+test("a press, a scroll and a visit to another page close a preview", async (t) => {
+  const { rest, preview } = await openArticle(t);
+  const link = find("#page");
+  const actions = [
+    () => link.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })),
+    () => window.dispatchEvent(new Event("scroll")),
+    () => window.dispatchEvent(new Event("resize")),
+    comeBack,
+  ];
+  for (const [at, act] of actions.entries()) {
+    move(document.body);
+    await rest(link);
+    assert.deepEqual(preview(), START_OF_ICE, `Before action ${at}`);
+    act();
+    assert.equal(preview(), undefined, `After action ${at}`);
+  }
+
+  await rest(link);
+  find(".link-preview__text").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  assert.deepEqual(preview(), START_OF_ICE, "A press on the preview itself can select its text");
+});
+
+test("a finger, and a mouse that selects text, open nothing", async (t) => {
+  const { rest, loaded } = await openArticle(t);
+  await rest(find("#page"), { pointerType: "touch" });
+  await rest(find("#page"), { buttons: 1 });
+  assert.deepEqual(loaded(), []);
+});
+
+test("the keyboard shows a preview after a longer moment, and the focus stays on the link", async (t) => {
+  const { pass, preview } = await openArticle(t);
+  const [first, second] = [find("#page"), find("#part")];
+  first.focus();
+  await pass(120);
+  await pass(679);
+  assert.equal(preview(), undefined);
+  await pass(1);
+  assert.deepEqual(preview(), START_OF_ICE);
+  assert.equal(document.activeElement, first);
+  move(document.body);
+  await pass(1000);
+  assert.deepEqual(preview(), START_OF_ICE, "The mouse was not what has opened it");
+
+  second.focus();
+  assert.equal(preview(), undefined);
+  window.dispatchEvent(new Event("scroll")); // The browser brings the link into view.
+  await pass(120);
+  await pass(680);
+  assert.equal(preview()?.title, "Melting");
+  window.dispatchEvent(new Event("scroll"));
+  assert.equal(preview(), undefined);
+});
+
+test("the reader can turn the previews off in one of them, and on again with the switch", async (t) => {
+  const { pass, rest, preview, loaded } = await openArticle(t);
+  await rest(find("#page"));
+  click(find(".link-preview__off"));
+  await settle();
+  assert.equal(preview(), undefined);
+  assert.equal(setting().checked, false);
+  assert.equal(localStorage.getItem("hf-link-previews"), "off");
+  assert.equal(message(), "Link previews are off. Press L to turn them on again.");
+  await pass(5000);
+  assert.equal(message(), "");
+  await rest(find("#part"));
+  assert.equal(preview(), undefined);
+
+  click(setting());
+  await settle();
+  assert.equal(message(), "Link previews are on.");
+  await rest(find("#page"));
+  assert.deepEqual(preview(), START_OF_ICE);
+  assert.deepEqual(loaded(), ["/posts/ice/"]);
+});
+
+test("a reader without single keys is told about the switch", async (t) => {
+  await openArticle(t);
+  document.documentElement.dataset.singleKeyShortcuts = "off";
+  click(setting());
+  await settle();
+  assert.equal(message(), "Link previews are off. The list of keyboard shortcuts has a switch for them.");
+});
+
+test("there is no message while the switch itself is in view", async (t) => {
+  await openArticle(t);
+  find<HTMLDialogElement>("dialog").open = true;
+  click(setting());
+  await settle();
+  assert.equal(message(), "");
+  assert.equal(localStorage.getItem("hf-link-previews"), "off");
+});
+
+test("the choice holds on the next page, and follows other tabs", async (t) => {
+  const { rest, preview } = await openArticle(t, { stored: "off" });
+  assert.equal(setting().checked, false);
+  await rest(find("#page"));
+  assert.equal(preview(), undefined);
+
+  localStorage.setItem("hf-link-previews", "on");
+  window.dispatchEvent(Object.assign(new Event("storage"), { key: "hf-link-previews" }));
+  assert.equal(setting().checked, true);
+  await rest(find("#part"));
+  assert.equal(preview()?.title, "Melting");
+
+  localStorage.setItem("hf-link-previews", "off");
+  comeBack();
+  assert.equal(setting().checked, false);
+});
+
+test("a preview has no button to turn them off on a site without the switch", async (t) => {
+  const { rest, preview } = await openArticle(t, { markup: articleWith(linkTo("/posts/ice/")) });
+  await rest(articleLink("/posts/ice/"));
+  assert.deepEqual(preview(), START_OF_ICE);
+  assert.equal(document.querySelector("button"), null);
+});
+
+test("a preview stands above its link, or below it, and always inside the window", async (t) => {
+  const { pass, rest } = await openArticle(t);
+  const link = find("#page");
+  resize(document.documentElement, { clientWidth: 1000, clientHeight: 800 });
+  await rest(link);
+  const box = find("#link-preview");
+  put(box, { width: 400, height: 200 });
+  const place = (): string[] =>
+    ["space", "top", "bottom", "left"].map((name) => box.style.getPropertyValue(`--link-preview-${name}`));
+
+  const placeFor = async (rect: Partial<DOMRect>, clientX: number): Promise<string[]> => {
+    put(link, rect);
+    move(document.body);
+    await pass(280);
+    await rest(link, { clientX });
+    return place();
+  };
+  assert.deepEqual(await placeFor({ top: 500, bottom: 520 }, 320), ["478px", "auto", "310px", "280px"]);
+  assert.deepEqual(await placeFor({ top: 100, bottom: 120 }, 5), ["658px", "130px", "auto", "12px"]);
+  assert.deepEqual(await placeFor({ top: 100, bottom: 120 }, 990), ["658px", "130px", "auto", "588px"]);
+
+  move(document.body);
+  await pass(280);
+  put(link, { top: 500, bottom: 520, left: 300 });
+  link.focus();
+  await pass(120);
+  await pass(680);
+  assert.deepEqual(place(), ["478px", "auto", "310px", "300px"]);
+});
+
+test("a page that did not load is asked for again, but one with nothing to show is not", async (t) => {
+  let isOnline = false;
+  const { rest, preview, loaded } = await openArticle(t, {
+    markup: articleWith(["/posts/ice/", "/bare/", "/missing/"].map(linkTo).join("")),
+    answer: (url) => {
+      if (!isOnline) throw new TypeError("Failed to fetch");
+      return pageAt(url);
+    },
+  });
+  await rest(articleLink("/posts/ice/"));
+  assert.equal(preview(), undefined);
+  isOnline = true;
+  await rest(articleLink("/bare/"));
+  await rest(articleLink("/missing/"));
+  await rest(articleLink("/posts/ice/"));
+  assert.deepEqual(preview(), START_OF_ICE);
+  await rest(articleLink("/bare/"));
+  await rest(articleLink("/missing/"));
+  assert.equal(preview(), undefined);
+  assert.deepEqual(loaded(), ["/posts/ice/", "/bare/", "/missing/", "/posts/ice/"]);
+});
+
+test("nothing is loaded for a reader who saves data", async (t) => {
+  const markup = articleWith(`${linkTo("/posts/ice/")}${linkTo("#end")}<p id="end">The end.</p>`);
+  const { rest, preview, loaded } = await openArticle(t, { markup });
+  Object.defineProperty(navigator, "connection", { value: { saveData: true } });
+  await rest(articleLink("/posts/ice/"));
+  assert.deepEqual(loaded(), []);
+  put(find("#end"), { top: 2000, bottom: 2020 });
+  await rest(articleLink("#end"));
+  assert.equal(preview()?.content, "<p>The end.</p>");
+});
+
+test("without popovers, links stay as they are", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const page = openPage(t, ARTICLE);
+  const requests = answerFetches(t, pageAt);
+  await page.run("link-previews.ts");
+  move(find("#page"));
+  t.mock.timers.tick(1000);
+  await settle();
+  assert.deepEqual(requests, []);
+});

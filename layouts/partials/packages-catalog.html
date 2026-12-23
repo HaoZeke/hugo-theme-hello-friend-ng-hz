@@ -138,7 +138,7 @@
 {{- $hRetOpen := printf `<h%d class="pkg-row__name">` $hRet | safeHTML -}}
 {{- $hRetClose := printf `</h%d>` $hRet | safeHTML -}}
 
-<section class="packages-catalog no-sembr" aria-label="{{ $ariaLabel }}" data-packages-catalog data-total="{{ $total }}">
+<section class="packages-catalog no-sembr" aria-label="{{ $ariaLabel }}" data-packages-catalog data-no-preview data-total="{{ $total }}">
   <header class="packages-mast">
     <p class="packages-kicker">{{ $kicker }}</p>
     {{- with $data.intro }}

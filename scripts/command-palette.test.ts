@@ -258,7 +258,10 @@ test("commands lead to the parts of a page and to the rest of its series", async
 });
 
 test("copying keeps the palette open, and other actions close it first", async (t) => {
-  await openSite(t, { address: "https://example.com/posts/demo/", markup: '<button id="toggleTheme"></button>' });
+  await openSite(t, {
+    address: "https://example.com/posts/demo/",
+    markup: '<button id="toggleTheme"></button><input type="checkbox" id="link-previews-enabled">',
+  });
   const copied: string[] = [];
   const writeText = async (text: string): Promise<void> => void copied.push(text);
   Object.defineProperty(navigator, "clipboard", { value: { writeText } });
@@ -280,6 +283,13 @@ test("copying keeps the palette open, and other actions close it first", async (
   press(input(), "Enter");
   assert.equal(toggles, 1);
   assert.equal(dialog().open, false);
+
+  const previews = find<HTMLInputElement>("#link-previews-enabled");
+  previews.addEventListener("change", () => wasOpen.push(dialog().open));
+  await search("previews", "1 match");
+  press(input(), "Enter");
+  assert.equal(previews.checked, true);
+  assert.deepEqual(wasOpen, [false, false]);
 });
 
 test("the arrow keys go round, and Page Up and Page Down stop at the ends", async (t) => {

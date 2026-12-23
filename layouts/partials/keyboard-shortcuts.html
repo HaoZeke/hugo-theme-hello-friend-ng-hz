@@ -1,4 +1,5 @@
 {{- if ne .Site.Params.keyboardShortcuts false -}}
+{{- $hasPreviews := partial "link-previews-active.html" . -}}
 <dialog id="keyboard-shortcuts-dialog" class="shortcuts-dialog" aria-labelledby="shortcuts-dialog-title" data-pagefind-ignore>
   <div class="shortcuts-dialog__panel">
     <div class="shortcuts-dialog__header">
@@ -22,6 +23,12 @@
         <dd>{{ i18n "shortcutToggleSnapper" | default "Toggle one sentence per line" }}</dd>
       </div>
       {{- end }}
+      {{- if $hasPreviews }}
+      <div class="shortcuts-dialog__row">
+        <dt><kbd>l</kbd></dt>
+        <dd>{{ i18n "shortcutToggleLinkPreviews" | default "Turn link previews on or off" }}</dd>
+      </div>
+      {{- end }}
       <div class="shortcuts-dialog__row">
         <dt><kbd>?</kbd></dt>
         <dd>{{ i18n "shortcutShowHelp" | default "Show or hide keyboard shortcuts" }}</dd>
@@ -32,9 +39,15 @@
       </div>
     </dl>
     <div class="shortcuts-dialog__prefs">
+      {{- if $hasPreviews }}
+      <label class="shortcuts-dialog__toggle" for="link-previews-enabled">
+        <input type="checkbox" id="link-previews-enabled" checked>
+        <span>{{ i18n "enableLinkPreviews" | default "Show a preview when the mouse rests on a link" }}</span>
+      </label>
+      {{- end }}
       <label class="shortcuts-dialog__toggle" for="shortcuts-enabled">
         <input type="checkbox" id="shortcuts-enabled" checked>
-        <span>{{ i18n "enableSingleKeyShortcuts" | default "Enable single-key shortcuts (/, t, s, ?)" }}</span>
+        <span>{{ i18n "enableSingleKeyShortcuts" | default "Enable single-key shortcuts" }}</span>
       </label>
     </div>
   </div>

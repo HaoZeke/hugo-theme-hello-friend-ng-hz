@@ -146,6 +146,10 @@ enableMissingTranslationPlaceholders = false
 [params.ogCard]
   enable = true
 
+# Shows what a link to another page of the site leads to while the mouse rests on it
+[params.linkPreviews]
+  enable = true
+
 [params.author]
   name = "Jane Doe"
   byline = "Jane Doe"
