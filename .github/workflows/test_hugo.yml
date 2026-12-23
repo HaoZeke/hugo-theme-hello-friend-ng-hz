@@ -414,6 +414,32 @@ jobs:
           build
           if grep 'does not read assets/js/' "$site/build.log"; then exit 1; fi
 
+      - name: Verify that a site gets the whole theme when Hugo downloads it as a module
+        # Only commits that are in this repository can be downloaded.
+        if: github.repository == 'HaoZeke/hugo-theme-hello-friend-ng-hz' && github.event_name != 'pull_request'
+        env:
+          HUGO_PARAMS_DATAFORMAT: capnp
+          HUGO_PARAMS_SEARCH_BACKEND: docsearch
+          HUGO_PARAMS_ALGOLIA_APPID: EXAMPLE
+          HUGO_PARAMS_ALGOLIA_INDEXNAME: posts
+          HUGO_PARAMS_ALGOLIA_APIKEY: example
+        run: |
+          set -euo pipefail
+          sites="$(mktemp -d)"
+          for way in folder module; do
+            mkdir "$sites/$way"
+            cp -r exampleSite/{assets,content,data,static} "$sites/$way"
+            sed -E '/^theme(sDir)? *=/d' exampleSite/config.toml > "$sites/$way/config.toml"
+          done
+          hugo --source "$sites/folder" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
+          module="$(sed -n 's/^module //p' go.mod)"
+          cd "$sites/module"
+          hugo mod init example.com/site
+          hugo mod get "$module@$GITHUB_SHA"
+          hugo --theme "$module"
+          # A download has no folder with the name "vendor", for example, and no symbolic links.
+          diff -r "$sites/folder/public" "$sites/module/public"
+
       - name: Verify build outputs
         run: |
           set -euo pipefail
