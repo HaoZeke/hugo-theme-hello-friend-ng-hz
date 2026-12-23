@@ -14,6 +14,8 @@ interface Mention {
   "wm-received"?: string;
   published?: string;
   url?: string;
+  /** The title of the page that it comes from. */
+  name?: string;
   author?: { name?: string; url?: string; photo?: string };
   content?: { text: string };
   rsvp?: string;
@@ -29,6 +31,10 @@ type Fields = Record<string, unknown>;
 
 const PROPERTIES = ["like-of", "repost-of", "bookmark-of", "rsvp", "in-reply-to", "mention-of"];
 const RSVPS = ["yes", "no", "maybe", "interested"];
+
+/** Tags that end a line, so that the words on both sides of them do not touch. */
+const BLOCK =
+  /<\/?(?:article|aside|blockquote|br|d[dlt]|div|fig\w+|h[1-6r]|li|[ou]l|p|pre|section|table|t[dhr])\b[^>]*>/gi;
 
 /**
  * Adds new mentions to those in a file. The later version of a mention stays, and a mention that
@@ -91,6 +97,7 @@ function cleanMention(item: Fields): Mention | undefined {
     "wm-received": cleanText(item["wm-received"], 64),
     published: cleanText(item.published, 64),
     url: safeAddress(item.url),
+    name: cleanText(text(item.name).replace(/\s+/g, " "), 300),
     author: cleanAuthor(item.author),
     content: cleanContent(item.content),
     rsvp: property === "rsvp" && RSVPS.includes(rsvp) ? rsvp : undefined,
@@ -112,14 +119,16 @@ function cleanAuthor(value: unknown): Mention["author"] {
   return Object.values(author).some(Boolean) ? author : undefined;
 }
 
+/** The text of the HTML, if there is any. In the plain text of the service, two blocks have no space between them. */
 function cleanContent(value: unknown): Mention["content"] {
   if (!isRecord(value)) return undefined;
-  const plain = cleanText(value.text, 4000) ?? cleanText(textOfHtml(text(value.html)), 4000);
+  const plain = cleanText(textOfHtml(text(value.html)), 4000) ?? cleanText(value.text, 4000);
   return plain ? { text: plain } : undefined;
 }
 
 function textOfHtml(html: string): string {
-  const withoutTags = html.replace(/<(script|style)\b[^>]*>.*?<\/\1>/gis, " ").replace(/<[^>]+>/g, " ");
+  const withoutScripts = html.replace(/<(script|style)\b[^>]*>.*?<\/\1>/gis, " ");
+  const withoutTags = withoutScripts.replace(BLOCK, " ").replace(/<[^>]+>/g, "");
   return decodeEntities(withoutTags, "").replace(/\s+/g, " ");
 }
 

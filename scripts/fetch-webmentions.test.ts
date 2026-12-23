@@ -104,15 +104,24 @@ test("a text loses its control characters, and what is over the limit", () => {
   assert.deepEqual(texts, [64, 64, 199, 3999].map((length) => "word ".repeat(1000).slice(0, length)));
 });
 
-test("HTML becomes text when a mention has no plain text", () => {
+test("the text of a mention comes from its HTML, with a space between two blocks", () => {
   const texts = {
-    "<script>alert(1)</script><p>Hello <b>world</b></p>": "Hello world",
+    "<script>alert(1)</script><p>Hello <b>w</b>orld</p>": "Hello world",
+    "<h2>Setup</h2><p>One<br>two</p><ul><li>three</li><li>four</li></ul>": "Setup One two three four",
     "<p>A&nbsp;&amp;&nbsp;B: &lt;code&gt; &quot;hi&quot; &apos;ok&apos; &#39;s&#39;</p>": `A & B: <code> "hi" 'ok' 's'`,
     "&#65; &#x62; &#x1F422; &amp;lt;safe&amp;gt; &#99999999; &#xD800;": "A b \u{1F422} &lt;safe&gt;",
   };
   for (const [html, text] of Object.entries(texts)) assert.equal(clean({ content: { html } })?.content?.text, text);
-  assert.equal(clean({ content: { text: "Plain", html: "<p>Rich</p>" } })?.content?.text, "Plain");
-  assert.equal(clean({ content: { html: "<img src=a.png>" } })?.content, undefined);
+  const image = "<img src=a.png>";
+  assert.equal(clean({ content: { text: "SetupOne", html: "<h2>Setup</h2><p>One</p>" } })?.content?.text, "Setup One");
+  assert.equal(clean({ content: { text: "Plain", html: image } })?.content?.text, "Plain");
+  assert.equal(clean({ content: { html: image } })?.content, undefined);
+});
+
+test("a mention keeps the title of its page on one line", () => {
+  assert.equal(clean({ name: " Notes on\n  a demo\0 " })?.name, "Notes on a demo");
+  assert.equal(clean({ name: "word ".repeat(100) })?.name, "word ".repeat(60).trim());
+  for (const name of [null, " ", ["Notes"], { text: "Notes" }]) assert.equal(clean({ name })?.name, undefined);
 });
 
 test("only an RSVP has an answer to an invitation, and only one that exists", () => {
@@ -254,6 +263,7 @@ test("a file has the known fields of a mention, always in the same order", async
     "wm-received": "2026-11-16T09:00:00Z",
     published: "2026-11-16T08:00:00Z",
     url: "https://alice.example/reply",
+    name: "Notes on a demo",
     author: { name: "Alice", url: "https://alice.example/", photo: "https://alice.example/a.png" },
     content: { text: "Hello world" },
     rsvp: "yes",
