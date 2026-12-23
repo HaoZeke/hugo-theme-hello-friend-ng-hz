@@ -954,6 +954,11 @@ def _serialize_xhtml_node(
     attrs_out: list[tuple[str, str]] = []
     seen_attrs: set[str] = set()
 
+    if tag == "img" and packed_src:
+        # The reader on the site loads the image from there, not from the book.
+        attrs_out.append(("data-src", _site_address(raw_src, packed_src, page_url_path, base_path)))
+        seen_attrs.add("data-src")
+
     if tag == "svg" and node.attr("xmlns") is None:
         attrs_out.append(("xmlns", "http://www.w3.org/2000/svg"))
         seen_attrs.add("xmlns")
@@ -1046,6 +1051,22 @@ def _serialize_xhtml_node(
     return f"<{tag}{attr_str}>{inner}</{tag}>{gap}"
 
 
+def _quote_path(path: str) -> str:
+    return urllib.parse.quote(path, safe="/%:@!$&'()*+,;=~")
+
+
+def _site_address(src: str, packed: str, page_url_path: str, base_path: str) -> str:
+    """Return where the site keeps the packed file of an image, without the name of the server."""
+    page_url = "http://site.invalid" + urllib.parse.quote(base_path + page_url_path)
+    parsed = urllib.parse.urlparse(urllib.parse.urljoin(page_url, src))
+    stem, ext = posixpath.splitext(parsed.path)
+    packed_ext = posixpath.splitext(packed)[1]
+    if ext.lower() != packed_ext:
+        # The book holds the copy beside it, in a format that every e-reader shows.
+        parsed = parsed._replace(path=stem + packed_ext, query="")
+    return urllib.parse.urlunparse(parsed._replace(scheme="", netloc="", path=_quote_path(parsed.path), fragment=""))
+
+
 def _rewrite_href(
     href: str,
     page_url_path: str,
@@ -1079,7 +1100,7 @@ def _rewrite_href(
                 return h if h.startswith("#") else f"{chapter}#{parsed.fragment}"
         if not base_origin:
             return chapter or h
-    return urllib.parse.urlunparse(parsed._replace(path=urllib.parse.quote(parsed.path, safe="/%:@!$&'()*+,;=~")))
+    return urllib.parse.urlunparse(parsed._replace(path=_quote_path(parsed.path)))
 
 
 def _normalize_iso_timestamp(raw: str) -> str:
