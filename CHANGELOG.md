@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.3.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.2.3..v4.3.0) - 2026-12-23
+#### Features
+- (**seo**) draw share cards with date, title, authors and site - ([3e791b2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/3e791b2f345d2731b00eb561fdea7689847bd0c1)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**seo**) keep notes, code and footnote numbers out of descriptions - ([e1db411](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e1db4117924900d9a4fa0615da7e232d4a27c8ec)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**seo**) look for text outside the margins of share cards - ([cd4c5b0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/cd4c5b04d80e38e245f3f392363b44233694be72)) - [@HaoZeke](https://github.com/HaoZeke)
+#### CI & Automation
+- audit history for files at or above 1M - ([6d836f6](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6d836f669405a37866c68bfc63ae3749b2acb819)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.2.3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.2.2..v4.2.3) - 2026-12-23
 #### Bug Fixes
 - (**seo**) end the description of a page at its first heading - ([1f5e078](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/1f5e078c2f29f6145796cbc9df37aa8ce921faa6)) - [@HaoZeke](https://github.com/HaoZeke)
