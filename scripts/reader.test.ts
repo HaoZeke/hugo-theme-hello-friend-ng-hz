@@ -1,0 +1,313 @@
+// The page of the reader as a whole: its shelf, and an open book with its address, its history and
+// the place that the browser keeps.
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { Progress } from "../assets/js/lib/reader/progress.ts";
+import type { TestChapter } from "./test-support/epub.ts";
+import { click, expectElement, find, press, settle, textsOf, type } from "./test-support/page.ts";
+import { linesOf, openReader } from "./test-support/reader.ts";
+
+const SITE = "https://example.com";
+const CHAPTERS: TestChapter[] = [
+  {
+    post: `${SITE}/posts/heat/`,
+    title: "Heat",
+    body: `<p>${linesOf(20)}</p><h2 id="sun">The sun</h2><p>It is warm. See <a href="ch02.xhtml#moon">the moon</a>.</p>`,
+    headings: { sun: "The sun" },
+  },
+  {
+    post: `${SITE}/posts/light/`,
+    title: "Light",
+    body: `<p>${linesOf(12)}</p><h2 id="moon">The moon</h2>
+      <p>It is bright. <img src="images/curve.png" data-src="/images/curve.png" alt="A curve" /></p>`,
+    headings: { moon: "The moon" },
+  },
+];
+
+const chapterOnPage = (): string | null => find("[data-reader-chapter]").textContent;
+const keptPlace = (): Progress => JSON.parse(localStorage.getItem("hf-book:physics") ?? "{}");
+
+function linkCalled(text: string): HTMLAnchorElement {
+  const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-reader-text] a")];
+  const link = links.find(({ textContent }) => textContent === text);
+  assert.ok(link, `No link is called ${text}`);
+  return link;
+}
+
+async function goBack(): Promise<void> {
+  history.back();
+  await settle();
+}
+
+test("without a book in the address, the page shows its shelf", async (t) => {
+  const { requests } = await openReader(t, CHAPTERS, { query: "" });
+  assert.equal(document.documentElement.dataset.reading, undefined);
+  assert.equal(find("[data-reader-unknown]").hidden, true);
+  assert.deepEqual(requests, []);
+});
+
+test("a book that is not on the shelf is not looked for", async (t) => {
+  const { requests } = await openReader(t, CHAPTERS, { query: "?book=gone" });
+  assert.equal(document.documentElement.dataset.reading, undefined);
+  assert.equal(find("[data-reader-unknown]").hidden, false);
+  assert.deepEqual(requests, []);
+});
+
+test("a book opens at its start", async (t) => {
+  const { requests, inView } = await openReader(t, CHAPTERS);
+  assert.deepEqual(requests.map(({ url }) => url), [`${SITE}/epub/series-physics.epub`]);
+  assert.equal(find("[data-reader]").dataset.state, "open");
+  assert.equal(document.title, "Heat · Physics :: Example — A site");
+  assert.deepEqual(textsOf("[data-reader-bar] p span"), ["Physics", "Heat"]);
+  assert.equal(find("a[data-reader-epub]").getAttribute("href"), "/epub/series-physics.epub");
+  assert.equal(find("a[data-reader-posts]").getAttribute("href"), "/series/physics/");
+  assert.match(inView(), /^\s*Heat/);
+  assert.equal(location.search, "?book=physics&chapter=heat");
+});
+
+test("a book opens where the reader has left it", async (t) => {
+  const first = await openReader(t, CHAPTERS);
+  assert.equal(keptPlace().offset, 0);
+  for (let page = 0; page < 3; page += 1) press(document.body, "ArrowRight");
+  const left = first.inView();
+  assert.equal(keptPlace().offset, 0, "the place is not kept while he turns the pages");
+  t.mock.timers.tick(500);
+  assert.equal(keptPlace().offset, 150);
+
+  const next = await openReader(t, CHAPTERS, { kept: JSON.stringify(keptPlace()) });
+  assert.equal(next.inView(), left);
+});
+
+test("the place is kept at once when the reader leaves the page", async (t) => {
+  await openReader(t, CHAPTERS);
+  press(document.body, "ArrowRight");
+  document.dispatchEvent(new Event("visibilitychange"));
+  assert.equal(keptPlace().offset, 0);
+  Object.defineProperty(document, "visibilityState", { value: "hidden" });
+  document.dispatchEvent(new Event("visibilitychange"));
+  assert.equal(keptPlace().offset, 50);
+});
+
+test("an address leads to a chapter, or to a place in it", async (t) => {
+  const kept = JSON.stringify({ chapter: "light", offset: 100, words: "", share: 0.6, at: 1 });
+  const visit = async (query: string): Promise<string> => {
+    const { inView } = await openReader(t, CHAPTERS, { query, kept });
+    return `${chapterOnPage()}: ${inView()}`;
+  };
+  const left = await visit("?book=physics");
+  assert.match(left, /^Light: .*0006/);
+  assert.equal(await visit("?book=physics&chapter=light"), left);
+  assert.equal(await visit("?book=physics&chapter=gone"), left);
+  assert.match(await visit("?book=physics&chapter=light#moon"), /^Light: [^]*The moon/);
+  assert.match(await visit("?book=physics&chapter=heat"), /^Heat: \s*Heat/);
+  assert.match(await visit("?book=physics&chapter=heat#sun"), /^Heat: [^]*The sun/);
+});
+
+test("a link in the book leads to its place, and the Back button leads back", async (t) => {
+  const { inView } = await openReader(t, CHAPTERS, { query: "?book=physics&chapter=heat#sun" });
+  const before = inView();
+  assert.equal(click(linkCalled("the moon")).defaultPrevented, true);
+  assert.equal(chapterOnPage(), "Light");
+  assert.match(inView(), /The moon/);
+  assert.equal(location.search + location.hash, "?book=physics&chapter=light#moon");
+  expectElement(document.activeElement, find("#moon"));
+
+  await goBack();
+  assert.equal(chapterOnPage(), "Heat");
+  assert.equal(inView(), before);
+  assert.equal(document.title, "Heat · Physics :: Example — A site");
+  assert.equal(location.search + location.hash, "?book=physics&chapter=heat#sun");
+});
+
+test("the browser follows links that lead out of the book, or into another tab", async (t) => {
+  await openReader(t, CHAPTERS);
+  assert.equal(click(linkCalled("the moon"), { ctrlKey: true }).defaultPrevented, false);
+  assert.equal(click(linkCalled("Open the post")).defaultPrevented, false);
+  assert.equal(chapterOnPage(), "Heat");
+});
+
+test("the pages of the next chapter follow the last one, and leave no steps for the Back button", async (t) => {
+  const { inView } = await openReader(t, CHAPTERS);
+  const steps = history.length;
+  const status = find("[data-reader-status]");
+  press(document.body, "End");
+  const last = inView();
+  assert.match(last, /Light\n$/, "the last line leads to the next chapter");
+
+  press(document.body, "ArrowRight");
+  assert.match(inView(), /^\s*Light/);
+  await settle();
+  assert.match(status.textContent ?? "", /^Light, Page 1 of \d+$/);
+  press(document.body, "ArrowRight");
+  await settle();
+  assert.match(status.textContent ?? "", /^Page 2 of \d+$/);
+  press(document.body, "ArrowLeft");
+  press(document.body, "ArrowLeft");
+  assert.equal(inView(), last);
+  assert.equal(history.length, steps);
+});
+
+test("the book ends on its last page, which leads to the shelf", async (t) => {
+  const { inView } = await openReader(t, CHAPTERS, { query: "?book=physics&chapter=light" });
+  press(document.body, "End");
+  assert.equal(find(".reader__place-share").textContent, "100 %");
+  const last = inView();
+  click(find("[data-reader-next]"));
+  assert.equal(inView(), last);
+  t.mock.timers.tick(500);
+  assert.equal(keptPlace().share, 1);
+  assert.equal(linkCalled("All books").getAttribute("href"), "/read/");
+  assert.equal(click(linkCalled("All books")).defaultPrevented, false);
+});
+
+test("keys lead from chapter to chapter", async (t) => {
+  await openReader(t, CHAPTERS);
+  press(document.body, "p");
+  assert.equal(chapterOnPage(), "Heat");
+  press(document.body, "n");
+  press(document.body, "n");
+  assert.equal(chapterOnPage(), "Light");
+  press(document.body, "p");
+  assert.equal(chapterOnPage(), "Heat");
+  await goBack();
+  assert.equal(chapterOnPage(), "Light");
+});
+
+test("keys open the parts of the reader, and change the size of the letters", async (t) => {
+  const { popover } = await openReader(t, CHAPTERS);
+  const contents = find("#reader-contents");
+  press(document.body, "c");
+  assert.equal(contents.hidden, false);
+  press(document.body, "c");
+  assert.equal(contents.hidden, true);
+  press(document.body, "/");
+  expectElement(document.activeElement, find("[data-reader-query]"));
+  press(find("[data-reader-query]"), "o"); // This writes a letter.
+  expectElement(popover(), undefined);
+  press(document.body, "o");
+  assert.equal(popover()?.id, "reader-options");
+  press(find("#reader-size"), "o"); // The slider has the focus now.
+  expectElement(popover(), undefined);
+
+  const { dataset } = find("[data-reader]");
+  press(document.body, "+");
+  assert.equal(dataset.size, "110");
+  press(document.body, "-");
+  press(document.body, "-");
+  assert.equal(dataset.size, "90");
+});
+
+test("the words in view stay there when the text begins to scroll", async (t) => {
+  const { inView } = await openReader(t, CHAPTERS);
+  press(document.body, "ArrowRight");
+  press(document.body, "ArrowRight");
+  const words = inView().slice(0, 20);
+  const scroll = find<HTMLInputElement>('[name="flow"][value="scroll"]');
+  scroll.checked = true;
+  scroll.dispatchEvent(new Event("input", { bubbles: true }));
+  assert.ok(inView().includes(words), inView());
+  assert.equal(find(".reader__place-page").textContent, "");
+  assert.equal(press(document.body, "ArrowDown").defaultPrevented, false, "the browser scrolls");
+
+  const { scrollY } = window;
+  click(find("[data-reader-next]"));
+  assert.equal(chapterOnPage(), "Light");
+  assert.equal(window.scrollY, 0);
+  await goBack();
+  assert.equal(chapterOnPage(), "Heat");
+  assert.equal(window.scrollY, scrollY);
+});
+
+test("the slider leads to every part of the book", async (t) => {
+  await openReader(t, CHAPTERS);
+  const slider = find<HTMLInputElement>("[data-reader-slider]");
+  slider.focus();
+  for (const place of ["700", "900"]) {
+    type(slider, place);
+    slider.dispatchEvent(new Event("change"));
+  }
+  assert.equal(chapterOnPage(), "Light");
+  await goBack();
+  assert.equal(chapterOnPage(), "Heat", "one step back for both moves");
+});
+
+test("on a phone, the match that the reader has chosen takes the place of the search", async (t) => {
+  const { change, inView } = await openReader(t, CHAPTERS);
+  change({ width: 400 });
+  press(document.body, "/");
+  const field = find<HTMLInputElement>("[data-reader-query]");
+  type(field, "bright");
+  press(field, "Enter");
+  assert.equal(find("#reader-search").hidden, true);
+  assert.match(inView(), /bright/);
+  expectElement(document.activeElement, find("[data-reader-text]"));
+  await goBack();
+  assert.match(inView(), /^\s*Heat/);
+});
+
+test("the formulas of a footnote are drawn in the text and beside its number", async (t) => {
+  const body = `<p>It burns.<sup><a href="#fn:1" class="footnote-ref">1</a></sup></p><ol><li id="fn:1">See \\(E\\).</li></ol>`;
+  await openReader(t, [...CHAPTERS, { post: `${SITE}/posts/fire/`, title: "Fire", body }]);
+  const drawn: string[] = [];
+  const typesetPromise = async (formulas: Element[]): Promise<void> => {
+    drawn.push(...formulas.map((formula) => `${formula.textContent} in ${formula.closest("aside, article")?.localName}`));
+  };
+  Object.assign(window, { MathJax: { startup: {}, typesetPromise } });
+  press(document.body, "n");
+  press(document.body, "n");
+  await settle();
+  assert.deepEqual(drawn, ["\\(E\\) in article", "\\(E\\) in aside"]);
+});
+
+test("an image that is open closes when the Back button leads to another place", async (t) => {
+  await openReader(t, CHAPTERS);
+  press(document.body, "n");
+  click(find("[data-reader-text] img"));
+  const viewer = find<HTMLDialogElement>("#article-lightbox");
+  assert.equal(viewer.open, true);
+  await goBack();
+  assert.equal(chapterOnPage(), "Heat");
+  assert.equal(viewer.open, false);
+});
+
+test("the reader can skip the bar, and print a chapter", async (t) => {
+  await openReader(t, CHAPTERS);
+  click(find("[data-reader-skip]"));
+  expectElement(document.activeElement, find("[data-reader-text]"));
+  let prints = 0;
+  Object.assign(window, { print: () => (prints += 1) });
+  click(find("[data-reader-print]"));
+  assert.equal(prints, 1);
+});
+
+test("a browser that takes no more addresses does not stop the reader", async (t) => {
+  const { inView } = await openReader(t, CHAPTERS);
+  history.replaceState = () => {
+    throw new Error("Attempt to use history.replaceState() more than 100 times per 30 seconds");
+  };
+  press(document.body, "ArrowRight");
+  t.mock.timers.tick(500);
+  assert.equal(keptPlace().offset, 50);
+  assert.match(inView(), /0001/);
+});
+
+test("a book that does not load says why, and can be tried again", async (t) => {
+  await openReader(t, CHAPTERS, { answer: () => new Response("", { status: 503 }) });
+  assert.equal(find("[data-reader]").dataset.state, "failed");
+  assert.equal(find("[data-reader-reason]").textContent, "The server answered with 503.");
+  assert.equal(find("a[data-reader-epub]").getAttribute("href"), "/epub/series-physics.epub");
+  let reloads = 0;
+  location.reload = () => void (reloads += 1);
+  click(find("[data-reader-retry]"));
+  assert.equal(reloads, 1);
+});
+
+test("a browser that cannot unpack a book says so", async (t) => {
+  const { DecompressionStream } = globalThis;
+  t.after(() => Object.assign(globalThis, { DecompressionStream }));
+  Object.assign(globalThis, { DecompressionStream: undefined });
+  const { requests } = await openReader(t, CHAPTERS);
+  assert.equal(find("[data-reader-reason]").textContent, "It needs a newer browser.");
+  assert.deepEqual(requests, []);
+});
