@@ -20,6 +20,13 @@ export function withClass(elements: Element[], name: string): Element[] {
   return elements.filter((element) => hasClass(element, name));
 }
 
+/** The <link> elements with a relation, such as "stylesheet". A page may write it in capitals. */
+export function withRelation(elements: Element[], relation: string): Element[] {
+  const hasRelation = (link: Element): boolean =>
+    wordsOf(link, "rel").some((word) => word.toLowerCase() === relation);
+  return withTag(elements, "link").filter(hasRelation);
+}
+
 export function linksIn(element: Element): Element[] {
   return withTag(elementsIn(element), "a");
 }

@@ -4,30 +4,42 @@ import { isDeepStrictEqual } from "node:util";
 import { linkedPath, ownPath, serverPath } from "./addresses.ts";
 import type { Site } from "./site.ts";
 import type { Language } from "./sitemap.ts";
-import { contentsOf, decodeText, rawAttribute, textsOf } from "./xml.ts";
+import { contentsOf, decodeText, rawAttribute, textsOf, withoutCdata } from "./xml.ts";
 
 const STYLESHEET = /<\?xml-stylesheet\b([\s\S]*?)\?>/g;
 const ITEM = /<item\b[^>]*>([\s\S]*?)<\/item>/g;
+/** The text of an item. It can quote markup that says nothing about the item. */
+const BODY = /<(description|content:encoded)\b[^>]*>[\s\S]*?<\/\1>/g;
 const LINK = /<link>([\s\S]*?)<\/link>/g;
 const CATEGORY = /<category\b[^>]*>([\s\S]*?)<\/category>/g;
 const CREATOR = /<dc:creator>([\s\S]*?)<\/dc:creator>/g;
 
 /** Checks the feeds that a language has. Returns their number. */
 export function checkRssFeeds(language: Language, site: Site): number {
-  const folders = ["", ...site.options.sections.map((section) => `/${section}`)];
-  const paths = folders.map((folder) => `${language.prefix}${folder}/index.xml`);
-  const feeds = paths.filter((path) => site.files.exists(path));
-  for (const feed of feeds) checkFeed(feed, language, site);
-  return feeds.length;
+  const { rss, sections } = site.options;
+  if (rss === "skip") return 0;
+  const articles = [...language.articles.keys()];
+  const folders = ["", ...sections.map((section) => `/${section}`)].map((folder) => `${language.prefix}${folder}/`);
+  let feeds = 0;
+  for (const folder of folders) {
+    const feed = `${folder}index.xml`;
+    if (site.files.exists(feed)) {
+      checkFeed(feed, language, site);
+      feeds += 1;
+    } else if (rss === "require" && articles.some((path) => path.startsWith(folder))) {
+      site.report(feed, `missing ${feed}`);
+    }
+  }
+  return feeds;
 }
 
 function checkFeed(feed: string, language: Language, site: Site): void {
-  const xml = site.files.read(feed);
+  const xml = withoutCdata(site.files.read(feed));
   const problem = stylesheetProblem(xml, feed, site);
   if (problem) site.report(feed, problem);
   const items = contentsOf(xml, ITEM);
   if (!items.length && language.articles.size) site.report(feed, "empty RSS feed");
-  for (const item of items) checkItem(item, feed, language, site);
+  for (const item of items) checkItem(item.replace(BODY, ""), feed, language, site);
 }
 
 /** With a stylesheet, a browser shows a feed as a page. Without one, it shows the source. */
@@ -47,7 +59,7 @@ function stylesheetProblem(xml: string, feed: string, site: Site): string | unde
 
 function checkItem(item: string, feed: string, { articles }: Language, site: Site): void {
   const [link] = textsOf(item, LINK);
-  const url = link === undefined ? null : URL.parse(link, site.home);
+  const url = link === undefined ? null : URL.parse(link);
   const path = ownPath(url, site);
   if (path === null) {
     site.report(feed, linkProblem(link, url));
@@ -57,7 +69,11 @@ function checkItem(item: string, feed: string, { articles }: Language, site: Sit
   const categories = textsOf(item, CATEGORY);
   if (!categories.every(Boolean)) report("empty RSS <category>");
   const article = articles.get(path);
-  if (!article) return;
+  if (!article) {
+    const isPage = site.options.rss !== "require" && site.files.exists(path);
+    if (!isPage) site.report(feed, `invalid item ${link}`);
+    return;
+  }
 
   if (article.topics.size && !categories.length) report("missing RSS <category> for tagged article");
   const creators = textsOf(item, CREATOR);

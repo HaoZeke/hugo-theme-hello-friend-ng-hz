@@ -23,8 +23,8 @@ Options:
   --public-dir <dir>       Built Hugo output directory (default: public)
   --site-url <url>         Canonical site base URL, e.g. https://rgoswami.me (or env SITE_URL)
   --sections <list>        Comma-separated section prefixes (default: posts,snippets)
-  --log <file>             Persistent TSV log of sent (source, target) pairs and of targets
-                           without an endpoint (default: .sent_webmentions.log)
+  --log <file>             Persistent TSV log of sent (source, target) pairs, of targets without
+                           an endpoint, and of failures (default: .sent_webmentions.log)
   --max-targets <n>        Maximum new Webmentions to attempt per run (default: 50)
   --max-per-host <n>       Maximum target attempts per host per run, 0 to disable (default: 10)
   --host-delay-ms <n>      Minimum delay in ms between repeated requests to the same host (default: 250)
@@ -33,9 +33,13 @@ Options:
   --dry-run                Discover endpoints and report without sending or updating the log
   -h, --help               Show this help message`;
 
-/** How the log marks a target without an endpoint. Such a target is asked again after a while. */
+const DAY_MS = 24 * 60 * 60 * 1000;
+const LONGEST_WAIT_MS = 30 * DAY_MS;
+
+/** How the log marks a target without an endpoint. Such a target is asked again after the longest wait. */
 const NO_ENDPOINT = "NO_ENDPOINT";
-const NO_ENDPOINT_MS = 30 * 24 * 60 * 60 * 1000;
+/** How the log marks a webmention that failed. It waits for a day, and each time it fails again twice as long. */
+const FAILED = "FAILED";
 
 type Options = NonNullable<ReturnType<typeof readOptions>>;
 
@@ -147,20 +151,30 @@ function linksToOthers(tags: Tag[], pageUrl: string): string[] {
 }
 
 /**
- * Reads what earlier runs found out. A line has the source and the target of a webmention that was
- * sent, or NO_ENDPOINT, a time and a target that took no webmentions then. Other lines are comments.
- * They get into `sent` as well, but are equal to no webmention.
+ * Reads what earlier runs found out, the oldest first. A line has the source and the target of a
+ * webmention that was sent. Behind NO_ENDPOINT and a time it has a target that took no webmentions
+ * then, and behind FAILED and a time a webmention that failed then. Other lines are comments. They
+ * get into `sent` as well, but are equal to no webmention.
  */
-function readLog(path: string): { sent: Set<string>; withoutEndpoint: Set<string> } {
+function readLog(path: string) {
   const sent = new Set<string>();
   const withoutEndpoint = new Set<string>();
+  /** When each webmention that failed gets its next turn, and how long it waits for that. */
+  const failed = new Map<string, { turn: number; wait: number }>();
   const text = existsSync(path) ? readFileSync(path, "utf8") : "";
   for (const line of text.split("\n")) {
-    const [mark, time, target] = line.trim().split("\t");
-    if (mark !== NO_ENDPOINT) sent.add(line.trim());
-    else if (target && Date.now() - Number(time) < NO_ENDPOINT_MS) withoutEndpoint.add(target);
+    const [mark, time, ...addresses] = line.trim().split("\t");
+    const subject = addresses.join("\t");
+    if (mark === NO_ENDPOINT) {
+      if (Date.now() - Number(time) < LONGEST_WAIT_MS) withoutEndpoint.add(subject);
+    } else if (mark === FAILED) {
+      const wait = Math.min(2 * (failed.get(subject)?.wait ?? DAY_MS / 2), LONGEST_WAIT_MS);
+      failed.set(subject, { turn: Number(time) + wait, wait });
+    } else {
+      sent.add(line.trim());
+    }
   }
-  return { sent, withoutEndpoint };
+  return { sent, withoutEndpoint, failed };
 }
 
 /** What reaches out of this process. Tests have their own. */
@@ -195,7 +209,7 @@ export async function sendWebmentions(options: Options, services: Partial<Servic
   const deadline = Date.now() + options.maxDurationMs;
   const network = networkUntil(deadline, options, services);
   const articles = articlesIn(options.publicDir, siteAddress(options.siteUrl, "siteUrl"), options.sections);
-  const { sent, withoutEndpoint } = readLog(options.logFile);
+  const { sent, withoutEndpoint, failed } = readLog(options.logFile);
   // When the log cannot be there, this fails before anything is sent.
   if (!options.dryRun) mkdirSync(dirname(options.logFile), { recursive: true });
   // Several articles can link to the same page. It is asked only once, also when that fails.
@@ -207,6 +221,7 @@ export async function sendWebmentions(options: Options, services: Partial<Servic
     sent: 0,
     skippedExisting: 0,
     skippedNoEndpoint: 0,
+    skippedFailed: 0,
     skippedHostCap: 0,
     noEndpoint: 0,
     failed: 0,
@@ -235,6 +250,7 @@ export async function sendWebmentions(options: Options, services: Partial<Servic
     const attemptsBefore = attempts.get(host) ?? 0;
     if (sent.has(pair)) summary.skippedExisting += 1;
     else if (withoutEndpoint.has(target)) summary.skippedNoEndpoint += 1;
+    else if (Date.now() < (failed.get(pair)?.turn ?? 0)) summary.skippedFailed += 1;
     else if (attemptsBefore >= options.maxPerHost) summary.skippedHostCap += 1;
     else if (summary.pairsChecked >= options.maxTargets || Date.now() >= deadline) break;
     else {
@@ -248,6 +264,9 @@ export async function sendWebmentions(options: Options, services: Partial<Servic
       } else if (outcome === "noEndpoint") {
         withoutEndpoint.add(target);
         record(`${NO_ENDPOINT}\t${Date.now()}\t${target}`);
+      } else if (Date.now() < deadline) {
+        // After the deadline every request fails, and that says nothing about the target.
+        record(`${FAILED}\t${Date.now()}\t${pair}`);
       }
     }
   }
@@ -262,8 +281,8 @@ export function report(summary: Summary, dryRun: boolean): string {
   return (
     `Webmentions${dryRun ? " (dry-run)" : ""}: scanned ${summary.scannedPages} page(s), ` +
     `checked ${summary.pairsChecked} new target(s), sent ${summary.sent}, ` +
-    `skipped ${summary.skippedExisting} already sent, ${summary.skippedNoEndpoint} known to have no endpoint and ` +
-    `${summary.skippedHostCap} over the per-host limit, ` +
+    `skipped ${summary.skippedExisting} already sent, ${summary.skippedNoEndpoint} known to have no endpoint, ` +
+    `${summary.skippedFailed} that failed lately and ${summary.skippedHostCap} over the per-host limit, ` +
     `${summary.noEndpoint} without endpoint, ${summary.failed} failed.` +
     (summary.timedOut ? " Stopped at the run deadline." : "")
   );

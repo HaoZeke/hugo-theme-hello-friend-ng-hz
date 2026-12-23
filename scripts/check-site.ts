@@ -1,5 +1,6 @@
 // Checks a site that Hugo has built, before anybody visits it: its markup, links and anchors,
-// the order of its series, its styles and its feeds. This reads files, and needs no server.
+// what its pages load, the order of its series, its styles and its feeds. This reads files, and
+// needs no server.
 
 import { readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
@@ -10,8 +11,9 @@ import { loadParser } from "./lib/html.ts";
 
 const USAGE = `Usage: node scripts/check-site.ts [publicDir] [options]
 
-Verify HTML, accessibility, internal links, anchors, series order, CSS, and feeds
-for a built Hugo site without starting a server.
+Verify HTML, accessibility, internal links, anchors, the content security policy,
+series order, CSS, the web manifest, and feeds for a built Hugo site without
+starting a server.
 
 Options:
   --sections <list>    Comma-separated article section prefixes (default: posts,snippets)
@@ -22,10 +24,13 @@ Options:
   --no-feed            Skip /feed.json validation even if present
   --feed-limit <n>     Expected maximum item count in /feed.json (default: <= article count)
   --check-rss          Validate /index.xml and /<section>/index.xml when present (default)
+  --require-rss        Require these feeds where there are articles, and only articles in them
   --no-rss             Skip RSS XML feed checks
   --require-404        Require /404.html to exist and pass HTML/link/recovery checks
+  --require-alt        Require text in the alt of every image that screen readers do not skip
   --ignore-css <regex> Skip !important check for local CSS paths matching regex
-  --strict-authors     Require h-entry, p-author, meta[name=author], JSON-LD BlogPosting, and feed author parity
+  --strict-authors     Require h-entry, p-author, meta[name=author], meta[name=prism.genre],
+                       JSON-LD BlogPosting, and feed author parity
   -h, --help           Show this help message`;
 
 interface CommandOptions extends Options {
@@ -46,8 +51,10 @@ export function readOptions(argv: string[]): CommandOptions | undefined {
       "no-feed": { type: "boolean" },
       "feed-limit": { type: "string" },
       "check-rss": { type: "boolean" },
+      "require-rss": { type: "boolean" },
       "no-rss": { type: "boolean" },
       "require-404": { type: "boolean" },
+      "require-alt": { type: "boolean" },
       "ignore-css": { type: "string" },
       "strict-authors": { type: "boolean" },
       help: { type: "boolean", short: "h" },
@@ -59,6 +66,8 @@ export function readOptions(argv: string[]): CommandOptions | undefined {
   const basePath = values["base-path"];
   const feedLimit = values["feed-limit"];
   const ignoreCss = values["ignore-css"];
+  // The one that is given last wins.
+  const isWithoutRss = argv.lastIndexOf("--no-rss") > argv.lastIndexOf("--check-rss");
   return {
     folder: folder || "public",
     sections: sectionsIn(values.sections),
@@ -66,9 +75,9 @@ export function readOptions(argv: string[]): CommandOptions | undefined {
     searchIndex: presenceOf("index", values["require-index"], values["no-index"]),
     jsonFeed: presenceOf("feed", values["require-feed"], values["no-feed"]),
     feedLimit: feedLimit === undefined ? undefined : wholeNumber("--feed-limit", feedLimit, 0),
-    // The one that is given last wins.
-    checkRss: argv.lastIndexOf("--check-rss") >= argv.lastIndexOf("--no-rss"),
+    rss: presenceOf("rss", values["require-rss"], isWithoutRss),
     require404: values["require-404"] ?? false,
+    requireAlt: values["require-alt"] ?? false,
     ignoreCss: ignoreCss ? new RegExp(ignoreCss) : undefined,
     strictAuthors: values["strict-authors"] ?? false,
   };

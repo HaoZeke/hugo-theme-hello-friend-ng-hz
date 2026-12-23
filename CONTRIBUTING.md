@@ -81,7 +81,7 @@ All theme styles must participate in the canonical cascade layer order declared 
 - Test a script the way a reader uses it: open a page with `scripts/test-support/page.ts`, then type, click, and look at the page. `scripts/test-support/network.ts` answers its requests, so tests need no network.
 - Some things only a browser can show: the focus, the Back button, what is downloaded, whether a page stays in its place when the scripts come, and whether the content security policy lets a script run. `npm run test:browser` checks them in Chrome on a built `exampleSite`. Set `SITE` to test another folder or a site that is online, and `CHROME` to use another program. The tests skip what a site does not have. Name that in `WITHOUT`, such as `WITHOUT=DocSearch`, and everything else has to be there.
 - `npm run test:packed-files` compares the packed data files of a built site with the JSON files. [Packed Search Index](docs/customization.md#packed-search-index) says how to write them.
-- `assets/js/capnp/` is generated from `schema/` by the `capnpc-ts` plugin of [capnp-ts](https://github.com/HaoZeke/capnp-ts) `v0.1.2`. Change the schema and generate it again. Only add fields, so that older files stay readable.
+- `assets/js/capnp/` is generated from `schema/` by the `capnpc-ts` plugin of [capnp-ts](https://github.com/HaoZeke/capnp-ts) `v0.1.2`. Change the schema and generate it again. Only add fields, so that older files stay readable. The workflow `typescript.yml` generates the code as well, and compares it. It also compares `assets/third-party/capnp/` with the version of capnp-ts that its `NOTICE` names.
 
 ---
 

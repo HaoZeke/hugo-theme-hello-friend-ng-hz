@@ -18,6 +18,52 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  capnp:
+    name: Files from capnp-ts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Checkout capnp-ts at the commit that the copy of its runtime comes from
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: HaoZeke/capnp-ts
+          ref: 085d98389c8695b4e0d163c95a5c28bbf1c67eec # v0.1.2
+          path: capnp-ts
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+
+      - name: Compare the runtime with its source
+        run: |
+          set -euo pipefail
+          for file in assets/third-party/capnp/*.ts; do
+            name="${file##*/}"
+            # NOTICE says what is different in these two.
+            case "${name}" in builder.ts | index.ts) continue ;; esac
+            diff -u "capnp-ts/packages/runtime/src/${name}" "${file}"
+          done
+
+      - name: Generate the code for the data files, and compare it
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends capnproto
+          mkdir -p capnp-ts/node_modules/@haozeke "${RUNNER_TEMP}/generated"
+          ln -s ../.. capnp-ts/node_modules/@haozeke/capnp
+          capnp compile -o- schema/site_data.capnp > "${RUNNER_TEMP}/site_data.request"
+          plugin="${PWD}/capnp-ts/packages/codegen/src/plugin.ts"
+          cd "${RUNNER_TEMP}/generated"
+          node --experimental-transform-types --no-warnings "${plugin}" ../site_data.request
+          diff -u site_data.ts "${GITHUB_WORKSPACE}/assets/js/capnp/site_data.ts"
+
   check:
     name: Node.js ${{ matrix.node }}
     runs-on: ubuntu-24.04
@@ -87,7 +133,11 @@ jobs:
           set -euo pipefail
           hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --minify --gc
           node scripts/encode-site-data.ts exampleSite/public data/write-access.json
+          python3 scripts/build_epub.py --site exampleSite/public --all-series --out-dir exampleSite/public/epub
           node scripts/prepare-snapper.ts exampleSite/public --wasm scripts/test-support/snapper
+
+      - name: Check the pages, and that every file they name is there
+        run: node scripts/check-site.ts exampleSite/public --sections=posts,notes --require-index
 
       - name: Read the packed data files with the script that the pages name
         run: SITE=exampleSite/public npm run test:packed-files

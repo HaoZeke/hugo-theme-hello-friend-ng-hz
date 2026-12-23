@@ -13,7 +13,7 @@ import {
   withTag,
   wordsOf,
 } from "../elements.ts";
-import type { Report } from "./site.ts";
+import type { Options, Report } from "./site.ts";
 import { usesImportant } from "./styles.ts";
 
 const WITH_ADDRESS = ["href", "src", "action", "formaction"];
@@ -28,14 +28,14 @@ const DATA_TYPES = [
   "speculationrules",
 ];
 const FORM_FIELDS = ["button", "input", "meter", "output", "progress", "select", "textarea"];
-/** The ends of a display in TeX: \[ and \], or \begin{…} and \end{…}. */
-const DISPLAY_ENDS = /(?<!\\)\\(?:([[\]])|(begin|end)\{([a-zA-Z*]+)\})/g;
+/** The ends of a display in TeX: \[ and \], or \begin{…} and \end{…}. Two backslashes before them end a line. */
+const DISPLAY_ENDS = /(?<!\\)(?:\\\\)*\\(?:([[\]])|(begin|end)\{([a-zA-Z*]+)\})/g;
 
-export function checkMarkup(elements: Element[], report: Report): void {
+export function checkMarkup(elements: Element[], { requireAlt }: Options, report: Report): void {
   checkIds(elements, report);
   checkAttributes(elements, report);
   checkInlineCode(elements, report);
-  checkImages(elements, report);
+  checkImages(elements, requireAlt, report);
   checkCheckboxes(elements, report);
   checkDialogs(elements, report);
   if (withTag(elements, "p").some(splitsDisplay)) report("split display math delimiter");
@@ -67,11 +67,14 @@ function checkInlineCode(elements: Element[], report: Report): void {
   if (styles.some(usesImportant)) report("inline <style> uses !important");
 }
 
-function checkImages(elements: Element[], report: Report): void {
+/** An empty text marks an image as decoration, which `needsText` does not accept. */
+function checkImages(elements: Element[], needsText: boolean, report: Report): void {
   for (const image of withTag(elements, "img")) {
     const isDecoration =
       ["presentation", "none"].includes(attribute(image, "role") ?? "") || attribute(image, "aria-hidden") === "true";
-    if (attribute(image, "alt") === undefined && !isDecoration) report(`missing alt for ${attribute(image, "src")}`);
+    const alt = attribute(image, "alt");
+    const isMissing = needsText ? !alt?.trim() : alt === undefined;
+    if (isMissing && !isDecoration) report(`missing alt for ${attribute(image, "src")}`);
   }
 }
 

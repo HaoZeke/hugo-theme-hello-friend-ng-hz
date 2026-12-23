@@ -9,10 +9,14 @@ export function contentsOf(xml: string, element: RegExp): string[] {
 
 /** The text of these elements. */
 export function textsOf(xml: string, element: RegExp): string[] {
-  return contentsOf(xml, element).map((content) => {
-    const cdata = content.trim().match(/^<!\[CDATA\[([\s\S]*?)\]\]>$/);
-    return cdata?.[1]?.trim() ?? decodeText(content);
-  });
+  return contentsOf(xml, element).map(decodeText);
+}
+
+/** Writes the text in CDATA sections with references, so that no pattern finds an element in it. */
+export function withoutCdata(xml: string): string {
+  return xml.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_section, text: string) =>
+    text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"),
+  );
 }
 
 /** The value of an attribute as it is written, or undefined when a tag does not have it. */

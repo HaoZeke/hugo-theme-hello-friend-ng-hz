@@ -1370,7 +1370,7 @@ WEBMENTIONS_DOMAIN=example.com WEBMENTIONS_TOKEN="$WEBMENTIONS_TOKEN" \
 
 Pass `--all` for an initial full backfill, `--since-days 30` (default) or `--since <iso>` for incremental CI builds, `--base-path /blog` for subpath deployments, and `--strict` to fail if credentials are unset. Run `node scripts/fetch-webmentions.ts --help` for all options.
 
-Send outgoing webmentions from built HTML articles with the zero-dependency, SSRF-hardened sender (`scripts/send-webmentions.ts`), which needs Node.js 22.18 or newer. It connects only to the public addresses it has just validated, and limits requests per host and per run. Every delivery goes into its log at once, and so does every target without an endpoint. Keep this file (`.sent_webmentions.log`, or the one you name with `--log`) between runs. Then no webmention is sent twice, and targets without an endpoint are left alone for 30 days:
+Send outgoing webmentions from built HTML articles with the zero-dependency, SSRF-hardened sender (`scripts/send-webmentions.ts`), which needs Node.js 22.18 or newer. It connects only to the public addresses it has just validated, and limits requests per host and per run. Every delivery goes into its log at once, and so does every failure and every target without an endpoint. Keep this file (`.sent_webmentions.log`, or the one you name with `--log`) between runs. Then no webmention is sent twice, and targets without an endpoint are left alone for 30 days. A webmention that failed is tried again after a day, and then after 2, 4, 8, 16 and always 30 days:
 
 ```bash
 node themes/hello-friend-ng-hz/scripts/send-webmentions.ts \
@@ -1494,7 +1494,9 @@ Two validation scripts ship under `scripts/` for local checks and CI pipelines. 
 
 ### `scripts/check-site.ts` (Built Site & Feed Validator)
 
-Audits a built `public/` directory directly from `sitemap.xml`. Every page needs one `main` and one `h1` with text, unique IDs, `alt` text for images, names for checkboxes and dialogs, and whole TeX displays in its paragraphs. Inline scripts, inline event handlers, and `!important` are errors. It also checks internal links and `#anchor` targets, the order of multi-part series, `post_code` archive-to-article link parity, `/index.json`, `/feed.json`, and the RSS and OPML feeds.
+Audits a built `public/` directory directly from `sitemap.xml`. Every page needs one `main` and one `h1` with text, unique IDs, `alt` text for images, names for checkboxes and dialogs, and whole TeX displays in its paragraphs. Inline scripts, inline event handlers, and `!important` are errors. It also checks internal links and `#anchor` targets, the files that the pages load from your site (with every version of an image in a `srcset`), the web manifest, the order of multi-part series, `post_code` archive-to-article link parity, `/index.json`, `/feed.json`, and the RSS and OPML feeds.
+
+A browser leaves out what the content security policy of your site does not allow, and the page shows no error. If the built site has a `_headers` file, as on Cloudflare Pages and Netlify, the script reads the `Content-Security-Policy` below its `/*` line, and names every script, style, image, frame, and form that this policy would block.
 
 This needs Node.js 22.18 or newer and `parse5`, which can be in the `node_modules` of your site. Run the script from the theme's folder, as here. A copy of the file alone does not work, since it uses other files of the theme.
 
@@ -1515,9 +1517,11 @@ node themes/hello-friend-ng-hz/scripts/check-site.ts public \
 | `--require-feed` / `--no-feed` | Auto (validate if present) | Require or skip `/feed.json` validation |
 | `--feed-limit <n>` | `<=` article count | Expected maximum item count in `/feed.json` |
 | `--check-rss` / `--no-rss` | `--check-rss` | Validate `/index.xml` and `/<section>/index.xml` when present |
+| `--require-rss` | off | Require these feeds where there are articles, and only articles in them |
 | `--require-404` | off | Require `/404.html`, which is checked whenever it exists |
+| `--require-alt` | off | Require text in every `alt`, unless the image has `role="presentation"`, `role="none"`, or `aria-hidden="true"`. Without this flag, an empty `alt` marks an image as decoration |
 | `--ignore-css <regex>` | — | Allow `!important` in local stylesheets whose path matches |
-| `--strict-authors` | off | Require `h-entry`, `p-author`, `meta[name=author]`, JSON-LD `BlogPosting`, and feed author parity |
+| `--strict-authors` | off | Require `h-entry`, `p-author`, `meta[name=author]`, `meta[name=prism.genre]`, JSON-LD `BlogPosting`, and feed author parity |
 | `-h`, `--help` | — | Print usage help |
 
 ### `scripts/check_post_code.py` (`data/post_code.toml` Validator & Resolver)

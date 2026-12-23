@@ -26,6 +26,11 @@ export function ownPath(url: URL | null, { basePath, home }: Site): Target {
   return url?.origin === home.origin ? pathBelow(basePath, url) : null;
 }
 
+/** Whether an address is on the server of this site. With http: it is as well, but not with another port. */
+export function isOnServer(url: URL, { home }: Site): boolean {
+  return isWebAddress(url) && url.host === home.host;
+}
+
 /** The path of an address below a folder of its server, or null when it is not in there. */
 export function pathBelow(folder: string, url: URL): Target {
   const path = serverPath(url);
