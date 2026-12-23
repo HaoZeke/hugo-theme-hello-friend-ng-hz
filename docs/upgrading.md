@@ -28,6 +28,10 @@ css.PostCSS (dict "use" "autoprefixer" "noMap" true)
 
 `postcss`, `postcss-cli`, and `autoprefixer` have to be in the same `node_modules` folder then.
 
+### Scripts of Your Own
+
+`babbler-count`, `keyboard-shortcuts`, and `smart-404` are written in TypeScript now too. Copies of templates can go on asking for the names in `.js`. But if your site has a file of its own with one of these names in `assets/js/`, rename it to `.ts`, or it no longer replaces the theme's file.
+
 ---
 
 ## From Version 2 to 3
@@ -42,7 +46,7 @@ A template or partial that you copied into your `layouts/` still asks for the ol
 grep -rnE 'js/[A-Za-z0-9-]+\.js' layouts/
 ```
 
-Copy the file from the theme again, or write `.ts` instead of `.js`. Five scripts keep their names: `babbler-count.js`, `keyboard-shortcuts.js`, `ookcite-embed.js`, `sembr.js`, and `smart-404.js`.
+Copy the file from the theme again, or write `.ts` instead of `.js`. Copies can go on asking for `babbler-count.js`, `keyboard-shortcuts.js`, `ookcite-embed.js`, `sembr.js`, and `smart-404.js`, which got the new ending after version 3.0 or still have the old one.
 
 A list with a filter also needs every part that its script looks for. [Overriding Theme Partials](customization.md#overriding-theme-partials--translations) says which partials that concerns.
 
