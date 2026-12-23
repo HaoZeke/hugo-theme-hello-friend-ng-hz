@@ -414,6 +414,12 @@ other = "Remove the highlight"
 [readerNote]
 other = "Note"
 
+[readerCite]
+other = "Cite this chapter"
+
+[readerCloseCite]
+other = "Close the citation"
+
 
 # Archives, tags and authors
 #

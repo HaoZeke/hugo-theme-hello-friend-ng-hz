@@ -778,6 +778,54 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
     }
   }
 
+  // The citation of a chapter, in a window of its own
+
+  .reader__cite {
+    inline-size: min(34rem, calc(100vw - 1.5rem));
+    max-block-size: calc(100dvh - 3rem);
+    margin: auto;
+    padding: 0;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    font: 0.9rem/1.45 var(--font-sans);
+    overscroll-behavior: contain;
+
+    &::backdrop {
+      background: rgb(15 17 21 / 62%);
+    }
+
+    .reader__panel-head {
+      position: sticky;
+      inset-block-start: 0;
+      background: inherit;
+      border-block-end: 1px solid var(--border);
+    }
+  }
+
+  .reader__citation {
+    padding: 0.9rem 1rem 1rem;
+
+    .cite-this-page {
+      margin: 0;
+      border: 0;
+
+      &__plain {
+        margin: 0 0 0.6em;
+      }
+
+      &__toolbar {
+        margin-inline: 0;
+      }
+
+      &__bibtex {
+        border-radius: var(--radius-sm);
+      }
+    }
+  }
+
   // Before a book is open, and when that has failed
 
   .reader:not([data-state="open"]) {
@@ -1311,6 +1359,7 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
     .reader__panel,
     .reader__marker,
     .reader__sheet,
+    .reader__cite,
     .reader__end,
     .reader__next,
     .reader__last,

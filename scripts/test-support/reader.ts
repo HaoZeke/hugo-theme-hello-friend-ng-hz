@@ -30,6 +30,7 @@ export const READER_PAGE = `
       <p><span data-reader-title></span> <span data-reader-chapter></span></p>
       <button aria-pressed="false" data-reader-bookmark>Bookmark</button>
       <button popovertarget="reader-options">Options</button>
+      <button popovertarget="reader-menu">More</button>
     </div>
     <div class="reader__body">
       <aside id="reader-contents" tabindex="-1" data-reader-contents hidden>
@@ -77,9 +78,16 @@ export const READER_PAGE = `
         <button type="reset">Back to the usual look</button>
       </form>
     </div>
-    <a data-reader-epub>Download as EPUB</a>
-    <a data-reader-posts>Read the posts</a>
-    <button data-reader-print>Print this chapter</button>
+    <div id="reader-menu" role="dialog" popover>
+      <a data-reader-epub>Download as EPUB</a>
+      <a data-reader-posts>Read the posts</a>
+      <button data-reader-cite-open>Cite this chapter</button>
+      <button data-reader-print>Print this chapter</button>
+    </div>
+    <dialog data-reader-cite>
+      <button data-dialog-close>Close the citation</button>
+      <div data-reader-citation></div>
+    </dialog>
     <span data-reader-status></span>
     <template data-reader-math></template>
   </div>`;

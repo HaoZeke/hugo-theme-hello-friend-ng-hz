@@ -242,7 +242,7 @@ test("Escape closes a panel, but not what lies above it", (t) => {
   document.body.insertAdjacentHTML("beforeend", "<dialog open>Search the site</dialog>");
   press(document.body, "Escape");
   assert.deepEqual(open(), ["reader-contents"]);
-  find("dialog").remove();
+  find("dialog[open]").remove();
   press(document.body, "Escape");
   assert.deepEqual(open(), []);
 });

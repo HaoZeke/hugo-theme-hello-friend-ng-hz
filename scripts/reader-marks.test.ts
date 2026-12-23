@@ -6,6 +6,7 @@ import { asMarkdown } from "../assets/js/lib/reader/markdown.ts";
 import { keepMarks, type Mark } from "../assets/js/lib/reader/marks.ts";
 import { readText } from "../assets/js/lib/reader/text.ts";
 import type { TestChapter } from "./test-support/epub.ts";
+import { answerFetches } from "./test-support/network.ts";
 import { click, expectElement, find, openPage, press, settle, textsOf, type } from "./test-support/page.ts";
 import { linesOf, openReader } from "./test-support/reader.ts";
 
@@ -474,4 +475,66 @@ test("the reader is told when the browser refuses to keep his marks", async (t) 
   press(document.body, "h");
   assert.equal(warning.hidden, false);
   assert.equal(entries().length, 2);
+});
+
+/** The page of a post. "Cite this page" stands at its end. */
+const postCalled = (title: string): string => `<!DOCTYPE html><title>${title}</title><article>Text</article>
+  <details class="cite-this-page">
+    <summary>Cite this page</summary>
+    <p class="cite-this-page__plain">Example, Ada (2026). <cite>${title}</cite>.</p>
+    <button type="button" class="cite-this-page__copy" hidden>Copy BibTeX</button>
+    <pre class="cite-this-page__bibtex"><code>@online{${title}}</code></pre>
+  </details>`;
+
+const citation = (): string[] => textsOf("[data-reader-citation] cite");
+const cite = async (): Promise<void> => {
+  click(find("[data-reader-cite-open]"));
+  await settle();
+};
+
+test("a chapter has the citation of its post", async (t) => {
+  await openReader(t, CHAPTERS);
+  const requests = answerFetches(t, ({ pathname }) => new Response(postCalled(pathname.split("/").at(-2) ?? "")));
+  const dialog = find<HTMLDialogElement>("[data-reader-cite]");
+  const close = find("[data-dialog-close]", dialog);
+  await cite();
+  assert.equal(dialog.open, true);
+  assert.deepEqual(citation(), ["heat"]);
+  assert.deepEqual(textsOf("summary", dialog), [], "nothing is folded here");
+  const copy = find(".cite-this-page__copy", dialog);
+  assert.equal(copy.hidden, false);
+  click(copy);
+  await settle();
+  assert.equal(await navigator.clipboard.readText(), "@online{heat}");
+  assert.equal(copy.textContent, "Copied");
+  click(close);
+  assert.equal(dialog.open, false);
+  expectElement(document.activeElement, find('[popovertarget="reader-menu"]'));
+
+  await cite();
+  click(close);
+  assert.equal(requests.length, 1, "it is here already");
+  press(document.body, "n");
+  await cite();
+  assert.deepEqual(citation(), ["light"]);
+  assert.deepEqual(requests.map(({ url }) => url), [`${SITE}/posts/heat/`, `${SITE}/posts/light/`]);
+});
+
+test("a citation that does not come leads to the post, and the next click tries again", async (t) => {
+  await openReader(t, CHAPTERS);
+  const answers = [
+    () => Promise.reject(new TypeError("Failed to fetch")),
+    () => new Response("<!DOCTYPE html><title>Heat</title>"),
+    () => new Response(postCalled("Heat")),
+  ];
+  answerFetches(t, () => answers.shift()?.() ?? Response.error());
+  const box = find("[data-reader-citation]");
+  for (const reason of ["the server does not answer", "the page has none"]) {
+    await cite();
+    assert.equal(box.textContent, "The citation could not be loaded. Open the post", reason);
+    assert.equal(find<HTMLAnchorElement>("a", box).href, `${SITE}/posts/heat/`);
+    click(find("[data-reader-cite] [data-dialog-close]"));
+  }
+  await cite();
+  assert.deepEqual(citation(), ["Heat"]);
 });

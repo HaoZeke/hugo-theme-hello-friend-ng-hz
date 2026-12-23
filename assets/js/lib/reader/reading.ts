@@ -5,6 +5,7 @@ import { byId, isPlainClick } from "../dom.ts";
 import { announce } from "../status.ts";
 import { readAddress, writeAddress } from "./address.ts";
 import type { Book } from "./book.ts";
+import { mountCitation } from "./cite.ts";
 import { mountContents } from "./contents.ts";
 import { mountFoot } from "./foot.ts";
 import { mountKeys } from "./keys.ts";
@@ -56,6 +57,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
     { book, name, texts, shareAt, stage },
     { openNotes: () => panels.open(notesPanel.id), goTo: (mark) => followPanel(mark, true) },
   );
+  mountCitation(frame, () => stage.chapter().article);
   const showPosition = mountFoot(foot, {
     turn,
     goTo(share, isFirst) {

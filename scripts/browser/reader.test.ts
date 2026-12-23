@@ -721,6 +721,27 @@ test("the buttons around the text have room in a window of every size", async (t
   }
 });
 
+test("a chapter has the citation of its post", async (t) => {
+  const [book] = books;
+  if (!book) return skip(t, "book to read");
+  const tab = await openTab(t);
+  await openBook(tab, book.name);
+  if (!(await tab.run(() => document.querySelector("[data-reader-cite]") !== null))) return skip(t, "citation");
+  await tab.click('[popovertarget="reader-menu"]');
+  await tab.click("[data-reader-cite-open]");
+  await tab.until(() => document.querySelector("[data-reader-cite] .cite-this-page__copy")?.checkVisibility() ?? false);
+  const { bibtex, path } = await tab.run(() => ({
+    bibtex: document.querySelector("[data-reader-cite] .cite-this-page__bibtex")?.textContent ?? "",
+    path: document.querySelector<HTMLAnchorElement>("[data-reader-text] .chapter-meta a")?.pathname ?? "none",
+  }));
+  assert.match(bibtex, /^@online\{/);
+  assert.ok(bibtex.includes(path), `${bibtex} does not name ${path}`);
+
+  await tab.press("Escape");
+  await tab.until(() => document.querySelector("dialog[open]") === null);
+  assert.equal(await tab.run(() => document.activeElement?.getAttribute("popovertarget")), "reader-menu");
+});
+
 test("a footnote opens beside its number, and closes when the reader turns the page", async (t) => {
   const tab = await openTab(t);
   const number = ".footnote-popover__btn";
