@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v4.1.3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/87e27f3e2873bf8b0cde386f92bab9b43e787e62..v4.1.3) - 2026-12-23
+#### Build & Packaging
+- (**deps**) take the runtime of capnp-ts v0.2.0 unchanged - ([87e27f3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/87e27f3e2873bf8b0cde386f92bab9b43e787e62)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.1.2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/8e41c2300d35c97cf35ae2779b182386af94794e..v4.1.2) - 2026-12-23
 #### Bug Fixes
 - (**codefold**) let readers find and hear the code in a folded block - ([8e41c23](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/8e41c2300d35c97cf35ae2779b182386af94794e)) - [@HaoZeke](https://github.com/HaoZeke)
