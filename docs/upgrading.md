@@ -4,6 +4,40 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 3 to 4
+
+Every script of the theme is written in TypeScript now. The names that end in `.js`, some of which still worked in version 3, are gone. If your site has only settings and pages, there is nothing to change, unless its build runs `prepare-snapper.mjs`.
+
+### Commands
+
+`scripts/prepare-snapper.mjs` is `scripts/prepare-snapper.ts` now and needs **Node.js 22.18 or newer**. Its options are the same. Run it [after every other command](features.md#preparing-the-pages-after-the-build) that reads the pages of the built site.
+
+### Copies of Templates
+
+A copy of `layouts/partials/javascript.html` asks for files that are gone. This finds the places:
+
+```bash
+grep -rnE 'js/[A-Za-z0-9-]+\.js' layouts/
+```
+
+Copy the file from the theme again, or write `.ts` instead of `.js` for `babbler-count`, `keyboard-shortcuts`, `ookcite-embed`, `sembr`, and `smart-404`. The old template puts `sembr.js` through `resources.Minify`, and `sembr.ts` needs `js.Build` in its place:
+
+```go-html-template
+{{- $sembr := resources.Get "js/sembr.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+```
+
+Copy `layouts/_default/baseof.html` again if you have your own. Its `<html>` element now says whether each sentence gets a line of its own from the start. With an old copy the text moves once the script has come.
+
+The files of DocSearch have moved from `assets/vendor/docsearch/` to `assets/third-party/docsearch/`, so a copy of `footer.html` needs the new path. Your site serves them below `/third-party/` instead of `/vendor/`. That matters if you have rules for these paths, for example in a `_headers` file.
+
+### Scripts and Styles of Your Own
+
+- If your site has a file of its own for one of the five scripts above in `assets/js/`, rename it to `.ts`. Hugo prints a warning about every file with an old name.
+- The mark in front of a sentence is an empty `<span class="snapper-br">`, and its `::before` starts the line. The attributes `data-snapper-cuts`, `data-snapper-preline`, and `data-sembr-active-engine` are gone, and so is the variable `window.__snapperWasm`. The function `window.toggleSembr()` stays.
+- The theme's `package.json` says `"type": "module"` now. A `.js` file of your own inside the theme's folder that uses `require` has to end in `.cjs`.
+
+---
+
 ## From Version 3.0 to 3.1
 
 ### Hugo 0.158 and Newer
@@ -32,7 +66,7 @@ The rule for the fade from one page to the next has moved from the style sheet t
 
 ### Scripts of Your Own
 
-`babbler-count`, `keyboard-shortcuts`, and `smart-404` are written in TypeScript now too. Copies of templates can go on asking for the names in `.js`. But if your site has a file of its own with one of these names in `assets/js/`, rename it to `.ts`, or it no longer replaces the theme's file.
+`babbler-count`, `keyboard-shortcuts`, and `smart-404` are written in TypeScript now too. Copies of templates can go on asking for the names in `.js` until version 4. But if your site has a file of its own with one of these names in `assets/js/`, rename it to `.ts`, or it no longer replaces the theme's file.
 
 ---
 
@@ -48,7 +82,7 @@ A template or partial that you copied into your `layouts/` still asks for the ol
 grep -rnE 'js/[A-Za-z0-9-]+\.js' layouts/
 ```
 
-Copy the file from the theme again, or write `.ts` instead of `.js`. Copies can go on asking for `babbler-count.js`, `keyboard-shortcuts.js`, `ookcite-embed.js`, `sembr.js`, and `smart-404.js`, which got the new ending after version 3.0 or still have the old one.
+Copy the file from the theme again, or write `.ts` instead of `.js`. Until version 4, copies can go on asking for `babbler-count.js`, `keyboard-shortcuts.js`, `ookcite-embed.js`, `sembr.js`, and `smart-404.js`.
 
 A list with a filter also needs every part that its script looks for. [Overriding Theme Partials](customization.md#overriding-theme-partials--translations) says which partials that concerns.
 

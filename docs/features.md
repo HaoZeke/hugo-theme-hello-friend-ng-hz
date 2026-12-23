@@ -704,21 +704,21 @@ Opt in via `hugo.toml` (disable per page with `relatedPosts: false` or `backlink
 
 ## Semantic Line Breaks (Snapper)
 
-Enabling `[params.snapper]` adds a **"One sentence per line"** toggle button in the footer of reading pages (persisted per reader in `localStorage` under `"sembr"`). Code blocks, math, footnotes, tables, figures, UI chrome, and any element with class `.no-sembr` are skipped automatically.
+Enabling `[params.snapper]` adds a **"One sentence per line"** button to the footer of reading pages. The browser remembers the choice of each reader (in `localStorage`, under `"sembr"`). Code blocks, mathematics, tables, figures, controls, and everything with the class `no-sembr` stay as they are. The number of a footnote stays with its sentence, and a copied paragraph has no additional line breaks.
 
-The built-in pure-JS splitter works **zero-config** (`enabled = true` requires no WASM bundle and no post-build step), and upgrades progressively when precomputed offsets or a Snapper WASM bundle are present:
+It needs nothing else: `enabled = true` is enough for a set of simple rules, which know common abbreviations. A site can also have its sentences found by [Snapper](https://snapper.turtletech.us/) itself, [after the build](#preparing-the-pages-after-the-build) or in the browser:
 
 ```toml
 [params.snapper]
   enabled = true                            # explicitly toggle on/off
-  default = "off"                           # "off" (default) or "on" initial state
-  engine = "auto"                           # "auto" (default), "precomputed", "wasm", or "js"
-  lang = "en"                               # language tag (pure-JS ships built-in tables for de, fr, is, pl + English)
+  default = "off"                           # "off" (default) or "on" for readers who have not chosen
+  engine = "auto"                           # "auto" (default), "precomputed", "wasm", or "js", see below
+  lang = "en"                               # language tag (the simple rules know de, fr, is, pl, and English)
   clauseBreaks = false                      # break at ; and : in addition to sentence endings (alias: clause_breaks)
   lowercaseStarts = false                   # allow breaks before lowercase starts (alias: lowercase_starts)
-  maxWidth = 0                              # optional max column width for WASM formatter (alias: max_width)
+  maxWidth = 0                              # also start a line where one gets longer, only with Snapper (alias: max_width)
   extraAbbreviations = ["cf", "sec"]        # extra non-breaking abbreviations (list or comma-separated; aliases: extra_abbreviations, extraAbbr)
-  # wasm = "/snapper-wasm/snapper_fmt.js"   # optional on-demand browser WASM formatter path
+  # wasm = "/snapper-wasm/snapper_fmt.js"   # where the site has Snapper for the browser
   badge = true                              # show Snapper in the footer service badges bar
   url = "https://snapper.turtletech.us/"    # footer attribution & badge link
 ```
@@ -747,39 +747,46 @@ Keep this epigraph or stanza wrapped exactly as written.
 Keep {{< no-sembr inline="true" >}}Fig. 1.2 stays intact{{< /no-sembr >}} inside prose.
 ```
 
-### Execution Modes & `scripts/prepare-snapper.mjs`
+### Where the Sentences Come From
 
-`assets/js/sembr.js` selects its formatter according to `engine` (`"auto"` tries precomputed cuts -> WASM -> pure-JS fallback):
+A mark in front of a sentence starts its line. Marks can come with the page. For a paragraph without them, `engine` says who puts them in:
 
-1. **Zero-config pure-JS fallback (`engine = "js"` or `"auto"` without WASM):** Works immediately on any site, with built-in abbreviation lists for English/academic prose plus `de`, `fr`, `is`, and `pl` (`lang`) and `extraAbbreviations`.
-2. **Build-time precomputed offsets (`engine = "precomputed"` or `"auto"`):** Annotate built HTML paragraphs with `data-snapper-cuts` using the bundled script (requires `parse5` in `devDependencies` and Snapper WASM artifacts):
+| `engine` | Paragraphs without marks |
+| :--- | :--- |
+| `"auto"` (default), `"wasm"` | Snapper, which the browser downloads from the address in `wasm`. The simple rules, if there is no such address or Snapper fails. |
+| `"js"` | The simple rules. |
+| `"precomputed"` | Nobody. They keep the lines of their source, if the author has written each sentence on a line of its own. |
 
-   ```bash
-   node themes/hello-friend-ng-hz/scripts/prepare-snapper.mjs public \
-     --wasm static/snapper-wasm \
-     --lang en \
-     --clause-breaks \
-     --extra-abbr cf --extra-abbr sec
-   ```
+### Preparing the Pages After the Build
 
-   CLI flags for `scripts/prepare-snapper.mjs`:
+When the browser puts the marks in, the text moves as they come. Let `scripts/prepare-snapper.ts` put them into the pages of the built site instead. Then every sentence has its line from the start, and no reader downloads Snapper:
 
-   | Flag | Default | Description |
-   | :--- | :--- | :--- |
-   | `[publicDir]` | `public` | Built Hugo output directory to annotate in place |
-   | `--wasm <dir>` | `<publicDir>/snapper-wasm` | Directory containing `snapper_fmt.js` and `snapper_fmt_bg.wasm` |
-   | `--lang <code>` | — | Language code passed to Snapper's WASM formatter |
-   | `--clause-breaks` | off | Enable clause breaks (`;`, `:`) |
-   | `--lowercase-starts` | off | Allow breaks before lowercase continuations |
-   | `--max-width <n>` | — | Non-negative maximum line width passed to `set_max_width` |
-   | `--extra-abbr <abbr>` | — | Additional non-breaking abbreviations (repeatable or comma-separated) |
-   | `-h`, `--help` | — | Print usage help |
+```bash
+node themes/hello-friend-ng-hz/scripts/prepare-snapper.ts public \
+  --wasm static/snapper-wasm \
+  --extra-abbr cf,sec
+```
 
-3. **On-demand browser WebAssembly (`engine = "wasm"` or `"auto"` with `wasm` set):** The theme ships no binary. Fetch/build the WASM artifacts before Hugo with:
+Run it **last**, after the commands that read the text of the pages, such as those for Pagefind or for e-books. It needs Node.js 22.18 or newer and `parse5` from the theme's `devDependencies`. It does not read your configuration, so give it the same options:
 
-   ```bash
-   themes/hello-friend-ng-hz/scripts/fetch-snapper-wasm.sh static/snapper-wasm
-   ```
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `[publicDir]` | `public` | The built site, whose pages are changed in place |
+| `--wasm <dir>` | `<publicDir>/snapper-wasm` | Folder with `snapper_fmt.js` and `snapper_fmt_bg.wasm` |
+| `--lang <code>` | English | Language of the text |
+| `--[no-]clause-breaks` | off | Also start a line after `;` and `:` |
+| `--[no-]lowercase-starts` | off | Let a sentence start with a small letter |
+| `--max-width <n>` | `0` (no limit) | Also start a line where one would get longer than this |
+| `--extra-abbr <list>` | — | Words that can have a period inside a sentence, separated by commas (repeatable) |
+| `-h`, `--help` | — | Print the usage |
+
+The command stops when the site has a version of Snapper that does not know one of these options.
+
+The theme does not contain Snapper. This script gets the two files before Hugo runs:
+
+```bash
+themes/hello-friend-ng-hz/scripts/fetch-snapper-wasm.sh static/snapper-wasm
+```
 
 ---
 

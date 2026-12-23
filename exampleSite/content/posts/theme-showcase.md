@@ -265,7 +265,7 @@ The theme ships opt-in partials, shortcodes, assets, and footer badges for compa
 {{< ookcite-collection token="demo_reading_list" title="Theme Showcase Reading List" >}}
 
 - **Meerkat adoption metrics:** Browse the build-time package rollup on the [Adoption Stats](/stats/) page, generated from `data/adoption_rollup.json` via `{{</* meerkat-rollup */>}}`.
-- **Snapper semantic line breaks:** Toggle **One sentence per line** in the footer to read prose one sentence per line, backed by build-time offsets or on-demand WebAssembly.
+- **Snapper semantic line breaks:** Toggle **One sentence per line** in the footer to read prose one sentence per line. The sentences are marked after the build, or found in the browser.
 - **Antics, Babbler, and PDF export:** Configure `[params.antics]`, `[params.babbler]`, or `postPdf = true` in `config.toml` to enable cookieless analytics, theme-synced comments, or light/dark PDF downloads.
 
 [^1]: Every interactive enhancement (copy buttons, native Popover API footnotes, full-text search, and theme toggling) degrades gracefully when JavaScript is disabled.
