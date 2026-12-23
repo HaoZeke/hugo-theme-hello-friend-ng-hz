@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.7.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.6.0..v4.7.0) - 2026-12-23
+#### Features
+- (**check-site**) report values that Hugo has refused - ([fd808e5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/fd808e58d8baa58e68af82ed4a344a3f1944a83d)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**pdf**) style the names of files on code blocks - ([495a27b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/495a27be5f95820f2fc3bfcedbefc4459dce53e3)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**previews**) show what links to other sites lead to - ([69f78d0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/69f78d0f95dd582a7273d9259c7ec82b2e589ac4)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**previews**) ask other sites once what their linked pages are about - ([a098fef](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a098fef6c691e4973fa2fc0592d39f60906b80f1)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**feeds**) show the code of every tab - ([3df031d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/3df031d1225ae0dfb49e870474677a0b894016d6)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**scripts**) say that a request took too long - ([1c590d6](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/1c590d6e606f4fcd135949d4ad9d9fbf3738026f)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**scripts**) read the answers of servers in their own encoding - ([47e3491](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/47e349119010a06ce53c290ee4ad86e9dfcf7887)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Refactoring
+- (**scripts**) share the network with time between requests - ([ae16dc2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/ae16dc2d7d90c7dfcbbf766caad532c4b8bfc4df)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.6.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.5.0..v4.6.0) - 2026-12-23
 #### Features
 - (**code**) let readers run and change the R code of an article - ([27467de](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/27467de1075e73356dc2c67acdd7111bdc6e792c)) - [@HaoZeke](https://github.com/HaoZeke)
