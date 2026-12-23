@@ -76,6 +76,9 @@ const newHeights = (): string[] => {
   });
 };
 
+/** All scripts but those that run before anything of the page is drawn. They give it its theme, or open a book. */
+const isLate = (address: string): boolean => !/\/(?:theme|reader)-init\./.test(address);
+
 /** The scripts of every page have run. */
 const hasButtons = (): boolean => document.querySelector("#toggleTheme:not([hidden])") !== null;
 
@@ -83,8 +86,7 @@ const hasButtons = (): boolean => document.querySelector("#toggleTheme:not([hidd
 async function expectNoJump(t: TestContext, path: string, parts: string[]): Promise<void> {
   const changesAt = async (width: number): Promise<string[]> => {
     const tab = await openTab(t, width);
-    // This one gives the page its theme before anything of it is drawn.
-    const letCome = await tab.holdScripts((address) => !address.includes("/theme-init."));
+    const letCome = await tab.holdScripts(isLate);
     await tab.go(path, "painted");
     assert.equal(await tab.run(hasButtons), false, "The scripts have not waited");
     const places = await tab.run(measure, parts);
@@ -113,8 +115,8 @@ for (const path of ["/", "/posts/", "/series/", "/categories/", "/tags/", "/stat
   });
 }
 
-// Pages of text, which not every site has.
-for (const path of ["/about/", "/colophon/", "/tools/"]) {
+// Pages that not every site has.
+for (const path of ["/about/", "/colophon/", "/read/", "/tools/"]) {
   if (!(await isOnSite(path))) continue;
   test(`nothing on ${path} moves when the scripts come`, async (t) => {
     await expectNoJump(t, path, [...HEADER, "#main-content", ".footer"]);
@@ -160,7 +162,7 @@ test("each sentence has its line before the scripts come, and a copy of the text
   await expectNoJump(t, link, [...HEADER, ".snapper-br"]);
 
   const tab = await openTab(t, 1000);
-  const letCome = await tab.holdScripts((address) => !address.includes("/theme-init."));
+  const letCome = await tab.holdScripts(isLate);
   await tab.go(link, "painted");
   const { starts, copy } = await tab.run(lookAtSentences);
   assert.ok(starts.length, "No paragraph has two sentences");
