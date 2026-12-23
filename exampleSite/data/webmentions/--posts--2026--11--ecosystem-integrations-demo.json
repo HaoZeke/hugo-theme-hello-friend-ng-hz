@@ -74,7 +74,7 @@
     "wm-target": "https://example.com/posts/2026/11/ecosystem-integrations-demo/",
     "wm-property": "in-reply-to",
     "content": {
-      "text": "The semantic line breaks toggle keeps inline equations intact while making diffs and reading easier."
+      "text": "The semantic line breaks toggle keeps inline equations intact while making diffs and reading easier. I tried it on a chapter with long derivations. Each sentence has a line of its own, no equation breaks, and a correction to one clause is a change to one line. With the toggle off the paragraphs look as before, so a reader who likes the usual layout loses nothing."
     }
   },
   {
@@ -90,8 +90,10 @@
     "wm-source": "https://don.example.org/mentions/1",
     "wm-target": "https://example.com/posts/2026/11/ecosystem-integrations-demo/",
     "wm-property": "mention-of",
+    "name": "Notes on literate bibliographies",
     "content": {
-      "text": "Referenced this static BibTeX download pattern in my literate programming notes."
+      "html": "<h2>Downloads without a server</h2><p>Referenced this static BibTeX download pattern in my literate programming notes. A program and its explanation belong in one source, and so do an article and the works it stands on.</p><p>The rest of these notes is about weaving. Each chapter names its sources in its own file, and the files are put together when the book is built. ONLY_ON_THE_OTHER_SITE</p>",
+      "text": "Downloads without a serverReferenced this static BibTeX download pattern in my literate programming notes. A program and its explanation belong in one source, and so do an article and the works it stands on.The rest of these notes is about weaving. Each chapter names its sources in its own file, and the files are put together when the book is built. ONLY_ON_THE_OTHER_SITE"
     }
   },
   {

@@ -1362,6 +1362,7 @@ What this enables:
 - A Webmention submission form on single pages in configured content sections (disable per page with `webmentions: false` in frontmatter, or globally with `form = false`)
 - Hugo Modules and subpath-safe static rendering via `site.Data.webmentions` (`data/webmentions/<slug>.json`, where `<slug>` is the site-relative path with trailing `/` removed and `/` replaced by `--`, or `index` for the homepage; single-file `data/webmentions.json` is also supported)
 - Automatic filtering of `wm-private` entries, strict `http(s)://` URL validation, reaction counts and avatar grid for `like-of`, `repost-of`, `bookmark-of`, and `rsvp` with accessible fallback initials, and deterministically sorted conversation (`in-reply-to`, `mention-of`) with client-side pagination (`assets/js/webmention-pagination.ts`, loaded only on pages exceeding `perPage`)
+- Replies in full, and mentions with the title of their page and the first 280 characters of their text, because a mention can come with a whole article
 
 Fetch and incrementally merge webmentions from `webmention.io` at build time with the bundled zero-dependency script (`scripts/fetch-webmentions.ts`), which needs Node.js 22.18 or newer:
 
