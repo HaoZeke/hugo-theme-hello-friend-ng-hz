@@ -132,6 +132,10 @@ test("a fragment finds its element whether it is encoded or not", (t) => {
   assert.equal(fragmentTarget("#100%25")?.id, "100%25");
   assert.equal(fragmentTarget("#100%"), null);
   assert.equal(fragmentTarget(""), null);
+
+  const other = new DOMParser().parseFromString('<p id="elsewhere"></p>', "text/html");
+  assert.equal(fragmentTarget("#elsewhere"), null);
+  assert.equal(fragmentTarget("#elsewhere", other)?.id, "elsewhere");
 });
 
 test("the choice about short keys holds for a page, even when the browser does not keep it", (t) => {
