@@ -3,6 +3,34 @@
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v3.1.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/8f05213e37a233743a7c8fc5048acf2af7ea407e..v3.1.0) - 2026-12-23
+#### Features
+- (**js**) keep the old names of the last scripts for copied templates - ([9ea5b4b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9ea5b4b471c4e9c714a3d61b480367117401587d)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**rss**) give only the latest entries their full text, if a site says so - ([bdabb6d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/bdabb6d34dc457f0c6b09cc718f5d8150c91de4d)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**archive**) give entries without a date a heading in words - ([f6cd8d8](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f6cd8d856872664815d022e4eea626d80d60fa6e)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**css**) keep the footer in its place when suggestions come - ([0d1f1bb](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/0d1f1bb76ff106205f4b89c8344922ecb5946893)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**css**) run Autoprefixer without a configuration file - ([1b95bac](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/1b95bacc9766e27e800ffec3650dc92b3a3c150f)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**head**) fade between pages before the style sheet has arrived - ([9dbb409](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9dbb409655de7d6051372fb9514c1961ef10cbf4)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**hugo**) read the languages of a site the way current Hugo versions do - ([2c0c87a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2c0c87a760f791e04556a2af721353d740c637b1)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**lists**) write the number of entries into the page - ([6e02392](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6e0239278c886b2fec54a82f6397036f475c2876)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**search**) leave line numbers out of the index - ([9f74bec](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9f74bec39edf8d22d61428ee96c381bf0d628f02)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**search**) keep room for the topics and the status line - ([2808059](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2808059f5f68852d4eb81bfeb63a14b160c45e12)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**shortcuts**) leave single keys alone behind DocSearch - ([fec0f85](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/fec0f8588ef2734d0ab63a50303954c6b8d3cd98)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Performance
+- (**404**) suggest pages without reading the text of all of them - ([5d09a0d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/5d09a0dcb271607e18dd0560e702e27de2782c65)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**browser**) check that a page stays in its place when the scripts come - ([b71d2ef](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b71d2eff5efb41dbf3cc2e111191c8f3ada895d2)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**browser**) keep what the tests know about the site in one place - ([a74b3fc](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a74b3fc01136dde8945f7e64e1891cebf16e2494)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**epub**) compare the books with the series pages that exist - ([44b49d5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/44b49d530264fa2a59a8c8a28a51c9f72ba6b697)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**scripts**) say how a command ended when it has no exit code - ([8f05213](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/8f05213e37a233743a7c8fc5048acf2af7ea407e)) - [@HaoZeke](https://github.com/HaoZeke)
+#### CI & Automation
+- build with the oldest Hugo that the theme allows, and the newest - ([425e8a7](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/425e8a713739bfd1c4a1e9ef03b72d6e667a8c27)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Refactoring
+- (**js**) write the comment counts in TypeScript - ([b47fe38](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b47fe38265e8732904f43ce39c23600cc44ab99d)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v3.0.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/e0f2dbc8dd1807d2a15274b166f1719b5a86748e..v3.0.1) - 2026-12-22
 #### Bug Fixes
 - (**images**) let a style make an SVG icon as small as it says - ([d0d0976](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d0d097680c2e674e8730916e7793cf14e152504d)) - [@HaoZeke](https://github.com/HaoZeke)
