@@ -562,6 +562,9 @@ jobs:
             echo "Unexpected !important in ${css_files[0]}" >&2
             exit 1
           fi
+          # The theme writes only a few prefixes itself. All others come from Autoprefixer.
+          prefixes() { grep -rhoE -- '-webkit-[a-z-]+:' "$1" | sort -u; }
+          test -n "$(comm -13 <(prefixes assets/scss) <(prefixes "${css_files[0]}"))"
           node scripts/check-site.ts exampleSite/public --sections=posts --strict-authors
           node scripts/check-site.ts exampleSite/public-subpath --base-path=/blog --sections=posts --strict-authors
           node scripts/prepare-snapper.ts --help >/dev/null
