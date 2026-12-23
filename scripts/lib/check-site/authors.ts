@@ -2,7 +2,7 @@
 
 import { isDeepStrictEqual } from "node:util";
 import { isRecord, records } from "../../../assets/js/lib/json.ts";
-import { type Element, attribute, labelOf, textOf, withClass, withTag } from "./elements.ts";
+import { type Element, attribute, labelOf, textOf, withClass, withTag } from "../elements.ts";
 import type { Report } from "./site.ts";
 
 /**

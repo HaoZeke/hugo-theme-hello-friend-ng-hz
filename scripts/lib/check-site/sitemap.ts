@@ -3,7 +3,7 @@
 
 import type { Parser } from "../html.ts";
 import { decode, ownPath, pathBelow, serverPath } from "./addresses.ts";
-import { elementsIn, labelOf, withTag } from "./elements.ts";
+import { elementsIn, labelOf, withTag } from "../elements.ts";
 import { type Page, readPage } from "./page.ts";
 import type { Site, SiteFiles } from "./site.ts";
 

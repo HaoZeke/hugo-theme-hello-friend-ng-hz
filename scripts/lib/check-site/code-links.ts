@@ -2,7 +2,7 @@
 // article, so an article has the link in every list when it has the box, and never without it.
 
 import { type Target, follow, ownPath, targetOf } from "./addresses.ts";
-import { type Element, attribute, elementsIn, hasClass, withClass, withTag } from "./elements.ts";
+import { type Element, attribute, elementsIn, hasClass, withClass, withTag } from "../elements.ts";
 import type { Site } from "./site.ts";
 
 export interface CodeLinks {

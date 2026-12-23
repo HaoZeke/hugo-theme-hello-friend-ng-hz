@@ -3,7 +3,7 @@
 
 import { isDeepStrictEqual } from "node:util";
 import { type Target, targetOf } from "./addresses.ts";
-import { type Element, attribute, elementsIn, labelOf, linksIn, withClass, withTag } from "./elements.ts";
+import { type Element, attribute, elementsIn, labelOf, linksIn, withClass, withTag } from "../elements.ts";
 import type { Site } from "./site.ts";
 
 /** What a page says about series. A series has the path of its archive. */

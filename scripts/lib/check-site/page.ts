@@ -15,7 +15,7 @@ import {
   withClass,
   withTag,
   wordsOf,
-} from "./elements.ts";
+} from "../elements.ts";
 import { checkMarkup } from "./markup.ts";
 import { type SeriesLinks, readSeries } from "./series.ts";
 import type { Report, Site } from "./site.ts";

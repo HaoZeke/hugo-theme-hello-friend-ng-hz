@@ -1,7 +1,7 @@
 // Where links lead. A site can be in a folder of its server, which is its base path. The checks
 // name a page by its path below that folder, so https://example.org/blog/posts/a/ is "/posts/a/".
 
-import { type Element, attribute } from "./elements.ts";
+import { type Element, attribute } from "../elements.ts";
 import type { Site } from "./site.ts";
 
 /** The path of a page or a file, or null when it is not on this site. */
