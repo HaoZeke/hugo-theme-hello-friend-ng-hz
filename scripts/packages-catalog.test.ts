@@ -132,7 +132,9 @@ interface Opened {
   answers?: (() => Response)[];
 }
 
+/** Opens the catalog. The timers stand still until a test moves them. */
 async function openCatalog(t: TestContext, { at = "", markup = CATALOG, answers = [] }: Opened = {}) {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const requests = answerFetches(t, () => answers[requests.length - 1]?.() ?? Response.json(WRITE_ACCESS));
   await openPage(t, markup, `https://example.com/packages/${at}`).run("packages-catalog.ts");
   await settle();
@@ -169,6 +171,7 @@ test("a package has to match every word, and its ecosystem and links stay with i
 
   type(filter, "fortran");
   assert.deepEqual(matching(), ["plots", "bridge"]);
+  t.mock.timers.tick(250);
   assert.equal(status.textContent, "2 matches across 2 ecosystems");
   assert.equal(location.search, "?q=fortran");
   type(filter, "owner");
@@ -197,6 +200,7 @@ test("a query without a match offers a button that clears it", async (t) => {
   type(filter, "cobol");
   assert.equal(empty.hidden, false);
   assert.equal(part("[data-pkg-filter-empty-msg]").textContent, "No packages match “cobol”.");
+  t.mock.timers.tick(250);
   assert.equal(status.textContent, "No matching packages");
 
   click(part("[data-pkg-filter-clear]"));
@@ -204,6 +208,20 @@ test("a query without a match offers a button that clears it", async (t) => {
   assert.equal(document.activeElement, filter);
   assert.equal(empty.hidden, true);
   assert.equal(location.search, "");
+});
+
+test("the number of matches is told when the reader pauses, and also that all packages are back", async (t) => {
+  const { filter, status } = await openCatalog(t);
+  type(filter, "f");
+  t.mock.timers.tick(249);
+  type(filter, "figures");
+  t.mock.timers.tick(249);
+  assert.equal(status.textContent, "");
+  t.mock.timers.tick(1);
+  assert.equal(status.textContent, "2 matches across 2 ecosystems");
+  press(filter, "Escape");
+  t.mock.timers.tick(250);
+  assert.equal(status.textContent, "Showing all packages");
 });
 
 test("the down arrow leads to the first link of a package that matches", async (t) => {
@@ -302,6 +320,8 @@ test("organizations are filtered and sorted, and the meters compare them", async
   assert.deepEqual(organizations(), ["Atoms", "lab", "tools"]);
   type(filter, "LA");
   assert.deepEqual(organizations(), ["lab"]);
+  assert.equal(status.textContent, "3 organizations");
+  t.mock.timers.tick(250);
   assert.equal(status.textContent, "1 of 3 organizations");
   assert.equal(press(filter, "ArrowDown").defaultPrevented, true);
   assert.equal(document.activeElement, organization("lab"));
@@ -309,11 +329,14 @@ test("organizations are filtered and sorted, and the meters compare them", async
   type(filter, "zzz");
   assert.equal(empty.hidden, false);
   assert.equal(part("[data-wa-org-empty-msg]").textContent, "No organizations match “zzz”.");
+  t.mock.timers.tick(250);
   assert.equal(status.textContent, "No matching organizations");
   click(part("[data-wa-org-clear]"));
   assert.equal(document.activeElement, filter);
   assert.equal(empty.hidden, true);
   assert.deepEqual(organizations(), ["Atoms", "lab", "tools"]);
+  t.mock.timers.tick(250);
+  assert.equal(status.textContent, "3 organizations");
 });
 
 test("an organization shows its public repositories, and how many are private", async (t) => {
@@ -427,6 +450,7 @@ test("a copy of the catalog from version 2.0.0 shows its organizations", async (
   const { part, organizations } = await openCatalog(t, { at: "#pkg-eco-upstream", markup });
   assert.deepEqual(organizations(), ["lab", "Atoms", "tools"]);
   type(part<HTMLInputElement>("[data-wa-org-filter]"), "zzz");
+  t.mock.timers.tick(250);
   assert.equal(part("[data-wa-status]").textContent, "No matching organizations");
 });
 
