@@ -1,9 +1,7 @@
 // Finds the largest version of an image that a page offers.
 
+import { type Candidate, candidatesIn } from "./srcset.ts";
 import { webUrl } from "./urls.ts";
-
-/** An address in a srcset, which can have commas inside, and its width in pixels or its density. */
-const CANDIDATE = /([^\s,](?:\S*[^\s,])?)(?:\s+([\d.]+)([wx]))?/g;
 
 /** The address of an image at its full size, or "". `link` is the link that the image is in. */
 export function fullImage(img: HTMLImageElement, link?: HTMLAnchorElement | null): string {
@@ -20,7 +18,7 @@ function imageUrl(address = ""): string {
 
 function largestOf(img: HTMLImageElement): string {
   const source = shownSource(img);
-  const candidates = candidatesIn(source?.srcset || img.srcset);
+  const candidates = versionsIn(source?.srcset || img.srcset);
   // A <source> for some windows only can be another picture, and not a version of the usual one.
   const usual = source?.media ? "" : webUrl(img.src);
   let largest = { address: usual, size: usual ? sizeOfUsual(img, usual, candidates) : 0 };
@@ -28,18 +26,11 @@ function largestOf(img: HTMLImageElement): string {
   return largest.address || webUrl(img.src);
 }
 
-interface Candidate {
-  address: string;
-  size: number;
-  unit: string;
-}
-
-function candidatesIn(srcset: string): Candidate[] {
-  return Array.from(srcset.matchAll(CANDIDATE), ([, address, size = "1", unit = "x"]) => ({
-    address: imageUrl(address),
-    size: Number(size),
-    unit,
-  })).filter(({ address }) => address);
+/** The versions in a srcset, with their full addresses. */
+function versionsIn(srcset: string): Candidate[] {
+  return candidatesIn(srcset)
+    .map((candidate) => ({ ...candidate, address: imageUrl(candidate.address) }))
+    .filter(({ address }) => address);
 }
 
 /** The size of the image in `src`, in the unit of the others. Without a width it counts as the full size. */
@@ -55,6 +46,6 @@ function shownSource(img: HTMLImageElement): HTMLSourceElement | undefined {
   const sources = img.closest("picture")?.querySelectorAll<HTMLSourceElement>("source[srcset]") ?? [];
   return [...sources].find(({ media, srcset, type }) => {
     if (media && !matchMedia(media).matches) return false;
-    return !type || candidatesIn(srcset).some(({ address }) => address === img.currentSrc);
+    return !type || versionsIn(srcset).some(({ address }) => address === img.currentSrc);
   });
 }
