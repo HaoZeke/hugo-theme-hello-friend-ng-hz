@@ -75,23 +75,42 @@ const PAGES: Record<string, string> = {
   "/old/ice/": '<meta http-equiv="refresh" content="0; url=https://published.example/posts/ice/">',
 };
 
+/** The file of the site with what the build knows of pages of other sites. */
+const OTHER_SITES_FILE = "/link-previews/1.json";
+const OTHER_SITES = {
+  "https://www.ice.example/a?b=1&c=2": {
+    title: "The <i>entropy</i> of ice",
+    details: "L. Pauling · 1935",
+    text: "Why it is > 0.",
+    lang: "de",
+  },
+  "https://ice.example/short": { title: "Short" },
+  "https://ice.example/untitled": { text: "Without a title." },
+};
+
 interface Setup {
   markup?: string;
+  /** The file with previews of links to other sites. */
+  otherSites?: string;
   /** What the reader has chosen before. */
   stored?: "on" | "off";
   answer?: (url: URL) => Response;
 }
 
 const pageAt = ({ pathname }: URL): Response => {
+  if (pathname === OTHER_SITES_FILE) return Response.json(OTHER_SITES);
   const page = PAGES[pathname];
   const init = { status: page ? 200 : 404, headers: { "content-type": "text/html; charset=utf-8" } };
   return new Response(`<!doctype html><html lang="en">${page ?? ""}`, init);
 };
 
 /** Opens an article with links. The timers stand still until the test lets time pass. */
-async function openArticle(t: TestContext, { markup = ARTICLE, stored, answer = pageAt }: Setup = {}) {
+async function openArticle(t: TestContext, setup: Setup = {}) {
+  const { markup = ARTICLE, otherSites = "", stored, answer = pageAt } = setup;
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const { run } = openPage(t, markup, "https://example.com/posts/trip/");
+  const page = `${markup}<script data-other-sites="${otherSites}"></script>`;
+  const { run } = openPage(t, page, "https://example.com/posts/trip/");
+  Object.defineProperty(document, "currentScript", { value: find("script"), configurable: true });
   if (stored) localStorage.setItem("hf-link-previews", stored);
   const openPopover = addPopovers(t);
   const requests = answerFetches(t, answer);
@@ -311,6 +330,33 @@ test("a link within the page has a preview only while its target is out of view"
   assert.deepEqual(loaded(), []);
 });
 
+test("a link to another site shows what the build knows of it, and nobody else is asked", async (t) => {
+  const entropy = {
+    place: "ice.example",
+    title: "The <i>entropy</i> of ice",
+    details: "L. Pauling · 1935",
+    content: "<p>Why it is &gt; 0.</p>",
+  };
+  const links: [address: string, preview: typeof entropy | undefined, lang?: string][] = [
+    ["https://www.ice.example/a?b=1&c=2", entropy, "de"],
+    ["https://ice.example/short", { place: "ice.example", title: "Short", details: "", content: "" }, ""],
+    ["https://www.ice.example/a?b=1&c=2#part", entropy, "de"],
+    ["https://ice.example/untitled", undefined],
+    ["https://ice.example/unknown", undefined],
+  ];
+  const withoutPreview = `<span data-no-preview>${linkTo("https://ice.example/short")}</span>`;
+  const markup = articleWith(links.map(([address]) => linkTo(address)).join("") + withoutPreview);
+  const { rest, preview, loaded } = await openArticle(t, { markup, otherSites: OTHER_SITES_FILE });
+  for (const [address, wanted, lang] of links) {
+    await rest(articleLink(address));
+    assert.deepEqual(preview(), wanted, address);
+    if (wanted) assert.equal(find(".link-preview__text").lang, lang, address);
+  }
+  await rest(find("[data-no-preview] a"));
+  assert.equal(preview(), undefined);
+  assert.deepEqual(loaded(), [OTHER_SITES_FILE]);
+});
+
 test("tools of the page, files and other sites have no previews", async (t) => {
   const links = [
     '<a class="footnote-ref" href="/posts/ice/">1</a>',
@@ -491,16 +537,18 @@ test("a preview stands above its link, or below it, and always inside the window
   assert.deepEqual(place(), ["478px", "auto", "310px", "300px"]);
 });
 
-test("a page that did not load is asked for again, but one with nothing to show is not", async (t) => {
+test("what did not load is asked for again, but a page with nothing to show is not", async (t) => {
   let isOnline = false;
   const { rest, preview, loaded } = await openArticle(t, {
-    markup: articleWith(["/posts/ice/", "/bare/", "/missing/"].map(linkTo).join("")),
+    markup: articleWith(["/posts/ice/", "/bare/", "/missing/", "https://ice.example/short"].map(linkTo).join("")),
+    otherSites: OTHER_SITES_FILE,
     answer: (url) => {
       if (!isOnline) throw new TypeError("Failed to fetch");
       return pageAt(url);
     },
   });
   await rest(articleLink("/posts/ice/"));
+  await rest(articleLink("https://ice.example/short"));
   assert.equal(preview(), undefined);
   isOnline = true;
   await rest(articleLink("/bare/"));
@@ -510,14 +558,18 @@ test("a page that did not load is asked for again, but one with nothing to show 
   await rest(articleLink("/bare/"));
   await rest(articleLink("/missing/"));
   assert.equal(preview(), undefined);
-  assert.deepEqual(loaded(), ["/posts/ice/", "/bare/", "/missing/", "/posts/ice/"]);
+  await rest(articleLink("https://ice.example/short"));
+  assert.equal(preview()?.title, "Short");
+  const pages = ["/bare/", "/missing/", "/posts/ice/"];
+  assert.deepEqual(loaded(), ["/posts/ice/", OTHER_SITES_FILE, ...pages, OTHER_SITES_FILE]);
 });
 
 test("nothing is loaded for a reader who saves data", async (t) => {
-  const markup = articleWith(`${linkTo("/posts/ice/")}${linkTo("#end")}<p id="end">The end.</p>`);
-  const { rest, preview, loaded } = await openArticle(t, { markup });
+  const elsewhere = ["/posts/ice/", "https://ice.example/short"];
+  const markup = articleWith(`${[...elsewhere, "#end"].map(linkTo).join("")}<p id="end">The end.</p>`);
+  const { rest, preview, loaded } = await openArticle(t, { markup, otherSites: OTHER_SITES_FILE });
   Object.defineProperty(navigator, "connection", { value: { saveData: true } });
-  await rest(articleLink("/posts/ice/"));
+  for (const address of elsewhere) await rest(articleLink(address));
   assert.deepEqual(loaded(), []);
   put(find("#end"), { top: 2000, bottom: 2020 });
   await rest(articleLink("#end"));

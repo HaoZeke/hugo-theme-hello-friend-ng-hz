@@ -193,6 +193,21 @@ html, body {
   box-decoration-break: clone;
 }
 .pdf-page pre code { background: none; padding: 0; }
+/* The name of a file, or the label of a tab, stands on its code like the tab of a folder. */
+.pdf-page .code-title {
+  width: fit-content;
+  margin: 0;
+  padding: 0.2rem 0.6rem;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--muted);
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  break-after: avoid;
+}
+.pdf-page .code-title + pre { margin-top: 0; border-top-left-radius: 0; }
 .pdf-page dl { margin: 0.7rem 0 1rem; }
 .pdf-page dt { font-weight: 700; margin-top: 0.5rem; page-break-after: avoid; }
 .pdf-page dd { margin: 0.15rem 0 0.35rem 1rem; color: var(--muted); }

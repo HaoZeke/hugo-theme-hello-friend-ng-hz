@@ -55,6 +55,7 @@ jobs:
       - name: Start each command for Node
         run: |
           set -euo pipefail
+          node scripts/fetch-link-previews.ts --help >/dev/null
           node scripts/fetch-webmentions.ts --help >/dev/null
           node scripts/fetch-webr.ts --help >/dev/null
           node scripts/send-webmentions.ts --help >/dev/null
@@ -304,6 +305,25 @@ jobs:
           grep -q 'The latest 2 entries in full' "$site/public/feeds/index.html"
           test "$(count 'params.rss.fullText = false')" -eq 0
 
+      - name: Verify that feeds show the code of every tab
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts"
+          printf '%s\n' 'baseURL = "https://example.com/"' 'outputs.home = ["html", "jsonfeed"]' > "$site/hugo.toml"
+          printf '%s\n' '---' 'title: Tabs' 'date: 2026-01-01' '---' '{{< code-tabs group="os" label="System" >}}' \
+            '{{< tab label="Linux" >}}' '```sh' 'apt install ninja' '```' '{{< /tab >}}' \
+            '{{< tab label="macOS & more" >}}' '```sh' 'brew install ninja' '```' '{{< /tab >}}' \
+            '{{< /code-tabs >}}' > "$site/content/posts/tabs.md"
+          hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" > "$site/build.log"
+          node -e '
+            const assert = require("node:assert");
+            const [item] = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).items;
+            assert.doesNotMatch(item.content_html, /<button|\shidden\b/);
+            const text = item.content_html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+            assert.equal(text, "Linux sh apt install ninja macOS &amp; more sh brew install ninja");
+          ' "$site/public/feed.json"
+
       - name: Verify the descriptions of pages
         run: |
           set -euo pipefail
@@ -364,6 +384,46 @@ jobs:
             const lines = read("llms.txt").split("\n").filter(line => line.includes("/posts/") && line.includes("(2026-"));
             deepEqual(Object.fromEntries(lines.map(line => [line.split("]")[0].slice(3), line.split("): ")[1] ?? ""])),
               { ...cutAll(texts, 160), empty: "" });
+          ' "$site/public"
+
+      - name: Verify the previews of links to other sites
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts" "$site/data"
+          printf '%s\n' 'baseURL = "https://example.com/blog/"' 'params.linkPreviews.enable = true' > "$site/hugo.toml"
+          cat > "$site/data/link_previews.json" <<'JSON'
+          {
+            "https://A.example/Ice?b=1&c=2":
+              { "title": "Ice & <snow>", "details": "Me · 2026", "text": "Cold.", "lang": "en", "asked": "2026-01-01" },
+            "https://a.example/title": { "title": "Only a title", "text": "" },
+            "https://a.example/none": { "failed": 2, "asked": "2026-01-01" },
+            "https://a.example/elsewhere": { "title": "On no page" }
+          }
+          JSON
+          # Writes a post with this name. The arguments are its lines.
+          post() {
+            printf '%s\n' '---' "title: $1" 'date: 2026-01-01' "${@:2}" > "$site/content/posts/$1.md"
+          }
+          post with '---' '[1](https://A.example/Ice?b=1&c=2#top) [2](https://a.example/title) [3](https://a.example/none)'
+          post without '---' '[1](https://a.example/none) [2](https://b.example/) [3](/posts/with/)'
+          post off 'linkPreviews: false' '---' '[1](https://a.example/title)'
+          hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
+          node -e '
+            const { deepEqual, equal, match } = require("node:assert");
+            const { readFileSync, readdirSync } = require("node:fs");
+            const read = file => readFileSync(`${process.argv[1]}/${file}`, "utf8");
+            const [withThem, without, off] = ["with", "without", "off"].map(name =>
+              read(`posts/${name}/index.html`).match(/<script\b[^>]*\/js\/link-previews\.[^>]*>/)?.[0]);
+            match(without, /^<script defer src="[^"]+" integrity="[^"]+">$/);
+            equal(off, undefined);
+            const address = withThem.match(/ data-other-sites="([^"]*)">$/)[1];
+            match(address, /^\/blog\/link-previews\/[0-9a-f]{32}\.json$/);
+            deepEqual(JSON.parse(read(address.slice("/blog/".length))), {
+              "https://A.example/Ice?b=1&c=2": { title: "Ice & <snow>", details: "Me · 2026", text: "Cold.", lang: "en" },
+              "https://a.example/title": { title: "Only a title" },
+            });
+            equal(readdirSync(`${process.argv[1]}/link-previews`).length, 1);
           ' "$site/public"
 
       - name: Verify which listings readers can run

@@ -3,13 +3,18 @@
 
 import { isDialogOpen } from "./lib/dialog.ts";
 import { append, byId } from "./lib/dom.ts";
+import { otherSites } from "./lib/other-sites.ts";
 import { onPreferenceChange, readPreference, savePreference } from "./lib/preference.ts";
-import { type Preview, previewSource } from "./lib/preview-source.ts";
+import { type Preview, type PreviewSource, previewSource } from "./lib/preview-source.ts";
 import { singleKeyShortcutsEnabled } from "./lib/shortcuts.ts";
 import { addStatus, announce } from "./lib/status.ts";
 
 const PREFERENCE = "hf-link-previews";
 const LINKS = ".post-content a[href]";
+/** Links that are tools of the page. */
+const TOOLS = ".footnote-ref, .footnote-backref, .heading-anchor, [download]";
+/** Parts of a page whose links have no previews, or a single link without one. */
+const NO_PREVIEWS = "pre, [data-no-preview]";
 
 /** A mouse that only passes over a link loads nothing. */
 const LOAD_AFTER = 120;
@@ -30,7 +35,7 @@ interface Box {
   text: HTMLElement;
 }
 
-const source = previewSource();
+const sources = [previewSource(), otherSites(document.currentScript?.dataset.otherSites)];
 /** The switch in the list of keyboard shortcuts, on a site that has the list. */
 const setting = byId<HTMLInputElement>("link-previews-enabled");
 
@@ -112,7 +117,14 @@ function goTo(link: HTMLAnchorElement | null, showAfter = 0): void {
     clearTimeout(closing);
     closing = setTimeout(hide, HIDE_AFTER);
   }
-  if (link && isOn && source.has(link)) void plan(link, showAfter);
+  const source = link && isOn && sourceFor(link);
+  if (source) void plan(link, source, showAfter);
+}
+
+/** Who knows what a link leads to. Undefined when it can have no preview. */
+function sourceFor(link: HTMLAnchorElement): PreviewSource | undefined {
+  if (link.matches(TOOLS) || link.closest(NO_PREVIEWS) || !link.textContent?.trim()) return undefined;
+  return sources.find((source) => source.has(link));
 }
 
 /** The mouse is on the preview, or is back on its link. */
@@ -122,7 +134,7 @@ function stay(): void {
   current = shown ?? null;
 }
 
-async function plan(link: HTMLAnchorElement, showAfter: number): Promise<void> {
+async function plan(link: HTMLAnchorElement, source: PreviewSource, showAfter: number): Promise<void> {
   const planned = turn;
   await pause(LOAD_AFTER);
   if (planned !== turn) return;
