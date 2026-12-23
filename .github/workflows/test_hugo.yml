@@ -365,6 +365,56 @@ jobs:
               { ...cutAll(texts, 160), empty: "" });
           ' "$site/public"
 
+      - name: Verify which listings readers can run
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts" "$site/static/webr"
+          echo '{}' > "$site/static/webr/index.json"
+          # Writes a post with this name. The arguments are lines of its front matter.
+          post() {
+            printf '%s\n' '---' "title: $1" 'date: 2026-01-01' "${@:2}" '---' '```r' 'first <- 1' '```' '' \
+              '```R {run=false}' 'second <- 2' '```' '' '```python' 'third = 3' '```' > "$site/content/posts/$1.md"
+          }
+          post off
+          post on 'runCode: true'
+          post list 'runCode: [precrec, ggplot2]'
+          post fence
+          printf '%s\n' '' '```r {run=true}' 'fourth <- 4' '```' >> "$site/content/posts/fence.md"
+          build() {
+            echo "baseURL = 'https://example.com/$1'" > "$site/hugo.toml" &&
+              hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" 2>&1 | tee "$site/build.log"
+          }
+          build blog/
+          node -e '
+            const { deepEqual, equal } = require("node:assert");
+            const { readFileSync } = require("node:fs");
+            const wanted = {
+              off: { listings: [], settings: [] },
+              on: { listings: ["first"], settings: ["webr=/blog/webr/"] },
+              list: { listings: ["first"], settings: ["webr=/blog/webr/", "packages=precrec ggplot2"] },
+              fence: { listings: ["fourth"], settings: ["webr=/blog/webr/"] },
+            };
+            for (const [name, expected] of Object.entries(wanted)) {
+              const page = readFileSync(`${process.argv[1]}/${name}/index.html`, "utf8");
+              const marked = page.split(`data-run="r"`).slice(1);
+              const [before, tag = ""] = page.split(/(<script[^>]*\/run-code\.[^>]*>)/);
+              deepEqual({
+                listings: marked.map(part => part.match(/first|second|third|fourth/)[0]),
+                settings: [...tag.matchAll(/ data-(\w+)="([^"]*)"/g)].map(([, key, value]) => `${key}=${value}`),
+              }, expected, name);
+              // The page also has what a plot needs on a dark page, and says which key runs the code.
+              for (const part of [`id="plot-ink"`, "<kbd>Enter</kbd>"]) equal(page.includes(part), marked.length > 0, part);
+              // The Copy button comes after the others.
+              if (tag) equal(before.includes("/copyClipboard."), false);
+            }
+          ' "$site/public/posts"
+          # Without the files there is nothing to run, and the build says so for each page.
+          rm -r "$site/static/webr" "$site/public"
+          build ''
+          test "$(grep -c 'because static/webr is not there' "$site/build.log")" -eq 3
+          if grep -rlE 'data-run=|/run-code\.' "$site/public"; then exit 1; fi
+
       - name: Verify that share links carry the title and the address
         run: |
           set -euo pipefail
