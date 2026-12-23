@@ -80,6 +80,37 @@ test("larger letters make more pages, and the first words in view stay there", (
   assert.equal(flow.place(), 50);
 });
 
+test("the pages are counted again when something in the text has got another size", (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  flow.open(text, "start");
+  for (const [type, size, count] of [["load", 2, 10], ["error", 1, 5], ["toggle", 2, 10]] as const) {
+    enlarge(size);
+    frameOf().text.firstElementChild?.dispatchEvent(new Event(type)); // It does not bubble.
+    assert.deepEqual(flow.page(), { at: 0, count }, type);
+  }
+});
+
+test("another place in view can be the one that stays there", (t) => {
+  const pages = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  pages.flow.open(pages.text, "start");
+  pages.flow.turn(1);
+  pages.flow.hold(90);
+  enlarge();
+  pages.flow.refresh();
+  assert.deepEqual(pages.flow.page(), { at: 3, count: 10 });
+  assert.equal(pages.flow.place(), 90);
+  pages.flow.stop();
+
+  const scroll = openFlow(t, "scroll", `<p>${linesOf(40)}</p>`);
+  scroll.flow.open(scroll.text, 100);
+  const top = window.scrollY;
+  scroll.flow.hold(120);
+  enlarge();
+  resize(frameOf().text, {});
+  assert.equal(window.scrollY, top + 12 * LINE, "twice as many lines are above the place now");
+  assert.equal(scroll.flow.place(), 120);
+});
+
 test("a page is turned from where the reader is, also right after the view has got another size", (t) => {
   const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
   flow.open(text, "start");
@@ -194,6 +225,20 @@ test("pages leave nothing behind when the reader wants to scroll", async (t) => 
   view.scrollTo({ left: 200 });
   await rest();
   assert.equal(moves.length, before);
+});
+
+test("a place is in view while its line stands between the bar and the line below the text", (t) => {
+  const isShown = (flow: Flow, ...places: number[]): boolean[] => places.map((place) => flow.shows(place));
+  const pages = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  pages.flow.open(pages.text, 75);
+  assert.deepEqual(isShown(pages.flow, 49, 50, 99, 100), [false, true, true, false]);
+  pages.flow.stop();
+
+  const scroll = openFlow(t, "scroll", `<p>${linesOf(40)}</p>`);
+  scroll.flow.open(scroll.text, "start");
+  window.scrollTo({ top: 10 * LINE + 4 });
+  assert.deepEqual(isShown(scroll.flow, 99, 100, 149, 150), [false, true, true, false]);
+  assert.equal(scroll.flow.shows(4000), false, "the end has no line of its own");
 });
 
 test("a chapter without a word is one page", (t) => {

@@ -42,6 +42,8 @@ export interface Tab {
   hover(selector: string): Promise<void>;
   /** Turns the wheel of the mouse over an element, down by so many pixels. */
   wheel(selector: string, down: number): Promise<void>;
+  /** Presses the button of the mouse on one point of the window and lets it go on another, as for selecting text. */
+  drag(from: Point, to: Point): Promise<void>;
   /** Puts a finger on a point of the window, moves it to the right by so many pixels, and lifts it. */
   swipe(from: Point, right: number): Promise<void>;
   /** Changes the size of the window. */
@@ -61,7 +63,7 @@ export interface Tab {
   close(): Promise<void>;
 }
 
-interface Point {
+export interface Point {
   x: number;
   y: number;
 }
@@ -78,9 +80,12 @@ const KEYS = {
   ArrowRight: { code: "ArrowRight", windowsVirtualKeyCode: 39, text: undefined },
   "/": { code: "Slash", windowsVirtualKeyCode: 191, text: "/" },
   "+": { code: "Equal", windowsVirtualKeyCode: 187, text: "+" },
+  a: { code: "KeyA", windowsVirtualKeyCode: 65, text: "a" },
+  b: { code: "KeyB", windowsVirtualKeyCode: 66, text: "b" },
   c: { code: "KeyC", windowsVirtualKeyCode: 67, text: "c" },
   k: { code: "KeyK", windowsVirtualKeyCode: 75, text: "k" },
   l: { code: "KeyL", windowsVirtualKeyCode: 76, text: "l" },
+  m: { code: "KeyM", windowsVirtualKeyCode: 77, text: "m" },
   n: { code: "KeyN", windowsVirtualKeyCode: 78, text: "n" },
   o: { code: "KeyO", windowsVirtualKeyCode: 79, text: "o" },
 };
@@ -279,6 +284,13 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
     wheel: async (selector, down) => {
       const point = await pointOn(selector);
       await call("Input.dispatchMouseEvent", { type: "mouseWheel", ...point, deltaX: 0, deltaY: down });
+    },
+    drag: async (from, to) => {
+      const mouse = (type: string, point: Point, buttons: number): Promise<void> =>
+        call("Input.dispatchMouseEvent", { type, ...point, button: "left", buttons, clickCount: 1 });
+      await mouse("mousePressed", from, 1);
+      await mouse("mouseMoved", to, 1);
+      await mouse("mouseReleased", to, 0);
     },
     swipe: async ({ x, y }, right) => {
       const touch = (type: string, ...touchPoints: Point[]): Promise<void> =>

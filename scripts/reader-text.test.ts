@@ -11,6 +11,7 @@ import {
   type ChapterText,
   firstInView,
   offsetOf,
+  partIn,
   rangeOf,
   readText,
   unfold,
@@ -167,6 +168,35 @@ test("a part of the text is marked out on the page", (t) => {
   assert.equal(marked("two", "th"), "two th");
   assert.equal(marked("three", "four"), "threefour");
   assert.equal(marked("four", "\\(x\\)"), "four x");
+});
+
+test("what is marked out on the page is a part of the text again", (t) => {
+  const chapter = openChapter(
+    t,
+    `<p>One <b>two</b> three </p><p><img src="a.png" alt=""></p>
+     <p> four <span class="reader-tex" data-tex="\\(x\\)"><i id="drawn">x</i></span>.</p>`,
+  );
+  const { text } = chapter;
+  for (const words of ["One", "o three", "four \\(x\\)"]) {
+    const from = text.indexOf(words);
+    const to = from + words.length;
+    assert.deepEqual(partIn(chapter, rangeOf(chapter, from, to)), { from, to }, words);
+  }
+
+  const range = document.createRange();
+  const found = (): string | undefined => {
+    const part = partIn(chapter, range);
+    return part && text.slice(part.from, part.to);
+  };
+  range.selectNodeContents(find("article"));
+  assert.equal(found(), text.trim(), "white space at the ends does not belong to it");
+  range.selectNodeContents(find("#drawn"));
+  assert.equal(found(), "\\(x\\)", "a formula counts as a whole");
+  range.selectNode(find("img"));
+  assert.equal(found(), undefined, "a picture alone has no words");
+  range.setStart(find("b"), 0);
+  range.collapse(true);
+  assert.equal(found(), undefined);
 });
 
 test("the search finds words that stand side by side, in the order of the book", () => {

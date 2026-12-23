@@ -22,6 +22,11 @@ export function mountKeys(actions: Readonly<Record<string, () => void>>): void {
   );
 }
 
+/** Escape, for a part that the page has opened. The browser closes what lies above that part itself. */
+export function isEscape(event: KeyboardEvent): boolean {
+  return event.key === "Escape" && isPlainKey(event) && !isDialogOpen() && !document.querySelector(":popover-open");
+}
+
 /** Whether letters go into a field. A slider and a switch have the focus as well, but take none. */
 function isWriting(target: EventTarget | null): boolean {
   return isEditable(target) && !(target as Element).matches('[type="range"], [type="radio"], [type="checkbox"]');

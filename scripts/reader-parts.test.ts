@@ -5,6 +5,7 @@ import { type TestContext, test } from "node:test";
 import type { Book } from "../assets/js/lib/reader/book.ts";
 import { mountContents } from "../assets/js/lib/reader/contents.ts";
 import { mountFoot } from "../assets/js/lib/reader/foot.ts";
+import { colorParts } from "../assets/js/lib/reader/highlight.ts";
 import { mountKeys } from "../assets/js/lib/reader/keys.ts";
 import { typesetter } from "../assets/js/lib/reader/math.ts";
 import { mountOptions, mountThemeSwitch } from "../assets/js/lib/reader/options.ts";
@@ -16,7 +17,7 @@ import { mountShelf } from "../assets/js/lib/reader/shelf.ts";
 import type { OpenChapter } from "../assets/js/lib/reader/stage.ts";
 import { readText } from "../assets/js/lib/reader/text.ts";
 import { click, comeBack, expectElement, find, openPage, press, settle, textsOf, type } from "./test-support/page.ts";
-import { READER_PAGE, showChapter } from "./test-support/reader.ts";
+import { addHighlights, READER_PAGE, showChapter } from "./test-support/reader.ts";
 
 const CHAPTERS = [
   {
@@ -88,8 +89,7 @@ test("a place in a book is kept as a share of it, and leads back to the same pla
 });
 
 test("a place is found again by its words when the chapter has changed", () => {
-  const at = (text: string, offset: number, words: string): number =>
-    placeIn(text, { chapter: "", offset, words, share: 0, at: 0 });
+  const at = (text: string, offset: number, words: string): number => placeIn(text, { offset, words });
   assert.equal(at("New lines. The heat of the sun.", 0, "The heat"), 11);
   assert.equal(at("heat, heat and heat", 7, "heat"), 6, "the nearest one");
   assert.equal(at("heat, heat and heat", 12, "heat"), 15);
@@ -209,7 +209,7 @@ function openPanels(t: TestContext) {
   const panels = mountPanels(find("[data-reader]"), covered, (id) => changes.push(id));
   /** The panels that are open, which their buttons have to say too. */
   const open = (): string[] =>
-    ["reader-contents", "reader-search"].filter((id) => {
+    ["reader-contents", "reader-search", "reader-notes"].filter((id) => {
       const isOpen = !find(`#${id}`).hidden;
       assert.equal(find(`[aria-controls="${id}"]`).getAttribute("aria-expanded"), String(isOpen));
       return isOpen;
@@ -242,7 +242,7 @@ test("Escape closes a panel, but not what lies above it", (t) => {
   document.body.insertAdjacentHTML("beforeend", "<dialog open>Search the site</dialog>");
   press(document.body, "Escape");
   assert.deepEqual(open(), ["reader-contents"]);
-  find("dialog").remove();
+  find("dialog[open]").remove();
   press(document.body, "Escape");
   assert.deepEqual(open(), []);
 });
@@ -256,7 +256,7 @@ test("in a narrow window, a panel lies over the text until the reader goes on", 
   assert.equal(panels.uncover(), true);
   assert.deepEqual(open(), []);
   assert.deepEqual(isCovered(), [false, false]);
-  assert.deepEqual(changes, ["reader-contents"], "the marks of a search stay");
+  assert.deepEqual(changes, ["reader-contents"], "the colors of a search stay");
 
   panels.open("reader-search");
   click(find("#reader-search form"));
@@ -325,33 +325,35 @@ test("Enter goes from match to match, starting where the reader is", (t) => {
   assert.deepEqual(visits.at(-1), [0, "warm", false]);
 });
 
-test("the search marks its matches in the chapter on the page, while its panel is open", (t) => {
-  class Marks extends Set<Range> {
-    constructor(...ranges: Range[]) {
-      super(ranges);
-    }
-  }
+test("the search colors its matches in the chapter on the page, while its panel is open", (t) => {
   const { search, field, look } = openSearch(t);
-  const highlights = new Map<string, Set<Range>>();
-  const names = ["Highlight", "CSS"];
-  t.after(() => names.forEach((name) => Reflect.deleteProperty(globalThis, name)));
-  Object.assign(window, { Highlight: Marks });
-  Object.assign(globalThis, { Highlight: Marks, CSS: { highlights } });
-  const marked = (name = "reader-match"): string[] => [...(highlights.get(name) ?? [])].map(String);
-
+  const colored = addHighlights(t);
   search.open(show(0));
   look("warm");
-  assert.deepEqual(marked(), []);
-  search.showMarks(true);
-  assert.deepEqual(marked(), ["warm"]);
-  assert.deepEqual(marked("reader-match-current"), []);
+  assert.deepEqual(colored("reader-match"), []);
+  search.showMatches(true);
+  assert.deepEqual(colored("reader-match"), ["warm"]);
+  assert.deepEqual(colored("reader-match-current"), []);
   press(field, "Enter");
-  assert.deepEqual(marked("reader-match-current"), ["warm"]);
+  assert.deepEqual(colored("reader-match-current"), ["warm"]);
   search.open(show(1));
-  assert.deepEqual(marked(), ["warm"]);
-  assert.deepEqual(marked("reader-match-current"), [], "that one is in the other chapter");
-  search.showMarks(false);
-  assert.deepEqual(marked(), []);
+  assert.deepEqual(colored("reader-match"), ["warm"]);
+  assert.deepEqual(colored("reader-match-current"), [], "that one is in the other chapter");
+  search.showMatches(false);
+  assert.deepEqual(colored("reader-match"), []);
+});
+
+test("a formula in a colored part has a class, since the browser colors no drawing", (t) => {
+  openPage(t, READER_PAGE);
+  const colored = addHighlights(t);
+  const formula = (tex: string): string => `<span class="reader-tex" data-tex="${tex}">${tex}</span>`;
+  const text = showChapter(`<p>The mass ${formula("m")} of ${formula("n")} atoms</p>`);
+  const place = (words: string): number => text.text.indexOf(words);
+  colorParts("reader-match", text, [{ from: place("mass"), to: place(" of") }]);
+  assert.deepEqual(colored("reader-match"), ["mass m"]);
+  assert.deepEqual(textsOf(".reader-tex.reader-match"), ["m"]);
+  colorParts("reader-match", text, [{ from: place("of"), to: place("atoms") }]);
+  assert.deepEqual(textsOf(".reader-tex.reader-match"), ["n"]);
 });
 
 test("a search with very many matches lists the first ones", (t) => {

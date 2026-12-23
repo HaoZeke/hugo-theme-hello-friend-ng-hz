@@ -11,7 +11,11 @@
       {{- partial "reader-icon.html" "contents" }}<span class="reader__label">{{ i18n "readerContents" | default "Contents" }}</span></button>
     <button type="button" class="reader__tool" aria-controls="reader-search" aria-expanded="false">
       {{- partial "reader-icon.html" "search" }}<span class="reader__label">{{ i18n "search" | default "Search" }}</span></button>
+    <button type="button" class="reader__tool" aria-controls="reader-notes" aria-expanded="false">
+      {{- partial "reader-icon.html" "notes" }}<span class="reader__label">{{ i18n "readerNotes" | default "Notes" }}</span></button>
     <p class="reader__title"><span class="reader__book" data-reader-title></span> <span class="reader__chapter" data-reader-chapter></span></p>
+    <button type="button" class="reader__tool" aria-pressed="false" data-reader-bookmark>
+      {{- partial "reader-icon.html" "bookmark" }}<span class="reader__label">{{ i18n "readerBookmark" | default "Bookmark" }}</span></button>
     <button type="button" class="reader__tool" popovertarget="reader-options">
       <span class="reader__letters" aria-hidden="true">Aa</span><span class="reader__label">{{ i18n "readerOptions" | default "Options" }}</span></button>
     <button type="button" class="reader__tool" popovertarget="reader-menu">
@@ -37,6 +41,17 @@
       </form>
       <p class="reader__count" role="status" data-reader-count></p>
       <ol class="reader__matches" role="list" data-reader-matches></ol>
+    </aside>
+
+    <aside class="reader__panel" id="reader-notes" aria-labelledby="reader-notes-title" tabindex="-1" data-reader-notes hidden>
+      <div class="reader__panel-head">
+        <h2 id="reader-notes-title">{{ i18n "readerNotes" | default "Notes" }}</h2>
+        <button type="button" class="reader__close" data-reader-close aria-label="{{ i18n "readerCloseNotes" | default "Close the notes" }}">&times;</button>
+      </div>
+      <p class="reader__hint">{{ i18n "readerNotesHint" | default "Select words in the text to highlight them or to write a note. Everything stays in this browser." }}</p>
+      <p class="reader__hint reader__hint--warning" data-reader-unkept hidden>{{ i18n "readerNotesUnkept" | default "This browser refuses to keep your notes. They are gone when you leave this page, so copy them before." }}</p>
+      <ol class="reader__matches" role="list" data-reader-marks></ol>
+      <button type="button" class="reader__copy" data-reader-copy hidden>{{ i18n "readerCopyNotes" | default "Copy all as Markdown" }}</button>
     </aside>
 
     <div class="reader__stage" data-reader-stage>
@@ -69,14 +84,34 @@
       {{- partial "reader-icon.html" "next" }}</button>
   </div>
 
+  <div class="reader__marker" role="group" aria-label="{{ i18n "readerMarker" | default "Selected words" }}" data-reader-marker hidden>
+    <p class="reader__marked-note" data-reader-marked-note hidden></p>
+    <button type="button" data-reader-highlight>{{ i18n "readerHighlight" | default "Highlight" }}</button>
+    <button type="button" data-reader-remove hidden>{{ i18n "readerRemoveHighlight" | default "Remove the highlight" }}</button>
+    <button type="button" data-reader-write>{{ i18n "readerNote" | default "Note" }}</button>
+  </div>
+
   {{ partial "reader-options.html" . }}
 
   <div class="reader__sheet reader__menu" id="reader-menu" role="dialog" aria-label="{{ i18n "readerMore" | default "More" }}" popover>
     <a download type="application/epub+zip" data-reader-epub>{{ i18n "readerDownload" | default "Download as EPUB" }}</a>
     <a data-reader-posts>{{ i18n "readerPosts" | default "Read the posts" }}</a>
+    {{- if partial "cite-active.html" . }}
+    <button type="button" data-reader-cite-open>{{ i18n "readerCite" | default "Cite this chapter" }}</button>
+    {{- end }}
     <button type="button" data-reader-print>{{ i18n "readerPrint" | default "Print this chapter" }}</button>
     <button type="button" data-shortcuts-open hidden>{{ i18n "keyboardShortcuts" | default "Keyboard shortcuts" }}</button>
   </div>
+  {{- if partial "cite-active.html" . }}
+
+  <dialog class="reader__cite" id="reader-cite" aria-labelledby="reader-cite-title" data-reader-cite>
+    <div class="reader__panel-head">
+      <h2 id="reader-cite-title">{{ i18n "readerCite" | default "Cite this chapter" }}</h2>
+      <button type="button" class="reader__close" data-dialog-close aria-label="{{ i18n "readerCloseCite" | default "Close the citation" }}">&times;</button>
+    </div>
+    <div class="reader__citation" data-reader-citation></div>
+  </dialog>
+  {{- end }}
 
   <span class="screen-reader-text" role="status" data-reader-status></span>
   {{- if eq (partial "math-engine.html" .) "mathjax" }}

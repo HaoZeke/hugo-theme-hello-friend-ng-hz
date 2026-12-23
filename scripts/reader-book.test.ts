@@ -208,6 +208,17 @@ test("every formula in the text gets an element of its own", async (t) => {
   assert.equal(textsOf("p", content)[0], `It costs $5, not $6: ${expected.join(" and ")}.`);
 });
 
+test("the number of a footnote stays beside the word before it", async (t) => {
+  const number = (id: number): string => `<sup id="fnref:${id}"><a href="#fn:${id}" class="footnote-ref">${id}</a></sup>`;
+  const content = await chapterWith(
+    t,
+    `<p>Of the heat${number(1)}${number(2)}, <em>it</em>${number(3)} \\(E\\)${number(4)} and ${number(5)}</p>
+     <p>${number(6)} thermodynamically${number(7)}</p>`,
+  );
+  assert.deepEqual(textsOf(".reader__tie", content), ["heat12", "it3", "\\(E\\)4", "odynamically7"]);
+  assert.deepEqual(textsOf("p", content), ["Of the heat12, it3 \\(E\\)4 and 5", "6 thermodynamically7"]);
+});
+
 test("the numbers of the lines stand where the styles of the site put them", async (t) => {
   const content = await chapterWith(
     t,

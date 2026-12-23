@@ -3,7 +3,7 @@
 import { onReturn } from "./dom.ts";
 import { isRecord } from "./json.ts";
 
-// What the browser has refused to keep. It then holds for this page only.
+/** What the browser has refused to keep. */
 const unsaved = new Map<string, string>();
 
 export function readPreference(name: string): string | null {
@@ -14,12 +14,15 @@ export function readPreference(name: string): string | null {
   }
 }
 
-export function savePreference(name: string, value: string): void {
+/** Returns false when the browser refuses to keep the choice. It then holds for this page only. */
+export function savePreference(name: string, value: string): boolean {
   try {
     localStorage.setItem(name, value);
     unsaved.delete(name);
+    return true;
   } catch {
     unsaved.set(name, value);
+    return false;
   }
 }
 
