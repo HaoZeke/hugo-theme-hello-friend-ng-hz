@@ -147,6 +147,80 @@ test("no Copy button lies on code, on phones and on wide screens", async (t) => 
   t.diagnostic(`${count} buttons looked at`);
 });
 
+/** Goes through the latest posts until a look at one finds something. */
+async function findInPosts<Found>(tab: Tab, look: () => Found | undefined) {
+  for (const { link } of rows.filter(({ section }) => section === "posts").slice(0, 30)) {
+    await tab.go(link);
+    const found = await tab.run(look);
+    if (found) return { link, found };
+  }
+  return undefined;
+}
+
+/** Words that the page has only once, in a line that is folded away. */
+const foldedWords = (): string | undefined => {
+  const lines = [...document.querySelectorAll(".highlight[data-folded] .code-below .line")];
+  // The first word can stand right behind the number of the line, and is no word of its own then.
+  const words = lines.map((line) => / ([a-z].{7,})$/i.exec(line.textContent?.trim() ?? "")?.[1] ?? "");
+  return words.find((text) => text && document.body.textContent?.split(text).length === 2);
+};
+
+const isLineInView = (words: string): boolean => {
+  const line = [...document.querySelectorAll(".line")].find(({ textContent }) => textContent?.includes(words));
+  const { left, top, height } = line?.getClientRects()[0] ?? new DOMRect();
+  return line?.contains(document.elementFromPoint(left + 1, top + height / 2)) ?? false;
+};
+
+test("a link to words that are folded away opens the listing and leads to them", async (t) => {
+  const tab = await openTab(t);
+  const post = await findInPosts(tab, foldedWords);
+  if (!post) return skip(t, "long listing");
+  t.diagnostic(`${post.link}: ${post.found}`);
+  await tab.go("/"); // With another fragment alone, the page would stay as it is.
+  await tab.go(`${post.link}#:~:text=${encodeURIComponent(post.found).replaceAll("-", "%2D")}`);
+  await tab.until(isLineInView, post.found);
+});
+
+/** How many of the lines below a fold can be seen, and how many there are. */
+const linesBelow = (): number[] => {
+  const lines = [...document.querySelectorAll(".code-below .line")];
+  return [lines.filter((line) => line.checkVisibility()).length, lines.length];
+};
+
+/** Opens all listings. Returns those in which a line in view moves, or that have a gap where they were folded. */
+const unsteadyListings = (): string[] =>
+  [...document.querySelectorAll<HTMLElement>(".highlight[data-folded]")].flatMap((block) => {
+    const places = (): number[] =>
+      [...block.querySelectorAll(".line")]
+        .filter((line) => line.checkVisibility())
+        .map((line) => (line.getClientRects()[0]?.top ?? 0) - block.getBoundingClientRect().top);
+    const folded = places();
+    document.querySelector<HTMLElement>(`.fold[aria-controls="${block.id}"]`)?.click();
+    const open = places();
+    const steps = open.slice(1).map((place, index) => place - (open[index] ?? 0));
+    const isSteady =
+      open.length > folded.length &&
+      folded.every((place, index) => Math.abs(place - (open[index] ?? 0)) < 1) &&
+      Math.max(...steps) - Math.min(...steps) < 1;
+    return isSteady ? [] : [`${block.id}: ${folded.join(" ")} -> ${open.join(" ")}`];
+  });
+
+test("a folded listing is whole on paper, and its lines stay in their place when it opens", async (t) => {
+  const tab = await openTab(t);
+  const post = await findInPosts(tab, () => document.querySelector(".code-below .line") !== null);
+  if (!post) return skip(t, "long listing");
+  const [seen, all] = await tab.run(linesBelow);
+  assert.equal(seen, 0);
+  await tab.showAsPrinted(true);
+  assert.deepEqual(await tab.run(linesBelow), [all, all]);
+  await tab.showAsPrinted(false);
+  for (const width of [390, 1280]) {
+    await tab.resize(width);
+    await tab.go(post.link);
+    assert.deepEqual(await tab.run(unsteadyListings), [], `${post.link}, ${width} px`);
+  }
+});
+
 test("the browser keeps the pages that people read for the Back button", async (t) => {
   const tab = await openTab(t);
   for (const page of ["/", "/posts/", "/tags/", post.link]) {

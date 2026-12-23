@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
-import { click, find, openPage, resize, settle } from "./test-support/page.ts";
+import { type TestPage, click, find, openPage, settle } from "./test-support/page.ts";
 
 const HEADER = `<div class="code-block__header"><span class="code-block__lang">bash</span></div>`;
 const line = (number: number, text: string): string =>
@@ -11,6 +11,12 @@ const highlight = (id: string, code = line(1, "pixi add numpy") + line(2, "pixi 
   `<div class="highlight" id="${id}"><pre tabindex="0" class="chroma"><code>${code}</code></pre></div>`;
 const wrapper = (...parts: string[]): string =>
   `<div class="highlight-wrapper code-block">${parts.join("")}</div>`;
+
+/** The lines of a long listing from one number to another, each written by the function. */
+const lines = (from: number, to: number, write: (number: number) => string): string =>
+  Array.from({ length: to - from + 1 }, (_, index) => write(from + index)).join("");
+const command = (number: number): string => `pixi add package-${number}\n`;
+const numbered = (number: number): string => line(number, `pixi add package-${number}`);
 
 const childrenOf = (element: Element): string[] =>
   [...element.children].map((child) => child.className || child.localName);
@@ -100,21 +106,25 @@ test("the text is selected when the browser refuses to copy it", async (t) => {
   assert.equal(find("[role=status]").textContent, "Text selected; copy manually");
 });
 
-/** Opens a page and gives its blocks a height. Without one, they are in something that is closed. */
-async function openFolding(t: TestContext, markup: string, heights: Record<string, number> = {}) {
-  const page = openPage(t, markup);
-  for (const [block, scrollHeight] of Object.entries(heights)) resize(find(block), { scrollHeight });
+async function openFolding(t: TestContext, markup: string, address?: string): Promise<TestPage> {
+  const page = openPage(t, markup, address);
   await page.run("codefold.ts");
   return page;
 }
 
 const foldButtons = () => [...document.querySelectorAll<HTMLElement>("button.fold")];
 
+/** The parts with the lines below the fold. A table with line numbers has two. */
+const partsBelow = (block: string): HTMLElement[] =>
+  [...document.querySelectorAll(`${block} .code-below`)].map((lines) => lines.shadowRoot?.firstElementChild as HTMLElement);
+
 test("a long block is folded, and the button after it opens and closes it", async (t) => {
+  const code = lines(1, 30, numbered);
   await openFolding(
     t,
-    `<section>${wrapper(HEADER, highlight("wrapped"))}${highlight("bare")}${wrapper(highlight("short"))}</section>`,
-    { "#wrapped": 900, "#bare": 900, "#short": 60 },
+    `<section>
+      ${wrapper(HEADER, highlight("wrapped", code))}${highlight("bare", code)}${wrapper(highlight("short"))}
+    </section>`,
   );
   const wrapped = find("#wrapped");
   const outer = wrapped.parentElement as HTMLElement;
@@ -127,8 +137,8 @@ test("a long block is folded, and the button after it opens and closes it", asyn
   ]);
 
   const [button] = foldButtons() as [HTMLElement];
-  const code = find("#wrapped pre");
-  const state = () => [button.textContent, button.getAttribute("aria-expanded"), wrapped.dataset.folded, code.inert];
+  const [part] = partsBelow("#wrapped") as [HTMLElement];
+  const state = () => [button.textContent, button.getAttribute("aria-expanded"), wrapped.dataset.folded, part.hidden];
   assert.equal(button.getAttribute("aria-controls"), "wrapped");
   assert.equal(button.getAttribute("aria-label"), "Expand code, code example 1");
   assert.deepEqual(state(), ["Expand code", "false", "", true]);
@@ -139,7 +149,7 @@ test("a long block is folded, and the button after it opens and closes it", asyn
 });
 
 test("the block comes back into view when it is closed, together with its header bar", async (t) => {
-  const page = await openFolding(t, wrapper(HEADER, highlight("block")), { "#block": 900 });
+  const page = await openFolding(t, wrapper(HEADER, highlight("block", lines(1, 30, numbered))));
   const scroll = t.mock.method(find(".highlight-wrapper"), "scrollIntoView", () => {});
   const [button] = foldButtons() as [HTMLElement];
   click(button);
@@ -154,20 +164,88 @@ test("the block comes back into view when it is closed, together with its header
   );
 });
 
-test("the Copy button of a folded block still works", async (t) => {
-  const page = await openPage(t, highlight("block"));
-  resize(find("#block"), { scrollHeight: 900 });
+const listing = (code: string): string => `<pre tabindex="0" class="chroma"><code>${code}</code></pre>`;
+const lineNumber = (number: number): string => `<span class="lnt">${number}\n</span>`;
+const TABLE = `
+  <div class="highlight" id="table"><div class="chroma"><table class="lntable"><tbody><tr>
+    <td class="lntd">${listing(lines(1, 20, lineNumber))}</td><td class="lntd">${listing(lines(1, 20, numbered))}</td>
+  </tr></tbody></table></div></div>`;
+
+test("the first thirteen lines stay in view, however a listing is written", async (t) => {
+  const comment = (from: number): string => `<span class="c">${lines(from, 20, command)}</span>`;
+  await openFolding(
+    t,
+    highlight("lines", lines(1, 20, numbered)) +
+      highlight("plain", lines(1, 20, command)) +
+      highlight("comment", comment(1)) +
+      TABLE,
+  );
+  for (const [listing, below] of [
+    ["#lines", lines(14, 20, numbered)],
+    ["#plain", lines(14, 20, command)],
+    ["#comment", comment(14)], // One element for all lines is in both parts.
+    ["#table td:first-child", lines(14, 20, lineNumber)],
+    ["#table td:last-child", lines(14, 20, numbered)],
+  ] as const) {
+    assert.equal(find(`${listing} .code-below`).innerHTML, below, listing);
+    assert.equal(find(`${listing} code`).lastElementChild?.className, "code-below", listing);
+  }
+  assert.equal(find("#plain code").textContent, lines(1, 20, command));
+});
+
+test("a folded block opens for a line that the browser's search has found", async (t) => {
+  await openFolding(t, TABLE);
+  const parts = partsBelow("#table");
+  assert.deepEqual(parts.map((part) => part.hidden), [true, true]);
+  parts[1]?.dispatchEvent(new Event("beforematch")); // The browser sends it before it shows what is hidden.
+  assert.deepEqual(parts.map((part) => part.hidden), [false, false]);
+  assert.deepEqual(foldButtons().map((button) => button.textContent), ["Collapse code"]);
+});
+
+test("nothing in the page itself is hidden, so reader views have the whole code", async (t) => {
+  await openFolding(t, highlight("block", lines(1, 20, numbered)));
+  assert.equal(find("#block").dataset.folded, "");
+  assert.equal(document.querySelectorAll(":is(#block, #block *):is([inert], [hidden], [aria-hidden])").length, 0);
+});
+
+test("the Copy button copies the whole code of a folded block", async (t) => {
+  const page = openPage(t, highlight("block", lines(1, 20, numbered)));
   await page.run("copyClipboard.ts");
   await page.run("codefold.ts");
+  await press(copyButton("#block"));
+  assert.equal(await navigator.clipboard.readText(), lines(1, 20, command));
+  assert.equal(find("#block").dataset.folded, "");
+});
+
+test("a folded block opens when the reader has to copy the code by hand", async (t) => {
+  const page = await openFolding(t, highlight("block", lines(1, 20, command)));
+  await page.run("copyClipboard.ts");
+  t.mock.method(navigator.clipboard, "writeText", () => Promise.reject(new Error("Not allowed")));
+  Object.assign(document, { execCommand: () => false });
+  await press(copyButton("#block"));
+  assert.equal(find("#block").dataset.folded, undefined);
+  assert.equal(getSelection()?.toString(), lines(1, 20, command));
+});
+
+test("a block with the line that the address leads to is open from the start", async (t) => {
+  const anchored = (block: number) => (number: number): string =>
+    line(number, `<a id="hl-${block}-${number}" href="#hl-${block}-${number}">Line ${number}</a>`);
+  const code = (block: number): string => lines(1, 20, anchored(block));
+  await openFolding(t, highlight("first", code(0)) + highlight("second", code(1)), "https://example.com/#hl-0-19");
   assert.deepEqual(
-    [...find("#block").children].map((part) => (part as HTMLElement).inert),
-    [false, true],
+    foldButtons().map((button) => [button.getAttribute("aria-controls"), button.getAttribute("aria-expanded")]),
+    [
+      ["first", "true"],
+      ["second", "false"],
+    ],
   );
 });
 
-test("a block in a closed tab is folded for its number of lines", async (t) => {
-  const lines = (count: number): string => "pixi list\n".repeat(count);
-  await openFolding(t, highlight("a", lines(17)) + highlight("b", lines(18)) + `<div class="highlight" id="c"></div>`);
+test("a block is folded when it has more than seventeen lines", async (t) => {
+  await openFolding(
+    t,
+    `${highlight("a", lines(1, 17, command))}${highlight("b", lines(1, 18, command))}<div class="highlight"></div>`,
+  );
   assert.deepEqual(
     foldButtons().map((button) => button.getAttribute("aria-controls")),
     ["b"],
@@ -175,7 +253,7 @@ test("a block in a closed tab is folded for its number of lines", async (t) => {
 });
 
 test("a block without an ID gets one that the page does not have yet", async (t) => {
-  const block = `<div class="highlight"><pre>${"pixi list\n".repeat(20)}</pre></div>`;
+  const block = `<div class="highlight"><pre>${lines(1, 20, command)}</pre></div>`;
   await openFolding(t, `<h2 id="code-example-2">Second</h2>${block}${block}`);
   assert.deepEqual(
     foldButtons().map((button) => [button.getAttribute("aria-controls"), button.getAttribute("aria-label")]),

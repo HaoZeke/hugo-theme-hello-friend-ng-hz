@@ -22,6 +22,9 @@ function mountCopyButton(button: HTMLElement, code: Element): void {
       status,
       copied: "Copied to clipboard",
       refused: () => {
+        // The reader cannot copy lines that are folded away. They come into view as for the browser's search.
+        const folded = code.querySelector(".code-below")?.shadowRoot?.firstElementChild;
+        folded?.dispatchEvent(new Event("beforematch"));
         getSelection()?.selectAllChildren(code);
         return { label: "Copy manually", message: "Text selected; copy manually" };
       },
