@@ -16,6 +16,8 @@ const BROWSER_NAMES = [
   "requestAnimationFrame",
   "DOMParser",
   "Node",
+  "NodeFilter",
+  "Range",
   "Element",
   "HTMLElement",
   "HTMLIFrameElement",
@@ -64,7 +66,10 @@ export function openPage(t: TestContext, markup: string, address = "https://exam
       navigation: { disableMainFrameNavigation: true, disableFallbackToSetURL: true },
     },
   });
-  t.after(() => window.happyDOM.close());
+  t.after(async () => {
+    await settle(); // What a script has started ends on its own page, and not on that of the next test.
+    await window.happyDOM.close();
+  });
 
   const setGlobal = (name: string, value: unknown): void => {
     Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
@@ -165,6 +170,16 @@ export function find<Kind extends HTMLElement>(selector: string, root: ParentNod
   const [match, ...others] = root.querySelectorAll<Kind>(selector);
   if (!match || others.length) throw new Error(`${others.length + (match ? 1 : 0)} elements match ${selector}`);
   return match;
+}
+
+/**
+ * Fails unless this is the expected element, or none. assert.equal() would write down both elements
+ * with everything that hangs on them. That is the whole window, and it takes all memory.
+ */
+export function expectElement(element: Element | null | undefined, expected: Element | null | undefined): void {
+  if ((element ?? null) === (expected ?? null)) return;
+  const [found, wanted] = [element, expected].map((each) => each?.outerHTML.slice(0, 80) ?? "no element");
+  throw new Error(`Found ${found}, not ${wanted}`);
 }
 
 /** The text of every element that matches. */

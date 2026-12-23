@@ -4,6 +4,15 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.4 to 4.5
+
+The books of your series can now be [read in the browser](features.md#reading-the-books-in-the-browser-layout-reader). A site without the new page stays as it is. Before you add it:
+
+- Build the books again. The reader finds the images of a book through addresses that a book from an older version does not have.
+- Copy these files from the theme again if your site has its own: `head.html`, `javascript.html`, `keyboard-shortcuts.html`, and `snapper-active.html` in `layouts/partials/`, which prepare the page, and `collections.html`, `feed-links.html`, and `series.html` there as well as `layouts/series/list.html`, which link to it.
+
+---
+
 ## From Version 4.0 to 4.1
 
 `scripts/check-site.ts` finds more than before, so a build that runs it can stop at something new:

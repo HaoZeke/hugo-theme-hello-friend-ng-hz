@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
-import { click, comeBack, find, openPage, press } from "./test-support/page.ts";
+import { click, comeBack, expectElement, find, openPage, press } from "./test-support/page.ts";
 
 const HEADER = `
   <header class="header">
@@ -90,7 +90,7 @@ test("Escape closes the menu and gives the focus to its button", async (t) => {
   find("#bio").focus();
   assert.equal(press(find("#bio"), "Escape").defaultPrevented, true);
   assert.equal(isOpen(), false);
-  assert.equal(document.activeElement, button);
+  expectElement(document.activeElement, button);
 });
 
 test("the menu closes when the reader goes on elsewhere", async (t) => {
@@ -114,7 +114,7 @@ test("a screen that becomes narrow hides the links and keeps the focus in the he
   page.change({ width: 600 });
   assert.equal(menu.hidden, true);
   assert.equal(button.hidden, false);
-  assert.equal(document.activeElement, button);
+  expectElement(document.activeElement, button);
   page.change({ width: 1200 });
   assert.equal(menu.hidden, false);
   assert.equal(button.hidden, true);

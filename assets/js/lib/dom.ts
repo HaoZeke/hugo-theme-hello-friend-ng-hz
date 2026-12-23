@@ -33,6 +33,18 @@ export function scrollBehavior(): ScrollBehavior {
   return matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
 }
 
+/** What stays free above and below an element that a box scrolls to. */
+const SPACE = 16;
+
+/** Scrolls a box, and not the page around it, until an element is well inside it. */
+export function revealIn(box: Element, element: Element): void {
+  const { top, bottom } = element.getBoundingClientRect();
+  const { top: start, bottom: end } = box.getBoundingClientRect();
+  const above = top - SPACE - start;
+  const distance = above < 0 ? above : Math.max(bottom + SPACE - end, 0);
+  if (distance) box.scrollBy({ top: distance, behavior: scrollBehavior() });
+}
+
 /** Adds a child element. The text is set as text, never as markup. */
 export function append<Tag extends keyof HTMLElementTagNameMap>(
   parent: ParentNode,

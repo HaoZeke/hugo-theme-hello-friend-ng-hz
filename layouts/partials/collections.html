@@ -3,6 +3,7 @@
 {{- $latestWord := i18n "collectionLatest" | default "Latest" -}}
 {{- $prepared := slice -}}
 {{- $hasMinutes := false -}}
+{{- $hasBooks := false -}}
 {{- range .Pages.ByLinkTitle -}}
   {{- $count := len .Pages -}}
   {{- if gt $count 0 -}}
@@ -16,6 +17,7 @@
     {{- if and $latest (not $latest.Date.IsZero) }}{{ $updated = $latest.Date.Unix }}{{ end -}}
     {{- $item := cond $series (index .Pages.ByDate 0) $latest -}}
     {{- $epubHref := cond $series (partial "series-epub-href.html" .) "" -}}
+    {{- if $epubHref }}{{ $hasBooks = true }}{{ end -}}
     {{- $titlePlain := .LinkTitle | markdownify | plainify | htmlUnescape | strings.TrimSpace -}}
     {{- $introPlain := "" -}}
     {{- if .Content -}}
@@ -48,7 +50,15 @@
   {{- $pluralNoun = "authors" -}}
 {{- end -}}
 <main class="posts" id="main-content" tabindex="-1" data-collections-root>
+  {{- $reader := cond $hasBooks (partialCached "reader-page.html" . (partial "language.html" site.Language).name) false }}
+  {{- if $reader }}
+  <div class="archive-head">
+    <h1>{{ .Title }}</h1>
+    <span class="archive-feeds" data-pagefind-ignore><a class="archive-feeds__link" href="{{ $reader.RelPermalink }}">{{ i18n "readBooks" | default "Read as books" }}</a></span>
+  </div>
+  {{- else }}
   <h1>{{ .Title }}</h1>
+  {{- end }}
   {{ with .Content }}<div class="archive-intro">{{ . }}</div>{{ end }}
   {{- if ge (len $prepared) 2 }}
   <div class="collection-controls" data-collections-controls hidden data-plural="{{ $pluralNoun }}" data-pagefind-ignore>
@@ -93,7 +103,12 @@
               <span class="collection-title">{{ $term.LinkTitle | markdownify }}</span>
               <span class="topic-count">{{ $count }} {{ i18n "entryCountUnit" $count | default (cond (eq $count 1) "entry" "entries") }}{{ if and $series (gt $totalMin 0) }} <span aria-hidden="true">·</span> {{ i18n "readingTimeShort" $totalMin | default (printf "%d min" $totalMin) }}{{ end }}</span>
             </a>
-            <a class="archive-feeds__link archive-feeds__link--epub" href="{{ $epubHref }}" type="application/epub+zip" download aria-label="Download {{ $entry.titlePlain }} as EPUB 3">EPUB</a>
+            <span class="archive-feeds">
+              {{- with partial "reader-href.html" (dict "term" $term) }}
+              <a class="archive-feeds__link" href="{{ . }}" aria-label="Read {{ $entry.titlePlain }} as a book">{{ i18n "readBook" | default "Read" }}</a>
+              {{- end }}
+              <a class="archive-feeds__link archive-feeds__link--epub" href="{{ $epubHref }}" type="application/epub+zip" download aria-label="Download {{ $entry.titlePlain }} as EPUB 3">EPUB</a>
+            </span>
           </div>
           {{- else }}
           <a class="collection-link" href="{{ $term.RelPermalink }}">

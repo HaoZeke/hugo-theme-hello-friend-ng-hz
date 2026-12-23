@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { type TestContext, after, test } from "node:test";
 import { type Tab, startChrome } from "./chrome.ts";
 import { openSite, skip, without } from "./site.ts";
+import { escapedTwice, joinedWords, lostTexts } from "./texts.ts";
 
 const site = await openSite();
 const chrome = await startChrome(site.origin);
@@ -104,39 +105,6 @@ async function leaveAndComeBack(t: TestContext, tab: Tab, leave: () => Promise<v
   if (without !== undefined) assert.ok(isKept);
 }
 
-/** What people read in attributes and lists look for in them, where it was escaped twice. */
-function escapedTwice(): string[] {
-  const names = ["alt", "aria-label", "title", "data-title", "data-search"];
-  return [...document.querySelectorAll("*")]
-    .flatMap((element) => names.map((name) => element.getAttribute(name) ?? ""))
-    .filter((text) => /&(?:amp|hellip|[mn]dash|[lr][ds]quo);/.test(text));
-}
-
-/**
- * Words that people read as one. For a screen reader, the space between them is in a part that is
- * hidden from it. For the others, it was at the end of a text in a flex box, which drops it there.
- */
-const joinedWords = (): string[] => {
-  const heard = [...document.querySelectorAll('main [aria-hidden="true"]')].flatMap((mark) => {
-    const [before, after] = [mark.previousSibling?.textContent ?? "", mark.nextSibling?.textContent ?? ""];
-    return /\w$/.test(before) && /^\w/.test(after) ? [`${before.slice(-20)}${after.slice(0, 20)}`] : [];
-  });
-  const range = document.createRange();
-  const edgesOf = (node: Node): DOMRect => {
-    range.selectNode(node);
-    return range.getBoundingClientRect();
-  };
-  const boxes = [...document.querySelectorAll("main *")].filter((box) => /flex$/.test(getComputedStyle(box).display));
-  const seen = boxes.flatMap((box) => [...box.childNodes]).flatMap((node) => {
-    const next = node.nextSibling;
-    if (!next || !(node instanceof Text || next instanceof Text)) return [];
-    const words = `${node.textContent}|${next.textContent}`;
-    const isJoined = /\w(?:\s+\||\|\s)\s*\w/.test(words) && Math.abs(edgesOf(next).left - edgesOf(node).right) < 1;
-    return isJoined ? [words.replace(/\s+/g, " ")] : [];
-  });
-  return [...heard, ...seen];
-};
-
 test("the main pages and the latest posts have no text with entity codes or with joined words", async (t) => {
   const tab = await openTab(t);
   await tab.go("/series/");
@@ -183,20 +151,6 @@ test("the word that was searched for stands apart from the words beside it", asy
   const headings = await tab.run(textsShown, ".search-subresult-link");
   t.diagnostic(`${post.found}: ${headings.join(", ") || "no headings"}`);
 });
-
-/** Text that vanishes in forced colors, because it has the color of the box that the browser puts behind it. */
-const lostTexts = (): string[] => {
-  const sample = document.body.appendChild(document.createElement("div"));
-  sample.style.color = "Canvas";
-  const { color: colorOfBox } = getComputedStyle(sample);
-  sample.remove();
-  return [...document.body.querySelectorAll("*")].flatMap((element) => {
-    const isText = [...element.childNodes].some((node) => node instanceof Text && node.data.trim());
-    const { color, forcedColorAdjust } = getComputedStyle(element);
-    const isLost = isText && color === colorOfBox && forcedColorAdjust === "auto";
-    return isLost ? [`${element.className}: ${element.textContent}`] : [];
-  });
-};
 
 test("the text of buttons that are pressed can be read in forced colors", async (t) => {
   const tab = await openTab(t);

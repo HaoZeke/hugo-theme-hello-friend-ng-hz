@@ -1,0 +1,41 @@
+// The page where the books of the series can be read: a shelf with all of them, or an open book.
+
+import { readAddress } from "./lib/reader/address.ts";
+import { loadBook } from "./lib/reader/book.ts";
+import { partOf } from "./lib/reader/parts.ts";
+import { readBook } from "./lib/reader/reading.ts";
+import { mountShelf } from "./lib/reader/shelf.ts";
+import { requireSameOriginUrl, trustedOrigins } from "./lib/urls.ts";
+import { canUnzip } from "./lib/zip.ts";
+
+const shelf = document.querySelector<HTMLElement>("[data-reader-shelf]");
+const frame = document.querySelector<HTMLElement>("[data-reader]");
+if (shelf && frame) {
+  const name = readAddress(location.href)?.book;
+  const books = [...shelf.querySelectorAll<HTMLElement>("[data-reader-book]")];
+  const book = books.find(({ dataset }) => dataset.readerBook === name);
+  if (book) void openBook(frame, book);
+  else {
+    delete document.documentElement.dataset.reading;
+    partOf(shelf, "unknown").hidden = !name;
+    mountShelf(shelf);
+  }
+}
+
+/** Opens a book of the shelf in the frame, or says why that does not work. */
+async function openBook(frame: HTMLElement, { dataset }: HTMLElement): Promise<void> {
+  const { readerBook: name = "", title = "", epub = "", posts = "" } = dataset;
+  partOf(frame, "title").textContent = title;
+  for (const link of frame.querySelectorAll<HTMLAnchorElement>("a[data-reader-epub]")) link.href = epub;
+  for (const link of frame.querySelectorAll<HTMLAnchorElement>("a[data-reader-posts]")) link.href = posts;
+  try {
+    if (!canUnzip() || !("popover" in HTMLElement.prototype)) throw new Error("It needs a newer browser.");
+    const book = await loadBook(requireSameOriginUrl(epub), name, trustedOrigins(frame.dataset.siteOrigin));
+    frame.dataset.state = "open"; // The text can only be measured when it is shown.
+    readBook(frame, book, name);
+  } catch (error) {
+    frame.dataset.state = "failed";
+    partOf(frame, "reason").textContent = error instanceof Error ? error.message : String(error);
+    partOf(frame, "retry").addEventListener("click", () => location.reload());
+  }
+}

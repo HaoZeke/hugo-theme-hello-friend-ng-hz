@@ -48,9 +48,14 @@ export function addPopovers(t: TestContext): () => HTMLElement | undefined {
     hidePopover(this: HTMLElement): void {
       hide(this, true);
     },
+    togglePopover(this: HTMLElement): boolean {
+      if (this === open) hide(this, true);
+      else show(this);
+      return this === open;
+    },
   });
   t.after(() => {
-    for (const name of ["showPopover", "hidePopover"]) Reflect.deleteProperty(prototype, name);
+    for (const name of ["showPopover", "hidePopover", "togglePopover"]) Reflect.deleteProperty(prototype, name);
   });
 
   // What a button does follows after the listeners of the page.

@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
-import { choose, click, comeBack, find, openPage, press, textsOf, type } from "./test-support/page.ts";
+import { choose, click, comeBack, expectElement, find, openPage, press, textsOf, type } from "./test-support/page.ts";
 
 interface Tag {
   term: string;
@@ -103,7 +103,7 @@ test("the reader can clear a filter that finds nothing", async (t) => {
 
   click(find("#tag-clear"));
   assert.equal(input.value, "");
-  assert.equal(document.activeElement, input);
+  expectElement(document.activeElement, input);
   assert.equal(shown().length, 5);
   assert.equal(shortcuts().length, 2);
   assert.equal(find("#tag-empty").hidden, true);

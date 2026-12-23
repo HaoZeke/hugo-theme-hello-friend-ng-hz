@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
-import { click, find, openPage, resize, settle } from "./test-support/page.ts";
+import { click, expectElement, find, openPage, resize, settle } from "./test-support/page.ts";
 
 const TABLES = `
   <main><div class="post-content">
@@ -127,8 +127,8 @@ test("without a clipboard, the text is copied from a field that is gone again at
   await press();
   assert.deepEqual(copied, ["copy", "https://example.com/a/"]);
   assert.equal(status.textContent, "Link copied to clipboard");
-  assert.equal(document.activeElement, button);
-  assert.equal(document.querySelector("textarea"), null);
+  expectElement(document.activeElement, button);
+  expectElement(document.querySelector("textarea"), null);
 });
 
 test("the reader is told when the browser refuses to copy", async (t) => {

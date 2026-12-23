@@ -1,0 +1,11 @@
+{{- /* The icon of a button in the reader. Context: its name. The button has a label besides. */ -}}
+{{- $paths := dict
+  "books" "M5 4.5v15M9 4.5v15M13 4.5v15M16 5l4 14.5"
+  "contents" "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"
+  "search" "M11 17a6 6 0 1 0 0-12 6 6 0 0 0 0 12ZM15.5 15.5 20 20"
+  "more" "M5 12h.01M12 12h.01M19 12h.01"
+  "back" "m14.5 5-7 7 7 7"
+  "next" "m9.5 5 7 7-7 7"
+-}}
+<svg class="reader__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{ cond (eq . "more") "3" "2" }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="{{ index $paths . }}"/></svg>
+{{- /* */ -}}

@@ -40,8 +40,12 @@ export interface Tab {
   click(selector: string): Promise<void>;
   /** Moves the mouse onto an element. */
   hover(selector: string): Promise<void>;
-  /** Changes the width of the window. */
-  resize(width: number): Promise<void>;
+  /** Turns the wheel of the mouse over an element, down by so many pixels. */
+  wheel(selector: string, down: number): Promise<void>;
+  /** Puts a finger on a point of the window, moves it to the right by so many pixels, and lifts it. */
+  swipe(from: Point, right: number): Promise<void>;
+  /** Changes the size of the window. */
+  resize(width: number, height?: number): Promise<void>;
   /** Lets every request fail whose address matches one of the patterns. */
   block(patterns: string[]): Promise<void>;
   /** Keeps the scripts back whose address is held. Returns a function that lets all of them come. */
@@ -57,13 +61,28 @@ export interface Tab {
   close(): Promise<void>;
 }
 
+interface Point {
+  x: number;
+  y: number;
+}
+
 const KEYS = {
   Enter: { code: "Enter", windowsVirtualKeyCode: 13, text: "\r" },
   Escape: { code: "Escape", windowsVirtualKeyCode: 27, text: undefined },
   " ": { code: "Space", windowsVirtualKeyCode: 32, text: " " },
+  PageUp: { code: "PageUp", windowsVirtualKeyCode: 33, text: undefined },
+  PageDown: { code: "PageDown", windowsVirtualKeyCode: 34, text: undefined },
+  End: { code: "End", windowsVirtualKeyCode: 35, text: undefined },
+  Home: { code: "Home", windowsVirtualKeyCode: 36, text: undefined },
+  ArrowLeft: { code: "ArrowLeft", windowsVirtualKeyCode: 37, text: undefined },
+  ArrowRight: { code: "ArrowRight", windowsVirtualKeyCode: 39, text: undefined },
   "/": { code: "Slash", windowsVirtualKeyCode: 191, text: "/" },
+  "+": { code: "Equal", windowsVirtualKeyCode: 187, text: "+" },
+  c: { code: "KeyC", windowsVirtualKeyCode: 67, text: "c" },
   k: { code: "KeyK", windowsVirtualKeyCode: 75, text: "k" },
   l: { code: "KeyL", windowsVirtualKeyCode: 76, text: "l" },
+  n: { code: "KeyN", windowsVirtualKeyCode: 78, text: "n" },
+  o: { code: "KeyO", windowsVirtualKeyCode: 79, text: "o" },
 };
 const CONTROL = 2;
 const PATIENCE = 10_000;
@@ -199,7 +218,7 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
    * the page that comes into view for the first time can get another size then, and move what is
    * below it. So this waits until the element stays in its place.
    */
-  const pointOn = (selector: string): Promise<{ x: number; y: number }> =>
+  const pointOn = (selector: string): Promise<Point> =>
     run(async (wanted) => {
       const element = document.querySelector(wanted);
       for (let last = { x: Number.NaN, y: Number.NaN }; ; ) {
@@ -256,8 +275,20 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
     hover: async (selector) => {
       await call("Input.dispatchMouseEvent", { type: "mouseMoved", ...(await pointOn(selector)) });
     },
-    resize: (width) =>
-      call("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 1, mobile: false }),
+    wheel: async (selector, down) => {
+      const point = await pointOn(selector);
+      await call("Input.dispatchMouseEvent", { type: "mouseWheel", ...point, deltaX: 0, deltaY: down });
+    },
+    swipe: async ({ x, y }, right) => {
+      const touch = (type: string, ...touchPoints: Point[]): Promise<void> =>
+        call("Input.dispatchTouchEvent", { type, touchPoints });
+      await call("Emulation.setTouchEmulationEnabled", { enabled: true });
+      await touch("touchStart", { x, y });
+      for (const share of right ? [0.25, 0.5, 0.75, 1] : []) await touch("touchMove", { x: x + share * right, y });
+      await touch("touchEnd");
+    },
+    resize: (width, height = 800) =>
+      call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false }),
     block: (patterns) => call("Network.setBlockedURLs", { urls: patterns }),
     holdScripts: async (isHeld) => {
       const held: string[] = [];

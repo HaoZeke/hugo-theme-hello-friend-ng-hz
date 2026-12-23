@@ -1,4 +1,5 @@
 {{- if ne .Site.Params.keyboardShortcuts false -}}
+{{- $isReader := eq .Layout "reader" -}}
 {{- $hasPreviews := partial "link-previews-active.html" . -}}
 <dialog id="keyboard-shortcuts-dialog" class="shortcuts-dialog" aria-labelledby="shortcuts-dialog-title" data-pagefind-ignore>
   <div class="shortcuts-dialog__panel">
@@ -7,9 +8,35 @@
       <button type="button" class="shortcuts-dialog__close" data-dialog-close aria-label="{{ i18n "closeShortcuts" | default "Close keyboard shortcuts" }}">&times;</button>
     </div>
     <dl class="shortcuts-dialog__list">
+      {{- if $isReader }}
+      <div class="shortcuts-dialog__row">
+        <dt><kbd>&larr;</kbd> / <kbd>&rarr;</kbd></dt>
+        <dd>{{ i18n "shortcutTurnPage" | default "Turn the page" }}</dd>
+      </div>
+      <div class="shortcuts-dialog__row">
+        <dt><kbd>p</kbd> / <kbd>n</kbd></dt>
+        <dd>{{ i18n "shortcutTurnChapter" | default "Previous / next chapter" }}</dd>
+      </div>
+      <div class="shortcuts-dialog__row">
+        <dt><kbd>c</kbd></dt>
+        <dd>{{ i18n "readerContents" | default "Contents" }}</dd>
+      </div>
+      <div class="shortcuts-dialog__row">
+        <dt><kbd>/</kbd></dt>
+        <dd>{{ i18n "readerSearch" | default "Search this book" }}</dd>
+      </div>
+      <div class="shortcuts-dialog__row">
+        <dt><kbd>o</kbd></dt>
+        <dd>{{ i18n "readerOptionsTitle" | default "Reading options" }}</dd>
+      </div>
+      <div class="shortcuts-dialog__row">
+        <dt><kbd>-</kbd> / <kbd>+</kbd></dt>
+        <dd>{{ i18n "readerSize" | default "Size of the text" }}</dd>
+      </div>
+      {{- end }}
       {{- if .Site.Params.Search.Enable }}
       <div class="shortcuts-dialog__row">
-        <dt><kbd>Ctrl</kbd>+<kbd>K</kbd> / <kbd>/</kbd></dt>
+        <dt><kbd>Ctrl</kbd>+<kbd>K</kbd>{{ if not $isReader }} / <kbd>/</kbd>{{ end }}</dt>
         <dd>{{ i18n "shortcutOpenSearch" | default "Open search" }}</dd>
       </div>
       {{- end }}

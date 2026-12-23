@@ -309,6 +309,13 @@
   {{- end -}}
 {{- end -}}
 
+{{- if eq .Layout "reader" -}}
+  {{- with resources.Get "js/reader.ts" -}}
+    {{- $readerJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $readerJS.RelPermalink }}" integrity="{{ $readerJS.Data.Integrity }}"></script>
+  {{- end -}}
+{{- end -}}
+
 {{- range $entry := site.Params.customJS -}}
   {{- $path := "" -}}
   {{- $scope := "all" -}}

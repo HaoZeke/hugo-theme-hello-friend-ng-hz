@@ -92,6 +92,13 @@
 {{- $options := (dict "targetPath" "main.css" "outputStyle" "compressed" "transpiler" "dartsass" "vars" $sassVars) -}}
 {{- $style := resources.Get "scss/main.scss" | css.Sass $options | css.PostCSS (dict "use" "autoprefixer" "noMap" true) | resources.Minify | resources.Fingerprint -}}
 <link rel="stylesheet" href="{{ $style.RelPermalink }}" integrity="{{ $style.Data.Integrity }}">
+{{- if eq .Layout "reader" }}
+  {{- $reader := resources.Get "scss/reader.scss" | css.Sass (merge $options (dict "targetPath" "reader.css")) | css.PostCSS (dict "use" "autoprefixer" "noMap" true) | resources.Minify | resources.Fingerprint }}
+<link rel="stylesheet" href="{{ $reader.RelPermalink }}" integrity="{{ $reader.Data.Integrity }}">
+  {{- /* Not deferred, so that nobody sees the shelf before an open book. */}}
+  {{- $readerInit := resources.Get "js/reader-init.ts" | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
+<script src="{{ $readerInit.RelPermalink }}" integrity="{{ $readerInit.Data.Integrity }}"></script>
+{{- end }}
 
 {{- $sriPattern := `^(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==)(?:\s+(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==))*$` -}}
 {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}

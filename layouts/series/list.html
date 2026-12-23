@@ -10,7 +10,7 @@
     {{ with .Parent }}<a class="archive-back" href="{{ .RelPermalink }}">{{ i18n "allItems" (dict "Title" (lower .Title)) | default (printf "All %s" (lower .Title)) }}</a>{{ end }}
     <div class="archive-head">
       <h1>{{ .Title }}</h1>
-      {{- partial "feed-links.html" (dict "page" . "epub" $epubHref) -}}
+      {{- partial "feed-links.html" (dict "page" . "read" (partial "reader-href.html" (dict "term" .)) "epub" $epubHref) -}}
     </div>
     {{- if gt $count 0 }}
     <p class="series-summary">{{ $count }} {{ if eq $count 1 }}part{{ else }}parts{{ end }}{{ if gt $totalMin 0 }} <span aria-hidden="true">·</span> {{ $totalMin }} min total read{{ end }}</p>

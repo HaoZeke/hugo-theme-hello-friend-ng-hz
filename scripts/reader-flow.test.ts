@@ -1,0 +1,412 @@
+// How the reader moves through a chapter: page by page, or by scrolling it.
+
+import assert from "node:assert/strict";
+import { type TestContext, test } from "node:test";
+import { type Flow, pagedFlow, scrollingFlow } from "../assets/js/lib/reader/flow.ts";
+import type { ChapterText } from "../assets/js/lib/reader/text.ts";
+import { mountTurning } from "../assets/js/lib/reader/turning.ts";
+import { expectElement, find, openPage, press, resize, settle } from "./test-support/page.ts";
+import { BAR, frameOf, LINE, linesOf, PAGE, READER_PAGE, setInLines, showChapter } from "./test-support/reader.ts";
+
+interface OpenFlow {
+  flow: Flow;
+  text: ChapterText;
+  /** The places that the flow has told about. */
+  moves: number[];
+}
+
+/** Shows a chapter in pages, or as a text that scrolls. Each page begins so many pixels after the one before. */
+function openFlow(t: TestContext, kind: "pages" | "scroll", markup: string, step?: number): OpenFlow {
+  openPage(t, READER_PAGE);
+  find("[data-reader]").dataset.flow = kind;
+  setInLines(step);
+  const text = showChapter(markup);
+  const moves: number[] = [];
+  const mount = kind === "pages" ? pagedFlow : scrollingFlow;
+  const flow: Flow = mount(frameOf(), () => moves.push(flow.place()));
+  return { flow, text, moves };
+}
+
+/** Makes the letters twice as large, so that every line has half as many, or as large as they were. */
+function enlarge(size = 2): void {
+  find("[data-reader]").style.setProperty("--reader-size", String(size));
+}
+
+/** Waits until a move of the browser has been answered. */
+const rest = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 150));
+
+test("a chapter is turned page by page, from one end to the other", (t) => {
+  const { flow, text, moves } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  flow.open(text, "start");
+  assert.deepEqual(flow.page(), { at: 0, count: 5 });
+  assert.equal(flow.turn(-1), false, "nothing comes before the first page");
+  assert.equal(flow.turn(1), true);
+  assert.deepEqual(flow.page(), { at: 1, count: 5 });
+  assert.equal(flow.place(), 50);
+  assert.equal(frameOf().view.scrollLeft, PAGE.width);
+  assert.equal(flow.isAtEnd(), false);
+  flow.goTo("end");
+  assert.deepEqual(flow.page(), { at: 4, count: 5 });
+  assert.equal(flow.isAtEnd(), true);
+  assert.equal(flow.turn(1), false, "nothing comes after the last page");
+  assert.deepEqual(moves, [0, 50, 200]);
+});
+
+test("a chapter opens at a place in its text, on the page that has it", (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  flow.open(text, 117);
+  assert.deepEqual(flow.page(), { at: 2, count: 5 });
+  assert.equal(flow.place(), 117, "the place stays as it was asked for");
+  flow.goTo("start");
+  assert.equal(flow.page()?.at, 0);
+});
+
+test("a page is found where it is, also when the browser has made the columns a little narrower", (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(43)}</p>`, PAGE.width - 0.5);
+  flow.open(text, 400);
+  assert.deepEqual(flow.page(), { at: 8, count: 9 });
+  assert.equal(frameOf().view.scrollLeft, 8 * (PAGE.width - 0.5));
+  flow.turn(-1);
+  assert.equal(flow.place(), 350);
+});
+
+test("larger letters make more pages, and the first words in view stay there", (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  flow.open(text, "start");
+  flow.turn(1);
+  enlarge();
+  flow.refresh();
+  assert.deepEqual(flow.page(), { at: 2, count: 10 });
+  assert.equal(flow.place(), 50);
+});
+
+test("a page is turned from where the reader is, also right after the view has got another size", (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  flow.open(text, "start");
+  flow.turn(1);
+  enlarge();
+  Object.defineProperty(frameOf().view, "clientWidth", { value: PAGE.width / 2 });
+  flow.turn(1);
+  assert.deepEqual(flow.page(), { at: 3, count: 10 });
+  assert.equal(flow.place(), 75);
+});
+
+test("when the browser has moved the text, a whole page is in view again", async (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  const { view, text: box } = frameOf();
+  flow.open(text, "start");
+  await settle();
+  view.scrollTo({ left: 1.4 * PAGE.width });
+  box.dispatchEvent(new Event("load")); // An image has come, and the text is laid out again.
+  await rest();
+  assert.equal(view.scrollLeft, PAGE.width);
+  assert.equal(flow.place(), 50);
+
+  // The search of the browser marks the word that it has found.
+  const [piece] = text.pieces;
+  assert.ok(piece);
+  getSelection()?.setBaseAndExtent(piece.node, 150, piece.node, 154);
+  view.scrollTo({ left: 2.4 * PAGE.width });
+  await rest();
+  assert.equal(flow.page()?.at, 3);
+
+  // The mouse selects words up to the next page.
+  getSelection()?.setBaseAndExtent(piece.node, 170, piece.node, 205);
+  view.scrollTo({ left: 3.6 * PAGE.width });
+  await rest();
+  assert.equal(flow.page()?.at, 4);
+});
+
+test("selected words stay in view when the text is laid out again", async (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  const [piece] = text.pieces;
+  assert.ok(piece);
+  flow.open(text, "start");
+  await settle();
+  getSelection()?.setBaseAndExtent(piece.node, 42, piece.node, 46);
+  enlarge();
+  flow.refresh();
+  assert.deepEqual(flow.page(), { at: 1, count: 10 });
+  assert.equal(flow.place(), 25);
+
+  flow.turn(1);
+  enlarge(1);
+  flow.refresh();
+  assert.deepEqual(flow.page(), { at: 1, count: 5 }, "the selected words are not in view any more");
+  assert.equal(flow.place(), 50);
+
+  // The browser goes to words that it has found, and its search bar takes room from the page.
+  getSelection()?.setBaseAndExtent(piece.node, 142, piece.node, 146);
+  frameOf().view.scrollTo({ left: 1.9 * PAGE.width });
+  await settle();
+  enlarge();
+  flow.refresh();
+  await rest();
+  assert.equal(flow.page()?.at, 5);
+});
+
+test("the page with the control that gets the focus is shown", async (t) => {
+  const markup = `<p>${linesOf(13)}<a href="/">link</a></p><pre tabindex="0">${linesOf(14)}</pre>`;
+  const { flow, text } = openFlow(t, "pages", markup);
+  flow.open(text, "start");
+  await settle();
+  find("[data-reader-text] a").focus();
+  assert.equal(flow.page()?.at, 2);
+  flow.goTo("start");
+  frameOf().text.focus();
+  assert.equal(flow.page()?.at, 0, "the focus on the whole text moves nothing");
+
+  flow.goTo(210);
+  find("[data-reader-text] pre").focus();
+  assert.equal(flow.page()?.at, 4, "a part of the listing is on this page");
+});
+
+test("the images of the next page are loaded before it is turned", (t) => {
+  const image = '<img src="/a.png" alt="" loading="lazy">';
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(7)}${image}</p><p>${linesOf(7)}${image}</p>`);
+  const loading = (): string[] => [...document.querySelectorAll("img")].map((each) => each.loading);
+  flow.open(text, "start");
+  assert.deepEqual(loading(), ["eager", "lazy"]);
+  flow.turn(1);
+  assert.deepEqual(loading(), ["eager", "eager"]);
+});
+
+test("a place that is folded away is opened first", (t) => {
+  for (const kind of ["pages", "scroll"] as const) {
+    const { flow, text } = openFlow(t, kind, `<p>${linesOf(9)}</p><details><summary>More</summary><p>hidden</p></details>`);
+    flow.open(text, text.text.indexOf("hidden"));
+    assert.equal(find<HTMLDetailsElement>("details").open, true, kind);
+    flow.stop();
+  }
+});
+
+test("pages leave nothing behind when the reader wants to scroll", async (t) => {
+  const { flow, text, moves } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  const { view, text: box } = frameOf();
+  flow.open(text, 100);
+  await settle();
+  const before = moves.length;
+  flow.stop();
+  assert.equal(view.scrollLeft, 0);
+  expectElement(document.querySelector(".reader__end"), null);
+  box.dispatchEvent(new Event("load"));
+  resize(view, {});
+  view.scrollTo({ left: 200 });
+  await rest();
+  assert.equal(moves.length, before);
+});
+
+test("a chapter without a word is one page", (t) => {
+  const { flow, text } = openFlow(t, "pages", "");
+  flow.open(text, "end");
+  assert.deepEqual(flow.page(), { at: 0, count: 1 });
+  assert.equal(flow.place(), 0);
+});
+
+test("a text that scrolls starts at the top, or a little above the line that is asked for", (t) => {
+  const { flow, text } = openFlow(t, "scroll", `<p>${linesOf(40)}</p>`);
+  flow.open(text, "start");
+  assert.equal(window.scrollY, 0);
+  assert.equal(flow.page(), null);
+  assert.equal(flow.turn(1), false, "there are no pages to turn");
+  flow.goTo(100);
+  assert.equal(window.scrollY, 10 * LINE - 24);
+  assert.equal(flow.place(), 100);
+  assert.equal(flow.isAtEnd(), false);
+  flow.goTo("end");
+  assert.equal(window.scrollY, 40 * LINE - PAGE.lines * LINE);
+  assert.equal(flow.isAtEnd(), true);
+  assert.equal(flow.place(), 350);
+});
+
+test("the place follows the reader while he scrolls", async (t) => {
+  const { flow, text, moves } = openFlow(t, "scroll", `<p>${linesOf(40)}</p>`);
+  flow.open(text, "start");
+  await settle();
+  const before = moves.length;
+  window.scrollTo({ top: 10 * LINE + 4 });
+  await settle();
+  assert.equal(flow.place(), 100, "a line counts while more than half of it is in view");
+  window.scrollTo({ top: 10 * LINE + 14 });
+  await settle();
+  assert.equal(flow.place(), 110);
+  assert.equal(moves.length, before + 2);
+});
+
+test("only the reader moves a text that scrolls", async (t) => {
+  const { flow, text, moves } = openFlow(t, "scroll", `<p>${linesOf(40)}</p>`);
+  flow.open(text, 100);
+  await settle();
+  const before = moves.length;
+  const top = (): number | undefined => {
+    const [piece] = text.pieces;
+    const range = document.createRange();
+    if (piece) range.setStart(piece.node, 100);
+    if (piece) range.setEnd(piece.node, 101);
+    return range.getClientRects()[0]?.top;
+  };
+  assert.equal(top(), BAR + 24);
+  enlarge();
+  resize(frameOf().text, {});
+  assert.equal(top(), BAR + 24, "the line is where it was");
+  assert.equal(window.scrollY, 20 * LINE - 24);
+  await settle();
+  assert.equal(flow.place(), 100);
+  assert.equal(moves.length, before);
+
+  flow.stop();
+  window.scrollTo({ top: 0 });
+  await settle();
+  assert.equal(moves.length, before);
+});
+
+/** Lets a list tell how the pages are turned. */
+function openPages(t: TestContext): { turns: (number | string)[]; stage: HTMLElement; stop: AbortController } {
+  openPage(t, READER_PAGE);
+  showChapter(`<p>Text <a href="/">link</a></p><details><summary>More</summary></details>
+    <div id="table" style="overflow-x: auto; overflow-y: auto" tabindex="0"><table></table></div>`);
+  const { view } = frameOf();
+  view.style.overflowX = "auto";
+  resize(view, { scrollWidth: 5000, clientWidth: 900 });
+  const stage = find("[data-reader-stage]");
+  stage.getBoundingClientRect = () => ({ left: 100, width: 1000 }) as DOMRect;
+  const turns: (number | string)[] = [];
+  const stop = new AbortController();
+  mountTurning({ stage, view }, { turn: (by) => turns.push(by), goTo: (end) => turns.push(end) }, stop.signal);
+  return { turns, stage, stop };
+}
+
+test("the keys of a book turn its pages", (t) => {
+  const { turns, stop } = openPages(t);
+  const { body } = document;
+  for (const key of ["ArrowRight", "ArrowDown", "PageDown", " "]) assert.ok(press(body, key).defaultPrevented, key);
+  assert.deepEqual(turns.splice(0), [1, 1, 1, 1]);
+  for (const key of ["ArrowLeft", "ArrowUp", "PageUp"]) press(body, key);
+  press(body, " ", { shiftKey: true });
+  assert.deepEqual(turns.splice(0), [-1, -1, -1, -1]);
+  press(body, "Home");
+  press(body, "End");
+  assert.deepEqual(turns.splice(0), ["start", "end"]);
+  press(frameOf().view, "ArrowRight");
+  press(frameOf().text, "ArrowRight");
+  assert.deepEqual(turns.splice(0), [1, 1]);
+
+  stop.abort();
+  press(body, "ArrowRight");
+  assert.deepEqual(turns, []);
+});
+
+test("keys that mean something else turn no page", (t) => {
+  const { turns } = openPages(t);
+  const { body } = document;
+  press(body, "ArrowRight", { shiftKey: true });
+  press(body, "ArrowRight", { altKey: true });
+  press(body, "x");
+  press(find("[data-reader-text] a"), " ");
+  press(find("summary"), " ");
+  press(find("[data-reader-query]"), "ArrowRight");
+  press(find("[data-reader-slider]"), "ArrowRight");
+  press(find("[data-reader-entries]"), "PageDown");
+  press(find('#reader-options [type="reset"]'), "ArrowDown");
+  assert.deepEqual(turns, []);
+
+  resize(find("#table"), { scrollWidth: 900, clientWidth: 300 });
+  press(find("#table"), "ArrowRight");
+  assert.deepEqual(turns, [], "a table that is too wide scrolls");
+  press(find("#table"), "PageDown");
+  assert.deepEqual(turns.splice(0), [1], "it does not scroll in this direction");
+  resize(find("#table"), { scrollWidth: 300 });
+  press(find("#table"), "ArrowRight");
+  assert.deepEqual(turns.splice(0), [1]);
+
+  body.insertAdjacentHTML("beforeend", "<dialog open>Search</dialog>");
+  press(body, "ArrowRight");
+  assert.deepEqual(turns, [], "a dialog has the keys");
+});
+
+function turnWheel(target: Element, deltaY: number, { deltaX = 0, ctrlKey = false } = {}): Event {
+  const event = new MouseEvent("wheel", { bubbles: true, cancelable: true, ctrlKey });
+  target.dispatchEvent(Object.assign(event, { deltaX, deltaY }));
+  return event;
+}
+
+test("one turn of the wheel is one page, however many events it sends", async (t) => {
+  const { turns } = openPages(t);
+  const { text } = frameOf();
+  for (const delta of [1, 40, 90, 20, 3]) assert.ok(turnWheel(text, delta).defaultPrevented);
+  assert.deepEqual(turns.splice(0), [1]);
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  turnWheel(text, -2, { deltaX: -60 });
+  assert.deepEqual(turns.splice(0), [-1]);
+
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(turnWheel(text, 100, { ctrlKey: true }).defaultPrevented, false, "zooms");
+  resize(find("#table"), { scrollHeight: 900, clientHeight: 300 });
+  assert.equal(turnWheel(find("table"), 100).defaultPrevented, false, "scrolls the table");
+  assert.deepEqual(turns, []);
+  turnWheel(find("table"), 3, { deltaX: 60 });
+  assert.deepEqual(turns, [1], "the table is not too wide");
+});
+
+const point = (type: string, x: number, y: number, init: PointerEventInit = {}, target?: Element): PointerEvent => {
+  const event = new PointerEvent(type, {
+    bubbles: true,
+    clientX: x,
+    clientY: y,
+    pointerId: 1,
+    pointerType: "touch",
+    isPrimary: true,
+    ...init,
+  });
+  (target ?? frameOf().text).dispatchEvent(event);
+  return event;
+};
+/** Whether a click would follow when the finger is lifted. */
+const isClick = (): boolean => frameOf().text.dispatchEvent(new Event("touchend", { bubbles: true, cancelable: true }));
+
+test("a finger that moves sideways turns the page", (t) => {
+  const { turns } = openPages(t);
+  const swipe = (x: number, y: number, init?: PointerEventInit): void => {
+    point("pointerdown", 500, 300, init);
+    point("pointerup", 500 + x, 300 + y, init);
+  };
+  swipe(-120, 10);
+  swipe(120, -10);
+  assert.deepEqual(turns.splice(0), [1, -1]);
+  assert.equal(isClick(), false);
+  swipe(-30, 0);
+  swipe(-60, 200);
+  swipe(-120, 0, { pointerType: "mouse" });
+  swipe(-120, 0, { isPrimary: false, pointerId: 2 });
+  point("pointerdown", 500, 300);
+  point("pointercancel", 400, 300);
+  point("pointerup", 300, 300);
+  assert.deepEqual(turns, []);
+
+  getSelection()?.selectAllChildren(find("article"));
+  swipe(-120, 0);
+  assert.deepEqual(turns, [], "the finger has selected text");
+});
+
+test("a tap beside the text turns the page, and one in the middle does not", (t) => {
+  const { turns } = openPages(t);
+  const tap = (target: Element, x: number, init?: PointerEventInit): void => {
+    point("pointerdown", x, 300, init, target);
+    point("pointerup", x + 2, 298, init, target);
+  };
+  const { text } = frameOf();
+  tap(text, 1050);
+  assert.equal(isClick(), false, "a click would go to something on the new page");
+  tap(text, 120);
+  assert.deepEqual(turns.splice(0), [1, -1]);
+  tap(text, 600);
+  assert.equal(isClick(), true);
+  tap(find("summary"), 1050);
+  tap(text, 1050, { pointerType: "mouse" });
+  assert.deepEqual(turns, []);
+
+  const down = point("pointerdown", 1050, 300);
+  Object.defineProperty(down, "timeStamp", { value: down.timeStamp - 500 });
+  point("pointerup", 1050, 300);
+  assert.deepEqual(turns, [], "a finger that rests selects a word");
+});

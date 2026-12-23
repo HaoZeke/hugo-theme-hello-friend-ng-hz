@@ -1,0 +1,509 @@
+// The parts around the text of a book: shelf, contents, search, options, keys, formulas and the line below.
+
+import assert from "node:assert/strict";
+import { type TestContext, test } from "node:test";
+import type { Book } from "../assets/js/lib/reader/book.ts";
+import { mountContents } from "../assets/js/lib/reader/contents.ts";
+import { mountFoot } from "../assets/js/lib/reader/foot.ts";
+import { mountKeys } from "../assets/js/lib/reader/keys.ts";
+import { typesetter } from "../assets/js/lib/reader/math.ts";
+import { mountOptions, mountThemeSwitch } from "../assets/js/lib/reader/options.ts";
+import { mountPanels } from "../assets/js/lib/reader/panels.ts";
+import { asProgress, measureBook, percent, placeIn, saveProgress } from "../assets/js/lib/reader/progress.ts";
+import type { Match } from "../assets/js/lib/reader/search.ts";
+import { mountSearch } from "../assets/js/lib/reader/search-panel.ts";
+import { mountShelf } from "../assets/js/lib/reader/shelf.ts";
+import type { OpenChapter } from "../assets/js/lib/reader/stage.ts";
+import { readText } from "../assets/js/lib/reader/text.ts";
+import { click, comeBack, expectElement, find, openPage, press, settle, textsOf, type } from "./test-support/page.ts";
+import { READER_PAGE, showChapter } from "./test-support/reader.ts";
+
+const CHAPTERS = [
+  {
+    name: "heat",
+    title: "Heat",
+    markup: '<h1>Heat</h1><h2 id="sun">The sun</h2><p>It is warm.</p><h3 id="core">The core</h3><p>It is hot.</p>',
+  },
+  {
+    name: "light",
+    title: "Light",
+    markup: '<h1>Light</h1><h2 id="sun">The sun</h2><p>It is bright. And warm.</p>',
+  },
+];
+
+/** A book of two chapters, and their texts. */
+function openBook(): { book: Book; texts: string[] } {
+  const chapters = CHAPTERS.map(({ name, title, markup }) => {
+    const content = document.createElement("article");
+    content.innerHTML = markup;
+    return { name, title, content };
+  });
+  const core = { title: "The core", chapter: 0, id: "core", entries: [] };
+  const contents = [
+    { title: "Heat", chapter: 0, id: "", entries: [{ title: "The sun", chapter: 0, id: "sun", entries: [core] }] },
+    { title: "Light", chapter: 1, id: "", entries: [{ title: "The sun", chapter: 1, id: "sun", entries: [] }] },
+  ];
+  const book = { title: "Physics", authors: [], chapters, contents };
+  return { book, texts: chapters.map(({ content }) => readText(content).text) };
+}
+
+/** Puts a chapter of the book on the page. */
+function show(index: number): OpenChapter {
+  const text = showChapter(CHAPTERS[index]?.markup ?? "");
+  return { index, article: find("[data-reader-text] > article"), text };
+}
+
+test("books that the reader has opened come first, with how much of them is read", (t) => {
+  openPage(t, READER_PAGE);
+  const keep = (name: string, share: number, at: number): void =>
+    saveProgress(name, { chapter: "one", offset: 0, words: "", share, at });
+  keep("music", 0.4299, 2000);
+  keep("art", 1, 3000);
+  mountShelf(find("[data-reader-shelf]"));
+  const books = (): (string | undefined)[] =>
+    [...document.querySelectorAll<HTMLElement>("[data-reader-book]")].map(({ dataset }) => dataset.readerBook);
+  const labels = (): string[] => textsOf("[data-reader-progress]:not([hidden])");
+  assert.deepEqual(books(), ["art", "music", "physics"]);
+  assert.deepEqual(labels(), ["100 % read", "42 % read"]);
+  assert.equal(find('[data-reader-book="music"] [data-reader-progress]').style.getPropertyValue("--share"), "0.4299");
+
+  const link = find('[data-reader-book="physics"] a');
+  link.focus();
+  keep("physics", 0.1, 4000);
+  comeBack();
+  assert.deepEqual(books(), ["physics", "art", "music"]);
+  expectElement(document.activeElement, link);
+});
+
+test("a place in a book is kept as a share of it, and leads back to the same place", () => {
+  const { shareAt, placeAt } = measureBook(["a".repeat(100), "b".repeat(300), ""]);
+  assert.equal(shareAt(0, 0), 0);
+  assert.equal(shareAt(1, 100), 0.5);
+  assert.deepEqual(placeAt(0.5), { chapter: 1, offset: 100 });
+  assert.deepEqual(placeAt(0.25), { chapter: 1, offset: 0 });
+  assert.deepEqual(placeAt(0), { chapter: 0, offset: 0 });
+  assert.equal(placeAt(1).chapter, 2);
+  assert.equal(measureBook([]).shareAt(0, 0), 0);
+  assert.deepEqual([0, 0.999, 1].map(percent), ["0 %", "99 %", "100 %"]);
+});
+
+test("a place is found again by its words when the chapter has changed", () => {
+  const at = (text: string, offset: number, words: string): number =>
+    placeIn(text, { chapter: "", offset, words, share: 0, at: 0 });
+  assert.equal(at("New lines. The heat of the sun.", 0, "The heat"), 11);
+  assert.equal(at("heat, heat and heat", 7, "heat"), 6, "the nearest one");
+  assert.equal(at("heat, heat and heat", 12, "heat"), 15);
+  assert.equal(at("Something else", 4, "The heat"), 4);
+  assert.equal(at("Short", 400, "The heat"), 5);
+  assert.equal(asProgress(null), null);
+  assert.equal(asProgress({ offset: 3 }), null);
+  assert.deepEqual(asProgress({ chapter: "heat", offset: "x", words: {} }), {
+    chapter: "heat",
+    offset: 0,
+    words: "",
+    share: 0,
+    at: 0,
+  });
+});
+
+function openOptions(t: TestContext, kept?: Record<string, string>) {
+  const page = openPage(t, READER_PAGE);
+  if (kept) localStorage.setItem("hf-reader", JSON.stringify(kept));
+  const frame = find("[data-reader]");
+  const state = { changes: 0 };
+  const options = mountOptions(find<HTMLFormElement>("form[data-reader-form]"), frame, () => (state.changes += 1));
+  const look = (): string => ["flow", "hyphens", "size"].map((name) => frame.dataset[name]).join(" ");
+  return { ...page, state, options, look, frame };
+}
+
+const pick = (selector: string): void => {
+  const control = find<HTMLInputElement>(selector);
+  control.checked = control.type === "radio" || !control.checked;
+  control.dispatchEvent(new Event("input", { bubbles: true }));
+};
+
+test("the options say how a book looks, and the browser keeps them", (t) => {
+  const { state, options, look, frame } = openOptions(t);
+  assert.equal(look(), "pages off 100");
+  assert.equal(frame.style.getPropertyValue("--reader-size"), "1");
+  pick('[name="flow"][value="scroll"]');
+  pick('[name="hyphens"]');
+  options.resize(1);
+  assert.equal(look(), "scroll on 110");
+  assert.equal(frame.style.getPropertyValue("--reader-size"), "1.1");
+  assert.equal(find("output").textContent, "110 %");
+  assert.equal(find("#reader-size").getAttribute("aria-valuetext"), "110 %");
+  assert.equal(state.changes, 3);
+  assert.deepEqual(JSON.parse(localStorage.getItem("hf-reader") ?? ""), { size: "110", flow: "scroll", hyphens: "on" });
+
+  for (let step = 0; step < 20; step += 1) options.resize(1);
+  assert.equal(look(), "scroll on 220");
+  for (let step = 0; step < 20; step += 1) options.resize(-1);
+  assert.equal(look(), "scroll on 80");
+});
+
+test("a book looks as the reader has left it, also after a change in another tab", (t) => {
+  const { state, look } = openOptions(t, { flow: "scroll", size: "150", hyphens: "on", font: "gone" });
+  assert.equal(look(), "scroll on 150");
+  assert.equal(find<HTMLInputElement>('[value="scroll"]').checked, true);
+  assert.equal(state.changes, 0);
+  localStorage.setItem("hf-reader", JSON.stringify({ flow: "sideways", size: "many" }));
+  window.dispatchEvent(Object.assign(new Event("storage"), { key: "hf-reader" }));
+  assert.equal(look(), "pages off 100", "what the form does not know has no effect");
+  assert.equal(state.changes, 1);
+});
+
+test("one button brings the usual look back", async (t) => {
+  const { state, look } = openOptions(t, { flow: "scroll", size: "150", hyphens: "on" });
+  find<HTMLFormElement>("form[data-reader-form]").reset();
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal(look(), "pages off 100");
+  assert.equal(state.changes, 1);
+});
+
+test("the switch for the dark theme is the button of the site", async (t) => {
+  openPage(t, READER_PAGE);
+  const control = find<HTMLInputElement>("[data-reader-theme]");
+  let clicks = 0;
+  find("#toggleTheme").addEventListener("click", () => (clicks += 1));
+  mountThemeSwitch(control);
+  assert.equal(control.checked, false);
+  document.documentElement.dataset.theme = "dark";
+  await settle();
+  assert.equal(control.checked, true);
+  control.dispatchEvent(new Event("change"));
+  assert.equal(clicks, 1);
+});
+
+test("the contents lead to every chapter and heading, and mark where the reader is", (t) => {
+  openPage(t, READER_PAGE);
+  const { book } = openBook();
+  const panel = find("#reader-contents");
+  const contents = mountContents(panel, "physics", book);
+  const links = [...panel.querySelectorAll("a")];
+  assert.deepEqual(links.map((link) => [link.textContent, link.getAttribute("href")]), [
+    ["Heat", "?book=physics&chapter=heat"],
+    ["The sun", "?book=physics&chapter=heat#sun"],
+    ["The core", "?book=physics&chapter=heat#core"],
+    ["Light", "?book=physics&chapter=light"],
+    ["The sun", "?book=physics&chapter=light#sun"],
+  ]);
+  const marked = (): number[] => links.flatMap((link, at) => (link.getAttribute("aria-current") === "location" ? [at] : []));
+
+  const heat = show(0);
+  contents.open(heat);
+  for (const [words, line] of [["Heat", 0], ["It is warm", 1], ["It is hot", 2]] as const) {
+    contents.follow(heat.text.text.indexOf(words));
+    assert.deepEqual(marked(), [line], words);
+  }
+  const light = show(1);
+  contents.open(light);
+  contents.follow(light.text.text.indexOf("bright"));
+  assert.deepEqual(marked(), [4], "the heading with the same ID in this chapter");
+});
+
+function openPanels(t: TestContext) {
+  const page = openPage(t, READER_PAGE);
+  const covered = [find("[data-reader-stage]"), find("[data-reader-foot]")];
+  const changes: string[] = [];
+  const panels = mountPanels(find("[data-reader]"), covered, (id) => changes.push(id));
+  /** The panels that are open, which their buttons have to say too. */
+  const open = (): string[] =>
+    ["reader-contents", "reader-search"].filter((id) => {
+      const isOpen = !find(`#${id}`).hidden;
+      assert.equal(find(`[aria-controls="${id}"]`).getAttribute("aria-expanded"), String(isOpen));
+      return isOpen;
+    });
+  return { ...page, panels, changes, open, isCovered: () => covered.map(({ inert }) => inert) };
+}
+
+test("one panel is open at a time, and has the focus", (t) => {
+  const { open, changes, isCovered } = openPanels(t);
+  const [contents, search] = [find('[aria-controls="reader-contents"]'), find('[aria-controls="reader-search"]')];
+  click(contents);
+  assert.deepEqual(open(), ["reader-contents"]);
+  expectElement(document.activeElement, find("#reader-contents"));
+  click(search);
+  assert.deepEqual(open(), ["reader-search"]);
+  expectElement(document.activeElement, find("[data-reader-query]"));
+  assert.deepEqual(isCovered(), [false, false], "a wide window has room for both");
+  click(find("#reader-search [data-reader-close]"));
+  assert.deepEqual(open(), []);
+  expectElement(document.activeElement, search);
+  click(contents);
+  click(contents);
+  assert.deepEqual(open(), []);
+  assert.deepEqual(changes, ["reader-contents", "reader-search", "", "reader-contents", ""]);
+});
+
+test("Escape closes a panel, but not what lies above it", (t) => {
+  const { panels, open } = openPanels(t);
+  panels.open("reader-contents");
+  document.body.insertAdjacentHTML("beforeend", "<dialog open>Search the site</dialog>");
+  press(document.body, "Escape");
+  assert.deepEqual(open(), ["reader-contents"]);
+  find("dialog").remove();
+  press(document.body, "Escape");
+  assert.deepEqual(open(), []);
+});
+
+test("in a narrow window, a panel lies over the text until the reader goes on", (t) => {
+  const { panels, open, changes, isCovered, change } = openPanels(t);
+  panels.open("reader-contents");
+  assert.equal(panels.uncover(), false);
+  change({ width: 500 });
+  assert.deepEqual(isCovered(), [true, true]);
+  assert.equal(panels.uncover(), true);
+  assert.deepEqual(open(), []);
+  assert.deepEqual(isCovered(), [false, false]);
+  assert.deepEqual(changes, ["reader-contents"], "the marks of a search stay");
+
+  panels.open("reader-search");
+  click(find("#reader-search form"));
+  assert.deepEqual(open(), ["reader-search"]);
+  click(find(".reader__body"));
+  assert.deepEqual(open(), [], "a click beside the panel closes it");
+});
+
+function openSearch(t: TestContext, place = { chapter: 0, offset: 0 }) {
+  openPage(t, READER_PAGE);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { book, texts } = openBook();
+  const visits: [chapter: number, words: string, isFirst: boolean][] = [];
+  const panel = find("#reader-search");
+  const search = mountSearch(panel, book, texts, {
+    goTo: ({ chapter, from }: Match, isFirst) => visits.push([chapter, texts[chapter]?.slice(from, from + 4) ?? "", isFirst]),
+    place: () => place,
+  });
+  const field = find<HTMLInputElement>("[data-reader-query]");
+  const look = (query: string): string => {
+    type(field, query);
+    t.mock.timers.tick(150);
+    t.mock.timers.tick(250);
+    return find("[data-reader-count]").textContent ?? "";
+  };
+  return { search, field, look, visits, texts };
+}
+
+test("the search lists what it finds, chapter by chapter", (t) => {
+  const { look } = openSearch(t);
+  assert.equal(look("warm"), "2 matches");
+  assert.deepEqual(textsOf("[data-reader-matches] > li > span"), ["Heat", "Light"]);
+  assert.deepEqual(textsOf("[data-reader-matches] button"), [
+    "Heat The sun It is warm. The core It is hot.",
+    "Light The sun It is bright. And warm.",
+  ]);
+  assert.deepEqual(textsOf("[data-reader-matches] mark"), ["warm", "warm"]);
+  assert.equal(look("bright"), "1 match");
+  assert.equal(look("cold"), "No matches");
+  assert.equal(look("c"), "");
+  assert.deepEqual(textsOf("[data-reader-matches] button"), []);
+});
+
+test("Enter goes from match to match, starting where the reader is", (t) => {
+  const place = { chapter: 0, offset: 20 };
+  const { look, field, visits, texts } = openSearch(t, place);
+  look("it is");
+  assert.deepEqual(["It is warm", "It is hot"].map((words) => (texts[0] ?? "").indexOf(words) < place.offset), [true, false]);
+  const current = (): number =>
+    [...document.querySelectorAll("[data-reader-matches] button")].findIndex((button) => button.hasAttribute("aria-current"));
+  press(field, "Enter");
+  assert.equal(current(), 1);
+  press(field, "Enter");
+  press(field, "Enter");
+  assert.equal(current(), 0, "the first match follows the last one");
+  press(field, "Enter", { shiftKey: true });
+  assert.equal(current(), 2);
+  assert.deepEqual(visits.map(([chapter, , isFirst]) => [chapter, isFirst]), [[0, true], [1, false], [0, false], [1, false]]);
+
+  type(field, "warm");
+  press(field, "Enter", { shiftKey: true });
+  assert.deepEqual(visits.at(-1), [0, "warm", true], "the last one before the reader, and no wait for the list");
+  field.form?.dispatchEvent(new Event("submit", { cancelable: true }));
+  assert.deepEqual(visits.at(-1), [1, "warm", false]);
+  click(document.querySelectorAll("[data-reader-matches] button")[0]!);
+  assert.deepEqual(visits.at(-1), [0, "warm", false]);
+});
+
+test("the search marks its matches in the chapter on the page, while its panel is open", (t) => {
+  class Marks extends Set<Range> {
+    constructor(...ranges: Range[]) {
+      super(ranges);
+    }
+  }
+  const { search, field, look } = openSearch(t);
+  const highlights = new Map<string, Set<Range>>();
+  const names = ["Highlight", "CSS"];
+  t.after(() => names.forEach((name) => Reflect.deleteProperty(globalThis, name)));
+  Object.assign(window, { Highlight: Marks });
+  Object.assign(globalThis, { Highlight: Marks, CSS: { highlights } });
+  const marked = (name = "reader-match"): string[] => [...(highlights.get(name) ?? [])].map(String);
+
+  search.open(show(0));
+  look("warm");
+  assert.deepEqual(marked(), []);
+  search.showMarks(true);
+  assert.deepEqual(marked(), ["warm"]);
+  assert.deepEqual(marked("reader-match-current"), []);
+  press(field, "Enter");
+  assert.deepEqual(marked("reader-match-current"), ["warm"]);
+  search.open(show(1));
+  assert.deepEqual(marked(), ["warm"]);
+  assert.deepEqual(marked("reader-match-current"), [], "that one is in the other chapter");
+  search.showMarks(false);
+  assert.deepEqual(marked(), []);
+});
+
+test("a search with very many matches lists the first ones", (t) => {
+  openPage(t, READER_PAGE);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { book } = openBook();
+  const visits: Match[] = [];
+  mountSearch(find("#reader-search"), book, ["warm ".repeat(600)], {
+    goTo: (match) => visits.push(match),
+    place: () => ({ chapter: 0, offset: 5 * 550 }),
+  });
+  const field = find<HTMLInputElement>("[data-reader-query]");
+  type(field, "warm");
+  t.mock.timers.tick(150);
+  t.mock.timers.tick(250);
+  assert.equal(find("[data-reader-count]").textContent, "600 matches, the first 500 are listed");
+  assert.equal(document.querySelectorAll("[data-reader-matches] button").length, 500);
+  press(field, "Enter");
+  assert.equal(visits[0]?.from, 5 * 550, "the keys lead to the others as well");
+});
+
+function openFoot(t: TestContext) {
+  openPage(t, READER_PAGE);
+  const calls: unknown[][] = [];
+  const showPosition = mountFoot(find("[data-reader-foot]"), {
+    turn: (by) => calls.push(["turn", by]),
+    goTo: (share, isFirst) => calls.push(["goTo", share, isFirst]),
+    titleAt: (share) => (share < 0.5 ? "Heat" : "Light"),
+  });
+  const slider = find<HTMLInputElement>("[data-reader-slider]");
+  const place = (): string[] => textsOf("[data-reader-place] span");
+  const buttons = (): (string | null)[][] =>
+    ["back", "next"].map((name) => {
+      const button = find(`[data-reader-${name}]`);
+      return [button.getAttribute("aria-label"), button.getAttribute("aria-disabled")];
+    });
+  return { calls, showPosition, slider, place, buttons };
+}
+
+test("the line below the text says where the reader is, and how he can go on", (t) => {
+  const { calls, showPosition, slider, place, buttons } = openFoot(t);
+  showPosition({ chapter: 0, chapters: 3, page: { at: 0, count: 9 }, share: 0 });
+  assert.deepEqual(place(), ["Chapter 1 of 3", "Page 1 of 9", "0 %"]);
+  assert.deepEqual(buttons(), [["Previous page", "true"], ["Next page", "false"]]);
+  showPosition({ chapter: 2, chapters: 3, page: { at: 8, count: 9 }, share: 1 });
+  assert.deepEqual(place(), ["Chapter 3 of 3", "Page 9 of 9", "100 %"]);
+  assert.deepEqual(buttons(), [["Previous page", "false"], ["Next page", "true"]]);
+  assert.equal(slider.value, "1000");
+  assert.equal(slider.getAttribute("aria-valuetext"), "100 %, Light");
+  showPosition({ chapter: 1, chapters: 3, page: null, share: 0.25 });
+  assert.deepEqual(place(), ["Chapter 2 of 3", "", "25 %"]);
+  assert.deepEqual(buttons(), [["Previous chapter", "false"], ["Next chapter", "false"]]);
+  click(find("[data-reader-back]"));
+  click(find("[data-reader-next]"));
+  assert.deepEqual(calls, [["turn", -1], ["turn", 1]]);
+});
+
+test("the slider shows where it leads, and goes there when it is let go", (t) => {
+  const { calls, showPosition, slider, place } = openFoot(t);
+  showPosition({ chapter: 0, chapters: 2, page: { at: 0, count: 9 }, share: 0 });
+  slider.focus();
+  type(slider, "750");
+  assert.deepEqual(place(), ["Light", "", "75 %"]);
+  assert.deepEqual(calls, []);
+  slider.dispatchEvent(new Event("change"));
+  type(slider, "250");
+  slider.dispatchEvent(new Event("change"));
+  slider.blur();
+  slider.focus();
+  slider.dispatchEvent(new Event("change"));
+  assert.deepEqual(calls, [["goTo", 0.75, true], ["goTo", 0.25, false], ["goTo", 0.25, true]]);
+});
+
+test("a key of a book does not reach the site, and none is taken from a reader who writes", (t) => {
+  openPage(t, READER_PAGE);
+  const keys: string[] = [];
+  mountKeys({ "/": () => keys.push("search"), n: () => keys.push("next") });
+  const heard: string[] = [];
+  document.addEventListener("keydown", ({ key }) => heard.push(key));
+  assert.equal(press(document.body, "/").defaultPrevented, true);
+  press(document.body, "n");
+  assert.deepEqual(keys.splice(0), ["search", "next"]);
+  assert.deepEqual(heard, []);
+
+  press(document.body, "x");
+  press(find("[data-reader-query]"), "n");
+  press(document.body, "n", { ctrlKey: true });
+  localStorage.setItem("hf-shortcuts", "off");
+  press(document.body, "n");
+  localStorage.removeItem("hf-shortcuts");
+  document.body.insertAdjacentHTML("beforeend", "<dialog open></dialog>");
+  press(document.body, "n");
+  assert.deepEqual(keys, []);
+  assert.deepEqual(heard, ["x", "n", "n", "n", "n"]);
+});
+
+/** MathJax, which tells what it has drawn. */
+function openMath(t: TestContext) {
+  const template = "<template data-reader-math>";
+  openPage(t, READER_PAGE.replace(template, `${template}<script src="/config.js"></script><script src="/tex.js"></script>`));
+  const files: HTMLScriptElement[] = [];
+  Object.assign(document.head, { append: (file: HTMLScriptElement) => files.push(file) });
+  const log: string[] = [];
+  document.addEventListener("mathjax:typeset", () => log.push("told"));
+  Object.assign(window, {
+    MathJax: {
+      startup: { promise: Promise.resolve() },
+      typesetClear: () => log.push("clear"),
+      texReset: () => log.push("reset"),
+      typesetPromise: async (formulas: Element[]) => log.push(formulas.map(({ textContent }) => textContent).join()),
+    },
+  });
+  const chapter = (...formulas: string[]): Element => {
+    showChapter(`<p>${formulas.map((tex) => `<span class="reader-tex">${tex}</span>`).join(" and ")}</p>`);
+    return find("[data-reader-text] > article");
+  };
+  const answer = (type: "load" | "error"): void => {
+    for (const file of files.splice(0)) file.dispatchEvent(new Event(type));
+  };
+  return { files, log, chapter, answer, typeset: typesetter(find<HTMLTemplateElement>("template")) };
+}
+
+test("MathJax comes with the first chapter that has formulas", async (t) => {
+  const { files, log, chapter, answer, typeset } = openMath(t);
+  const { signal } = new AbortController();
+  await typeset(chapter(), signal);
+  assert.equal(files.length, 0);
+  const drawn = typeset(chapter("x", "y"), signal);
+  await settle();
+  assert.deepEqual(files.map((file) => [file.getAttribute("src"), file.async]), [["/config.js", false], ["/tex.js", false]]);
+  answer("load");
+  await drawn;
+  await typeset(chapter("z"), signal);
+  assert.equal(files.length, 0, "it loads once");
+  assert.deepEqual(log, ["clear", "reset", "x,y", "told", "clear", "reset", "z", "told"]);
+});
+
+test("a chapter that is gone is not drawn, and MathJax gets another chance", async (t) => {
+  const { files, log, chapter, answer, typeset } = openMath(t);
+  const gone = new AbortController();
+  const first = typeset(chapter("x"), gone.signal);
+  await settle();
+  gone.abort();
+  answer("error");
+  await first;
+  const { signal } = new AbortController();
+  const second = typeset(chapter("y"), signal);
+  await settle();
+  assert.equal(files.length, 2);
+  answer("load");
+  await second;
+  assert.deepEqual(log, ["clear", "reset", "y", "told"]);
+  await typesetter(null)(chapter("z"), signal);
+  assert.equal(log.length, 4, "a page without MathJax keeps the TeX");
+});
