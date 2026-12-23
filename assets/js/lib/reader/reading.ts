@@ -36,7 +36,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
   mountThemeSwitch(partOf<HTMLInputElement>(frame, "theme"));
   const stage = mountStage(
     frame,
-    { bar: partOf(frame, "bar"), stage: stagePart, view: partOf(frame, "view"), text: box },
+    { bar: partOf(frame, "bar"), stage: stagePart, view: partOf(frame, "view"), text: box, foot },
     { book, name },
     { onOpen, onMove, onTurn: turn },
   );

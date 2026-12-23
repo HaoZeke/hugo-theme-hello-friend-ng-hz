@@ -15,6 +15,8 @@ export interface Flow {
   turn(by: 1 | -1): boolean;
   /** The first place in view. */
   place(): number;
+  /** Whether the line at a place is in view. */
+  shows(place: number): boolean;
   /** The page in view, when there are pages. */
   page(): { at: number; count: number } | null;
   /** Whether nothing of the chapter comes after what is in view. */
@@ -30,6 +32,8 @@ export interface Frame {
   /** The part of the page that shows the text. */
   view: HTMLElement;
   text: HTMLElement;
+  /** Stays at the bottom. */
+  foot: HTMLElement;
 }
 
 const NOTHING: ChapterText = { text: "", pieces: [] };
@@ -39,7 +43,7 @@ const MARGIN = 24;
 const TOLERANCE = 1;
 
 /** The whole page scrolls, as every other page of the site does. */
-export function scrollingFlow({ bar, text: box }: Frame, onMove: () => void): Flow {
+export function scrollingFlow({ bar, text: box, foot }: Frame, onMove: () => void): Flow {
   const stop = new AbortController();
   let text = NOTHING;
   let place = 0;
@@ -48,6 +52,7 @@ export function scrollingFlow({ bar, text: box }: Frame, onMove: () => void): Fl
   let scrolled = 0;
 
   const edge = (): number => bar.getBoundingClientRect().bottom;
+  const middleOf = ({ top, bottom }: DOMRect): number => (top + bottom) / 2;
   const measure = (): number | undefined => {
     const line = boxAt(text, place);
     return line && line.top - edge();
@@ -58,7 +63,7 @@ export function scrollingFlow({ bar, text: box }: Frame, onMove: () => void): Fl
   };
   const findPlace = (): number => {
     const top = edge();
-    return firstInView(text, (line) => (line.top + line.bottom) / 2 < top);
+    return firstInView(text, (line) => middleOf(line) < top);
   };
 
   // A text also moves when something above it gets another size. That is undone here, so that
@@ -96,6 +101,10 @@ export function scrollingFlow({ bar, text: box }: Frame, onMove: () => void): Fl
     goTo,
     turn: () => false,
     place: () => place,
+    shows(wanted) {
+      const line = boxAt(text, wanted);
+      return line !== undefined && middleOf(line) >= edge() && middleOf(line) < foot.getBoundingClientRect().top;
+    },
     page: () => null,
     isAtEnd() {
       const { scrollHeight } = document.documentElement;
@@ -264,6 +273,10 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
       return true;
     },
     place: () => place,
+    shows(wanted) {
+      const line = boxAt(text, wanted);
+      return line !== undefined && pageOf(line) === at;
+    },
     page: () => ({ at, count }),
     isAtEnd: () => at === count - 1,
     refresh,

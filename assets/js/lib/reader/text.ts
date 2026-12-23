@@ -25,6 +25,12 @@ export interface ChapterText {
   pieces: readonly Piece[];
 }
 
+/** A part of the text: from one place up to another. */
+export interface Part {
+  from: number;
+  to: number;
+}
+
 /** Reads the text of a chapter. It is the same before and after the chapter was put into the page. */
 export function readText(chapter: Element): ChapterText {
   const parts: string[] = [];
@@ -105,6 +111,23 @@ export function rangeOf({ pieces }: ChapterText, from: number, to: number): Rang
   if (last && isText(last.node)) range.setEnd(last.node, Math.max(0, to - last.start));
   else if (last) range.setEndAfter(last.node);
   return range;
+}
+
+/**
+ * The part of the text that is marked out on the page, or undefined when it has no words. White space
+ * and pictures at its ends do not belong to it. A formula counts as a whole.
+ */
+export function partIn({ text, pieces }: ChapterText, range: Range): Part | undefined {
+  const touched = pieces.filter(({ node }) => range.intersectsNode(node));
+  const first = touched[0];
+  const last = touched.at(-1);
+  if (!first || !last) return undefined;
+  const isEmpty = (at: number): boolean => /[\s\uFFFC]/.test(text.charAt(at));
+  let from = first.start + (isText(first.node) && range.startContainer === first.node ? range.startOffset : 0);
+  let to = isText(last.node) && range.endContainer === last.node ? last.start + range.endOffset : last.end;
+  while (from < to && isEmpty(from)) from += 1;
+  while (from < to && isEmpty(to - 1)) to -= 1;
+  return from < to ? { from, to } : undefined;
 }
 
 /** Opens every <details> around a place. The title of one is in view without that. */

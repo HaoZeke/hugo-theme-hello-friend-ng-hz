@@ -75,6 +75,7 @@ export const frameOf = () => ({
   bar: find("[data-reader-bar]"),
   view: find("[data-reader-view]"),
   text: find("[data-reader-text]"),
+  foot: find("[data-reader-foot]"),
 });
 
 /** The layout of setInLines: how high a line and the bar are, and how wide and high a page is, in pixels. */
@@ -94,7 +95,7 @@ export const linesOf = (count: number): string =>
  */
 export function setInLines(step = PAGE.width): () => string {
   const frame = find("[data-reader]");
-  const { bar, view, text: box } = frameOf();
+  const { bar, view, text: box, foot } = frameOf();
   const root = document.documentElement;
 
   const isPaged = (): boolean => frame.dataset.flow === "pages";
@@ -130,6 +131,7 @@ export function setInLines(step = PAGE.width): () => string {
     },
     getBoundingClientRect(this: Element) {
       if (this === bar) return { top: 0, bottom: BAR };
+      if (this === foot) return { top: BAR + PAGE.lines * LINE };
       if (this === view) return { left: 0, width: PAGE.width };
       return boxesOf(this)[0] ?? { left: 0, right: 0, top: 0, bottom: 0 };
     },

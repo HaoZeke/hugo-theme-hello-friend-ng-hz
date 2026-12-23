@@ -196,6 +196,20 @@ test("pages leave nothing behind when the reader wants to scroll", async (t) => 
   assert.equal(moves.length, before);
 });
 
+test("a place is in view while its line stands between the bar and the line below the text", (t) => {
+  const isShown = (flow: Flow, ...places: number[]): boolean[] => places.map((place) => flow.shows(place));
+  const pages = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  pages.flow.open(pages.text, 75);
+  assert.deepEqual(isShown(pages.flow, 49, 50, 99, 100), [false, true, true, false]);
+  pages.flow.stop();
+
+  const scroll = openFlow(t, "scroll", `<p>${linesOf(40)}</p>`);
+  scroll.flow.open(scroll.text, "start");
+  window.scrollTo({ top: 10 * LINE + 4 });
+  assert.deepEqual(isShown(scroll.flow, 99, 100, 149, 150), [false, true, true, false]);
+  assert.equal(scroll.flow.shows(4000), false, "the end has no line of its own");
+});
+
 test("a chapter without a word is one page", (t) => {
   const { flow, text } = openFlow(t, "pages", "");
   flow.open(text, "end");

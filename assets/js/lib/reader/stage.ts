@@ -31,7 +31,7 @@ export interface Stage {
   /** Follows a change of the options. */
   refresh(): void;
   chapter(): OpenChapter;
-  flow(): Pick<Flow, "place" | "page" | "isAtEnd">;
+  flow(): Pick<Flow, "place" | "page" | "isAtEnd" | "shows">;
 }
 
 export interface StageParts extends Frame {
