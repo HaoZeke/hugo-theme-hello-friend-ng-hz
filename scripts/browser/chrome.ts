@@ -21,8 +21,8 @@ export interface Tab {
   problems: string[];
   /** Why Chrome had not kept a page for the Back button. One entry for each time that it had to load it again. */
   reloads: string[];
-  /** Opens a path of the site and waits until the page has loaded. */
-  go(path: string): Promise<void>;
+  /** Opens a path of the site and waits until the page has loaded, or only until it is painted. */
+  go(path: string, stage?: "loaded" | "painted"): Promise<void>;
   /** Goes back one page. Use until() to wait for it. */
   back(): Promise<void>;
   /** Runs a function in the page. It can use its arguments, but nothing else from outside. */
@@ -42,6 +42,8 @@ export interface Tab {
   resize(width: number): Promise<void>;
   /** Lets every request fail whose address matches one of the patterns. */
   block(patterns: string[]): Promise<void>;
+  /** Keeps the scripts back whose address is held. Returns a function that lets all of them come. */
+  holdScripts(isHeld: (address: string) => boolean): Promise<() => Promise<void>>;
   /** Frees what no page needs any more. The browser does this now and then. */
   collectGarbage(): Promise<void>;
   /** Asks pages for less motion, as a reader can do for the whole computer. What is open is then visible at once. */
@@ -142,8 +144,10 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
   const problems: string[] = [];
   const reloads: string[] = [];
   let onLoad = (): void => {};
-  listeners.set(sessionId, (event, { request, exceptionDetails, entry, notRestoredExplanations }) => {
+  let onPause = (_requestId: string, _address: string): void => {};
+  listeners.set(sessionId, (event, { request, requestId, exceptionDetails, entry, notRestoredExplanations }) => {
     if (event === "Page.loadEventFired") onLoad();
+    if (event === "Fetch.requestPaused") onPause(requestId, request.url);
     if (event === "Network.requestWillBeSent") requests.push(request.url);
     if (event === "Runtime.exceptionThrown") {
       problems.push(exceptionDetails.exception?.description ?? exceptionDetails.text);
@@ -166,6 +170,21 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
     });
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
     return result.value;
+  };
+
+  const until: Tab["until"] = async (isTrue, ...args) => {
+    const end = performance.now() + PATIENCE;
+    // A page that is being replaced cannot answer. The next one can.
+    while (!(await run(isTrue, ...args).catch(() => false))) {
+      if (performance.now() > end) {
+        const page = await run(() => {
+          const fields = [...document.querySelectorAll("input")].map(({ id, value }) => `${id}: ${value}`);
+          return [location.href, ...fields, document.body.innerText].join("\n");
+        });
+        throw new Error(`Still not true after ${PATIENCE} ms: ${isTrue}\n${JSON.stringify(args)}\n${page}`);
+      }
+      await pause(50);
+    }
   };
 
   /**
@@ -194,29 +213,18 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
     problems,
     reloads,
     run,
-    go: async (path) => {
+    until,
+    go: async (path, stage = "loaded") => {
       const isLoaded = new Promise<void>((resolve) => {
         onLoad = resolve;
       });
       const { errorText } = await call("Page.navigate", { url: new URL(path, origin).href });
       if (errorText) throw new Error(`${path}: ${errorText}`);
-      await isLoaded;
+      if (stage === "loaded") return isLoaded;
+      await until(() => performance.getEntriesByName("first-contentful-paint").length > 0);
+      await until(() => document.readyState !== "loading" && document.fonts.status === "loaded");
     },
     back: () => run(() => history.back()),
-    until: async (isTrue, ...args) => {
-      const end = performance.now() + PATIENCE;
-      // A page that is being replaced cannot answer. The next one can.
-      while (!(await run(isTrue, ...args).catch(() => false))) {
-        if (performance.now() > end) {
-          const page = await run(() => {
-            const fields = [...document.querySelectorAll("input")].map(({ id, value }) => `${id}: ${value}`);
-            return [location.href, ...fields, document.body.innerText].join("\n");
-          });
-          throw new Error(`Still not true after ${PATIENCE} ms: ${isTrue}\n${JSON.stringify(args)}\n${page}`);
-        }
-        await pause(50);
-      }
-    },
     press: async (key, { ctrlKey = false } = {}) => {
       const { text, ...rest } = KEYS[key];
       const event = { key, ...rest, modifiers: ctrlKey ? CONTROL : 0 };
@@ -236,6 +244,23 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
     resize: (width) =>
       call("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 1, mobile: false }),
     block: (patterns) => call("Network.setBlockedURLs", { urls: patterns }),
+    holdScripts: async (isHeld) => {
+      const held: string[] = [];
+      let isHolding = true;
+      // The page can have given the request up by then.
+      const letGo = (requestId: string): Promise<void> => call("Fetch.continueRequest", { requestId }).catch(() => {});
+      onPause = (requestId, address) => {
+        if (isHolding && isHeld(address)) held.push(requestId);
+        else void letGo(requestId);
+      };
+      // A script from the cache would come without a request.
+      await call("Network.setCacheDisabled", { cacheDisabled: true });
+      await call("Fetch.enable", { patterns: [{ resourceType: "Script" }] });
+      return async () => {
+        isHolding = false;
+        await Promise.all(held.map(letGo));
+      };
+    },
     collectGarbage: () => call("HeapProfiler.collectGarbage"),
     reduceMotion: () =>
       call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }),
