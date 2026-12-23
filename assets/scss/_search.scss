@@ -148,9 +148,8 @@
     }
 
     .search-subresult-link {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: var(--touch-target);
+      display: inline-block; // A flex box would drop the space beside a marked word.
+      padding-block: calc((var(--touch-target) - 1lh) / 2);
       font-weight: 600;
       color: var(--link);
       text-decoration: underline;

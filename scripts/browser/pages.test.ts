@@ -112,12 +112,30 @@ function escapedTwice(): string[] {
     .filter((text) => /&(?:amp|hellip|[mn]dash|[lr][ds]quo);/.test(text));
 }
 
-/** Words that a screen reader reads as one, since the space between them is in a part that is hidden from it. */
-const joinedWords = (): string[] =>
-  [...document.querySelectorAll('main [aria-hidden="true"]')].flatMap(({ previousSibling, nextSibling }) => {
-    const [before, after] = [previousSibling?.textContent ?? "", nextSibling?.textContent ?? ""];
+/**
+ * Words that people read as one. For a screen reader, the space between them is in a part that is
+ * hidden from it. For the others, it was at the end of a text in a flex box, which drops it there.
+ */
+const joinedWords = (): string[] => {
+  const heard = [...document.querySelectorAll('main [aria-hidden="true"]')].flatMap((mark) => {
+    const [before, after] = [mark.previousSibling?.textContent ?? "", mark.nextSibling?.textContent ?? ""];
     return /\w$/.test(before) && /^\w/.test(after) ? [`${before.slice(-20)}${after.slice(0, 20)}`] : [];
   });
+  const range = document.createRange();
+  const edgesOf = (node: Node): DOMRect => {
+    range.selectNode(node);
+    return range.getBoundingClientRect();
+  };
+  const boxes = [...document.querySelectorAll("main *")].filter((box) => /flex$/.test(getComputedStyle(box).display));
+  const seen = boxes.flatMap((box) => [...box.childNodes]).flatMap((node) => {
+    const next = node.nextSibling;
+    if (!next || !(node instanceof Text || next instanceof Text)) return [];
+    const words = `${node.textContent}|${next.textContent}`;
+    const isJoined = /\w(?:\s+\||\|\s)\s*\w/.test(words) && Math.abs(edgesOf(next).left - edgesOf(node).right) < 1;
+    return isJoined ? [words.replace(/\s+/g, " ")] : [];
+  });
+  return [...heard, ...seen];
+};
 
 test("the main pages and the latest posts have no text with entity codes or with joined words", async (t) => {
   const tab = await openTab(t);
@@ -130,6 +148,23 @@ test("the main pages and the latest posts have no text with entity codes or with
     assert.deepEqual(await tab.run(escapedTwice), [], page);
     assert.deepEqual(await tab.run(joinedWords), [], page);
   }
+});
+
+/** A word in the middle of a heading. */
+const wordInHeading = (): string | undefined => {
+  const headings = [...document.querySelectorAll("main :is(h2, h3)[id]")];
+  return headings.map(({ firstChild }) => / ([a-z]{5,})\b/i.exec(firstChild?.textContent ?? "")?.[1]).find(Boolean);
+};
+
+test("the word that was searched for stands apart from the words beside it", async (t) => {
+  const tab = await openTab(t);
+  const post = await findInPosts(tab, wordInHeading);
+  if (!post) return skip(t, "heading of two words");
+  await tab.go(`/search/?q=${post.found}`);
+  await tab.until(() => document.querySelector("#search-results mark") !== null);
+  assert.deepEqual(await tab.run(joinedWords), [], post.found);
+  const headings = await tab.run(textsShown, ".search-subresult-link");
+  t.diagnostic(`${post.found}: ${headings.join(", ") || "no headings"}`);
 });
 
 /** Text that vanishes in forced colors, because it has the color of the box that the browser puts behind it. */
