@@ -10,9 +10,8 @@
       {{- $links = $links | append (dict "kind" $kind "title" (partial "topic-title.html" .) "path" .RelPermalink) -}}
     {{- end -}}
   {{- end -}}
-  {{- $contents := .Content | replaceRE "(?is)<script\\b[^>]*>.*?</script>" "" | replaceRE "(?is)<style\\b[^>]*>.*?</style>" "" | replaceRE "(?is)<a\\b[^>]*class=\"[^\"]*\\bheading-anchor\\b[^\"]*\"[^>]*>.*?</a>" "" | plainify | htmlUnescape | replaceRE "\\s+" " " | strings.TrimSpace -}}
-  {{- $rawSnippet := or .Description .Summary -}}
-  {{- $snippet := $rawSnippet | replaceRE "(?is)<script\\b[^>]*>.*?</script>" "" | replaceRE "(?is)<style\\b[^>]*>.*?</style>" "" | replaceRE "(?is)<a\\b[^>]*class=\"[^\"]*\\bheading-anchor\\b[^\"]*\"[^>]*>.*?</a>" "" | plainify | htmlUnescape | replaceRE "\\s+" " " | strings.TrimSpace | truncate 160 | htmlUnescape -}}
+  {{- $contents := partial "search-text.html" .Content -}}
+  {{- $snippet := partial "plain-text.html" (dict "html" (or .Description .Summary) "length" 160) -}}
   {{- $displayDate := "" -}}
   {{- $isoDate := "" -}}
   {{- if not .Date.IsZero -}}

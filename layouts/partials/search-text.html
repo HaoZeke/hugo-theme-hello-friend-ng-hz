@@ -1,0 +1,10 @@
+{{- /*
+  The text of some HTML, for a search index. Of code, it has the title and the code itself. The
+  numbers of the lines would stick to their first word, and the name of the language would be in
+  every article that shows any code. The links on headings are no text either.
+  Usage: partial "search-text.html" .Content
+*/ -}}
+{{- $html := replaceRE `(?is)<script\b[^>]*>.*?</script>|<style\b[^>]*>.*?</style>|<a\b[^>]*class="[^"]*\bheading-anchor\b[^"]*"[^>]*>.*?</a>` "" . -}}
+{{- /* With noClasses, a line number has no class but a style that keeps it out of copied text. */ -}}
+{{- $html = replaceRE `(?s)<span (?:class="(?:lnt?|code-block__lang)"|style="[^"]*user-select:none)[^>]*>.*?</span>` "" $html -}}
+{{- return ($html | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace) -}}

@@ -14,9 +14,8 @@
 {{- range site.RegularPages -}}
   {{- if in $sections .Section -}}
     {{- $title := .Title | plainify | htmlUnescape | strings.TrimSpace -}}
-    {{- $content := .Content | replaceRE "(?is)<script\\b[^>]*>.*?</script>" "" | replaceRE "(?is)<style\\b[^>]*>.*?</style>" "" | replaceRE "(?is)<a\\b[^>]*class=\"[^\"]*\\bheading-anchor\\b[^\"]*\"[^>]*>.*?</a>" "" | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
-    {{- $rawSummary := or .Description .Summary -}}
-    {{- $summary := $rawSummary | replaceRE "(?is)<script\\b[^>]*>.*?</script>" "" | replaceRE "(?is)<style\\b[^>]*>.*?</style>" "" | replaceRE "(?is)<a\\b[^>]*class=\"[^\"]*\\bheading-anchor\\b[^\"]*\"[^>]*>.*?</a>" "" | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace | truncate 200 | htmlUnescape -}}
+    {{- $content := partial "search-text.html" .Content -}}
+    {{- $summary := partial "plain-text.html" (dict "html" (or .Description .Summary) "length" 200) -}}
     {{- $isoDate := "" -}}
     {{- if not .Date.IsZero -}}
       {{- $isoDate = .Date.Format "2006-01-02" -}}
