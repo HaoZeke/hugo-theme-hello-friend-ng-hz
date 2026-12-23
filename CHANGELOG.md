@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.2.2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.2.1..v4.2.2) - 2026-12-23
+#### Bug Fixes
+- (**webmentions**) show a mention with its title and its first words - ([104a64a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/104a64a16413863b7fc230e00d0f4ea7fb028758)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**webmentions**) keep the title of a mention and the spaces in its text - ([6eeace3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6eeace398336aad4592996f96d3ab517fba96ce8)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.2.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.2.0..v4.2.1) - 2026-12-23
 #### Bug Fixes
 - (**ookcite**) leave the list of edited fields out of the copies - ([fd3815f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/fd3815fa3ef5a1df00fbf4d7ad49e8296cdc394d)) - [@HaoZeke](https://github.com/HaoZeke)
