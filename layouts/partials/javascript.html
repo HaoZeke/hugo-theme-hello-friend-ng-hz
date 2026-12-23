@@ -247,7 +247,7 @@
 {{- end }}
 
 {{- if and (eq .Kind "404") (site.Home.OutputFormats.Get "JSON") }}
-{{- $smart404 := resources.Get "js/smart-404.js" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $smart404 := resources.Get "js/smart-404.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $smart404.RelPermalink }}" integrity="{{ $smart404.Data.Integrity }}"></script>
 {{- end }}
 

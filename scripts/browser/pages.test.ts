@@ -287,6 +287,17 @@ test("the site's own index answers when Pagefind does not", async (t) => {
   assert.deepEqual(indexFiles(tab), await expectedFiles(tab, "form.search-container"));
 });
 
+test("the page for a wrong address suggests the post that the reader may have meant", async (t) => {
+  const tab = await openTab(t);
+  await tab.go(post.link.replace(/.\/?$/, "/")); // Its last letter is missing.
+  if (!(await has(tab, "#not-found-suggestions"))) return skip(t, "suggestions for wrong addresses");
+  const isSuggested = (link: string): boolean =>
+    document.querySelector(`#not-found-suggestions:not([hidden]) a[href$="${link}"]`) !== null;
+  await tab.until(isSuggested, post.link);
+  // The text of all pages is most of the index, and is not needed here.
+  assert.deepEqual(indexFiles(tab), (await expectedFiles(tab, "#not-found-suggestions")).slice(0, 1));
+});
+
 test("the palette opens with a key, finds a post, and gives the focus back", async (t) => {
   const tab = await openTab(t);
   await tab.go("/");
