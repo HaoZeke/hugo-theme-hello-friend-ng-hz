@@ -231,31 +231,31 @@
   }
 
   @media screen {
-    .dark-theme .lightbox__figure.is-drawing:not(.no-invert, [data-raw-colors="true"]) .lightbox__img,
-    html[data-theme="dark"] .lightbox__figure.is-drawing:not(.no-invert, [data-raw-colors="true"]) .lightbox__img {
+    .dark-theme .lightbox__figure.is-drawing:not([data-raw-colors="true"]) .lightbox__img,
+    html[data-theme="dark"] .lightbox__figure.is-drawing:not([data-raw-colors="true"]) .lightbox__img {
       filter: invert(92%) hue-rotate(180deg);
     }
 
-    .dark-theme .lightbox__figure.is-plot:not(.no-invert, [data-raw-colors="true"]) .lightbox__img,
-    html[data-theme="dark"] .lightbox__figure.is-plot:not(.no-invert, [data-raw-colors="true"]) .lightbox__img {
+    .dark-theme .lightbox__figure.is-plot:not([data-raw-colors="true"]) .lightbox__img,
+    html[data-theme="dark"] .lightbox__figure.is-plot:not([data-raw-colors="true"]) .lightbox__img {
       filter: url("#plot-ink");
     }
 
-    .dark-theme .lightbox__figure.is-diagram:not(.no-invert) .lightbox__img,
-    html[data-theme="dark"] .lightbox__figure.is-diagram:not(.no-invert) .lightbox__img {
+    .dark-theme .lightbox__figure.is-diagram .lightbox__img,
+    html[data-theme="dark"] .lightbox__figure.is-diagram .lightbox__img {
       color-scheme: dark;
     }
 
     @media (prefers-color-scheme: dark) {
-      html[data-theme="auto"] .lightbox__figure.is-drawing:not(.no-invert, [data-raw-colors="true"]) .lightbox__img {
+      html[data-theme="auto"] .lightbox__figure.is-drawing:not([data-raw-colors="true"]) .lightbox__img {
         filter: invert(92%) hue-rotate(180deg);
       }
 
-      html[data-theme="auto"] .lightbox__figure.is-plot:not(.no-invert, [data-raw-colors="true"]) .lightbox__img {
+      html[data-theme="auto"] .lightbox__figure.is-plot:not([data-raw-colors="true"]) .lightbox__img {
         filter: url("#plot-ink");
       }
 
-      html[data-theme="auto"] .lightbox__figure.is-diagram:not(.no-invert) .lightbox__img {
+      html[data-theme="auto"] .lightbox__figure.is-diagram .lightbox__img {
         color-scheme: dark;
       }
     }
