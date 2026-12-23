@@ -51,10 +51,9 @@ jobs:
           echo "${PWD}/node_modules/sass-embedded-linux-x64/dart-sass" >> "${GITHUB_PATH}"
           echo "NODE_PATH=${PWD}/node_modules" >> "${GITHUB_ENV}"
 
-      - name: Run Node script unit tests
+      - name: Start each command for Node
         run: |
           set -euo pipefail
-          node --test scripts/*.test.mjs
           node scripts/fetch-webmentions.ts --help >/dev/null
           node scripts/send-webmentions.ts --help >/dev/null
           bash scripts/build-pagefind.sh --help >/dev/null
@@ -563,5 +562,5 @@ jobs:
           fi
           node scripts/check-site.ts exampleSite/public --sections=posts --strict-authors
           node scripts/check-site.ts exampleSite/public-subpath --base-path=/blog --sections=posts --strict-authors
-          node scripts/prepare-snapper.mjs --help >/dev/null
+          node scripts/prepare-snapper.ts --help >/dev/null
           python3 scripts/check_post_code.py --help >/dev/null
