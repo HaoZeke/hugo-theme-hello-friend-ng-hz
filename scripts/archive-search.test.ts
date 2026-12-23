@@ -70,6 +70,12 @@ async function untilStatus(expected: string): Promise<void> {
   await until(() => status.textContent === expected).catch(() => assert.equal(status.textContent, expected));
 }
 
+/** Lets time pass on a clock that a test has stopped. */
+async function pass(t: TestContext, milliseconds: number): Promise<void> {
+  t.mock.timers.tick(milliseconds);
+  await settle();
+}
+
 test("a query, a section and an order in the address are used when the page opens", async (t) => {
   const asked = openSearch(t, {
     address: "q=fortran&section=posts&sort=oldest",
@@ -139,29 +145,30 @@ test("another order and more results do not repeat the search", async (t) => {
   assert.equal(asked.length, 1);
 });
 
-test("more results that do not load can be asked for again", async (t) => {
-  let isOffline = true;
+test("more results that do not load, or not in time, can be asked for again", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const answers: (() => Promise<SearchResults>)[] = [
+    () => Promise.reject(new Error("Offline")),
+    () => new Promise(() => {}),
+    async () => ({ results: [result("b")], total: 2 }),
+  ];
   openSearch(t, {
     address: "q=fortran",
     settings: { backend: "pagefind" },
-    pagefind: () => ({
-      results: [result("a")],
-      total: 2,
-      more: async () => {
-        if (isOffline) throw new Error("Offline");
-        return { results: [result("b")], total: 2 };
-      },
-    }),
+    pagefind: () => ({ results: [result("a")], total: 2, more: async () => answers.shift()?.() ?? allOf() }),
   });
+  await pass(t, 1);
   await untilStatus("Showing 1 of 2 results");
   const button = find("#search-load-more");
-  click(button);
-  assert.equal(button.getAttribute("aria-busy"), "true");
-  await untilStatus("Couldn’t load more results. Try again.");
-  assert.equal(button.getAttribute("aria-busy"), "false");
-  assert.deepEqual(titles(), ["a"]);
+  for (const wait of [0, 10_000]) {
+    click(button);
+    assert.equal(button.getAttribute("aria-busy"), "true");
+    await pass(t, wait);
+    await untilStatus("Couldn’t load more results. Try again.");
+    assert.equal(button.getAttribute("aria-busy"), "false");
+    assert.deepEqual(titles(), ["a"]);
+  }
 
-  isOffline = false;
   click(button);
   await untilStatus("2 results");
   assert.deepEqual(titles(), ["a", "b"]);
@@ -196,6 +203,70 @@ test("the next backend answers when one is down, and the page says which", async
   openSearch(t, usesPagefind);
   await untilStatus("Couldn’t load the search index. Try again or browse the archives above.");
   assert.equal(find("#search-results").hasAttribute("aria-busy"), false);
+});
+
+test("the next backend is asked when one takes too long, which is then not waited for again", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const answers: ((results: SearchResults) => void)[] = [];
+  const asked = openSearch(t, {
+    address: "q=rust",
+    settings: { backend: "pagefind" },
+    pagefind: () => new Promise((resolve) => answers.push(resolve)),
+    local: () => allOf(result("local")),
+  });
+  const backends = () => asked.map(({ backend }) => backend);
+  await pass(t, 1);
+  await pass(t, 9999);
+  assert.deepEqual(backends(), ["pagefind"]);
+  await pass(t, 1);
+  assert.deepEqual(backends(), ["pagefind", "local"]);
+  await untilStatus("1 result (Pagefind index is unavailable, so this used the local index.)");
+
+  type(field(), "go");
+  await pass(t, 150);
+  await pass(t, 1);
+  assert.deepEqual(backends(), ["pagefind", "local", "pagefind", "local"]);
+  answers[1]?.(allOf(result("pagefind")));
+  await settle();
+  assert.deepEqual(titles(), ["local"]);
+
+  // It has answered since, so the page waits for it as before.
+  type(field(), "zig");
+  await pass(t, 150);
+  await pass(t, 1);
+  assert.equal(asked.length, 5);
+  answers[2]?.(allOf(result("pagefind")));
+  await untilStatus("1 result");
+  assert.deepEqual(titles(), ["pagefind"]);
+});
+
+test("an answer that comes late is shown when there is no other", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let answer = (_: SearchResults): void => {};
+  let refuse = (_: Error): void => {};
+  const slowly = {
+    address: "q=rust",
+    settings: { backend: "pagefind" },
+    pagefind: () => new Promise<SearchResults>((resolve) => (answer = resolve)),
+    local: () => new Promise<SearchResults>((_, reject) => (refuse = reject)),
+  };
+  const asked = openSearch(t, slowly);
+  await pass(t, 1);
+  await pass(t, 10_000);
+  answer(allOf(result("a")));
+  await untilStatus("1 result");
+  refuse(new Error("Offline"));
+  await settle();
+  assert.deepEqual(titles(), ["a"]);
+  assert.deepEqual(asked.map(({ backend }) => backend), ["pagefind", "local"]);
+
+  openSearch(t, slowly);
+  await pass(t, 1);
+  await pass(t, 10_000);
+  await pass(t, 10_000);
+  await untilStatus("Couldn’t load the search index. Try again or browse the archives above.");
+  answer(allOf(result("a")));
+  await untilStatus("1 result");
 });
 
 test("a hosted search that is down is left alone, until the browser is online again", async (t) => {

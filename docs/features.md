@@ -949,7 +949,7 @@ For pre-indexed chunked static search as either the primary backend (`backend = 
   # pagefindBundle = "/pagefind/pagefind.js" # optional subpath override
 ```
 
-When either `backend = "pagefind"` or `fallback = "pagefind"` is enabled, articles automatically emit `data-pagefind-body`, `data-pagefind-filter="section:<section>"`, `data-pagefind-meta`, and `data-pagefind-ignore` on non-body chrome (byline, TOC, PDF/code/series/citation, freshness, IndieWeb, syndication, backlinks, and related-posts panels). Build the pinned Pagefind index with `bash themes/hello-friend-ng-hz/scripts/build-pagefind.sh public --force-language en` after `hugo`; results include up to 3 same-origin in-page heading sub-results per page and lazy batch pagination via `"Show more results"`. If the Pagefind bundle is absent, `/search/` falls back transparently to local `index.json`.
+When either `backend = "pagefind"` or `fallback = "pagefind"` is enabled, articles automatically emit `data-pagefind-body`, `data-pagefind-filter="section:<section>"`, `data-pagefind-meta`, and `data-pagefind-ignore` on non-body chrome (byline, TOC, PDF/code/series/citation, freshness, IndieWeb, syndication, backlinks, and related-posts panels). Build the pinned Pagefind index with `bash themes/hello-friend-ng-hz/scripts/build-pagefind.sh public --force-language en` after `hugo`; results include up to 3 same-origin in-page heading sub-results per page and lazy batch pagination via `"Show more results"`. If the Pagefind bundle is absent or has not answered after 10 seconds, `/search/` falls back transparently to local `index.json`.
 
 ### Optional OpenSearch 1.1 Discovery (`/opensearch.xml`)
 
