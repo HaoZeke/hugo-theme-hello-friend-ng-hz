@@ -134,10 +134,6 @@ enableMissingTranslationPlaceholders = false
   # [params.syntax]
   #   theme = "auto"
 
-  # Optional: Build-time Open Graph social cards (1200x630 PNG):
-  # [params.ogCard]
-  #   enable = true
-
   # Optional: Responsive <picture>/WebP srcset pipeline (enabled by default for asset images):
   # [params.responsiveImages]
   #   enabled = true
@@ -145,6 +141,10 @@ enableMissingTranslationPlaceholders = false
   # Extra site stylesheets or scripts (paths relative to static/)
   customCSS = []
   customJS  = []
+
+# The picture that other sites show beside a link to a page
+[params.ogCard]
+  enable = true
 
 [params.author]
   name = "Jane Doe"
