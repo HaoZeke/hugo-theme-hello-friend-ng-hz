@@ -540,6 +540,34 @@ test("the mouse shows a preview of a page beside its link, and a key turns the p
   assert.equal(await tab.run(isOpen, false), true);
 });
 
+/** Gives the first link that has a preview of another site an ID. */
+const markLinkToOtherSite = async (): Promise<{ host: string; title: string }> => {
+  const file = document.querySelector<HTMLElement>("script[data-other-sites]")?.dataset.otherSites ?? "";
+  const previews: Record<string, { title: string }> = await (await fetch(file)).json();
+  for (const link of document.querySelectorAll<HTMLAnchorElement>(".post-content :is(p, li) > a[href]")) {
+    const preview = previews[(link.getAttribute("href") ?? "").replace(/#.*$/, "")];
+    if (!preview || !link.textContent?.trim() || !link.checkVisibility()) continue;
+    link.id = "link-to-other-site";
+    return { host: link.host, title: preview.title };
+  }
+  throw new Error("No link on this page has a preview of another site");
+};
+
+test("a link to another site has a preview, and the browser does not ask that site for it", async (t) => {
+  const link = await postWith(/ data-other-sites=/);
+  if (!link) return skip(t, "previews of links to other sites");
+  const tab = await openTab(t);
+  await tab.reduceMotion();
+  await tab.go(link);
+  const { host, title } = await tab.run(markLinkToOtherSite);
+  await tab.hover("#link-to-other-site");
+  await tab.until((wanted) => {
+    const shown = document.querySelector(".link-preview:popover-open .link-preview__title");
+    return shown?.textContent === wanted;
+  }, title);
+  assert.deepEqual(tab.requests.filter((address) => new URL(address).host === host), []);
+});
+
 test("the search page finds a post by its title, and shows it again after going back", async (t) => {
   const tab = await openTab(t);
   await tab.go("/search/");

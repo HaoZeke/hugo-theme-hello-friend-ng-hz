@@ -6,7 +6,7 @@ import { chmodSync, readFileSync, readdirSync, statSync, symlinkSync } from "nod
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { runCommand, sectionsIn, wholeNumber } from "./lib/command.ts";
+import { messageOf, runCommand, sectionsIn, wholeNumber } from "./lib/command.ts";
 import { htmlFilesIn, replaceFile } from "./lib/files.ts";
 import { decodeEntities, loadParser } from "./lib/html.ts";
 import { readText } from "./lib/response.ts";
@@ -54,6 +54,14 @@ test("options have whole numbers within limits, and lists of sections", () => {
   }
   assert.throws(() => wholeNumber("--wait", "99", 100), /of at least 100$/);
   assert.deepEqual(sectionsIn(" /posts/, snippets,,posts"), ["posts", "snippets"]);
+});
+
+test("the message of a request that took too long says so", () => {
+  const cause = new DOMException("The operation was aborted due to timeout", "TimeoutError");
+  const aborted = Object.assign(new Error("The operation was aborted", { cause }), { name: "AbortError" });
+  assert.equal(messageOf(aborted), cause.message);
+  assert.equal(messageOf(new Error("No answer", { cause })), "No answer");
+  assert.equal(messageOf("No error"), "No error");
 });
 
 test("a site's HTML files are found in every folder", (t) => {
@@ -116,4 +124,18 @@ test("no more than the limit is read from an answer", async () => {
   assert.ok(cancelled);
   assert.deepEqual(await readText(new Response("é"), 2), { text: "é", complete: true });
   assert.deepEqual(await readText(new Response(null, { status: 204 }), 0), { text: "", complete: true });
+});
+
+test("an answer is read in the encoding that its server names, or else the page", async () => {
+  const textOf = async (type: string, start: string, ...bytes: number[]): Promise<string> => {
+    const body = Buffer.concat([Buffer.from(start), Buffer.from(bytes)]);
+    return (await readText(new Response(body, { headers: { "Content-Type": type } }), 1000)).text.slice(start.length);
+  };
+  const old = '<META http-equiv="Content-Type" content="text/html; charset=windows-1251">';
+  assert.equal(await textOf("text/html; charset=ISO-8859-1", "", 0xe9), "é");
+  assert.equal(await textOf("text/html", "<meta charset=iso-8859-1>", 0xe9), "é");
+  assert.equal(await textOf("text/html", old, 0xe9), "й");
+  assert.equal(await textOf('text/html; charset="utf-8"', old, 0xc3, 0xa9), "é");
+  assert.equal(await textOf("text/plain", old, 0xc3, 0xa9), "é");
+  assert.equal(await textOf("text/html; charset=ice", "", 0xc3, 0xa9), "é");
 });

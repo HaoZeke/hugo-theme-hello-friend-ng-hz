@@ -1,16 +1,13 @@
 // Tells other sites when an article links to them. It finds the links in the pages of a built site,
 // asks each linked page where it takes webmentions, and sends one for every link that is new.
 
-import { lookup as lookupHost } from "node:dns/promises";
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
-import { isCommand, messageOf, runCommand, sectionsIn, wholeNumber } from "./lib/command.ts";
+import { isCommand, messageOf, runCommand, sectionsIn, siteAddress, wholeNumber } from "./lib/command.ts";
 import { htmlFilesIn } from "./lib/files.ts";
 import { type Tag, baseOf, tagsIn, webAddress } from "./lib/html-tags.ts";
-import { pinnedFetch } from "./lib/pinned-fetch.ts";
-import type { Network } from "./lib/public-fetch.ts";
+import { type Services, networkUntil } from "./lib/paced-network.ts";
 import { findEndpoint, sendMention } from "./lib/webmention-endpoint.ts";
 
 const USAGE = `Usage: node scripts/send-webmentions.ts [options]
@@ -82,13 +79,6 @@ export function readOptions(argv: string[], env: NodeJS.ProcessEnv) {
     timeoutMs: wholeNumber("--timeout-ms", values["timeout-ms"], 100),
     dryRun: values["dry-run"],
   };
-}
-
-/** The address of a site without slashes at its end. */
-function siteAddress(address: string, option: string): string {
-  const url = webAddress(address);
-  if (!url || url.username || url.password || /[?#]/.test(address)) throw new Error(`Invalid ${option}: ${address}`);
-  return url.href.replace(/\/+$/, "");
 }
 
 interface Article {
@@ -175,31 +165,6 @@ function readLog(path: string) {
     }
   }
   return { sent, withoutEndpoint, failed };
-}
-
-/** What reaches out of this process. Tests have their own. */
-interface Services extends Pick<Network, "fetch" | "lookup"> {
-  delay: (ms: number) => Promise<unknown>;
-}
-
-/** The network, with time between two requests to the same host and an end of all requests at the deadline. */
-function networkUntil(deadline: number, options: Options, services: Partial<Services>): Network {
-  const { fetch = pinnedFetch, lookup = lookupHost, delay = sleep } = services;
-  const lastRequests = new Map<string, number>();
-  return {
-    fetch,
-    lookup,
-    waitFor: async (host) => {
-      const turn = (lastRequests.get(host) ?? 0) + options.hostDelayMs;
-      if (turn > Date.now() && turn < deadline) await delay(turn - Date.now());
-      lastRequests.set(host, Date.now());
-    },
-    timeLimit: () => {
-      const timeLeft = deadline - Date.now();
-      if (timeLeft <= 0) throw new Error("The time of this run is over");
-      return AbortSignal.timeout(Math.min(options.timeoutMs, timeLeft));
-    },
-  };
 }
 
 type Summary = Awaited<ReturnType<typeof sendWebmentions>>;

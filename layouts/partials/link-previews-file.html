@@ -1,0 +1,28 @@
+{{- /*
+  The address of a file with the previews of the links from a page to other sites, or "" when there are
+  none. They come from data/link_previews.json, which scripts/fetch-link-previews.ts keeps. Its name
+  changes with its content, so that browsers can keep it for good.
+*/ -}}
+{{- $previews := newScratch -}}
+{{- with index (partial "site-data.html" .) "link_previews" -}}
+  {{- $entries := . -}}
+  {{- range findRESubmatch `<a\s[^>]*?\bhref="(https?://[^"#]+)` $.Content -}}
+    {{- $link := index . 1 | htmlUnescape | strings.TrimSpace -}}
+    {{- with index $entries $link -}}
+      {{- $entry := . -}}
+      {{- $preview := dict -}}
+      {{- range slice "title" "details" "text" "lang" -}}
+        {{- $name := . -}}
+        {{- with index $entry $name -}}{{- $preview = merge $preview (dict $name .) -}}{{- end -}}
+      {{- end -}}
+      {{- if $preview.title -}}{{- $previews.SetInMap "links" $link $preview -}}{{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $address := "" -}}
+{{- with $previews.Get "links" -}}
+  {{- $json := jsonify . -}}
+  {{- $file := resources.FromString (printf "link-previews/%s.json" (md5 $json)) $json -}}
+  {{- $address = $file.RelPermalink -}}
+{{- end -}}
+{{- return $address -}}

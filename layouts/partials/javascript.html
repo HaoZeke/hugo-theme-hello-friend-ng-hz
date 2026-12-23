@@ -29,7 +29,9 @@
 
 {{- if partial "link-previews-active.html" . }}
 {{- $previews := resources.Get "js/link-previews.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script src="{{ $previews.RelPermalink }}" integrity="{{ $previews.Data.Integrity }}" defer></script>
+{{- /* "with partial" would write the empty string that it gets here, and a tag has no place for one. */ -}}
+{{- $otherSites := partial "link-previews-file.html" . }}
+<script defer src="{{ $previews.RelPermalink }}" integrity="{{ $previews.Data.Integrity }}"{{ with $otherSites }} data-other-sites="{{ . }}"{{ end }}></script>
 {{- end }}
 
 {{- with .Site.Params.MicrosoftClarity -}}

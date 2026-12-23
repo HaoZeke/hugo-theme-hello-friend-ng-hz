@@ -18,6 +18,10 @@ import { usesImportant } from "./styles.ts";
 
 const WITH_ADDRESS = ["href", "src", "action", "formaction"];
 const UNSAFE_SCHEME = /^\s*(?:(?:javascript|vbscript):|data:text\/html)/i;
+/** What Hugo writes in place of a value that could do harm where a template has it. */
+const REFUSED_VALUE = "ZgotmplZ";
+/** Attributes of which such a value can be a part. */
+const WITH_PARTS = ["style", "srcset"];
 /** Scripts of these types are data, and no browser runs them. */
 const DATA_TYPES = [
   "application/ld+json",
@@ -56,8 +60,15 @@ function checkAttributes(elements: Element[], report: Report): void {
       if (WITH_ADDRESS.includes(name) && UNSAFE_SCHEME.test(value)) {
         report(`unsafe URL scheme in ${name} on <${tagName}>`);
       }
+      if (hasRefusedValue(name, value)) report(`value refused by Hugo in ${name} on <${tagName}>`);
     }
   }
+}
+
+/** Texts are left alone, for example the title of an article about this very word. */
+function hasRefusedValue(name: string, value: string): boolean {
+  if (name.includes(REFUSED_VALUE.toLowerCase())) return true;
+  return WITH_PARTS.includes(name) ? value.includes(REFUSED_VALUE) : /^#?ZgotmplZ$/.test(value);
 }
 
 function checkInlineCode(elements: Element[], report: Report): void {

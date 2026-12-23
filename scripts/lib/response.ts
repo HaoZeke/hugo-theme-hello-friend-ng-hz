@@ -12,5 +12,18 @@ export async function readText(
     room -= chunk.length;
     if (room < 0) break; // This cancels the rest.
   }
-  return { text: new TextDecoder().decode(Buffer.concat(chunks)), complete: room >= 0 };
+  const bytes = Buffer.concat(chunks);
+  return { text: decoderFor(response, bytes).decode(bytes), complete: room >= 0 };
+}
+
+/** Decodes the text in its own encoding, which the server names, or else a page at its start. */
+function decoderFor(response: Response, bytes: Buffer): TextDecoder {
+  const type = response.headers.get("content-type") ?? "";
+  const start = /html/i.test(type) ? bytes.toString("latin1", 0, 1024) : "";
+  const [, name] = /\bcharset=["']?([\w:-]+)/i.exec(type) ?? /<meta\s[^>]*?\bcharset=["']?([\w:-]+)/i.exec(start) ?? [];
+  try {
+    return new TextDecoder(name);
+  } catch {
+    return new TextDecoder(); // No encoding has this name.
+  }
 }

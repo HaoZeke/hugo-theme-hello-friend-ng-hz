@@ -2,6 +2,7 @@
 
 import { existsSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { webAddress } from "./html-tags.ts";
 
 /** Whether Node was started with this file. A test imports it instead, and then nothing should run. */
 export function isCommand(moduleUrl: string): boolean {
@@ -40,6 +41,13 @@ export function wholeNumber(option: string, value: string, min: number, max = In
   throw new Error(`${option} must be a whole number ${limits}`);
 }
 
+/** The address of a site that was given to an option, without slashes at its end. */
+export function siteAddress(address: string, option: string): string {
+  const url = webAddress(address);
+  if (!url || url.username || url.password || /[?#]/.test(address)) throw new Error(`Invalid ${option}: ${address}`);
+  return url.href.replace(/\/+$/, "");
+}
+
 /** The sections that were given to an option, such as "posts,snippets". */
 export function sectionsIn(list: string): string[] {
   return [...new Set(list.split(",").map(trimSlashes).filter(Boolean))];
@@ -51,5 +59,7 @@ export function trimSlashes(path: string): string {
 }
 
 export function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  if (!(error instanceof Error)) return String(error);
+  // Of a request that took too long, Node says only that it was aborted. The reason is the cause of that.
+  return error.name === "AbortError" && error.cause instanceof Error ? error.cause.message : error.message;
 }

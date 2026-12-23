@@ -701,7 +701,7 @@ Interactive hover/click footnote popovers are powered by the zero-CDN **native H
 
 ## Link Previews
 
-While the mouse rests on a link to another page of the site, or the keyboard is on it, a box beside the link shows what is there:
+While the mouse rests on a link, or the keyboard is on it, a box beside the link shows what is there:
 
 ```toml
 [params.linkPreviews]
@@ -714,11 +714,33 @@ While the mouse rests on a link to another page of the site, or the keyboard is 
 | A series, a tag or another list | Its title and its first five entries |
 | A part of a page, such as `/posts/ice/#results` | That section, figure, table, listing, or entry of the bibliography. A part with formulas in TeX, which only MathJax on their own page can set, shows the start of the page instead |
 | A part of the same page | The same, as long as it is not in view |
+| Another site | The title and the description of the page, or the authors, the journal and the abstract of a paper, [once you have asked for them](#previews-of-other-sites) |
 
 - `assets/js/link-previews.ts` loads only on single pages with links in their text. It reads a page of your site once the mouse has rested on its link for a moment, and asks no other site for anything. Nothing happens on a touch screen, and no page is loaded for readers who have told their browser to save data.
 - The mouse can go onto the box, to scroll it or to follow a link in it. `Esc` closes it.
 - Readers turn the previews off with the button in the box, and off or on with the key `l` or the switch in the list of [keyboard shortcuts](#command-palette-smart-404-archive-filter--keyboard-shortcuts). The browser remembers the choice (in `localStorage`, under `"hf-link-previews"`). All three need that list, which a site has unless it sets `keyboardShortcuts = false`.
 - `linkPreviews: false` in the front matter turns them off for the links of one page, and `linkPreviews: true` on for one page of a site without them. Links inside an element with `data-no-preview` never have one.
+
+### Previews of Other Sites
+
+What other sites say about their pages comes from `data/link_previews.json`. A command writes this file. It finds the links in a built site and asks each linked page once, so your readers never ask another site only by looking at a link:
+
+```bash
+hugo
+node themes/hello-friend-ng-hz/scripts/fetch-link-previews.ts --site-url https://example.com
+hugo
+```
+
+It needs Node.js 22.18 or newer and `parse5`, which can be in the `node_modules` of your site.
+
+- Commit the file, or keep it between builds. The next run then asks only for new links, and again for pages that gave no answer: after a day, and then after 2, 4, 8, 16 and always 30 days.
+- A run asks for up to 100 links, and leaves a second between two requests to the same host. `--max-links 0` asks for all of them. `--skip example.org,example.net` leaves hosts out, such as those that refuse everything but a browser.
+- A host that answers with the status 429, for too many requests, gets no more of them in the same run. A longer `--host-delay-ms` helps when you have many links to it.
+- Links to DOIs and to arXiv get the data of the paper from [the registry of its DOI](https://citation.doi.org/docs.html).
+- The text of any other page is its description for search engines or for link cards, whichever is longer. A page without one has its first paragraph.
+- Each entry has a `title`, and can have `details`, a `text` and the language of both in `lang`. You can change an entry or write one yourself, and the command leaves it as it is.
+- At the end, the command lists the links that lead to pages which are not there any more.
+- Each page gets a file of its own with the entries for its links, which the browser loads when the mouse rests on the first of them. The names of these files change with their content, so your server can let browsers keep everything in `/link-previews/` for good.
 
 ---
 
