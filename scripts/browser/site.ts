@@ -1,15 +1,40 @@
 // The site that the browser tests open. SITE is a folder that Hugo wrote, or the address
 // of a site that is online.
 
+import assert from "node:assert/strict";
 import { once } from "node:events";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { extname, join } from "node:path";
+import type { TestContext } from "node:test";
 
-export interface Site {
+interface Server {
   origin: string;
   close(): void;
+}
+
+export interface Site extends Server {
+  /** The index of the site, with the latest page first. */
+  rows: Row[];
+  /** The latest post that has this in its HTML, or "" when there is none. */
+  postWith(part: RegExp): Promise<string>;
+}
+
+interface Row {
+  title: string;
+  link: string;
+  section: string;
+  contents: string;
+}
+
+/** What a build of the example site lacks. All tests but the one for that have to run on such a build. */
+export const without = process.env.WITHOUT;
+
+/** Skips a test on a site that does not have what it is about. */
+export function skip(t: TestContext, missing: string): void {
+  if (without !== undefined) assert.equal(missing, without);
+  t.skip(`This site has no ${missing}`);
 }
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -29,8 +54,25 @@ const STRICT_POLICY =
 
 export async function openSite(): Promise<Site> {
   const site = process.env.SITE ?? "exampleSite/public";
-  if (/^https?:/.test(site)) return { origin: new URL(site).origin, close: () => {} };
+  const isOnline = /^https?:/.test(site);
+  const { origin, close } = isOnline ? { origin: new URL(site).origin, close: () => {} } : await serve(site);
+  const rows = (await (await fetch(`${origin}/index.json`)).json()) as Row[];
+  return {
+    origin,
+    rows,
+    postWith: async (part) => {
+      for (const { section, link } of rows) {
+        if (section !== "posts") continue;
+        const page = await fetch(new URL(link, origin));
+        if (part.test(await page.text())) return link;
+      }
+      return "";
+    },
+    close,
+  };
+}
 
+async function serve(site: string): Promise<Server> {
   const policy = policyOf(site);
   const server = createServer(({ url = "/" }, response) => {
     const path = join(site, decodeURIComponent(new URL(url, "http://localhost").pathname));

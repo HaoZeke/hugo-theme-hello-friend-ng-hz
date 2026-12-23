@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { type TestContext, after, test } from "node:test";
 import { type Tab, startChrome } from "./chrome.ts";
-import { openSite } from "./site.ts";
+import { openSite, skip, without } from "./site.ts";
 
 const site = await openSite();
 const chrome = await startChrome(site.origin);
@@ -13,23 +13,7 @@ after(async () => {
   site.close();
 });
 
-/** What a build of the example site lacks. All tests but the one for that have to run on such a build. */
-const without = process.env.WITHOUT;
-
-/** Skips a test on a site that does not have what it is about. */
-function skip(t: TestContext, missing: string): void {
-  if (without !== undefined) assert.equal(missing, without);
-  t.skip(`This site has no ${missing}`);
-}
-
-interface Row {
-  title: string;
-  link: string;
-  section: string;
-  contents: string;
-}
-
-const rows = (await (await fetch(`${site.origin}/index.json`)).json()) as Row[];
+const { rows, postWith } = site;
 const post = rows.find(({ section }) => section === "posts") ?? assert.fail("The site has no posts");
 
 // Chrome can look for @view-transition before the stylesheet has arrived. It then shows the
@@ -63,16 +47,6 @@ const isOnPage = (path: string): boolean =>
 
 const isFound = (link: string): boolean =>
   document.querySelector(`#search-results a.search-link[href$="${link}"]`) !== null;
-
-/** The latest post that has this in its HTML, or "" when there is none. */
-async function postWith(part: RegExp): Promise<string> {
-  for (const { section, link } of rows) {
-    if (section !== "posts") continue;
-    const page = await fetch(new URL(link, site.origin));
-    if (part.test(await page.text())) return link;
-  }
-  return "";
-}
 
 /** The start of each listing that has text under its Copy button. */
 const coveredListings = (): string[] =>

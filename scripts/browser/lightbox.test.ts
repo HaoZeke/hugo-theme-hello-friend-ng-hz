@@ -22,8 +22,7 @@ const STYLES = [
 
 /** Finds a page on which the viewer works, and the address of a picture there. */
 async function findPicture(tab: Tab): Promise<{ page: string; address: string }> {
-  const rows = (await (await fetch(`${site.origin}/index.json`)).json()) as { link: string }[];
-  for (const { link } of rows) {
+  for (const { link } of site.rows) {
     const html = await (await fetch(new URL(link, site.origin))).text();
     if (!html.includes("/js/lightbox")) continue;
     await tab.go(link);
