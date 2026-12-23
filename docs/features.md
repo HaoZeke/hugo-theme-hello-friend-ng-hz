@@ -816,8 +816,8 @@ Opt into the **OwlRSS** feed-reader footer badge (`assets/img/services/owlrss.sv
 # Option 1: dedicated [params.owlrss] table
 [params.owlrss]
   enabled = true
-  url = "https://owlrss.turtletech.us/" # optional https:// link override
-  badge = true                          # default: true
+  url = "https://owlrss.example.com/" # the page that the links open
+  badge = true                        # default: true
 ```
 
 ```toml
@@ -826,6 +826,8 @@ Opt into the **OwlRSS** feed-reader footer badge (`assets/img/services/owlrss.sv
 [params.services]
   items = ["owlrss"]
 ```
+
+OwlRSS has no public page yet, so the theme does not know an address for it. Without `url` there is no badge, and the feeds page has no button "Open with OwlRSS".
 
 You can also append custom service links via `[[params.services]]` (or map entries inside `[params.services] items`):
 

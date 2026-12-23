@@ -317,6 +317,23 @@ jobs:
             "https://api.whatsapp.com/send?text=$text" \
             "mailto:?subject=$title&body=$url")"
 
+      - name: Verify that OwlRSS is linked only with an address
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content"
+          printf '%s\n' '---' 'title: Feeds' 'layout: feeds' '---' > "$site/content/feeds.md"
+          # Prints the feeds page. The arguments are further lines for [params.owlrss].
+          feeds() {
+            printf '%s\n' 'baseURL = "https://example.com/"' '[params.owlrss]' 'enabled = true' "$@" > "$site/hugo.toml" &&
+              hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" > "$site/build.log" &&
+              cat "$site/public/feeds/index.html"
+          }
+          page="$(feeds)"
+          if grep -q 'OwlRSS' <<< "$page"; then exit 1; fi
+          page="$(feeds 'url = "https://owlrss.example.com/"')"
+          test "$(grep -o 'href="https://owlrss.example.com/"' <<< "$page" | wc -l)" -eq 2
+
       - name: Verify the warning about scripts of a site with an old name
         run: |
           set -euo pipefail
