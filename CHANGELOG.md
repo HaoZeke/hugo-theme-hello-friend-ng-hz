@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.2.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.1.3..v4.2.0) - 2026-12-23
+#### Features
+- (**packages**) say when the write-access figures were taken - ([8e986c9](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/8e986c9c8744c447959253948e322d4ad347e1d9)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**a11y**) say that the quick search is a window, and what it found - ([acd49ab](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/acd49ab3c7f9ca06b897224b22c83703f5f5bc37)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**a11y**) announce a filtered list once the reader pauses - ([0727127](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/0727127a7a6f4f8a2787f01bf4628189f879f58d)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**a11y**) name a heading by its own text - ([4e36639](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/4e3663937d78fee6536a8e6b8562686d37033a1a)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**a11y**) make the examples in empty fields readable on dark pages - ([7ecb982](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7ecb98220c4056c76e4f2041816cd1d76d36b953)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**a11y**) show the text of chosen buttons in forced colors - ([231ffda](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/231ffda7807e15458eceaad0fcd94fff6be29a4e)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**css**) do not publish where the theme lies on the building computer - ([00a6db5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/00a6db5121858282fe8fb8fde5244c1cad68746a)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**feeds**) leave out the links on headings - ([7e2c215](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7e2c2154c4b033f2a219016df61334e66f6acf61)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**math**) let a formula scroll that is wider than its line - ([a5fe29a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a5fe29a82578949c0737cec9b8cd43df71b63eb7)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**search**) ask the next index when one does not answer - ([f6e7036](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f6e7036ec40c785d8bf1f6b59f709e036e5119bf)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**search**) keep the space beside a marked word - ([34b1767](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/34b176743cc598fa89dae52ec543cc0294b24d53)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**ui**) do not wait forever for Snapper or a list of organizations - ([c98d185](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c98d185ad54aea39b482caeded3d58a0ca5abad2)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**webmentions**) say why a webmention failed - ([1f77d3b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/1f77d3b334f0028178806cf3d5630d8ae5d98e29)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**changelog**) start each comparison at the version before - ([e55d3e3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e55d3e3ae5d415dd4a81302e3fcacde46d239ff2)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**readme**) say how to choose a release as a Hugo module - ([560b3ed](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/560b3ed45d39a8011f2e0ce461c45c899836a18f)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**browser**) look at the dots between the figures about packages - ([5506ba4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/5506ba40b0c43564c6245d78976cab2aed87a484)) - [@HaoZeke](https://github.com/HaoZeke)
+#### CI & Automation
+- (**hugo**) give the example site its settings once the theme is there - ([9ec3b39](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9ec3b39543fec71eaf792dfb2410b4a94078e596)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**hugo**) compare a site that downloads the theme as a module - ([4dd85ab](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/4dd85aba440eb5a821ede89023a938aead0fe72a)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**hugo**) check that Autoprefixer has run - ([b18470e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b18470e0b821e5fec437c892be1a67358eb37e4d)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**release**) run the tests on the tag before the release page - ([5f87713](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/5f877132a04303df64cb52dd6c3e515d390b886f)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.1.3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.1.2..v4.1.3) - 2026-12-23
 #### Build & Packaging
 - (**deps**) take the runtime of capnp-ts v0.2.0 unchanged - ([87e27f3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/87e27f3e2873bf8b0cde386f92bab9b43e787e62)) - [@HaoZeke](https://github.com/HaoZeke)
