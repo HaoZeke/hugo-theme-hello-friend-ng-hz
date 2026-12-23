@@ -144,13 +144,24 @@ async function findChapter(
   return undefined;
 }
 
-/** Waits until the fonts of a chapter have come, and all of its pictures if wanted, and its pages have been counted. */
+/**
+ * Waits until the fonts and formulas of a chapter have come, and all of its pictures if wanted, and its
+ * pages have been counted. A formula stays as TeX when the site has no MathJax of its own.
+ */
 const settle = async (withPictures = false): Promise<void> => {
+  const frames = async (count: number): Promise<void> => {
+    for (let frame = 0; frame < count; frame += 1) await new Promise(requestAnimationFrame);
+  };
   const pictures = withPictures ? [...document.querySelectorAll<HTMLImageElement>("[data-reader-text] img")] : [];
   for (const picture of pictures) picture.loading = "eager";
   await Promise.all(pictures.map((picture) => picture.decode().catch(() => {})));
+  const math = document.querySelector<HTMLTemplateElement>("template[data-reader-math]")?.content;
+  if (math?.querySelector('#MathJax-script[src^="/"]')) {
+    while (document.querySelector(".reader-tex:not(:has(mjx-container))")) await frames(1);
+    await frames(2); // The browser asks for the fonts of the formulas when it has them on the page.
+  }
   await document.fonts.ready;
-  for (let frame = 0; frame < 3; frame += 1) await new Promise(requestAnimationFrame);
+  await frames(3);
 };
 
 /**
@@ -286,19 +297,24 @@ const lookAtPages = (): { cut: string[]; alone: string[]; last: number } => {
     if (!isWhole) cut.push(`${name} (${sides.join(", ")})`);
   };
 
-  // What scrolls in a box of its own can be read there. A formula has a hidden copy of its text.
-  const boxes = [...text.querySelectorAll("*")].filter(
-    (part) => part.matches("mjx-container") || /auto|scroll/.test(getComputedStyle(part).overflow),
-  );
+  // What scrolls in a box of its own can be read there, also when it is higher than the page.
+  const boxes = [...text.querySelectorAll("*")].filter((part) => /auto|scroll/.test(getComputedStyle(part).overflow));
   for (const part of [...boxes, ...text.querySelectorAll("img, svg, video, iframe")]) {
+    if (boxes.some((box) => box !== part && box.contains(part))) continue;
     check(part.getBoundingClientRect(), part.outerHTML.slice(0, 80));
+  }
+  // A formula in the text can go on in the next line, as words do. It has a hidden copy of its text.
+  const formulas = [...text.querySelectorAll("mjx-container")];
+  for (const formula of formulas) {
+    if (boxes.some((box) => box.contains(formula))) continue;
+    for (const line of formula.getClientRects()) check(line, formula.parentElement?.dataset.tex ?? "A formula");
   }
   const texts = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
   while (texts.nextNode()) {
     const node = texts.currentNode as Text;
     const isRead = node.parentElement?.checkVisibility() && !node.parentElement.closest(".screen-reader-text");
-    if (!isRead || boxes.some((box) => box.contains(node))) continue;
+    if (!isRead || [...boxes, ...formulas].some((box) => box.contains(node))) continue;
     // The spaces at the end of a line of code hang over its edge, where nobody sees them.
     const words = node.parentElement?.closest("pre") ? /\S+/g : /\S.*/gs;
     for (const { 0: part, index } of node.data.matchAll(words)) {
