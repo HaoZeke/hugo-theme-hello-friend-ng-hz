@@ -2,6 +2,7 @@
 
 import { existsSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { webAddress } from "./html-tags.ts";
 
 /** Whether Node was started with this file. A test imports it instead, and then nothing should run. */
 export function isCommand(moduleUrl: string): boolean {
@@ -38,6 +39,13 @@ export function wholeNumber(option: string, value: string, min: number, max = In
   if (number >= min && number <= max) return number;
   const limits = max === Infinity ? `of at least ${min}` : `between ${min} and ${max}`;
   throw new Error(`${option} must be a whole number ${limits}`);
+}
+
+/** The address of a site that was given to an option, without slashes at its end. */
+export function siteAddress(address: string, option: string): string {
+  const url = webAddress(address);
+  if (!url || url.username || url.password || /[?#]/.test(address)) throw new Error(`Invalid ${option}: ${address}`);
+  return url.href.replace(/\/+$/, "");
 }
 
 /** The sections that were given to an option, such as "posts,snippets". */
