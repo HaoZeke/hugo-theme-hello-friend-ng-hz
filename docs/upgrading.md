@@ -4,6 +4,17 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.8 to 4.9
+
+MathJax 4 draws the formulas now, in place of MathJax 3. If your site has only settings and pages, there is nothing to change. Otherwise look at these:
+
+- **Your own `assets/js/mathjax-config.ts` or `layouts/partials/mathjax.html`.** Copy both from the theme again, and put your changes back. With the old settings, MathJax takes its fonts from cdn.jsdelivr.net, and it cannot start the worker for speech where a policy forbids `blob:` addresses.
+- **A `Content-Security-Policy`.** Add `data:` to `font-src`. MathJax writes a small font into its style sheet for readers who choose SVG in the menu of a formula.
+
+A site can have [its own copy of MathJax](features.md#your-own-copy-of-mathjax) now, and then no page with formulas asks unpkg.com.
+
+---
+
 ## From Version 4.7 to 4.8
 
 The [reader](features.md#reading-the-books-in-the-browser-layout-reader) can keep highlights, bookmarks, and notes. If your site has its own copy of `reader-frame.html` or `reader-icon.html` in `layouts/partials/`, copy it from the theme again. The scripts look for the new parts, and no book opens without them. The new `keyboard-shortcuts.html` lists the new keys.
