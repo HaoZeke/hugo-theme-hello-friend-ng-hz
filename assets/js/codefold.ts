@@ -1,29 +1,70 @@
-// Folds long blocks of code. A button below each one opens and closes it.
+// Folds long blocks of code. The first lines stay in view, and a button below them shows the others.
 
-import { byId, scrollBehavior } from "./lib/dom.ts";
+import { byId, fragmentTarget, scrollBehavior } from "./lib/dom.ts";
 
-const MAX_HEIGHT = 23; // In rem. A folded block has 21, so there is always something to unfold.
-const MAX_LINES = 17; // For a block in a closed tab or box, which has no height yet.
+const MAX_LINES = 17;
+const LINES_IN_VIEW = 13; // Fewer, so there is always something to unfold.
+const TAB = " ".repeat(8);
 
-const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+const target = fragmentTarget(location.hash);
 let number = 0;
 
-function isLong(block: HTMLElement): boolean {
-  if (block.scrollHeight) return block.scrollHeight > MAX_HEIGHT * rem;
-  // Line numbers in a table come first, as a code element of their own.
-  const code = [...block.querySelectorAll("pre code")].at(-1) ?? block.querySelector("pre");
-  const text = code?.textContent?.replace(/\n$/, "") ?? "";
-  return text.split("\n").length > MAX_LINES;
+const linesOf = (code: Element): string[] => (code.textContent ?? "").replace(/\n$/, "").split("\n");
+
+/** Everything in a listing that comes after the lines in view. */
+function rangeBelow(code: Element): Range {
+  let place = linesOf(code).slice(0, LINES_IN_VIEW).join("\n").length + 1;
+  const texts = document.createTreeWalker(code, window.NodeFilter.SHOW_TEXT);
+  let text = texts.nextNode() as Text;
+  while (place > text.length) {
+    place -= text.length;
+    text = texts.nextNode() as Text;
+  }
+  const range = document.createRange();
+  range.selectNodeContents(code);
+  if (place < text.length) {
+    range.setStart(text, place);
+  } else {
+    // Behind the elements that end here too. From within them, the range would take empty copies along.
+    let last: Node = text;
+    while (!last.nextSibling && last.parentNode !== code) last = last.parentNode as Node;
+    range.setStartAfter(last);
+  }
+  return range;
+}
+
+/**
+ * Puts the lines below the fold into a part that can be hidden, and returns it. The part is in a shadow
+ * tree, because the reader views of browsers leave out everything in the page itself that is hidden.
+ */
+function splitOff(code: Element): HTMLElement {
+  const lines = document.createElement("span");
+  lines.className = "code-below";
+  lines.append(rangeBelow(code).extractContents());
+  code.append(lines);
+
+  const part = document.createElement("div");
+  part.setAttribute("part", "lines"); // Its name in style sheets.
+  part.append(document.createElement("slot"));
+  lines.attachShadow({ mode: "open" }).append(part);
+  // While it is hidden it takes the width of its longest line, so the lines above it stay in their place.
+  const width = Math.max(...linesOf(lines).map((line) => line.replace(/\t/g, TAB).length));
+  part.style.containIntrinsicInlineSize = `${width}ch`;
+  return part;
 }
 
 function mountFold(block: HTMLElement): void {
+  // Line numbers in a table are a listing of their own.
+  const listings = [...block.querySelectorAll("pre")].map((pre) => pre.querySelector("code") ?? pre);
+  if (!listings.some((code) => linesOf(code).length > MAX_LINES)) return;
+  const parts = listings.filter((code) => linesOf(code).length > LINES_IN_VIEW).map(splitOff);
+
   number += 1;
   while (byId(`code-example-${number}`)) number += 1;
   const name = `code example ${number}`;
   block.id ||= `code-example-${number}`;
 
   const wrapper = block.closest(".highlight-wrapper"); // It also holds the header bar.
-  const parts = block.querySelectorAll<HTMLElement>(":scope > :not(.copy-code-button)");
   const button = document.createElement("button");
   button.type = "button";
   button.className = "button fold";
@@ -32,7 +73,7 @@ function mountFold(block: HTMLElement): void {
   const show = (open: boolean): void => {
     const action = open ? "Collapse code" : "Expand code";
     block.toggleAttribute("data-folded", !open);
-    for (const part of parts) part.inert = !open;
+    for (const part of parts) part.hidden = open ? false : "until-found";
     button.textContent = action;
     button.setAttribute("aria-expanded", String(open));
     button.setAttribute("aria-label", `${action}, ${name}`);
@@ -42,11 +83,12 @@ function mountFold(block: HTMLElement): void {
     show(open);
     if (!open) (wrapper ?? block).scrollIntoView({ behavior: scrollBehavior(), block: "nearest" });
   });
+  // The browser is about to show a line that its search has found, or that a link leads to.
+  for (const part of parts) part.addEventListener("beforematch", () => show(true));
 
-  show(false);
+  show(target !== null && block.contains(target));
   if (wrapper) wrapper.append(button);
   else block.after(button);
 }
 
-// Measured first, because every fold changes the layout.
-[...document.querySelectorAll<HTMLElement>(".highlight")].filter(isLong).forEach(mountFold);
+document.querySelectorAll<HTMLElement>(".highlight").forEach(mountFold);

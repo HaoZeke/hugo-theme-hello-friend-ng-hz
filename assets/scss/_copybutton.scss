@@ -161,12 +161,14 @@
     }
   }
 
-  // Not `auto`: browsers put a scrolling box without a control into the Tab order.
   // The last rows fade out, which shows that the code goes on.
   .highlight[data-folded] {
-    max-block-size: 21rem;
-    overflow: hidden;
     mask-image: linear-gradient(#000 calc(100% - 4.5rem), transparent);
+  }
+
+  // The other rows. codefold.ts puts them in here, and hides them.
+  .code-below {
+    display: block;
   }
 
   .button.fold {
@@ -212,9 +214,12 @@
 
   @media print {
     .highlight[data-folded] {
-      max-block-size: none;
-      overflow: visible;
       mask-image: none;
+    }
+
+    .code-below::part(lines) {
+      display: block;
+      content-visibility: visible;
     }
 
     .highlight {

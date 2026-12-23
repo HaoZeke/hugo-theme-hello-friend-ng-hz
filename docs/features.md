@@ -195,14 +195,14 @@ uv pip install numpy
 
 ### Optional Code Folding
 
-Enable native accessible collapsing on tall `.highlight` code blocks (`> 23rem`) in `hugo.toml`:
+Fold `.highlight` code blocks of more than 17 lines in `hugo.toml`:
 
 ```toml
 [params]
   codefold = true
 ```
 
-`assets/js/codefold.ts` has **zero third-party CDN dependencies** and loads **only** on pages containing `class="highlight"`. The **Expand code** / **Collapse code** button (`aria-controls`, `aria-expanded`) is a bar at the foot of the block. While a block is folded its last rows fade out, and its code is `inert`, so it takes no keyboard focus. Collapse scrolling respects `prefers-reduced-motion: reduce`, and `@media print` automatically expands all folded code blocks.
+`assets/js/codefold.ts` has **zero third-party CDN dependencies** and loads **only** on pages containing `class="highlight"`. A folded block shows its first 13 lines, and the last of them fade out. The **Expand code** / **Collapse code** button (`aria-controls`, `aria-expanded`) is a bar at the foot of the block. The block also opens by itself when the browser's search finds one of the hidden lines, or a link leads to one (`hidden="until-found"`). The Copy button and the reader views of browsers always have the whole code. Collapse scrolling respects `prefers-reduced-motion: reduce`, and `@media print` automatically expands all folded code blocks.
 
 ### Optional PrismJS
 
