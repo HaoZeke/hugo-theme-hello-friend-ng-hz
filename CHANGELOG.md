@@ -3,6 +3,21 @@
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v3.2.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/03ffd3b1c8496989d747e3e53346e211cefd00b1..v3.2.0) - 2026-12-23
+#### Features
+- (**head**) let a page name the fonts that it preloads - ([7bdd8a9](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7bdd8a999c41aa7d724ef00dc7cb45301c800758)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**css**) keep small pictures in tables at their size - ([88d9bcc](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/88d9bcc294dd9e3618ff055f32457907162b153a)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**feeds**) link OwlRSS only if the site gives its address - ([49f6f5e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/49f6f5e4ff63c9a131447b5b092a858c081c40bd)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**fonts**) scale the stand-ins so that text keeps its lines - ([a7b3557](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a7b3557a14c214667d3264055aeaad7dd833c091)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**head**) preload the font of the headings - ([83334b5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/83334b54bef04d90485e02d75ff38c147033267b)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**sharing**) send readers to Mastodon's own share page - ([ca4247e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/ca4247eda17c6fb4e5a29a7cb020c18aeb4a9c75)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**sharing**) encode the title and the address only once - ([03ffd3b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/03ffd3b1c8496989d747e3e53346e211cefd00b1)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**browser**) wait until the text is drawn in its own font - ([ea68e42](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/ea68e42e8f4e4f5c26becf8c615e1b68aef72239)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v3.1.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/8f05213e37a233743a7c8fc5048acf2af7ea407e..v3.1.0) - 2026-12-23
 #### Features
 - (**js**) keep the old names of the last scripts for copied templates - ([9ea5b4b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9ea5b4b471c4e9c714a3d61b480367117401587d)) - [@HaoZeke](https://github.com/HaoZeke)
