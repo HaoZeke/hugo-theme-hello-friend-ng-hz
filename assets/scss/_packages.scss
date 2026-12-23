@@ -9,6 +9,8 @@
 //     stylesheet's built-in `[hidden] { display: none }` always applies.
 //   * Bar charts are native <progress> elements (CSP-clean, no inline styles).
 
+@use "config" as *;
+
 @layer components {
   .packages-catalog {
     --pkg-rail: 3px;
@@ -1366,9 +1368,7 @@
     }
 
     .wa__forge.is-active {
-      background: Highlight;
-      color: HighlightText;
-      border-color: Highlight;
+      @include highlighted;
     }
 
     .wa__org-row.is-active {

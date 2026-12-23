@@ -336,8 +336,7 @@
         cursor: default;
 
         @media (forced-colors: active) {
-          background: Highlight;
-          color: HighlightText;
+          @include highlighted;
           border: 2px solid CanvasText;
         }
       }

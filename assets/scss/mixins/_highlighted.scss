@@ -1,0 +1,8 @@
+// In forced colors a browser puts a box in the color of the page behind text, and HighlightText is
+// mostly that same color. Without the adjustment there is no box, also in all elements inside.
+@mixin highlighted {
+  forced-color-adjust: none;
+  background: Highlight;
+  color: HighlightText;
+  border-color: Highlight;
+}

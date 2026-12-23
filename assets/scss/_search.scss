@@ -334,6 +334,13 @@ button.DocSearch.DocSearch-Button {
     .search-page .search-item--comment {
       border-inline-start: 3px solid CanvasText;
     }
+
+    // Its icons, and the letters that match, would have the color of what is behind them.
+    .DocSearch-Hit[aria-selected="true"] a {
+      --docsearch-highlight-color: Highlight;
+      --docsearch-hit-active-color: HighlightText;
+      forced-color-adjust: none;
+    }
   }
 
   @media print {

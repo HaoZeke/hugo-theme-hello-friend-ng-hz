@@ -1,3 +1,5 @@
+@use "config" as *;
+
 @layer components {
   .archive-year__count {
     font-size: 0.85rem;
@@ -106,9 +108,7 @@
 
   @media (forced-colors: active) {
     .archive-filter__chip[aria-pressed="true"] {
-      background: Highlight;
-      color: HighlightText;
-      border-color: Highlight;
+      @include highlighted;
     }
   }
 }

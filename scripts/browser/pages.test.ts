@@ -132,6 +132,33 @@ test("the main pages and the latest posts have no text with entity codes or with
   }
 });
 
+/** Text that vanishes in forced colors, because it has the color of the box that the browser puts behind it. */
+const lostTexts = (): string[] => {
+  const sample = document.body.appendChild(document.createElement("div"));
+  sample.style.color = "Canvas";
+  const { color: colorOfBox } = getComputedStyle(sample);
+  sample.remove();
+  return [...document.body.querySelectorAll("*")].flatMap((element) => {
+    const isText = [...element.childNodes].some((node) => node instanceof Text && node.data.trim());
+    const { color, forcedColorAdjust } = getComputedStyle(element);
+    const isLost = isText && color === colorOfBox && forcedColorAdjust === "auto";
+    return isLost ? [`${element.className}: ${element.textContent}`] : [];
+  });
+};
+
+test("the text of buttons that are pressed can be read in forced colors", async (t) => {
+  const tab = await openTab(t);
+  await tab.forceColors();
+  const pressed: string[] = [];
+  for (const page of ["/posts/", "/packages/", "/stats/", post.link]) {
+    await tab.go(page);
+    assert.deepEqual(await tab.run(lostTexts), [], page);
+    pressed.push(...(await tab.run(textsShown, '[aria-pressed="true"]')).filter(Boolean));
+  }
+  if (!pressed.length) return skip(t, "pressed button");
+  t.diagnostic(`Pressed: ${pressed.join(", ")}`);
+});
+
 test("no Copy button lies on code, on phones and on wide screens", async (t) => {
   const tab = await openTab(t);
   const posts = rows.filter(({ section }) => section === "posts").slice(0, 10);
