@@ -208,11 +208,13 @@ Override the font custom properties in your unlayered stylesheet:
 ```css
 /* Switch to Inter UI + Bookerly + Hack */
 :root {
-  --font-sans: "Inter UI", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-serif: Bookerly, Georgia, serif;
+  --font-sans: "Inter UI", "Inter UI Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: Bookerly, "Bookerly Fallback", Georgia, serif;
   --font-mono: Hack, ui-monospace, SFMono-Regular, monospace;
 }
 ```
+
+`"Bookerly Fallback"`, `"Geomanist Fallback"`, `"Inter UI Fallback"`, and `"Cascadia Fallback"` are fonts of the reader's system, scaled so that text takes about as much room as in the web font. Put each one right behind its web font, so that the page keeps its lines when the web font arrives.
 
 Or use pure system fonts with zero font downloads:
 
