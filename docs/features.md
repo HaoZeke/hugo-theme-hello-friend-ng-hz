@@ -1304,6 +1304,7 @@ Enable accessible, zero-tracker share links at the bottom of single pages (`layo
 ```
 
 - **Supported `networks` values:** `bluesky`, `mastodon`, `linkedin`, `reddit`, `hackernews` (alias `hn`), `twitter` (alias `x`), `facebook`, `whatsapp`, `email`, and `copy` (handled by `assets/js/main.ts` with polite `aria-live` status feedback).
+- **Mastodon:** The link opens [Mastodon's share page](https://share.joinmastodon.org/), where readers choose their server. The title and the address stand behind `#`, so only the browser gets to see them.
 - **Legacy toggle:** Setting `sharingIcons = true` under `[params]` enables the default network list when `[params.sharing]` is unset.
 - **Per-page overrides:** Disable with `sharing: false` (or `sharingIcons: false`), or override any key via a frontmatter map:
 

@@ -308,7 +308,7 @@ jobs:
             | sed -E 's/.* href="([^"]*)".*/\1/; s/&amp;/\&/g')"
           test "$links" = "$(printf '%s\n' \
             "https://bsky.app/intent/compose?text=$text" \
-            "https://mastodonshare.com/?text=$title&url=$url" \
+            "https://share.joinmastodon.org/#text=$title%20$url" \
             "https://www.linkedin.com/sharing/share-offsite/?url=$url" \
             "https://www.reddit.com/submit?url=$url&title=$title" \
             "https://news.ycombinator.com/submitlink?u=$url&t=$title" \
