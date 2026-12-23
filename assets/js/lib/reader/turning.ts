@@ -13,9 +13,11 @@ const SIDE = 0.22;
 /** A wheel or a trackpad that has rested for so long starts another turn, in milliseconds. */
 const REST = 150;
 /** Parts of the text that do something of their own. */
-const CONTROLS = 'a, button, summary, label, input, [role="button"], [tabindex="0"]';
+export const CONTROLS = 'a, button, summary, label, input, [role="button"], [tabindex="0"]';
 /** Parts of the page that scroll with the same keys. */
 const PANELS = "aside, [popover]";
+/** Parts of the page that a tap beside them closes. */
+const OPEN = ":popover-open, [data-reader-marker]:not([hidden])";
 
 const STEPS: Record<string, 1 | -1> = {
   ArrowRight: 1,
@@ -80,7 +82,7 @@ export function mountTurning({ stage, view }: Pages, { turn, goTo }: Turns, sign
   );
 
   let start: PointerEvent | undefined;
-  /** Whether a tap closes a footnote or a menu. It does nothing else then. */
+  /** Whether a tap closes a footnote, a menu or the buttons beside a highlight. It does nothing else then. */
   let isClosing = false;
   /** Whether the finger has turned a page. */
   let isUsed = false;
@@ -101,7 +103,7 @@ export function mountTurning({ stage, view }: Pages, { turn, goTo }: Turns, sign
     "pointerdown",
     (event) => {
       start = event.pointerType === "touch" && event.isPrimary ? event : undefined; // A second finger zooms.
-      isClosing = document.querySelector(":popover-open") !== null;
+      isClosing = document.querySelector(OPEN) !== null;
     },
     { signal },
   );

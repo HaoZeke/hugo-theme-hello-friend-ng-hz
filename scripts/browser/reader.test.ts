@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { type TestContext, after, test } from "node:test";
 import { setTimeout as pause } from "node:timers/promises";
-import { type Tab, startChrome } from "./chrome.ts";
+import { type Point, type Tab, startChrome } from "./chrome.ts";
 import { openSite, skip, without } from "./site.ts";
 import { escapedTwice, joinedWords, lostTexts } from "./texts.ts";
 
@@ -177,6 +177,15 @@ const keepLetter = (): string => {
   throw new Error("No text is in view");
 };
 
+/** Lets the text scroll, and scrolls it a little. */
+async function scrollText(tab: Tab): Promise<void> {
+  await tab.press("o");
+  await tab.click('[name="flow"][value="scroll"]');
+  await tab.press("Escape");
+  await tab.run(() => window.scrollBy({ top: 1000, behavior: "instant" }));
+  await tab.run(settle, true);
+}
+
 /** Finds the last heading in the contents of the book. Returns its ID in the text. */
 const findLastEntry = (): string => {
   const link = [...document.querySelectorAll<HTMLAnchorElement>('#reader-contents a[href*="#"]')].at(-1);
@@ -297,6 +306,10 @@ const lookAtPages = (): { cut: string[]; alone: string[]; last: number } => {
       range.setEnd(node, index + part.length);
       for (const box of range.getClientRects()) check(box, part.slice(0, 40));
     }
+  }
+
+  for (const tie of text.querySelectorAll(".reader__tie")) {
+    if (tie.getClientRects().length !== 1) cut.push(`${tie.textContent} (the number of a footnote without its word)`);
   }
 
   const alone: string[] = [];
@@ -561,6 +574,185 @@ test("the search marks its matches in the text, and leads from one to the next",
   assert.equal(await tab.run(() => document.activeElement?.getAttribute("aria-controls")), "reader-search");
 });
 
+/** Three words that stand side by side in view, and the points of the window where they begin and end. */
+const findWords = (): { words: string; from: Point; to: Point } => {
+  const texts = document.createTreeWalker(
+    document.querySelector("[data-reader-text] .chapter-body") ?? document.body,
+    NodeFilter.SHOW_TEXT,
+  );
+  const range = document.createRange();
+  while (texts.nextNode()) {
+    const text = texts.currentNode as Text;
+    if (!text.parentElement?.matches("p")) continue;
+    for (const { 0: words, index } of text.data.matchAll(/\S+ \S+ \S+/g)) {
+      range.setStart(text, index);
+      range.setEnd(text, index + words.length);
+      const [box, ...others] = range.getClientRects();
+      if (!box || others.length || !window.isInView(range)) continue;
+      const y = (box.top + box.bottom) / 2;
+      return { words, from: { x: box.left + 1, y }, to: { x: box.right - 1, y } };
+    }
+  }
+  throw new Error("No three words stand side by side in view");
+};
+
+/** Selects words in view with the mouse, and waits for the buttons beside them. */
+async function selectWords(tab: Tab): Promise<string> {
+  const { words, from, to } = await tab.run(findWords);
+  await tab.drag(from, to);
+  await tab.until(() => document.querySelector("[data-reader-marker]")?.checkVisibility() ?? false);
+  assert.equal(await tab.run(() => String(getSelection())), words);
+  return words;
+}
+
+/** Whether the buttons beside the selected words are whole in the window, and leave the words free. */
+const areButtonsFree = (): boolean => {
+  const buttons = document.querySelector("[data-reader-marker]")?.getBoundingClientRect();
+  const words = getSelection()?.getRangeAt(0).getBoundingClientRect();
+  if (!buttons || !words) return false;
+  const isInWindow =
+    buttons.left >= 0 && buttons.top >= 0 && buttons.right <= innerWidth && buttons.bottom <= innerHeight;
+  return isInWindow && (buttons.top >= words.bottom || buttons.bottom <= words.top);
+};
+
+/** The highlighted words of a chapter that have this color, and whether the first of them are in view. */
+const findHighlights = (name: string): { words: string[]; isInView: boolean } => {
+  const ranges = [...(CSS.highlights.get(name) ?? [])] as Range[];
+  return { words: ranges.map(String), isInView: window.isInView(ranges[0]) };
+};
+
+test("selected words can be highlighted, and have their color at the next visit", async (t) => {
+  for (const isScrolled of [false, true]) {
+    const tab = await openTab(t);
+    const book = await findChapter(tab, ({ pages }) => pages > 3);
+    if (!book) return skip(t, "chapter of several pages");
+    if (isScrolled) await scrollText(tab);
+    else await tab.press("ArrowRight");
+    const words = await selectWords(tab);
+    assert.equal(await tab.run(areButtonsFree), true);
+    await tab.click("[data-reader-highlight]");
+    const wanted = { words: [words], isInView: true };
+    assert.deepEqual(await tab.run(findHighlights, "reader-mark"), wanted);
+    assert.equal(await tab.run(() => document.querySelector("[data-reader-marker]")?.checkVisibility()), false);
+
+    await openBook(tab, book.name);
+    assert.deepEqual(await tab.run(findHighlights, "reader-mark"), wanted);
+  }
+});
+
+test("the words stay in view while the reader writes about them, and the list leads back to them", async (t) => {
+  for (const width of [1280, 390]) {
+    const tab = await openTab(t, width);
+    const book = await findChapter(tab, ({ chapter, chapters, pages }) => chapter < chapters && pages > 3);
+    if (!book) return skip(t, "book with several chapters");
+    await tab.press("ArrowRight");
+    await tab.press("ArrowRight");
+    const words = await selectWords(tab);
+    await tab.press("a");
+    await tab.type("I have read this.");
+    await tab.run(settle);
+    const wanted = { words: [words], isInView: true };
+    assert.deepEqual(await tab.run(findHighlights, "reader-note"), wanted, `${width} px, beside or below the notes`);
+    await tab.press("Escape");
+    await tab.run(settle);
+    assert.deepEqual(await tab.run(findHighlights, "reader-note"), wanted, `${width} px, without them`);
+    assert.equal(await tab.run(() => document.querySelector("#reader-notes")?.checkVisibility()), false);
+
+    await tab.press("n");
+    assert.equal((await tab.run(findPlace)).chapter, book.chapter + 1);
+    const next = await tab.run(() => document.querySelector("[data-reader-chapter]")?.textContent ?? "");
+    await tab.press("m");
+    const notes = await tab.run(() => [...document.querySelectorAll("textarea")].map(({ value }) => value));
+    assert.deepEqual(notes, ["I have read this."]);
+    await tab.click(".reader__mark .reader__match");
+    await tab.run(settle);
+    assert.deepEqual(await tab.run(findHighlights, "reader-note"), wanted, `${width} px, from the list`);
+    await tab.back();
+    await tab.until((title) => document.querySelector("[data-reader-chapter]")?.textContent === title, next);
+  }
+});
+
+test("a bookmark belongs to its page, and leads back to it", async (t) => {
+  const tab = await openTab(t);
+  if (!(await findChapter(tab, ({ pages }) => pages > 3))) return skip(t, "chapter of several pages");
+  const isBookmarked = (): boolean =>
+    document.querySelector("[data-reader-bookmark]")?.getAttribute("aria-pressed") === "true";
+  await tab.press("ArrowRight");
+  const words = await tab.run(keepLetter);
+  assert.equal(await tab.run(isBookmarked), false);
+  await tab.press("b");
+  assert.equal(await tab.run(isBookmarked), true);
+  await tab.press("ArrowRight");
+  assert.equal(await tab.run(isBookmarked), false);
+
+  await tab.press("m");
+  await tab.click(".reader__mark .reader__match");
+  await tab.run(settle);
+  assert.equal(await tab.run(() => window.isInView(window.letter)), true, `"${words}" beside the notes`);
+  assert.equal(await tab.run(isBookmarked), true);
+  await tab.press("m");
+  await tab.run(settle);
+  assert.equal(await tab.run(() => window.isInView(window.letter)), true, `"${words}" without them`);
+  assert.equal(await tab.run(isBookmarked), true);
+});
+
+/** The buttons around the text that are not whole in the window, too small for a finger, or lie over another one. */
+const findMisplaced = (): string[] => {
+  const tools = [...document.querySelectorAll(".reader__tool")].map((tool) => ({
+    name: tool.getAttribute("aria-label") ?? tool.textContent?.trim() ?? "",
+    box: tool.getBoundingClientRect(),
+  }));
+  const isOver = (one: DOMRect, other: DOMRect): boolean =>
+    one.left < other.right - 1 && one.right > other.left + 1 && one.top < other.bottom - 1 && one.bottom > other.top + 1;
+  return tools
+    .filter(({ box }, index) => {
+      const isWhole = box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
+      const isLarge = Math.min(box.width, box.height) >= 43.5;
+      return !isWhole || !isLarge || tools.slice(0, index).some((other) => isOver(box, other.box));
+    })
+    .map(({ name }) => name);
+};
+
+/** Whether the line below the text has room for the chapter and the page. */
+const isPlaceWhole = (): boolean => {
+  const chapter = document.querySelector("[data-reader-place] > :first-child");
+  return chapter !== null && chapter.scrollWidth <= chapter.clientWidth + 1;
+};
+
+test("the buttons around the text, and the line below it, have room in a window of every size", async (t) => {
+  const [book] = books;
+  if (!book) return skip(t, "book to read");
+  const tab = await openTab(t);
+  await openBook(tab, book.name);
+  for (const width of [1700, 1280, 1000, 768, 480, 390, 360, 320]) {
+    await tab.resize(width);
+    await tab.run(settle);
+    assert.deepEqual(await tab.run(findMisplaced), [], `${width} px`);
+    assert.equal(await tab.run(isPlaceWhole), true, `${width} px, the line below the text`);
+  }
+});
+
+test("a chapter has the citation of its post", async (t) => {
+  const [book] = books;
+  if (!book) return skip(t, "book to read");
+  const tab = await openTab(t);
+  await openBook(tab, book.name);
+  if (!(await tab.run(() => document.querySelector("[data-reader-cite]") !== null))) return skip(t, "citation");
+  await tab.click('[popovertarget="reader-menu"]');
+  await tab.click("[data-reader-cite-open]");
+  await tab.until(() => document.querySelector("[data-reader-cite] .cite-this-page__copy")?.checkVisibility() ?? false);
+  const { bibtex, path } = await tab.run(() => ({
+    bibtex: document.querySelector("[data-reader-cite] .cite-this-page__bibtex")?.textContent ?? "",
+    path: document.querySelector<HTMLAnchorElement>("[data-reader-text] .chapter-meta a")?.pathname ?? "none",
+  }));
+  assert.match(bibtex, /^@online\{/);
+  assert.ok(bibtex.includes(path), `${bibtex} does not name ${path}`);
+
+  await tab.press("Escape");
+  await tab.until(() => document.querySelector("dialog[open]") === null);
+  assert.equal(await tab.run(() => document.activeElement?.getAttribute("popovertarget")), "reader-menu");
+});
+
 test("a footnote opens beside its number, and closes when the reader turns the page", async (t) => {
   const tab = await openTab(t);
   const number = ".footnote-popover__btn";
@@ -622,15 +814,21 @@ test("a picture has come before the reader turns to its page", async (t) => {
   assert.equal(await tab.run(() => window.isInView(document.querySelector("#last-picture"))), true);
 });
 
+test("no page is missing when the pictures do not come", async (t) => {
+  const tab = await openTab(t, 390, 844);
+  await tab.block(["gif", "jpeg", "jpg", "png", "svg", "webp"].map((type) => `*.${type}*`));
+  const hasPicture = (): boolean => document.querySelector("[data-reader-text] img") !== null;
+  if (!(await findChapter(tab, () => tab.run(hasPicture)))) return skip(t, "picture in a book");
+  await tab.run(settle, true);
+  const { pages } = await tab.run(findPlace);
+  assert.equal((await tab.run(lookAtPages)).last, pages);
+});
+
 test("a text that scrolls stays in its place when something above it grows, and leads to the next chapter", async (t) => {
   const tab = await openTab(t, 900);
   const book = await findChapter(tab, ({ chapter, chapters, pages }) => chapter < chapters && pages > 3);
   if (!book) return skip(t, "book with several chapters");
-  await tab.press("o");
-  await tab.click('[name="flow"][value="scroll"]');
-  await tab.press("Escape");
-  await tab.run(() => window.scrollBy({ top: 1000, behavior: "instant" }));
-  await tab.run(settle, true);
+  await scrollText(tab);
   const words = await tab.run(keepLetter);
   const placeOfLetter = (): number => window.letter?.getBoundingClientRect().top ?? 0;
   const top = await tab.run(placeOfLetter);
@@ -654,6 +852,8 @@ test("a text that scrolls stays in its place when something above it grows, and 
 test("on paper, an open book is one chapter and nothing else", async (t) => {
   const tab = await openTab(t);
   if (!(await findChapter(tab, ({ pages }) => pages > 2))) return skip(t, "chapter of several pages");
+  await tab.press("m");
+  await selectWords(tab);
   await tab.showAsPrinted(true);
   const { others, columns, free } = await tab.run(() => {
     const chapter = document.querySelector("[data-reader-text] article") ?? document.body;
@@ -683,7 +883,7 @@ test("the shelf and an open book can be read, also in forced colors, and every c
     assert.deepEqual(await tab.run(escapedTwice), []);
     assert.deepEqual(await tab.run(joinedWords), []);
     assert.deepEqual(await tab.run(lostTexts), []);
-    for (const role of ["button", "dialog", "link", "radio", "searchbox", "slider", "switch"]) {
+    for (const role of ["button", "dialog", "link", "radio", "searchbox", "slider", "switch", "textbox"]) {
       assert.deepEqual((await tab.namesOf(role)).filter((name) => !name), [], role);
     }
   };
@@ -692,11 +892,14 @@ test("the shelf and an open book can be read, also in forced colors, and every c
   const [book] = books;
   if (!book) return skip(t, "book to read");
   await openBook(tab, book.name);
-  for (const key of ["c", "/", "o"] as const) {
+  await tab.press("b"); // The notes have an entry then.
+  for (const key of ["c", "/", "m", "o"] as const) {
     await tab.press(key);
     await checkTexts();
     await tab.press("Escape");
   }
+  await selectWords(tab);
+  await checkTexts();
 });
 
 test("a book that has not come can be tried again", async (t) => {

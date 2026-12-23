@@ -1,0 +1,177 @@
+// The buttons beside words that the reader has selected, or that he has highlighted before.
+
+import { isPlainClick } from "../dom.ts";
+import { isEscape } from "./keys.ts";
+import type { PlacedMark } from "./marks.ts";
+import { partOf } from "./parts.ts";
+import { type ChapterText, type Part, partIn, rangeOf } from "./text.ts";
+import { CONTROLS } from "./turning.ts";
+
+/** The buttons come when a selection has not changed for so long, in milliseconds. */
+const PAUSE = 250;
+/** What stays free around them, in pixels. */
+const GAP = 8;
+
+export interface MarkedChapter {
+  /** The text of the chapter on the page, and what is highlighted in it. */
+  text(): ChapterText;
+  highlights(): readonly PlacedMark[];
+}
+
+export interface MarkerActions {
+  /** Highlights the words, or takes the highlight that they lie in away. */
+  toggle(): void;
+  /** Writes a note for the words. */
+  write(): void;
+}
+
+export interface Marker {
+  /** The selected words, or else the ones that the buttons are for. Undefined when none are in view. */
+  part(): Part | undefined;
+  /** The text has moved, or its highlights have changed. */
+  follow(): void;
+  hide(): void;
+}
+
+/** The highlight that a part of a chapter lies in. */
+export function highlightAround(highlights: readonly PlacedMark[], { from, to }: Part): PlacedMark | undefined {
+  return highlights.find((each) => each.from <= from && each.to >= to);
+}
+
+export function mountMarker(
+  frame: HTMLElement,
+  { text, highlights }: MarkedChapter,
+  { toggle, write }: MarkerActions,
+): Marker {
+  const buttons = partOf(frame, "marker");
+  const add = partOf(buttons, "highlight");
+  const remove = partOf(buttons, "remove");
+  const note = partOf(buttons, "marked-note");
+  const bar = partOf(frame, "bar");
+  const stage = partOf(frame, "stage");
+  const view = partOf(frame, "view");
+  const foot = partOf(frame, "foot");
+
+  /** The words that the buttons are for. */
+  let shown: Part | undefined;
+  /** Whether these are the selected ones. Otherwise the reader has clicked on a highlight. */
+  let isSelection = false;
+  /** Whether the reader selects. The browser does it too, for example with what its search has found. */
+  let isOwn = false;
+  let isPressed = false;
+  /** Whether he does it with a finger. The browser puts buttons of its own beside the words then. */
+  let isTouch = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const selected = (): Part | undefined => {
+    const selection = getSelection();
+    return selection?.isCollapsed === false ? partIn(text(), selection.getRangeAt(0)) : undefined;
+  };
+  /** The lines of these words that are in view. */
+  const linesOf = ({ from, to }: Part): DOMRect[] => {
+    const { left, width } = view.getBoundingClientRect();
+    const top = bar.getBoundingClientRect().bottom;
+    const bottom = foot.getBoundingClientRect().top;
+    const isInView = (line: DOMRect): boolean =>
+      line.right > left && line.left < left + width && line.bottom > top && line.top < bottom;
+    return [...rangeOf(text(), from, to).getClientRects()].filter(isInView);
+  };
+
+  /** Below the words, or above them when there is no room. After a finger, at the end of the page. */
+  const place = (first: DOMRect, last: DOMRect): void => {
+    const { width, height } = buttons.getBoundingClientRect();
+    const { left, width: room } = view.getBoundingClientRect();
+    const lowest = foot.getBoundingClientRect().top - GAP - height;
+    let y = last.bottom + GAP;
+    if (y > lowest) y = first.top - GAP - height;
+    if (isTouch || y < bar.getBoundingClientRect().bottom + GAP) y = lowest;
+    const middle = isTouch ? left + room / 2 : last.left + last.width / 2;
+    const x = Math.max(GAP, Math.min(middle - width / 2, window.innerWidth - GAP - width));
+    buttons.style.setProperty("--left", `${Math.round(x)}px`);
+    buttons.style.setProperty("--top", `${Math.round(y)}px`);
+  };
+  const follow = (): void => {
+    const lines = shown && !stage.inert ? linesOf(shown) : []; // A panel can lie over the text.
+    const [first] = lines;
+    const last = lines.at(-1);
+    // The focus would be lost with a button that has it.
+    if (!first && buttons.contains(document.activeElement)) partOf(frame, "text").focus({ preventScroll: true });
+    buttons.hidden = !first;
+    if (!shown || !first || !last) return;
+    const mark = highlightAround(highlights(), shown)?.mark;
+    add.hidden = mark !== undefined;
+    remove.hidden = mark === undefined;
+    note.textContent = mark?.note.trim() ?? "";
+    note.hidden = !note.textContent;
+    place(first, last);
+  };
+  const show = (part: Part | undefined): void => {
+    shown = part;
+    follow();
+  };
+
+  const settle = (): void => {
+    if (isPressed) return;
+    const part = isOwn ? selected() : undefined;
+    if (!part && !isSelection) return;
+    isSelection = part !== undefined;
+    show(part);
+  };
+  const settleSoon = (): void => {
+    clearTimeout(timer);
+    timer = setTimeout(settle, PAUSE);
+  };
+  document.addEventListener("selectionchange", settleSoon);
+  window.addEventListener("pointerdown", ({ target, pointerType }) => {
+    if (buttons.contains(target as Node)) {
+      isSelection = false; // This can clear the selection. The buttons stay for its words.
+      return;
+    }
+    isTouch = pointerType === "touch";
+    isPressed = !isTouch; // The browser can take a finger over, and says nothing when that is lifted.
+    isOwn = stage.contains(target as Node);
+    show(undefined);
+  });
+  for (const type of ["pointerup", "pointercancel"]) {
+    window.addEventListener(type, () => {
+      isPressed = false;
+      settleSoon();
+    });
+  }
+  window.addEventListener(
+    "keydown",
+    (event) => {
+      isOwn = event.shiftKey;
+      if (!shown || !isEscape(event)) return;
+      event.preventDefault(); // A panel beside the text stays open.
+      show(undefined);
+    },
+    true,
+  );
+  window.addEventListener("resize", follow);
+
+  stage.addEventListener("click", (event) => {
+    if (!isPlainClick(event) || (event.target as Element).closest(CONTROLS) || selected()) return;
+    const { clientX: x, clientY: y } = event;
+    const isHere = ({ left, right, top, bottom }: DOMRect): boolean => left <= x && x <= right && top <= y && y <= bottom;
+    const highlight = highlights().find((each) => linesOf(each).some(isHere));
+    if (!highlight) return;
+    isSelection = false;
+    show(highlight);
+  });
+
+  add.addEventListener("click", toggle);
+  remove.addEventListener("click", toggle);
+  partOf(buttons, "write").addEventListener("click", write);
+  // The words stay selected, and the focus stays where it is.
+  buttons.addEventListener("mousedown", (event) => event.preventDefault());
+
+  return {
+    part() {
+      const part = selected() ?? shown;
+      return part && linesOf(part).length ? part : undefined;
+    },
+    follow,
+    hide: () => show(undefined),
+  };
+}

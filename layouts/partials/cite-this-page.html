@@ -15,21 +15,7 @@
   {{- end -}}
   {{- return (delimit $pieces `\textbackslash{}`) -}}
 {{- end -}}
-{{- $falsy := slice "false" "0" "no" "off" "" -}}
-{{- $citeEnabled := true -}}
-{{- if isset site.Params "citethispage" -}}
-  {{- $v := site.Params.citeThisPage -}}
-  {{- $citeEnabled = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
-{{- end -}}
-{{- if and (reflect.IsMap site.Params.Ookcite) (isset site.Params.Ookcite "citethispage") -}}
-  {{- $v := index site.Params.Ookcite "citethispage" -}}
-  {{- $citeEnabled = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
-{{- end -}}
-{{- if isset .Params "citethispage" -}}
-  {{- $v := .Params.citeThisPage -}}
-  {{- $citeEnabled = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
-{{- end -}}
-{{- if and .IsPage $citeEnabled -}}
+{{- if and .IsPage (partial "cite-active.html" .) -}}
 {{- $pub := cond (not .PublishDate.IsZero) .PublishDate .Date -}}
 {{- $hasDate := not $pub.IsZero -}}
 {{- $year := cond $hasDate ($pub.Format "2006") "" -}}

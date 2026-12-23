@@ -4,6 +4,12 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.7 to 4.8
+
+The [reader](features.md#reading-the-books-in-the-browser-layout-reader) can keep highlights, bookmarks, and notes. If your site has its own copy of `reader-frame.html` or `reader-icon.html` in `layouts/partials/`, copy it from the theme again. The scripts look for the new parts, and no book opens without them. The new `keyboard-shortcuts.html` lists the new keys.
+
+---
+
 ## From Version 4.4 to 4.5
 
 The books of your series can now be [read in the browser](features.md#reading-the-books-in-the-browser-layout-reader). A site without the new page stays as it is. Before you add it:

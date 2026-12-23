@@ -1,8 +1,8 @@
-// The contents and the search of a book stand beside its text, one of them at a time. In a narrow
-// window they lie over the text.
+// The contents of a book, its search and the notes stand beside its text, one of them at a time. In a
+// narrow window they lie over the text.
 
-import { isDialogOpen } from "../dialog.ts";
-import { byId, isPlainKey } from "../dom.ts";
+import { byId } from "../dom.ts";
+import { isEscape } from "./keys.ts";
 
 /** The styles have the same width. */
 const NARROW = "(max-width: 60em)";
@@ -62,9 +62,7 @@ export function mountPanels(frame: HTMLElement, covered: HTMLElement[], onChange
     if (covered.some((part) => part.inert && part.parentElement === target)) close();
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !shown || !isPlainKey(event)) return;
-    // The browser closes what lies above the panel.
-    if (!isDialogOpen() && !document.querySelector(":popover-open")) close();
+    if (shown && isEscape(event)) close();
   });
   narrow.addEventListener("change", cover);
 

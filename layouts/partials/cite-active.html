@@ -1,0 +1,19 @@
+{{- /*
+  Whether a page offers a citation. "citeThisPage" in its front matter says so, or else the site.
+  Context: the page.
+*/ -}}
+{{- $falsy := slice "false" "0" "no" "off" "" -}}
+{{- $isActive := true -}}
+{{- if isset site.Params "citethispage" -}}
+  {{- $v := site.Params.citeThisPage -}}
+  {{- $isActive = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+{{- end -}}
+{{- if and (reflect.IsMap site.Params.Ookcite) (isset site.Params.Ookcite "citethispage") -}}
+  {{- $v := index site.Params.Ookcite "citethispage" -}}
+  {{- $isActive = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+{{- end -}}
+{{- if isset .Params "citethispage" -}}
+  {{- $v := .Params.citeThisPage -}}
+  {{- $isActive = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+{{- end -}}
+{{- return $isActive -}}
