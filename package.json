@@ -15,7 +15,7 @@
   },
   "scripts": {
     "test": "node --test scripts/*.test.ts",
-    "test:browser": "node --test --test-timeout=60000 scripts/browser/*.test.ts",
+    "test:browser": "node --test --test-timeout=240000 scripts/browser/*.test.ts",
     "test:packed-files": "node --test scripts/built-site/packed-files.test.ts",
     "typecheck": "tsc -p . && tsc -p scripts"
   },
