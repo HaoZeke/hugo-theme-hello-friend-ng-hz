@@ -7,7 +7,8 @@ import type { Report } from "./site.ts";
 
 /**
  * The authors of an article. When they must agree, everything on the page has to name those
- * of the byline. Otherwise the first place that has names is enough.
+ * of the byline, and the page has to say that it is a blog post. Otherwise the first place
+ * that has names is enough.
  */
 export function authorsOf(elements: Element[], mustAgree: boolean, report: Report): string[] {
   const byline = bylineIn(elements);
@@ -20,6 +21,8 @@ export function authorsOf(elements: Element[], mustAgree: boolean, report: Repor
     const isOneEntry = withClass(elements, "h-entry").length === 1;
     if (!isOneEntry || !hasByline || metadata !== byline.join(", ")) report("inconsistent article byline");
     if (!isDeepStrictEqual(posted, byline)) report("wrong BlogPosting author");
+    // Reference managers such as Zotero take the kind of the page from this.
+    if (metadataOf(elements, "prism.genre") !== "blogentry") report('expected prism.genre "blogentry"');
     return byline;
   }
   if (hasByline) return byline;

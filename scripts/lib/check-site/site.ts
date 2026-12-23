@@ -6,8 +6,10 @@ import { checkCodeLinks } from "./code-links.ts";
 import { checkBlogroll, checkFeedsPage } from "./directories.ts";
 import { checkJsonFeed } from "./json-feed.ts";
 import { checkLinks, linkedPaths } from "./links.ts";
+import { checkManifest } from "./manifest.ts";
 import { checkOpml, opmlFilesOf } from "./opml.ts";
 import { type Page, readPage } from "./page.ts";
+import { type Policy, readPolicy } from "./policy.ts";
 import { checkRssFeeds } from "./rss.ts";
 import { checkSearchIndex } from "./search-index.ts";
 import { checkSeries } from "./series.ts";
@@ -32,8 +34,11 @@ export interface Options {
   jsonFeed: Presence;
   /** The number of items in the JSON feed of a site that has as many articles. */
   feedLimit?: number;
-  checkRss: boolean;
+  /** With "require", every item in an RSS feed is an article. */
+  rss: Presence;
   require404: boolean;
+  /** Whether an image needs a text even when its page marks it as decoration with an empty one. */
+  requireAlt: boolean;
   /** The paths of styles that may have !important. */
   ignoreCss?: RegExp;
   /** Whether everything that names the authors of an article must name the same. */
@@ -48,6 +53,8 @@ export interface Site {
   files: SiteFiles;
   options: Options;
   parser: Parser;
+  /** What the pages may load. */
+  policy: Policy;
   /** The pages in the sitemap, by their paths. */
   pages: Map<string, Page>;
   report(name: string, reason: string): void;
@@ -94,6 +101,7 @@ export function checkSite(files: SiteFiles, options: Options, parser: Parser): R
     files,
     options,
     parser,
+    policy: readPolicy(files.exists("/_headers") ? files.read("/_headers") : ""),
     pages: new Map(),
     report: (name, reason) => void errors.add(`${name}: ${reason}`),
   };
@@ -103,6 +111,7 @@ export function checkSite(files: SiteFiles, options: Options, parser: Parser): R
   checkCodeLinks(site);
   checkSeries(site);
   checkStylesheets(new Set(pages.flatMap((page) => page.stylesheets)), site);
+  for (const manifest of new Set(pages.flatMap((page) => page.manifests))) checkManifest(manifest, site);
   checkNotFoundPage(languages[0]?.prefix ?? "", site);
 
   const opmlFiles = new Set(pages.flatMap((page) => page.opmlFiles).filter((path) => files.exists(path)));
@@ -112,13 +121,16 @@ export function checkSite(files: SiteFiles, options: Options, parser: Parser): R
     result.articles += language.articles.size;
     result.searchEntries += checkSearchIndex(language, site);
     result.feedItems += checkJsonFeed(language, site);
-    if (options.checkRss) result.rssFeeds += checkRssFeeds(language, site);
+    result.rssFeeds += checkRssFeeds(language, site);
     const ownFiles = opmlFilesOf(language, site);
     for (const file of ownFiles) opmlFiles.add(file);
     checkFeedsPage(language, ownFiles, site);
     checkBlogroll(language, ownFiles, site);
   }
   for (const file of opmlFiles) checkOpml(file, site);
+  // Without articles there is nothing that a required file could leave out.
+  const needsArticles = [options.searchIndex, options.jsonFeed, options.rss].includes("require");
+  if (needsArticles && !result.articles) site.report("sitemap.xml", `no articles in ${options.sections.join(", ")}`);
   return { ...result, pages: pages.length, opmlFeeds: opmlFiles.size, errors: [...errors] };
 }
 

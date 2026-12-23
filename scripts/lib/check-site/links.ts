@@ -1,6 +1,6 @@
 // Links within the site: each one needs a page or a file, and an anchor needs an element with its ID.
 
-import { type Target, decode, follow, linkedPath, pathBelow, serverPath } from "./addresses.ts";
+import { type Target, decode, follow, isOnServer, linkedPath, pathBelow, serverPath } from "./addresses.ts";
 import type { Page } from "./page.ts";
 import type { Site } from "./site.ts";
 
@@ -13,10 +13,10 @@ export function checkLinks(addresses: Iterable<string>, path: string, site: Site
 }
 
 function linkProblem(address: string, from: string, site: Site): string | undefined {
-  const { basePath, files, home, pages } = site;
+  const { basePath, files, pages } = site;
   const url = follow(address, from, site);
   if (!url) return `invalid URL ${address}`;
-  if (url.origin !== home.origin) return undefined;
+  if (!isOnServer(url, site)) return undefined;
   if (serverPath(url) === null) return `unsafe URL ${address}`;
   const path = pathBelow(basePath, url);
   if (path === null) return `missing base path ${basePath} in ${address}`;

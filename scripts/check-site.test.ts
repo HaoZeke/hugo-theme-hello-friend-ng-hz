@@ -32,6 +32,7 @@ function article(title: string, authors: string[], content: string): string {
     title,
     `<article class="h-entry"><p>By ${byline}</p>${content}</article>`,
     `<meta name="author" content="${authors.join(", ")}">
+<meta name="prism.genre" content="blogentry">
 <script type="application/ld+json">${JSON.stringify(posting)}</script>`,
   );
 }
@@ -185,8 +186,8 @@ function checkChanges(path: string, changes: Change[], ...argv: string[]): void 
 }
 
 /** What is wrong with the first article after this markup is added to it. */
-function problemsWith(markup: string): string[] {
-  const { errors } = check(changed("/posts/a/", "</article>", `${markup}</article>`));
+function problemsWith(markup: string, files = SITE, ...argv: string[]): string[] {
+  const { errors } = check(changed("/posts/a/", "</article>", `${markup}</article>`, files), ...argv);
   return errors.map((error) => error.replace("/posts/a/: ", "")).sort();
 }
 
@@ -194,8 +195,9 @@ test("a site in which everything is right passes", () => {
   const { errors, ...counts } = check(SITE);
   assert.deepEqual(errors, []);
   assert.deepEqual(counts, { pages: 8, articles: 2, searchEntries: 2, feedItems: 2, rssFeeds: 2, opmlFeeds: 1 });
-  const everything = ["--strict-authors", "--require-index", "--require-feed", "--require-404", "--feed-limit=2"];
-  assert.deepEqual(check(SITE, ...everything).errors, []);
+  const required = ["index", "feed", "rss", "404", "alt"].map((name) => `--require-${name}`);
+  const files = { ...SITE, "/snippets/index.xml": rss(BINDINGS) };
+  assert.deepEqual(check(files, "--strict-authors", "--feed-limit=2", ...required).errors, []);
 });
 
 test("a page has one main part and one heading", () => {
@@ -260,6 +262,16 @@ test("markup that is safe, and has a name in one of the possible ways, passes", 
   for (const markup of cases) assert.deepEqual(problemsWith(markup), [], markup);
 });
 
+test("a site can ask for a text on every image that is not hidden from a screen reader", () => {
+  const message = "missing alt for /plot.png";
+  for (const text of ["", 'alt=""', 'alt=" "']) {
+    assert.deepEqual(problemsWith(`<img src="/plot.png" ${text}>`, SITE, "--require-alt"), [message], text);
+  }
+  const hidden = '<img alt="" role="none"><img alt="" role="presentation"><img alt="" aria-hidden="true">';
+  assert.deepEqual(problemsWith(hidden, SITE, "--require-alt"), []);
+  checkChanges("/feed.json", [['alt=\\"Plot\\"', 'alt=\\"\\"', `feed.json /posts/a/: ${message}`]], "--require-alt");
+});
+
 test("a link on the site leads to a page or a file, and its anchor to an element", () => {
   const cases: [href: string, ...problems: string[]][] = [
     ["https://[", "invalid URL https://["],
@@ -281,7 +293,8 @@ test("a link on the site leads to a page or a file, and its anchor to an element
     ["/posts/%61/#setup"],
     ["/plot.png#x"],
     ["//other.example/a"],
-    ["http://example.org/a"],
+    ["http://example.org/a", "missing /a"],
+    ["http://example.org/posts/a/#setup"],
     ["https://example.org:8443/a"],
     ["mailto:ada@example.org"],
   ];
@@ -290,11 +303,18 @@ test("a link on the site leads to a page or a file, and its anchor to an element
 
 test("the files that a page loads or names as feeds are on the site as well", () => {
   const feedTypes = ["application/rss+xml", "application/atom+xml", "application/feed+json", "text/x-opml"];
+  const forSearch = ["data-index", "data-index-pages", "data-index-reader", "data-index-text"];
+  const forPackages = ["data-write-access-packed", "data-write-access-reader", "data-write-access-src"];
   const cases = [
-    ...["script", "source", "audio", "video"].map((tag) => `<${tag} src="/b"></${tag}>`),
+    ...["script", "source", "audio", "video", "iframe", "embed"].map((tag) => `<${tag} src="/b"></${tag}>`),
+    '<video poster="/b"><track src="/plot.png"></video>',
+    '<video poster="/plot.png"><track src="/b"></video>',
+    '<object data="/b"></object>',
     '<img alt="" src="/b">',
     '<link rel="preload Stylesheet" href="/b">',
+    '<link rel="Manifest" href="/b">',
     ...feedTypes.map((type) => `<link rel="alternate" type="${type}" href="/b">`),
+    ...[...forSearch, ...forPackages, "data-snapper-wasm"].map((name) => `<p ${name}="/b"></p>`),
   ];
   for (const markup of cases) assert.deepEqual(problemsWith(markup), ["missing /b"], markup);
   const others = [
@@ -302,8 +322,122 @@ test("the files that a page loads or names as feeds are on the site as well", ()
     '<link rel="alternate" hreflang="de" href="/b">',
     '<link rel="alternate" type="text/x-opml" href="//other.example/b">',
     '<link rel="stylesheet" href="//other.example/b">',
+    '<p data-index="b"></p>',
   ];
   assert.deepEqual(problemsWith(others.join("")), []);
+});
+
+test("every version of an image is on the site, and its address can have commas inside", () => {
+  const files = { ...SITE, "/plot,wide.png": "" };
+  for (const tag of ['<img alt=""', "<source"]) {
+    const problemsOf = (srcset: string): string[] => problemsWith(`${tag} srcset="${srcset}">`, files);
+    assert.deepEqual(problemsOf("/plot.png 1x, /plot,wide.png 2x"), []);
+    assert.deepEqual(problemsOf(" /plot.png 320w 200h,/plot,wide.png 640w "), []);
+    assert.deepEqual(problemsOf("/plot.png, /b.png 2x,/c.png"), ["missing /b.png", "missing /c.png"]);
+  }
+});
+
+/** What the policy of a site keeps from its first article after this markup is added to it. */
+function blockedBy(policy: string, markup: string): string[] {
+  return problemsWith(markup, { ...SITE, "/_headers": `/*\n  Content-Security-Policy: ${policy}\n` });
+}
+
+test("a page only loads what the policy for all pages allows", () => {
+  const policy = [
+    "default-src 'self'",
+    "script-src 'self' https://*.example.net",
+    "img-src 'self' data: https:",
+    "frame-src https://video.example",
+  ].join("; ");
+  const allowed = [
+    '<script src="https://cdn.example.net/app.js"></script>',
+    '<iframe src="https://video.example/1"></iframe><iframe src="about:blank"></iframe>',
+    '<img alt="" src="data:image/png;base64,AA=="><video poster="https://tiles.example/1.png"></video>',
+    '<form action="https://other.example/send"></form>',
+    '<a href="https://other.example/">Other</a>',
+  ];
+  for (const markup of allowed) assert.deepEqual(blockedBy(policy, markup), [], markup);
+  const sound = `data:audio/mpeg;base64,${"A".repeat(100)}`;
+  const blocked: [markup: string, message: string][] = [
+    ['<iframe src="https://talks.example/1"></iframe>', "frame-src blocks https://talks.example/1"],
+    ['<iframe src="/plot.png"></iframe>', "frame-src blocks /plot.png"],
+    ['<script src="https://example.net/app.js"></script>', "script-src blocks https://example.net/app.js"],
+    ['<link rel="stylesheet" href="//fonts.example/a.css">', "style-src blocks //fonts.example/a.css"],
+    ['<img alt="" srcset="http://tiles.example/1.png 2x">', "img-src blocks http://tiles.example/1.png"],
+    ['<object data="https://a.example/b"></object>', "object-src blocks https://a.example/b"],
+    ['<p data-index="https://a.example/b"></p>', "connect-src blocks https://a.example/b"],
+    ['<link rel="manifest" href="https://a.example/b">', "manifest-src blocks https://a.example/b"],
+    [`<audio src="${sound}"></audio>`, `media-src blocks ${sound.slice(0, 100)}…`],
+  ];
+  for (const [markup, message] of blocked) assert.deepEqual(blockedBy(policy, markup), [message], markup);
+});
+
+test("a policy is read as a browser reads it", () => {
+  const image = '<img alt="" src="https://a.example/b.png">';
+  const message = "img-src blocks https://a.example/b.png";
+  const cases: [policy: string, markup: string, ...messages: string[]][] = [
+    ["", image],
+    ["media-src 'none'", image],
+    ["img-src 'none'", image, message],
+    ["img-src", image, message],
+    ["img-src 'self' b.example *.a.example https://a.example.net", image, message],
+    ["IMG-SRC 'none'; img-src *", image, message],
+    ["img-src *; default-src 'self'", image],
+    ["img-src A.example", image],
+    ["img-src a.example/images/", image],
+    ["img-src a.example:8443", image, message],
+    ["img-src a.example:*", image],
+    ["img-src http://a.example", image],
+    ["img-src http:", image],
+    ["img-src *", '<img alt="" src="data:,b">', "img-src blocks data:,b"],
+    ["img-src *", '<img alt="" src="http://a.example/b.png">', "img-src blocks http://a.example/b.png"],
+    ["media-src blob:", '<audio src="blob:https://example.org/1"></audio>'],
+    ["script-src 'self' 'nonce-a'", '<script src="https://a.example/b.js"></script>'],
+    ["script-src *; script-src-elem 'self'", '<script src="//a.example"></script>', "script-src blocks //a.example"],
+    ["child-src 'self'; default-src *", '<iframe src="//a.example/b"></iframe>', "frame-src blocks //a.example/b"],
+    ["form-action 'self'", '<form action="//a.example/b"></form>', "form-action blocks //a.example/b"],
+    ["form-action 'self'", '<form action="/search/"></form>'],
+  ];
+  for (const [policy, markup, ...messages] of cases) assert.deepEqual(blockedBy(policy, markup), messages, policy);
+});
+
+test("the policy is the one that _headers sends with every page", () => {
+  const policy = "Content-Security-Policy: default-src 'self'";
+  const audio = '<audio src="https://a.example/b"></audio>';
+  const cases: [headers: string, ...messages: string[]][] = [
+    [`/*\n  X-Frame-Options: DENY\n  # A comment\n\n  ${policy}`, "media-src blocks https://a.example/b"],
+    [`/css/*\r\n  Vary: *\r\n/*\r\n\t${policy.toLowerCase()}\r\n`, "media-src blocks https://a.example/b"],
+    [`/slides/*\n  ${policy}\n/*\n  X-Frame-Options: DENY\n`],
+    [`/*\n  X-Frame-Options: DENY\nhttps://b.example/*\n  ${policy}\n`],
+    [`/*\n  Content-Security-Policy-Report-Only: default-src 'self'\n`],
+  ];
+  for (const [headers, ...messages] of cases) {
+    assert.deepEqual(problemsWith(audio, { ...SITE, "/_headers": headers }), messages, headers);
+  }
+});
+
+test("the web manifest has the names of the site, and icons that are there", () => {
+  const icons = [{ src: "plot.png", sizes: "192x192 512x512" }, { src: "/plot.png", sizes: "any" }];
+  const manifest = { name: "Notes", short_name: "Notes", icons };
+  const files = changed("/", "</title>", '</title><link rel="manifest" href="/site.webmanifest">');
+  const problemsOf = (text: string): string[] => check({ ...files, "/site.webmanifest": text }).errors;
+  assert.deepEqual(problemsOf(JSON.stringify(manifest)), []);
+  const cases: [change: object, message: string][] = [
+    [{ name: " " }, "missing name or short_name"],
+    [{ short_name: undefined }, "missing name or short_name"],
+    [{ icons: undefined }, "missing or incomplete icons"],
+    [{ icons: [] }, "missing or incomplete icons"],
+    [{ icons: [{ src: "/plot.png" }] }, "missing or incomplete icons"],
+    [{ icons: [{ src: "/plot.png", sizes: "192" }] }, "missing or incomplete icons"],
+    [{ icons: [{ sizes: "any" }] }, "missing or incomplete icons"],
+    [{ icons: [{ src: "/b.png", sizes: "any" }] }, "missing /b.png"],
+  ];
+  for (const [change, message] of cases) {
+    assert.deepEqual(problemsOf(JSON.stringify({ ...manifest, ...change })), [`site.webmanifest: ${message}`]);
+  }
+  assert.deepEqual(problemsOf("{"), ["site.webmanifest: invalid JSON"]);
+  assert.deepEqual(check(files).errors, ["/: missing /site.webmanifest"]);
+  assert.deepEqual(check({ ...SITE, "/site.webmanifest": "{" }).errors, []);
 });
 
 test("styles have no !important, unless the site says that a file may have it", () => {
@@ -323,6 +457,7 @@ test("with strict authors, everything about an article names the same authors", 
   const mention = '<div class="p-comment h-cite"><a class="p-author h-card">Grace</a></div>';
   const byline = "/posts/a/: inconsistent article byline";
   const posting = "/posts/a/: wrong BlogPosting author";
+  const genre = '/posts/a/: expected prism.genre "blogentry"';
   const feed = "feed.json /posts/a/: wrong feed byline";
   const rssFeed = "/index.xml /posts/a/: wrong RSS creator";
   const everywhere = [byline, posting, feed, rssFeed, "/posts/index.xml /posts/a/: wrong RSS creator"];
@@ -336,6 +471,8 @@ test("with strict authors, everything about an article names the same authors", 
     ['class="p-author"', 'class="p-author h-card"'],
     ['content="Ada"', 'content="Emmy"', byline],
     [' content="Ada"', "", byline],
+    ['content="blogentry"', 'content="article"', genre],
+    [' name="prism.genre"', "", genre],
     ['{"name":"Ada"}', '{"name":"Emmy"}', posting],
     ['{"name":"Ada"}', '{"name":" "}', posting],
     ['"BlogPosting"', '"Article"', posting],
@@ -562,9 +699,12 @@ test("an RSS feed has a stylesheet, and items that lead to pages of the site", (
     ["/rss.xsl", "//other.example/a.xsl", "/index.xml: missing XSLT stylesheet //other.example/a.xsl"],
     [link, "", "/index.xml: missing item link"],
     [link, "<link>https://[</link>", "/index.xml: invalid item link"],
-    [link, "<link>/%ZZ</link>", "/index.xml: invalid item link"],
-    [link, "<link>//other.example/</link>", "/index.xml: off-origin or invalid item link //other.example/"],
-    [link, `<link>${HOST}/about/</link>`],
+    [link, "<link>/posts/a/</link>", "/index.xml: invalid item link"],
+    [link, `<link>${HOST}/%ZZ</link>`, "/index.xml: invalid item link"],
+    [link, "<link>https://other.example/</link>", "/index.xml: off-origin or invalid item link https://other.example/"],
+    [link, `<link>${HOST}/about/</link>`, `/index.xml: invalid item ${HOST}/about/`],
+    [link, `<link>${HOST}/feeds/</link>`],
+    [link, `<link>${HOST}/plot.png</link>`],
     ["<category>C++", "<category> ", "/index.xml /posts/a/: empty RSS <category>"],
     ["<category>C++</category>", "", "/index.xml /posts/a/: missing RSS <category> for tagged article"],
     [creator, "<![CDATA[ Ada ]]></dc:creator></item>"],
@@ -692,6 +832,25 @@ test("the search index and the JSON feed can be required, or left out of the che
   const messages = ["index.json: invalid JSON", "feed.json: invalid JSON"];
   assert.deepEqual(check(damaged, "--require-index", "--require-feed").errors, messages);
   assert.deepEqual(check(damaged, "--no-index", "--no-feed").errors, []);
+
+  const withoutArticles = { ...SITE, "/": page("Notes"), "/sitemap.xml": sitemap("/"), "/index.json": "[]" };
+  const others = ["--no-feed", "--no-rss"];
+  assert.deepEqual(check(withoutArticles, ...others).errors, []);
+  const { errors } = check(withoutArticles, ...others, "--require-index");
+  assert.deepEqual(errors, ["sitemap.xml: no articles in posts, snippets"]);
+});
+
+test("RSS feeds can be required where there are articles, and then every item is an article", () => {
+  const files: Files = { ...SITE, "/snippets/index.xml": rss(BINDINGS) };
+  assert.deepEqual(check(files, "--require-rss"), { ...check(SITE), rssFeeds: 3 });
+  for (const path of ["/index.xml", "/posts/index.xml", "/snippets/index.xml"]) {
+    const { [path]: _feed, ...others } = files;
+    const { errors } = check(others, "--require-rss", "--sections=posts,snippets,notes");
+    assert.ok(errors.includes(`${path}: missing ${path}`), errors.join("\n"));
+  }
+  const page = changed("/index.xml", `${HOST}/posts/a/`, `${HOST}/feeds/`, files);
+  assert.deepEqual(check(page).errors, []);
+  assert.deepEqual(check(page, "--require-rss").errors, [`/index.xml: invalid item ${HOST}/feeds/`]);
 });
 
 /** The site in a folder of its server, such as "/blog/". */
@@ -817,8 +976,9 @@ test("each option has its usual value until it is given", () => {
     searchIndex: "auto",
     jsonFeed: "auto",
     feedLimit: undefined,
-    checkRss: true,
+    rss: "auto",
     require404: false,
+    requireAlt: false,
     ignoreCss: undefined,
     strictAuthors: false,
   };
@@ -836,9 +996,11 @@ test("each option has its usual value until it is given", () => {
     [["--no-index", "--require-feed"], { searchIndex: "skip", jsonFeed: "require" }],
     [["--feed-limit", "20", "site"], { feedLimit: 20, folder: "site" }],
     [["--feed-limit=0"], { feedLimit: 0 }],
-    [["--no-rss"], { checkRss: false }],
+    [["--require-rss"], { rss: "require" }],
+    [["--no-rss"], { rss: "skip" }],
     [["--no-rss", "--check-rss"], {}],
-    [["--no-rss", "--check-rss", "--no-rss"], { checkRss: false }],
+    [["--no-rss", "--check-rss", "--no-rss"], { rss: "skip" }],
+    [["--require-alt"], { requireAlt: true }],
     [["--require-404", "--strict-authors"], { require404: true, strictAuthors: true }],
     [["--ignore-css", "a\\.css$"], { ignoreCss: /a\.css$/ }],
     [["--ignore-css="], {}],
@@ -851,6 +1013,7 @@ test("options that make no sense are refused", () => {
   const cases: [argv: string[], message: string | RegExp][] = [
     [["--require-index", "--no-index"], "Cannot combine --require-index and --no-index"],
     [["--no-feed", "--require-feed"], "Cannot combine --require-feed and --no-feed"],
+    [["--require-rss", "--no-rss"], "Cannot combine --require-rss and --no-rss"],
     [["--feed-limit=-1"], "--feed-limit must be a whole number of at least 0"],
     [["--feed-limit", "1.5"], "--feed-limit must be a whole number of at least 0"],
     [["--feed-limit="], "--feed-limit must be a whole number of at least 0"],

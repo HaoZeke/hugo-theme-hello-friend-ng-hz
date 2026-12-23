@@ -4,6 +4,18 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.0 to 4.1
+
+`scripts/check-site.ts` finds more than before, so a build that runs it can stop at something new:
+
+- A file that is missing on your site, when it is a version of an image in a `srcset`, a frame, the `poster` or a track of a video, the web manifest, or an icon in the manifest.
+- A link that names your own server with `http:`, and leads nowhere.
+- A script, style, image, frame, or form that the `Content-Security-Policy` in your `_headers` file blocks.
+- An item in an RSS feed that leads to no page or file of your site.
+- With `--strict-authors`, an article without `<meta name="prism.genre" content="blogentry">`. The theme writes it in `layouts/partials/head.html`, and reference managers such as Zotero read it.
+
+---
+
 ## From Version 3 to 4
 
 Every script of the theme is written in TypeScript now. The names that end in `.js`, some of which still worked in version 3, are gone. If your site has only settings and pages, there is nothing to change, unless its build runs `prepare-snapper.mjs`.

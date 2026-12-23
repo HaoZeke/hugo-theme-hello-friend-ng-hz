@@ -13,10 +13,12 @@ import {
   mediaType,
   valuesOf,
   withClass,
+  withRelation,
   withTag,
-  wordsOf,
 } from "../elements.ts";
+import { loadsOf } from "./loads.ts";
 import { checkMarkup } from "./markup.ts";
+import { checkPolicy } from "./policy.ts";
 import { type SeriesLinks, readSeries } from "./series.ts";
 import type { Report, Site } from "./site.ts";
 
@@ -25,10 +27,12 @@ export interface Content {
   ids: Set<string>;
   /** Where the links lead, as it is written. */
   links: string[];
-  /** Where the links lead, and where the scripts, images, media, styles and feeds are. */
+  /** Where the links lead, and where the feeds and everything that a browser loads are. */
   addresses: Set<string>;
   /** The paths of styles on this site. */
   stylesheets: string[];
+  /** The paths of web manifests on this site. */
+  manifests: string[];
   /** The paths of OPML files on this site. */
   opmlFiles: string[];
   /** The links in a list of sites. */
@@ -59,6 +63,7 @@ export function readPage(path: string, prefix: string, site: Site): Page {
   if (withTag(elements, "main").length !== 1 || headings.length !== 1 || !title) {
     report("expected one main and one named h1");
   }
+  checkPolicy(elements, path, site);
   const place = withoutLanguage(path, prefix);
   const isArchive = /^\/series\/[^/]+\/$/.test(place);
   const isArticle = isArticlePath(place, sections);
@@ -74,20 +79,19 @@ function isArticlePath(path: string, sections: string[]): boolean {
 
 /** Reads the content of a page. Messages have the name in them, and relative links start there. */
 export function readContent(elements: Element[], name: string, site: Site, isArchive = false): Content {
-  checkMarkup(elements, (reason) => site.report(name, reason));
+  checkMarkup(elements, site.options, (reason) => site.report(name, reason));
   const target = (link: Element): Target => targetOf(link, name, site);
+  const targets = (related: Element[]): string[] => related.flatMap((link) => target(link) ?? []);
   const links = valuesOf(withTag(elements, "a"), "href");
-  const media = valuesOf(withTag(elements, "script", "img", "source", "audio", "video"), "src");
-  const related = withTag(elements, "link");
-  const stylesheets = related.filter((link) => hasRelation(link, "stylesheet"));
-  const feeds = related.filter((link) => hasRelation(link, "alternate") && FEED_TYPES.includes(mediaType(link)));
-  const opmlFeeds = feeds.filter((link) => mediaType(link) === OPML);
+  const loads = loadsOf(elements).map(({ address }) => address);
+  const feeds = withRelation(elements, "alternate").filter((link) => FEED_TYPES.includes(mediaType(link)));
   return {
     ids: new Set(valuesOf(elements, "id")),
     links,
-    addresses: new Set([...links, ...media, ...valuesOf([...stylesheets, ...feeds], "href")]),
-    stylesheets: stylesheets.flatMap((link) => target(link) ?? []),
-    opmlFiles: opmlFeeds.flatMap((link) => target(link) ?? []),
+    addresses: new Set([...links, ...loads, ...valuesOf(feeds, "href")]),
+    stylesheets: targets(withRelation(elements, "stylesheet")),
+    manifests: targets(withRelation(elements, "manifest")),
+    opmlFiles: targets(feeds.filter((link) => mediaType(link) === OPML)),
     directory: withClass(elements, "directory-list").flatMap(linksIn).map((link) => ({
       href: attribute(link, "href") ?? "",
       target: target(link),
@@ -97,10 +101,6 @@ export function readContent(elements: Element[], name: string, site: Site, isArc
     series: readSeries(elements, name, isArchive, site),
     code: readCodeLinks(elements, name, site),
   };
-}
-
-function hasRelation(link: Element, relation: string): boolean {
-  return wordsOf(link, "rel").some((word) => word.toLowerCase() === relation);
 }
 
 function readTopics(elements: Element[], target: (link: Element) => Target): Map<string, string> {
