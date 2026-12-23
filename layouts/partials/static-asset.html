@@ -38,8 +38,13 @@
       {{- $url = $asset.RelPermalink -}}
     {{- else -}}
       {{- $file := printf "static/%s" $clean -}}
-      {{- if and (fileExists $file) (strings.HasSuffix (lower $clean) ".svg") -}}
-        {{- $asset := resources.FromString $clean (readFile $file) | resources.Minify | resources.Fingerprint -}}
+      {{- $isPicture := eq $ext ".svg" -}}
+      {{- /* Under one and the same address, a changed file would wait until the old one has left every cache. */ -}}
+      {{- /* `hugo server` does not render the pages again after a change in static/, so it keeps the plain address. */ -}}
+      {{- if and (in $fingerprintExts $ext) (or $isPicture (not hugo.IsServer)) (fileExists $file) -}}
+        {{- $asset := resources.FromString $clean (readFile $file) -}}
+        {{- if $isPicture -}}{{- $asset = $asset | resources.Minify -}}{{- end -}}
+        {{- $asset = $asset | resources.Fingerprint -}}
         {{- $url = $asset.RelPermalink -}}
       {{- else -}}
         {{- $url = $clean | relURL -}}

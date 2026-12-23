@@ -406,7 +406,8 @@ Append site-specific assets without modifying `head.html` or `javascript.html`. 
 Paths are resolved through `layouts/partials/static-asset.html`:
 
 - Files found in `assets/` are automatically fingerprinted (`resources.Fingerprint`) and served from their fingerprinted `RelPermalink`.
-- Site-relative paths under `static/` are passed through `relURL` so subpath deployments work without hardcoding the base path.
+- A style sheet, a script, or an SVG picture in `static/` is published once more, in the same folder, under a name with its checksum, and the page uses that name. After a change, no browser and no CDN goes on with the old file. `hugo server` uses the plain names of style sheets and scripts.
+- Other site-relative paths under `static/` are passed through `relURL` so subpath deployments work without hardcoding the base path.
 - `https://` URLs are validated (no embedded credentials) and emitted with `crossorigin="anonymous" referrerpolicy="no-referrer"`, with optional canonical SRI via `integrity`.
 
 | Field | Applies to | Default | Description |
