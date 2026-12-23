@@ -291,6 +291,32 @@ jobs:
           grep -q 'The latest 2 entries in full' "$site/public/feeds/index.html"
           test "$(count 'params.rss.fullText = false')" -eq 0
 
+      - name: Verify that share links carry the title and the address
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts"
+          printf '%s\n' 'baseURL = "https://example.com/"' '[params.sharing]' 'via = "@demo"' \
+            'networks = ["bluesky", "mastodon", "linkedin", "reddit", "hn", "x", "facebook", "whatsapp", "email", "copy"]' \
+            > "$site/hugo.toml"
+          printf '%s\n' '---' "title: 'C# & C++: 100%'" 'date: 2026-01-01' '---' 'Text.' > "$site/content/posts/post.md"
+          hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
+          title='C%23%20%26%20C%2b%2b%3a%20100%25'
+          url='https%3a%2f%2fexample.com%2fposts%2fpost%2f'
+          text="$title%20%e2%80%94%20%40demo%20$url"
+          links="$(grep -o '<a class="sharing-icons__item[^>]*' "$site/public/posts/post/index.html" \
+            | sed -E 's/.* href="([^"]*)".*/\1/; s/&amp;/\&/g')"
+          test "$links" = "$(printf '%s\n' \
+            "https://bsky.app/intent/compose?text=$text" \
+            "https://mastodonshare.com/?text=$title&url=$url" \
+            "https://www.linkedin.com/sharing/share-offsite/?url=$url" \
+            "https://www.reddit.com/submit?url=$url&title=$title" \
+            "https://news.ycombinator.com/submitlink?u=$url&t=$title" \
+            "https://x.com/intent/tweet?text=$title&url=$url&via=demo" \
+            "https://www.facebook.com/sharer/sharer.php?u=$url" \
+            "https://api.whatsapp.com/send?text=$text" \
+            "mailto:?subject=$title&body=$url")"
+
       - name: Verify the warning about scripts of a site with an old name
         run: |
           set -euo pipefail
