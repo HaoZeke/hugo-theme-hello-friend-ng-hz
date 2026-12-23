@@ -200,6 +200,7 @@
         .meerkat-controls,
         .ook-shelf__controls,
         .search-container,
+        .search-container[hidden] ~ .search-suggestions,
         .sembr-inline-toggle,
         .sharing-icons__item--copy,
         .ook-tools > button,
