@@ -9,6 +9,7 @@ import { type Chrome, startChrome } from "./chrome.ts";
 import type { AnyTab } from "./driver.ts";
 import { type Firefox, startFirefox } from "./firefox.ts";
 import { openSite, skip } from "./site.ts";
+import { brokenFormulas } from "./texts.ts";
 
 const site = await openSite();
 const browsers = { Chrome: await startChrome(site.origin), Firefox: await startFirefox(site.origin) };
@@ -120,6 +121,7 @@ for (const [name, browser] of Object.entries(browsers)) {
     await tab.click(ARTICLE_LINK);
     await tab.until(isOnPage, article);
     assert.deepEqual(await lookOf(tab), before);
+    assert.deepEqual(await tab.run(brokenFormulas), []);
     assert.deepEqual(await tab.run(lostFiles), []);
 
     // The other article comes when there is a connection again, at the address that the reader is on.
