@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.10.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.9.0..v4.10.0) - 2026-12-24
+#### Features
+- (**check-site**) look for the copies in Markdown - ([91bd2e0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/91bd2e0f7a69d40f68dfd9adbbac4216b03c4e93)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**markdown**) lead from each page to its copy - ([f3d4c35](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f3d4c35ca6c34557f6dbbbc2d59f5401d8aef79e)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**markdown**) write each article and the whole site in Markdown - ([b3db7d8](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b3db7d81f3d58b2d379b62574056935cbdc105db)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**markdown**) turn the content of an article into Markdown - ([f213616](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f2136160d31b02d026ad4573f46a5931f4a4b171)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**sharing**) offer the copy in Markdown - ([0a9342d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/0a9342dc3b2781f4c8a2be5797dd06844a4e6594)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**markdown**) describe the copies of pages - ([68ee48f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/68ee48f6702ff0824267556f0d175d9ef6e6276a)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Refactoring
+- (**scripts**) share what reads and compares parts of a page - ([2636add](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2636add8141decb028da549f36cd98ae6de30a16)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.9.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.8.0..v4.9.0) - 2026-12-24
 #### Features
 - (**math**) let a site have its own copy of MathJax - ([080dc9d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/080dc9d7196661a61f9d47f134b386cf6b343f29)) - [@HaoZeke](https://github.com/HaoZeke)
