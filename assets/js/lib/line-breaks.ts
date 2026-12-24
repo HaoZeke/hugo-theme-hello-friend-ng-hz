@@ -27,6 +27,7 @@ export const NO_TEXT = [
   "#search-results",
   ".no-sembr",
   ".archive-filter",
+  ".article-fact",
   ".article-terms",
   ".babbler-comments",
   ".babbler-exports",

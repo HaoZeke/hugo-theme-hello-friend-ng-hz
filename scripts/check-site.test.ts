@@ -718,8 +718,9 @@ test("the JSON feed has as many items as the site says, or some of the articles"
   for (const limit of ["0", "1"]) assert.deepEqual(problemsOf(FEED.items, "--feed-limit", limit), [wrongCount]);
 });
 
-test("an RSS feed has a stylesheet, and items that lead to pages of the site", () => {
+test("an RSS feed has a stylesheet, its own address, and items that lead to pages of the site", () => {
   const attributes = "/index.xml: invalid <?xml-stylesheet?> attributes";
+  const self = (address: string): string => `<channel><atom:link href="${address}" rel="self"/>`;
   const link = `<link>${HOST}/posts/a/</link>`;
   const creator = "Ada</dc:creator></item>";
   checkChanges("/index.xml", [
@@ -730,6 +731,11 @@ test("an RSS feed has a stylesheet, and items that lead to pages of the site", (
     ['type="text/xsl" href="/rss.xsl"', "href = '&#x2F;rss.xsl' type = 'TEXT/XSL'"],
     ["/rss.xsl", "/a&amp;b.xsl", "/index.xml: missing XSLT stylesheet /a&b.xsl"],
     ["/rss.xsl", "//other.example/a.xsl", "/index.xml: missing XSLT stylesheet //other.example/a.xsl"],
+    ["<channel>", self(`${HOST}/index.xml`)],
+    ["<channel>", self(`${HOST}/posts/index.xml`), `/index.xml: wrong self link ${HOST}/posts/index.xml`],
+    ["<channel>", self("https://a.example/index.xml"), "/index.xml: wrong self link https://a.example/index.xml"],
+    ["<channel>", self(""), "/index.xml: wrong self link "],
+    ["<channel>", '<channel><atom:link href="https://hub.example/" rel="hub"/>'],
     [link, "", "/index.xml: missing item link"],
     [link, "<link>https://[</link>", "/index.xml: invalid item link"],
     [link, "<link>/posts/a/</link>", "/index.xml: invalid item link"],
@@ -758,6 +764,7 @@ test("markup that an RSS item quotes says nothing about the item", () => {
     "<content:encoded><![CDATA[</item><link>/b</link><category></category>]]></content:encoded>",
     "<description><![CDATA[<dc:creator>Emmy</dc:creator>]]></description>",
     "<description><dc:creator>Emmy</dc:creator><category></category></description>",
+    '<description><atom:link href="https://a.example/index.xml" rel="self"/></description>',
   ];
   checkChanges("/posts/index.xml", quotes.map((quote) => [start, start.replace("<link>", `${quote}<link>`)]));
   const creator = "<dc:creator>Ada</dc:creator>";

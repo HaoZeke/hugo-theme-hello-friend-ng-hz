@@ -97,8 +97,7 @@
     text-decoration: none;
     text-underline-offset: 0.18em;
 
-    &:hover,
-    &:focus-visible {
+    &:any-link:is(:hover, :focus-visible) {
       color: var(--link);
       text-decoration: underline;
     }
@@ -134,6 +133,12 @@
     max-inline-size: 67ch;
     font-size: 0.9rem;
     color: var(--fg-secondary);
+
+    a {
+      color: var(--link);
+      text-decoration: underline;
+      text-underline-offset: 0.18em;
+    }
   }
 
   .directory-item__meta {

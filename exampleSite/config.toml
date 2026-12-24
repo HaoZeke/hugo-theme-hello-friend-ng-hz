@@ -121,6 +121,9 @@ enableMissingTranslationPlaceholders = false
   postPdf = false
   # What others may do with the texts. It is in the footer, in the head of each page, and in the feeds.
   license = "CC BY-NC 4.0"
+  # Optional: a WebSub hub, which tells readers at once about a new article. scripts/notify-hub.ts has to
+  # tell it after each deployment which feeds have changed.
+  # webSubHub = "https://pubsubhubbub.appspot.com/"
   # Links each page to a copy of itself in Markdown. scripts/write-markdown.ts writes the copies into the built site.
   markdownCopy = true
   praiseNetlify = false
@@ -279,6 +282,18 @@ enableMissingTranslationPlaceholders = false
 #   theme = "photon-dark"
 #   repo = "owner/repo"
 #   label = "comments"
+
+# The ways to follow the site besides its feeds, below each article and on the feeds page.
+# "{feed}" stands for the address of the RSS feed.
+[[params.follow]]
+  name = "Mail"
+  url = "https://feedmail.org/subscriptions/new?url={feed}"
+  note = "[FeedMail](https://feedmail.org/) sends you each new article. This site does not get your address."
+
+[[params.follow]]
+  name = "Mastodon"
+  url = "https://mastodon.social/@example"
+  address = "@example@mastodon.social"
 
 # Social icons
 [[params.social]]

@@ -7,7 +7,7 @@ import { parseArgs } from "node:util";
 import { isCommand, messageOf, runCommand, siteAddress, wholeNumber } from "./lib/command.ts";
 import { readEntries, writeEntries } from "./lib/data-file.ts";
 import { type Element, attribute, elementsIn, labelOf, valuesOf, withClass, withTag } from "./lib/elements.ts";
-import { htmlFilesIn } from "./lib/files.ts";
+import { filesIn } from "./lib/files.ts";
 import { webAddress } from "./lib/html-tags.ts";
 import { type Parser, loadParser } from "./lib/html.ts";
 import { type Summary, nextAddress, summaryOfPage, summaryOfWork } from "./lib/page-summary.ts";
@@ -185,7 +185,7 @@ function linksIn({ publicDir, siteUrl, skip }: Options, { parse }: Parser): Map<
   const { origin } = new URL(siteUrl);
   const isSkipped = (host: string): boolean => skip.some((name) => host === name || host.endsWith(`.${name}`));
   const links = new Map<string, Place>();
-  for (const path of htmlFilesIn(publicDir)) {
+  for (const path of filesIn(publicDir, ".html")) {
     const html = readFileSync(path, "utf8");
     if (!html.includes("/link-previews.")) continue; // This page has no previews.
     const elements = elementsIn(parse(html));

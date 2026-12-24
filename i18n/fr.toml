@@ -30,6 +30,12 @@ other = "Lire d'autres articles"
 [feeds]
 other = "Flux"
 
+[follow]
+other = "Suivre"
+
+[followOtherwise]
+other = "Autres façons de suivre ce site"
+
 
 # Alerts
 #

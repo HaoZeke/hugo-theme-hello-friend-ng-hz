@@ -205,6 +205,25 @@
   </section>
   {{- end }}
 
+  {{- with partial "follow-ways.html" . }}
+  <section class="directory-group" aria-labelledby="feeds-other-ways">
+    <h2 id="feeds-other-ways">{{ i18n "followOtherwise" | default "Other ways to follow" }}</h2>
+    <ul class="directory-list" role="list">
+      {{- range . }}
+      <li class="directory-item">
+        <div class="directory-item__head">
+          <span class="directory-item__title">{{ .name }}</span>
+          <a class="directory-feed-link" href="{{ .url }}" rel="noopener noreferrer">{{ .address }}</a>
+        </div>
+        {{- with .note }}
+        <p class="directory-item__desc">{{ . | markdownify }}</p>
+        {{- end }}
+      </li>
+      {{- end }}
+    </ul>
+  </section>
+  {{- end }}
+
   {{- if gt (len $sectionPages) 0 }}
   <section class="directory-group" aria-labelledby="feeds-sections">
     <h2 id="feeds-sections">Sections</h2>

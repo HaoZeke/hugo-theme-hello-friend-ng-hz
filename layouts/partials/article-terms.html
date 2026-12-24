@@ -45,3 +45,6 @@
     <a href="{{ site.Params.gitUrl }}{{ .GitInfo.Hash }}"{{ if hasPrefix site.Params.gitUrl "https://" }} target="_blank"{{ end }} rel="noopener noreferrer" aria-label="Source revision {{ .GitInfo.AbbreviatedHash }}"><code>{{ .GitInfo.AbbreviatedHash }}</code></a>
   </p>
 {{- end }}
+{{- if in (partial "content-sections.html" .) .Section }}
+  {{- partialCached "follow-links.html" . }}
+{{- end }}
