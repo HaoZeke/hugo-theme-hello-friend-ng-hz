@@ -270,6 +270,10 @@ jobs:
         run: |
           for attempt in 1 2 3; do
             timeout --kill-after=10 200 npx playwright install --with-deps "${ENGINE}" && exit
+            # The package manager still runs then, and would let nobody else install anything.
+            sudo pkill -x apt-get || true
+            sleep 5
+            sudo dpkg --configure -a || true
           done
           exit 1
 
