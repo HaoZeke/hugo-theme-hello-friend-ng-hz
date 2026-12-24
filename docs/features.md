@@ -421,7 +421,11 @@ doi: "10.5281/zenodo.1234567"
 
 The article shows it below the text, and [**Cite this page**](#bibtex-citation-box-cite-this-page) names it in place of the address and in the BibTeX entry. Reference managers read it in `<meta name="citation_doi">`, and other programs in `<link rel="cite-as">`, the JSON-LD, and the RSS feed.
 
-[Rogue Scholar](https://rogue-scholar.org/) is a free archive for blogs about science. It registers a DOI for each article and keeps the full text. For this it needs a feed with the full text, texts under CC BY, and [a short form](https://rogue-scholar.org/faq) that you fill in once. After that, this command gets the DOIs, and no article needs one in its front matter:
+[Rogue Scholar](https://rogue-scholar.org/) is a free archive for blogs about science. It registers a DOI for each article and keeps the full text. For this it needs a feed with the full text, texts under CC BY, and [a short form](https://rogue-scholar.org/faq) that you fill in once.
+
+A part of your site can be a blog there as well, such as a category or a section: name the address of its page in the form. Only this part needs [CC BY](#the-license-of-an-article-license) and [a feed with the full text of all articles](#json-feed-11--configurable-rss-paramsrss) then.
+
+After that, this command gets the DOIs, and no article needs one in its front matter:
 
 ```bash
 node themes/hello-friend-ng-hz/scripts/fetch-dois.ts --site-url https://example.com
@@ -437,7 +441,7 @@ Run it before Hugo. It writes `data/dois.json`, where each DOI stands beside the
 
 A blog that is not registered gets no file. If the service does not answer, the command fails, and the file stays as it is.
 
-Rogue Scholar takes only whole blogs, and only under CC BY. Other archives take single articles, also under the other licenses of Creative Commons: [Zenodo](https://zenodo.org/) those about research, and [Knowledge Commons Works](https://works.hcommons.org/) also others. This command puts articles of your built site there, each with its light [PDF](#per-page-light--dark-pdf-export) and its [copy in Markdown](#a-copy-of-each-page-in-markdown-markdowncopy):
+Other archives take single articles, also under the other licenses of Creative Commons: [Zenodo](https://zenodo.org/) those about research, and [Knowledge Commons Works](https://works.hcommons.org/) also others. This command puts articles of your built site there, each with its light [PDF](#per-page-light--dark-pdf-export) and its [copy in Markdown](#a-copy-of-each-page-in-markdown-markdowncopy):
 
 ```bash
 export INVENIO_TOKEN=...  # a token from the settings of your account there
