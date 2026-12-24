@@ -395,7 +395,7 @@ The theme knows the licenses of [Creative Commons](https://creativecommons.org/s
   url = "/terms/"
 ```
 
-The footer of a page has its license, unless your site has a `copyright`, which takes its place. The head of each page and its JSON-LD name it for programs, and so do the RSS feed, `llms.txt`, the [copies in Markdown](#a-copy-of-each-page-in-markdown-markdowncopy), and the [EPUB books](#opt-in-epub-3-series-books-paramsepub).
+The footer of a page has its license, unless your site has a `copyright`, which takes its place. In the [EPUB books](#opt-in-epub-3-series-books-paramsepub) it is below the title of each chapter. The head of each page and its JSON-LD name it for programs, and so do the RSS feed, `llms.txt`, the [copies in Markdown](#a-copy-of-each-page-in-markdown-markdowncopy), and the metadata of the books.
 
 An article with other terms has a `license` in its front matter. `license: false` takes the license of the site away from it.
 

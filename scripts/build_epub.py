@@ -533,6 +533,7 @@ class ArticleData:
     modified: str
     canonical: str
     license: str
+    license_name: str
     language: str
     body_node: Node
 
@@ -606,6 +607,14 @@ def extract_article(site_root: Path, url_path: str, *, base_path: str = "") -> A
     if body is None:
         raise ValueError(f"Could not locate article body in {html_file}")
 
+    license_name = ""
+    if license_url:
+        # The footer names the license, or a line below the text. A link in the text may say anything.
+        in_text = {id(el) for el in body.iter_elements()}
+        for el in doc.iter_elements():
+            if el.tag == "a" and el.attr("href") == license_url and id(el) not in in_text:
+                license_name = " ".join(el.text_content().split())
+
     title = h1_title or og_title or head_title or norm_path.strip("/")
     authors = p_authors or [a.strip() for a in meta_author.split(",") if a.strip()] or ["Unknown"]
     return ArticleData(
@@ -617,6 +626,7 @@ def extract_article(site_root: Path, url_path: str, *, base_path: str = "") -> A
         modified=modified or published,
         canonical=canonical,
         license=license_url,
+        license_name=license_name or license_url,
         language=language,
         body_node=body,
     )
@@ -1170,12 +1180,17 @@ def _render_chapter_xhtml(
         if meta_parts
         else ""
     )
-    source_html = (
-        f'<p class="chapter-meta"><a href="{_xml_escape(article.canonical, is_attr=True)}">'
-        f'{_xml_escape(article.canonical)}</a></p>'
-        if article.canonical
-        else ""
-    )
+    # The address comes first, because the reader of the site takes the first link for the one to the article. A book can
+    # have chapters with different licenses, so each of them names its own.
+    source_parts = [
+        f'<a{rel} href="{_xml_escape(url, is_attr=True)}">{_xml_escape(name)}</a>'
+        for rel, url, name in (
+            ("", article.canonical, article.canonical),
+            (' rel="license"', article.license, article.license_name),
+        )
+        if url
+    ]
+    source_html = f'<p class="chapter-meta">{" · ".join(source_parts)}</p>' if source_parts else ""
 
     xhtml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
