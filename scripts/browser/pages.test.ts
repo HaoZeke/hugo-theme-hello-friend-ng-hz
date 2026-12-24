@@ -102,7 +102,7 @@ async function leaveAndComeBack(t: TestContext, tab: Tab, leave: () => Promise<v
   // It throws a page away when a script runs in it while it waits, for example to tidy up.
   assert.doesNotMatch(reasons, /JavaScriptExecution/);
   // A site that is online can have widgets for which the browser does not keep its pages.
-  if (without !== undefined) assert.ok(isKept);
+  if (without) assert.ok(isKept);
 }
 
 test("the main pages and the latest posts have no text with entity codes or with joined words", async (t) => {

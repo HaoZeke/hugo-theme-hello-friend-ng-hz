@@ -103,7 +103,7 @@ for (const [name, browser] of Object.entries(browsers)) {
   test(`${name}: an opened article opens without a connection, and the list in place of the others`, async (t) => {
     if (site.isOnline) return t.skip("The connection to a site that is online cannot be cut here");
     // Formulas need more files than anything else.
-    const article = (await site.postWith(/tex-chtml/)) || (await site.postWith(/<img/));
+    const article = (await site.postWith(/tex-chtml|<mjx-container/)) || (await site.postWith(/<img/));
     const other = site.rows.find(({ section, link }) => section === "posts" && link !== article)?.link;
     if (!article || !other) return assert.fail("The site has too few articles");
     const tab = await openTab(t, browser);
