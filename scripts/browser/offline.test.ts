@@ -1,25 +1,35 @@
 // Reading without a connection. For that the server is closed, so these tests have one of their own.
-// They run in two browsers, because each one gives a service worker other answers when nothing comes.
+// They run in Chrome and Firefox, because each browser gives a service worker other answers when nothing
+// comes, or in the engine that ENGINE names, such as webkit, which is the one of Safari.
 
 import assert from "node:assert/strict";
 import { type TestContext, after, test } from "node:test";
 import { setTimeout as pause } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
-import { type Chrome, startChrome } from "./chrome.ts";
+import { startChrome } from "./chrome.ts";
 import type { AnyTab } from "./driver.ts";
-import { type Firefox, startFirefox } from "./firefox.ts";
+import { startFirefox } from "./firefox.ts";
+import { startEngine } from "./playwright.ts";
 import { openSite, skip } from "./site.ts";
 import { brokenFormulas } from "./texts.ts";
 
+interface AnyBrowser {
+  openTab(): Promise<AnyTab>;
+  close(): Promise<void>;
+}
+
 const site = await openSite();
-const browsers = { Chrome: await startChrome(site.origin), Firefox: await startFirefox(site.origin) };
+const { ENGINE } = process.env;
+const browsers: Record<string, AnyBrowser> = ENGINE
+  ? { [ENGINE]: await startEngine(ENGINE, site.origin, "allow") }
+  : { Chrome: await startChrome(site.origin), Firefox: await startFirefox(site.origin) };
 after(async () => {
   for (const browser of Object.values(browsers)) await browser.close();
   site.close();
 });
 
 /** Opens a tab for a test. The site can be reached again when the test ends. */
-async function openTab(t: TestContext, browser: Chrome | Firefox): Promise<AnyTab> {
+async function openTab(t: TestContext, browser: AnyBrowser): Promise<AnyTab> {
   const tab = await browser.openTab();
   // While one page fades into the next one, a click reaches neither of them.
   await tab.reduceMotion();
@@ -58,6 +68,9 @@ const isStored = async (path = location.pathname): Promise<boolean> => {
   return needed.length > 0 && stored.every(Boolean);
 };
 
+const hasWorker = async (): Promise<boolean> =>
+  (await navigator.serviceWorker.getRegistration())?.active?.state === "activated";
+
 /** The book that stands first on the shelf. */
 const firstBook = (): { path: string; title: string } | null => {
   const { readerBook = "", title = "" } = document.querySelector<HTMLElement>("[data-reader-book]")?.dataset ?? {};
@@ -80,8 +93,9 @@ const isComplete = (): boolean => {
 const look = () => {
   const heading = document.querySelector("h1");
   const { height = 0 } = document.querySelector(".post-content")?.getBoundingClientRect() ?? {};
-  // While a web font is on its way, a font of the system can stand in for it, see _fonts.scss.
-  const fonts = [...document.fonts].filter(({ family }) => !/ fallback$/i.test(family));
+  // While a web font is on its way, a font of the system can stand in for it, see _fonts.scss. Some versions
+  // of WebKit put quotes around such a name.
+  const fonts = [...document.fonts].filter(({ family }) => !/ fallback"?$/i.test(family));
   return {
     title: heading?.textContent?.trim(),
     color: heading && getComputedStyle(heading).color,
@@ -102,14 +116,26 @@ async function lookOf(tab: AnyTab): Promise<ReturnType<typeof look>> {
   }
 }
 
-/** The files of the site that the page has asked for and not got. */
-const lostFiles = (): string[] => {
+const loadedFiles = (): string[] =>
+  performance.getEntriesByType("resource").map(({ name }) => new URL(name).pathname);
+
+/**
+ * The files of the site that the page has asked for and not got. A picture that the page had not loaded
+ * before is not one of them: a browser can ask for those further down sooner when the connection is bad.
+ */
+const lostFiles = async (loadedBefore: string[]): Promise<string[]> => {
   const files = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
-  return files
-    .filter(({ name, responseStatus }) => name.startsWith(`${location.origin}/`) && responseStatus !== 200)
-    .map(({ name }) => new URL(name).pathname)
+  const lost: string[] = [];
+  for (const { name, responseStatus } of files) {
+    const { origin, pathname } = new URL(name);
     // Firefox looks for this icon on every site, also where no page names it.
-    .filter((path) => path !== "/favicon.ico");
+    if (origin !== location.origin || pathname === "/favicon.ico") continue;
+    // WebKit does not tell the status. Without a connection, only what the browser has stored can come.
+    const hasCome = responseStatus === undefined ? await caches.match(name) : responseStatus === 200;
+    const isNewPicture = /\.(?:avif|gif|jpe?g|png|svg|webp)$/.test(pathname) && !loadedBefore.includes(pathname);
+    if (!hasCome && !isNewPicture) lost.push(pathname);
+  }
+  return lost;
 };
 
 for (const [name, browser] of Object.entries(browsers)) {
@@ -124,6 +150,7 @@ for (const [name, browser] of Object.entries(browsers)) {
     if (!(await shows(tab, LIST_LINK))) return skip(t, "page for reading without a connection");
     const before = await lookOf(tab);
     await tab.until(isStored);
+    const loaded = await tab.run(loadedFiles);
 
     site.close();
     await tab.go(other);
@@ -134,7 +161,7 @@ for (const [name, browser] of Object.entries(browsers)) {
     await tab.until(isOnPage, article);
     assert.deepEqual(await lookOf(tab), before);
     assert.deepEqual(await tab.run(brokenFormulas), []);
-    assert.deepEqual(await tab.run(lostFiles), []);
+    assert.deepEqual(await tab.run(lostFiles, loaded), []);
 
     // The other article comes when there is a connection again, at the address that the reader is on.
     await tab.go(other);
@@ -152,12 +179,15 @@ for (const [name, browser] of Object.entries(browsers)) {
     const book = await tab.run(firstBook);
     if (!book) return skip(t, "book to read");
     if (!(await shows(tab, LIST_LINK))) return skip(t, "page for reading without a connection");
+    // WebKit 26.0 and older versions never finish with a worker whose first page is left before it runs.
+    await tab.until(hasWorker);
     await tab.go(book.path);
     await tab.until(isBookOpen);
     await tab.click("[data-reader-next]");
     const before = await lookOf(tab);
     assert.equal(await tab.run(pageInBook), 2);
     await tab.until(isStored, book.path);
+    const loaded = await tab.run(loadedFiles);
 
     site.close();
     await tab.go("/");
@@ -168,7 +198,7 @@ for (const [name, browser] of Object.entries(browsers)) {
     assert.deepEqual(await lookOf(tab), before);
     assert.equal(await tab.run(pageInBook), 2);
     assert.deepEqual(await tab.run(brokenFormulas), []);
-    assert.deepEqual(await tab.run(lostFiles), []);
+    assert.deepEqual(await tab.run(lostFiles, loaded), []);
     assert.deepEqual(tab.problems, []);
   });
 
