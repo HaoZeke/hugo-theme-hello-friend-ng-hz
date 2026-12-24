@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       site:
-        description: Address of a site that is online, to open it in Chrome as well
+        description: Address of a site that is online, to open it in the browsers as well
 
 permissions:
   contents: read
@@ -133,7 +133,7 @@ jobs:
           note five-lines 'Whatever a comprehensive misunderstanding of straightforward recommendations contributes to unsatisfactory implementations, and how a conversation corrects it'
           echo 'HUGO_PARAMS_SEARCH_SEARCHABLESECTIONS=["posts", "notes"]' >> "${GITHUB_ENV}"
 
-      - name: Give exampleSite a copy of MathJax with the parts that the guide names, because Chrome reaches no other host
+      - name: Give exampleSite a copy of MathJax with the parts that the guide names, because the browsers reach no other host
         run: |
           set -euo pipefail
           sed -nE 's|^.*"(node_modules/[^"]+)".*"(assets/mathjax/[^"]+)".*$|\1 \2|p' docs/features.md | while read -r source target; do
@@ -186,13 +186,13 @@ jobs:
           python3 scripts/build_epub.py --site exampleSite/public-docsearch --all-series --out-dir exampleSite/public-docsearch/epub
           node scripts/prepare-snapper.ts exampleSite/public-docsearch --wasm scripts/test-support/snapper
 
-      - name: Open the site with the command palette in Chrome
+      - name: Open the site with the command palette in the browsers
         run: SITE=exampleSite/public WITHOUT=DocSearch npm run test:browser
 
-      - name: Open the site with DocSearch in Chrome
+      - name: Open the site with DocSearch in the browsers
         run: SITE=exampleSite/public-docsearch WITHOUT="command palette" npm run test:browser
 
-      - name: Open a site that is online in Chrome
+      - name: Open a site that is online in the browsers
         if: inputs.site
         env:
           SITE: ${{ inputs.site }}

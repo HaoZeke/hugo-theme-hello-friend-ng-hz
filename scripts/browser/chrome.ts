@@ -5,8 +5,9 @@ import { once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Readable } from "node:stream";
-import { setTimeout as pause } from "node:timers/promises";
+import { type AnyTab, type Fields, type Point, type Send, addressIn, connect, pointOn, waitIn } from "./driver.ts";
+
+export type { Point } from "./driver.ts";
 
 export interface Chrome {
   /** Opens a tab that shares no storage and no cache with the others. */
@@ -14,33 +15,20 @@ export interface Chrome {
   close(): Promise<void>;
 }
 
-export interface Tab {
+export interface Tab extends AnyTab {
   /** Every address that the tab has requested. */
   requests: string[];
-  /** Errors in scripts, and what the browser reports itself, for example against the content security policy. */
-  problems: string[];
   /** Why Chrome had not kept a page for the Back button. One entry for each time that it had to load it again. */
   reloads: string[];
   /** Opens a path of the site and waits until the page has loaded, or only until it is painted. */
   go(path: string, stage?: "loaded" | "painted"): Promise<void>;
   /** Goes back one page. Use until() to wait for it. */
   back(): Promise<void>;
-  /** Runs a function in the page. It can use its arguments, but nothing else from outside. */
-  run<Args extends unknown[], Result>(
-    code: (...args: Args) => Result,
-    ...args: Args
-  ): Promise<Awaited<Result>>;
   /** The names that a screen reader has for the elements with a role, such as "heading". */
   namesOf(role: string): Promise<string[]>;
-  /** Waits until a function that runs in the page returns true. */
-  until<Args extends unknown[]>(
-    isTrue: (...args: Args) => boolean | Promise<boolean>,
-    ...args: Args
-  ): Promise<void>;
   press(key: keyof typeof KEYS, options?: { ctrlKey?: boolean }): Promise<void>;
   /** Enters text where the focus is. */
   type(text: string): Promise<void>;
-  click(selector: string): Promise<void>;
   /** Moves the mouse onto an element. */
   hover(selector: string): Promise<void>;
   /** Turns the wheel of the mouse over an element, down by so many pixels. */
@@ -57,18 +45,10 @@ export interface Tab {
   holdScripts(isHeld: (address: string) => boolean): Promise<() => Promise<void>>;
   /** Frees what no page needs any more. The browser does this now and then. */
   collectGarbage(): Promise<void>;
-  /** Asks pages for less motion, as a reader can do for the whole computer. What is open is then visible at once. */
-  reduceMotion(): Promise<void>;
   /** Shows pages in the few colors that a reader has chosen for the whole computer. */
   forceColors(): Promise<void>;
   /** Shows the page as it is on paper, or on the screen again. */
   showAsPrinted(isPrinted: boolean): Promise<void>;
-  close(): Promise<void>;
-}
-
-export interface Point {
-  x: number;
-  y: number;
 }
 
 const KEYS = {
@@ -94,13 +74,8 @@ const KEYS = {
   r: { code: "KeyR", windowsVirtualKeyCode: 82, text: "r" },
 };
 const CONTROL = 2;
-/** How long something in the page can take, in milliseconds. R alone needs some seconds to start. */
-const PATIENCE = 20_000;
 
-// The protocol has hundreds of messages, and few of their fields are used here.
-type Fields = any;
 type Listener = (event: string, params: Fields) => void;
-type Send = (method: string, params?: object, sessionId?: string) => Promise<Fields>;
 
 /** Starts Chrome for one site. CHROME names the program, and CHROME_FLAGS adds to its arguments. */
 export async function startChrome(origin: string): Promise<Chrome> {
@@ -120,7 +95,11 @@ export async function startChrome(origin: string): Promise<Chrome> {
     ],
     { stdio: ["ignore", "ignore", "pipe"] },
   );
-  const { send, listeners, disconnect } = await connect(await debuggerAddress(program.stderr));
+  const listeners = new Map<string | undefined, Listener>();
+  const { send, disconnect } = await connect(
+    await addressIn(program.stderr, /DevTools listening on (ws:\S+)/),
+    (event, params, sessionId) => listeners.get(sessionId)?.(event, params),
+  );
   return {
     openTab: () => openTab(origin, send, listeners),
     close: async () => {
@@ -134,43 +113,7 @@ export async function startChrome(origin: string): Promise<Chrome> {
   };
 }
 
-function debuggerAddress(output: Readable): Promise<string> {
-  let text = "";
-  return new Promise((resolve, reject) => {
-    output.on("data", (chunk) => {
-      text += chunk;
-      const address = /DevTools listening on (ws:\S+)/.exec(text)?.[1];
-      if (address) resolve(address);
-    });
-    output.on("end", () => reject(new Error(`Chrome did not start: ${text}`)));
-  });
-}
-
-async function connect(address: string) {
-  const calls = new Map<number, { resolve: (result: Fields) => void; reject: (error: Error) => void }>();
-  const listeners = new Map<string, Listener>();
-  const socket = new WebSocket(address);
-  socket.addEventListener("message", ({ data }) => {
-    const { id, sessionId, method, params, result, error } = JSON.parse(data);
-    if (method) listeners.get(sessionId)?.(method, params);
-    const call = calls.get(id);
-    calls.delete(id);
-    if (error) call?.reject(new Error(error.message));
-    else call?.resolve(result);
-  });
-  await once(socket, "open");
-
-  let lastId = 0;
-  const send: Send = (method, params = {}, sessionId) =>
-    new Promise((resolve, reject) => {
-      lastId += 1;
-      calls.set(lastId, { resolve, reject });
-      socket.send(JSON.stringify({ id: lastId, method, params, sessionId }));
-    });
-  return { send, listeners, disconnect: () => socket.close() };
-}
-
-async function openTab(origin: string, send: Send, listeners: Map<string, Listener>): Promise<Tab> {
+async function openTab(origin: string, send: Send, listeners: Map<string | undefined, Listener>): Promise<Tab> {
   const { browserContextId } = await send("Target.createBrowserContext");
   const { targetId } = await send("Target.createTarget", { url: "about:blank", browserContextId });
   const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
@@ -207,42 +150,7 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
     return result.value;
   };
-
-  const until: Tab["until"] = async (isTrue, ...args) => {
-    const end = performance.now() + PATIENCE;
-    // A page that is being replaced cannot answer. The next one can.
-    while (!(await run(isTrue, ...args).catch(() => false))) {
-      if (performance.now() > end) {
-        const page = await run(() => {
-          const fields = [...document.querySelectorAll("input")].map(({ id, value }) => `${id}: ${value}`);
-          return [location.href, ...fields, document.body.innerText].join("\n");
-        });
-        throw new Error(`Still not true after ${PATIENCE} ms: ${isTrue}\n${JSON.stringify(args)}\n${page}`);
-      }
-      await pause(50);
-    }
-  };
-
-  /**
-   * Scrolls an element to the middle of the window, and returns a point on its first line. A part of
-   * the page that comes into view for the first time can get another size then, and move what is
-   * below it. So this waits until the element stays in its place.
-   */
-  const pointOn = (selector: string): Promise<Point> =>
-    run(async (wanted) => {
-      const element = document.querySelector(wanted);
-      for (let last = { x: Number.NaN, y: Number.NaN }; ; ) {
-        element?.scrollIntoView({ block: "center", behavior: "instant" });
-        const box = element?.getClientRects()[0];
-        if (!box) throw new Error(`No ${wanted} is shown`);
-        const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-        if (point.x === last.x && point.y === last.y) return point;
-        last = point;
-        // The browser finds the new part in the first frame, and gives it its size in the second one,
-        // after the scripts of that frame. Only the third one sees where the element has gone.
-        for (let frame = 0; frame < 3; frame += 1) await new Promise(requestAnimationFrame);
-      }
-    }, selector);
+  const until = waitIn(run);
 
   return {
     requests,
@@ -277,16 +185,16 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
     },
     type: (text) => call("Input.insertText", { text }),
     click: async (selector) => {
-      const point = await pointOn(selector);
+      const point = await pointOn(run, selector);
       for (const type of ["mousePressed", "mouseReleased"]) {
         await call("Input.dispatchMouseEvent", { type, ...point, button: "left", clickCount: 1 });
       }
     },
     hover: async (selector) => {
-      await call("Input.dispatchMouseEvent", { type: "mouseMoved", ...(await pointOn(selector)) });
+      await call("Input.dispatchMouseEvent", { type: "mouseMoved", ...(await pointOn(run, selector)) });
     },
     wheel: async (selector, down) => {
-      const point = await pointOn(selector);
+      const point = await pointOn(run, selector);
       await call("Input.dispatchMouseEvent", { type: "mouseWheel", ...point, deltaX: 0, deltaY: down });
     },
     drag: async (from, to) => {

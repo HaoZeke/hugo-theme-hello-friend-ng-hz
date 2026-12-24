@@ -134,6 +134,7 @@ export async function startWorker(t: TestContext, script = "service-worker.ts"):
       },
     });
     return answer?.then((response) => {
+      if (response.type === "error") throw new TypeError("The worker has answered with an error");
       if (request.mode === "navigate" && response.redirected) {
         throw new TypeError("Browsers refuse to open a page with an answer that says it was redirected");
       }
