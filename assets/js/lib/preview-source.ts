@@ -1,6 +1,7 @@
 // What a link leads to, in short: the start of another page of this site, or a part of a page.
 
 import { append, fragmentTarget, isShown } from "./dom.ts";
+import { addFormulaStyles } from "./formula-styles.ts";
 import { once } from "./once.ts";
 import { collapse, headingText } from "./text.ts";
 import { localizedUrl, trustedOrigins, webUrl } from "./urls.ts";
@@ -55,6 +56,8 @@ const NOT_COPIED = [
 ];
 /** Formulas in TeX, which MathJax sets on their own page only. */
 const TEX = /\\\(|\\\[|\$\$/;
+/** A formula that was drawn when the site was built. */
+const DRAWN = "mjx-container";
 
 const TIMEOUT = 8000;
 /** A section ends after the block that reaches this many characters. */
@@ -90,7 +93,10 @@ export function previewSource(): PreviewSource {
       if (!address) return undefined;
       if (isThisPage(address)) return partOf({ page: document, address: location.href }, address.hash);
       const page = await load(`${address.origin}${address.pathname}`);
-      return page && (partOf(page, address.hash) ?? startOf(page));
+      if (!page) return undefined;
+      const part = partOf(page, address.hash);
+      const isReady = !part?.content.some(isDrawn) || (await addFormulaStyles(page.page, page.address));
+      return (isReady && part) || startOf(page);
     },
   };
 }
@@ -222,6 +228,10 @@ function hasTeX(node: Node): boolean {
   if (!(node instanceof Element)) return TEX.test(node.textContent ?? "");
   if (node.matches("pre, code")) return false;
   return [...node.childNodes].some(hasTeX);
+}
+
+function isDrawn(node: Node): boolean {
+  return node instanceof Element && (node.matches(DRAWN) || node.querySelector(DRAWN) !== null);
 }
 
 function isEmpty(element: Element): boolean {
