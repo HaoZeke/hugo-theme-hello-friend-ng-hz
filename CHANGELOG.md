@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.18.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.18.0..v4.18.1) - 2026-12-24
+#### Bug Fixes
+- (**fonts**) lay a text out again when its fonts have come, in Safari too - ([3130d43](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/3130d434d1a93fcdec1eeeeff1fe8c9f2434d01c)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**math**) let a wide formula scroll in a fold, in older browsers too - ([3157cdb](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/3157cdb9891b2b489423c57a0c74d9efa1d7dae4)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) keep the size of the buttons right when the window gets wider - ([04516ad](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/04516ad79bc9b627c80ff2a102b9ed63f0256c94)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) show all pages of a chapter in Safari before 26.2 - ([9707be5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9707be5aeb31cbff9d7c3aee07146777084f12ee)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**reader**) hold the web fonts back until a book is open - ([cf8df28](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/cf8df28f1df624bfe21403864207ce75a0c8bdd9)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.18.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.17.0..v4.18.0) - 2026-12-24
 #### Features
 - (**author**) name the organizations of the author by their ROR IDs - ([3cf9a99](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/3cf9a991fb80a1fab441c6a2e8ffd58c29cf1fdf)) - [@HaoZeke](https://github.com/HaoZeke)
