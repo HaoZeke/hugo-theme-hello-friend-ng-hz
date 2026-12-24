@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.20.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.19.1..v4.20.0) - 2026-12-24
+#### Features
+- (**feeds**) give a single feed settings of its own - ([22515bb](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/22515bb5c69393d603429a4a9deb8292ee5e7162)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**license**) let a category have a license for its articles - ([2a2bbc7](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2a2bbc7778d94ab31086298a7443589688518d4b)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**seo**) find the DOIs of a blog that is a part of the site - ([ae3b322](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/ae3b3224c416d6532366a5672a91a749b8130055)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**upgrading**) say what licenses and feeds change for a site - ([b494bab](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b494bab2de22511b70e20d2143e9fe199cf1f1d0)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.19.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.19.0..v4.19.1) - 2026-12-24
 #### Bug Fixes
 - (**seo**) keep half a sentence out of the archives - ([df34675](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/df34675ac27b84ffe7423902ee7df66e012358f8)) - [@HaoZeke](https://github.com/HaoZeke)
