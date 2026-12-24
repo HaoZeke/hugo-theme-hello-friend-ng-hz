@@ -4,6 +4,15 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.15 to 4.16
+
+The font for code is [in two parts](customization.md#bundled-self-hosted-fonts) now, and most pages load only the first one, a third of the whole.
+
+- **Your own `preload` in `[params.fonts]`:** If it names a font of `Cascadia`, name the first part instead, for example `/fonts/Cascadia/CascadiaCodePL-Regular-latin.woff2`. Otherwise browsers load the whole font as well.
+- **Your own `assets/scss/_fonts.scss`:** It works as before, with the whole fonts. For the parts, copy the rules for `Cascadia` and the line `@use "font_ranges";` from the theme.
+
+---
+
 ## From Version 4.14 to 4.15
 
 MathJax can [draw the formulas when you build your site](features.md#formulas-from-the-build) now, so that no page needs a script for them. A site whose build does not run the new command stays as it is.
