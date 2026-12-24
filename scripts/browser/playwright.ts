@@ -1,6 +1,7 @@
 // Firefox and WebKit, the engine of Safari, driven by Playwright with real key presses and clicks. Its tabs
 // can do what the tests of the reader need.
 
+import { createHash } from "node:crypto";
 import { setTimeout as pause } from "node:timers/promises";
 import type { Browser, Route } from "playwright";
 import type { Tab as ChromeTab } from "./chrome.ts";
@@ -16,8 +17,13 @@ export interface Engine {
 }
 
 /** What the browsers say about files that did not come, and Firefox about pages that do not fade into each other. */
-const EXPECTED =
-  /Failed to load|downloadable font|NetworkError|Cross-Origin Request|None of the .sha384|Skipped ViewTransition/i;
+const EXPECTED = /Failed to load|downloadable font|NetworkError|Cross-Origin Request|Skipped ViewTransition/i;
+
+/** Firefox also tells the checksum of what has come of such a file, which is nothing. */
+const CHECKSUMS_OF_NOTHING = ["sha256", "sha384", "sha512"].map((name) => createHash(name).digest("base64"));
+
+const isExpected = (message: string): boolean =>
+  EXPECTED.test(message) || CHECKSUMS_OF_NOTHING.some((checksum) => message.includes(checksum));
 
 /** A page hears of the mouse a little later than of a key, in milliseconds. */
 const DELAY = 60;
@@ -49,7 +55,7 @@ async function openTab(origin: string, browser: Browser): Promise<Tab> {
   page.on("request", (request) => requests.push(request.url()));
   page.on("pageerror", ({ message, stack }) => problems.push(`${message}\n${stack}`));
   page.on("console", (message) => {
-    if (message.type() === "error" && !EXPECTED.test(message.text())) problems.push(message.text());
+    if (message.type() === "error" && !isExpected(message.text())) problems.push(message.text());
   });
 
   const run: AnyTab["run"] = (code, ...args) => page.evaluate<any>(`(${code})(...${JSON.stringify(args)})`);
