@@ -341,11 +341,13 @@ const lookAtPages = (): { cut: string[]; alone: string[]; last: number } => {
     const room = part.matches(".is-wide") ? Number.parseFloat(getComputedStyle(part).paddingLeft) : 0;
     check(new DOMRect(x + room, y + room, width - 2 * room, height - 2 * room), part.outerHTML.slice(0, 80));
   }
-  // A formula in the text can go on in the next line, as words do. It has a hidden copy of its text.
+  // A formula in the text can go on in the next line, as words do. Its letters and lines are what is seen
+  // of it. It also has empty room, such as the one after an index, and a hidden copy of its text.
   const formulas = [...text.querySelectorAll("mjx-container")];
   for (const formula of formulas) {
     if (boxes.some((box) => box.contains(formula))) continue;
-    for (const line of formula.getClientRects()) check(line, formula.parentElement?.dataset.tex ?? "A formula");
+    const parts = formula.querySelectorAll("mjx-math :not(:has(*), mjx-break, mjx-mspace)");
+    for (const part of parts) check(part.getBoundingClientRect(), formula.parentElement?.dataset.tex ?? "A formula");
   }
   const texts = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
