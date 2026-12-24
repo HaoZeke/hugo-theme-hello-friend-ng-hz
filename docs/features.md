@@ -64,7 +64,7 @@ Ensure `[markup.goldmark.renderer] unsafe = true` is set in `hugo.toml` when emb
 
 Available alert classes: `.info-alert`, `.success-alert`, `.important-alert`, `.warning-alert`, `.error-alert`, and `.note-alert` (paired with `.alert`). Inline `<code>` and `<a>` inside alerts inherit high-contrast styling automatically. A lightweight `.notice--info` helper class is also available for subtle left-bordered notes.
 
-GitHub / Obsidian Markdown alert blockquotes (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`) also render automatically via `layouts/_default/_markup/render-blockquote.html` with localized headings from `i18n/*.toml` and zero raw HTML.
+GitHub / Obsidian Markdown alert blockquotes (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`) also render automatically via `layouts/_default/_markup/render-blockquote.html` with localized headings from `i18n/*.toml` and zero raw HTML. A note from Org has its title in an element with the class `.alert-heading`, which looks the same.
 
 ---
 

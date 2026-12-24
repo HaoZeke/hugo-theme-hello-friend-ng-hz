@@ -143,11 +143,14 @@
 }
 
 @layer components {
-  blockquote > :first-child {
+  // Org puts a verse into a box of its own.
+  blockquote > :first-child,
+  blockquote > .verse > :first-child {
     margin-block-start: 0;
   }
 
-  blockquote > :last-child {
+  blockquote > :last-child,
+  blockquote > .verse > :last-child {
     margin-block-end: 0;
   }
 
