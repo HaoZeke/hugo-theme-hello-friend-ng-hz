@@ -445,6 +445,7 @@ Any file you place in your site's `layouts/` or `i18n/` directory overrides the 
 | `layouts/partials/markdown-copy.html` | Choose which pages have a copy in Markdown |
 | `layouts/partials/offline.html` | Choose which pages a browser keeps for reading offline |
 | `layouts/partials/article-byline.html` | Change author, date, or reading-time presentation |
+| `layouts/partials/affiliations.html` | Choose which organizations of the author a page names for programs |
 | `layouts/partials/cite-this-page.html` | Customize BibTeX entry fields or citation format |
 | `layouts/partials/doi.html` | Choose where the DOI of a page comes from |
 | `layouts/partials/follow-links.html` | Change the line below an article with the ways to follow the site |

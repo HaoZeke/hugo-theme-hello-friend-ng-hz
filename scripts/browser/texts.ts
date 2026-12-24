@@ -33,6 +33,15 @@ export const joinedWords = (): string[] => {
   return [...heard, ...seen];
 };
 
+/** The parts of formulas in MathML that have more or fewer parts of their own than they need. */
+export const brokenFormulas = (): string[] => {
+  const needed = { mfrac: 2, mroot: 2, msub: 2, msup: 2, munder: 2, mover: 2, msubsup: 3, munderover: 3 };
+  return Object.entries(needed).flatMap(([name, count]) => {
+    const broken = [...document.querySelectorAll(name)].filter(({ childElementCount }) => childElementCount !== count);
+    return broken.map(({ outerHTML }) => outerHTML);
+  });
+};
+
 /** Text that vanishes in forced colors, because it has the color of the box that the browser puts behind it. */
 export const lostTexts = (): string[] => {
   const sample = document.body.appendChild(document.createElement("div"));
