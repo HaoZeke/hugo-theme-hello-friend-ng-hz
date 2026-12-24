@@ -973,6 +973,18 @@ const sayAll = async (): Promise<{ count: number; hidden: string[] }> => {
     const [part] = [...(CSS.highlights.get(name) ?? [])] as Range[];
     return window.isInView(part);
   };
+  /**
+   * Waits until the browser is about to draw the page. What a frame calls runs before that: formulas can
+   * have moved the text then, and the reader puts it back when the page has its new size.
+   */
+  const drawn = (): Promise<void> =>
+    new Promise((resolve) => {
+      const sizes = new ResizeObserver(() => {
+        sizes.disconnect();
+        resolve();
+      });
+      sizes.observe(document.body);
+    });
 
   const hidden: string[] = [];
   let place = placeOfView();
@@ -988,6 +1000,7 @@ const sayAll = async (): Promise<{ count: number; hidden: string[] }> => {
       place = placeOfView();
       // The browser tells the page that it has moved with the next frame.
       for (let frame = 0; frame < 2; frame += 1) await new Promise(requestAnimationFrame);
+      await drawn();
     }
     if (!isShown("reader-spoken-word")) hidden.push(`the end of "${text}"`);
     say("end");
