@@ -184,6 +184,22 @@ export async function startMathJax(script: string): Promise<MathJax> {
   };
 }
 
+/** The files of the fonts that a drawing needs. The styles name fonts for some of its classes and elements. */
+export function fontFilesFor(drawing: string, styles: string): string[] {
+  const names = new Set(
+    [...drawing.matchAll(/<([a-z][\w-]*)|\sclass="([^"]*)"/gi)].flatMap(([, tag, list = ""]) => tag ?? list.split(" ")),
+  );
+  const families = new Set<string>();
+  for (const [, selector = "", list = ""] of styles.matchAll(/^([^@\s}][^{]*) \{[^}]*?\sfont-family: ([^;}]+)/gm)) {
+    const parts = selector.replace(/\[[^\]]*\]|::[\w-]+/g, "").match(/[\w-]+/g) ?? [];
+    if (parts.every((part) => names.has(part))) {
+      for (const family of list.replace("!important", "").split(",")) families.add(family.trim());
+    }
+  }
+  const rules = styles.matchAll(/^@font-face[^{]*\{\s*font-family: ([^;]+);\s*src: url\("([^"]+)"\)/gm);
+  return [...rules].flatMap(([, family = "", file = ""]) => (families.has(family) ? file : []));
+}
+
 /** Runs a script for the settings that it leaves in window.MathJax. It finds a page with nothing on it. */
 function readSettings(script: string): Settings {
   const window: { MathJax?: Settings } = {};

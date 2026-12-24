@@ -2,13 +2,13 @@
 
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, posix, relative } from "node:path";
 import { FORMULA_STYLES } from "../assets/js/lib/formula-styles.ts";
 import { isCommand, messageOf, runCommand, siteFolder } from "./lib/command.ts";
 import { type Element, attribute, elementsIn, withRelation, withTag } from "./lib/elements.ts";
 import { filesIn, replaceFile } from "./lib/files.ts";
 import { type Parser, loadParser } from "./lib/html.ts";
-import { type Drawing, type MathJax, startMathJax } from "./lib/mathjax.ts";
+import { type Drawing, type MathJax, fontFilesFor, startMathJax } from "./lib/mathjax.ts";
 import { type Change, changeSource, placeInText } from "./lib/page-source.ts";
 
 const USAGE = `Usage: node scripts/draw-formulas.ts [publicDir]
@@ -152,13 +152,21 @@ function changesFor({ html, scripts }: Page, drawings: Drawing[], parser: Parser
 function writePages(site: string, pages: DrawnPage[], styles: string): void {
   const digest = createHash("sha256").update(styles).digest();
   const file = `css/formulas.${digest.toString("hex")}.css`;
+  // Where a file of the styles is, as seen from a page.
+  const addressOf = (name: string, root: string): string =>
+    /^(?:\/|[a-z][a-z\d+.-]*:)/i.test(name) ? name : root + posix.join(posix.dirname(file), name);
   mkdirSync(join(site, "css"), { recursive: true });
   replaceFile(join(site, file), styles);
   for (const { path, changes, link, formulas } of pages) {
     if (formulas) {
       const attributes = `href="${link.root}${file}" integrity="sha256-${digest.toString("base64")}"`;
       const tag = `<link id="${FORMULA_STYLES}" rel="stylesheet" ${attributes}>`;
-      changes.push({ start: link.at, end: link.at, text: tag });
+      // A browser would look for a font only after it has read the styles and laid out the page, and for
+      // some of them only when it has another one.
+      const fonts = fontFilesFor(changes.map(({ text }) => text).join(""), styles).map(
+        (name) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="${addressOf(name, link.root)}">`,
+      );
+      changes.push({ start: link.at, end: link.at, text: fonts.join("") + tag });
     }
     replaceFile(path, changeSource(readFileSync(path, "utf8"), changes));
   }

@@ -159,7 +159,7 @@ In a browser, MathJax cannot draw anything before its scripts are there, and unt
 node themes/hello-friend-ng-hz/scripts/draw-formulas.ts public
 ```
 
-They look the same, since each page gets what MathJax writes in a browser. But they are there from the start, also without JavaScript, and need no more than a small style sheet and the fonts.
+They look the same, since each page gets what MathJax writes in a browser. But they are there from the start, also without JavaScript, and need no more than a small style sheet and the fonts. Each page names the fonts of its formulas in its head, so that a browser loads them together with the styles.
 
 - **Packages:** The command needs Node.js 22.18 or newer, `parse5`, and `mathjax`. The theme is tested with version 4.1.3 of MathJax. Both packages can be in the `node_modules` of your site. The fonts come from where they came before: [your own copy](#your-own-copy-of-mathjax) or unpkg.com.
 - **Order:** Run it after the commands that read the text of the pages, such as those for Pagefind, for [e-books](#opt-in-epub-3-series-books-paramsepub), or for [copies in Markdown](#a-copy-of-each-page-in-markdown-markdowncopy), and before [`check-site.ts`](#scriptscheck-sitets-built-site--feed-validator). It can come before or after [`prepare-snapper.ts`](#preparing-the-pages-after-the-build).
