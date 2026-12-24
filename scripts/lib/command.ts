@@ -1,7 +1,9 @@
 // What the commands in this folder have in common.
 
 import { existsSync, realpathSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 import { webAddress } from "./html-tags.ts";
 
 /** Whether Node was started with this file. A test imports it instead, and then nothing should run. */
@@ -31,6 +33,20 @@ export async function runCommand<Options>(
   if (options) return work(options);
   console.log(usage);
   return 0;
+}
+
+/** The folder where Hugo wrote the site, for a command that works on it and has no other option. */
+export function siteFolder(argv: string[]): string | undefined {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: { help: { type: "boolean", short: "h" } },
+  });
+  if (values.help) return undefined;
+  const [folder = "public", extra] = positionals;
+  if (extra !== undefined) throw new Error(`Unexpected positional argument: ${extra}`);
+  if (!existsSync(folder)) throw new Error(`Found no site in ${resolve(folder)}`);
+  return resolve(folder);
 }
 
 /** The number that was given to an option. */

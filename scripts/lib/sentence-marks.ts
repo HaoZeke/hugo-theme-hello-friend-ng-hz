@@ -1,5 +1,4 @@
-// Marks where the sentences of a page start. A parser reads the page, but does not write it: the
-// marks go into the source, and every other byte of it stays.
+// Marks where the sentences of a page start. The marks go into its source.
 
 import {
   type NodeReader,
@@ -10,10 +9,10 @@ import {
   mayHaveSentences,
   placesOf,
   readParagraph,
-  replaceParts,
 } from "../../assets/js/lib/line-breaks.ts";
 import { type Element, type Node, attribute, hasClass } from "./elements.ts";
 import type { Parser } from "./html.ts";
+import { type Change, changeSource, placeInText } from "./page-source.ts";
 
 const MARK = '<span class="snapper-br"></span>';
 /** On every paragraph that is done, so that the script in the page leaves it alone. */
@@ -42,7 +41,8 @@ export function markSentences(
   sentenceStarts: (text: string) => number[],
   endsLongLines = false,
 ): { html: string; paragraphs: number } {
-  const additions: { at: number; text: string }[] = [];
+  const additions: Change[] = [];
+  const add = (at: number, text: string): void => void additions.push({ start: at, end: at, text });
   let paragraphs = 0;
   for (const paragraph of paragraphsIn(parser.parse(html, { sourceCodeLocationInfo: true }))) {
     const tag = paragraph.sourceCodeLocation?.startTag;
@@ -54,18 +54,11 @@ export function markSentences(
     );
     // When the parser had to repair the text, its places are not those in the source. The browser does it then.
     if (!places.every((place) => place !== undefined)) continue;
-    additions.push({ at: tag.startOffset + "<p".length, text: ` ${DONE}` });
-    additions.push(...places.map((at) => ({ at, text: MARK })));
+    add(tag.startOffset + "<p".length, ` ${DONE}`);
+    for (const place of places) add(place, MARK);
     paragraphs += 1;
   }
-
-  let result = "";
-  let done = 0;
-  for (const { at, text } of additions.sort((a, b) => a.at - b.at)) {
-    result += html.slice(done, at) + text;
-    done = at;
-  }
-  return { html: result + html.slice(done), paragraphs };
+  return { html: changeSource(html, additions), paragraphs };
 }
 
 /** The paragraphs of a page that are for reading. */
@@ -82,28 +75,4 @@ function placeBehind({ node, outermost }: Piece<Node>, html: string): number | u
   const outerEnd = outermost.sourceCodeLocation?.endOffset;
   if (end === undefined || outerEnd === undefined) return undefined;
   return /^(?:<\/[^>]*>)+$/.test(html.slice(end, outerEnd)) ? outerEnd : end;
-}
-
-/** The place in the source of a place in a text. The source can have references to characters. */
-function placeInText(node: Node, at: number, html: string, parser: Parser): number | undefined {
-  const location = node.sourceCodeLocation;
-  if (!location) return undefined;
-  const { result, placeOf } = replaceParts(
-    html.slice(location.startOffset, location.endOffset),
-    /&#?\w+;?|\r\n?/g,
-    (part) => (part.startsWith("&") ? characterOf(part, parser) : "\n"),
-  );
-  return result === nodes.textOf(node) ? location.startOffset + placeOf(at) : undefined;
-}
-
-const characters = new Map<string, string>();
-
-function characterOf(reference: string, parser: Parser): string {
-  let character = characters.get(reference);
-  if (character === undefined) {
-    const [text] = parser.parseFragment(reference).childNodes;
-    character = (text && nodes.textOf(text)) ?? "";
-    characters.set(reference, character);
-  }
-  return character;
 }
