@@ -125,6 +125,26 @@ test("the download of a book ends before its images", async (t) => {
   assert.equal(requests[0]?.init.cache, "no-cache");
 });
 
+test("what has come of a book is enough to open it again", async (t) => {
+  openPage(t, "", `${SITE}/read/`);
+  const chapters = [
+    { post: `${SITE}/posts/heat/`, title: "Heat", body: "<p>Warm.</p>" },
+    { post: `${SITE}/posts/light/`, title: "Light", body: "<p>Bright.</p>" },
+  ];
+  const images = Array.from({ length: 200 }, (_, index) => `image-${index}.png`);
+  const bytes = zip(bookFiles("Physics", chapters, images));
+  const answers = [new Response(trickle(bytes).stream)];
+  answerFetches(t, () => answers.shift() ?? new Response(null, { status: 404 }));
+  const open = (): Promise<Book> => loadBook(`${SITE}/epub/physics.epub`, "physics", new Set());
+  const first = await open();
+  assert.ok(first.text.size < bytes.length / 2, `${first.text.size} of ${bytes.length} bytes`);
+  answers.push(new Response(first.text));
+  const second = await open();
+  const textsIn = ({ chapters }: Book): string[] => chapters.map(({ content }) => content.textContent ?? "");
+  assert.deepEqual([second.title, second.contents, textsIn(second)], [first.title, first.contents, textsIn(first)]);
+  assert.equal(second.text.size, first.text.size);
+});
+
 test("two posts with the same name in different sections are two chapters", async (t) => {
   const { chapters } = await load(t, [
     { post: `${SITE}/posts/heat/`, title: "Heat", body: "" },

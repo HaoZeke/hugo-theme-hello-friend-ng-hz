@@ -26,9 +26,15 @@ export function canUnzip(): boolean {
   }
 }
 
-/** The files of an archive, in their order. A loop that ends early also ends the download. */
-export async function* filesInZip(archive: ReadableStream<Bytes>): AsyncGenerator<ZippedFile, void> {
-  const source = byteSource(archive);
+/**
+ * The files of an archive, in their order. A loop that ends early also ends the download. The function gets
+ * every part of the archive as it comes.
+ */
+export async function* filesInZip(
+  archive: ReadableStream<Bytes>,
+  onPart: (part: Bytes) => void = () => {},
+): AsyncGenerator<ZippedFile, void> {
+  const source = byteSource(archive, onPart);
   try {
     for (;;) {
       const header = new DataView((await source.take(HEADER_SIZE)).buffer);
@@ -48,7 +54,7 @@ export async function* filesInZip(archive: ReadableStream<Bytes>): AsyncGenerato
 }
 
 /** Hands out a stream in parts of the size that is asked for. */
-function byteSource(stream: ReadableStream<Bytes>) {
+function byteSource(stream: ReadableStream<Bytes>, onPart: (part: Bytes) => void) {
   const reader = stream.getReader();
   let rest: Bytes = new Uint8Array();
   return {
@@ -58,6 +64,7 @@ function byteSource(stream: ReadableStream<Bytes>) {
         if (!rest.length) {
           const { done, value } = await reader.read();
           if (done) throw new Error("The archive ends too early.");
+          onPart(value);
           rest = value;
         }
         const part = rest.subarray(0, size - filled);
