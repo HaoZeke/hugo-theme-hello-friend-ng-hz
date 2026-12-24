@@ -159,7 +159,7 @@ In a browser, MathJax cannot draw anything before its scripts are there, and unt
 node themes/hello-friend-ng-hz/scripts/draw-formulas.ts public
 ```
 
-They look the same, since each page gets what MathJax writes in a browser. But they are there from the start, also without JavaScript, and need no more than a small style sheet and the fonts.
+They look the same, since each page gets what MathJax writes in a browser. But they are there from the start, also without JavaScript, and need no more than a small style sheet and the fonts. Each page names the fonts of its formulas in its head, so that a browser loads them together with the styles.
 
 - **Packages:** The command needs Node.js 22.18 or newer, `parse5`, and `mathjax`. The theme is tested with version 4.1.3 of MathJax. Both packages can be in the `node_modules` of your site. The fonts come from where they came before: [your own copy](#your-own-copy-of-mathjax) or unpkg.com.
 - **Order:** Run it after the commands that read the text of the pages, such as those for Pagefind, for [e-books](#opt-in-epub-3-series-books-paramsepub), or for [copies in Markdown](#a-copy-of-each-page-in-markdown-markdowncopy), and before [`check-site.ts`](#scriptscheck-sitets-built-site--feed-validator). It can come before or after [`prepare-snapper.ts`](#preparing-the-pages-after-the-build).
@@ -730,7 +730,7 @@ series: ["Modern Hugo Architecture"]
 
 What the theme renders automatically:
 
-- **Top bar** (`series-position.html`): series link, `Part X of Y` counter, and **Previous part** (`rel="prev"`) / **Next part** (`rel="next"`) links ordered chronologically with plainified titles.
+- **Top bar** (`series-position.html`): series link, `Part X of Y` counter, and **Previous part** (`rel="prev"`) / **Next part** (`rel="next"`) links ordered chronologically with plainified titles. In a narrow column these two links have a line of their own.
 - **Bottom index** (`series.html` / `series-list.html`): complete ordered list of every part in the series with dates, reading times, `aria-current="page"` on the current post, and `Code` badges for entries present in `data/post_code.toml`.
 - **Series & collection archive pages** (`collections.html` + `assets/js/collections-filter.ts`): `/series/`, `/categories/`, and `/author/` list all populated terms with entry counts, total reading time (for series), and "Start with" / "Latest" links; taxonomies with 2+ entries progressively enable a CSP-clean interactive filter & sort toolbar (**Latest updated**, **Most entries**, **Longest read**, **A–Z**) with shareable `?q=&sort=` URL sync, `ArrowDown` / `Escape` keyboard shortcuts, and empty-state recovery; `/series/<slug>/` renders the part count, total read time, and full ordered reading list.
 

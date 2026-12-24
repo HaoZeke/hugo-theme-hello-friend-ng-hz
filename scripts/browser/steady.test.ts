@@ -217,6 +217,40 @@ test("text takes as much room in the stand-in for a web font as in the font", as
   assert.deepEqual(rows.filter(([, sizes]) => sizes.some((size) => !(Math.abs(size - 100) <= 3))), []);
 });
 
+/** Takes the web fonts out of the styles, so that the fonts of the system stand in for them. */
+const removeWebFonts = (): void => {
+  for (const sheet of [...document.styleSheets].filter(({ href }) => href?.startsWith(location.origin))) {
+    for (let index = sheet.cssRules.length - 1; index >= 0; index--) {
+      const rule = sheet.cssRules[index];
+      if (!(rule instanceof CSSFontFaceRule)) continue;
+      if (!/fallback/i.test(rule.style.getPropertyValue("font-family"))) sheet.deleteRule(index);
+    }
+  }
+};
+
+/** How many lines the row of a series has at each width that an article has on phones. */
+const seriesLines = (): Record<number, number> => {
+  const parts = [...document.querySelectorAll(".series-position > *")];
+  const lines: Record<number, number> = {};
+  for (let width = 280; width <= 560; width += 4) {
+    document.querySelector("main")?.style.setProperty("inline-size", `${width}px`);
+    const middles = parts.map((part) => part.getBoundingClientRect()).map(({ top, bottom }) => (top + bottom) / 2);
+    lines[width] = 1 + middles.filter((middle, index) => middle > (middles[index - 1] ?? middle) + 10).length;
+  }
+  return lines;
+};
+
+test("the row of a series has as many lines in the stand-in for its font as in the font", async (t) => {
+  const link = await site.postWith(/\sclass="?series-position\b/);
+  if (!link) return skip(t, "series");
+  const tab = await openTab(t, 1000);
+  await tab.go(link);
+  await tab.run(() => document.fonts.ready.then(() => true));
+  const lines = await tab.run(seriesLines);
+  await tab.run(removeWebFonts);
+  assert.deepEqual(await tab.run(seriesLines), lines);
+});
+
 /** The fonts that a page asks for before it has read its style sheet, but does not use. */
 const unusedPreloads = async (): Promise<string[]> => {
   await document.fonts.ready;
