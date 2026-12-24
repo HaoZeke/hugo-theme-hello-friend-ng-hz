@@ -20,8 +20,8 @@ export interface Tab extends AnyTab {
   requests: string[];
   /** Why Chrome had not kept a page for the Back button. One entry for each time that it had to load it again. */
   reloads: string[];
-  /** Opens a path of the site and waits until the page has loaded, or only until it is painted. */
-  go(path: string, stage?: "loaded" | "painted"): Promise<void>;
+  /** Opens a path of the site and waits until the page has loaded, or is painted, or only until it has begun. */
+  go(path: string, stage?: "loaded" | "painted" | "begun"): Promise<void>;
   /** Goes back one page. Use until() to wait for it. */
   back(): Promise<void>;
   /** The names that a screen reader has for the elements with a role, such as "heading". */
@@ -43,6 +43,8 @@ export interface Tab extends AnyTab {
   block(patterns: string[]): Promise<void>;
   /** Keeps the scripts back whose address is held. Returns a function that lets all of them come. */
   holdScripts(isHeld: (address: string) => boolean): Promise<() => Promise<void>>;
+  /** Keeps all web fonts back. Returns a function that lets them come. A page has not loaded before that. */
+  holdFonts(): Promise<() => Promise<void>>;
   /** Frees what no page needs any more. The browser does this now and then. */
   collectGarbage(): Promise<void>;
   /** Shows pages in the few colors that a reader has chosen for the whole computer. */
@@ -152,6 +154,25 @@ async function openTab(origin: string, send: Send, listeners: Map<string | undef
   };
   const until = waitIn(run);
 
+  const hold = async (resourceType: "Font" | "Script", isHeld: (address: string) => boolean) => {
+    const held: string[] = [];
+    let isHolding = true;
+    // The page can have given the request up by then.
+    const letGo = (requestId: string): Promise<void> => call("Fetch.continueRequest", { requestId }).catch(() => {});
+    onPause = (requestId, address) => {
+      if (isHolding && isHeld(address)) held.push(requestId);
+      else void letGo(requestId);
+    };
+    // A file from the cache, or from a service worker, would come without a request.
+    await call("Network.setCacheDisabled", { cacheDisabled: true });
+    await call("Network.setBypassServiceWorker", { bypass: true });
+    await call("Fetch.enable", { patterns: [{ resourceType }] });
+    return async (): Promise<void> => {
+      isHolding = false;
+      await Promise.all(held.map(letGo));
+    };
+  };
+
   return {
     requests,
     problems,
@@ -169,6 +190,7 @@ async function openTab(origin: string, send: Send, listeners: Map<string | undef
       const { errorText } = await call("Page.navigate", { url: new URL(path, origin).href });
       if (errorText) throw new Error(`${path}: ${errorText}`);
       if (stage === "loaded") return isLoaded;
+      if (stage === "begun") return;
       await until(() => performance.getEntriesByName("first-contentful-paint").length > 0);
       await until(() => document.readyState !== "loading" && document.fonts.status === "loaded");
       // Text in a font that has just come is drawn with the next frame, and has a new place only then.
@@ -219,24 +241,8 @@ async function openTab(origin: string, send: Send, listeners: Map<string | undef
       await call("Network.setBypassServiceWorker", { bypass: patterns.length > 0 });
       await call("Network.setBlockedURLs", { urls: patterns });
     },
-    holdScripts: async (isHeld) => {
-      const held: string[] = [];
-      let isHolding = true;
-      // The page can have given the request up by then.
-      const letGo = (requestId: string): Promise<void> => call("Fetch.continueRequest", { requestId }).catch(() => {});
-      onPause = (requestId, address) => {
-        if (isHolding && isHeld(address)) held.push(requestId);
-        else void letGo(requestId);
-      };
-      // A script from the cache, or from a service worker, would come without a request.
-      await call("Network.setCacheDisabled", { cacheDisabled: true });
-      await call("Network.setBypassServiceWorker", { bypass: true });
-      await call("Fetch.enable", { patterns: [{ resourceType: "Script" }] });
-      return async () => {
-        isHolding = false;
-        await Promise.all(held.map(letGo));
-      };
-    },
+    holdScripts: (isHeld) => hold("Script", isHeld),
+    holdFonts: () => hold("Font", () => true),
     collectGarbage: () => call("HeapProfiler.collectGarbage"),
     reduceMotion: () =>
       call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }),
