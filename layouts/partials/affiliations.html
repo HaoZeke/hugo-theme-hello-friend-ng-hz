@@ -1,0 +1,26 @@
+{{- /*
+  The organizations of the author for the JSON-LD of a page: those of the day it came out, or of today on
+  the home page. Each entry of [[params.author.affiliations]] has a "name", and may have its ID in the
+  Research Organization Registry as "ror". "from" and "to" are a year, a month or a day, and count in full.
+*/ -}}
+{{- $day := (cond .IsHome now (.PublishDate | default .Date | default now)).Format "2006-01-02" -}}
+{{- $entries := slice -}}
+{{- with site.Params.author -}}
+  {{- if reflect.IsMap . -}}{{- $entries = .affiliations | default slice -}}{{- end -}}
+{{- end -}}
+{{- $isDate := `^\d{4}(?:-\d\d){0,2}$` -}}
+{{- $isID := `^0[a-hj-km-np-tv-z0-9]{6}\d\d$` -}}
+{{- $found := slice -}}
+{{- range $entries -}}
+  {{- $id := strings.TrimPrefix "https://ror.org/" (.ror | default "") -}}
+  {{- $from := substr (printf "%v" (.from | default "0000")) 0 10 -}}
+  {{- $to := substr (printf "%v" (.to | default "9999")) 0 10 -}}
+  {{- if not (and .name (findRE $isDate $from 1) (findRE $isDate $to 1) (or (not $id) (findRE $isID $id 1))) -}}
+    {{- warnf "[[params.author.affiliations]]: %s needs a name, dates such as 2019, 2019-10 or 2019-10-01, and an ID from ror.org or none" (jsonify .) -}}
+  {{- else if and (ge (substr $day 0 (len $from)) $from) (le (substr $day 0 (len $to)) $to) -}}
+    {{- $organization := dict "@type" "Organization" "name" .name -}}
+    {{- with $id -}}{{- $organization = merge $organization (dict "@id" (print "https://ror.org/" .)) -}}{{- end -}}
+    {{- $found = $found | append $organization -}}
+  {{- end -}}
+{{- end -}}
+{{- return $found -}}

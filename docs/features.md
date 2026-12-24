@@ -1856,6 +1856,16 @@ Configure `[params.author]` in `hugo.toml` to emit linked `schema.org` JSON-LD `
   ]
 ```
 
+The organizations that you belong to, or have belonged to, go into `[[params.author.affiliations]]`. [ror.org](https://ror.org/) finds their IDs. The `Person` of an article has those of the day it came out, and the `Person` of the home page those of today:
+
+```toml
+[[params.author.affiliations]]
+  name = "University of Iceland"
+  ror = "https://ror.org/01db6h964"  # or none
+  from = "2019-10"                   # a year, a month or a day, which counts in full
+  to = "2025-12"                     # none for where you still are
+```
+
 - Homepage emits `@graph` combining `schema.org/WebSite` (`publisher` linked by `@id`) and `schema.org/Person` (`identifier`, `sameAs`, `alternateName`).
 - Single pages in configured content sections (`posts`, `snippets`, etc.) emit `@graph` combining `schema.org/BlogPosting` (linking matching authors to the `Person` entity) and `schema.org/Person`, plus `<meta name="prism.genre" content="blogentry">` for Zotero and reference managers.
 - `[[params.social]]` entries with `rel` containing `me`, `[params.author].sameAs`, and `orcid` automatically populate `<link rel="me">` in `<head>`.

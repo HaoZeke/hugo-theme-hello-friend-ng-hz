@@ -4,6 +4,12 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.17 to 4.18
+
+The home page and each article can name [the organizations of the author](features.md#author-identity-json-ld-graph--reference-managers) to programs now, with their IDs from ROR. A site without the new setting stays as it is. If your site has its own `layouts/partials/head.html`, copy it from the theme again before you use it.
+
+---
+
 ## From Version 4.16 to 4.17
 
 The home page has [an h-card](features.md#the-card-of-the-home-page-paramshcard) now, which says who the site is to services such as Bridgy Fed. Readers do not see it. If your site has its own `layouts/index.html`, copy it from the theme again, and copy `layouts/partials/head.html` before you use `me` in [`[[params.follow]]`](features.md#other-ways-to-follow-a-site-paramsfollow).
