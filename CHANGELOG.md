@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.21.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.21.0..v4.21.1) - 2026-12-24
+#### Bug Fixes
+- (**epub**) leave footnote numbers out of the contents of a book - ([e105e4e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e105e4ed1ce978be41ea4a65ba75928c808af8f1)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**palette**) leave footnote numbers out of the sections of a page - ([d3d5949](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d3d59493c65dddca302221943a3521b72b0f58a4)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) show the whole number of a footnote in a heading - ([13ad7a4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/13ad7a403f1186056de821f8436049b263bc1915)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**search**) leave footnote numbers and links back out of the texts - ([420aa53](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/420aa53d32906b041b829e7dc7e1dac8c3a144e9)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- say what the number of a footnote in a heading is no part of - ([72e4382](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/72e43826056eb0feabf2061b7f92b5d57dab3e30)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.21.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.20.1..v4.21.0) - 2026-12-24
 #### Features
 - (**epub**) name the license in each chapter - ([feca7be](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/feca7be5728c72437678a1128bbe2c166e766481)) - [@HaoZeke](https://github.com/HaoZeke)
