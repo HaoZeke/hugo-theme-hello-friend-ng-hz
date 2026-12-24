@@ -4,6 +4,12 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.9 to 4.10
+
+Each page can have [a copy in Markdown](features.md#a-copy-of-each-page-in-markdown-markdowncopy) now. A site without the new setting stays as it is. Before you turn it on, copy `head.html` and `sharing-icons.html` in `layouts/partials/` and `layouts/index.llmstxt.txt` from the theme again if your site has its own, since they write the links.
+
+---
+
 ## From Version 4.8 to 4.9
 
 MathJax 4 draws the formulas now, in place of MathJax 3. If your site has only settings and pages, there is nothing to change. Otherwise look at these:

@@ -1,14 +1,12 @@
 // What a page of another site, or a paper, says about itself in a few words. Other people have written
 // that, so each text gets a limited length and has no markup.
 
-import type { DefaultTreeAdapterTypes } from "parse5";
 import { isRecord, records, text } from "../../assets/js/lib/json.ts";
-import { clip, collapse } from "../../assets/js/lib/text.ts";
-import { type Element, attribute, labelOf, valuesOf, withTag } from "./elements.ts";
+import { clip, collapse, lettersOf } from "../../assets/js/lib/text.ts";
+import { type Element, type Node, attribute, labelOf, valuesOf, withTag } from "./elements.ts";
 import { webAddress } from "./html-tags.ts";
 import { type Parser, decodeEntities } from "./html.ts";
 
-type Node = DefaultTreeAdapterTypes.Node;
 type Tags = ReadonlyMap<string, string>;
 
 export interface Summary {
@@ -144,11 +142,6 @@ function clean(text: string): string {
 /** Whether a text has the words of another one, so that this one would say nothing new. */
 function says(text: string, words: string): boolean {
   return lettersOf(text).includes(lettersOf(words));
-}
-
-/** Only the letters and digits, without accents, since addresses have none. */
-function lettersOf(text: string): string {
-  return text.normalize("NFD").toLowerCase().replace(/[^\p{L}\d]/gu, "");
 }
 
 /** The tags in which a page describes itself, each with its first value. */

@@ -1474,7 +1474,7 @@ Enable accessible, zero-tracker share links at the bottom of single pages (`layo
   label = "Share"    # group aria-label and visible heading (default: "Share")
 ```
 
-- **Supported `networks` values:** `bluesky`, `mastodon`, `linkedin`, `reddit`, `hackernews` (alias `hn`), `twitter` (alias `x`), `facebook`, `whatsapp`, `email`, and `copy` (handled by `assets/js/main.ts` with polite `aria-live` status feedback).
+- **Supported `networks` values:** `bluesky`, `mastodon`, `linkedin`, `reddit`, `hackernews` (alias `hn`), `twitter` (alias `x`), `facebook`, `whatsapp`, `email`, `markdown` (a link to the [copy in Markdown](#a-copy-of-each-page-in-markdown-markdowncopy), on pages that have one), and `copy` (handled by `assets/js/main.ts` with polite `aria-live` status feedback).
 - **Mastodon:** The link opens [Mastodon's share page](https://share.joinmastodon.org/), where readers choose their server. The title and the address stand behind `#`, so only the browser gets to see them.
 - **Legacy toggle:** Setting `sharingIcons = true` under `[params]` enables the default network list when `[params.sharing]` is unset.
 - **Per-page overrides:** Disable with `sharing: false` (or `sharingIcons: false`), or override any key via a frontmatter map:
@@ -1602,6 +1602,35 @@ Publish a plain-text `/llms.txt` summary (`layouts/index.llmstxt.txt`) listing s
   notes = "All articles are published under CC BY-SA 4.0." # optional trailing block
 ```
 
+### A Copy of Each Page in Markdown (`markdownCopy`)
+
+Readers can keep the text of a page in their notes, quote it with its formulas, or give it to a program. Let each page lead to a copy of itself in Markdown:
+
+```toml
+[params]
+  markdownCopy = true
+```
+
+Hugo writes only the links. This command writes the copies into the built site:
+
+```bash
+node themes/hello-friend-ng-hz/scripts/write-markdown.ts public
+```
+
+The copy of `/posts/ice/` is `/posts/ice/index.md`. It starts with the title, the authors, the dates, the tags, and the address of the page in YAML. The text below is in GitHub's kind of Markdown, with footnotes, tables, alerts, and formulas. The command reads the finished page and not your source, so the copy has the text of your shortcodes too. All of its links are complete addresses.
+
+- **On the page:** Programs find the copy through `<link rel="alternate" type="text/markdown">`. For your readers, add `"markdown"` to the `networks` of the [sharing buttons](#sharing-buttons).
+- **In `llms.txt`:** Recent articles lead to their copies, and `/llms-full.txt` has the text of all of them, the newest first. If your site has several languages, each gets a file of its own.
+- **Per-page opt-out:** Set `markdownCopy: false` in frontmatter. A page without text, or with a `layout` of its own, has no copy.
+- **Order:** Run it before [`check-site.ts`](#scriptscheck-sitets-built-site--feed-validator), which looks for every copy, and before [`prepare-snapper.ts`](#preparing-the-pages-after-the-build). It needs Node.js 22.18 or newer and `parse5`, which can be in the `node_modules` of your site.
+- **GitHub Pages:** If your site is published from a branch, it needs an empty file `static/.nojekyll`. Without it, Jekyll makes pages of the copies.
+- **Search engines:** On Cloudflare Pages, this rule in `static/_headers` tells them that the page is the original:
+
+```text
+/*/index.md
+  Link: <https://example.com/:splat/>; rel="canonical"
+```
+
 ### Author Identity, JSON-LD `@graph` & Reference Managers
 
 Configure `[params.author]` in `hugo.toml` to emit linked `schema.org` JSON-LD `@graph` blocks and IndieWeb `<link rel="me">` tags from `layouts/partials/head.html`:
@@ -1676,7 +1705,7 @@ Two validation scripts ship under `scripts/` for local checks and CI pipelines. 
 
 ### `scripts/check-site.ts` (Built Site & Feed Validator)
 
-Audits a built `public/` directory directly from `sitemap.xml`. Every page needs one `main` and one `h1` with text, unique IDs, `alt` text for images, names for checkboxes and dialogs, and whole TeX displays in its paragraphs. Inline scripts, inline event handlers, and `!important` are errors. It also checks internal links and `#anchor` targets, the files that the pages load from your site (with every version of an image in a `srcset`), the web manifest, the order of multi-part series, `post_code` archive-to-article link parity, `/index.json`, `/feed.json`, and the RSS and OPML feeds.
+Audits a built `public/` directory directly from `sitemap.xml`. Every page needs one `main` and one `h1` with text, unique IDs, `alt` text for images, names for checkboxes and dialogs, and whole TeX displays in its paragraphs. Inline scripts, inline event handlers, and `!important` are errors. It also checks internal links and `#anchor` targets, the files that the pages load from your site (with every version of an image in a `srcset`), their copies in Markdown, the web manifest, the order of multi-part series, `post_code` archive-to-article link parity, `/index.json`, `/feed.json`, and the RSS and OPML feeds.
 
 A browser leaves out what the content security policy of your site does not allow, and the page shows no error. If the built site has a `_headers` file, as on Cloudflare Pages and Netlify, the script reads the `Content-Security-Policy` below its `/*` line, and names every script, style, image, frame, and form that this policy would block.
 

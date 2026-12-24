@@ -59,6 +59,7 @@ jobs:
           node scripts/fetch-webmentions.ts --help >/dev/null
           node scripts/fetch-webr.ts --help >/dev/null
           node scripts/send-webmentions.ts --help >/dev/null
+          node scripts/write-markdown.ts --help >/dev/null
           bash scripts/build-pagefind.sh --help >/dev/null
 
       - name: Run Python script unit tests
@@ -97,6 +98,48 @@ jobs:
           set -euo pipefail
           python3 scripts/build_epub.py --site exampleSite/public --all-series --out-dir exampleSite/public/epub
           python3 scripts/build_epub.py --site exampleSite/public-subpath --base-path /blog --all-series --out-dir exampleSite/public-subpath/epub
+
+      - name: Write the articles of exampleSite in Markdown
+        run: |
+          set -euo pipefail
+          node scripts/write-markdown.ts exampleSite/public
+          node scripts/write-markdown.ts exampleSite/public-subpath
+
+      - name: Verify the links to the copies of pages in Markdown
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts"
+          # Writes a page. The arguments are its path and its lines.
+          page() { printf '%s\n' '---' "title: ${1##*/}" 'date: 2026-01-01' "${@:2}" > "$site/content/$1.md"; }
+          page posts/ice '---' 'Text.'
+          page posts/water 'markdownCopy: false' '---' 'Text.'
+          page posts/empty '---'
+          page about '---' 'Text.'
+          page feeds 'layout: feeds' '---' 'Text.'
+          # Builds the site with these settings.
+          build() {
+            printf '%s\n' 'baseURL = "https://example.com/blog/"' 'outputs.home = ["html", "llmstxt"]' "$@" > "$site/hugo.toml"
+            rm -rf "$site/public"
+            hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
+          }
+          index="$site/public/llms.txt"
+          for names in 'false about/index.md posts/ice/index.md' 'true about.md posts/ice.md'; do
+            read -r ugly about ice <<< "$names"
+            build 'params.markdownCopy = true' "uglyURLs = $ugly"
+            grep -rhoE '<link rel="alternate" type="text/markdown" href="[^"]+' "$site/public" \
+              | sed 's|.*"https://example.com/blog/||' | sort > "$site/links.txt"
+            printf '%s\n' "$about" "$ice" | diff - "$site/links.txt"
+            # The command puts a file where each of these links leads, and none anywhere else.
+            node scripts/write-markdown.ts "$site/public"
+            (cd "$site/public" && find . -name '*.md') | cut -c 3- | sort | diff - "$site/links.txt"
+            grep -qF "[ice](https://example.com/blog/$ice) (2026-01-01)" "$index"
+            grep -Eq '^- \[water\]\([^)]*/posts/water(/|\.html)\)' "$index"
+            grep -qxF -- '- [Full text of all articles](https://example.com/blog/llms-full.txt)' "$index"
+            test -s "$site/public/llms-full.txt"
+          done
+          build
+          if grep -rE 'text/markdown|llms-full' "$site/public"; then exit 1; fi
 
       - name: Verify that series pages link to their books
         run: |
@@ -522,10 +565,11 @@ jobs:
           set -euo pipefail
           site="$(mktemp -d)"
           mkdir -p "$site/content/posts"
-          printf '%s\n' 'baseURL = "https://example.com/"' '[params.sharing]' 'via = "@demo"' \
-            'networks = ["bluesky", "mastodon", "linkedin", "reddit", "hn", "x", "facebook", "whatsapp", "email", "copy"]' \
-            > "$site/hugo.toml"
+          networks='"bluesky", "mastodon", "linkedin", "reddit", "hn", "x", "facebook", "whatsapp", "email", "markdown", "copy"'
+          printf '%s\n' 'baseURL = "https://example.com/"' 'params.markdownCopy = true' '[params.sharing]' 'via = "@demo"' \
+            "networks = [$networks]" > "$site/hugo.toml"
           printf '%s\n' '---' "title: 'C# & C++: 100%'" 'date: 2026-01-01' '---' 'Text.' > "$site/content/posts/post.md"
+          printf '%s\n' '---' 'title: Other' 'markdownCopy: false' '---' 'Text.' > "$site/content/posts/other.md"
           hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
           title='C%23%20%26%20C%2b%2b%3a%20100%25'
           url='https%3a%2f%2fexample.com%2fposts%2fpost%2f'
@@ -541,7 +585,10 @@ jobs:
             "https://x.com/intent/tweet?text=$title&url=$url&via=demo" \
             "https://www.facebook.com/sharer/sharer.php?u=$url" \
             "https://api.whatsapp.com/send?text=$text" \
-            "mailto:?subject=$title&body=$url")"
+            "mailto:?subject=$title&body=$url" \
+            'https://example.com/posts/post/index.md')"
+          # Without a copy in Markdown, a page has only the other links.
+          test "$(grep -o '<a class="sharing-icons__item' "$site/public/posts/other/index.html" | wc -l)" -eq 9
 
       - name: Verify the BibTeX copies beside a list of references
         run: |
@@ -714,6 +761,8 @@ jobs:
           if grep -El '(<|&lt;)a=|class=("|&#34;)(lnt?|line|cl|heading-anchor)("|&#34;)' exampleSite/public/index.xml exampleSite/public/posts/index.xml; then exit 1; fi
           test -s exampleSite/public/fr/opensearch.xml
           test -s exampleSite/public/llms.txt
+          test -s exampleSite/public/llms-full.txt
+          test -s exampleSite/public/fr/llms-full.txt
           test -s exampleSite/public/pagefind/pagefind.js
           test -s exampleSite/public/pagefind/pagefind-entry.json
           test -s exampleSite/public/epub/series-hugo-101.epub
