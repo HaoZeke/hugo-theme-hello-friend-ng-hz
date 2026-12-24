@@ -74,6 +74,18 @@ test("a formula that was drawn with the site is a stop for the keyboard only whi
   }
 });
 
+test("a formula is measured when the fold around it opens", async (t) => {
+  await openPage(
+    t,
+    `<main><div class="post-content"><details><p><mjx-container></mjx-container></p></details></div></main>`,
+  ).run("main.ts");
+  const formula = find("mjx-container");
+  resize(formula, { clientWidth: 265, scrollWidth: 349 });
+  assert.equal(formula.classList.contains("is-wide"), false);
+  find("details").dispatchEvent(new Event("toggle"));
+  assert.equal(formula.classList.contains("is-wide"), true);
+});
+
 test("a formula is measured again when its letters have come", async (t) => {
   const page = openPage(t, `<main><div class="post-content"><p><mjx-container></mjx-container></p></div></main>`);
   const font = loadFont();

@@ -75,4 +75,9 @@ export function mountScrollRegions(): void {
   awaitFonts();
   window.addEventListener("resize", updateFormulas);
   document.addEventListener("mathjax:typeset", updateAll);
+  // What is folded away has no size in some browsers. Its formulas are measured when the fold opens.
+  const followFold = ({ target }: Event): void => {
+    if ((target as Element).querySelector("mjx-container, .katex")) updateAll();
+  };
+  document.addEventListener("toggle", followFold, { capture: true });
 }
