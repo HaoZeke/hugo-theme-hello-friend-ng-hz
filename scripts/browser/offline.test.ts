@@ -1,22 +1,25 @@
 // Reading without a connection. For that the server is closed, so these tests have one of their own.
+// They run in two browsers, because each one gives a service worker other answers when nothing comes.
 
 import assert from "node:assert/strict";
 import { type TestContext, after, test } from "node:test";
 import { setTimeout as pause } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
-import { type Tab, startChrome } from "./chrome.ts";
+import { type Chrome, startChrome } from "./chrome.ts";
+import type { AnyTab } from "./driver.ts";
+import { type Firefox, startFirefox } from "./firefox.ts";
 import { openSite, skip } from "./site.ts";
 
 const site = await openSite();
-const chrome = await startChrome(site.origin);
+const browsers = { Chrome: await startChrome(site.origin), Firefox: await startFirefox(site.origin) };
 after(async () => {
-  await chrome.close();
+  for (const browser of Object.values(browsers)) await browser.close();
   site.close();
 });
 
 /** Opens a tab for a test. The site can be reached again when the test ends. */
-async function openTab(t: TestContext): Promise<Tab> {
-  const tab = await chrome.openTab();
+async function openTab(t: TestContext, browser: Chrome | Firefox): Promise<AnyTab> {
+  const tab = await browser.openTab();
   // While one page fades into the next one, a click reaches neither of them.
   await tab.reduceMotion();
   t.after(async () => {
@@ -37,7 +40,7 @@ const pathsIn = (links: string): string[] =>
 const textsIn = (elements: string): string[] =>
   [...document.querySelectorAll(elements)].map(({ textContent }) => textContent ?? "");
 
-const shows = (tab: Tab, selector: string): Promise<boolean> =>
+const shows = (tab: AnyTab, selector: string): Promise<boolean> =>
   tab.run((wanted) => document.querySelector(wanted)?.checkVisibility() ?? false, selector);
 
 /** Whether the browser has stored this article, with all files that it has loaded so far. */
@@ -76,7 +79,7 @@ const look = () => {
 };
 
 /** The look of a page once nothing in it moves any more. */
-async function lookOf(tab: Tab): Promise<ReturnType<typeof look>> {
+async function lookOf(tab: AnyTab): Promise<ReturnType<typeof look>> {
   await tab.until(isComplete);
   for (let last = await tab.run(look); ; ) {
     await pause(500);
@@ -91,57 +94,61 @@ const lostFiles = (): string[] => {
   const files = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
   return files
     .filter(({ name, responseStatus }) => name.startsWith(`${location.origin}/`) && responseStatus !== 200)
-    .map(({ name }) => name);
+    .map(({ name }) => new URL(name).pathname)
+    // Firefox looks for this icon on every site, also where no page names it.
+    .filter((path) => path !== "/favicon.ico");
 };
 
-test("an opened article opens again without a connection, and the list takes the place of the others", async (t) => {
-  if (site.isOnline) return t.skip("The connection to a site that is online cannot be cut here");
-  // Formulas need more files than anything else.
-  const article = (await site.postWith(/tex-chtml/)) || (await site.postWith(/<img/));
-  const other = site.rows.find(({ section, link }) => section === "posts" && link !== article)?.link;
-  if (!article || !other) return assert.fail("The site has too few articles");
-  const tab = await openTab(t);
-  await tab.go(article);
-  if (!(await shows(tab, LIST_LINK))) return skip(t, "page for reading without a connection");
-  const before = await lookOf(tab);
-  await tab.until(isStored);
-
-  site.close();
-  await tab.go(other);
-  await tab.until(isThere, ARTICLE_LINK);
-  assert.equal(await shows(tab, '[data-offline="notice"]'), true);
-  assert.deepEqual(await tab.run(pathsIn, ARTICLE_LINK), [article]);
-  await tab.click(ARTICLE_LINK);
-  await tab.until(isOnPage, article);
-  assert.deepEqual(await lookOf(tab), before);
-  assert.deepEqual(await tab.run(lostFiles), []);
-
-  // The other article comes when there is a connection again, at the address that the reader is on.
-  await tab.go(other);
-  await site.reopen();
-  await tab.click('[data-offline="retry"]');
-  await tab.until(isThere, ".post-content");
-  assert.equal(await tab.run(() => location.pathname), other);
-  assert.deepEqual(tab.problems, []);
-});
-
-test("the reader can see which articles the browser has, and remove them", async (t) => {
-  const [first, second] = site.rows.filter(({ section }) => section === "posts");
-  if (!first || !second) return assert.fail("The site has too few articles");
-  const tab = await openTab(t);
-  for (const { link } of [first, second]) {
-    await tab.go(link);
+for (const [name, browser] of Object.entries(browsers)) {
+  test(`${name}: an opened article opens without a connection, and the list in place of the others`, async (t) => {
+    if (site.isOnline) return t.skip("The connection to a site that is online cannot be cut here");
+    // Formulas need more files than anything else.
+    const article = (await site.postWith(/tex-chtml/)) || (await site.postWith(/<img/));
+    const other = site.rows.find(({ section, link }) => section === "posts" && link !== article)?.link;
+    if (!article || !other) return assert.fail("The site has too few articles");
+    const tab = await openTab(t, browser);
+    await tab.go(article);
     if (!(await shows(tab, LIST_LINK))) return skip(t, "page for reading without a connection");
+    const before = await lookOf(tab);
     await tab.until(isStored);
-  }
-  await tab.click(LIST_LINK);
-  await tab.until(isThere, ARTICLE_LINK);
-  assert.equal(await shows(tab, '[data-offline="notice"]'), false);
-  assert.deepEqual(await tab.run(textsIn, ARTICLE_LINK), [second.title, first.title]);
-  await tab.click('[data-offline="remove"]');
-  await tab.until(() => document.querySelector('[data-offline="empty"]')?.checkVisibility() ?? false);
-  assert.deepEqual(await tab.run(textsIn, ARTICLE_LINK), []);
-  assert.deepEqual(await tab.run(() => caches.keys()), []);
-  assert.equal(await tab.run(() => document.activeElement?.id), "main-content");
-  assert.deepEqual(tab.problems, []);
-});
+
+    site.close();
+    await tab.go(other);
+    await tab.until(isThere, ARTICLE_LINK);
+    assert.equal(await shows(tab, '[data-offline="notice"]'), true);
+    assert.deepEqual(await tab.run(pathsIn, ARTICLE_LINK), [article]);
+    await tab.click(ARTICLE_LINK);
+    await tab.until(isOnPage, article);
+    assert.deepEqual(await lookOf(tab), before);
+    assert.deepEqual(await tab.run(lostFiles), []);
+
+    // The other article comes when there is a connection again, at the address that the reader is on.
+    await tab.go(other);
+    await site.reopen();
+    await tab.click('[data-offline="retry"]');
+    await tab.until(isThere, ".post-content");
+    assert.equal(await tab.run(() => location.pathname), other);
+    assert.deepEqual(tab.problems, []);
+  });
+
+  test(`${name}: the reader can see which articles the browser has, and remove them`, async (t) => {
+    const [first, second] = site.rows.filter(({ section }) => section === "posts");
+    if (!first || !second) return assert.fail("The site has too few articles");
+    const tab = await openTab(t, browser);
+    for (const { link } of [first, second]) {
+      await tab.go(link);
+      if (!(await shows(tab, LIST_LINK))) return skip(t, "page for reading without a connection");
+      await tab.until(isStored);
+    }
+    await tab.click(LIST_LINK);
+    await tab.until(isThere, ARTICLE_LINK);
+    assert.equal(await shows(tab, '[data-offline="notice"]'), false);
+    assert.deepEqual(await tab.run(textsIn, ARTICLE_LINK), [second.title, first.title]);
+    await tab.click('[data-offline="remove"]');
+    await tab.until(() => document.querySelector('[data-offline="empty"]')?.checkVisibility() ?? false);
+    assert.deepEqual(await tab.run(textsIn, ARTICLE_LINK), []);
+    assert.deepEqual(await tab.run(() => caches.keys()), []);
+    assert.equal(await tab.run(() => document.activeElement?.id), "main-content");
+    assert.deepEqual(tab.problems, []);
+  });
+}

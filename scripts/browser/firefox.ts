@@ -1,0 +1,101 @@
+// Firefox, driven over WebDriver BiDi with real clicks. It is for what browsers do in different ways, so
+// its tabs can do less than those of chrome.ts.
+
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { type AnyTab, type Fields, type Send, addressIn, connect, pointOn, waitIn } from "./driver.ts";
+
+export interface Firefox {
+  /** Opens a tab that shares no storage and no cache with the others. */
+  openTab(): Promise<AnyTab>;
+  close(): Promise<void>;
+}
+
+type Listener = (entry: Fields) => void;
+
+/** What Firefox says about files that did not come. */
+const ABOUT_THE_NETWORK = /^(?:Failed to load|Loading failed|Cross-Origin Request Blocked)/;
+
+/** Starts Firefox for one site. FIREFOX names the program. */
+export async function startFirefox(origin: string): Promise<Firefox> {
+  const profile = mkdtempSync(join(tmpdir(), "firefox-"));
+  const settings = Object.entries({
+    // Nothing but the site can be reached, because this proxy does not exist. The tests do not depend on
+    // other services, and visits are not counted anywhere.
+    "network.proxy.type": 1,
+    "network.proxy.http": "127.0.0.1",
+    "network.proxy.http_port": 9,
+    "network.proxy.ssl": "127.0.0.1",
+    "network.proxy.ssl_port": 9,
+    "network.proxy.no_proxies_on": new URL(origin).hostname,
+    "ui.prefersReducedMotion": 1,
+  }).map(([name, value]) => `user_pref("${name}", ${JSON.stringify(value)});`);
+  writeFileSync(join(profile, "user.js"), settings.join("\n"));
+  const program = spawn(
+    process.env.FIREFOX ?? "firefox",
+    ["--headless", "--no-remote", "--profile", profile, "--remote-debugging-port=0", "about:blank"],
+    { stdio: ["ignore", "ignore", "pipe"] },
+  );
+  const listeners = new Map<string, Listener>();
+  const address = await addressIn(program.stderr, /WebDriver BiDi listening on (ws:\S+)/);
+  const { send, disconnect } = await connect(`${address}/session`, (_event, entry) =>
+    listeners.get(entry.source.context)?.(entry),
+  );
+  await send("session.new", { capabilities: {} });
+  await send("session.subscribe", { events: ["log.entryAdded"] });
+  return {
+    openTab: () => openTab(origin, send, listeners),
+    close: async () => {
+      const exit = once(program, "exit");
+      void send("browser.close");
+      await exit;
+      disconnect();
+      rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+    },
+  };
+}
+
+async function openTab(origin: string, send: Send, listeners: Map<string, Listener>): Promise<AnyTab> {
+  const { userContext } = await send("browser.createUserContext");
+  const { context } = await send("browsingContext.create", { type: "tab", userContext });
+  const problems: string[] = [];
+  listeners.set(context, ({ level, text }) => {
+    if (level === "error" && !ABOUT_THE_NETWORK.test(text)) problems.push(text);
+  });
+
+  const run: AnyTab["run"] = async (code, ...args) => {
+    // Firefox describes a value in a format of its own. As text in JSON it comes as it is.
+    const { result, exceptionDetails } = await send("script.evaluate", {
+      expression: `(async () => JSON.stringify(await (${code})(...${JSON.stringify(args)})))()`,
+      target: { context },
+      awaitPromise: true,
+    });
+    if (exceptionDetails) throw new Error(exceptionDetails.text);
+    return result.value && JSON.parse(result.value);
+  };
+
+  return {
+    problems,
+    run,
+    until: waitIn(run),
+    go: (path) => send("browsingContext.navigate", { context, url: new URL(path, origin).href, wait: "complete" }),
+    click: async (selector) => {
+      const { x, y } = await pointOn(run, selector);
+      const actions = [
+        { type: "pointerMove", x: Math.round(x), y: Math.round(y) },
+        { type: "pointerDown", button: 0 },
+        { type: "pointerUp", button: 0 },
+      ];
+      await send("input.performActions", { context, actions: [{ type: "pointer", id: "mouse", actions }] });
+    },
+    // It has started with this setting.
+    reduceMotion: async () => {},
+    close: async () => {
+      listeners.delete(context);
+      await send("browser.removeUserContext", { userContext });
+    },
+  };
+}
