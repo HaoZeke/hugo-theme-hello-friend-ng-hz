@@ -21,6 +21,53 @@ export function asRedirected(answer: Response): Response {
   return Object.defineProperty(answer, "redirected", { value: true });
 }
 
+/** What a page and the browser have done with a service worker. */
+export interface Browser {
+  /** The addresses of the workers that the page has registered. */
+  registered: string[];
+  /** What the page has told the worker. */
+  visits: Visit[];
+  /** The page has loaded these files as well. */
+  load(...addresses: string[]): void;
+}
+
+const entriesFor = (addresses: string[]): PerformanceEntryList =>
+  addresses.map((name) => ({ name }) as PerformanceEntry);
+
+/** Lets the page that is open have a service worker, or refuses it. The page has loaded these files already. */
+export function addWorker(t: TestContext, files: string[] = [], isAllowed = true): Browser {
+  const watchers: ((list: { getEntries(): PerformanceEntryList }) => void)[] = [];
+  const browser: Browser = {
+    registered: [],
+    visits: [],
+    load: (...addresses) => {
+      for (const tell of watchers) tell({ getEntries: () => entriesFor(addresses) });
+    },
+  };
+  t.mock.method(performance, "getEntriesByType", () => entriesFor(files));
+  setGlobal(
+    t,
+    "PerformanceObserver",
+    class {
+      constructor(tell: (typeof watchers)[number]) {
+        watchers.push(tell);
+      }
+      observe(): void {}
+    },
+  );
+  const active = { postMessage: (visit: Visit) => browser.visits.push(visit) };
+  Object.defineProperty(navigator, "serviceWorker", {
+    value: {
+      register: async (address: string) => {
+        if (!isAllowed) throw new DOMException("Not in a private window", "SecurityError");
+        browser.registered.push(address);
+      },
+      ready: isAllowed ? Promise.resolve({ active }) : new Promise(() => {}),
+    },
+  });
+  return browser;
+}
+
 class MemoryCache {
   #answers = new Map<string, Response>();
   #hasRoom: () => boolean;

@@ -2,9 +2,9 @@
 
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
-import { type KeptPage, type Visit, listKey, storeName } from "../assets/js/lib/offline-store.ts";
+import { type KeptPage, listKey, storeName } from "../assets/js/lib/offline-store.ts";
 import { click, comeBack, expectElement, find, openPage, settle, textsOf, until } from "./test-support/page.ts";
-import { type Stores, WORKER, openStores, setGlobal } from "./test-support/worker.ts";
+import { type Browser, type Stores, WORKER, addWorker, openStores } from "./test-support/worker.ts";
 
 const SITE = "https://example.com";
 
@@ -15,18 +15,6 @@ async function run(t: TestContext, script: string, settings: string, markup = ""
   Object.defineProperty(document, "currentScript", { value: find("script") });
   await page.run(script);
 }
-
-interface Browser {
-  /** The addresses of the workers that the page has registered. */
-  registered: string[];
-  /** What the page has told the worker. */
-  visits: Visit[];
-  /** The page has loaded these files as well. */
-  load(...addresses: string[]): void;
-}
-
-const entriesFor = (addresses: string[]): PerformanceEntryList =>
-  addresses.map((name) => ({ name }) as PerformanceEntry);
 
 /** Opens a page that has loaded some files and pictures, in a browser that allows service workers or not. */
 async function open(
@@ -39,42 +27,13 @@ async function open(
     isAllowed?: boolean;
   } = {},
 ): Promise<Browser> {
-  const watchers: ((list: { getEntries(): PerformanceEntryList }) => void)[] = [];
-  const browser: Browser = {
-    registered: [],
-    visits: [],
-    load: (...addresses) => {
-      for (const tell of watchers) tell({ getEntries: () => entriesFor(addresses) });
-    },
-  };
-  t.mock.method(performance, "getEntriesByType", () => entriesFor(files));
-  setGlobal(
-    t,
-    "PerformanceObserver",
-    class {
-      constructor(tell: (typeof watchers)[number]) {
-        watchers.push(tell);
-      }
-      observe(): void {}
-    },
-  );
   await run(t, "offline.ts", settings, pictures, path);
   for (const image of document.querySelectorAll("img")) {
     // happy-dom loads no pictures.
     Object.defineProperty(image, "complete", { value: image.loading !== "lazy" });
     Object.defineProperty(image, "currentSrc", { value: image.loading === "lazy" ? "" : image.src });
   }
-  const active = { postMessage: (visit: Visit) => browser.visits.push(visit) };
-  Object.defineProperty(navigator, "serviceWorker", {
-    value: {
-      register: async (address: string) => {
-        if (!isAllowed) throw new DOMException("Not in a private window", "SecurityError");
-        browser.registered.push(address);
-      },
-      ready: Promise.resolve({ active }),
-    },
-  });
-  return browser;
+  return addWorker(t, files, isAllowed);
 }
 
 const loaded = async (): Promise<void> => {
