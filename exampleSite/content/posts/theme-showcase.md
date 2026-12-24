@@ -30,7 +30,7 @@ Second- and third-level headings render through the theme's Markdown heading ren
 
 Fourth-level headings remain compact and scannable in prose without cluttering the sidebar outline (configured via `[markup.tableOfContents]` with `startLevel = 2` and `endLevel = 3`).
 
-### Footnotes
+### Footnotes[^4] {#footnotes}
 
 The number of a footnote stays on the line of the word before it, and the marks after it stay beside the number.[^4] That holds in brackets (as it does here[^5]), after `code`[^4], after a [link](/search/)[^5], after "a quote"[^4], before a dash[^5]---without spaces around it---and for two numbers in a row.[^4][^5]
 

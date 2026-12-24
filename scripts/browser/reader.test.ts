@@ -493,6 +493,28 @@ test("a formula and the number of a footnote stay beside what belongs to them, w
   assert.deepEqual(found, []);
 });
 
+test("the number of a footnote in a heading is whole at the top of a page", async (t) => {
+  const NUMBER = "[data-reader-text] :is(h2, h3) :is(.footnote-ref, .footnote-popover__btn)";
+  const tab = await openTab(t);
+  const isThere = (part: string): boolean => document.querySelector(part) !== null;
+  if (!(await findChapter(tab, () => tab.run(isThere, NUMBER)))) return skip(t, "heading with a footnote");
+  /** Fills the page above the heading. Returns where each part of its number begins on the next page. */
+  const measureNumber = (part: string): number[] => {
+    const number = document.querySelector(part);
+    const page = document.querySelector("[data-reader-view]")?.getBoundingClientRect();
+    if (!number || !page) throw new Error("The chapter has no such heading");
+    const room = document.createElement("div");
+    room.style.blockSize = "1px";
+    number.closest("h2, h3")?.before(room);
+    // Too little for a line is left below it.
+    room.style.blockSize = `${page.bottom - room.getBoundingClientRect().top - 2}px`;
+    return [...number.getClientRects()].map(({ top }) => top - page.top);
+  };
+  const [top, ...others] = await tab.run(measureNumber, NUMBER);
+  assert.deepEqual(others, [], "the number is in one piece");
+  assert.ok(top !== undefined && top >= 0 && top < 10, `the number begins ${top} px below the edge of the page`);
+});
+
 test("a narrow page has a width for its column, without which Safari before 26.2 makes no pages", async (t) => {
   const [book] = books;
   if (!book) return skip(t, "book to read");

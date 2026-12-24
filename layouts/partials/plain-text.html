@@ -1,18 +1,18 @@
 {{- /*
   Plain text of some HTML, cut to a length, for places that show no markup: meta
-  descriptions, structured data, feeds, llms.txt, and the snippets of a search index. Code
-  keeps its text but not its header bar or its line numbers.
+  descriptions, structured data, feeds, llms.txt, and the snippets of a search index. It has no
+  numbers of footnotes. Code keeps its text but not its header bar or its line numbers.
   Usage: partial "plain-text.html" (dict "html" (or .Description .Summary) "length" 160)
 
   With "lead" true, it is the first text that stands before a heading, a note, code, a table or a
-  figure, whose words would run into it. It has no numbers of footnotes, and a paragraph or an
-  entry of a list that ends without a full stop gets one. An article with nothing but such parts
-  keeps all of its text.
+  figure, whose words would run into it. A paragraph or an entry of a list that ends without a
+  full stop gets one. An article with nothing but such parts keeps all of its text.
 */ -}}
 {{- $html := .html | default "" | replaceRE `(?s)<div class="code-block__header">.*?</div>` "" -}}
 {{- $text := "" -}}
 {{- if .lead -}}
   {{- /* Two characters that no text has: "\x1e" for each part to leave out, "\x1f" for the end of a paragraph. */ -}}
+  {{- /* Without its number, a paragraph in bold is one that serves as a heading. */ -}}
   {{- $lead := $html | replaceRE `(?is)\s*<sup\b[^>]*\bid="?[^"\s>]*fnref[^>]*>.*?</sup>|<div class="footnotes".*` "" -}}
   {{- $lead = $lead | replaceRE `(?is)<h[1-6]\b.*?</h[1-6]>|<pre\b.*?</pre>|<table\b.*?</table>|<figure\b.*?</figure>|<details\b.*?</details>|<aside\b.*?</aside>` "\x1e" -}}
   {{- /* A note of Org mode, and a paragraph in bold that serves as a heading. */ -}}

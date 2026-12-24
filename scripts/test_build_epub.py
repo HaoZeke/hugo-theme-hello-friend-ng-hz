@@ -842,6 +842,29 @@ class TestBuildEpub(unittest.TestCase):
                     ],
                 )
 
+    def test_footnote_numbers_are_no_part_of_the_contents(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "public"
+            out = Path(tmp) / "book.epub"
+            number = (
+                '<sup id="fnref:1" data-pagefind-ignore="all">'
+                '<a href="#fn:1" class="footnote-ref" role="doc-noteref">1</a></sup>'
+            )
+            path = _write_post(
+                root,
+                "water",
+                f'<h2 id="ice">Ice<span class="footnote-tie">{number}</span></h2><p>Cold.</p>'
+                '<div class="footnotes"><ol><li id="fn:1"><p>Below zero.</p></li></ol></div>',
+            )
+            build_epub.build_epub(root, [path], out)
+            book = _read_book(out)
+            numbers = book["ch01.xhtml"].findall(f".//{XHTML}h2//{XHTML}sup")
+            self.assertEqual([(sup.attrib, "".join(sup.itertext())) for sup in numbers], [({"id": "fnref:1"}, "1")])
+            toc = book["nav.xhtml"].find(f".//{XHTML}nav[@id='toc']")
+            self.assertEqual([a.text for a in toc.iter(f"{XHTML}a")], ["water", "Ice"])
+            labels = book["toc.ncx"].iter("{http://www.daisy.org/z3986/2005/ncx/}navLabel")
+            self.assertEqual(["".join(label.itertext()) for label in labels], ["water", "Ice"])
+
     def test_same_origin_absolute_image_bundling(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "public"

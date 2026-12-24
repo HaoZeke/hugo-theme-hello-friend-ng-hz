@@ -152,7 +152,11 @@ export function pageHeadings(): PaletteItem[] {
   }
   if (!found.size) {
     const headings = ".post-content h2[id], .post-content h3[id], .post-content h4[id]";
-    for (const heading of document.querySelectorAll<HTMLElement>(headings)) add(heading, heading.textContent);
+    for (const heading of document.querySelectorAll<HTMLElement>(headings)) {
+      const words = heading.cloneNode(true) as HTMLElement;
+      for (const number of words.querySelectorAll('sup[id*="fnref"]')) number.remove();
+      add(heading, words.textContent);
+    }
   }
   return [...found.values()];
 }

@@ -10,5 +10,7 @@
   {{- $mark := `[.,;:!?…'"’”“»«)\]}–—\-。，、；：！？」』）】》〉]|&(?:#3[49]|quot|[lr][sd]quo|[lr]aquo|hellip|[mn]dash);` -}}
   {{- $html = $html | replaceRE (printf `\s+(%s)` $number) "&nbsp;$1" -}}
   {{- $html = $html | replaceRE (printf `(?:%s)+(?:%s)*` $number $mark) `<span class="footnote-tie">$0</span>` -}}
+  {{- /* No part of the search index. With another value, Pagefind has the number in the titles of headings. */ -}}
+  {{- $html = $html | replaceRE `<sup id="[^"]*fnref[^"]*"` `$0 data-pagefind-ignore="all"` -}}
 {{- end -}}
 {{- $html | safeHTML -}}

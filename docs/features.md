@@ -856,6 +856,7 @@ Interactive hover/click footnote popovers are powered by the zero-CDN **native H
 
 - `assets/js/footnotes.ts` loads **only** on pages whose rendered HTML contains `footnote-ref`, keeps `<sup id="fnref:...">` intact for Snapper parity, supports keyboard Escape / light-dismiss / hover reveal, and positions via CSS custom properties (`--fn-left`, `--fn-top`) for strict CSP compliance.
 - No line begins with the number of a footnote, or with a mark that follows it. `layouts/partials/footnote-numbers.html` puts both into one element when the site is built.
+- The number of a footnote in a heading is no part of the contents, of a book's contents, or of the search index. Hugo has it in the ID that it makes for the heading, so give the heading an ID of its own: `## Ice[^1] {#ice}`.
 - The number of a footnote is a link to the list until its script makes it a button. Both have the same box, so the text around it stays in its place. The style sheet knows the mode from `data-footnote-mode` on `<html>`.
 - Setting `mode = "littlefoot"` opts back into Littlefoot 4.1.2 from jsDelivr with SHA-384 SRI. Setting `mode = "none"` (or omitting `littlefoot`) uses plain accessible anchor jumps.
 
@@ -1271,7 +1272,7 @@ For pre-indexed chunked static search as either the primary backend (`backend = 
   # pagefindBundle = "/pagefind/pagefind.js" # optional subpath override
 ```
 
-When either `backend = "pagefind"` or `fallback = "pagefind"` is enabled, articles automatically emit `data-pagefind-body`, `data-pagefind-filter="section:<section>"`, `data-pagefind-meta`, and `data-pagefind-ignore` on non-body chrome (byline, TOC, PDF/code/series/citation, freshness, IndieWeb, syndication, backlinks, and related-posts panels). Build the pinned Pagefind index with `bash themes/hello-friend-ng-hz/scripts/build-pagefind.sh public --force-language en` after `hugo`; results include up to 3 same-origin in-page heading sub-results per page and lazy batch pagination via `"Show more results"`. If the Pagefind bundle is absent or has not answered after 10 seconds, `/search/` falls back transparently to local `index.json`.
+When either `backend = "pagefind"` or `fallback = "pagefind"` is enabled, articles automatically emit `data-pagefind-body`, `data-pagefind-filter="section:<section>"`, `data-pagefind-meta`, and `data-pagefind-ignore` on non-body chrome (byline, TOC, PDF/code/series/citation, freshness, IndieWeb, syndication, backlinks, and related-posts panels). Build the pinned Pagefind index with `bash themes/hello-friend-ng-hz/scripts/build-pagefind.sh public --force-language en` after `hugo`. It leaves out the line numbers and language names of code and the links back from footnotes, for which Pagefind on its own needs `--exclude-selectors`. Results include up to 3 same-origin in-page heading sub-results per page and lazy batch pagination via `"Show more results"`. If the Pagefind bundle is absent or has not answered after 10 seconds, `/search/` falls back transparently to local `index.json`.
 
 ### Optional OpenSearch 1.1 Discovery (`/opensearch.xml`)
 

@@ -105,7 +105,8 @@ DROP_CLASSES = frozenset(
     }
 )
 
-HEADING_ANCHOR_CLASSES = frozenset({"heading-anchor", "hanchor"})
+# What stands in a heading and is no word of it: the link to it, and the number of a footnote.
+HEADING_EXTRA_CLASSES = frozenset({"heading-anchor", "hanchor", "footnote-ref"})
 DEFAULT_MODIFIED_ISO = "1980-01-01T00:00:00Z"
 LINK_SCHEMES = frozenset({"http", "https", "mailto", "tel"})
 # A playlist or a live stream has a word in the place of a video's id.
@@ -452,7 +453,7 @@ def _collect_heading_text(node: Node, parts: list[str]) -> None:
     for child in node.children:
         if isinstance(child, str):
             parts.append(child)
-        elif child.tag not in DROP_TAGS and not (child.classes() & HEADING_ANCHOR_CLASSES):
+        elif child.tag not in DROP_TAGS and not (child.classes() & HEADING_EXTRA_CLASSES):
             _collect_heading_text(child, parts)
 
 
@@ -824,6 +825,9 @@ def _book_attrs(node: Node) -> list[tuple[str, str | None]]:
     styles: list[str] = []
     for name, value in node.attrs:
         k = name.lower()
+        if k.startswith("data-pagefind-"):
+            # This is for the search of the site.
+            continue
         if k in ("height", "width") and not (node.tag in SIZED_TAGS and re.fullmatch(r"[0-9]+", value or "")):
             # Only media have a size, and only in whole pixels. Any other width is a style.
             width = re.fullmatch(r"\s*([0-9]+(?:\.[0-9]+)?)(%|px)?\s*", value or "")
