@@ -27,7 +27,7 @@ export interface Content {
   ids: Set<string>;
   /** Where the links lead, as it is written. */
   links: string[];
-  /** Where the links lead, and where the feeds and everything that a browser loads are. */
+  /** Where the links lead, and where the feeds, the copies and everything that a browser loads are. */
   addresses: Set<string>;
   /** The paths of styles on this site. */
   stylesheets: string[];
@@ -51,7 +51,8 @@ export interface Page extends Content {
 }
 
 const OPML = "text/x-opml";
-const FEED_TYPES = ["application/rss+xml", "application/atom+xml", "application/feed+json", OPML];
+/** Files that a page names as another form of itself or of its site. Its translations are pages. */
+const FORMS = ["application/rss+xml", "application/atom+xml", "application/feed+json", "text/markdown", OPML];
 
 /** Reads the page at a path. `prefix` is the folder of its language, such as "/en", or "". */
 export function readPage(path: string, prefix: string, site: Site): Page {
@@ -84,14 +85,14 @@ export function readContent(elements: Element[], name: string, site: Site, isArc
   const targets = (related: Element[]): string[] => related.flatMap((link) => target(link) ?? []);
   const links = valuesOf(withTag(elements, "a"), "href");
   const loads = loadsOf(elements).map(({ address }) => address);
-  const feeds = withRelation(elements, "alternate").filter((link) => FEED_TYPES.includes(mediaType(link)));
+  const forms = withRelation(elements, "alternate").filter((link) => FORMS.includes(mediaType(link)));
   return {
     ids: new Set(valuesOf(elements, "id")),
     links,
-    addresses: new Set([...links, ...loads, ...valuesOf(feeds, "href")]),
+    addresses: new Set([...links, ...loads, ...valuesOf(forms, "href")]),
     stylesheets: targets(withRelation(elements, "stylesheet")),
     manifests: targets(withRelation(elements, "manifest")),
-    opmlFiles: targets(feeds.filter((link) => mediaType(link) === OPML)),
+    opmlFiles: targets(forms.filter((link) => mediaType(link) === OPML)),
     directory: withClass(elements, "directory-list").flatMap(linksIn).map((link) => ({
       href: attribute(link, "href") ?? "",
       target: target(link),
