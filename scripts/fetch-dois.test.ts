@@ -1,4 +1,4 @@
-// DOIs, from the answers of Rogue Scholar to the data file of a site.
+// DOIs, from the answers of Rogue Scholar and other archives to the data file of a site.
 
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -10,16 +10,27 @@ import { answerFetches } from "./test-support/network.ts";
 
 const SITE = "https://example.com/blog";
 const BLOG = { slug: "ice", metadata: { website: `${SITE}/` } };
+const ORCID = "0000-0002-1825-0097";
 
 test("the command needs the address of the site, and the other options have defaults", () => {
-  const defaults = { dataFile: "data/dois.json", timeoutMs: 60_000 };
+  const service = "https://rogue-scholar.org";
+  const defaults = { service, orcid: "", dataFile: "data/dois.json", timeoutMs: 60_000 };
   assert.deepEqual(readOptions([], { SITE_URL: `${SITE}/` }), { siteUrl: SITE, ...defaults });
   const options = ["--site-url", " https://ice.example ", "--data=dois.json", "--timeout-ms", "100"];
   const wanted = { siteUrl: "https://ice.example", dataFile: "dois.json", timeoutMs: 100 };
-  assert.deepEqual(readOptions(options, { SITE_URL: SITE }), wanted);
+  assert.deepEqual(readOptions(options, { SITE_URL: SITE }), { ...defaults, ...wanted });
+  const archive = ["--service=https://archive.example/", "--orcid", ` ${ORCID} `];
+  assert.deepEqual(readOptions(archive, { SITE_URL: SITE }), {
+    ...defaults,
+    siteUrl: SITE,
+    service: "https://archive.example",
+    orcid: ORCID,
+  });
   const refusals = {
     "--site-url=": /\(or SITE_URL\) is required\.$/,
     "--site-url=ice.example": /Invalid --site-url: ice\.example$/,
+    "--service=archive.example": /Invalid --service: archive\.example$/,
+    "--orcid=0000-0002-1825": /Invalid --orcid: 0000-0002-1825$/,
     "--data= ": /must not be empty$/,
     "--timeout-ms=99": /of at least 100$/,
     "--unknown": /Unknown option/,
@@ -68,7 +79,7 @@ function serviceWith(t: TestContext, articles: unknown[], file?: string, blogs: 
     printed,
     requests,
     /** Asks the service, and returns the exit code. */
-    update: () => run(["--site-url", SITE, "--data", path], {}),
+    update: (...options: string[]) => run(["--site-url", SITE, "--data", path, ...options], {}),
     /** The data file as text. Without a file it is nothing. */
     file: () => (existsSync(path) ? readFileSync(path, "utf8") : undefined),
     /** What the service was asked for since the last time. */
@@ -106,6 +117,22 @@ test("a page gets the DOI of its article, by the path of the page on the site", 
       [`records?${new URLSearchParams(query)}`, "error"],
     ].map(([address, redirect]) => [`https://rogue-scholar.org/api/${address}`, redirect]),
   );
+});
+
+test("another archive is asked for the records of the author", async (t) => {
+  const { file, printed, requests, update } = serviceWith(t, [
+    article(3, "https://other.example/data"),
+    article(2, `${SITE}/posts/b/`),
+    article(1),
+  ]);
+  const options = ["--service=https://archive.example", "--orcid", ORCID];
+  assert.equal(await update(...options), 0);
+  const message = `archive.example has the records of ${ORCID}: 1 new DOI(s), 0 known before.`;
+  assert.deepEqual(printed, { log: [message], error: [] });
+  assert.deepEqual(JSON.parse(file() ?? ""), { "/posts/b": "10.59350/2" });
+  const q = `metadata.creators.person_or_org.identifiers.identifier:"${ORCID}"`;
+  const query = new URLSearchParams({ q, sort: "newest", page: "1", size: "25" });
+  assert.deepEqual(requests.map(({ url }) => url), [`https://archive.example/api/records?${query}`]);
 });
 
 test("the service is asked for older articles as long as there is something new", async (t) => {
