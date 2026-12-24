@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.15.2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.15.1..v4.15.2) - 2026-12-24
+#### Bug Fixes
+- (**quotes**) leave no empty line around a verse or the title of a note - ([58c4116](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/58c4116ff4c08855a973e450e5f8447be2300017)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) stay at the end of a text that gets shorter - ([c111ee2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c111ee267bf938a7d92d9957989b3b839e93f533)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) keep every heading with what it stands above - ([af77bdf](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/af77bdfe25b3b57864025fe06a43ac0e13929856)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**reader**) say what stays with a heading - ([27ec3b8](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/27ec3b8045670c030d274327ade98dd1ca9babc9)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**reader**) look for the word of a voice in the page that is drawn - ([f478257](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f478257e070d55321f5de30a0553e3513c97a06c)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) measure a formula by its letters and lines - ([5530509](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/5530509078fb6a8ee40331b08be4ef3abe0b4932)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.15.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.15.0..v4.15.1) - 2026-12-24
 #### Bug Fixes
 - (**series**) keep the lines of the row under the title when its font comes - ([ca5b75a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/ca5b75a3ecd1d52cc52d3300f48de35b2433e730)) - [@HaoZeke](https://github.com/HaoZeke)
