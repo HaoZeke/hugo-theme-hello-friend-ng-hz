@@ -141,6 +141,67 @@ jobs:
           build
           if grep -rE 'text/markdown|llms-full' "$site/public"; then exit 1; fi
 
+      - name: Verify what a site gets for reading without a connection
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          public="$site/public"
+          mkdir -p "$site/content/posts"
+          # Writes a page. The arguments are its path and its lines.
+          page() { printf '%s\n' '---' "title: ${1##*/}" 'date: 2026-01-01' "${@:2}" > "$site/content/$1.md"; }
+          page posts/ice '---' 'Text.'
+          page posts/water 'offline: false' '---' 'Text.'
+          page posts/empty '---'
+          page about '---' 'Text.'
+          page feeds 'layout: feeds' '---' 'Text.'
+          page list 'layout: offline' '---'
+          # Builds the site with these settings.
+          build() {
+            printf '%s\n' 'baseURL = "https://example.com/blog/"' "$@" > "$site/hugo.toml"
+            rm -rf "$public"
+            hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" 2>&1 | tee "$site/build.log"
+          }
+          # Fails when a page has the worker, or a link to the list.
+          has_none() { if grep -rlE 'data-worker|footer__offline' "$public" --include='*.html'; then exit 1; fi; }
+
+          build 'params.offline.maxPages = 5'
+          grep -q navigationPreload "$public/sw.js"
+          grep -rhoE '<script [^>]*data-worker[^>]*>' "$public" --include='*.html' > "$site/tags.txt"
+          pages="$(grep -rl '<main' "$public" --include='*.html' | wc -l)"
+          test "$(grep -c 'data-worker="/blog/sw.js" data-list-page="/blog/list/"' "$site/tags.txt")" -eq "$pages"
+          test "$(grep -rl 'class="\?footer__offline"\? href="\?/blog/list/' "$public" --include='*.html' | wc -l)" -eq "$pages"
+          test "$(grep -c '/js/offline-page\.' "$site/tags.txt")" -eq 1
+          test "$(grep -c '/js/offline\..* data-max-pages="5"' "$site/tags.txt")" -eq "$((pages - 1))"
+          test "$(grep -oE ' data-title="[^"]*"' "$site/tags.txt" | sort | xargs)" = 'data-title=about data-title=ice'
+
+          # The worker of a site that has turned this off removes itself. Without the settings there is none.
+          build 'params.offline.enable = false'
+          grep -q unregister "$public/sw.js"
+          has_none
+          build
+          test ! -e "$public/sw.js"
+          has_none
+
+          # A language can lack the page with the list. The articles are kept all the same.
+          cp "$site/content/posts/ice.md" "$site/content/posts/ice.fr.md"
+          build 'params.offline.enable = true' 'languages.en.weight = 1' 'languages.fr.weight = 2'
+          test "$(grep -c 'needs a page with "layout: offline" in the language "fr"' "$site/build.log")" -eq 1
+          test "$(find "$public" -name 'sw*.js')" = "$public/sw.js"
+          grep -q 'data-worker="/blog/sw.js" data-max-pages="60" data-title="ice"' "$public/fr/posts/ice/index.html"
+          grep -q 'data-list-page="/blog/list/"' "$public/posts/ice/index.html"
+
+          # The server has none, because every site that somebody writes has the same address there.
+          rm -rf "$public"
+          hugo server --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" --port 1398 > "$site/server.log" &
+          server=$!
+          curl --silent --show-error --fail --retry 30 --retry-connrefused --retry-delay 1 http://localhost:1398/blog/posts/ice/ > "$site/served.html"
+          status="$(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:1398/blog/sw.js)"
+          kill "$server"
+          echo "The server answers $status for sw.js"
+          test "$status" -eq 404
+          grep -q '<h1' "$site/served.html"
+          if grep data-worker "$site/served.html"; then exit 1; fi
+
       - name: Verify that series pages link to their books
         run: |
           set -euo pipefail

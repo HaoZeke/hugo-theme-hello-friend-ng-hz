@@ -142,3 +142,27 @@ other = "Nach Titel oder Schlagwort filtern…"
 
 [undated]
 other = "Ohne Datum"
+
+
+# Reading without a connection
+#
+[offlineNotice]
+other = "Diese Seite lässt sich ohne Verbindung nicht laden."
+
+[offlineRetry]
+other = "Erneut versuchen"
+
+[offlineIntro]
+other = "Geöffnete Artikel bleiben in diesem Browser, damit man sie auch ohne Verbindung lesen kann."
+
+[offlineList]
+other = "Artikel in diesem Browser"
+
+[offlineEmpty]
+other = "In diesem Browser ist noch kein Artikel."
+
+[offlineRemove]
+other = "Alle Artikel entfernen"
+
+[offlineNeedsScript]
+other = "Diese Liste braucht JavaScript."

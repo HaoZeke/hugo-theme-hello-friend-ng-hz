@@ -323,7 +323,7 @@ test("the files that a page loads, its feeds and its copy are on the site as wel
     '<link rel="preload Stylesheet" href="/b">',
     '<link rel="Manifest" href="/b">',
     ...[...feeds, "text/markdown"].map((type) => `<link rel="alternate" type="${type}" href="/b">`),
-    ...[...forSearch, ...forPackages, "data-snapper-wasm"].map((name) => `<p ${name}="/b"></p>`),
+    ...[...forSearch, ...forPackages, "data-snapper-wasm", "data-worker"].map((name) => `<p ${name}="/b"></p>`),
   ];
   for (const markup of cases) assert.deepEqual(problemsWith(markup), ["missing /b"], markup);
   const others = [
@@ -404,6 +404,9 @@ test("a policy is read as a browser reads it", () => {
     ["script-src 'self' 'nonce-a'", '<script src="https://a.example/b.js"></script>'],
     ["script-src *; script-src-elem 'self'", '<script src="//a.example"></script>', "script-src blocks //a.example"],
     ["child-src 'self'; default-src *", '<iframe src="//a.example/b"></iframe>', "frame-src blocks //a.example/b"],
+    ["child-src 'none'; script-src 'self'", '<p data-worker="/plot.png"></p>', "worker-src blocks /plot.png"],
+    ["script-src https:; script-src-elem *", '<p data-worker="/plot.png"></p>'],
+    ["script-src 'none'; script-src-elem *", '<p data-worker="/plot.png"></p>', "worker-src blocks /plot.png"],
     ["form-action 'self'", '<form action="//a.example/b"></form>', "form-action blocks //a.example/b"],
     ["form-action 'self'", '<form action="/search/"></form>'],
   ];

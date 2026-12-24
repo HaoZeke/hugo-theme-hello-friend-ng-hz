@@ -142,3 +142,27 @@ other = "Filtrar por título ou tag…"
 
 [undated]
 other = "Sem data"
+
+
+# Reading without a connection
+#
+[offlineNotice]
+other = "Esta página não pode ser carregada sem conexão."
+
+[offlineRetry]
+other = "Tentar de novo"
+
+[offlineIntro]
+other = "Os artigos que você abre ficam neste navegador, para que você possa lê-los de novo sem conexão."
+
+[offlineList]
+other = "Artigos neste navegador"
+
+[offlineEmpty]
+other = "Ainda não há nenhum artigo neste navegador."
+
+[offlineRemove]
+other = "Remover todos os artigos"
+
+[offlineNeedsScript]
+other = "Esta lista precisa de JavaScript."

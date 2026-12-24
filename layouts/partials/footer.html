@@ -73,6 +73,11 @@
                 {{- if ne .Site.Params.keyboardShortcuts false }}
                 <button type="button" hidden class="shortcuts-trigger" data-shortcuts-open aria-haspopup="dialog">{{ i18n "keyboardShortcuts" | default "Keyboard shortcuts" }} <kbd aria-hidden="true">?</kbd></button>
                 {{- end }}
+                {{- if partialCached "offline-worker.html" . }}
+                {{- with partialCached "offline-page.html" . (partial "language.html" site.Language).name }}
+                <a class="footer__offline" href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>
+                {{- end }}
+                {{- end }}
                 {{- $snapperOn := partial "integration-enabled.html" .Site.Params.Snapper -}}
                 {{- if partial "snapper-active.html" . }}
                 <button type="button" hidden class="sembr-toggle" aria-pressed="false" title="Toggle semantic line breaks (one sentence per line)">One sentence per line <span aria-hidden="true" class="sembr-state">off</span></button>

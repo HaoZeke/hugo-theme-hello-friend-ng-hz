@@ -4,6 +4,12 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.11 to 4.12
+
+Readers can [read the articles they have opened offline](features.md#reading-offline) now. A site without the new setting stays as it is. Before you turn it on, copy `footer.html` and `javascript.html` in `layouts/partials/` from the theme again if your site has its own, since they link the list of articles and load the script.
+
+---
+
 ## From Version 4.10 to 4.11
 
 A voice can read the books of the [reader](features.md#reading-the-books-in-the-browser-layout-reader) aloud. If your site has its own copy of `reader-frame.html` or `reader-icon.html` in `layouts/partials/`, copy it from the theme again. The scripts look for the new parts, and no book opens without them. The new `keyboard-shortcuts.html` lists the new key.
