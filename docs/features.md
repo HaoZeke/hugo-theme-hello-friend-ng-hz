@@ -1625,6 +1625,17 @@ Posts (`layouts/posts/single.html` and `article-byline.html`) emit semantic micr
 - **Micro-post context (`layouts/partials/indieweb-context.html`):** Add `in-reply-to`, `bookmark-of`, `like-of`, or `repost-of` in frontmatter (a URL string, `{ url, title }` map, or list) to render validated `u-in-reply-to` / `u-bookmark-of` / `u-like-of` / `u-repost-of` links.
 - **Syndication links (`layouts/partials/syndication.html`):** Add `syndication` URLs in frontmatter to render `rel="syndication"` / `u-syndication` pills with automatic service labels (Hacker News, Lobsters, Bluesky, Mastodon, GitHub, Reddit, X).
 
+### The Card of the Home Page (`[params.hCard]`)
+
+Services that make an account out of a site, or show who has sent a webmention, look for an [h-card](https://microformats.org/wiki/h-card) on its home page. The theme writes one that readers do not see. It has the title of the site, the first picture in `images`, and the `description`. For other words or another picture, say so in `hugo.toml`:
+
+```toml
+[params.hCard]
+  name = "Jane Doe: Notes on Ice"
+  photo = "/images/jane.jpg"
+  note = "New articles about ice, from Reykjavik."
+```
+
 ### Webmentions
 
 Configure discovery endpoints and static display in `hugo.toml`:
@@ -1657,7 +1668,7 @@ WEBMENTIONS_DOMAIN=example.com WEBMENTIONS_TOKEN="$WEBMENTIONS_TOKEN" \
 
 The script asks for the last 30 days, or for the time that `--since-days` or `--since <iso>` gives, and adds what it gets to the files in `data/webmentions`. A build that starts from a fresh checkout has only the files that are in git. Commit them, or pass `--all` in each build. Otherwise a webmention leaves its page after 30 days. Pass `--base-path /blog` for subpath deployments, and `--strict` to fail if credentials are unset. Run `node scripts/fetch-webmentions.ts --help` for all options.
 
-Send outgoing webmentions from built HTML articles with the zero-dependency, SSRF-hardened sender (`scripts/send-webmentions.ts`), which needs Node.js 22.18 or newer. It connects only to the public addresses it has just validated, and limits requests per host and per run. Every delivery goes into its log at once, and so does every failure and every target without an endpoint. Keep this file (`.sent_webmentions.log`, or the one you name with `--log`) between runs. Then no webmention is sent twice, and targets without an endpoint are left alone for 30 days. A webmention that failed is tried again after a day, and then after 2, 4, 8, 16 and always 30 days. The output names each one that failed, and says why:
+Send outgoing webmentions from built HTML articles with the zero-dependency, SSRF-hardened sender (`scripts/send-webmentions.ts`), which needs Node.js 22.18 or newer. It connects only to the public addresses it has just validated, and limits requests per host and per run. Every delivery goes into its log at once, and so does every failure and every target without an endpoint. Keep this file (`.sent_webmentions.log`, or the one you name with `--log`) between runs. Then no webmention is sent twice, and targets without an endpoint are left alone for 30 days. A webmention that failed is tried again after a day, and then after 2, 4, 8, 16 and always 30 days. The line with [the ways to follow the site](#other-ways-to-follow-a-site-paramsfollow) gets no webmentions, since it leads to accounts of your own. The output names each one that failed, and says why:
 
 ```bash
 node themes/hello-friend-ng-hz/scripts/send-webmentions.ts \
@@ -1748,9 +1759,25 @@ A line below each article leads to them, beside the feeds. The feeds page (`layo
 - `{feed}` in a `url` stands for the address of the RSS feed of the home page.
 - `address` is what the feeds page shows as the link. By default it is the host of the `url`.
 - `note` is a sentence for the feeds page. It can have links and other Markdown.
+- `me` is the address by which a network knows the account. The home page names it with `rel="me"`, and then Mastodon shows that the account and the site belong together. The accounts in `[[params.social]]` and `[params.author]` [have this already](#author-identity-json-ld-graph--reference-managers).
 - The link to the feeds leads to the feeds page, or to the RSS feed when the site has no such page.
 
-[FeedMail](https://feedmail.org/feed-owner-faq) turns any feed into mails. It needs no account of yours, and you have no list of addresses to look after. [Bridgy Fed](https://fed.brid.gy/docs#web-get-started) makes an account on Mastodon and one on Bluesky out of a site, and they post each new article.
+[FeedMail](https://feedmail.org/feed-owner-faq) turns any feed into mails. It needs no account of yours, and you have no list of addresses to look after.
+
+[Bridgy Fed](https://fed.brid.gy/docs#web-get-started) makes an account on Mastodon and one on Bluesky out of a site, and they post each new article. They have the name, the picture and the text of [the card of the home page](#the-card-of-the-home-page-paramshcard). After you have registered the site there, name the two:
+
+```toml
+[[params.follow]]
+  name = "This site on Mastodon"
+  url = "https://fed.brid.gy/web/example.com"
+  address = "@example.com@web.brid.gy"
+  me = "https://web.brid.gy/r/https://example.com/"
+
+[[params.follow]]
+  name = "This site on Bluesky"
+  url = "https://bsky.app/profile/example.com.web.brid.gy"
+  address = "@example.com.web.brid.gy"
+```
 
 ### `robots.txt` (`[params.robots]`)
 

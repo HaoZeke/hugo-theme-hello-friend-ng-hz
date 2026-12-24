@@ -4,6 +4,14 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.16 to 4.17
+
+The home page has [an h-card](features.md#the-card-of-the-home-page-paramshcard) now, which says who the site is to services such as Bridgy Fed. Readers do not see it. If your site has its own `layouts/index.html`, copy it from the theme again, and copy `layouts/partials/head.html` before you use `me` in [`[[params.follow]]`](features.md#other-ways-to-follow-a-site-paramsfollow).
+
+- **[Webmentions](features.md#webmentions):** `scripts/send-webmentions.ts` leaves out the line with the ways to follow the site.
+
+---
+
 ## From Version 4.15 to 4.16
 
 The font for code is [in two parts](customization.md#bundled-self-hosted-fonts) now, and most pages load only the first one, a third of the whole.

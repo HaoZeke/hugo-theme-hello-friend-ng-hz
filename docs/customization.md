@@ -345,6 +345,7 @@ title = "Your Name"
 - `homeSubtitle` renders as plain text beneath the `<h1>`.
 - `homeAddl` renders inline Markdown (through the theme's safe link render hook) below the social icon row.
 - `showLatestPost = true` displays a "Latest post" section pulling the most recent entry from the configured content sections with its publication date and any series links.
+- [`[params.hCard]`](features.md#the-card-of-the-home-page-paramshcard) says to services who the site is. Readers do not see it.
 
 ---
 
@@ -447,6 +448,7 @@ Any file you place in your site's `layouts/` or `i18n/` directory overrides the 
 | `layouts/partials/cite-this-page.html` | Customize BibTeX entry fields or citation format |
 | `layouts/partials/doi.html` | Choose where the DOI of a page comes from |
 | `layouts/partials/follow-links.html` | Change the line below an article with the ways to follow the site |
+| `layouts/partials/home-card.html` | Change what the h-card of the home page says about the site |
 | `layouts/partials/license.html` | Choose the license of a page |
 | `layouts/partials/comments.html` | Plug in an additional comment provider |
 | `layouts/partials/ttech-comments.html` | Customize Babbler comment widget/iframe embed and export links |

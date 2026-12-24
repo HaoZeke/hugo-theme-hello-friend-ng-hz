@@ -1,6 +1,7 @@
 {{ define "main" }}
     <main class="homePage" id="main-content" tabindex="-1">
-        <div>
+        <div class="h-card">
+            {{- partial "home-card.html" . }}
             <h1>{{ .Site.Title }}</h1>
 
             {{- with .Site.Params.homeSubtitle }}
