@@ -435,6 +435,7 @@ class TestBuildEpub(unittest.TestCase):
           <hr>
           <ol>
             <li id="fn:1"><p>Static Goldmark footnote body. <a href="#fnref:1" class="footnote-backref" role="doc-backlink">↩</a></p></li>
+            <li id="h12fn:2"><p>With a prefix.</p></li>
           </ol>
         </div>
       </div>
@@ -465,9 +466,10 @@ class TestBuildEpub(unittest.TestCase):
                 self.assertIsNotNone(fn_ref)
                 self.assertEqual(fn_ref.attrib.get(epub_type_attr), "noteref")
 
-                fn_item = ch1_root.find(".//x:li[@id='fn:1']", namespaces=xhtml_ns)
-                self.assertIsNotNone(fn_item)
-                self.assertEqual(fn_item.attrib.get(epub_type_attr), "footnote")
+                for note in ("fn:1", "h12fn:2"):
+                    fn_item = ch1_root.find(f".//x:li[@id='{note}']", namespaces=xhtml_ns)
+                    self.assertIsNotNone(fn_item)
+                    self.assertEqual(fn_item.attrib.get(epub_type_attr), "footnote")
 
                 # Interactive popovers and theme chrome are stripped
                 for stripped in (
