@@ -33,7 +33,7 @@ export function updateFormulas(): void {
   const wide = new Set(formulas.filter(isTooNarrow));
   for (const formula of formulas) {
     formula.classList.toggle("is-wide", wide.has(formula));
-    if (formula.matches("mjx-container")) continue; // MathJax makes it a stop itself, for its menu.
+    if (window.MathJax && formula.matches("mjx-container")) continue; // MathJax makes it a stop, for its menu.
     if (wide.has(formula)) formula.tabIndex = 0;
     else formula.removeAttribute("tabindex");
   }
