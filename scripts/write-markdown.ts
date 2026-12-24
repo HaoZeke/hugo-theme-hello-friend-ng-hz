@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { isCommand, messageOf, runCommand } from "./lib/command.ts";
-import { htmlFilesIn, replaceFile } from "./lib/files.ts";
+import { filesIn, replaceFile } from "./lib/files.ts";
 import { loadParser } from "./lib/html.ts";
 import { type Copy, copyOf, fullText } from "./lib/markdown-copy.ts";
 
@@ -40,7 +40,7 @@ async function writeCopies(site: string): Promise<number> {
   const parser = await loadParser();
   const listed = new Map<string, Copy[]>(); // By the folder of the index.
   let written = 0;
-  for (const path of htmlFilesIn(site)) {
+  for (const path of filesIn(site, ".html")) {
     const html = readFileSync(path, "utf8");
     if (!html.includes("text/markdown")) continue;
     try {

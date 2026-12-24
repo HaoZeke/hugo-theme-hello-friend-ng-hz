@@ -4,13 +4,13 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 
-/** The HTML files in a folder and in the folders below it. It does not follow symbolic links. */
-export function htmlFilesIn(folder: string): string[] {
+/** The files with this ending in a folder and in the folders below it. It does not follow symbolic links. */
+export function filesIn(folder: string, ending: string): string[] {
   if (!existsSync(folder)) return [];
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
     const path = join(folder, entry.name);
-    if (entry.isDirectory()) return htmlFilesIn(path);
-    return entry.isFile() && entry.name.endsWith(".html") ? [path] : [];
+    if (entry.isDirectory()) return filesIn(path, ending);
+    return entry.isFile() && entry.name.endsWith(ending) ? [path] : [];
   });
 }
 

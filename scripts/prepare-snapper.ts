@@ -8,7 +8,7 @@ import { parseArgs } from "node:util";
 import { formattedStarts } from "../assets/js/lib/line-breaks.ts";
 import { type Snapper, type SnapperOptions, formatterWith } from "../assets/js/lib/snapper.ts";
 import { isCommand, messageOf, runCommand, wholeNumber } from "./lib/command.ts";
-import { htmlFilesIn, replaceFile } from "./lib/files.ts";
+import { filesIn, replaceFile } from "./lib/files.ts";
 import { loadParser } from "./lib/html.ts";
 import { markSentences } from "./lib/sentence-marks.ts";
 
@@ -91,7 +91,7 @@ async function prepare({ folder, wasm, ...options }: CommandOptions): Promise<nu
 
   let pages = 0;
   let paragraphs = 0;
-  for (const path of htmlFilesIn(folder)) {
+  for (const path of filesIn(folder, ".html")) {
     const html = readFileSync(path, "utf8");
     // Only pages whose script reads the marks have this.
     if (!html.includes("data-sembr-default")) continue;

@@ -5,7 +5,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { isCommand, messageOf, runCommand, sectionsIn, siteAddress, wholeNumber } from "./lib/command.ts";
-import { htmlFilesIn } from "./lib/files.ts";
+import { filesIn } from "./lib/files.ts";
 import { type Tag, baseOf, tagsIn, webAddress } from "./lib/html-tags.ts";
 import { type Services, networkUntil } from "./lib/paced-network.ts";
 import { findEndpoint, sendMention } from "./lib/webmention-endpoint.ts";
@@ -103,7 +103,7 @@ export function articlesIn(publicDir: string, siteUrl: string, sections: string[
 
 /** The pages below a folder, without its own page and without the numbered pages of a list. */
 function pagesBelow(folder: string): string[] {
-  return htmlFilesIn(folder).filter((path) => {
+  return filesIn(folder, ".html").filter((path) => {
     const own = dirname(path);
     const isNumbered = basename(dirname(own)) === "page" && /^\d+$/.test(basename(own));
     return basename(path) === "index.html" && own !== folder && !isNumbered;
