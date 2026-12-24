@@ -7,7 +7,10 @@
   {{- $html := partialCached "feed-abs-html.html" (dict "html" .Content "page" . "origin" $origin) .Permalink "jsonfeed" "text" -}}
   {{- $authors := slice -}}
   {{- range partial "article-authors.html" . -}}
-    {{- $authors = $authors | append (dict "name" .) -}}
+    {{- $author := dict "name" . -}}
+    {{- /* Archives such as Rogue Scholar know an author by this address. */ -}}
+    {{- with partialCached "author-orcid.html" . . -}}{{- $author = merge $author (dict "url" .) -}}{{- end -}}
+    {{- $authors = $authors | append $author -}}
   {{- end -}}
   {{- $tags := slice -}}
   {{- with .Params.tags -}}

@@ -395,7 +395,7 @@ The theme knows the licenses of [Creative Commons](https://creativecommons.org/s
   url = "/terms/"
 ```
 
-The footer of a page has its license, unless your site has a `copyright`, which takes its place. The head of each page and its JSON-LD name it for programs, and so do the RSS feed, `llms.txt`, the [copies in Markdown](#a-copy-of-each-page-in-markdown-markdowncopy), and the [EPUB books](#opt-in-epub-3-series-books-paramsepub).
+The footer of a page has its license, unless your site has a `copyright`, which takes its place. In the [EPUB books](#opt-in-epub-3-series-books-paramsepub) it is below the title of each chapter. The head of each page and its JSON-LD name it for programs, and so do the RSS feed, `llms.txt`, the [copies in Markdown](#a-copy-of-each-page-in-markdown-markdowncopy), and the metadata of the books.
 
 An article with other terms has a `license` in its front matter. `license: false` takes the license of the site away from it.
 
@@ -1750,9 +1750,11 @@ rss:
 A JSON feed has the full text of each entry, so it ends after the latest 20, or after as many as the site has for its RSS feeds (`services.rss.limit`). Without such a limit, a `fullTextItems` of 0 gives it every entry.
 
 - `layouts/_default/rss.xml` attaches `static/rss.xsl` for readable browser previews, emits full-text `<content:encoded>` alongside `<description>` (for the latest entries only if `fullTextItems` says how many, so that a site with hundreds of long posts can keep all of them in a small feed), filters the home feed to configured content sections (`content-sections.html`), sorts items by `publishDate`, `date`, or `lastmod` (also accepting `byDate` / `byLastmod`), and emits multi-author `<dc:creator>` elements.
+- A feed describes itself with the text of its page, up to the first heading, and the home feed with the `description` of the site.
 - The text in RSS and JSON feeds has no line numbers and no elements for the colors of code, which mean nothing without the theme's styles. With `noClasses = true` the colors are part of the text, and stay.
 - `layouts/home.jsonfeed.json` publishes a complete JSON Feed 1.1 home feed with `description`, site `authors`, auto-detected `icon`/`favicon`, `rssLimit` support, plainified item titles, `summary`, and per-item `image` metadata.
 - `layouts/_default/list.jsonfeed.json` enables per-tag and per-series JSON Feed 1.1 alongside RSS whenever `term = ["HTML", "RSS", "JSONFeed"]` is configured, with discoverable RSS/JSON pills next to taxonomy headings (`layouts/partials/feed-links.html`).
+- An item of a JSON feed names the ORCID iD of the site's author as `url` of this author, if [`[params.author]`](#author-identity-json-ld-graph--reference-managers) has one. Archives such as Rogue Scholar know the author by it.
 - `head.html` automatically links both `application/rss+xml` and `application/feed+json` (page-level and site-wide), and emits `og:image:width`/`height` for local images.
 
 ### New Articles at Once (`webSubHub`)

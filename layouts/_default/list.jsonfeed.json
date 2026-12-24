@@ -15,17 +15,14 @@
 {{- range first $limit $pages -}}
   {{- $items = $items | append (partial "jsonfeed-item.html" (dict "page" . "origin" $origin)) -}}
 {{- end -}}
-{{- $feedTitle := site.Title -}}
-{{- if and .Title (ne .Title site.Title) -}}
-  {{- $feedTitle = printf "%s — %s" (partial "topic-title.html" .) site.Title -}}
-{{- end -}}
 {{- $feed := dict
       "version" "https://jsonfeed.org/version/1.1"
-      "title" $feedTitle
+      "title" (partial "feed-title.html" .)
       "home_page_url" .Permalink
       "feed_url" (.OutputFormats.Get "jsonfeed").Permalink
       "language" (partial "language.html" site.Language).locale
       "items" $items -}}
+{{- with partial "feed-description.html" . -}}{{- $feed = merge $feed (dict "description" .) -}}{{- end -}}
 {{- with site.Params.webSubHub -}}
   {{- $feed = merge $feed (dict "hubs" (slice (dict "type" "WebSub" "url" .))) -}}
 {{- end -}}

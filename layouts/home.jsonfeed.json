@@ -22,10 +22,7 @@
       "feed_url" (.OutputFormats.Get "jsonfeed").Permalink
       "language" (partial "language.html" site.Language).locale
       "items" $items -}}
-{{- with or site.Params.description site.Params.summary site.Params.homeSubtitle -}}
-  {{- $desc := . | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
-  {{- if $desc -}}{{- $feed = merge $feed (dict "description" $desc) -}}{{- end -}}
-{{- end -}}
+{{- with partial "feed-description.html" . -}}{{- $feed = merge $feed (dict "description" .) -}}{{- end -}}
 {{- $feedAuthorName := "" -}}
 {{- $feedAuthorURL := site.Home.Permalink -}}
 {{- with or site.Params.author site.Params.Author -}}

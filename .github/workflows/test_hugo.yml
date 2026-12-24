@@ -414,6 +414,36 @@ jobs:
           grep -q 'The latest 2 entries in full' "$site/public/feeds/index.html"
           test "$(count 'params.rss.fullText = false')" -eq 0
 
+      - name: Verify the titles and descriptions of feeds
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts"
+          printf '%s\n' 'baseURL = "https://example.com/"' 'title = "Ice & Snow"' \
+            'outputs.home = ["html", "rss", "jsonfeed"]' 'outputs.section = ["html", "rss", "jsonfeed"]' \
+            'outputs.term = ["html", "rss", "jsonfeed"]' \
+            'params.description = "Winter in <em>Iceland</em> & Norway."' > "$site/hugo.toml"
+          printf '%s\n' '---' 'title: News' '---' 'What I *see* & hear.' '' '## Older ones' 'None.' \
+            > "$site/content/posts/_index.md"
+          printf '%s\n' '---' 'title: Hail' 'date: 2026-01-01' 'tags: [Hail]' '---' 'Text.' > "$site/content/posts/hail.md"
+          hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" > "$site/build.log"
+          node -e '
+            const assert = require("node:assert");
+            const read = name => require("node:fs").readFileSync(`${process.argv[1]}/${name}`, "utf8");
+            const rss = folder =>
+              read(`${folder}index.xml`).match(/<title>(.*?)<.title>.*?<description>(.*?)<.description>/s).slice(1);
+            const json = folder => {
+              const { title, description } = JSON.parse(read(`${folder}feed.json`));
+              return [title, description];
+            };
+            assert.deepEqual(rss(""), ["Ice &amp; Snow", "Winter in Iceland &amp; Norway."]);
+            assert.deepEqual(json(""), ["Ice & Snow", "Winter in Iceland & Norway."]);
+            assert.deepEqual(rss("posts/"), ["News \u2014 Ice &amp; Snow", "What I see &amp; hear."]);
+            assert.deepEqual(json("posts/"), ["News \u2014 Ice & Snow", "What I see & hear."]);
+            assert.deepEqual(rss("tags/hail/"), ["Hail \u2014 Ice &amp; Snow", "Recent content in Hail on Ice &amp; Snow"]);
+            assert.deepEqual(json("tags/hail/"), ["Hail \u2014 Ice & Snow", undefined]);
+          ' "$site/public"
+
       - name: Verify the settings of a single feed
         run: |
           set -euo pipefail
@@ -461,6 +491,36 @@ jobs:
             const text = item.content_html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
             assert.equal(text, "Linux sh apt install ninja macOS &amp; more sh brew install ninja");
           ' "$site/public/feed.json"
+
+      - name: Verify the ORCID iD of the author in JSON feeds
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts"
+          printf '%s\n' '---' 'title: Ice' 'date: 2026-01-01' '---' 'Text.' > "$site/content/posts/ice.md"
+          printf '%s\n' '---' 'title: Snow' 'date: 2026-01-02' 'authors: [Jane Doe, A Guest]' '---' 'Text.' \
+            > "$site/content/posts/snow.md"
+          # Builds the site with these lines of settings. Prints the authors of both articles, the newer one first.
+          authors() {
+            printf '%s\n' 'baseURL = "https://example.com/"' 'title = "Weather"' 'outputs.home = ["html", "jsonfeed"]' \
+              "$@" > "$site/hugo.toml" &&
+              hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" > "$site/build.log" &&
+              node -p '
+                const { items } = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
+                items.map(item => item.authors.map(author => Object.values(author).join(" ")).join(", ")).join("; ");
+              ' "$site/public/feed.json"
+          }
+          jane=('[params.author]' 'name = "Jane Doe"' 'byline = "J. Doe"')
+          social=('[[params.social]]' 'name = "ORCID"' 'url = "https://orcid.org/0000-0002-1694-233X"')
+          id=https://orcid.org/0000-0002-1825-0097
+          test "$(authors "${jane[@]}" "orcid = '0000-0002-1825-0097'" "${social[@]}")" = \
+            "Jane Doe $id, A Guest; J. Doe $id"
+          test "$(authors "${jane[@]}" "orcid = '$id'")" = "Jane Doe $id, A Guest; J. Doe $id"
+          id=https://orcid.org/0000-0002-1694-233X
+          test "$(authors "${jane[@]}" "${social[@]}")" = "Jane Doe $id, A Guest; J. Doe $id"
+          test "$(authors '[params]' 'author = "Jane Doe"' "${social[@]}")" = "Jane Doe $id, A Guest; Jane Doe $id"
+          test "$(authors "${jane[@]}" 'orcid = "0000"')" = 'Jane Doe, A Guest; J. Doe'
+          test "$(authors "${social[@]}")" = 'Jane Doe, A Guest; Weather'
 
       - name: Verify that feeds name a hub
         run: |

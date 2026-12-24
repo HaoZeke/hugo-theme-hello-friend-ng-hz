@@ -40,9 +40,9 @@
 {{- printf "\n<?xml-stylesheet type=\"text/xsl\" href=\"%s\"?>" ("rss.xsl" | relURL | transform.XMLEscape) | safeHTML }}
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
   <channel>
-    <title>{{ if eq .Title .Site.Title }}{{ .Site.Title | transform.XMLEscape | safeHTML }}{{ else }}{{ with .Title }}{{ . | transform.XMLEscape | safeHTML }} on {{ end }}{{ .Site.Title | transform.XMLEscape | safeHTML }}{{ end }}</title>
+    <title>{{ partial "feed-title.html" . | transform.XMLEscape | safeHTML }}</title>
     <link>{{ .Permalink }}</link>
-    <description>Recent content {{ if ne .Title .Site.Title }}{{ with .Title }}in {{ . | transform.XMLEscape | safeHTML }} {{ end }}{{ end }}on {{ .Site.Title | transform.XMLEscape | safeHTML }}</description>
+    <description>{{ with partial "feed-description.html" . }}{{ . | transform.XMLEscape | safeHTML }}{{ else }}Recent content {{ if ne .Title .Site.Title }}{{ with .Title }}in {{ . | transform.XMLEscape | safeHTML }} {{ end }}{{ end }}on {{ .Site.Title | transform.XMLEscape | safeHTML }}{{ end }}</description>
     <generator>Hugo</generator>
     <language>{{ (partial "language.html" site.Language).locale }}</language>
     {{- $license := partial "license.html" . }}

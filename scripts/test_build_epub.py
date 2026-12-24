@@ -305,6 +305,42 @@ class TestBuildEpub(unittest.TestCase):
                     ["ch01.xhtml", "ch02.xhtml"],
                 )
 
+    def test_each_chapter_names_its_license(self) -> None:
+        by, by_sa = (f"https://creativecommons.org/licenses/{terms}/4.0/" for terms in ("by", "by-sa"))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "public"
+            out = Path(tmp) / "book.epub"
+            paths = [
+                _write_post(root, "one", f'<p>I like <a href="{by}">this license</a>.</p>'),
+                _write_post(root, "two", "<p>Text.</p>"),
+                _write_post(root, "three", f'<p>Not under <a href="{by}">CC BY 4.0</a>.</p>'),
+            ]
+            for path, url, footer in (
+                (paths[0], by, f'<footer><a href="{by}">CC BY\n4.0</a></footer>'),
+                (paths[1], by_sa, ""),
+            ):
+                page = root / path.strip("/") / "index.html"
+                html = page.read_text(encoding="utf-8")
+                html = html.replace("</head>", f'<link rel="license" href="{url}"></head>')
+                page.write_text(html.replace("</body>", f"{footer}</body>"), encoding="utf-8")
+
+            build_epub.build_epub(root, paths, out, book_title="Book")
+            book = _read_book(out)
+
+        def links(chapter: str) -> list[tuple[str | None, str | None, str | None]]:
+            header = book[chapter].find(f".//{XHTML}header")
+            assert header is not None
+            return [(a.get("rel"), a.get("href"), a.text) for a in header.iter(f"{XHTML}a")]
+
+        # The reader of the site takes the first link for the one to the article.
+        one, two, three = ((None, f"https://example.com{path}", f"https://example.com{path}") for path in paths)
+        self.assertEqual(links("ch01.xhtml"), [one, ("license", by, "CC BY 4.0")])
+        # Without a name on the page, the address has to do.
+        self.assertEqual(links("ch02.xhtml"), [two, ("license", by_sa, by_sa)])
+        self.assertEqual(links("ch03.xhtml"), [three])
+        rights = [el.text for el in book["content.opf"].iter("{http://purl.org/dc/elements/1.1/}rights")]
+        self.assertEqual(rights, [by, by_sa])
+
     def test_rejects_path_traversal(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "public"

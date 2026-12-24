@@ -4,6 +4,15 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.20 to 4.21
+
+There is nothing to set. If your site has its own copy of one of these, copy it from the theme again: `list.jsonfeed.json` and `rss.xml` in `layouts/_default/`, `layouts/home.jsonfeed.json`, and `layouts/partials/jsonfeed-item.html`.
+
+- **RSS feeds:** The feed of a list has the title of its JSON feed now, such as "News — My Site" in place of "News on My Site". Its description is the text of the list, if the list has one.
+- **Books:** Each chapter names the license of its article.
+
+---
+
 ## From Version 4.19 to 4.20
 
 A category can have [a license for its articles](features.md#the-license-of-an-article-license) now, and a single feed can have [settings of its own](features.md#json-feed-11--configurable-rss-paramsrss). If your site has its own copy of one of these, copy it from the theme again before you use them: `article-terms.html`, `footer.html`, and `license.html` in `layouts/partials/`, `feeds.html`, `list.jsonfeed.json`, and `rss.xml` in `layouts/_default/`, `layouts/home.jsonfeed.json`, and `layouts/index.llmstxt.txt`.
