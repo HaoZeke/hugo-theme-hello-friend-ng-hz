@@ -55,6 +55,8 @@ jobs:
       - name: Start each command for Node
         run: |
           set -euo pipefail
+          node scripts/archive-pages.ts --help >/dev/null
+          node scripts/fetch-dois.ts --help >/dev/null
           node scripts/fetch-link-previews.ts --help >/dev/null
           node scripts/fetch-webmentions.ts --help >/dev/null
           node scripts/fetch-webr.ts --help >/dev/null
@@ -488,6 +490,76 @@ jobs:
             const lines = read("llms.txt").split("\n").filter(line => line.includes("/posts/") && line.includes("(2026-"));
             deepEqual(Object.fromEntries(lines.map(line => [line.split("]")[0].slice(3), line.split("): ")[1] ?? ""])),
               { ...cutAll(texts, 160), empty: "" });
+          ' "$site/public"
+
+      - name: Verify the DOI and the license of pages
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts" "$site/data"
+          printf '%s\n' 'baseURL = "https://example.com/blog/"' 'outputs.home = ["html", "rss", "llmstxt"]' \
+            'params.license = "CC-BY-NC-SA-4.0"' > "$site/hugo.toml"
+          echo '{ "/posts/listed": "10.59350/abcde-12345" }' > "$site/data/dois.json"
+          # Writes a post with this name. The arguments are lines of its front matter.
+          post() {
+            printf '%s\n' '---' "title: $1" 'date: 2026-01-01' "${@:2}" '---' 'Text.' > "$site/content/posts/$1.md"
+          }
+          post listed
+          post own 'doi: https://doi.org/10.1000/(a)_b;1' 'license: { name: Mine & yours, url: /terms/ }'
+          post plain 'doi: doi:10.1000/abc' 'license: All rights reserved'
+          post zero 'license: cc0'
+          post wrong 'doi: 12345' 'license: false'
+          hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" 2>&1 | tee "$site/build.log"
+          grep -qF '/posts/wrong: "12345" is not a DOI' "$site/build.log"
+          node -e '
+            const { deepEqual, ok } = require("node:assert");
+            const { readFileSync } = require("node:fs");
+            const read = file => readFileSync(`${process.argv[1]}/${file}`, "utf8");
+            const everywhere = "https://creativecommons.org/licenses/by-nc-sa/4.0/";
+            // The DOI of each post, the address of its license, and the name of a license of its own.
+            const posts = {
+              listed: ["10.59350/abcde-12345", everywhere],
+              own: ["10.1000/(a)_b;1", "https://example.com/blog/terms/", "Mine &amp; yours"],
+              plain: ["10.1000/abc", undefined, "All rights reserved"],
+              zero: [undefined, "https://creativecommons.org/publicdomain/zero/1.0/", "CC0 1.0"],
+              wrong: [undefined, undefined],
+            };
+            const feed = read("index.xml");
+            for (const [name, [doi, license, label]] of Object.entries(posts)) {
+              const page = read(`posts/${name}/index.html`);
+              const item = feed.split("<item ").find(part => part.includes(`/posts/${name}/</link>`));
+              const inPage = pattern => page.match(pattern)?.[1];
+              const inItem = tag => item.match(`<${tag}>([^<]*)</${tag}>`)?.[1];
+              const linkTo = relation => decodeURI(inPage(`<link rel="${relation}" href="([^"]*)"`) ?? "") || undefined;
+              const posting = JSON.parse(inPage(/<script type="application\/ld\+json">([^]*?)<\/script>/))["@graph"][0];
+              const facts = [...page.matchAll(/<p class="article-fact"[^>]*>([^]*?)<\/p>/g)];
+              const address = doi && `https://doi.org/${doi}`;
+              deepEqual({
+                cited: linkTo("cite-as"),
+                manager: inPage(/<meta name="citation_doi" content="([^"]*)"/),
+                structured: [posting.identifier?.value, posting.license],
+                licensed: linkTo("license"),
+                facts: facts.map(([, fact]) => fact.replace(/<[^>]*>/g, "").trim().replace(/\s+/g, " ")),
+                citation: inPage(/<p class="cite-this-page__plain">.* (.*)<\/p>/),
+                bibtex: inPage(/^  doi = \{(.*)\},$/m),
+                item: [inItem("dc:identifier"), inItem("dc:rights")],
+              }, {
+                cited: address,
+                manager: doi,
+                structured: [doi && `doi:${doi}`, license],
+                licensed: license,
+                facts: [...(doi ? [`DOI ${address}`] : []), ...(label ? [`License ${label}`] : [])],
+                citation: address ?? `https://example.com/blog/posts/${name}/`,
+                bibtex: doi,
+                item: [doi && `doi:${doi}`, label && [label, license].filter(Boolean).join(", ")],
+              }, name);
+            }
+            // The license of the site is in the footer, in the feed and in the file for language models.
+            for (const [file, ...parts] of [
+              ["posts/own/index.html", `<a href="${everywhere}">CC BY-NC-SA 4.0</a>`],
+              ["index.xml", "<copyright>CC BY-NC-SA 4.0</copyright>", `<atom:link href="${everywhere}" rel="license" />`],
+              ["llms.txt", `- License: [CC BY-NC-SA 4.0](${everywhere})`],
+            ]) for (const part of parts) ok(read(file).includes(part), `${file}: ${part}`);
           ' "$site/public"
 
       - name: Verify the previews of links to other sites
