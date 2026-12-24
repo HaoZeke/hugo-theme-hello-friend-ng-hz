@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.20.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.20.0..v4.20.1) - 2026-12-24
+#### Bug Fixes
+- (**footnotes**) know the IDs of footnotes that have a prefix - ([f887643](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f887643aa8d821ce70d37703eeca491fe044306e)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**footnotes**) keep a number with the word before it and the marks after it - ([748b21c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/748b21cac6ef229af937f4a3cbdba77f33656233)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**math**) keep the marks around a formula beside it - ([22af83d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/22af83d8f736a66f27ad6d1afb41a8afaa85c0f7)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**example**) show footnotes and formulas with marks beside them - ([09952f5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/09952f597164b4270b2ef6d6935947da5043ba32)) - [@HaoZeke](https://github.com/HaoZeke)
+- tell what stays beside footnote numbers and formulas - ([c3b75a5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c3b75a5cf2a4ac8c36e74ae5568c1f8a06579452)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**reader**) expect no other wrong checksum than the one of an empty file - ([d2ba044](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d2ba044457b509aa5f902df155240e0f5d9c9725)) - [@HaoZeke](https://github.com/HaoZeke)
+- look at both sides of footnote numbers and formulas at every width - ([1cbe6d7](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/1cbe6d73443c7d78ec6cb8ebc7a706284ef4692f)) - [@HaoZeke](https://github.com/HaoZeke)
+#### CI & Automation
+- (**reader**) let a second attempt install the engine - ([7ea006b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7ea006b0078dbe7bc8da218904cba9282e9c3914)) - [@HaoZeke](https://github.com/HaoZeke)
+- compare what stays beside the numbers of footnotes - ([398011b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/398011bd89b32bde609704f191c8e0c36bd56d2b)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.20.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.19.1..v4.20.0) - 2026-12-24
 #### Features
 - (**feeds**) give a single feed settings of its own - ([22515bb](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/22515bb5c69393d603429a4a9deb8292ee5e7162)) - [@HaoZeke](https://github.com/HaoZeke)
