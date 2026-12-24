@@ -1,0 +1,24 @@
+{{- /* The address of the ORCID iD of the author with this name, or "". The site knows the one of its own author, from
+[params.author] or else from [[params.social]]. Usage: partial "author-orcid.html" "J. Doe" */ -}}
+{{- $names := slice -}}
+{{- $given := "" -}}
+{{- with site.Params.author -}}
+  {{- if reflect.IsMap . -}}
+    {{- $names = slice .name .byline -}}
+    {{- $given = .orcid -}}
+  {{- else if not (reflect.IsSlice .) -}}
+    {{- $names = slice . -}}
+  {{- end -}}
+{{- end -}}
+{{- $address := "" -}}
+{{- if in $names . -}}
+  {{- if and (not $given) (reflect.IsSlice site.Params.social) -}}
+    {{- range site.Params.social -}}
+      {{- if and (reflect.IsMap .) (eq (lower (printf "%v" .name)) "orcid") -}}{{- $given = .url -}}{{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- range findRE `\d{4}-\d{4}-\d{4}-\d{3}[\dX]` (printf "%v" $given) 1 -}}
+    {{- $address = printf "https://orcid.org/%s" . -}}
+  {{- end -}}
+{{- end -}}
+{{- return $address -}}
