@@ -1,9 +1,13 @@
 // Makes a chapter fit for the page of the reader. An e-reader has only the book. Here, the images
 // come from the site, and links lead to other parts of the page and to the rest of the site.
 
+import { tieFormula } from "../formula-tie.ts";
+
 /** TeX, as MathJax finds it in a page. */
 const TEX =
   /\\\(.+?\\\)|\\\[.+?\\\]|\$\$.+?\$\$|\\begin\{([^{}]+)\}.*?\\end\{\1\}|\\(?:eq)?ref\{[^{}]*\}/gs;
+/** The start of a formula that stands in a line of the text. The others have lines of their own. */
+const IN_LINE = /^\\(?:\(|(?:eq)?ref)/;
 
 /** The letters of code that fit into a row of a narrow column, or of a wide one with large letters. */
 const LETTERS_IN_ROW = 40;
@@ -113,6 +117,11 @@ function markFormulas(content: Element): void {
       parts.push(text.data.slice(done, index), formula);
       done = index + tex.length;
     }
-    if (done) text.replaceWith(...[...parts, text.data.slice(done)].filter(Boolean)); // Without empty texts.
+    if (!done) continue;
+    parts.push(text.data.slice(done));
+    text.replaceWith(...parts.filter(Boolean)); // Without empty texts.
+    for (const part of parts) {
+      if (part instanceof Element && IN_LINE.test(part.textContent ?? "")) tieFormula(part);
+    }
   }
 }
