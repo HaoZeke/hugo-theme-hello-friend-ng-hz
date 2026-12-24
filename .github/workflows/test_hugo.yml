@@ -508,6 +508,38 @@ jobs:
             ]);
           ' "$site/with-feeds-page" "$site/public"
 
+      - name: Verify the h-card of the home page
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          # Builds a site into the folder with this name. The other arguments are lines of its settings.
+          build() {
+            printf '%s\n' 'baseURL = "https://example.com/blog/"' 'title = "Ice & Snow"' "${@:2}" > "$site/hugo.toml"
+            hugo --source "$site" --destination "$site/$1" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
+          }
+          build bare
+          build defaults '[params]' 'description = "All about ice."' 'images = ["/images/ice.png", "snow.png"]'
+          build own '[params]' 'description = "All about ice."' 'images = "ice.png"' '[params.hCard]' 'name = "Jane"' \
+            'photo = "https://example.org/jane.jpg"' 'note = "I like *snow*."'
+          node -e '
+            const assert = require("node:assert");
+            const cardOf = name => {
+              const page = require("node:fs").readFileSync(`${process.argv[1]}/${name}/index.html`, "utf8");
+              const [card] = page.split(`<div class="h-card">`)[1].split("<h1>");
+              const values = card.matchAll(/<data class="([^"]*)" value="([^"]*)" hidden><\/data>/g);
+              return Array.from(values, ([, property, value]) => [property, value]);
+            };
+            const home = ["u-url u-uid", "https://example.com/blog/"];
+            assert.deepEqual(cardOf("bare"), [["p-name", "Ice &amp; Snow"], home]);
+            assert.deepEqual(cardOf("defaults"), [
+              ["p-name", "Ice &amp; Snow"], home,
+              ["u-photo", "https://example.com/blog/images/ice.png"], ["p-note", "All about ice."],
+            ]);
+            assert.deepEqual(cardOf("own"), [
+              ["p-name", "Jane"], home, ["u-photo", "https://example.org/jane.jpg"], ["p-note", "I like *snow*."],
+            ]);
+          ' "$site"
+
       - name: Verify the descriptions of pages
         run: |
           set -euo pipefail

@@ -1625,6 +1625,17 @@ Posts (`layouts/posts/single.html` and `article-byline.html`) emit semantic micr
 - **Micro-post context (`layouts/partials/indieweb-context.html`):** Add `in-reply-to`, `bookmark-of`, `like-of`, or `repost-of` in frontmatter (a URL string, `{ url, title }` map, or list) to render validated `u-in-reply-to` / `u-bookmark-of` / `u-like-of` / `u-repost-of` links.
 - **Syndication links (`layouts/partials/syndication.html`):** Add `syndication` URLs in frontmatter to render `rel="syndication"` / `u-syndication` pills with automatic service labels (Hacker News, Lobsters, Bluesky, Mastodon, GitHub, Reddit, X).
 
+### The Card of the Home Page (`[params.hCard]`)
+
+Services that make an account out of a site, or show who has sent a webmention, look for an [h-card](https://microformats.org/wiki/h-card) on its home page. The theme writes one that readers do not see. It has the title of the site, the first picture in `images`, and the `description`. For other words or another picture, say so in `hugo.toml`:
+
+```toml
+[params.hCard]
+  name = "Jane Doe: Notes on Ice"
+  photo = "/images/jane.jpg"
+  note = "New articles about ice, from Reykjavik."
+```
+
 ### Webmentions
 
 Configure discovery endpoints and static display in `hugo.toml`:

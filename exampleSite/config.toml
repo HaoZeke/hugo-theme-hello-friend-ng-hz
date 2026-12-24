@@ -159,6 +159,13 @@ enableMissingTranslationPlaceholders = false
 [params.offline]
   enable = true
 
+# Optional: who the site is, for services that read microformats. By default, the home page tells them the
+# title, the first of the images above, and the description.
+# [params.hCard]
+#   name = "Jane Doe: Notes on Ice"
+#   photo = "/images/jane.jpg"
+#   note = "New articles about ice, from Reykjavik."
+
 [params.author]
   name = "Jane Doe"
   byline = "Jane Doe"

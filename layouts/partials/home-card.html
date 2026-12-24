@@ -1,0 +1,20 @@
+{{- /*
+  What an h-card says on the home page about the site, for services that read microformats. Readers do not
+  see it. [params.hCard] has the name, the photo and the note. By default they are the title of the site,
+  the first of its `images`, and its description.
+*/ -}}
+{{- $card := site.Params.hcard | default dict -}}
+{{- $photo := $card.photo -}}
+{{- if not $photo -}}
+  {{- with site.Params.images -}}
+    {{- if reflect.IsSlice . -}}{{- $photo = index . 0 -}}{{- else -}}{{- $photo = . -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+<data class="p-name" value="{{ $card.name | default site.Title }}" hidden></data>
+<data class="u-url u-uid" value="{{ .Permalink }}" hidden></data>
+{{- with $photo }}
+<data class="u-photo" value="{{ strings.TrimPrefix "/" . | absURL }}" hidden></data>
+{{- end }}
+{{- with $card.note | default site.Params.description }}
+<data class="p-note" value="{{ . | plainify | htmlUnescape }}" hidden></data>
+{{- end }}
