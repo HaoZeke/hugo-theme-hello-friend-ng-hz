@@ -1,0 +1,16 @@
+{{- /* The line below an article with the feeds, and with the other ways to follow the site. Cached, so it knows no page. */ -}}
+{{- with partial "follow-ways.html" . }}
+  {{- $feeds := site.Home.OutputFormats.Get "rss" }}
+  {{- range first 1 (where site.RegularPages "Layout" "feeds") }}{{ $feeds = . }}{{ end }}
+  <div class="article-fact article-follow" data-pagefind-ignore>
+    <span class="article-fact__label">{{ i18n "follow" | default "Follow" }}</span>
+    <ul role="list">
+      {{- with $feeds }}
+        <li><a href="{{ .RelPermalink }}">{{ i18n "feeds" | default "Feeds" }}</a></li>
+      {{- end }}
+      {{- range . }}
+        <li><a href="{{ .url }}" rel="noopener noreferrer">{{ .name }}</a></li>
+      {{- end }}
+    </ul>
+  </div>
+{{- end }}

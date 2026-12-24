@@ -30,6 +30,12 @@ other = "Read other posts"
 [feeds]
 other = "Feeds"
 
+[follow]
+other = "Follow"
+
+[followOtherwise]
+other = "Other ways to follow"
+
 
 # Alerts
 #

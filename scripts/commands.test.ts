@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { messageOf, runCommand, sectionsIn, wholeNumber } from "./lib/command.ts";
-import { htmlFilesIn, replaceFile } from "./lib/files.ts";
+import { filesIn, replaceFile } from "./lib/files.ts";
 import { decodeEntities, loadParser } from "./lib/html.ts";
 import { readText } from "./lib/response.ts";
 import { folderWith } from "./test-support/folder.ts";
@@ -64,13 +64,14 @@ test("the message of a request that took too long says so", () => {
   assert.equal(messageOf("No error"), "No error");
 });
 
-test("a site's HTML files are found in every folder", (t) => {
+test("the files with an ending are found in every folder", (t) => {
   const site = folderWith(t, { "index.html": "", "posts/a/index.html": "", "..posts/b.html": "", "feed.xml": "" });
   symlinkSync("index.html", join(site, "link.html"));
   symlinkSync("posts", join(site, "again"));
-  const names = htmlFilesIn(site).map((path) => path.slice(site.length + 1));
-  assert.deepEqual(names.sort(), ["..posts/b.html", "index.html", "posts/a/index.html"]);
-  assert.deepEqual(htmlFilesIn(join(site, "missing")), []);
+  const names = (ending: string) => filesIn(site, ending).map((path) => path.slice(site.length + 1));
+  assert.deepEqual(names(".html").sort(), ["..posts/b.html", "index.html", "posts/a/index.html"]);
+  assert.deepEqual(names(".xml"), ["feed.xml"]);
+  assert.deepEqual(filesIn(join(site, "missing"), ".html"), []);
 });
 
 test("a file is replaced in one step and keeps its permissions", (t) => {

@@ -85,4 +85,7 @@
   {{- end -}}
 {{- end -}}
 {{- with $favicon -}}{{- $feed = merge $feed (dict "favicon" .) -}}{{- end -}}
+{{- with site.Params.webSubHub -}}
+  {{- $feed = merge $feed (dict "hubs" (slice (dict "type" "WebSub" "url" .))) -}}
+{{- end -}}
 {{- $feed | jsonify -}}
