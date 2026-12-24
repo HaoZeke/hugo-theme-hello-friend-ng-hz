@@ -730,7 +730,7 @@ series: ["Modern Hugo Architecture"]
 
 What the theme renders automatically:
 
-- **Top bar** (`series-position.html`): series link, `Part X of Y` counter, and **Previous part** (`rel="prev"`) / **Next part** (`rel="next"`) links ordered chronologically with plainified titles.
+- **Top bar** (`series-position.html`): series link, `Part X of Y` counter, and **Previous part** (`rel="prev"`) / **Next part** (`rel="next"`) links ordered chronologically with plainified titles. In a narrow column these two links have a line of their own.
 - **Bottom index** (`series.html` / `series-list.html`): complete ordered list of every part in the series with dates, reading times, `aria-current="page"` on the current post, and `Code` badges for entries present in `data/post_code.toml`.
 - **Series & collection archive pages** (`collections.html` + `assets/js/collections-filter.ts`): `/series/`, `/categories/`, and `/author/` list all populated terms with entry counts, total reading time (for series), and "Start with" / "Latest" links; taxonomies with 2+ entries progressively enable a CSP-clean interactive filter & sort toolbar (**Latest updated**, **Most entries**, **Longest read**, **A–Z**) with shareable `?q=&sort=` URL sync, `ArrowDown` / `Escape` keyboard shortcuts, and empty-state recovery; `/series/<slug>/` renders the part count, total read time, and full ordered reading list.
 
