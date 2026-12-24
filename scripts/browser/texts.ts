@@ -33,6 +33,57 @@ export const joinedWords = (): string[] => {
   return [...heard, ...seen];
 };
 
+/**
+ * The numbers of footnotes and the formulas in a text that stand in another line than a mark beside them, or, for
+ * a number, than the word before it. A browser can end a line on both sides of such a box. Where it must not, the
+ * number or the mark can reach over the edge of the text instead, and these count as well.
+ */
+export const strayMarks = (): string[] => {
+  const NUMBERS = ".footnote-ref, .footnote-popover__btn";
+  const FORMULAS = 'mjx-container:not([display="true"]), .katex';
+  const BLOCKS = "p, li, dt, dd, th, td, figcaption, blockquote, h1, h2, h3, h4, h5, h6";
+  const boxes = [...document.querySelectorAll(`.post-content :is(${NUMBERS}, ${FORMULAS})`)];
+  const range = document.createRange();
+  /** The middle of the first line of something, or of its last one. */
+  const middleOf = (part: Element | Range, line: 0 | -1): number => {
+    const box = [...part.getClientRects()].filter(({ width }) => width > 0).at(line);
+    return box ? (box.top + box.bottom) / 2 : Number.NaN;
+  };
+  return boxes.flatMap((box) => {
+    if (!box.checkVisibility() || box.closest("[popover]")) return [];
+    const block = box.closest(BLOCKS) ?? document.body;
+    const lineHeight = Number.parseFloat(getComputedStyle(block).lineHeight);
+    const edges = [...block.getClientRects()];
+    /** The letters at the end of a line can be some pixels wider than their room. */
+    const isInText = (part: Element | Range): boolean =>
+      [...part.getClientRects()].every(({ left, right }) =>
+        edges.some((edge) => left > edge.left - 3 && right < edge.right + 3),
+      );
+    const texts = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+    const textBeside = (step: "previousNode" | "nextNode"): Text | null => {
+      texts.currentNode = box;
+      let text = texts[step]();
+      while (text && box.contains(text)) text = texts[step]();
+      return text as Text | null;
+    };
+    const isInLine = (text: Text, letter: number, [ofText, ofBox]: [0 | -1, 0 | -1]): boolean => {
+      range.setStart(text, letter);
+      range.setEnd(text, letter + 1);
+      const formula = text.parentElement?.closest(FORMULAS);
+      if (Math.abs(middleOf(formula ?? range, ofText) - middleOf(box, ofBox)) > lineHeight / 2) return false;
+      return formula ? true : isInText(range);
+    };
+    const [before, after] = [textBeside("previousNode"), textBeside("nextNode")];
+    const belongsToIt = box.matches(NUMBERS) ? /[^ \n\t]$/ : /[\p{Ps}\p{Pi}\p{Pf}"'\u00a0\u202f]$/u;
+    const isWhole =
+      (!box.matches(NUMBERS) || isInText(box)) &&
+      (!before || !belongsToIt.test(before.data) || isInLine(before, before.length - 1, [-1, 0])) &&
+      (!after || !/^[\p{Pe}\p{Pi}\p{Pf}\p{Pd}\p{Po}]/u.test(after.data) || isInLine(after, 0, [0, -1]));
+    const words = [before?.data.slice(-20), box.textContent?.slice(0, 20), after?.data.slice(0, 20)];
+    return isWhole ? [] : [words.join("|").replace(/\s+/g, " ")];
+  });
+};
+
 /** The parts of formulas in MathML that have more or fewer parts of their own than they need. */
 export const brokenFormulas = (): string[] => {
   const needed = { mfrac: 2, mroot: 2, msub: 2, msup: 2, munder: 2, mover: 2, msubsup: 3, munderover: 3 };
