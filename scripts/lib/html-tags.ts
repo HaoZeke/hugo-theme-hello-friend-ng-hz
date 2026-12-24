@@ -63,3 +63,8 @@ export function webAddress(href: string, base?: string): URL | undefined {
   const url = URL.parse(href.trim(), base);
   return url && /^https?:$/.test(url.protocol) ? url : undefined;
 }
+
+/** An address without what can differ between two addresses of the same page, as in "example.com/posts/ice". */
+export function bareAddress(address: string): string {
+  return (webAddress(address)?.href ?? "").replace(/^https?:\/\/(?:www\.)?|\/+$/g, "");
+}
