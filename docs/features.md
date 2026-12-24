@@ -64,7 +64,7 @@ Ensure `[markup.goldmark.renderer] unsafe = true` is set in `hugo.toml` when emb
 
 Available alert classes: `.info-alert`, `.success-alert`, `.important-alert`, `.warning-alert`, `.error-alert`, and `.note-alert` (paired with `.alert`). Inline `<code>` and `<a>` inside alerts inherit high-contrast styling automatically. A lightweight `.notice--info` helper class is also available for subtle left-bordered notes.
 
-GitHub / Obsidian Markdown alert blockquotes (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`) also render automatically via `layouts/_default/_markup/render-blockquote.html` with localized headings from `i18n/*.toml` and zero raw HTML.
+GitHub / Obsidian Markdown alert blockquotes (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`) also render automatically via `layouts/_default/_markup/render-blockquote.html` with localized headings from `i18n/*.toml` and zero raw HTML. A note from Org has its title in an element with the class `.alert-heading`, which looks the same.
 
 ---
 
@@ -774,7 +774,7 @@ Every series on this site is also a book.
 
 The page is a shelf with the book of every series, and a book opens in the same place. As soon as the page exists, `/series/` links to the shelf, and every series and every post in one gets a **Read** pill beside **EPUB**. The pill of a post opens the book at this post. Without the page, nothing of this appears.
 
-- **Pages or one long text:** A wide window shows two pages side by side. The arrow keys, Page Up, Page Down, the space bar, the wheel, a swipe, a tap beside the text, and the buttons below it turn the page. A slider leads to any place in the book.
+- **Pages or one long text:** A wide window shows two pages side by side. The arrow keys, Page Up, Page Down, the space bar, the wheel, a swipe, a tap beside the text, and the buttons below it turn the page. A slider leads to any place in the book. A heading, a caption, and the title of a fold or a note stay on one page with the first lines below them, unless the page is too low for that.
 - **Reading options:** The size of the text (80 % to 220 %), the font, the space between lines, their length and alignment, hyphens, and the dark theme.
 - **Contents and search:** Both cover the whole book. They stand beside the text, and on a phone they lie over it. The search marks what it has found in the text, and Enter leads from one match to the next.
 - **Highlights, bookmarks, and notes:** Buttons beside selected words highlight them or open a note about them. A page can have a bookmark, which can have a note as well. A panel lists all of these in the order of the book, leads back to each one, and copies the whole list as Markdown with a link to every chapter.

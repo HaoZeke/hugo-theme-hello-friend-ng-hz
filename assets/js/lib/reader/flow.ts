@@ -2,6 +2,7 @@
 // know the first place in view and keep it there when the text gets another size.
 
 import { append } from "../dom.ts";
+import { keepHeadings } from "./headings.ts";
 import { boxAt, type ChapterText, firstInView, reveal } from "./text.ts";
 
 /** A place in the text of a chapter, or one of its ends. */
@@ -47,12 +48,15 @@ const TOLERANCE = 1;
 /** The whole page scrolls, as every other page of the site does. */
 export function scrollingFlow({ bar, text: box, foot }: Frame, onMove: () => void): Flow {
   const stop = new AbortController();
+  const root = document.documentElement;
   let text = NOTHING;
   let place = 0;
-  /** How far the line of this place is below the bar, when the page was scrolled by so much. */
+  /** How far the line of this place is below the bar, when the page was so high and scrolled by so much. */
   let distance: number | undefined;
+  let height = 0;
   let scrolled = 0;
 
+  const isAtEnd = (): boolean => window.scrollY + window.innerHeight >= root.scrollHeight - TOLERANCE;
   const edge = (): number => bar.getBoundingClientRect().bottom;
   const middleOf = ({ top, bottom }: DOMRect): number => (top + bottom) / 2;
   const measure = (): number | undefined => {
@@ -61,6 +65,7 @@ export function scrollingFlow({ bar, text: box, foot }: Frame, onMove: () => voi
   };
   const remember = (): void => {
     distance = measure();
+    height = root.scrollHeight;
     scrolled = window.scrollY;
   };
   const findPlace = (): number => {
@@ -69,13 +74,17 @@ export function scrollingFlow({ bar, text: box, foot }: Frame, onMove: () => voi
   };
 
   // A text also moves when something above it gets another size. That is undone here, so that
-  // only the reader moves it. The scroll position says how far he has.
+  // only the reader moves it. The scroll position says how far he has. The browser changes that as
+  // well, when the page has got too short for it.
   const follow = (): void => {
     const moved = window.scrollY - scrolled;
+    const isTooShort = root.scrollHeight < height && scrolled > root.scrollHeight - window.innerHeight;
+    const isPulled = moved < 0 && isTooShort;
+    const movedByReader = isPulled ? 0 : moved;
     const now = measure();
-    const drift = now === undefined || distance === undefined ? 0 : now - distance + moved;
+    const drift = now === undefined || distance === undefined ? 0 : now - distance + movedByReader;
     if (Math.abs(drift) > TOLERANCE) window.scrollBy({ top: drift, behavior: "instant" });
-    if (moved) place = findPlace();
+    if (movedByReader) place = findPlace();
     remember();
     if (moved) onMove();
   };
@@ -87,7 +96,7 @@ export function scrollingFlow({ bar, text: box, foot }: Frame, onMove: () => voi
     const isStart = target === "start" || (typeof target === "number" && target <= (text.pieces[0]?.start ?? 0));
     if (typeof target === "number") reveal(text, target);
     const line = typeof target === "number" ? boxAt(text, target) : undefined;
-    let top = isStart ? 0 : document.documentElement.scrollHeight;
+    let top = isStart ? 0 : root.scrollHeight;
     if (line && !isStart) top = window.scrollY + line.top - edge() - MARGIN;
     window.scrollTo({ top, behavior: "instant" });
     place = typeof target === "number" ? target : isStart ? 0 : findPlace();
@@ -112,10 +121,7 @@ export function scrollingFlow({ bar, text: box, foot }: Frame, onMove: () => voi
       remember();
     },
     page: () => null,
-    isAtEnd() {
-      const { scrollHeight } = document.documentElement;
-      return window.scrollY + window.innerHeight >= scrollHeight - TOLERANCE;
-    },
+    isAtEnd,
     refresh: follow,
     stop() {
       stop.abort();
@@ -199,6 +205,11 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     place = findPlace();
     onMove();
   };
+  /** Turns to an element, unless some of it is in view. */
+  const turnToElement = (element: Element): void => {
+    const pages = [...element.getClientRects()].map(pageOf);
+    if (!pages.includes(at)) turnTo(pages[0] ?? at);
+  };
 
   /** Counts the pages, and shows the one with the place that the reader is at, or with the selected words. */
   const layOut = (): void => {
@@ -230,16 +241,31 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   };
 
   const refresh = (): void => {
-    if (!isMoved()) return layOut();
+    const wasMoved = isMoved();
+    keepHeadings(box);
+    if (!wasMoved) return layOut();
     measure();
     alignSoon();
+  };
+  /** The title of the fold that the reader opens or closes. It can go to another page, which is shown then. */
+  let title: Element | null = null;
+  const findTitle = ({ target }: Event): void => {
+    title = (target as Element).closest("summary");
+  };
+  const followFold = ({ target }: Event): void => {
+    refresh();
+    if (!title || title.parentElement !== target) return;
+    turnToElement(title);
+    title = null;
   };
   const { signal } = stop;
   const sizes = new ResizeObserver(refresh);
   sizes.observe(view);
+  box.addEventListener("click", findTitle, { capture: true, signal });
+  box.addEventListener("toggle", followFold, { capture: true, signal });
   // The box of the text has the size of a page, whatever is in it. Words stand in the place of an
   // image that has not come.
-  for (const type of ["toggle", "load", "error"]) box.addEventListener(type, refresh, { capture: true, signal });
+  for (const type of ["load", "error"]) box.addEventListener(type, refresh, { capture: true, signal });
   document.addEventListener("mathjax:typeset", refresh, { signal });
   document.fonts?.addEventListener("loadingdone", refresh, { signal });
   // The words that the browser has found stay in view while its search bar takes room from the page.
@@ -248,9 +274,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   view.addEventListener(
     "focusin",
     ({ target }) => {
-      if (target === box) return;
-      const pages = [...(target as Element).getClientRects()].map(pageOf);
-      if (!pages.includes(at)) turnTo(pages[0] ?? at);
+      if (target !== box) turnToElement(target as Element);
     },
     { signal },
   );
@@ -267,6 +291,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   return {
     open(next, target) {
       text = next;
+      keepHeadings(box);
       measure();
       goTo(target);
     },
