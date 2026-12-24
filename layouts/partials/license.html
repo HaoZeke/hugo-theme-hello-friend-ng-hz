@@ -1,10 +1,20 @@
 {{- /*
   The license of a page as a dict with "name" and "url", or false. It comes from "license" in the front
-  matter, or in [params] for the whole site. That is the name of a license of Creative Commons, such as
-  "CC BY 4.0", any other name, or a map with "name" and "url".
+  matter of the page, or else of one of its categories, or else from [params] for the whole site. That is
+  the name of a license of Creative Commons, such as "CC BY 4.0", any other name, or a map with "name"
+  and "url".
 */ -}}
+{{- $given := .Param "license" -}}
+{{- if not (isset .Params "license") -}}
+  {{- range $index, $category := where (.GetTerms "categories") "Params.license" "ne" nil -}}
+    {{- if and $index (ne $given $category.Params.license) -}}
+      {{- warnf "%s: its categories have different licenses, so it needs one of its own" $.Path -}}
+    {{- end -}}
+    {{- $given = $category.Params.license -}}
+  {{- end -}}
+{{- end -}}
 {{- $license := false -}}
-{{- with .Param "license" -}}
+{{- with $given -}}
   {{- if reflect.IsMap . -}}
     {{- $url := "" -}}
     {{- with .url -}}{{- $url = strings.TrimPrefix "/" . | absLangURL -}}{{- end -}}

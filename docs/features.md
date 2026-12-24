@@ -394,9 +394,22 @@ The theme knows the licenses of [Creative Commons](https://creativecommons.org/s
   url = "/terms/"
 ```
 
-The license is in the footer, unless your site has a `copyright`, which takes its place. The head of each page and its JSON-LD name it for programs, and so do the RSS feed, `llms.txt`, the [copies in Markdown](#a-copy-of-each-page-in-markdown-markdowncopy), and the [EPUB books](#opt-in-epub-3-series-books-paramsepub).
+The footer of a page has its license, unless your site has a `copyright`, which takes its place. The head of each page and its JSON-LD name it for programs, and so do the RSS feed, `llms.txt`, the [copies in Markdown](#a-copy-of-each-page-in-markdown-markdowncopy), and the [EPUB books](#opt-in-epub-3-series-books-paramsepub).
 
-An article with other terms has a `license` in its front matter, and shows it below the text. `license: false` takes the license of the site away from it.
+An article with other terms has a `license` in its front matter. `license: false` takes the license of the site away from it.
+
+A category can have a license for its articles. It stands in the front matter of the page of the category, such as `content/categories/research/_index.md`:
+
+```yaml
+---
+title: Research
+license: CC BY 4.0
+---
+```
+
+Each article of the category has this license then, except for those with a `license` of their own. If two categories of an article have different licenses, the article needs one of its own, and Hugo warns you about it.
+
+Wherever a license differs from that of the site, the article shows it below the text as well, and the feeds name it.
 
 ### The DOI of an Article (`doi`)
 
