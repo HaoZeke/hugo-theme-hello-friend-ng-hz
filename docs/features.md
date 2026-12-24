@@ -1753,6 +1753,7 @@ A JSON feed has the full text of each entry, so it ends after the latest 20, or 
 - The text in RSS and JSON feeds has no line numbers and no elements for the colors of code, which mean nothing without the theme's styles. With `noClasses = true` the colors are part of the text, and stay.
 - `layouts/home.jsonfeed.json` publishes a complete JSON Feed 1.1 home feed with `description`, site `authors`, auto-detected `icon`/`favicon`, `rssLimit` support, plainified item titles, `summary`, and per-item `image` metadata.
 - `layouts/_default/list.jsonfeed.json` enables per-tag and per-series JSON Feed 1.1 alongside RSS whenever `term = ["HTML", "RSS", "JSONFeed"]` is configured, with discoverable RSS/JSON pills next to taxonomy headings (`layouts/partials/feed-links.html`).
+- An item of a JSON feed names the ORCID iD of the site's author as `url` of this author, if [`[params.author]`](#author-identity-json-ld-graph--reference-managers) has one. Archives such as Rogue Scholar know the author by it.
 - `head.html` automatically links both `application/rss+xml` and `application/feed+json` (page-level and site-wide), and emits `og:image:width`/`height` for local images.
 
 ### New Articles at Once (`webSubHub`)

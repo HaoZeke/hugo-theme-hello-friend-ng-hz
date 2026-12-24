@@ -462,6 +462,36 @@ jobs:
             assert.equal(text, "Linux sh apt install ninja macOS &amp; more sh brew install ninja");
           ' "$site/public/feed.json"
 
+      - name: Verify the ORCID iD of the author in JSON feeds
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts"
+          printf '%s\n' '---' 'title: Ice' 'date: 2026-01-01' '---' 'Text.' > "$site/content/posts/ice.md"
+          printf '%s\n' '---' 'title: Snow' 'date: 2026-01-02' 'authors: [Jane Doe, A Guest]' '---' 'Text.' \
+            > "$site/content/posts/snow.md"
+          # Builds the site with these lines of settings. Prints the authors of both articles, the newer one first.
+          authors() {
+            printf '%s\n' 'baseURL = "https://example.com/"' 'title = "Weather"' 'outputs.home = ["html", "jsonfeed"]' \
+              "$@" > "$site/hugo.toml" &&
+              hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" > "$site/build.log" &&
+              node -p '
+                const { items } = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
+                items.map(item => item.authors.map(author => Object.values(author).join(" ")).join(", ")).join("; ");
+              ' "$site/public/feed.json"
+          }
+          jane=('[params.author]' 'name = "Jane Doe"' 'byline = "J. Doe"')
+          social=('[[params.social]]' 'name = "ORCID"' 'url = "https://orcid.org/0000-0002-1694-233X"')
+          id=https://orcid.org/0000-0002-1825-0097
+          test "$(authors "${jane[@]}" "orcid = '0000-0002-1825-0097'" "${social[@]}")" = \
+            "Jane Doe $id, A Guest; J. Doe $id"
+          test "$(authors "${jane[@]}" "orcid = '$id'")" = "Jane Doe $id, A Guest; J. Doe $id"
+          id=https://orcid.org/0000-0002-1694-233X
+          test "$(authors "${jane[@]}" "${social[@]}")" = "Jane Doe $id, A Guest; J. Doe $id"
+          test "$(authors '[params]' 'author = "Jane Doe"' "${social[@]}")" = "Jane Doe $id, A Guest; Jane Doe $id"
+          test "$(authors "${jane[@]}" 'orcid = "0000"')" = 'Jane Doe, A Guest; J. Doe'
+          test "$(authors "${social[@]}")" = 'Jane Doe, A Guest; Weather'
+
       - name: Verify that feeds name a hub
         run: |
           set -euo pipefail
