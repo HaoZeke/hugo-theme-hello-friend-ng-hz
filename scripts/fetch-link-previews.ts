@@ -1,13 +1,13 @@
 // Finds out what the articles link to on other sites, for the previews of these links. Each linked page
 // is asked once, by the machine that builds the site. A reader who rests on a link asks nobody else.
 
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { dirname, relative } from "node:path";
 import { parseArgs } from "node:util";
-import { isRecord } from "../assets/js/lib/json.ts";
 import { isCommand, messageOf, runCommand, siteAddress, wholeNumber } from "./lib/command.ts";
+import { readEntries, writeEntries } from "./lib/data-file.ts";
 import { type Element, attribute, elementsIn, labelOf, valuesOf, withClass, withTag } from "./lib/elements.ts";
-import { htmlFilesIn, replaceFile } from "./lib/files.ts";
+import { htmlFilesIn } from "./lib/files.ts";
 import { webAddress } from "./lib/html-tags.ts";
 import { type Parser, loadParser } from "./lib/html.ts";
 import { type Summary, nextAddress, summaryOfPage, summaryOfWork } from "./lib/page-summary.ts";
@@ -122,7 +122,7 @@ export async function fetchLinkPreviews(options: Options, services: Partial<Serv
   const deadline = Date.now() + options.maxDurationMs;
   const network = networkUntil(deadline, options, services);
   const parser = await loadParser();
-  const entries = readEntries(options.dataFile);
+  const entries = readEntries(options.dataFile) as Map<string, Entry>;
   // When the file cannot be there, this fails before anybody is asked.
   mkdirSync(dirname(options.dataFile), { recursive: true });
   const places = linksIn(options, parser);
@@ -178,21 +178,6 @@ export async function fetchLinkPreviews(options: Options, services: Partial<Serv
     /** All links of the site that lead nowhere, each with a page that has it. */
     gone: links.filter((link) => entries.get(link)?.gone).map((link) => `${link} in ${places.get(link)?.page}`),
   };
-}
-
-function readEntries(path: string): Map<string, Entry> {
-  if (!existsSync(path)) return new Map();
-  const file: unknown = JSON.parse(readFileSync(path, "utf8"));
-  if (!isRecord(file) || Array.isArray(file)) throw new Error(`${path} must have an object with addresses`);
-  return new Map(Object.entries(file) as [string, Entry][]);
-}
-
-/** Each address has its own line, so that a comparison of two versions shows what is new. */
-function writeEntries(path: string, entries: Map<string, Entry>): void {
-  const lines = [...entries]
-    .sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([link, entry]) => `  ${JSON.stringify(link)}: ${JSON.stringify(entry)}`);
-  replaceFile(path, `{\n${lines.join(",\n")}\n}\n`);
 }
 
 /** The links to other sites that can have a preview, each with its first place. */
