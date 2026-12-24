@@ -1,14 +1,13 @@
 // What a reader marks in a book: the list that the browser keeps, and the buttons and keys that change it.
 
 import assert from "node:assert/strict";
-import { type TestContext, test } from "node:test";
+import { test } from "node:test";
 import { asMarkdown } from "../assets/js/lib/reader/markdown.ts";
 import { keepMarks, type Mark } from "../assets/js/lib/reader/marks.ts";
-import { readText } from "../assets/js/lib/reader/text.ts";
 import type { TestChapter } from "./test-support/epub.ts";
 import { answerFetches } from "./test-support/network.ts";
 import { click, expectElement, find, openPage, press, settle, textsOf, type } from "./test-support/page.ts";
-import { linesOf, openReader } from "./test-support/reader.ts";
+import { linesOf, openReader, point, select, selectWords } from "./test-support/reader.ts";
 
 const HEAT = "Heat\nThe heat of the sun.\nIt is warm.\n";
 const LIGHT = "Light\nThe light of the moon.\nIt is bright.\n";
@@ -153,27 +152,6 @@ const CHAPTERS: TestChapter[] = [
 function keptMarks(...marks: Partial<Mark>[]): string {
   const usual = { kind: "words", chapter: "heat", offset: 0, note: "" };
   return JSON.stringify({ marks: marks.map((mark, index) => ({ at: index + 1, ...usual, ...mark })) });
-}
-
-function selectWords(words: string): void {
-  for (const { node } of readText(find("[data-reader-text] > article")).pieces) {
-    const at = node.textContent?.indexOf(words) ?? -1;
-    if (at >= 0) return getSelection()?.setBaseAndExtent(node, at, node, at + words.length);
-  }
-  assert.fail(`The chapter does not have "${words}"`);
-}
-
-const point = (type: string, target: Element, pointerType = "mouse"): void => {
-  target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType }));
-};
-
-/** Selects words in the text, as the reader does it with the mouse or a finger. */
-function select(t: TestContext, words: string, pointerType?: string): void {
-  const text = find("[data-reader-text]");
-  point("pointerdown", text, pointerType);
-  selectWords(words);
-  point("pointerup", text, pointerType);
-  t.mock.timers.tick(250);
 }
 
 const marker = (): HTMLElement => find("[data-reader-marker]");

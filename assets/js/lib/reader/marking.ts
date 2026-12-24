@@ -10,6 +10,7 @@ import { mountNotes } from "./notes-panel.ts";
 import { partOf } from "./parts.ts";
 import { percent } from "./progress.ts";
 import type { Stage } from "./stage.ts";
+import type { Part } from "./text.ts";
 
 export interface OpenBook {
   book: Book;
@@ -37,6 +38,8 @@ export interface Marking {
   highlight(): void;
   /** Writes a note for the selected words, or else for the page in view. */
   write(): void;
+  /** The selected words. They are no longer selected after this. */
+  take(): Part | undefined;
 }
 
 export function mountMarking(
@@ -151,5 +154,10 @@ export function mountMarking(
     bookmark,
     highlight,
     write,
+    take() {
+      const part = marker.part();
+      if (part) finish();
+      return part;
+    },
   };
 }

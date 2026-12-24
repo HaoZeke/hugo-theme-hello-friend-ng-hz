@@ -694,9 +694,10 @@ The page is a shelf with the book of every series, and a book opens in the same 
 - **Reading options:** The size of the text (80 % to 220 %), the font, the space between lines, their length and alignment, hyphens, and the dark theme.
 - **Contents and search:** Both cover the whole book. They stand beside the text, and on a phone they lie over it. The search marks what it has found in the text, and Enter leads from one match to the next.
 - **Highlights, bookmarks, and notes:** Buttons beside selected words highlight them or open a note about them. A page can have a bookmark, which can have a note as well. A panel lists all of these in the order of the book, leads back to each one, and copies the whole list as Markdown with a link to every chapter.
+- **Reading aloud:** A voice of the browser reads the book from the page in view, or from the selected words, to the end. The sentence and the word that it says have a color, and the pages turn along. The buttons below the text let it pause, lead to the sentence before or after, and choose its speed and another voice. It leaves out code, and also the footnotes and the list of references, unless the reader begins there. A short formula is said in words, and a long one is "formula".
 - **The place in each book:** A book opens where the reader has left it, and the shelf says how much of it is read. This place, the highlights, and the bookmarks are known by their words, so they are found again after the post has changed. A highlight whose words are gone stays in the list with its note.
 - **Citations:** The menu shows the [citation](#bibtex-citation-box-cite-this-page) of the chapter that is open, unless `citeThisPage` turns citations off for the site or for the page of the reader.
-- **Keys:** `c` opens the contents, `/` the search, `m` the notes, and `o` the options. `h` highlights the selected words, `b` sets a bookmark or takes it away, and `a` writes a note about the selected words, or else about the page. `n` and `p` lead to the next chapter and to the one before. `+` and `-` change the size of the text. The switch that turns off the single-key shortcuts of the site also turns off these.
+- **Keys:** `c` opens the contents, `/` the search, `m` the notes, and `o` the options. `h` highlights the selected words, `b` sets a bookmark or takes it away, and `a` writes a note about the selected words, or else about the page. `r` lets a voice read aloud, pause, and go on. `n` and `p` lead to the next chapter and to the one before. `+` and `-` change the size of the text. The switch that turns off the single-key shortcuts of the site also turns off these.
 - **As in a post:** Footnotes, copy buttons, the image viewer, and MathJax work in a book too. Printing gives the chapter that is open, with its highlights.
 
 An address can lead into a book:
@@ -711,12 +712,13 @@ An address can lead into a book:
 What to know about it:
 
 - Its scripts (`assets/js/reader.ts`) and styles (`assets/scss/reader.scss`) load only on this page.
-- The place in each book, what is marked in it, and the options stay in the browser of the reader, in `localStorage` (`hf-book:<name>`, `hf-marks:<name>`, and `hf-reader`). Nobody else can see them, and another device does not have them.
-- The colors of highlights and of what the search has found need the CSS Custom Highlight API (Chrome 105, Firefox 140, Safari 17.2). In an older browser, both are only in their lists.
+- The place in each book, what is marked in it, and the options stay in the browser of the reader, in `localStorage` (`hf-book:<name>`, `hf-marks:<name>`, `hf-reader`, and `hf-voice`). Nobody else can see them, and another device does not have them.
+- The colors of highlights, of what the search has found, and of what a voice says need the CSS Custom Highlight API (Chrome 105, Firefox 140, Safari 17.2). In an older browser, highlights and matches are only in their lists.
+- The voices belong to the browser and the computer, so they are not the same for every reader. Some of them, such as those that Chrome names after Google, send the text to a server. Not every voice tells which word it says. On Linux, browsers take their voices from Speech Dispatcher (`speech-dispatcher`), and Chrome does so only when it is started with `--enable-speech-dispatcher`.
 - Only the text of a book is downloaded. Its images come from the site when the reader gets near them. `build_epub.py` writes down where they are, so build the books again after an update of the theme.
 - The books have to be on the same server as the page. The reader uses no frames, `blob:` addresses, or inline scripts, so a strict `Content-Security-Policy` can stay as it is.
 - It needs JavaScript and the Popover API (Chrome 114, Firefox 125, Safari 17). In an older browser, the page offers the EPUB and the posts instead.
-- The labels have the `reader*` keys in `i18n/en.toml`. What the scripts write themselves, such as "Page 3 of 10", is English.
+- The labels have the `reader*` keys in `i18n/en.toml`. What the scripts write themselves, such as "Page 3 of 10", and the words for formulas are English.
 
 ---
 

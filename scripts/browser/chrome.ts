@@ -88,6 +88,7 @@ const KEYS = {
   m: { code: "KeyM", windowsVirtualKeyCode: 77, text: "m" },
   n: { code: "KeyN", windowsVirtualKeyCode: 78, text: "n" },
   o: { code: "KeyO", windowsVirtualKeyCode: 79, text: "o" },
+  r: { code: "KeyR", windowsVirtualKeyCode: 82, text: "r" },
 };
 const CONTROL = 2;
 /** How long something in the page can take, in milliseconds. R alone needs some seconds to start. */
