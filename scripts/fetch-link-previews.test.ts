@@ -346,7 +346,7 @@ test("without new links no file is written, and without a place for the file nob
   await ask(["--public-dir", folder, "--data", join(folder, "data/previews.json")]);
   assert.ok(!existsSync(join(folder, "data/previews.json")));
   await assert.rejects(ask(["--data", join(folder, "file/previews.json")]), { code: "EEXIST" });
-  await assert.rejects(ask(["--data", join(folder, "list.json")]), /list\.json must have an object with addresses$/);
+  await assert.rejects(ask(["--data", join(folder, "list.json")]), /list\.json must have an object in it$/);
   await assert.rejects(ask(["--data", join(folder, "broken.json")]), /JSON/);
   assert.deepEqual(asked(), []);
 });

@@ -428,6 +428,27 @@ test("the policy is the one that _headers sends with every page", () => {
   }
 });
 
+test("no cache between the site and its readers may keep the service worker", () => {
+  const problem = (value: string): string =>
+    `_headers: a cache can keep an old service worker, since sw.js gets "Cache-Control: ${value}"`;
+  const cases: [headers: string, ...problems: string[]][] = [
+    ["/*.js\n  Cache-Control: public, max-age=86400\n", problem("public, max-age=86400")],
+    ["/*\n  Cache-Control: max-age=0\n/:name.js\n  cache-control: s-maxage=9\n", problem("max-age=0, s-maxage=9")],
+    ["/*.js\n  Cache-Control: max-age=9\n/sw.js\n  ! Cache-Control\n  Cache-Control: public, max-age=0\n"],
+    ["/*.js\n  Cache-Control: max-age=9\n/sw.js\n  Cache-Control: no-cache\n"],
+    ["/*\n  Cache-Control: private, max-age=9\n"],
+    ["/js/*\n  Cache-Control: max-age=9\n/*/:name.js\n  Cache-Control: max-age=9\n"],
+    ["/s.\n  Cache-Control: max-age=9\n/swxjs\n  Cache-Control: max-age=9\n"],
+    ["https://b.example/*\n  Cache-Control: max-age=9\n"],
+    [""],
+  ];
+  for (const [headers, ...problems] of cases) {
+    const { errors } = check({ ...SITE, "/sw.js": "", "/_headers": headers });
+    assert.deepEqual(errors, problems, headers);
+  }
+  assert.deepEqual(check({ ...SITE, "/_headers": "/*\n  Cache-Control: max-age=9\n" }).errors, []);
+});
+
 test("the web manifest has the names of the site, and icons that are there", () => {
   const icons = [{ src: "plot.png", sizes: "192x192 512x512" }, { src: "/plot.png", sizes: "any" }];
   const manifest = { name: "Notes", short_name: "Notes", icons };

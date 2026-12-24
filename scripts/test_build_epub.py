@@ -34,6 +34,7 @@ def _write_site(root: Path) -> None:
   <meta charset="UTF-8">
   <title>Part One :: Ada Lovelace</title>
   <link rel="canonical" href="https://example.com/posts/part-one/">
+  <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
   <meta name="description" content="Introductory chapter on Fortran bindings.">
   <meta name="author" content="Ada Lovelace">
   <meta property="article:published_time" content="2026-06-01T12:00:00Z">
@@ -77,6 +78,7 @@ end subroutine</code></pre>
   <meta charset="UTF-8">
   <title>Part Two :: Ada Lovelace</title>
   <link rel="canonical" href="https://example.com/posts/part-two/">
+  <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
   <meta name="description" content="Second chapter.">
   <meta property="article:published_time" content="2026-07-01T00:00:00Z">
 </head>
@@ -283,6 +285,8 @@ class TestBuildEpub(unittest.TestCase):
                 opf = ET.fromstring(zf.read("OEBPS/content.opf"))
                 ns = {"opf": "http://www.idpf.org/2007/opf", "dc": "http://purl.org/dc/elements/1.1/"}
                 self.assertEqual(opf.findtext(".//dc:title", namespaces=ns), "Bridging Fortran & Python")
+                rights = [el.text for el in opf.findall(".//dc:rights", namespaces=ns)]
+                self.assertEqual(rights, ["https://creativecommons.org/licenses/by/4.0/"])
                 spine_el = opf.find(".//opf:spine", namespaces=ns)
                 self.assertIsNotNone(spine_el)
                 self.assertEqual(spine_el.attrib.get("toc"), "ncx")

@@ -4,6 +4,7 @@
 import type { Parser } from "../html.ts";
 import { checkCodeLinks } from "./code-links.ts";
 import { checkBlogroll, checkFeedsPage } from "./directories.ts";
+import { checkWorker, readRules } from "./headers.ts";
 import { checkJsonFeed } from "./json-feed.ts";
 import { checkLinks, linkedPaths } from "./links.ts";
 import { checkManifest } from "./manifest.ts";
@@ -93,6 +94,7 @@ export function checkSite(files: SiteFiles, options: Options, parser: Parser): R
   if (!first) return fail(`invalid first URL ${address}`);
 
   const basePath = options.basePath ?? detectBasePath(first, sitemap, files);
+  const rules = readRules(files.exists("/_headers") ? files.read("/_headers") : "");
   // Many pages can have the same thing wrong with a file. One message is enough.
   const errors = new Set<string>();
   const site: Site = {
@@ -101,7 +103,7 @@ export function checkSite(files: SiteFiles, options: Options, parser: Parser): R
     files,
     options,
     parser,
-    policy: readPolicy(files.exists("/_headers") ? files.read("/_headers") : ""),
+    policy: readPolicy(rules),
     pages: new Map(),
     report: (name, reason) => void errors.add(`${name}: ${reason}`),
   };
@@ -113,6 +115,7 @@ export function checkSite(files: SiteFiles, options: Options, parser: Parser): R
   checkStylesheets(new Set(pages.flatMap((page) => page.stylesheets)), site);
   for (const manifest of new Set(pages.flatMap((page) => page.manifests))) checkManifest(manifest, site);
   checkNotFoundPage(languages[0]?.prefix ?? "", site);
+  checkWorker(rules, site);
 
   const opmlFiles = new Set(pages.flatMap((page) => page.opmlFiles).filter((path) => files.exists(path)));
   for (const language of languages) {

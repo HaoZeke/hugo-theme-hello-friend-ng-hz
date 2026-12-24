@@ -11,7 +11,9 @@
                     {{- end -}}
                 {{- end -}}
                 <span>&copy; {{ now.Format "2006" }}{{- with $authorLabel }} <a href="{{ site.Home.RelPermalink }}">{{ . }}</a>{{- end }}</span>
-                {{- with .Site.Copyright }}<span>{{ . | safeHTML }}</span>{{- end }}
+                {{- with .Site.Copyright }}<span>{{ . | safeHTML }}</span>
+                {{- else with partial "license.html" site.Home }}<span>{{ if .url }}<a href="{{ .url }}">{{ .name }}</a>{{ else }}{{ .name }}{{ end }}</span>
+                {{- end }}
             </div>
             <div class="footer__tools">
                 {{- $rssHref := "" -}}

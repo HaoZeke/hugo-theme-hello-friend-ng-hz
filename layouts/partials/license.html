@@ -1,0 +1,26 @@
+{{- /*
+  The license of a page as a dict with "name" and "url", or false. It comes from "license" in the front
+  matter, or in [params] for the whole site. That is the name of a license of Creative Commons, such as
+  "CC BY 4.0", any other name, or a map with "name" and "url".
+*/ -}}
+{{- $license := false -}}
+{{- with .Param "license" -}}
+  {{- if reflect.IsMap . -}}
+    {{- $url := "" -}}
+    {{- with .url -}}{{- $url = strings.TrimPrefix "/" . | absLangURL -}}{{- end -}}
+    {{- with .name -}}{{- $license = dict "name" . "url" $url -}}{{- end -}}
+  {{- else -}}
+    {{- $name := printf "%v" . | strings.TrimSpace -}}
+    {{- $license = dict "name" $name "url" "" -}}
+    {{- range findRESubmatch `^(?i:cc[ -](by(?:-(?:nc|nd|sa|nc-nd|nc-sa))?)[ -](\d\.\d))$` $name 1 -}}
+      {{- $terms := index . 1 -}}
+      {{- $version := index . 2 -}}
+      {{- $url := printf "https://creativecommons.org/licenses/%s/%s/" (lower $terms) $version -}}
+      {{- $license = dict "name" (printf "CC %s %s" (upper $terms) $version) "url" $url -}}
+    {{- end -}}
+    {{- if findRE `^(?i:cc0(?:[ -]1\.0)?)$` $name 1 -}}
+      {{- $license = dict "name" "CC0 1.0" "url" "https://creativecommons.org/publicdomain/zero/1.0/" -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $license -}}

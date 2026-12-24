@@ -3,13 +3,12 @@
 
 import { type Element, valuesOf, withTag } from "../elements.ts";
 import { follow, isWebAddress } from "./addresses.ts";
+import type { Rule } from "./headers.ts";
 import { type Load, loadsOf } from "./loads.ts";
 import type { Site } from "./site.ts";
 
 /** The sources that each directive allows. */
 export type Policy = Map<string, string[]>;
-
-const HEADER = "content-security-policy:";
 
 /** What decides when a policy does not have a directive. For the others this is default-src. */
 const STAND_INS: Record<string, string[]> = {
@@ -19,13 +18,11 @@ const STAND_INS: Record<string, string[]> = {
 };
 
 /** Reads the policy for all pages, from the rule with the path that fits every address. */
-export function readPolicy(headers: string): Policy {
+export function readPolicy(rules: Rule[]): Policy {
   const policy: Policy = new Map();
-  let path = "";
-  for (const line of headers.split("\n").map((text) => text.trim())) {
-    if (/^(?:\/|\w+:\/\/)/.test(line)) path = line;
-    if (path !== "/*" || !line.toLowerCase().startsWith(HEADER)) continue;
-    for (const part of line.slice(HEADER.length).split(";")) {
+  for (const [header, value = ""] of rules.filter(({ path }) => path === "/*").flatMap(({ headers }) => headers)) {
+    if (header !== "content-security-policy") continue;
+    for (const part of value.split(";")) {
       const [name = "", ...sources] = part.trim().split(/\s+/);
       // The first one counts when a policy has a directive twice.
       if (name && !policy.has(name.toLowerCase())) policy.set(name.toLowerCase(), sources);

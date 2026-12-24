@@ -5,8 +5,6 @@ defaultContentLanguage = "en"
 themesDir = "../.."
 theme = "hello-friend-ng-hz"
 
-copyright = '<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC 4.0</a>'
-
 buildDrafts  = false
 buildFuture  = false
 buildExpired = false
@@ -121,6 +119,8 @@ enableMissingTranslationPlaceholders = false
   relatedPosts = true
   backlinks = true
   postPdf = false
+  # What others may do with the texts. It is in the footer, in the head of each page, and in the feeds.
+  license = "CC BY-NC 4.0"
   # Links each page to a copy of itself in Markdown. scripts/write-markdown.ts writes the copies into the built site.
   markdownCopy = true
   praiseNetlify = false
@@ -315,7 +315,6 @@ enableMissingTranslationPlaceholders = false
     locale    = "en-us"
     title     = "Hello Friend NG HZ"
     weight    = 1
-    copyright = '<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>'
     [languages.en.params]
       subtitle       = "Technical Blog & Research Notes"
       homeSubtitle   = "Technical essays, reproducible code, and research notes."
@@ -327,7 +326,6 @@ enableMissingTranslationPlaceholders = false
     locale    = "fr-fr"
     title     = "Hello Friend NG HZ"
     weight    = 2
-    copyright = '<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>'
     [languages.fr.params]
       subtitle       = "Blog technique et notes de recherche"
       homeSubtitle   = "Essais techniques, code reproductible et notes de recherche."

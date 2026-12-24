@@ -149,6 +149,9 @@ other = "Table of Contents"
 one   = "One Word"
 other = "{{ .Count }} Words"
 
+[license]
+other = "License"
+
 [relatedPosts]
 other = "Related posts"
 

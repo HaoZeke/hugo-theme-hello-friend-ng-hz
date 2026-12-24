@@ -74,9 +74,13 @@
 {{- $bibTitle := partial "inline/bib-escape.html" $title -}}
 {{- $bibAuthor := partial "inline/bib-escape.html" $authorField -}}
 {{- $bibURL := replace (replace (replace .Permalink `\` `\textbackslash{}`) `{` `\{`) `}` `\}` -}}
+{{- $doi := partial "doi.html" . -}}
+{{- /* A DOI leads to the page also after it has moved. */ -}}
+{{- $address := .Permalink -}}
+{{- with $doi -}}{{- $address = printf "https://doi.org/%s" . -}}{{- end -}}
 <details class="cite-this-page"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
   <summary>Cite this page</summary>
-  <p class="cite-this-page__plain">{{ $authorField }} ({{ cond $hasDate $year "n.d." }}). <cite>{{ $title }}</cite>. {{ .Permalink }}</p>
+  <p class="cite-this-page__plain">{{ $authorField }} ({{ cond $hasDate $year "n.d." }}). <cite>{{ $title }}</cite>. {{ $address }}</p>
   <div class="cite-this-page__toolbar">
     <span class="cite-this-page__label">BibTeX (<code>@online</code>)</span>
     <button type="button" class="cite-this-page__copy" hidden>Copy BibTeX</button>
@@ -86,7 +90,8 @@
   author = {{ "{" }}{{ $bibAuthor }}{{ "}" }},{{ if $hasDate }}
   year = {{ "{" }}{{ $year }}{{ "}" }},
   date = {{ "{" }}{{ $date }}{{ "}" }},{{ end }}
-  url = {{ "{" }}{{ $bibURL }}{{ "}" }},
+  url = {{ "{" }}{{ $bibURL }}{{ "}" }},{{ with $doi }}
+  doi = {{ "{" }}{{ . }}{{ "}" }},{{ end }}
   language = {{ "{" }}{{ (partial "language.html" site.Language).name }}{{ "}" }}
 }</code></pre>
 </details>

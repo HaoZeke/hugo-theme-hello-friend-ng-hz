@@ -25,6 +25,16 @@
 {{- /* Fades from one page to the next. Chrome decides on that when it reads "<body>", which can be before the style sheet arrives. */}}
 <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
 <link rel="canonical" href="{{ .Permalink }}" />
+{{- $doi := partial "doi.html" . -}}
+{{- with $doi }}
+<link rel="cite-as" href="https://doi.org/{{ . }}" />
+<meta name="citation_doi" content="{{ . }}" />
+{{- end }}
+{{- $license := "" -}}
+{{- with partial "license.html" . -}}{{- $license = .url -}}{{- end -}}
+{{- with $license }}
+<link rel="license" href="{{ . }}" />
+{{- end }}
 {{ hugo.Generator }}
 {{ block "title" . }}
 <title>
@@ -411,6 +421,7 @@
 {{- with $metaDesc -}}{{- $website = merge $website (dict "description" .) -}}{{- end -}}
 {{- if gt (len $sameAs) 0 -}}{{- $website = merge $website (dict "sameAs" $sameAs) -}}{{- end -}}
 {{- with $img -}}{{- $website = merge $website (dict "image" .) -}}{{- end -}}
+{{- with $license -}}{{- $website = merge $website (dict "license" .) -}}{{- end -}}
 {{- if and (reflect.IsMap site.Params.search) site.Params.search.enable -}}
   {{- $searchAction := dict "@type" "SearchAction" "target" (dict "@type" "EntryPoint" "urlTemplate" (printf "%s?q={search_term_string}" ("search/" | absLangURL))) "query-input" "required name=search_term_string" -}}
   {{- $website = merge $website (dict "potentialAction" $searchAction) -}}
@@ -437,6 +448,11 @@
 {{- if not $pubDate.IsZero -}}{{- $posting = merge $posting (dict "datePublished" ($pubDate.Format "2006-01-02T15:04:05Z07:00")) -}}{{- end -}}
 {{- if not $modDate.IsZero -}}{{- $posting = merge $posting (dict "dateModified" ($modDate.Format "2006-01-02T15:04:05Z07:00")) -}}{{- end -}}
 {{- with $img -}}{{- $posting = merge $posting (dict "image" .) -}}{{- end -}}
+{{- with $license -}}{{- $posting = merge $posting (dict "license" .) -}}{{- end -}}
+{{- with $doi -}}
+  {{- $identifier := dict "@type" "PropertyValue" "propertyID" "https://registry.identifiers.org/registry/doi" "value" (printf "doi:%s" .) "url" (printf "https://doi.org/%s" .) -}}
+  {{- $posting = merge $posting (dict "identifier" $identifier) -}}
+{{- end -}}
 {{- $schema := dict "@context" "https://schema.org" "@graph" (slice $posting $person) -}}
 {{ $schema | jsonify | safeJS }}
 </script>
