@@ -996,7 +996,15 @@ The footer links to this page. Without a connection, it also takes the place of 
 - **Your readers' privacy:** The list of articles stays in the browser, and a button below it removes all of them. Safari removes them itself once a reader has used it for seven days without a visit to your site.
 - **Per-page opt-out:** Set `offline: false` in frontmatter. A page without text, or with a `layout` of its own, is not kept.
 - **Turning it off:** Set `enable = false`, and leave the section in your settings. A browser keeps the service worker of a site even when its file is gone. So your site then gets another one, which removes the articles, and then itself.
-- **On your server:** The service worker is `sw.js` in the folder of your `baseURL`. This address must not redirect, and no other service worker can be there. A `Content-Security-Policy` has to allow it in `worker-src`, or in `script-src` when it has no `worker-src`. [`check-site.ts`](#scriptscheck-sitets-built-site--feed-validator) looks for both.
+- **On your server:** The service worker is `sw.js` in the folder of your `baseURL`. This address must not redirect, and no other service worker can be there. A `Content-Security-Policy` has to allow it in `worker-src`, or in `script-src` when it has no `worker-src`. No cache may keep it, or your readers get the next one late, and turning it off takes as long. So this file needs a rule of its own when your scripts have a longer `max-age`. On Cloudflare Pages, the rule goes into `static/_headers`, below the one for the scripts:
+
+  ```
+  /sw.js
+    ! Cache-Control
+    Cache-Control: public, max-age=0, must-revalidate
+  ```
+
+  [`check-site.ts`](#scriptscheck-sitets-built-site--feed-validator) reads `_headers`, and reports a policy or a rule that is in the way.
 - **On your computer:** `hugo server` leaves the service worker out. To try it, open the built site through another server on `localhost`.
 
 ---
@@ -1741,7 +1749,7 @@ Two validation scripts ship under `scripts/` for local checks and CI pipelines. 
 
 Audits a built `public/` directory directly from `sitemap.xml`. Every page needs one `main` and one `h1` with text, unique IDs, `alt` text for images, names for checkboxes and dialogs, and whole TeX displays in its paragraphs. Inline scripts, inline event handlers, and `!important` are errors. It also checks internal links and `#anchor` targets, the files that the pages load from your site (with every version of an image in a `srcset`), their copies in Markdown, the web manifest, the order of multi-part series, `post_code` archive-to-article link parity, `/index.json`, `/feed.json`, and the RSS and OPML feeds.
 
-A browser leaves out what the content security policy of your site does not allow, and the page shows no error. If the built site has a `_headers` file, as on Cloudflare Pages and Netlify, the script reads the `Content-Security-Policy` below its `/*` line, and names every script, worker, style, image, frame, and form that this policy would block.
+A browser leaves out what the content security policy of your site does not allow, and the page shows no error. If the built site has a `_headers` file, as on Cloudflare Pages and Netlify, the script reads the `Content-Security-Policy` below its `/*` line, and names every script, worker, style, image, frame, and form that this policy would block. It also says when the rules let a cache keep the service worker for [reading offline](#reading-offline).
 
 This needs Node.js 22.18 or newer and `parse5`, which can be in the `node_modules` of your site. Run the script from the theme's folder, as here. A copy of the file alone does not work, since it uses other files of the theme.
 
