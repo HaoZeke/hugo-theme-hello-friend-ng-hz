@@ -155,8 +155,10 @@ function articleOn(page: string, { publicDir, type }: Options, parser: Parser): 
   };
 }
 
+/** A description as HTML. A sentence that the theme has cut off stays out, unless there is no other. */
 function htmlOf(words: string): string {
-  return `<p>${words.replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</p>`;
+  const whole = words.replace(/^(.*[.!?]["'\p{Pe}\p{Pf}]*)\s(?:\P{Ll}.*\s)?\u2026$/su, "$1");
+  return `<p>${whole.replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</p>`;
 }
 
 /** What the archive calls a license, as in "cc-by-4.0", or "" when it is not one of Creative Commons. */

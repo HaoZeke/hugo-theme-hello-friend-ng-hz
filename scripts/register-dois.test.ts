@@ -291,6 +291,23 @@ test("facts that a page does not have are left out", async (t) => {
   assert.deepEqual(snow?.languages, []);
 });
 
+test("a sentence that the theme has cut off stays out of the description", async (t) => {
+  const descriptions = {
+    "One. Two (or \u201cthree\u201d). Four \u2026": "One. Two (or \u201cthree\u201d).",
+    "One! Two, e.g. three \u2026": "One!",
+    "One. Two. \u2026": "One. Two.",
+    "Only one, e.g. this \u2026": "Only one, e.g. this \u2026",
+    "One. And what else\u2026": "One. And what else\u2026",
+  };
+  const files = Object.keys(descriptions).map((description, index) => filesOf(`p${index}`, { description }));
+  const { register, stored } = archiveFor(t, Object.assign({}, ...files));
+  assert.equal(await register(...files.map((_, index) => `posts/p${index}`)), 0);
+  assert.deepEqual(
+    [...stored.values()].map(({ metadata }) => metadata.description),
+    Object.values(descriptions).map((description) => `<p>${description}</p>`),
+  );
+});
+
 test("a page that cannot go in stops the command before the archive gets anything", async (t) => {
   const bare = filesOf("bare");
   delete bare["posts/bare/index.md"];
