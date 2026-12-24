@@ -4,6 +4,15 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.12 to 4.13
+
+Articles can name [their license and their DOI](features.md#licenses-dois--archived-copies) now. A site without the new settings stays as it is. If your site has its own copy of one of these, copy it from the theme again before you use them: `article-terms.html`, `cite-this-page.html`, `footer.html`, and `head.html` in `layouts/partials/`, `layouts/_default/rss.xml`, and `layouts/index.llmstxt.txt`.
+
+- **Your own styles:** The line with the revision below an article has the classes `article-fact` and `article-fact__label` now, in place of `article-revision` and `article-revision__label`.
+- **[Reading offline](features.md#reading-offline):** `scripts/check-site.ts` stops at a rule in `_headers` that lets a cache keep the service worker.
+
+---
+
 ## From Version 4.11 to 4.12
 
 Readers can [read the articles they have opened offline](features.md#reading-offline) now. A site without the new setting stays as it is. Before you turn it on, copy `footer.html` and `javascript.html` in `layouts/partials/` from the theme again if your site has its own, since they link the list of articles and load the script.

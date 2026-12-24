@@ -443,6 +443,8 @@ Any file you place in your site's `layouts/` or `i18n/` directory overrides the 
 | `layouts/partials/offline.html` | Choose which pages a browser keeps for reading offline |
 | `layouts/partials/article-byline.html` | Change author, date, or reading-time presentation |
 | `layouts/partials/cite-this-page.html` | Customize BibTeX entry fields or citation format |
+| `layouts/partials/doi.html` | Choose where the DOI of a page comes from |
+| `layouts/partials/license.html` | Choose the license of a page |
 | `layouts/partials/comments.html` | Plug in an additional comment provider |
 | `layouts/partials/ttech-comments.html` | Customize Babbler comment widget/iframe embed and export links |
 | `layouts/partials/babbler-count.html` | Customize Babbler live comment count badge markup |

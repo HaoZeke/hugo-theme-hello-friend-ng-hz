@@ -158,6 +158,9 @@ other = "Table des matières"
 one   = "Un Mot"
 other = "{{ .Count }} Mots"
 
+[license]
+other = "Licence"
+
 
 # Reading without a connection
 #

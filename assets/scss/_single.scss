@@ -495,7 +495,7 @@
     }
   }
 
-  .article-revision {
+  .article-fact {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -503,6 +503,7 @@
     margin-block: 0.65rem 0;
     font-size: 0.85rem;
     color: var(--fg-secondary);
+    overflow-wrap: anywhere;
 
     &__label {
       flex: 0 0 5rem;

@@ -91,6 +91,9 @@
 - [OpenSearch]({{ .Permalink }})
 {{- end }}
 - [Sitemap]({{ "sitemap.xml" | absURL }})
+{{- with partial "license.html" . }}
+- {{ i18n "license" | default "License" }}: {{ if .url }}[{{ .name }}]({{ .url }}){{ else }}{{ .name }}{{ end }}
+{{- end }}
 {{- with index $cfg "notes" }}
 
 {{ strings.TrimSpace (printf "%v" .) }}

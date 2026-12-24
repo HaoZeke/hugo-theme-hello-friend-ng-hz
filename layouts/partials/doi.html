@@ -1,0 +1,20 @@
+{{- /*
+  The DOI of a page, such as "10.59350/abcde-12345", or "". It comes from "doi" in the front matter, or
+  from data/dois.json, which scripts/fetch-dois.ts keeps. That file names a page by its path on the site,
+  without the slash at the end.
+*/ -}}
+{{- $given := .Params.doi -}}
+{{- if not $given -}}
+  {{- $path := strings.TrimPrefix (strings.TrimSuffix "/" site.BaseURL) .Permalink | strings.TrimSuffix "/" -}}
+  {{- with index (partial "site-data.html" .) "dois" -}}{{- $given = index . $path -}}{{- end -}}
+{{- end -}}
+{{- $doi := "" -}}
+{{- with $given -}}
+  {{- $text := printf "%v" . | strings.TrimSpace | replaceRE `^(?i:https?://(?:dx\.)?doi\.org/|doi:\s*)` "" -}}
+  {{- if findRE `^10\.\d{4,9}/[-._;()/:A-Za-z0-9]+$` $text 1 -}}
+    {{- $doi = $text -}}
+  {{- else -}}
+    {{- warnf "%s: %q is not a DOI" $.Path $text -}}
+  {{- end -}}
+{{- end -}}
+{{- return $doi -}}
