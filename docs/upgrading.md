@@ -4,6 +4,16 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.19 to 4.20
+
+A category can have [a license for its articles](features.md#the-license-of-an-article-license) now, and a single feed can have [settings of its own](features.md#json-feed-11--configurable-rss-paramsrss). If your site has its own copy of one of these, copy it from the theme again before you use them: `article-terms.html`, `footer.html`, and `license.html` in `layouts/partials/`, `feeds.html`, `list.jsonfeed.json`, and `rss.xml` in `layouts/_default/`, `layouts/home.jsonfeed.json`, and `layouts/index.llmstxt.txt`.
+
+- **Footer:** The footer of an article with its own `license` has that license, not the one of the site. With `license: false` it has none.
+- **JSON feeds:** If your site has `fullTextItems = 0` in `[params.rss]`, and no limit for its RSS feeds, the JSON feeds have every entry now, not only the latest 20. Take out the line to keep them short.
+- **[DOIs](features.md#the-doi-of-an-article-doi):** `scripts/fetch-dois.ts` also finds a blog at Rogue Scholar that is only a part of your site.
+
+---
+
 ## From Version 4.18 to 4.19
 
 A new command [puts single articles into an archive such as Zenodo](features.md#the-doi-of-an-article-doi), which registers a DOI for each of them. A site that does not run it stays as it is.

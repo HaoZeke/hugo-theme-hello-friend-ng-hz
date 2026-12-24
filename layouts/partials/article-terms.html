@@ -30,9 +30,9 @@
     <a href="https://doi.org/{{ . }}">https://doi.org/{{ . }}</a>
   </p>
 {{- end }}
-{{- /* The footer has the license of the site, so an article names only one of its own. */}}
-{{- if .Params.license }}
-  {{- with partial "license.html" . }}
+{{- /* An article names its license when it is not that of the site. */}}
+{{- with partial "license.html" . }}
+  {{- if ne . (partial "license.html" site.Home) }}
   <p class="article-fact" data-pagefind-ignore>
     <span class="article-fact__label">{{ i18n "license" | default "License" }}</span>
     {{ if .url }}<a rel="license" href="{{ .url }}">{{ .name }}</a>{{ else }}<span>{{ .name }}</span>{{ end }}

@@ -109,14 +109,29 @@ test("a page gets the DOI of its article, by the path of the page on the site", 
 }
 `,
   );
-  const query = { q: "parent.communities.entries.slug:ice", sort: "newest", page: "1", size: "25" };
+  const blogs = { q: String.raw`metadata.website:("${SITE}" OR https\:\/\/example.com\/blog\/*)` };
+  const query = { q: 'parent.communities.entries.slug:("ice")', sort: "newest", page: "1", size: "25" };
   assert.deepEqual(
     requests.map(({ url, init }) => [url, init.redirect]),
     [
-      [`communities?${new URLSearchParams({ q: `metadata.website:("${SITE}" OR "${SITE}/")` })}`, "error"],
+      [`communities?${new URLSearchParams(blogs)}`, "error"],
       [`records?${new URLSearchParams(query)}`, "error"],
     ].map(([address, redirect]) => [`https://rogue-scholar.org/api/${address}`, redirect]),
   );
+});
+
+test("a part of the site can be a blog there, such as a category", async (t) => {
+  const blogs = [
+    { slug: "other", metadata: { website: "https://example.com/blogger" } },
+    { slug: "ice", metadata: { website: `${SITE}/categories/ice/` } },
+    { slug: "snow", metadata: { website: `${SITE}/snow.html` } },
+  ];
+  const { asked, file, printed, update } = serviceWith(t, [article(1, `${SITE}/posts/a`)], undefined, blogs);
+  assert.equal(await update(), 0);
+  assert.equal(asked()[1]?.q, 'parent.communities.entries.slug:("ice" OR "snow")');
+  const message = 'Rogue Scholar has the blog as "ice" and "snow": 1 new DOI(s), 0 known before.';
+  assert.deepEqual(printed, { log: [message], error: [] });
+  assert.deepEqual(JSON.parse(file() ?? ""), { "/posts/a": "10.59350/1" });
 });
 
 test("another archive is asked for the records of the author", async (t) => {
@@ -176,10 +191,10 @@ test("the file is written only when there is something new, and keeps what it ha
 });
 
 test("a blog that is not registered gets no file", async (t) => {
-  const others = [{ slug: "snow", metadata: { website: `${SITE}/snow` } }, { slug: "rain" }];
+  const others = [{ slug: "snow", metadata: { website: "https://example.com/blogger" } }, { slug: "rain" }];
   const { file, printed, requests, update } = serviceWith(t, [article(1, `${SITE}/posts/a`)], undefined, others);
   assert.equal(await update(), 0);
-  const message = `Rogue Scholar has no blog with the address ${SITE}, so there are no DOIs to fetch.`;
+  const message = `Rogue Scholar has no blog on ${SITE}, so there are no DOIs to fetch.`;
   assert.deepEqual(printed, { log: [message], error: [] });
   assert.equal(requests.length, 1);
   assert.equal(file(), undefined);
