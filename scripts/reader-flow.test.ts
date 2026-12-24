@@ -353,6 +353,27 @@ test("only the reader moves a text that scrolls", async (t) => {
   assert.equal(moves.length, before);
 });
 
+// While the browser lays it out, the page can be shorter for a moment than it is in the end.
+for (const [name, rest] of [["", 0], [", and was even shorter for a moment", 9]] as const) {
+  test(`a text stays at its end when it gets shorter${name}`, async (t) => {
+    const { flow, text } = openFlow(t, "scroll", `<p>${linesOf(40)}</p>`);
+    flow.open(text, "end");
+    await settle();
+    enlarge(0.5);
+    window.scrollTo({ top: window.scrollY }); // The browser scrolls back to the new end.
+    window.scrollTo({ top: window.scrollY - rest });
+    resize(frameOf().text, {});
+    assert.equal(flow.isAtEnd(), true);
+    assert.equal(flow.place(), 350, "the reader has not moved");
+    await settle();
+
+    enlarge(1);
+    resize(frameOf().text, {});
+    assert.equal(window.scrollY, 33 * LINE, "two lines were above the place, and still are");
+    assert.equal(flow.place(), 350);
+  });
+}
+
 /** Lets a list tell how the pages are turned. */
 function openPages(t: TestContext): { turns: (number | string)[]; stage: HTMLElement; stop: AbortController } {
   openPage(t, READER_PAGE);

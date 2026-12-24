@@ -1207,6 +1207,19 @@ test("a text that scrolls stays in its place when a part of it grows, and leads 
   assert.equal((await tab.run(findPlace)).chapter, book.chapter);
 });
 
+test("the last words of a text that scrolls stay in view when the letters become smaller", async (t) => {
+  const tab = await openTab(t, 900);
+  if (!(await findChapter(tab, ({ pages }) => pages > 3))) return skip(t, "long chapter in a book");
+  await scrollText(tab);
+  await tab.press("End");
+  await tab.until(() => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1);
+  await tab.run(settle);
+  const words = await tab.run(keepLetter);
+  await tab.run(chooseSize, 80);
+  await tab.run(settle);
+  assert.ok(await tab.run(() => window.isInView(window.letter)), `"${words}" is out of view`);
+});
+
 test("on paper, an open book is one chapter and nothing else", async (t) => {
   const tab = await openTab(t);
   if (!(await findChapter(tab, ({ pages }) => pages > 2))) return skip(t, "chapter of several pages");
