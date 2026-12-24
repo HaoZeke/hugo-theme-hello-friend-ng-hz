@@ -263,14 +263,35 @@ test("a book opens from the shelf, and a post leads to its own chapter", async (
   assert.equal(await tab.run(textOf, "chapter"), title);
 });
 
-/** A phone, a window with one column, one with two, the same with larger letters, and a phone on its side with the largest. */
-const LOOKS = [
+interface Look {
+  width: number;
+  height: number;
+  /** The size of the letters when a chapter opens, in percent. */
+  size: number;
+  /** The size that the reader chooses then. */
+  larger?: number;
+}
+
+/**
+ * A phone, a window with one column, one with two, the same with larger letters, a phone on its side with
+ * the largest, and a phone whose reader wants larger letters in every chapter.
+ */
+const LOOKS: Look[] = [
   { width: 390, height: 844, size: 100 },
   { width: 900, height: 800, size: 110 },
   { width: 1280, height: 800, size: 100 },
   { width: 1700, height: 800, size: 160 },
   { width: 844, height: 390, size: 220 },
+  { width: 390, height: 844, size: 100, larger: 160 },
 ];
+
+/** Moves the slider for the size of the letters. */
+const chooseSize = (size: number): void => {
+  const slider = document.querySelector<HTMLInputElement>('[data-reader-form] [name="size"]');
+  if (!slider) throw new Error("The size of the letters has no slider");
+  slider.value = String(size);
+  slider.dispatchEvent(new Event("input", { bubbles: true }));
+};
 
 /**
  * The lines and pictures that are not whole on one page, the headings that stand alone at the end of
@@ -309,7 +330,10 @@ const lookAtPages = (): { cut: string[]; alone: string[]; last: number } => {
   const boxes = [...text.querySelectorAll("*")].filter((part) => /auto|scroll/.test(getComputedStyle(part).overflow));
   for (const part of [...boxes, ...text.querySelectorAll("img, svg, video, iframe")]) {
     if (boxes.some((box) => box !== part && box.contains(part))) continue;
-    check(part.getBoundingClientRect(), part.outerHTML.slice(0, 80));
+    const { x, y, width, height } = part.getBoundingClientRect();
+    // The box of a formula in the text has empty room at its edges, which reaches over those of the line.
+    const room = part.matches(".is-wide") ? Number.parseFloat(getComputedStyle(part).paddingLeft) : 0;
+    check(new DOMRect(x + room, y + room, width - 2 * room, height - 2 * room), part.outerHTML.slice(0, 80));
   }
   // A formula in the text can go on in the next line, as words do. It has a hidden copy of its text.
   const formulas = [...text.querySelectorAll("mjx-container")];
@@ -352,7 +376,8 @@ const lookAtPages = (): { cut: string[]; alone: string[]; last: number } => {
 
 for (const { name, title } of books) {
   test(`every line of "${title}" is whole on one page`, async (t) => {
-    const checkLook = async ({ width, height, size }: (typeof LOOKS)[number]): Promise<string[]> => {
+    const checkLook = async ({ width, height, size, larger }: Look): Promise<string[]> => {
+      const look = `${width} px, ${size} %${larger ? `, then ${larger} %` : ""}`;
       const tab = await openTab(t, width, height);
       await tab.go("/read/");
       await tab.run((choices) => localStorage.setItem("hf-reader", choices), JSON.stringify({ size }));
@@ -362,16 +387,21 @@ for (const { name, title } of books) {
       let count = 0;
       for (let chapter = 1; chapter <= chapters; chapter += 1) {
         await tab.run(settle, true);
+        if (larger) {
+          await tab.run(chooseSize, larger);
+          await tab.run(settle);
+        }
         const { pages } = await tab.run(findPlace);
         const { cut, alone, last } = await tab.run(lookAtPages);
         if (last !== pages) cut.push(`${pages} pages are counted, and page ${last} is the last one with text`);
         // On a phone that lies on its side, a heading can take a whole page.
         if (height > 500) cut.push(...alone.map((heading) => `${heading} (alone at the end of a column)`));
-        findings.push(...cut.map((line) => `${width} px, ${size} %, chapter ${chapter}: ${line}`));
+        findings.push(...cut.map((line) => `${look}, chapter ${chapter}: ${line}`));
         count += pages;
+        if (larger) await tab.run(chooseSize, size);
         await tab.press("n");
       }
-      t.diagnostic(`${width} px, ${size} %: ${count} pages`);
+      t.diagnostic(`${look}: ${count} pages`);
       return findings;
     };
     assert.deepEqual((await Promise.all(LOOKS.map(checkLook))).flat(), []);

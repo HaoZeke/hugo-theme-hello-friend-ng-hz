@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Progress } from "../assets/js/lib/reader/progress.ts";
 import type { TestChapter } from "./test-support/epub.ts";
-import { click, expectElement, find, press, settle, textsOf, type } from "./test-support/page.ts";
+import { click, expectElement, find, press, resize, settle, textsOf, type } from "./test-support/page.ts";
 import { linesOf, openReader } from "./test-support/reader.ts";
 
 const SITE = "https://example.com";
@@ -196,6 +196,21 @@ test("keys open the parts of the reader, and change the size of the letters", as
   press(document.body, "-");
   press(document.body, "-");
   assert.equal(dataset.size, "90");
+});
+
+test("a formula scrolls in a box of its own while it is wider than its line", async (t) => {
+  await openReader(t, [{ post: `${SITE}/posts/heat/`, title: "Heat", body: "<p>Let <mjx-container /> be.</p>" }]);
+  const formula = find("mjx-container");
+  const isBox = (): boolean => formula.classList.contains("is-wide");
+  resize(formula, { clientWidth: 300, scrollWidth: 330 });
+  press(document.body, "+");
+  assert.equal(isBox(), true, "the letters are larger");
+  resize(formula, { scrollWidth: 300 });
+  press(document.body, "-");
+  assert.equal(isBox(), false);
+  resize(formula, { clientWidth: 250 });
+  press(document.body, "c");
+  assert.equal(isBox(), true, "the contents stand beside the text");
 });
 
 test("the words in view stay there when the text begins to scroll", async (t) => {

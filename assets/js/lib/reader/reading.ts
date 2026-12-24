@@ -2,6 +2,7 @@
 // keeps all follow the reader.
 
 import { byId, isPlainClick } from "../dom.ts";
+import { updateFormulas } from "../scroll-regions.ts";
 import { announce } from "../status.ts";
 import { readAddress, writeAddress } from "./address.ts";
 import type { Book } from "./book.ts";
@@ -36,7 +37,10 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
   const notesPanel = partOf(frame, "notes");
   const status = partOf(frame, "status");
 
-  const options = mountOptions(partOf<HTMLFormElement>(frame, "form"), frame, () => stage.refresh());
+  const options = mountOptions(partOf<HTMLFormElement>(frame, "form"), frame, () => {
+    updateFormulas();
+    stage.refresh();
+  });
   mountThemeSwitch(partOf<HTMLInputElement>(frame, "theme"));
   const stage = mountStage(
     frame,
@@ -46,6 +50,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
   );
   const contents = mountContents(contentsPanel, name, book);
   const panels = mountPanels(frame, [stagePart, partOf(frame, "line")], (id) => {
+    updateFormulas(); // A panel beside the text makes its lines shorter.
     search.showMatches(id === searchPanel.id);
     marking.follow();
   });

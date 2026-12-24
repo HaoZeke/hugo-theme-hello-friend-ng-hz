@@ -52,7 +52,9 @@ export const READER_PAGE = `
         <button data-reader-copy hidden>Copy all as Markdown</button>
       </aside>
       <div data-reader-stage>
-        <div tabindex="-1" data-reader-view><div tabindex="-1" data-reader-text>Opening the book</div></div>
+        <div tabindex="-1" data-reader-view>
+          <div class="post-content" tabindex="-1" data-reader-text>Opening the book</div>
+        </div>
       </div>
     </div>
     <p data-reader-reason></p>
