@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.14.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.13.0..v4.14.0) - 2026-12-24
+#### Features
+- (**check-site**) report a feed that names another file as itself - ([55841d4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/55841d4c129c5de8cf3dfe30f82bee219e0f96d4)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**feeds**) lead from each article to the ways to follow a site - ([5e21686](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/5e2168646399aebe621a38e588412a8c03ee34eb)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**feeds**) name the hub of a site in its feeds - ([72bfaf6](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/72bfaf62216fea2e2506705081488a682c8472bf)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**scripts**) tell the hub which feeds have changed - ([cdb6041](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/cdb604102891a7b647f513040231ea37c2fcb65a)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**directory**) underline only the titles that lead somewhere - ([b1a4ff6](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b1a4ff6f3866d4bdd238af7625d7eeef0f61692d)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- say what the ways to follow a site ask of an upgrade - ([eb74ef4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/eb74ef488a37d510d74c8bffb7ce3be31224d528)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Refactoring
+- (**scripts**) find the files of a site by their ending - ([d77aab5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d77aab5cb3e6b9cf531bdd0d6d887f70319f72eb)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.13.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.12.1..v4.13.0) - 2026-12-24
 #### Features
 - (**archive**) ask the Internet Archive for copies of the pages - ([1215e82](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/1215e8207559f5c3a109e28249eb2afb6002c945)) - [@HaoZeke](https://github.com/HaoZeke)
