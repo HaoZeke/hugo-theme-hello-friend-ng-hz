@@ -103,6 +103,7 @@ MathJax 4 is **auto-gated** in `layouts/_default/baseof.html`:
 - MathJax loads **only** if the remaining prose contains `\(`, `\[`, `$$...$$`, or `\begin{align|alignat|equation|eqnarray|flalign|gather|multline}*`.
 - Dollar signs and LaTeX examples inside code blocks never falsely load MathJax, and non-math pages incur zero MathJax requests.
 - The menu and the theme button work before MathJax has loaded.
+- MathJax can also [draw the formulas when you build your site](#formulas-from-the-build). Then a page needs none of its scripts.
 
 Override auto-detection explicitly in any page's frontmatter when needed:
 
@@ -149,6 +150,23 @@ These are about 20 MB, and a page with formulas loads less than half a megabyte 
 /mathjax/*
   Cache-Control: public, max-age=31536000, immutable
 ```
+
+### Formulas from the Build
+
+In a browser, MathJax cannot draw anything before its scripts are there, and until then readers see the TeX. `scripts/draw-formulas.ts` lets it draw the formulas in the pages of the built site instead:
+
+```bash
+node themes/hello-friend-ng-hz/scripts/draw-formulas.ts public
+```
+
+They look the same, since each page gets what MathJax writes in a browser. But they are there from the start, also without JavaScript, and need no more than a small style sheet and the fonts.
+
+- **Packages:** The command needs Node.js 22.18 or newer, `parse5`, and `mathjax`. The theme is tested with version 4.1.3 of MathJax. Both packages can be in the `node_modules` of your site. The fonts come from where they came before: [your own copy](#your-own-copy-of-mathjax) or unpkg.com.
+- **Order:** Run it after the commands that read the text of the pages, such as those for Pagefind, for [e-books](#opt-in-epub-3-series-books-paramsepub), or for [copies in Markdown](#a-copy-of-each-page-in-markdown-markdowncopy), and before [`check-site.ts`](#scriptscheck-sitets-built-site--feed-validator). It can come before or after [`prepare-snapper.ts`](#preparing-the-pages-after-the-build).
+- **Settings:** Those in `assets/js/mathjax-config.ts` count here as well, except for `startup` and the menu. What depends on the width of the window, such as `displayOverflow: "linebreak"`, does not work.
+- **Mistakes:** The command names every formula that MathJax cannot read, and ends with an error.
+- **What readers lose:** The menu of a formula, and with it the TeX source, SVG, speech, and braille. Screen readers still find the MathML, and the copy of a page in Markdown has the TeX.
+- **What keeps MathJax:** The [reader of books](#reading-the-books-in-the-browser-layout-reader), which draws a chapter when somebody opens it. If the command cannot change a page, for example because of a mistake in its HTML, it says so, and the page draws its formulas in the browser as before.
 
 ### Opt-In Build-Time KaTeX (`transform.ToMath`)
 
@@ -818,7 +836,7 @@ While the mouse rests on a link, or the keyboard is on it, a box beside the link
 | :--- | :--- |
 | An article or another page | Its title, date and reading time, and its [description](#author-identity-json-ld-graph--reference-managers) |
 | A series, a tag or another list | Its title and its first five entries |
-| A part of a page, such as `/posts/ice/#results` | That section, figure, table, listing, or entry of the bibliography. A part with formulas in TeX, which only MathJax on their own page can set, shows the start of the page instead |
+| A part of a page, such as `/posts/ice/#results` | That section, figure, table, listing, or entry of the bibliography. A part with formulas that MathJax draws in the browser shows the start of the page instead. [Formulas from the build](#formulas-from-the-build) are no obstacle |
 | A part of the same page | The same, as long as it is not in view |
 | Another site | The title and the description of the page, or the authors, the journal and the abstract of a paper, [once you have asked for them](#previews-of-other-sites) |
 
@@ -995,7 +1013,7 @@ node themes/hello-friend-ng-hz/scripts/prepare-snapper.ts public \
   --extra-abbr cf,sec
 ```
 
-Run it **last**, after the commands that read the text of the pages, such as those for Pagefind or for e-books. It needs Node.js 22.18 or newer and `parse5` from the theme's `devDependencies`. It does not read your configuration, so give it the same options:
+Run it **after** the commands that read the text of the pages, such as those for Pagefind or for e-books. It needs Node.js 22.18 or newer and `parse5` from the theme's `devDependencies`. It does not read your configuration, so give it the same options:
 
 | Option | Default | Description |
 | :--- | :--- | :--- |
@@ -1784,7 +1802,7 @@ The copy of `/posts/ice/` is `/posts/ice/index.md`. It starts with the title, th
 - **On the page:** Programs find the copy through `<link rel="alternate" type="text/markdown">`. For your readers, add `"markdown"` to the `networks` of the [sharing buttons](#sharing-buttons).
 - **In `llms.txt`:** Recent articles lead to their copies, and `/llms-full.txt` has the text of all of them, the newest first. If your site has several languages, each gets a file of its own.
 - **Per-page opt-out:** Set `markdownCopy: false` in frontmatter. A page without text, or with a `layout` of its own, has no copy.
-- **Order:** Run it before [`check-site.ts`](#scriptscheck-sitets-built-site--feed-validator), which looks for every copy, and before [`prepare-snapper.ts`](#preparing-the-pages-after-the-build). It needs Node.js 22.18 or newer and `parse5`, which can be in the `node_modules` of your site.
+- **Order:** Run it before [`check-site.ts`](#scriptscheck-sitets-built-site--feed-validator), which looks for every copy, and before [`prepare-snapper.ts`](#preparing-the-pages-after-the-build) and [`draw-formulas.ts`](#formulas-from-the-build), which change the pages. It needs Node.js 22.18 or newer and `parse5`, which can be in the `node_modules` of your site.
 - **GitHub Pages:** If your site is published from a branch, it needs an empty file `static/.nojekyll`. Without it, Jekyll makes pages of the copies.
 - **Search engines:** On Cloudflare Pages, this rule in `static/_headers` tells them that the page is the original:
 
@@ -1867,7 +1885,7 @@ Two validation scripts ship under `scripts/` for local checks and CI pipelines. 
 
 ### `scripts/check-site.ts` (Built Site & Feed Validator)
 
-Audits a built `public/` directory directly from `sitemap.xml`. Every page needs one `main` and one `h1` with text, unique IDs, `alt` text for images, names for checkboxes and dialogs, and whole TeX displays in its paragraphs. Inline scripts, inline event handlers, and `!important` are errors. It also checks internal links and `#anchor` targets, the files that the pages load from your site (with every version of an image in a `srcset`), their copies in Markdown, the web manifest, the order of multi-part series, `post_code` archive-to-article link parity, `/index.json`, `/feed.json`, and the RSS and OPML feeds.
+Audits a built `public/` directory directly from `sitemap.xml`. Every page needs one `main` and one `h1` with text, unique IDs, `alt` text for images, names for checkboxes and dialogs, and whole TeX displays in its paragraphs. Inline scripts, inline event handlers, and `!important` are errors. Only the styles that MathJax writes for [formulas from the build](#formulas-from-the-build) can have `!important`. The script also checks internal links and `#anchor` targets, the files that the pages load from your site (with every version of an image in a `srcset`), their copies in Markdown, the web manifest, the order of multi-part series, `post_code` archive-to-article link parity, `/index.json`, `/feed.json`, and the RSS and OPML feeds.
 
 A browser leaves out what the content security policy of your site does not allow, and the page shows no error. If the built site has a `_headers` file, as on Cloudflare Pages and Netlify, the script reads the `Content-Security-Policy` below its `/*` line, and names every script, worker, style, image, frame, and form that this policy would block. It also says when the rules let a cache keep the service worker for [reading offline](#reading-offline).
 
