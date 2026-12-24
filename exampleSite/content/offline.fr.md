@@ -1,5 +1,5 @@
 ---
 title: "Lire hors connexion"
 layout: "offline"
-description: "Les articles que ce navigateur garde, pour les relire sans connexion."
+description: "Les articles et les livres que ce navigateur garde, pour les relire sans connexion."
 ---

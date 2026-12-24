@@ -817,6 +817,7 @@ The page is a shelf with the book of every series, and a book opens in the same 
 - **Highlights, bookmarks, and notes:** Buttons beside selected words highlight them or open a note about them. A page can have a bookmark, which can have a note as well. A panel lists all of these in the order of the book, leads back to each one, and copies the whole list as Markdown with a link to every chapter.
 - **Reading aloud:** A voice of the browser reads the book from the page in view, or from the selected words, to the end. The sentence and the word that it says have a color, and the pages turn along. The buttons below the text let it pause, lead to the sentence before or after, and choose its speed and another voice. It leaves out code, and also the footnotes and the list of references, unless the reader begins there. A short formula is said in words, and a long one is "formula".
 - **The place in each book:** A book opens where the reader has left it, and the shelf says how much of it is read. This place, the highlights, and the bookmarks are known by their words, so they are found again after the post has changed. A highlight whose words are gone stays in the list with its note.
+- **Without a connection:** A book that somebody has opened opens again without one when your site has [`[params.offline]`](#reading-offline).
 - **Citations:** The menu shows the [citation](#bibtex-citation-box-cite-this-page) of the chapter that is open, unless `citeThisPage` turns citations off for the site or for the page of the reader.
 - **Keys:** `c` opens the contents, `/` the search, `m` the notes, and `o` the options. `h` highlights the selected words, `b` sets a bookmark or takes it away, and `a` writes a note about the selected words, or else about the page. `r` lets a voice read aloud, pause, and go on. `n` and `p` lead to the next chapter and to the one before. `+` and `-` change the size of the text. The switch that turns off the single-key shortcuts of the site also turns off these.
 - **As in a post:** Footnotes, copy buttons, the image viewer, and MathJax work in a book too. Printing gives the chapter that is open, with its highlights.
@@ -1094,12 +1095,12 @@ Place generated PDFs at `static/pdf/<content-base-name>-light.pdf` and/or `stati
 
 ## Reading Offline
 
-A browser can keep the articles that it has opened, so that they open again without a connection:
+A browser can keep the articles and the [books of your series](#reading-the-books-in-the-browser-layout-reader) that it has opened, so that they open again without a connection:
 
 ```toml
 [params.offline]
   enable = true
-  maxPages = 60 # how many articles a browser keeps, counted from the last one that was opened
+  maxPages = 60 # how many articles and books a browser keeps, counted from the last one that was opened
 ```
 
 Add a page that lists them, one for each language of your site. `content/offline.md` needs nothing but front matter:
@@ -1113,11 +1114,12 @@ layout: "offline"
 
 The footer links to this page. Without a connection, it also takes the place of each page that the browser does not have, with a button to try again. Text below the front matter replaces the sentence above the list.
 
-- **What a browser keeps:** The article, and the styles, scripts, fonts and pictures of your site that it has loaded. A picture further down is among them once the reader has scrolled to it. The search, the [books of a series](#reading-the-books-in-the-browser-layout-reader), and everything from other sites still need a connection.
+- **What a browser keeps:** The article, and the styles, scripts, fonts and pictures of your site that it has loaded. A picture further down is among them once the reader has scrolled to it. The search of your site and everything from other sites still need a connection.
+- **Books:** A browser keeps the text of the whole book, which is a small part of its EPUB, and the pictures that the reader has seen. So the book opens at the page where the reader was, with its contents, its search, and what is marked in it. Its download and the citations of its chapters still need a connection.
 - **With a connection:** Pages come from your site as before, so nobody reads an old version. The copy opens only when no answer begins within four seconds, or when the server reports a fault. Files with a checksum in their name never change, so the browser takes its own copy of them.
-- **Your readers' privacy:** The list of articles stays in the browser, and a button below it removes all of them. Safari removes them itself once a reader has used it for seven days without a visit to your site.
-- **Per-page opt-out:** Set `offline: false` in frontmatter. A page without text, or with a `layout` of its own, is not kept.
-- **Turning it off:** Set `enable = false`, and leave the section in your settings. A browser keeps the service worker of a site even when its file is gone. So your site then gets another one, which removes the articles, and then itself.
+- **Your readers' privacy:** The list stays in the browser, and a button below it removes everything in it. Safari does that itself once a reader has used it for seven days without a visit to your site.
+- **Per-page opt-out:** Set `offline: false` in frontmatter. On the page of the reader, this is for all books. A page without text, or with another `layout` of its own, is not kept.
+- **Turning it off:** Set `enable = false`, and leave the section in your settings. A browser keeps the service worker of a site even when its file is gone. So your site then gets another one, which removes the articles and books, and then itself.
 - **On your server:** The service worker is `sw.js` in the folder of your `baseURL`. This address must not redirect, and no other service worker can be there. A `Content-Security-Policy` has to allow it in `worker-src`, or in `script-src` when it has no `worker-src`. No cache may keep it, or your readers get the next one late, and turning it off takes as long. So this file needs a rule of its own when your scripts have a longer `max-age`. On Cloudflare Pages, the rule goes into `static/_headers`, below the one for the scripts:
 
   ```

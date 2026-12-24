@@ -155,7 +155,7 @@ enableMissingTranslationPlaceholders = false
 [params.linkPreviews]
   enable = true
 
-# Keeps the articles that somebody opens in the browser, so that they open again without a connection
+# Keeps the articles and books that somebody opens in the browser, so that they open again without a connection
 [params.offline]
   enable = true
 

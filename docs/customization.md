@@ -443,7 +443,7 @@ Any file you place in your site's `layouts/` or `i18n/` directory overrides the 
 | `layouts/partials/sharing-icons.html` | Customize per-post sharing buttons or add custom share targets |
 | `layouts/partials/pdf-export.html` | Customize per-page Light/Dark PDF download controls |
 | `layouts/partials/markdown-copy.html` | Choose which pages have a copy in Markdown |
-| `layouts/partials/offline.html` | Choose which pages a browser keeps for reading offline |
+| `layouts/partials/offline.html` | Choose which articles a browser keeps for reading offline, and whether it keeps books |
 | `layouts/partials/article-byline.html` | Change author, date, or reading-time presentation |
 | `layouts/partials/footnote-numbers.html` | Choose what stays beside the number of a footnote |
 | `layouts/partials/affiliations.html` | Choose which organizations of the author a page names for programs |
