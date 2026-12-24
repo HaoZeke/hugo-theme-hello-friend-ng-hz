@@ -15,6 +15,7 @@ const HEADER = "content-security-policy:";
 const STAND_INS: Record<string, string[]> = {
   "form-action": [],
   "frame-src": ["child-src", "default-src"],
+  "worker-src": ["child-src", "script-src", "default-src"],
 };
 
 /** Reads the policy for all pages, from the rule with the path that fits every address. */

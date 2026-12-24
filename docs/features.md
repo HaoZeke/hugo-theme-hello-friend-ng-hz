@@ -1709,7 +1709,7 @@ Two validation scripts ship under `scripts/` for local checks and CI pipelines. 
 
 Audits a built `public/` directory directly from `sitemap.xml`. Every page needs one `main` and one `h1` with text, unique IDs, `alt` text for images, names for checkboxes and dialogs, and whole TeX displays in its paragraphs. Inline scripts, inline event handlers, and `!important` are errors. It also checks internal links and `#anchor` targets, the files that the pages load from your site (with every version of an image in a `srcset`), their copies in Markdown, the web manifest, the order of multi-part series, `post_code` archive-to-article link parity, `/index.json`, `/feed.json`, and the RSS and OPML feeds.
 
-A browser leaves out what the content security policy of your site does not allow, and the page shows no error. If the built site has a `_headers` file, as on Cloudflare Pages and Netlify, the script reads the `Content-Security-Policy` below its `/*` line, and names every script, style, image, frame, and form that this policy would block.
+A browser leaves out what the content security policy of your site does not allow, and the page shows no error. If the built site has a `_headers` file, as on Cloudflare Pages and Netlify, the script reads the `Content-Security-Policy` below its `/*` line, and names every script, worker, style, image, frame, and form that this policy would block.
 
 This needs Node.js 22.18 or newer and `parse5`, which can be in the `node_modules` of your site. Run the script from the theme's folder, as here. A copy of the file alone does not work, since it uses other files of the theme.
 
