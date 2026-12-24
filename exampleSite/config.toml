@@ -203,7 +203,7 @@ enableMissingTranslationPlaceholders = false
 # Optional: Accessible post sharing buttons ([params.sharing])
 [params.sharing]
   enabled = true
-  networks = ["bluesky", "mastodon", "linkedin", "reddit", "email", "copy"]
+  networks = ["bluesky", "mastodon", "linkedin", "reddit", "email", "markdown", "copy"]
 
 # Optional: Editorial freshness / archival notice for older posts
 [params.freshness]

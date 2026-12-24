@@ -565,10 +565,11 @@ jobs:
           set -euo pipefail
           site="$(mktemp -d)"
           mkdir -p "$site/content/posts"
-          printf '%s\n' 'baseURL = "https://example.com/"' '[params.sharing]' 'via = "@demo"' \
-            'networks = ["bluesky", "mastodon", "linkedin", "reddit", "hn", "x", "facebook", "whatsapp", "email", "copy"]' \
-            > "$site/hugo.toml"
+          networks='"bluesky", "mastodon", "linkedin", "reddit", "hn", "x", "facebook", "whatsapp", "email", "markdown", "copy"'
+          printf '%s\n' 'baseURL = "https://example.com/"' 'params.markdownCopy = true' '[params.sharing]' 'via = "@demo"' \
+            "networks = [$networks]" > "$site/hugo.toml"
           printf '%s\n' '---' "title: 'C# & C++: 100%'" 'date: 2026-01-01' '---' 'Text.' > "$site/content/posts/post.md"
+          printf '%s\n' '---' 'title: Other' 'markdownCopy: false' '---' 'Text.' > "$site/content/posts/other.md"
           hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
           title='C%23%20%26%20C%2b%2b%3a%20100%25'
           url='https%3a%2f%2fexample.com%2fposts%2fpost%2f'
@@ -584,7 +585,10 @@ jobs:
             "https://x.com/intent/tweet?text=$title&url=$url&via=demo" \
             "https://www.facebook.com/sharer/sharer.php?u=$url" \
             "https://api.whatsapp.com/send?text=$text" \
-            "mailto:?subject=$title&body=$url")"
+            "mailto:?subject=$title&body=$url" \
+            'https://example.com/posts/post/index.md')"
+          # Without a copy in Markdown, a page has only the other links.
+          test "$(grep -o '<a class="sharing-icons__item' "$site/public/posts/other/index.html" | wc -l)" -eq 9
 
       - name: Verify the BibTeX copies beside a list of references
         run: |
