@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.21.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.20.1..v4.21.0) - 2026-12-24
+#### Features
+- (**epub**) name the license in each chapter - ([feca7be](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/feca7be5728c72437678a1128bbe2c166e766481)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**feeds**) say what a feed is about - ([861c910](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/861c910b47c22681cd85612398fdef46977b463a)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**feeds**) name the ORCID iD of the author in JSON feeds - ([2217c74](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2217c74007683b8a3ba59e137855f24db8e06659)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.20.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.20.0..v4.20.1) - 2026-12-24
 #### Bug Fixes
 - (**footnotes**) know the IDs of footnotes that have a prefix - ([f887643](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f887643aa8d821ce70d37703eeca491fe044306e)) - [@HaoZeke](https://github.com/HaoZeke)
