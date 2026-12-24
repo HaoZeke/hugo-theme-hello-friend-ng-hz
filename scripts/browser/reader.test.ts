@@ -985,20 +985,28 @@ test("no page is missing when the pictures do not come", async (t) => {
   assert.equal((await tab.run(lookAtPages)).last, pages);
 });
 
-test("a text that scrolls stays in its place when something above it grows, and leads to the next chapter", async (t) => {
+test("a text that scrolls stays in its place when a part of it grows, and leads to the next chapter", async (t) => {
   const tab = await openTab(t, 900);
   const book = await findChapter(tab, ({ chapter, chapters, pages }) => chapter < chapters && pages > 3);
   if (!book) return skip(t, "book with several chapters");
-  await scrollText(tab);
-  const words = await tab.run(keepLetter);
   const placeOfLetter = (): number => window.letter?.getBoundingClientRect().top ?? 0;
-  const top = await tab.run(placeOfLetter);
-  await tab.run(() => {
-    const title = document.querySelector<HTMLElement>("[data-reader-text] h1");
-    if (title) title.style.marginBlockEnd = "700px";
-  });
+  /** Adds room to the end of a part of the chapter, and expects that the first letter in view does not move. */
+  const expectToStay = async (selector: string): Promise<void> => {
+    const words = await tab.run(keepLetter);
+    const top = await tab.run(placeOfLetter);
+    await tab.run((wanted) => {
+      const part = document.querySelector<HTMLElement>(wanted);
+      if (part) part.style.paddingBlockEnd = "700px";
+    }, selector);
+    await tab.run(settle);
+    assert.ok(Math.abs((await tab.run(placeOfLetter)) - top) < 2, `"${words}" has moved`);
+  };
+  await scrollText(tab);
+  await expectToStay("[data-reader-text] h1");
+  await tab.press("End");
+  await tab.until(() => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1);
   await tab.run(settle);
-  assert.ok(Math.abs((await tab.run(placeOfLetter)) - top) < 2, `"${words}" has moved`);
+  await expectToStay("[data-reader-text] article"); // Its end is below the first letter in view.
 
   await tab.press("End");
   await tab.until(() => window.isInView(document.querySelector(".reader__next a")));

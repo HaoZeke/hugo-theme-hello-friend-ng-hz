@@ -184,7 +184,10 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
       padding: 0;
     }
 
+    // Firefox also holds on to what is placed outside of the box of <html>, and would move the page when
+    // something above that grows. The hidden messages at the end of the text are such parts without this.
     .reader {
+      position: relative;
       display: flex;
       flex-direction: column;
       min-block-size: 100dvh;
@@ -1080,6 +1083,7 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
       margin-block-start: 3em;
       padding-block-start: 1em;
       font-size: 0.88em;
+      content-visibility: visible; // A chapter has its full length from the start.
     }
 
     .footnote-backref {
@@ -1384,11 +1388,7 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
         }
       }
 
-      // These would change the number of pages after they have been counted.
-      .footnotes {
-        content-visibility: visible;
-      }
-
+      // This would change the number of pages after they have been counted.
       details::details-content {
         transition: none;
       }
