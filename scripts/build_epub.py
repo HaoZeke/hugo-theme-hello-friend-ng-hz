@@ -532,6 +532,7 @@ class ArticleData:
     published: str
     modified: str
     canonical: str
+    license: str
     language: str
     body_node: Node
 
@@ -546,6 +547,7 @@ def extract_article(site_root: Path, url_path: str, *, base_path: str = "") -> A
 
     language = "en"
     canonical = ""
+    license_url = ""
     description = ""
     published = ""
     modified = ""
@@ -566,6 +568,8 @@ def extract_article(site_root: Path, url_path: str, *, base_path: str = "") -> A
             language = (el.attr("lang") or "en").strip() or "en"
         elif tag == "link" and (el.attr("rel") or "").lower() == "canonical" and el.attr("href"):
             canonical = el.attr("href") or ""
+        elif tag == "link" and (el.attr("rel") or "").lower() == "license" and el.attr("href"):
+            license_url = el.attr("href") or ""
         elif tag == "title" and not head_title:
             head_title = " ".join(el.text_content().split())
         elif tag == "meta":
@@ -612,6 +616,7 @@ def extract_article(site_root: Path, url_path: str, *, base_path: str = "") -> A
         published=published,
         modified=modified or published,
         canonical=canonical,
+        license=license_url,
         language=language,
         body_node=body,
     )
@@ -1323,12 +1328,14 @@ def _render_content_opf(
     authors: list[str],
     language: str,
     description: str,
+    licenses: list[str],
     modified_iso: str,
     chapters: list[tuple[str, str, str]],
     assets: list[BundledAsset],
 ) -> str:
     creators = "\n".join(f"    <dc:creator>{_xml_escape(a)}</dc:creator>" for a in authors)
     desc_tag = f"\n    <dc:description>{_xml_escape(description)}</dc:description>" if description else ""
+    rights = "".join(f"\n    <dc:rights>{_xml_escape(url)}</dc:rights>" for url in licenses)
     manifest_items = [
         '    <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav" />',
         '    <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml" />',
@@ -1356,7 +1363,7 @@ def _render_content_opf(
         f'    <dc:identifier id="pub-id">{_xml_escape(book_id)}</dc:identifier>\n'
         f"    <dc:title>{_xml_escape(book_title)}</dc:title>\n"
         f"{creators}\n"
-        f"    <dc:language>{_xml_escape(language)}</dc:language>{desc_tag}\n"
+        f"    <dc:language>{_xml_escape(language)}</dc:language>{desc_tag}{rights}\n"
         f'    <meta property="dcterms:modified">{_xml_escape(modified_iso)}</meta>\n'
         "  </metadata>\n"
         "  <manifest>\n"
@@ -1449,6 +1456,7 @@ def build_epub(
         authors=authors,
         language=language,
         description=description,
+        licenses=list(dict.fromkeys(a.license for a in articles if a.license)),
         modified_iso=latest_mod,
         chapters=[(cid, fname, props) for cid, fname, _, _, _, props in chapter_payloads],
         assets=assets.assets,
