@@ -1,5 +1,6 @@
 @use "sass:list";
 @use "sass:math";
+@use "font_ranges";
 
 // Until a web font arrives, a font of the system stands in for it. It is scaled so that text is
 // about as wide and as high as in the web font, and most lines break in the same places. A row has
@@ -163,27 +164,20 @@
   src: url("fonts/Hack/Hack-BoldItalic.woff2") format("woff2");
 }
 
-// Cascadia (WOFF2-only; weights used by theme: 400, 600, 700..800)
-@font-face {
-  font-family: "Cascadia";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 400;
-  src: url("fonts/Cascadia/CascadiaCodePL-Regular.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Cascadia";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 600;
-  src: url("fonts/Cascadia/CascadiaCodePL-SemiBold.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Cascadia";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 700 800;
-  src: url("fonts/Cascadia/CascadiaCodePL-Bold.woff2") format("woff2");
+// Cascadia (WOFF2-only; weights used by theme: 400, 600, 700..800). Each font is in two parts:
+// nearly every page needs the first one, and few need the second. Both have the marks that can
+// stand above any letter. A browser looks at the last rule first, so the first part has that one.
+@each $name, $weight in ("Regular": 400, "SemiBold": 600, "Bold": 700 800) {
+  @each $part, $range in ("rest": font_ranges.$rest, "latin": font_ranges.$latin) {
+    @font-face {
+      font-family: "Cascadia";
+      font-style: normal;
+      font-display: swap;
+      font-weight: $weight;
+      src: url("fonts/Cascadia/CascadiaCodePL-#{$name}-#{$part}.woff2") format("woff2");
+      unicode-range: $range;
+    }
+  }
 }
 
 // Geomanist (WOFF2-only; weights used by theme: 400..800)

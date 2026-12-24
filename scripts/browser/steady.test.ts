@@ -280,6 +280,17 @@ test("a page uses every font that it asks for first", async (t) => {
   }
 });
 
+test("a page loads the second part of the font for code only for a letter from there", async (t) => {
+  const tab = await openTab(t, 1000);
+  await tab.go("/");
+  const parts = (name: string): number => tab.requests.filter((address) => address.endsWith(`-${name}.woff2`)).length;
+  if (!parts("latin")) return skip(t, "font in two parts");
+  assert.equal(parts("rest"), 0);
+  await tab.run(() => document.querySelector("main")?.insertAdjacentHTML("beforeend", "<code>\u03c3</code>"));
+  await tab.until(() => document.fonts.check("16px Cascadia", "\u03c3"));
+  assert.equal(parts("rest"), 1);
+});
+
 test("the header works while MathJax and the scripts of other hosts have not come", async (t) => {
   const link = await site.postWith(/<script\b[^>]*\ssrc="?(?:https:|[^\s>]*\/tex-chtml\.js)/);
   if (!link) return skip(t, "article with MathJax");

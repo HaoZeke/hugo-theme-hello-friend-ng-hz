@@ -201,6 +201,8 @@ The theme ships self-hosted font files under `static/fonts/`, declared in `asset
 | Body & UI (`--font-sans`) | `geomanist` (primary), `Inter UI` (fallback) | Geomanist 400–800 (WOFF2); Inter UI 400, 600, 800 (normal & italic, WOFF2) |
 | Code (`--font-mono`) | `Cascadia` (primary), `Hack` (fallback) | Cascadia 400, 600, 700–800 (WOFF2); Hack 400, 700–800 (normal & italic, WOFF2) |
 
+Each weight of `Cascadia` is in two parts. Nearly every page needs only the first one (`CascadiaCodePL-Regular-latin.woff2`, 32 KB), which has the letters of Western Europe, the usual signs, and the lines, arrows and check marks of a listing. A browser loads the second one (`CascadiaCodePL-Regular-rest.woff2`, 67 KB) when a page has another character of the font, for example a Greek or a Cyrillic letter. The whole fonts are in the same folder, for rules of your own.
+
 ### Switching Font Stacks
 
 Override the font custom properties in your unlayered stylesheet:
@@ -237,7 +239,7 @@ A page asks for the fonts of its headings and of its text before it has read its
   preload = ["/fonts/Inter-UI/Inter-UI-Bold.woff2", "/fonts/Inter-UI/Inter-UI-Regular.woff2"]
 ```
 
-Name only fonts that are on the first screen of every page. For a font that only some pages use, give these pages a list of their own, in their front matter or with `cascade`:
+Name only fonts that are on the first screen of every page, and of a font in two parts only the first one. For a font that only some pages use, give these pages a list of their own, in their front matter or with `cascade`:
 
 ```toml
 [[cascade]]
@@ -450,7 +452,7 @@ Any file you place in your site's `layouts/` or `i18n/` directory overrides the 
 | `layouts/partials/ttech-comments.html` | Customize Babbler comment widget/iframe embed and export links |
 | `layouts/partials/babbler-count.html` | Customize Babbler live comment count badge markup |
 | `layouts/robots.txt` | Customize `robots.txt` directives beyond `[params.robots]` |
-| `layouts/index.llmstxt.txt` | Customize generated `/llms.txt` discovery index |
+| `layouts/index.llmstxt.txt` | Customize the index that the output format `LLMsTxt` writes |
 | `layouts/_default/rss.xml` | Customize RSS feed sorting or item elements |
 | `i18n/en.toml` (or `de`, `es`, `fr`, `hi`, `it`, `pt-br`) | Customize UI strings (`readingTime`, `tableOfContents`, `wordCount`, `notFound`, `archives`, `home`, `postAvailable`) |
 
