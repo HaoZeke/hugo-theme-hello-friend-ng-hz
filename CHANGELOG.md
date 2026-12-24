@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.13.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.12.1..v4.13.0) - 2026-12-24
+#### Features
+- (**archive**) ask the Internet Archive for copies of the pages - ([1215e82](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/1215e8207559f5c3a109e28249eb2afb6002c945)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**check-site**) report a service worker that caches can keep - ([446c3fe](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/446c3feed98fac51c050a39284995aa14845bc23)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**epub**) give the license of the chapters in a book - ([c92a552](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c92a55256c1f0cea6a2f7f82bb93c735c435fa37)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**markdown**) give the DOI and the license in the copies - ([fcd38cd](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/fcd38cd384bbf57eb2b5b1ddbc0d972daec6031a)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**seo**) fetch the DOIs of the articles from Rogue Scholar - ([9317061](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/931706101c18af8ff9c9b6d6ecb4ca1f44f706e1)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**seo**) name the DOI and the license of a page - ([14ff019](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/14ff019049ce2ce415af0a509cfb92e83bab6a58)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- describe licenses, DOIs and copies in the Internet Archive - ([222a8cf](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/222a8cf1574ac2ce1cdb4221bd5d2576967b83d6)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**seo**) check the DOI and the license of pages in a built site - ([bdd7470](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/bdd7470f57e570723417a834e3edf80a5baeb23b)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Refactoring
+- (**scripts**) share the reading and writing of data files - ([ec05e27](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/ec05e27167a1dd82e37718277319bc9153c31792)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.12.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.12.0..v4.12.1) - 2026-12-24
 #### Bug Fixes
 - (**offline**) open stored articles in Firefox - ([9410ccc](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9410cccbd0aef344c1745be4b8771cbc3d591ad8)) - [@HaoZeke](https://github.com/HaoZeke)
