@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.15.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.15.0..v4.15.1) - 2026-12-24
+#### Bug Fixes
+- (**series**) keep the lines of the row under the title when its font comes - ([ca5b75a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/ca5b75a3ecd1d52cc52d3300f48de35b2433e730)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Performance
+- (**math**) name the fonts of drawn formulas in the head of a page - ([53e9bb2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/53e9bb208806d71539fb76837276d63ecad2f4a2)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.15.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.14.0..v4.15.0) - 2026-12-24
 #### Features
 - (**check-site**) let the styles of drawn formulas have !important - ([fef36c7](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/fef36c7bae99ecae245afa5dd67a67dd2a65a728)) - [@HaoZeke](https://github.com/HaoZeke)
