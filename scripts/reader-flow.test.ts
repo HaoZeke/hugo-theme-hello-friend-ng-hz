@@ -5,7 +5,7 @@ import { type TestContext, test } from "node:test";
 import { type Flow, pagedFlow, scrollingFlow } from "../assets/js/lib/reader/flow.ts";
 import type { ChapterText } from "../assets/js/lib/reader/text.ts";
 import { mountTurning } from "../assets/js/lib/reader/turning.ts";
-import { click, expectElement, find, openPage, press, resize, settle } from "./test-support/page.ts";
+import { click, expectElement, find, loadFont, openPage, press, resize, settle } from "./test-support/page.ts";
 import { BAR, frameOf, LINE, linesOf, PAGE, READER_PAGE, setInLines, showChapter } from "./test-support/reader.ts";
 
 interface OpenFlow {
@@ -88,6 +88,27 @@ test("the pages are counted again when something in the text has got another siz
     frameOf().text.firstElementChild?.dispatchEvent(new Event(type)); // It does not bubble.
     assert.deepEqual(flow.page(), { at: 0, count }, type);
   }
+});
+
+test("the pages are counted again when the fonts of the text have come", async (t) => {
+  const { flow, text, moves } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  const fonts = [loadFont(), loadFont()];
+  flow.open(text, "start");
+  flow.turn(1);
+  await settle(); // The pages are also counted when the browser tells the size of the view for the first time.
+  enlarge(); // The letters of the web font are larger than those that stand in for them.
+  await fonts[0]?.come();
+  assert.deepEqual(flow.page(), { at: 1, count: 5 }, "one of the fonts is still missing");
+  await fonts[1]?.come();
+  assert.deepEqual(flow.page(), { at: 2, count: 10 });
+  assert.equal(flow.place(), 50, "the first words in view stay there");
+
+  const late = loadFont();
+  flow.refresh();
+  const before = moves.length;
+  flow.stop();
+  await late.come();
+  assert.equal(moves.length, before, "the reader wants to scroll now");
 });
 
 test("a heading begins the next page when what it stands above does, whenever the pages are counted", (t) => {

@@ -1,6 +1,8 @@
 // Wide tables and formulas scroll in a box of their own. The keyboard can only scroll a box
 // that has the focus, so each is a stop for the Tab key while it has something to scroll.
 
+import { fontWaiter } from "./fonts.ts";
+
 const REGIONS = '.post-content .table-scroll, .content .table-scroll, .math-block, mjx-container[display="true"]';
 const FORMULAS = ".post-content mjx-container, .post-content .katex";
 
@@ -41,11 +43,19 @@ export function updateFormulas(): void {
 
 export function mountScrollRegions(): void {
   const regions = new Set<HTMLElement>();
+  const updateAll = (): void => {
+    regions.forEach(update);
+    updateFormulas();
+    awaitFonts();
+  };
+  // A formula is drawn into a box that keeps its size, and with other letters until its font has come.
+  const awaitFonts = fontWaiter(updateAll);
   const sizes = new ResizeObserver((entries) => {
     for (const { target } of entries) {
       const region = target.closest<HTMLElement>(REGIONS);
       if (region) update(region);
     }
+    awaitFonts();
   });
   const findNew = (): void => {
     for (const region of document.querySelectorAll<HTMLElement>(REGIONS)) {
@@ -62,12 +72,12 @@ export function mountScrollRegions(): void {
   const main = document.querySelector("main");
   if (main) new MutationObserver(findNew).observe(main, { childList: true, subtree: true });
   updateFormulas();
+  awaitFonts();
   window.addEventListener("resize", updateFormulas);
-  // A formula is drawn into a box that keeps its size, and with other letters until its font has come.
-  const updateAll = (): void => {
-    regions.forEach(update);
-    updateFormulas();
-  };
   document.addEventListener("mathjax:typeset", updateAll);
-  document.fonts?.addEventListener("loadingdone", updateAll);
+  // What is folded away has no size in some browsers. Its formulas are measured when the fold opens.
+  const followFold = ({ target }: Event): void => {
+    if ((target as Element).querySelector("mjx-container, .katex")) updateAll();
+  };
+  document.addEventListener("toggle", followFold, { capture: true });
 }

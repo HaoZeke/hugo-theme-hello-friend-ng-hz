@@ -32,6 +32,9 @@ const BROWSER_NAMES = [
 
 let runs = 0;
 
+/** The web fonts of the page. */
+let fonts: { status: string; loaded: Promise<void> }[] = [];
+
 /** A dialog that a service such as a consent manager has in every page, hidden in one of many ways. */
 export const HIDDEN_DIALOGS = [
   '<div aria-modal="true" style="display: none">Cookies</div>',
@@ -82,6 +85,11 @@ export function openPage(t: TestContext, markup: string, address = "https://exam
     setGlobal(name, typeof value === "function" && /^[a-z]/.test(name) ? value.bind(window) : value);
   }
   setGlobal("ResizeObserver", SizeObserver);
+
+  // happy-dom has no web fonts. Tests let the page wait for some with loadFont().
+  fonts = [];
+  const fontSet = Object.assign(new window.EventTarget(), { [Symbol.iterator]: () => fonts.values() });
+  Object.defineProperty(document, "fonts", { value: fontSet });
 
   // happy-dom sends "change" for a media query only when the window gets a new size.
   const queries: { list: MediaQueryList; matched: boolean }[] = [];
@@ -216,6 +224,37 @@ export function comeBack(): void {
   for (const event of ["pagehide", "pageshow"]) {
     window.dispatchEvent(Object.assign(new Event(event), { persisted: true }));
   }
+}
+
+/**
+ * Lets the page wait for one more web font, which comes or fails later. Only the font itself tells the page of
+ * that, as in Safari, where it has the status "error" while other letters stand in for it. The other browsers
+ * also send an event, for which there is endLoading().
+ */
+export function loadFont(status: "loading" | "error" = "loading"): { come(): Promise<void>; fail(): Promise<void> } {
+  let settleFont: { resolve(): void; reject(reason: Error): void } | undefined;
+  const loaded = new Promise<void>((resolve, reject) => {
+    settleFont = { resolve, reject };
+  });
+  const font = { status: status as string, loaded };
+  fonts.push(font);
+  return {
+    come() {
+      font.status = "loaded";
+      settleFont?.resolve();
+      return settle();
+    },
+    fail() {
+      font.status = "error";
+      settleFont?.reject(new Error("The font has not come"));
+      return settle();
+    },
+  };
+}
+
+/** Tells the page that the browser loads no font any more. Safari does not do that. */
+export function endLoading(): void {
+  document.fonts.dispatchEvent(new Event("loadingdone"));
 }
 
 /** Lets work that is already due finish. */
