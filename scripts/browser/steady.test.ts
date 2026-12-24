@@ -248,7 +248,7 @@ test("a page uses every font that it asks for first", async (t) => {
 
 test("the header works while MathJax and the scripts of other hosts have not come", async (t) => {
   const link = await site.postWith(/<script\b[^>]*\ssrc="?(?:https:|[^\s>]*\/tex-chtml\.js)/);
-  if (!link) return skip(t, "script that can be late");
+  if (!link) return skip(t, "article with MathJax");
   const tab = await openTab(t, 380);
   await tab.holdScripts((address) => !address.startsWith(site.origin) || address.endsWith("/tex-chtml.js"));
   await tab.go(link, "painted");

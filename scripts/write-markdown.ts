@@ -1,9 +1,8 @@
 // Writes the articles of a built site in Markdown: each beside its page, and all of them in one file.
 
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { parseArgs } from "node:util";
-import { isCommand, messageOf, runCommand } from "./lib/command.ts";
+import { dirname, join } from "node:path";
+import { isCommand, messageOf, runCommand, siteFolder } from "./lib/command.ts";
 import { filesIn, replaceFile } from "./lib/files.ts";
 import { loadParser } from "./lib/html.ts";
 import { type Copy, copyOf, fullText } from "./lib/markdown-copy.ts";
@@ -21,20 +20,6 @@ Options:
 
 const INDEX = "llms.txt";
 const FULL_TEXT = "llms-full.txt";
-
-/** Reads the folder where Hugo wrote the site. */
-export function readOptions(argv: string[]): string | undefined {
-  const { values, positionals } = parseArgs({
-    args: argv,
-    allowPositionals: true,
-    options: { help: { type: "boolean", short: "h" } },
-  });
-  if (values.help) return undefined;
-  const [folder = "public", extra] = positionals;
-  if (extra !== undefined) throw new Error(`Unexpected positional argument: ${extra}`);
-  if (!existsSync(folder)) throw new Error(`Found no site in ${resolve(folder)}`);
-  return resolve(folder);
-}
 
 async function writeCopies(site: string): Promise<number> {
   const parser = await loadParser();
@@ -72,7 +57,7 @@ function indexAbove(folder: string, site: string): string | undefined {
 }
 
 export function run(argv = process.argv.slice(2)): Promise<number> {
-  return runCommand(USAGE, () => readOptions(argv), writeCopies);
+  return runCommand(USAGE, () => siteFolder(argv), writeCopies);
 }
 
 if (isCommand(import.meta.url)) process.exitCode = await run();

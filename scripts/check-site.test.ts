@@ -486,6 +486,13 @@ test("styles have no !important, unless the site says that a file may have it", 
   assert.deepEqual(errors, ["/css/404.css: CSS bundle contains !important"]);
 });
 
+test("the styles that MathJax has written for formulas may have !important, and have to be there", () => {
+  const link = '<link id="formula-styles" rel="stylesheet" href="/css/formulas.css">';
+  const files = changed("/posts/a/", "</title>", `</title>${link}`);
+  assert.deepEqual(check({ ...files, "/css/formulas.css": "mjx-math { margin: 0 !important }" }).errors, []);
+  assert.deepEqual(check(files).errors, ["/posts/a/: missing /css/formulas.css"]);
+});
+
 test("with strict authors, everything about an article names the same authors", () => {
   const mention = '<div class="p-comment h-cite"><a class="p-author h-card">Grace</a></div>';
   const byline = "/posts/a/: inconsistent article byline";

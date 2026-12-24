@@ -1,5 +1,6 @@
-// Formulas, with MathJax itself. The unit tests have a stand-in for it. Only here does it work under the
-// policy of the site, and take its fonts, its other output and its speech from there.
+// Formulas, drawn by MathJax itself: in the browser, or when the site was built. The unit tests have a stand-in for
+// the one in the browser. Only here does it work under the policy of the site, and take its fonts, its other output
+// and its speech from there.
 
 import assert from "node:assert/strict";
 import { type TestContext, after, test } from "node:test";
@@ -14,20 +15,35 @@ after(async () => {
   site.close();
 });
 
-/** The script of a site that has its own copy of MathJax. */
-const SCRIPT = /<script id="?MathJax-script"? src="?\/[^\s>]+\/tex-chtml\.js/;
-const article = await site.postWith(SCRIPT);
+/** An article with the script of MathJax, which the site has a copy of. */
+const article = await site.postWith(/<script id="?MathJax-script"? src="?\/[^\s>]+\/tex-chtml\.js/);
+/** An article that has its formulas in its HTML. */
+const built = await site.postWith(/<mjx-container/);
 
-/** Opens an article, and waits until its formulas are drawn. MathJax writes all of them at once. */
-async function openArticle(t: TestContext): Promise<Tab> {
+/** Opens an article, and waits until its formulas are there. MathJax writes all of them at once. */
+async function openArticle(t: TestContext, path: string): Promise<Tab> {
   const tab = await chrome.openTab();
   t.after(() => tab.close());
-  await tab.go(article);
-  await tab.until(isDrawn);
+  await tab.go(path);
+  await tab.until(() => document.querySelector(".post-content mjx-container") !== null);
   return tab;
 }
 
-const isDrawn = (): boolean => document.querySelector(".post-content mjx-container") !== null;
+/** Fails unless the letters come, and every formula has a copy for screen readers and no mistake. */
+async function checkFormulas(t: TestContext, tab: Tab): Promise<void> {
+  await tab.until(() => [...document.fonts].some(({ family, status }) => /MJX/.test(family) && status === "loaded"));
+  const { path, formulas, copies, errors } = await tab.run(() => {
+    const count = (selector: string): number => document.querySelectorAll(selector).length;
+    return {
+      path: location.pathname,
+      formulas: count("mjx-container"),
+      copies: count("mjx-container > mjx-assistive-mml > math"),
+      errors: count("[data-mjx-error]"),
+    };
+  });
+  t.diagnostic(`${formulas} formulas in ${path}`);
+  assert.deepEqual({ copies, errors }, { copies: formulas, errors: 0 });
+}
 
 /** The part of MathJax that knows what a reader has chosen in the menu of a formula. */
 interface Choices {
@@ -46,27 +62,74 @@ const choose = (tab: Tab, name: string, value: string | boolean): Promise<void> 
   );
 
 test("the copy of MathJax on the site draws every formula, and gives screen readers MathML for it", async (t) => {
-  if (!article) return skip(t, "copy of MathJax");
-  const tab = await openArticle(t);
-  await tab.until(() => [...document.fonts].some(({ family, status }) => /MJX/.test(family) && status === "loaded"));
-  const { formulas, copies, errors } = await tab.run(() => {
-    const count = (selector: string): number => document.querySelectorAll(selector).length;
-    return {
-      formulas: count("mjx-container"),
-      copies: count("mjx-container > mjx-assistive-mml > math"),
-      errors: count("[data-mjx-error]"),
-    };
-  });
-  t.diagnostic(`${formulas} formulas in ${article}`);
-  assert.deepEqual({ copies, errors }, { copies: formulas, errors: 0 });
+  if (!article) return skip(t, "article with MathJax");
+  const tab = await openArticle(t, article);
+  await checkFormulas(t, tab);
   const isElsewhere = (address: string): boolean => /mathjax/i.test(address) && !address.startsWith(site.origin);
   assert.deepEqual(tab.requests.filter(isElsewhere), []);
   assert.deepEqual(tab.problems, []);
 });
 
+/** Where each formula starts, and its size. */
+const boxesOf = async (): Promise<number[][]> => {
+  // The page looks for formulas that are too wide in the first frame after its size has changed.
+  for (let frame = 0; frame < 2; frame += 1) await new Promise(requestAnimationFrame);
+  return [...document.querySelectorAll("mjx-container")].map((formula) => {
+    const { x, width, height } = formula.getBoundingClientRect();
+    return [x, width, height];
+  });
+};
+
+/** Puts the TeX of the formulas back, and lets MathJax draw them here. The reader of books has its scripts. */
+const drawAgain = async (): Promise<void> => {
+  const answer = await fetch("/read/");
+  const reader = new DOMParser().parseFromString(await answer.text(), "text/html");
+  const template = reader.querySelector<HTMLTemplateElement>("[data-reader-math]");
+  document.getElementById("formula-styles")?.remove();
+  for (const formula of document.querySelectorAll("mjx-container")) {
+    const tex = formula.querySelector("math")?.getAttribute("data-latex") ?? "";
+    const [start, end] = formula.getAttribute("display") === "true" ? ["\\[", "\\]"] : ["\\(", "\\)"];
+    formula.replaceWith(/^\\begin\{(?:align|equation|gather|multline)/.test(tex) ? tex : start + tex + end);
+  }
+  const isDrawn = new Promise((resolve) => document.addEventListener("mathjax:typeset", resolve, { once: true }));
+  for (const { attributes } of template?.content.querySelectorAll("script") ?? []) {
+    const script = document.createElement("script");
+    for (const { name, value } of attributes) script.setAttribute(name, value);
+    script.async = false;
+    document.body.append(script);
+  }
+  await isDrawn;
+};
+
+test("formulas from the build need no script, and look as MathJax draws them in the browser", async (t) => {
+  if (!built) return skip(t, "formula from the build");
+  const tab = await openArticle(t, built);
+  await checkFormulas(t, tab);
+  assert.deepEqual(tab.requests.filter((address) => /mathjax.*\.js/i.test(address)), []);
+
+  const measure = async (): Promise<number[][]> => {
+    const boxes: number[][] = [];
+    for (const width of [1280, 390]) {
+      await tab.resize(width);
+      boxes.push(...(await tab.run(boxesOf)));
+    }
+    return boxes;
+  };
+  const boxes = await measure();
+  await tab.run(drawAgain);
+  const wanted = await measure();
+  assert.equal(boxes.length, wanted.length);
+  // In a browser, MathJax rounds the size of its letters. That is less than a pixel for a whole formula.
+  const isElsewhere = (box: number[], at: number): boolean =>
+    box.some((value, part) => Math.abs(value - (wanted[at]?.[part] ?? 0)) > 1);
+  assert.deepEqual(boxes.filter(isElsewhere), []);
+  assert.deepEqual(tab.problems, []);
+});
+
 test("the wheel over a formula moves the page, not the formula", async (t) => {
-  if (!article) return skip(t, "copy of MathJax");
-  const tab = await openArticle(t);
+  const path = article || built;
+  if (!path) return skip(t, "formula");
+  const tab = await openArticle(t, path);
   const count = await tab.run(() => {
     const formulas = document.querySelectorAll('.post-content mjx-container[display="true"]');
     formulas.forEach((formula, index) => {
@@ -87,8 +150,8 @@ test("the wheel over a formula moves the page, not the formula", async (t) => {
 });
 
 test("a reader can have the formulas as SVG, on the next page as well", async (t) => {
-  if (!article) return skip(t, "copy of MathJax");
-  const tab = await openArticle(t);
+  if (!article) return skip(t, "article with MathJax");
+  const tab = await openArticle(t, article);
   const isSvg = (): boolean => document.querySelector("mjx-container svg") !== null;
   assert.equal(await tab.run(isSvg), false);
   await choose(tab, "renderer", "SVG");
@@ -99,8 +162,8 @@ test("a reader can have the formulas as SVG, on the next page as well", async (t
 });
 
 test("a reader can have the formulas in words, on the next page as well", async (t) => {
-  if (!article) return skip(t, "copy of MathJax");
-  const tab = await openArticle(t);
+  if (!article) return skip(t, "article with MathJax");
+  const tab = await openArticle(t, article);
   await choose(tab, "enrich", true);
   await tab.until(() => document.querySelector("mjx-container [data-semantic-type]") !== null);
   await choose(tab, "speech", true);
@@ -115,8 +178,8 @@ test("a reader can have the formulas in words, on the next page as well", async 
 });
 
 test("a book has its formulas drawn as well", async (t) => {
-  const post = await site.postWith(new RegExp(`/read/\\?book=[^]*${SCRIPT.source}`));
-  if (!post) return skip(t, "copy of MathJax");
+  const post = await site.postWith(/^(?=[^]*\/read\/\?book=)[^]*(?:\/tex-chtml\.js|<mjx-container)/);
+  if (!post) return skip(t, "book with formulas");
   const tab = await chrome.openTab();
   t.after(() => tab.close());
   await tab.go(post);

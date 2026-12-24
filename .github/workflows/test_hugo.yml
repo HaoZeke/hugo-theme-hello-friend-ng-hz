@@ -56,6 +56,7 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/archive-pages.ts --help >/dev/null
+          node scripts/draw-formulas.ts --help >/dev/null
           node scripts/fetch-dois.ts --help >/dev/null
           node scripts/fetch-link-previews.ts --help >/dev/null
           node scripts/fetch-webmentions.ts --help >/dev/null

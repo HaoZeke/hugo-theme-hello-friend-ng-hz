@@ -32,12 +32,12 @@ interface Row {
   contents: string;
 }
 
-/** What a build of the example site lacks. All tests but the one for that have to run on such a build. */
-export const without = process.env.WITHOUT;
+/** What a build of the example site lacks. All tests but those for these things have to run on such a build. */
+export const without = process.env.WITHOUT?.split(", ");
 
 /** Skips a test on a site that does not have what it is about. */
 export function skip(t: TestContext, missing: string): void {
-  if (without !== undefined) assert.equal(missing, without);
+  if (without) assert.ok(without.includes(missing), `This build has no ${missing}`);
   t.skip(`This site has no ${missing}`);
 }
 

@@ -42,13 +42,15 @@ test("a formula is measured again when it has been drawn", async (t) => {
 });
 
 test("a formula in the text gets a box to scroll in while it is wider than its line", async (t) => {
-  await openPage(
+  const { run } = openPage(
     t,
     `<main><div class="post-content">
       <p><mjx-container id="drawn" tabindex="0"></mjx-container> and <span id="built" class="katex"></span></p>
       <div class="table-scroll"><mjx-container id="in-table"></mjx-container></div>
     </div></main>`,
-  ).run("main.ts");
+  );
+  Object.assign(window, { MathJax: {} }); // It has made its formula a stop for the keyboard, for the menu.
+  await run("main.ts");
   const formulas = ["drawn", "built", "in-table"].map((id) => find(`#${id}`));
   const states = () => formulas.map(({ classList, tabIndex }) => [classList.contains("is-wide"), tabIndex]);
   assert.deepEqual(states(), [[false, 0], [false, -1], [false, -1]]);
@@ -60,6 +62,16 @@ test("a formula in the text gets a box to scroll in while it is wider than its l
   for (const formula of formulas) resize(formula, { clientWidth: 349 });
   window.dispatchEvent(new Event("resize"));
   assert.deepEqual(states(), [[false, 0], [false, -1], [false, -1]]);
+});
+
+test("a formula that was drawn with the site is a stop for the keyboard only while it is wide", async (t) => {
+  await openPage(t, `<div class="post-content"><p><mjx-container></mjx-container></p></div>`).run("main.ts");
+  const formula = find("mjx-container");
+  for (const [clientWidth, tabIndex] of [[265, 0], [349, -1]] as const) {
+    resize(formula, { clientWidth, scrollWidth: 349 });
+    window.dispatchEvent(new Event("resize"));
+    assert.equal(formula.tabIndex, tabIndex, `${clientWidth} pixels`);
+  }
 });
 
 test("a formula is measured again when its letters have come", async (t) => {

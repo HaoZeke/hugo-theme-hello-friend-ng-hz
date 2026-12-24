@@ -4,6 +4,12 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.14 to 4.15
+
+MathJax can [draw the formulas when you build your site](features.md#formulas-from-the-build) now, so that no page needs a script for them. A site whose build does not run the new command stays as it is.
+
+---
+
 ## From Version 4.13 to 4.14
 
 The feeds can name [a hub that tells readers about new articles](features.md#new-articles-at-once-websubhub) now, and each article can lead to [other ways to follow the site](features.md#other-ways-to-follow-a-site-paramsfollow). A site without the new settings stays as it is. If your site has its own copy of one of these, copy it from the theme again before you use them: `rss.xml`, `list.jsonfeed.json`, and `feeds.html` in `layouts/_default/`, `layouts/home.jsonfeed.json`, and `layouts/partials/article-terms.html`.

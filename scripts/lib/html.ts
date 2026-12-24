@@ -6,25 +6,26 @@ import { pathToFileURL } from "node:url";
 
 export type Parser = typeof import("parse5");
 
-/**
- * The HTML parser. An import finds it when this theme has its packages. A site that uses the
- * theme as a submodule has them next to its own pages, so this also looks in the folder that
- * the command was started in, and in the folders of NODE_PATH.
- */
+/** The HTML parser. */
 export async function loadParser(): Promise<Parser> {
-  try {
-    return await import("parse5");
-  } catch {
-    return import(pathToFileURL(findParser()).href);
-  }
+  return import(pathToFileURL(findPackage("parse5")).href);
 }
 
-function findParser(): string {
-  try {
-    return createRequire(join(process.cwd(), "package.json")).resolve("parse5");
-  } catch {
-    throw new Error("Missing `parse5` dependency. Install it (`npm i -D parse5`) or include it in NODE_PATH.");
+/**
+ * The path of a package, or of a file in it. This theme can have it. A site that uses the theme
+ * as a submodule has its packages next to its own pages, so this also looks in the folder that
+ * the command was started in, and in the folders of NODE_PATH.
+ */
+export function findPackage(path: string): string {
+  for (const start of [import.meta.url, join(process.cwd(), "package.json")]) {
+    try {
+      return createRequire(start).resolve(path);
+    } catch {
+      // It can still be in the other one.
+    }
   }
+  const name = path.replace(/\/.*/, "");
+  throw new Error(`Missing \`${name}\` dependency. Install it (\`npm i -D ${name}\`) or include it in NODE_PATH.`);
 }
 
 const NAMED = new Map([

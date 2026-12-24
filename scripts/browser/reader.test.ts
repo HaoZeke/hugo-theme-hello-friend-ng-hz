@@ -588,7 +588,7 @@ test("the book is still open at its page when the reader comes back from the pos
   await waitForBook(tab);
   assert.equal(await tab.run(keepLetter), words);
   // A site that is online can have widgets for which the browser does not keep its pages.
-  if (without !== undefined) assert.deepEqual(tab.reloads, []);
+  if (without) assert.deepEqual(tab.reloads, []);
 });
 
 /** The word that the paragraphs of a chapter have most often. */
