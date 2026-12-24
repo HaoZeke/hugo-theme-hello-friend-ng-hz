@@ -238,6 +238,15 @@ test("# lists the sections of the page, and Enter goes to one", async (t) => {
   await search("#", "No sections on this page.");
 });
 
+test("the sections of a page without a table of contents have no numbers of footnotes", async (t) => {
+  const number = '<sup id="fnref:1"><a href="#fn:1" class="footnote-ref">1</a></sup>';
+  const headings = `<h2 id="ice">Ice${number} #</h2><h3 id="c-sharp">C#</h3>`;
+  await openSite(t, { markup: `<div class="post-content">${headings}</div>` });
+  await search("#", "2 sections on this page");
+  assert.deepEqual(titles(), ["Ice", "C#"]);
+  assert.equal(find("#ice").textContent, "Ice1 #");
+});
+
 test("commands lead to the parts of a page and to the rest of its series", async (t) => {
   const visits = await openSite(t, { markup: ARTICLE });
   const run = async (query: string): Promise<void> => {
