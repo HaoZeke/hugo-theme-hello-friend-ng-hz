@@ -1,8 +1,9 @@
 // The authors of an article: its byline, its metadata, and the JSON-LD that search engines read.
 
 import { isDeepStrictEqual } from "node:util";
-import { isRecord, records } from "../../../assets/js/lib/json.ts";
-import { type Element, attribute, elementsIn, labelOf, textOf, withClass, withTag, wordsOf } from "../elements.ts";
+import { isRecord } from "../../../assets/js/lib/json.ts";
+import { type Element, attribute, elementsIn, labelOf, withClass, withTag, wordsOf } from "../elements.ts";
+import { blogPostings } from "../json-ld.ts";
 import type { Report } from "./site.ts";
 
 /**
@@ -14,7 +15,7 @@ export function authorsOf(elements: Element[], mustAgree: boolean, report: Repor
   const byline = bylineIn(elements);
   const hasByline = byline.length > 0 && byline.every(Boolean);
   const metadata = metadataOf(elements, "author");
-  const postings = blogPostings(elements, report);
+  const postings = blogPostings(elements, () => report("invalid JSON-LD"));
   const posted = postings.length === 1 ? namesOf(postings[0]?.author) : undefined;
 
   if (mustAgree) {
@@ -54,24 +55,4 @@ export function namesOf(authors: unknown): string[] | undefined {
 function nameOf(author: unknown): string {
   const name = isRecord(author) ? author.name : author;
   return typeof name === "string" ? name.trim() : "";
-}
-
-function blogPostings(elements: Element[], report: Report): Record<string, unknown>[] {
-  return withTag(elements, "script")
-    .filter((script) => attribute(script, "type") === "application/ld+json")
-    .flatMap((script) => {
-      try {
-        return thingsIn(JSON.parse(textOf(script)));
-      } catch {
-        report("invalid JSON-LD");
-        return [];
-      }
-    })
-    .filter((thing) => [thing["@type"]].flat().includes("BlogPosting"));
-}
-
-/** What JSON-LD describes: one thing, a list of them, or those in its graph. */
-function thingsIn(schema: unknown): Record<string, unknown>[] {
-  const graph = isRecord(schema) ? schema["@graph"] : undefined;
-  return records(Array.isArray(graph) ? graph : [schema].flat());
 }
