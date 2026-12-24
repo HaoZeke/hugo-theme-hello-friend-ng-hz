@@ -121,6 +121,9 @@ enableMissingTranslationPlaceholders = false
   postPdf = false
   # What others may do with the texts. It is in the footer, in the head of each page, and in the feeds.
   license = "CC BY-NC 4.0"
+  # Optional: a WebSub hub, which tells readers at once about a new article. scripts/notify-hub.ts has to
+  # tell it after each deployment which feeds have changed.
+  # webSubHub = "https://pubsubhubbub.appspot.com/"
   # Links each page to a copy of itself in Markdown. scripts/write-markdown.ts writes the copies into the built site.
   markdownCopy = true
   praiseNetlify = false

@@ -1679,6 +1679,36 @@ Enable JSON Feed 1.1 (`layouts/home.jsonfeed.json`) alongside RSS (`layouts/_def
 - `layouts/_default/list.jsonfeed.json` enables per-tag and per-series JSON Feed 1.1 alongside RSS whenever `term = ["HTML", "RSS", "JSONFeed"]` is configured, with discoverable RSS/JSON pills next to taxonomy headings (`layouts/partials/feed-links.html`).
 - `head.html` automatically links both `application/rss+xml` and `application/feed+json` (page-level and site-wide), and emits `og:image:width`/`height` for local images.
 
+### New Articles at Once (`webSubHub`)
+
+A feed reader looks at a feed every few hours. With [WebSub](https://www.w3.org/TR/websub/), a hub tells it about a new article within minutes. `https://pubsubhubbub.appspot.com/` is a hub that is free and needs no account. Name it in `hugo.toml`, and all RSS and JSON feeds of the site lead to it:
+
+```toml
+[params]
+  webSubHub = "https://pubsubhubbub.appspot.com/"
+```
+
+The hub has to hear of the feeds that have changed. Tell it after each deployment, with Node.js 22.18 or newer:
+
+```bash
+node themes/hello-friend-ng-hz/scripts/notify-hub.ts --public-dir public
+```
+
+The script compares the feeds in the output directory with those of its last run, and sends the addresses of the others to the hub. Keep its log, `.notified_feeds.json`, between the runs. Without the log, the hub hears of every feed again, which does no harm. With `--dry-run`, the script only lists the feeds.
+
+Do not name a hub that you do not tell. A reader that relies on a hub looks at the feed itself only about once a day. The hub reads a feed as soon as it hears of it, so your server and the caches in front of it have to give it the new one.
+
+Some readers look for the hub in the headers of a feed, before they look into it. If your host reads a `_headers` file, as Cloudflare Pages and Netlify do, put these into `static/_headers`:
+
+```text
+/index.xml
+  Link: <https://example.com/index.xml>; rel="self"
+  Link: <https://pubsubhubbub.appspot.com/>; rel="hub"
+/feed.json
+  Link: <https://example.com/feed.json>; rel="self"
+  Link: <https://pubsubhubbub.appspot.com/>; rel="hub"
+```
+
 ### `robots.txt` (`[params.robots]`)
 
 With `enableRobotsTXT = true` in `hugo.toml`, `layouts/robots.txt` generates `robots.txt` with an automatic `Sitemap:` entry and optional crawl/content-signal rules:
