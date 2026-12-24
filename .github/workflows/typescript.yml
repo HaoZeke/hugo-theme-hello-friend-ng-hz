@@ -159,6 +159,7 @@ jobs:
           set -euo pipefail
           hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --minify --gc
           node scripts/encode-site-data.ts exampleSite/public data/write-access.json
+          node scripts/write-markdown.ts exampleSite/public
           python3 scripts/build_epub.py --site exampleSite/public --all-series --out-dir exampleSite/public/epub
           node scripts/prepare-snapper.ts exampleSite/public --wasm scripts/test-support/snapper
 
@@ -181,6 +182,7 @@ jobs:
           set -euo pipefail
           hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --destination public-docsearch --minify --gc
           bash scripts/build-pagefind.sh exampleSite/public-docsearch --force-language en
+          node scripts/write-markdown.ts exampleSite/public-docsearch
           python3 scripts/build_epub.py --site exampleSite/public-docsearch --all-series --out-dir exampleSite/public-docsearch/epub
           node scripts/prepare-snapper.ts exampleSite/public-docsearch --wasm scripts/test-support/snapper
 

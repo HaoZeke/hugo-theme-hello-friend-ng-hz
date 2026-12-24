@@ -1,0 +1,7 @@
+{{- /* Returns the address of the copy of a page in Markdown, or "" when the page has none. scripts/write-markdown.ts
+  writes the copies into the built site. It needs a page whose layout is one of those for an article. */ -}}
+{{- $address := "" -}}
+{{- if and .IsPage (not .Layout) .Content (partial "integration-enabled.html" (.Param "markdownCopy")) -}}
+  {{- $address = .Permalink | replaceRE `/$` "/index" | replaceRE `\.html$` "" | printf "%s.md" -}}
+{{- end -}}
+{{- return $address -}}

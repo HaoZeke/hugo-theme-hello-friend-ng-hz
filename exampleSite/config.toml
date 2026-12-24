@@ -121,6 +121,8 @@ enableMissingTranslationPlaceholders = false
   relatedPosts = true
   backlinks = true
   postPdf = false
+  # Links each page to a copy of itself in Markdown. scripts/write-markdown.ts writes the copies into the built site.
+  markdownCopy = true
   praiseNetlify = false
   showHumanAuthorBadge = false
 

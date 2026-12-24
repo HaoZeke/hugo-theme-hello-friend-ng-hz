@@ -71,12 +71,16 @@
 {{- range first $limit $articles.ByDate.Reverse }}
   {{- $title := .Title | markdownify | plainify | htmlUnescape | replaceRE `[\r\n]+` " " | strings.TrimSpace -}}
   {{- $title = replace (replace $title `[` `\[`) `]` `\]` -}}
-  {{- $summary := partial "plain-text.html" (dict "html" (or .Description .Summary) "length" 160 "lead" true) }}
-- [{{ $title }}]({{ .Permalink }}){{ if not .Date.IsZero }} ({{ .Date.Format "2006-01-02" }}){{ end }}{{ with $summary }}: {{ . }}{{ end }}
+  {{- $summary := partial "plain-text.html" (dict "html" (or .Description .Summary) "length" 160 "lead" true) -}}
+  {{- $markdownCopy := partial "markdown-copy.html" . }}
+- [{{ $title }}]({{ $markdownCopy | default .Permalink }}){{ if not .Date.IsZero }} ({{ .Date.Format "2006-01-02" }}){{ end }}{{ with $summary }}: {{ . }}{{ end }}
 {{- end }}
 {{- end }}
 
 ## Feeds & Discovery
+{{- if partial "integration-enabled.html" site.Params.markdownCopy }}
+- [Full text of all articles]({{ "llms-full.txt" | absLangURL }})
+{{- end }}
 {{- with site.Home.OutputFormats.Get "rss" }}
 - [RSS Feed]({{ .Permalink }})
 {{- end }}
