@@ -8,7 +8,10 @@
 {{- $pages := cond .IsSection .RegularPagesRecursive .Pages -}}
 {{- $pages = $pages.ByDate.Reverse -}}
 {{- $limit := site.Config.Services.RSS.Limit -}}
-{{- if lt $limit 1 -}}{{- $limit = 20 -}}{{- end -}}
+{{- if lt $limit 1 -}}
+  {{- /* Each entry has its full text here, so there are only 20, unless "fullTextItems" asks for all of them with 0. */ -}}
+  {{- $limit = cond (eq (printf "%v" (.Param "rss.fullTextItems")) "0") (len $pages) 20 -}}
+{{- end -}}
 {{- range first $limit $pages -}}
   {{- $items = $items | append (partial "jsonfeed-item.html" (dict "page" . "origin" $origin)) -}}
 {{- end -}}

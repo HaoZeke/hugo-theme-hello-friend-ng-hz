@@ -13,19 +13,12 @@
 {{- $pages = $filtered }}
 {{- end }}
 {{- end }}
-{{- $sortMode := "" }}
-{{- $fullText := true }}
+{{- /* The settings of a feed are in "rss" in the front matter of its page, or else in [params.rss] of the site. */}}
+{{- $sortMode := lower (strings.TrimSpace (printf "%v" (.Param "rss.sort" | default ""))) }}
+{{- /* Every value but these, also none at all, asks for the full text. */}}
+{{- $fullText := not (in (slice "false" "0" "no" "off" "") (lower (strings.TrimSpace (printf "%v" (.Param "rss.fullText"))))) }}
 {{- /* How many of the latest entries have their full text. All of them, when it is 0. */}}
-{{- $fullTextItems := 0 }}
-{{- $falsy := slice "false" "0" "no" "off" "" }}
-{{- if reflect.IsMap site.Params.rss }}
-{{- $sortMode = lower (strings.TrimSpace (printf "%v" (index site.Params.rss "sort" | default ""))) }}
-{{- if isset site.Params.rss "fulltext" }}
-{{- $v := index site.Params.rss "fulltext" }}
-{{- $fullText = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) }}
-{{- end }}
-{{- $fullTextItems = int (index site.Params.rss "fulltextitems" | default 0) }}
-{{- end }}
+{{- $fullTextItems := int (.Param "rss.fullTextItems" | default 0) }}
 {{- if or (eq $sortMode "lastmod") (eq $sortMode "bylastmod") }}
 {{- $pages = $pages.ByLastmod.Reverse }}
 {{- else if or (eq $sortMode "date") (eq $sortMode "bydate") }}

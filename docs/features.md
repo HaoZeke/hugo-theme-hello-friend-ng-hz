@@ -1734,6 +1734,15 @@ Enable JSON Feed 1.1 (`layouts/home.jsonfeed.json`) alongside RSS (`layouts/_def
   # fullTextItems = 20   # full text for the latest 20 entries of each feed, a summary for the others
 ```
 
+A single feed can have settings of its own. They stand in `rss` in the front matter of its page, such as `content/categories/research/_index.md`:
+
+```yaml
+rss:
+  fullTextItems: 0 # full text for every entry
+```
+
+A JSON feed has the full text of each entry, so it ends after the latest 20, or after as many as the site has for its RSS feeds (`services.rss.limit`). Without such a limit, a `fullTextItems` of 0 gives it every entry.
+
 - `layouts/_default/rss.xml` attaches `static/rss.xsl` for readable browser previews, emits full-text `<content:encoded>` alongside `<description>` (for the latest entries only if `fullTextItems` says how many, so that a site with hundreds of long posts can keep all of them in a small feed), filters the home feed to configured content sections (`content-sections.html`), sorts items by `publishDate`, `date`, or `lastmod` (also accepting `byDate` / `byLastmod`), and emits multi-author `<dc:creator>` elements.
 - The text in RSS and JSON feeds has no line numbers and no elements for the colors of code, which mean nothing without the theme's styles. With `noClasses = true` the colors are part of the text, and stay.
 - `layouts/home.jsonfeed.json` publishes a complete JSON Feed 1.1 home feed with `description`, site `authors`, auto-detected `icon`/`favicon`, `rssLimit` support, plainified item titles, `summary`, and per-item `image` metadata.
