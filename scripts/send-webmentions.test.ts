@@ -98,6 +98,9 @@ test("an article links to the pages of other sites, each of them once", (t) => {
       <a href="mailto:me@peer.example">Mail</a><a href="https://me@peer.example/">With a name</a>
       <a href="https://[">Broken</a><a href=" ">Empty</a><a>None</a>
       <a class="u-syndication" href="https://social.example/@me/1">Copy</a>
+      <div class="article-fact article-follow"><div>Follow</div>
+        <ul><li><a href="https://social.example/@me">An account of this site</a></ul></div>
+      <a href="https://last.example/">After the ways to follow</a>
     </article>
     <section><article><a href="https://reply.example/">A webmention that this page got</a></article></section>
     <footer><a href="https://footer.example/">Footer</a></footer>
@@ -108,6 +111,7 @@ test("an article links to the pages of other sites, each of them once", (t) => {
       "https://inside.example/",
       "http://after.example/post",
       "https://social.example/@me/1",
+      "https://last.example/",
     ],
     '<nav><a href="https://menu.example/">A page without an article</a></nav>': [],
     '</article><article><a href="https://a.example/">After a stray tag</a>': ["https://a.example/"],

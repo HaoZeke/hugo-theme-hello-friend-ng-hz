@@ -120,18 +120,27 @@ function publishedAt(tags: Tag[]): number {
   return known ?? Number.MIN_SAFE_INTEGER;
 }
 
-/** The links to other sites in the first article of a page, which can have articles inside it. */
+/**
+ * The links to other sites in the first article of a page, which can have articles inside it. Those in
+ * the line with the ways to follow the site do not count. They lead to accounts of the site itself, and
+ * Bridgy Fed stops reading the feed of a site as soon as it gets a webmention from there.
+ */
 function linksToOthers(tags: Tag[], pageUrl: string): string[] {
   const base = baseOf(tags, pageUrl);
   const { origin } = new URL(pageUrl);
   const links = new Set<string>();
   let depth = 0;
+  /** How many elements are open in the line with the ways to follow the site, itself included. */
+  let followDepth = 0;
   for (const { name, attributes } of tags) {
     if (name === "article") depth += 1;
     if (name === "/article" && depth === 1) break;
     if (name === "/article" && depth > 1) depth -= 1;
+    const isFollowLine = attributes.get("class")?.split(/\s+/).includes("article-follow");
+    if (name === "div" && (followDepth || isFollowLine)) followDepth += 1;
+    if (name === "/div" && followDepth) followDepth -= 1;
     const href = attributes.get("href")?.trim();
-    if (!depth || name !== "a" || !href || href.startsWith("#")) continue;
+    if (!depth || followDepth || name !== "a" || !href || href.startsWith("#")) continue;
     const link = webAddress(href, base);
     if (!link || link.username || link.password || link.origin === origin) continue;
     link.hash = "";
