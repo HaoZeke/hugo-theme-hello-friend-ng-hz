@@ -8,6 +8,9 @@ const TEX =
 /** The letters of code that fit into a row of a narrow column, or of a wide one with large letters. */
 const LETTERS_IN_ROW = 40;
 
+/** What has an edge or a title above its first line. */
+const BOXES = ".code-block, blockquote, .alert, .sidenote";
+
 /** The last letters of a word, for the number of a footnote. They fit into a row of the narrowest column. */
 const END_OF_WORD = /\S{1,12}$/;
 
@@ -40,11 +43,14 @@ export function prepareChapter(content: Element, addressFor: (href: string) => s
   }
 
   // A paragraph with nothing but the mark of a place would part a heading from what it stands above.
+  // A text takes the mark, and anything else, such as a figure or a listing, its ID.
   for (const paragraph of content.querySelectorAll("p")) {
     const next = paragraph.nextElementSibling;
-    if (paragraph.textContent?.trim() || paragraph.querySelector(":not(span)")) continue;
-    if (!next?.matches("h2, h3, h4, h5, h6, p")) continue;
-    next.prepend(...paragraph.childNodes);
+    if (!next || paragraph.textContent?.trim() || paragraph.querySelector(":not(span, a)")) continue;
+    const [mark, ...others] = paragraph.querySelectorAll("[id]");
+    if (next.matches("h2, h3, h4, h5, h6, p")) next.prepend(...paragraph.childNodes);
+    else if (mark && !others.length && !next.id) next.id = mark.id;
+    else continue;
     paragraph.remove();
   }
 
@@ -54,26 +60,41 @@ export function prepareChapter(content: Element, addressFor: (href: string) => s
     if (code?.nodeType === Node.TEXT_NODE) code.nodeValue = (code.nodeValue ?? "").replace(/^ {2}/, "");
   }
 
-  prepareListings(content);
+  countRows(content);
+  addRooms(content);
   markFormulas(content);
   tieNumbers(content);
 }
 
 /**
  * Tells the rules in reader.scss how high a listing is about. When the text stands in pages, they keep
- * a short one whole. Before a longer one comes an empty element that keeps its start in one column. A
- * heading does that itself.
+ * a short one whole on a page that is high enough.
  */
-function prepareListings(content: Element): void {
+function countRows(content: Element): void {
   for (const listing of content.querySelectorAll(".code-block")) {
     const lines = (listing.querySelector("pre code")?.textContent ?? "").trimEnd().split("\n");
     const rows = lines.reduce((sum, { length }) => sum + Math.max(1, Math.ceil(length / LETTERS_IN_ROW)), 0);
     listing.setAttribute("data-rows", String(rows));
-    const before = listing.previousElementSibling;
-    if (rows < 4 || !before || before.matches("h2, h3, h4, h5, h6, .code-tabs__label")) continue;
+  }
+}
+
+/** Whether an element is the first thing in its parent. */
+const isFirst = ({ previousElementSibling, previousSibling }: Element): boolean =>
+  !previousElementSibling && !previousSibling?.textContent?.trim();
+
+/**
+ * Puts an empty element before each box, which keeps the start of the box in one column. A heading above
+ * it does not always have room for that. Where a box begins another one, such as the quote at the start of
+ * a chapter, the element stands before that one. Firefox always has room for the first thing in a box.
+ */
+function addRooms(content: Element): void {
+  for (const box of content.querySelectorAll(BOXES)) {
+    const around = box.parentElement;
+    const start = isFirst(box) && around?.matches("div") ? around : box;
+    if (isFirst(start) || start.previousElementSibling?.matches(".reader__room")) continue;
     const room = content.ownerDocument.createElement("div");
     room.className = "reader__room";
-    listing.before(room);
+    start.before(room);
   }
 }
 

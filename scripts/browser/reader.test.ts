@@ -274,13 +274,14 @@ interface Look {
 
 /**
  * A phone, a window with one column, one with two, the same with larger letters, a phone on its side with
- * the largest, and a phone whose reader wants larger letters in every chapter.
+ * larger letters and with the largest, and a phone whose reader wants larger letters in every chapter.
  */
 const LOOKS: Look[] = [
   { width: 390, height: 844, size: 100 },
   { width: 900, height: 800, size: 110 },
   { width: 1280, height: 800, size: 100 },
   { width: 1700, height: 800, size: 160 },
+  { width: 844, height: 390, size: 140 },
   { width: 844, height: 390, size: 220 },
   { width: 390, height: 844, size: 100, larger: 160 },
 ];
@@ -291,6 +292,11 @@ const chooseSize = (size: number): void => {
   if (!slider) throw new Error("The size of the letters has no slider");
   slider.value = String(size);
   slider.dispatchEvent(new Event("input", { bubbles: true }));
+};
+
+/** Opens what is folded away. Some browsers give it a place on a page also when nobody can see it. */
+const openFolds = (): void => {
+  for (const fold of document.querySelectorAll<HTMLDetailsElement>("[data-reader-text] details")) fold.open = true;
 };
 
 /**
@@ -360,16 +366,74 @@ const lookAtPages = (): { cut: string[]; alone: string[]; last: number } => {
     if (tie.getClientRects().length !== 1) cut.push(`${tie.textContent} (the number of a footnote without its word)`);
   }
 
+  const HEADINGS = "h2, h3, h4, h5, h6, dt, summary, .chapter-header, .code-tabs__label, .table-caption";
+  const ABOVE = `${HEADINGS}, .code-block__header, .alert__title, .alert-heading`;
+  const BOXES = ".code-block, .highlight, pre, blockquote, .alert, .sidenote";
+  const boxesOf = (node: Node): DOMRect[] => {
+    range.selectNode(node);
+    return [...range.getClientRects()].filter(({ width, height }) => width && height);
+  };
+  /** The first line or picture below a heading. Another heading does not count, nor does a button. */
+  const firstBelow = (heading: Element): { box: DOMRect; parent: Element } | undefined => {
+    const around = heading.parentElement ?? text;
+    const nodes = document.createTreeWalker(around, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    nodes.currentNode = heading;
+    for (let node = nodes.nextSibling(); node; node = nodes.nextNode()) {
+      const parent = node.parentElement ?? text;
+      const isWord = node instanceof Text && /\S/.test(node.data);
+      const isPicture = node instanceof Element && node.matches("img, svg, video, iframe, mjx-container");
+      if ((!isWord && !isPicture) || parent.closest(`${ABOVE}, button, .screen-reader-text`)) continue;
+      const [box] = boxesOf(node);
+      if (box) return { box, parent };
+    }
+    return undefined;
+  };
+  /** How much of a column a heading needs together with that. A copy which stands in no column tells. */
+  const heightWithFirst = (heading: Element, end: Element): number => {
+    // The title of a fold has its marker in a fold only, and can need another line for that.
+    const copy = document.createElement(heading.matches("summary") ? "details" : "div");
+    copy.setAttribute("open", "");
+    copy.style.cssText = `position: absolute; inline-size: ${step - gap}px;`;
+    // A box that begins with its title has its upper edge in the same column.
+    let start = heading;
+    while (!start.previousElementSibling && start.parentElement?.matches(BOXES)) start = start.parentElement;
+    for (let part: Element | null = start; part; part = part.nextElementSibling) {
+      copy.append(part.cloneNode(true));
+      if (part.contains(end)) break;
+    }
+    start.parentElement?.append(copy);
+    const first = firstBelow(copy.querySelector(ABOVE) ?? copy);
+    let bottom = first?.box.bottom ?? Number.POSITIVE_INFINITY;
+    // The first lines of a text are needed together. Firefox lets a column end below a single one.
+    let block = first?.parent ?? copy;
+    while (getComputedStyle(block).display.startsWith("inline")) block = block.parentElement ?? copy;
+    const { orphans, lineHeight } = getComputedStyle(block);
+    const line = Number.parseFloat(lineHeight);
+    const lines = bottom + ((Number(orphans) || 1) - 1) * line;
+    bottom = Math.max(bottom, Math.min(lines, block.getBoundingClientRect().bottom));
+    // All of something is needed when it stays whole, and the lower edge of what ends with these lines. The
+    // words in a box have such an edge in every column.
+    for (let around = first?.parent ?? copy; around !== copy; around = around.parentElement ?? copy) {
+      const { breakInside, paddingBottom, borderBottomWidth } = getComputedStyle(around);
+      const end = around.getBoundingClientRect().bottom;
+      if (breakInside === "avoid" || end < bottom + 0.9 * line) bottom = Math.max(bottom, end);
+      else if (around.matches(BOXES)) {
+        bottom += Number.parseFloat(paddingBottom) + Number.parseFloat(borderBottomWidth);
+      }
+    }
+    const height = bottom - (copy.firstElementChild ?? copy).getBoundingClientRect().top;
+    copy.remove();
+    return height;
+  };
   const alone: string[] = [];
-  for (const heading of text.querySelectorAll("h2, h3, h4, h5, h6, dt, .code-tabs__label")) {
-    const next = heading.nextElementSibling;
-    const start = next?.matches(".code-block") ? next.querySelector(".line") : next;
-    // A picture or a table can need a whole column.
-    if (!start?.matches(".line, p, ul, ol, dl, dd, h2, h3, h4, h5, h6, .code-tabs__label")) continue;
-    range.selectNodeContents(start);
-    const end = [...heading.getClientRects()].at(-1);
-    const first = [...range.getClientRects()].find(({ width, height }) => width && height);
-    if (end && first && columnOf(end) !== columnOf(first)) alone.push(heading.textContent?.trim().slice(0, 40) ?? "");
+  for (const heading of text.querySelectorAll(ABOVE)) {
+    range.selectNodeContents(heading);
+    const end = [...range.getClientRects()].filter(({ width, height }) => width && height).at(-1);
+    const first = firstBelow(heading);
+    if (!end || !first || columnOf(end) === columnOf(first.box)) continue;
+    // A low page has no room for some of them together. A line is a few pixels higher than its letters.
+    const room = Math.round(page.height - heightWithFirst(heading, first.parent));
+    if (room > 10) alone.push(`${heading.textContent?.trim().slice(0, 40)}, with room for ${room} pixels`);
   }
   return { cut, alone, last };
 };
@@ -387,6 +451,8 @@ for (const { name, title } of books) {
       let count = 0;
       for (let chapter = 1; chapter <= chapters; chapter += 1) {
         await tab.run(settle, true);
+        await tab.run(openFolds);
+        await tab.run(settle, true);
         if (larger) {
           await tab.run(chooseSize, larger);
           await tab.run(settle);
@@ -394,8 +460,7 @@ for (const { name, title } of books) {
         const { pages } = await tab.run(findPlace);
         const { cut, alone, last } = await tab.run(lookAtPages);
         if (last !== pages) cut.push(`${pages} pages are counted, and page ${last} is the last one with text`);
-        // On a phone that lies on its side, a heading can take a whole page.
-        if (height > 500) cut.push(...alone.map((heading) => `${heading} (alone at the end of a column)`));
+        cut.push(...alone.map((heading) => `${heading} (alone at the end of a column)`));
         findings.push(...cut.map((line) => `${look}, chapter ${chapter}: ${line}`));
         count += pages;
         if (larger) await tab.run(chooseSize, size);
@@ -577,6 +642,98 @@ test("the contents lead to a heading, the Back button leads back, and the shelf 
   assert.equal(await tab.run(keepLetter), last);
 });
 
+test("a heading that the keyboard leads to is underlined, and the lines below it are not framed", async (t) => {
+  const tab = await openTab(t);
+  if (!(await findChapter(tab, ({ pages }) => pages > 3))) return skip(t, "chapter of several pages");
+  await tab.press("c");
+  const id = await tab.run(findLastEntry);
+  if (!id) return skip(t, "heading in the contents of a book");
+  await tab.run(() => document.querySelector<HTMLElement>("#last-entry")?.focus());
+  await tab.press("Enter");
+  await tab.until(isAtHeading, id);
+  const marks = await tab.run(() => {
+    const { outlineStyle, textDecorationLine } = getComputedStyle(document.activeElement ?? document.body);
+    return { outlineStyle, textDecorationLine };
+  });
+  assert.deepEqual(marks, { outlineStyle: "none", textDecorationLine: "underline" });
+});
+
+test("what keeps a heading on the page of its text takes no room", async (t) => {
+  const tab = await openTab(t);
+  if (!(await findChapter(tab, ({ pages }) => pages > 2))) return skip(t, "chapter of several pages");
+  /** Begins the chapter with a table. The caption is a paragraph, as in a book from Org. */
+  const addTable = (): void => {
+    document.querySelector("[data-reader-text] .chapter-body")?.insertAdjacentHTML(
+      "afterbegin",
+      `<div class="table-caption"><p>The caption</p></div>
+       <div class="table-scroll"><table><tbody><tr><td>The table</td></tr></tbody></table></div>`,
+    );
+    document.dispatchEvent(new Event("mathjax:typeset")); // The pages are counted again then.
+  };
+  /** How far below its words the next element stands. It says nothing about one that begins another column. */
+  const measureGaps = (): Record<string, number> => {
+    const headings = document.querySelectorAll(
+      "[data-reader-text] :is(h2, h3, h4, h5, h6, dt, summary, .code-tabs__label, .table-caption)",
+    );
+    const words = document.createRange();
+    const gaps = [...headings].flatMap((heading, index): [string, number][] => {
+      words.selectNodeContents(heading);
+      const line = [...words.getClientRects()].filter(({ width }) => width).at(-1);
+      const next = heading.nextElementSibling?.getClientRects()[0];
+      if (!line || !next || next.left > line.right) return [];
+      return [[`${index}: ${heading.textContent?.trim()}`, next.top - line.bottom]];
+    });
+    return Object.fromEntries(gaps);
+  };
+  const removeBoxes = (): void => {
+    const headings = document.querySelectorAll<HTMLElement>("[data-reader-text] [style*='--below']:not(.reader__room)");
+    for (const { style } of headings) style.setProperty("--below", "0px");
+  };
+  await tab.run(addTable);
+  const kept = await tab.run(measureGaps);
+  await tab.run(removeBoxes);
+  const free = await tab.run(measureGaps);
+  const both = Object.entries(kept).flatMap(([name, gap]) => (name in free ? [{ name, gap, other: free[name] }] : []));
+  assert.ok(both.some(({ name }) => name.endsWith(": The caption")), "the caption and its table stand in one column");
+  assert.deepEqual(both.filter(({ gap, other = 0 }) => Math.abs(gap - other) > 1), []);
+});
+
+test("the title of a fold stays in view when it moves because the reader opens or closes the fold", async (t) => {
+  const tab = await openTab(t, 900);
+  const countFolds = (): number => document.querySelectorAll("[data-reader-text] summary").length;
+  if (!(await findChapter(tab, async () => (await tab.run(countFolds)) > 0))) return skip(t, "fold in a book");
+  await tab.run(settle, true);
+  /** Puts a fold at the end of its page, and shows its title. What it folds away has no room there. */
+  const putAtEnd = (index: number): string => {
+    const title = document.querySelectorAll<HTMLElement>("[data-reader-text] summary")[index];
+    const fold = title?.closest("details");
+    const page = document.querySelector("[data-reader-view]")?.getBoundingClientRect();
+    if (!title || !fold || !page) throw new Error("The chapter has no such fold");
+    // The empty element that keeps the start of a note in one column stays right before the note.
+    const room = fold.previousElementSibling;
+    const above = document.createElement("div");
+    above.style.blockSize = "1px";
+    (room?.matches(".reader__room") ? room : fold).before(above);
+    title.focus();
+    // The fold can begin at the end of the page before, with nothing in it. Its title is in the last part.
+    const end = [...fold.getClientRects()].at(-1)?.bottom ?? page.bottom;
+    // The empty element can be a pixel higher than the title.
+    above.style.blockSize = `${Math.floor(page.bottom - end - 1)}px`;
+    return title.innerText;
+  };
+  for (let index = (await tab.run(countFolds)) - 1; index >= 0; index -= 1) {
+    const title = await tab.run(putAtEnd, index);
+    await tab.run(settle);
+    const { page } = await tab.run(findPlace);
+    for (const next of [page + 1, page]) {
+      await tab.press("Enter");
+      await tab.run(settle);
+      const isShown = await tab.run(() => window.isInView(document.activeElement));
+      assert.deepEqual([(await tab.run(findPlace)).page, isShown], [next, true], title);
+    }
+  }
+});
+
 test("the book is still open at its page when the reader comes back from the posts", async (t) => {
   const tab = await openTab(t);
   const book = await findChapter(tab, ({ pages }) => pages > 2);
@@ -669,7 +826,7 @@ const findWords = (): { words: string; from: Point; to: Point } => {
   const range = document.createRange();
   while (texts.nextNode()) {
     const text = texts.currentNode as Text;
-    if (!text.parentElement?.matches("p")) continue;
+    if (!text.parentElement?.matches("p, li, dd")) continue;
     for (const { 0: words, index } of text.data.matchAll(/\S+ \S+ \S+/g)) {
       range.setStart(text, index);
       range.setEnd(text, index + words.length);

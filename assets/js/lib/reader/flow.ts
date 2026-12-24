@@ -2,6 +2,7 @@
 // know the first place in view and keep it there when the text gets another size.
 
 import { append } from "../dom.ts";
+import { keepHeadings } from "./headings.ts";
 import { boxAt, type ChapterText, firstInView, reveal } from "./text.ts";
 
 /** A place in the text of a chapter, or one of its ends. */
@@ -199,6 +200,11 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     place = findPlace();
     onMove();
   };
+  /** Turns to an element, unless some of it is in view. */
+  const turnToElement = (element: Element): void => {
+    const pages = [...element.getClientRects()].map(pageOf);
+    if (!pages.includes(at)) turnTo(pages[0] ?? at);
+  };
 
   /** Counts the pages, and shows the one with the place that the reader is at, or with the selected words. */
   const layOut = (): void => {
@@ -230,16 +236,31 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   };
 
   const refresh = (): void => {
-    if (!isMoved()) return layOut();
+    const wasMoved = isMoved();
+    keepHeadings(box);
+    if (!wasMoved) return layOut();
     measure();
     alignSoon();
+  };
+  /** The title of the fold that the reader opens or closes. It can go to another page, which is shown then. */
+  let title: Element | null = null;
+  const findTitle = ({ target }: Event): void => {
+    title = (target as Element).closest("summary");
+  };
+  const followFold = ({ target }: Event): void => {
+    refresh();
+    if (!title || title.parentElement !== target) return;
+    turnToElement(title);
+    title = null;
   };
   const { signal } = stop;
   const sizes = new ResizeObserver(refresh);
   sizes.observe(view);
+  box.addEventListener("click", findTitle, { capture: true, signal });
+  box.addEventListener("toggle", followFold, { capture: true, signal });
   // The box of the text has the size of a page, whatever is in it. Words stand in the place of an
   // image that has not come.
-  for (const type of ["toggle", "load", "error"]) box.addEventListener(type, refresh, { capture: true, signal });
+  for (const type of ["load", "error"]) box.addEventListener(type, refresh, { capture: true, signal });
   document.addEventListener("mathjax:typeset", refresh, { signal });
   document.fonts?.addEventListener("loadingdone", refresh, { signal });
   // The words that the browser has found stay in view while its search bar takes room from the page.
@@ -248,9 +269,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   view.addEventListener(
     "focusin",
     ({ target }) => {
-      if (target === box) return;
-      const pages = [...(target as Element).getClientRects()].map(pageOf);
-      if (!pages.includes(at)) turnTo(pages[0] ?? at);
+      if (target !== box) turnToElement(target as Element);
     },
     { signal },
   );
@@ -267,6 +286,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   return {
     open(next, target) {
       text = next;
+      keepHeadings(box);
       measure();
       goTo(target);
     },

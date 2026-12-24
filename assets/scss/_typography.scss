@@ -102,7 +102,7 @@
     background: var(--bg-blockquote);
     border-inline-start: 0.5rem solid var(--border-blockquote);
     border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-    margin-block: 1.5em;
+    margin-block: var(--quote-margin, 1.5em);
     margin-inline: 0.625rem;
     padding-block: 0.8em;
     padding-inline: 2.75em 1em;

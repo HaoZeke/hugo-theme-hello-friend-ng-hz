@@ -5,7 +5,7 @@ import { type TestContext, test } from "node:test";
 import { type Flow, pagedFlow, scrollingFlow } from "../assets/js/lib/reader/flow.ts";
 import type { ChapterText } from "../assets/js/lib/reader/text.ts";
 import { mountTurning } from "../assets/js/lib/reader/turning.ts";
-import { expectElement, find, openPage, press, resize, settle } from "./test-support/page.ts";
+import { click, expectElement, find, openPage, press, resize, settle } from "./test-support/page.ts";
 import { BAR, frameOf, LINE, linesOf, PAGE, READER_PAGE, setInLines, showChapter } from "./test-support/reader.ts";
 
 interface OpenFlow {
@@ -87,6 +87,54 @@ test("the pages are counted again when something in the text has got another siz
     enlarge(size);
     frameOf().text.firstElementChild?.dispatchEvent(new Event(type)); // It does not bubble.
     assert.deepEqual(flow.page(), { at: 0, count }, type);
+  }
+});
+
+test("a heading begins the next page when what it stands above does, whenever the pages are counted", (t) => {
+  const figure = `<figure style="break-inside: avoid">${linesOf(2)}</figure>`;
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(3)}</p><h2>a heading </h2>${figure}<p>${linesOf(9)}</p>`);
+  const isFirst = (): boolean => find("[data-reader-text] h2").getClientRects()[0]?.top === BAR;
+  flow.open(text, 30);
+  assert.deepEqual(flow.page(), { at: 1, count: 4 }, "one line is free below the heading on the first page");
+  assert.equal(isFirst(), true);
+
+  enlarge(0.5);
+  flow.refresh();
+  assert.deepEqual(flow.page(), { at: 0, count: 2 }, "the first page has room for the figure now");
+  assert.equal(isFirst(), false);
+
+  enlarge(1.25);
+  flow.refresh();
+  assert.deepEqual(flow.page(), { at: 1, count: 5 }, "the figure is three lines high, and the heading two");
+  assert.equal(isFirst(), true);
+});
+
+test("the title of a fold stays in view when it moves because the reader opens or closes the fold", (t) => {
+  const figure = `<figure style="break-inside: avoid">${linesOf(2)}</figure>`;
+  for (const [kind, folded] of [["figure", figure], ["note", linesOf(2)]] as const) {
+    const markup = `<p>${linesOf(4)}</p><details><summary>The title </summary>${folded}</details><p>${linesOf(9)}</p>`;
+    const { flow, text } = openFlow(t, "pages", markup);
+    const fold = find<HTMLDetailsElement>("[data-reader-text] details");
+    const title = find("summary", fold);
+    const isInView = (): boolean => title.getClientRects()[0]?.left === 0;
+    // A note stays whole while it is open. The browser moves it before the page hears of that.
+    const layOut = (): void => {
+      if (kind === "note") fold.style.setProperty("break-inside", fold.open ? "auto" : "avoid");
+    };
+    fold.addEventListener("click", layOut);
+
+    flow.open(text, "start");
+    assert.deepEqual([flow.page()?.at, isInView()], [0, true], "one line is free for the title on the first page");
+    click(title);
+    assert.deepEqual([flow.page()?.at, isInView()], [1, true], `the ${kind} has no room there`);
+    assert.equal(flow.place(), 40);
+    click(title);
+    assert.deepEqual([flow.page()?.at, isInView()], [0, true]);
+
+    flow.goTo("end");
+    fold.open = true;
+    assert.equal(isInView(), false, "the reader is somewhere else");
+    flow.stop();
   }
 });
 
