@@ -432,7 +432,7 @@ node themes/hello-friend-ng-hz/scripts/register-dois.ts --service https://zenodo
   --type publication-other posts/ice posts/snow
 ```
 
-The archive gets what the pages say about the articles: title, description, authors with their [ORCID iD and organizations](#author-identity-json-ld-graph--reference-managers), date, tags, language, license, and address. Each archive has its own names for the types of texts, in a list such as `https://zenodo.org/api/vocabularies/resourcetypes?size=200`.
+The archive gets what the pages say about the articles: title, description, authors with their [ORCID iD and organizations](#author-identity-json-ld-graph--reference-managers), date, tags, language, license, and address. A description that the page cuts off after 300 characters goes there without its last, unfinished sentence. Each archive has its own names for the types of texts, in a list such as `https://zenodo.org/api/vocabularies/resourcetypes?size=200`.
 
 The articles are drafts at first, which only you can see. Look at them, because nobody can take back what is published. The same command with `--publish` publishes them as they are then, also with what you have changed in them. An article that is published already stays as it is, so a second run does no harm.
 
