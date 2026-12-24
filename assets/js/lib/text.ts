@@ -10,6 +10,11 @@ export function plainText(markup: unknown): string {
   return collapse(new DOMParser().parseFromString(text, "text/html").body.textContent ?? "");
 }
 
+/** Only the letters and digits, without accents, to see whether two texts say the same. */
+export function lettersOf(text: string): string {
+  return text.normalize("NFD").toLowerCase().replace(/[^\p{L}\d]/gu, "");
+}
+
 /** The words of a query, in lower case. */
 export function wordsOf(query: string): string[] {
   return query.toLowerCase().split(/\s+/).filter(Boolean);

@@ -77,7 +77,7 @@ const OPAQUE = [
 const PLACEHOLDER = "\ufffc";
 
 /** Mathematics before MathJax has replaced it by an element. */
-const FORMULA =
+export const FORMULA =
   /\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\\begin\{(align|alignat|eqnarray|equation|flalign|gather|multline)\*?\}[\s\S]*?\\end\{\1\*?\}/g;
 
 /** Stands for a <br>, after which there is a new line already. */
