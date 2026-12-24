@@ -25,7 +25,7 @@
 {{- end -}}
 {{- if and .IsPage $enabled -}}
   {{- $defaultNetworks := slice "bluesky" "mastodon" "linkedin" "reddit" "email" "copy" -}}
-  {{- $supported := slice "bluesky" "mastodon" "linkedin" "reddit" "hackernews" "hn" "twitter" "x" "facebook" "whatsapp" "email" "copy" -}}
+  {{- $supported := slice "bluesky" "mastodon" "linkedin" "reddit" "hackernews" "hn" "twitter" "x" "facebook" "whatsapp" "email" "markdown" "copy" -}}
   {{- $rawNetworks := $defaultNetworks -}}
   {{- if isset $cfg "networks" -}}
     {{- $rawNet := index $cfg "networks" -}}
@@ -39,9 +39,10 @@
   {{- end -}}
   {{- $networks := slice -}}
   {{- $hasCopy := false -}}
+  {{- $markdownCopy := partial "markdown-copy.html" . -}}
   {{- range $rawNetworks -}}
     {{- $net := lower (strings.TrimSpace (printf "%v" .)) -}}
-    {{- if and (in $supported $net) (not (in $networks $net)) -}}
+    {{- if and (in $supported $net) (not (in $networks $net)) (or $markdownCopy (ne $net "markdown")) -}}
       {{- $networks = $networks | append $net -}}
       {{- if eq $net "copy" -}}{{- $hasCopy = true -}}{{- end -}}
     {{- end -}}
@@ -102,6 +103,11 @@
     <a class="sharing-icons__item sharing-icons__item--email" href="mailto:?subject={{ $title }}&amp;body={{ $url }}" rel="noopener noreferrer" aria-label="Share via Email">
       <svg class="sharing-icons__icon" aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
       <span class="sharing-icons__text">Email</span>
+    </a>
+      {{- else if eq $net "markdown" }}
+    <a class="sharing-icons__item sharing-icons__item--markdown" href="{{ $markdownCopy }}" type="text/markdown" rel="alternate" aria-label="Read this page in Markdown">
+      <svg class="sharing-icons__icon" aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M5 15V9l3 3.5L11 9v6"/><path d="M17 9v6m-2.5-2.5L17 15l2.5-2.5"/></svg>
+      <span class="sharing-icons__text">Markdown</span>
     </a>
       {{- else if eq $net "copy" }}
     <button type="button" class="sharing-icons__item sharing-icons__item--copy" data-share-copy data-url="{{ $url }}" aria-label="{{ $copyAria }}" hidden>

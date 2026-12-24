@@ -3,7 +3,7 @@
 import type { DefaultTreeAdapterTypes } from "parse5";
 
 export type Element = DefaultTreeAdapterTypes.Element;
-type Node = DefaultTreeAdapterTypes.Node;
+export type Node = DefaultTreeAdapterTypes.Node;
 
 /** The elements of a tree in the order of the page. An element is the first one of its own tree. */
 export function elementsIn(node: Node, found: Element[] = []): Element[] {

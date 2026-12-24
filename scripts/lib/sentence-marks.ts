@@ -1,7 +1,6 @@
 // Marks where the sentences of a page start. A parser reads the page, but does not write it: the
 // marks go into the source, and every other byte of it stays.
 
-import type { DefaultTreeAdapterTypes } from "parse5";
 import {
   type NodeReader,
   type Piece,
@@ -13,10 +12,8 @@ import {
   readParagraph,
   replaceParts,
 } from "../../assets/js/lib/line-breaks.ts";
-import { type Element, attribute, hasClass } from "./elements.ts";
+import { type Element, type Node, attribute, hasClass } from "./elements.ts";
 import type { Parser } from "./html.ts";
-
-type Node = DefaultTreeAdapterTypes.Node;
 
 const MARK = '<span class="snapper-br"></span>';
 /** On every paragraph that is done, so that the script in the page leaves it alone. */

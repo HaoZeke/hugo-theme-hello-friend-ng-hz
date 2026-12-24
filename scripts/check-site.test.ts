@@ -310,8 +310,8 @@ test("a link on the site leads to a page or a file, and its anchor to an element
   for (const [href, ...problems] of cases) assert.deepEqual(problemsWith(`<a href="${href}">Link</a>`), problems, href);
 });
 
-test("the files that a page loads or names as feeds are on the site as well", () => {
-  const feedTypes = ["application/rss+xml", "application/atom+xml", "application/feed+json", "text/x-opml"];
+test("the files that a page loads, its feeds and its copy are on the site as well", () => {
+  const feeds = ["application/rss+xml", "application/atom+xml", "application/feed+json", "text/x-opml"];
   const forSearch = ["data-index", "data-index-pages", "data-index-reader", "data-index-text"];
   const forPackages = ["data-write-access-packed", "data-write-access-reader", "data-write-access-src"];
   const cases = [
@@ -322,7 +322,7 @@ test("the files that a page loads or names as feeds are on the site as well", ()
     '<img alt="" src="/b">',
     '<link rel="preload Stylesheet" href="/b">',
     '<link rel="Manifest" href="/b">',
-    ...feedTypes.map((type) => `<link rel="alternate" type="${type}" href="/b">`),
+    ...[...feeds, "text/markdown"].map((type) => `<link rel="alternate" type="${type}" href="/b">`),
     ...[...forSearch, ...forPackages, "data-snapper-wasm"].map((name) => `<p ${name}="/b"></p>`),
   ];
   for (const markup of cases) assert.deepEqual(problemsWith(markup), ["missing /b"], markup);

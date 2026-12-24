@@ -1,0 +1,121 @@
+// The copies in Markdown that write-markdown puts beside the articles of a built site.
+
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { test } from "node:test";
+import { loadParser } from "./lib/html.ts";
+import { copyOf, fullText } from "./lib/markdown-copy.ts";
+import { folderWith, runScript } from "./test-support/folder.ts";
+import { readOptions, run } from "./write-markdown.ts";
+
+const parser = await loadParser();
+
+/** The page of an article with a link to a copy of itself. `parts` are what it has around its content. */
+function pageOf(path: string, title: string, parts = "", head = ""): string {
+  return `<!doctype html><title>Ice</title>${head}
+    <link rel="canonical" href="https://site.example${path}">
+    <link rel="alternate" type="text/markdown" href="https://site.example${path}index.md">
+    <main><article><h1><a href="${path}">${title}</a></h1>${parts}
+    <div class="post-content"><p>It <a href="/water/">melts</a>.</p></div></article></main>`;
+}
+
+const published = (day: string): string => `<time class="dt-published" datetime="${day}T00:00:00Z">A day</time>`;
+const textOf = (html: string): string | undefined => copyOf(html, parser)?.text;
+
+test("a copy has the facts about its article in front of its text", () => {
+  const parts = `${published("1935-12-01")}<time class="dt-updated" datetime="1936-01-02">Later</time>
+    <span class="p-author">L. Pauling</span><p class="post-freshness" role="note">It is <b>old</b>.</p>
+    <nav class="article-terms"><a href="/categories/physics/">Physics</a><a rel="tag" href="/tags/ice/">ice</a></nav>`;
+  const text = `---
+title: "How \\"ice\\" melts"
+author: "L. Pauling"
+date: "1935-12-01"
+lastmod: "1936-01-02"
+tags: ["ice"]
+url: "https://site.example/posts/ice/"
+---
+
+# How "ice" *melts*
+
+> [!IMPORTANT]
+> It is **old**.
+
+It [melts](https://site.example/water/).
+`;
+  const page = pageOf("/posts/ice/", "How &quot;ice&quot;\n <em>melts</em>", parts);
+  assert.deepEqual(copyOf(page, parser), { date: "1935-12-01", text });
+});
+
+test("facts that an article does not have are left out", () => {
+  const start = '---\ntitle: "Ice"\nurl: "https://site.example/ice/"\n---\n\n# Ice\n\nIt [melts]';
+  assert.ok(textOf(pageOf("/ice/", "Ice"))?.startsWith(start));
+});
+
+test("the authors are those of the article, or else the one in the head of the page", () => {
+  const head = '<meta name="author" content="The Site">';
+  const authors = '<a class="p-author">L. Pauling</a> and <a class="p-author">J. D. Bernal</a>';
+  assert.match(textOf(pageOf("/ice/", "Ice", authors, head)) ?? "", /^author: \["L\. Pauling","J\. D\. Bernal"\]$/m);
+  assert.match(textOf(pageOf("/ice/", "Ice", "", head)) ?? "", /^author: "The Site"$/m);
+});
+
+test("only a page that links to a copy has one, and it needs an article", () => {
+  const page = pageOf("/ice/", "Ice");
+  assert.equal(copyOf(page.replace("text/markdown", "application/rss+xml"), parser), undefined);
+  for (const part of ["h1", "post-content", "canonical"]) {
+    assert.throws(() => copyOf(page.replaceAll(part, "x-x"), parser), /^Error: It has no article/, part);
+  }
+});
+
+test("the full text starts like the index, and has the newest article first", () => {
+  const index = "# The Site\n\n> About ice.\n\n## Navigation\n\n- [Home](/)\n";
+  const copies = [
+    { date: "", text: "None\n" },
+    { date: "1935-12-01", text: "Old\n" },
+    { date: "1936-01-02", text: "New\n" },
+  ];
+  assert.equal(fullText(index, copies), "# The Site\n\n> About ice.\n\nNew\n\nOld\n\nNone\n");
+});
+
+test("the command reads the folder of the site", (t) => {
+  const site = folderWith(t);
+  assert.equal(readOptions([site]), resolve(site));
+  assert.equal(readOptions(["--help"]), undefined);
+  assert.throws(() => readOptions([join(site, "missing")]), /^Error: Found no site in .*missing$/);
+  assert.throws(() => readOptions([site, "b"]), /^Error: Unexpected positional argument: b$/);
+});
+
+test("each copy is beside its page, and each index has the articles below it beside itself", (t) => {
+  const site = folderWith(t, {
+    "llms.txt": "# The Site\n\n## Navigation\n",
+    "index.html": "<title>The Site</title>",
+    "posts/ice/index.html": pageOf("/posts/ice/", "Ice", published("1935-12-01")),
+    "posts/snow.html": pageOf("/posts/snow.html", "Snow", published("1936-01-02")),
+    "fr/llms.txt": "# Le site\n\n## Navigation\n",
+    "fr/posts/glace/index.html": pageOf("/fr/posts/glace/", "Glace"),
+  });
+  const { status, stdout, stderr } = runScript("write-markdown.ts", site);
+  assert.deepEqual({ status, stdout, stderr }, { status: 0, stdout: "Wrote 3 articles in Markdown\n", stderr: "" });
+
+  const headingsIn = (path: string): string[] => readFileSync(join(site, path), "utf8").match(/^# .*/gm) ?? [];
+  assert.deepEqual(headingsIn("posts/ice/index.md"), ["# Ice"]);
+  assert.deepEqual(headingsIn("posts/snow.md"), ["# Snow"]);
+  assert.deepEqual(headingsIn("llms-full.txt"), ["# The Site", "# Snow", "# Ice"]);
+  assert.deepEqual(headingsIn("fr/llms-full.txt"), ["# Le site", "# Glace"]);
+  assert.equal(existsSync(join(site, "index.md")), false);
+});
+
+test("a site without an index has only the copies", (t) => {
+  const site = folderWith(t, { "ice/index.html": pageOf("/ice/", "Ice") });
+  assert.equal(runScript("write-markdown.ts", site).status, 0);
+  assert.ok(existsSync(join(site, "ice/index.md")));
+  assert.equal(existsSync(join(site, "llms-full.txt")), false);
+});
+
+test("the command says when no page has a copy, and which page it cannot read", async (t) => {
+  const { status, stderr } = runScript("write-markdown.ts", folderWith(t, { "index.html": "<title>Ice</title>" }));
+  assert.match(stderr, /^No page in .* links to a copy\. Set markdownCopy = true in \[params\]/);
+  assert.equal(status, 1);
+  const broken = folderWith(t, { "ice/index.html": '<link rel="alternate" type="text/markdown" href="/">' });
+  await assert.rejects(run([broken]), /^Error: Failed to copy .*index\.html: It has no article/);
+});
