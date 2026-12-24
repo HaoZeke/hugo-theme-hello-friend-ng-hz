@@ -4,6 +4,12 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.18 to 4.19
+
+A new command [puts single articles into an archive such as Zenodo](features.md#the-doi-of-an-article-doi), which registers a DOI for each of them. A site that does not run it stays as it is.
+
+---
+
 ## From Version 4.17 to 4.18
 
 The home page and each article can name [the organizations of the author](features.md#author-identity-json-ld-graph--reference-managers) to programs now, with their IDs from ROR. A site without the new setting stays as it is. If your site has its own `layouts/partials/head.html`, copy it from the theme again before you use it.

@@ -424,6 +424,25 @@ Run it before Hugo. It writes `data/dois.json`, where each DOI stands beside the
 
 A blog that is not registered gets no file. If the service does not answer, the command fails, and the file stays as it is.
 
+Rogue Scholar takes only whole blogs, and only under CC BY. Other archives take single articles, also under the other licenses of Creative Commons: [Zenodo](https://zenodo.org/) those about research, and [Knowledge Commons Works](https://works.hcommons.org/) also others. This command puts articles of your built site there, each with its light [PDF](#per-page-light--dark-pdf-export) and its [copy in Markdown](#a-copy-of-each-page-in-markdown-markdowncopy):
+
+```bash
+export INVENIO_TOKEN=...  # a token from the settings of your account there
+node themes/hello-friend-ng-hz/scripts/register-dois.ts --service https://zenodo.org \
+  --type publication-other posts/ice posts/snow
+```
+
+The archive gets what the pages say about the articles: title, description, authors with their [ORCID iD and organizations](#author-identity-json-ld-graph--reference-managers), date, tags, language, license, and address. Each archive has its own names for the types of texts, in a list such as `https://zenodo.org/api/vocabularies/resourcetypes?size=200`.
+
+The articles are drafts at first, which only you can see. Look at them, because nobody can take back what is published. The same command with `--publish` publishes them as they are then, also with what you have changed in them. An article that is published already stays as it is, so a second run does no harm.
+
+After that, the command from above finds their DOIs by your ORCID iD. They lead to the copies in the archive, and those name the address of your article:
+
+```bash
+node themes/hello-friend-ng-hz/scripts/fetch-dois.ts --site-url https://example.com \
+  --service https://zenodo.org --orcid 0000-0002-1825-0097
+```
+
 ### Copies in the Internet Archive
 
 This command asks the [Internet Archive](https://web.archive.org/) for a copy of each page that has none there, and then of those that have changed since their last one:
