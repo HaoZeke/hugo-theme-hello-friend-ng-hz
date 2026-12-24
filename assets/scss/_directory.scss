@@ -97,8 +97,7 @@
     text-decoration: none;
     text-underline-offset: 0.18em;
 
-    &:hover,
-    &:focus-visible {
+    &:any-link:is(:hover, :focus-visible) {
       color: var(--link);
       text-decoration: underline;
     }
