@@ -4,6 +4,12 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.10 to 4.11
+
+A voice can read the books of the [reader](features.md#reading-the-books-in-the-browser-layout-reader) aloud. If your site has its own copy of `reader-frame.html` or `reader-icon.html` in `layouts/partials/`, copy it from the theme again. The scripts look for the new parts, and no book opens without them. The new `keyboard-shortcuts.html` lists the new key.
+
+---
+
 ## From Version 4.9 to 4.10
 
 Each page can have [a copy in Markdown](features.md#a-copy-of-each-page-in-markdown-markdowncopy) now. A site without the new setting stays as it is. Before you turn it on, copy `head.html` and `sharing-icons.html` in `layouts/partials/` and `layouts/index.llmstxt.txt` from the theme again if your site has its own, since they write the links.
