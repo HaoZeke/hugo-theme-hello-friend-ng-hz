@@ -167,8 +167,12 @@ test("the answer to the request that the browser has sent itself is the one that
   await worker.tell(A);
   site.requests();
   assert.equal(await worker.open("/posts/a/", { early: Promise.resolve(new Response("Early")) }), "Early");
-  const early = Promise.reject(new TypeError("Failed to fetch"));
-  assert.equal(await worker.open("/posts/a/", { early }), site.files["/posts/a/"]);
+  // Without a connection, Chrome gives the worker an error here, and Firefox an answer that stands for one.
+  for (const failure of [() => Promise.reject(new TypeError("Failed to fetch")), async () => Response.error()]) {
+    assert.equal(await worker.open("/posts/a/", { early: failure() }), site.files["/posts/a/"]);
+    assert.equal(await worker.open("/posts/b/", { early: failure() }), site.files["/offline/"]);
+    await expectError(worker.open("/a.pdf", { early: failure() }));
+  }
   assert.deepEqual(site.requests(), []);
 });
 

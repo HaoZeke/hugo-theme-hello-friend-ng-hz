@@ -50,9 +50,17 @@ self.addEventListener("fetch", (event) => {
   else if (KINDS_OF_FILES.has(destination)) event.respondWith(answerFile(event.request));
 });
 
+/** The page from the network. The browser can have asked for it already, while the worker was starting. */
+async function requestPage({ preloadResponse, request }: FetchEvent): Promise<Response> {
+  const answer = (await preloadResponse) ?? (await fetch(request));
+  // Firefox gives an answer of this type when its own request has failed. Other browsers throw an error.
+  if (answer.type === "error") throw new TypeError("The page cannot be loaded");
+  return answer;
+}
+
 /** The page from the network, or its copy. Without either, the page that lists the articles opens. */
 async function answerPage(event: FetchEvent, address: string): Promise<Response> {
-  const network = (async () => (await event.preloadResponse) ?? fetch(event.request))();
+  const network = requestPage(event);
   // This can outlast the answer. The browser complains about a request that the worker has not waited for.
   event.waitUntil(network.catch(() => {}));
   // A list of articles is no answer for a frame, or for a file such as a PDF.
