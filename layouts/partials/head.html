@@ -303,6 +303,13 @@
 {{- range $relMe }}
 <link rel="me" href="{{ . }}" />
 {{- end }}
+{{- if .IsHome }}
+  {{- range site.Params.follow }}
+    {{- with .me }}
+<link rel="me" href="{{ . }}" />
+    {{- end }}
+  {{- end }}
+{{- end }}
 
 {{- partial "favicons.html" . }}
 

@@ -1759,9 +1759,25 @@ A line below each article leads to them, beside the feeds. The feeds page (`layo
 - `{feed}` in a `url` stands for the address of the RSS feed of the home page.
 - `address` is what the feeds page shows as the link. By default it is the host of the `url`.
 - `note` is a sentence for the feeds page. It can have links and other Markdown.
+- `me` is the address by which a network knows the account. The home page names it with `rel="me"`, and then Mastodon shows that the account and the site belong together. The accounts in `[[params.social]]` and `[params.author]` [have this already](#author-identity-json-ld-graph--reference-managers).
 - The link to the feeds leads to the feeds page, or to the RSS feed when the site has no such page.
 
-[FeedMail](https://feedmail.org/feed-owner-faq) turns any feed into mails. It needs no account of yours, and you have no list of addresses to look after. [Bridgy Fed](https://fed.brid.gy/docs#web-get-started) makes an account on Mastodon and one on Bluesky out of a site, and they post each new article.
+[FeedMail](https://feedmail.org/feed-owner-faq) turns any feed into mails. It needs no account of yours, and you have no list of addresses to look after.
+
+[Bridgy Fed](https://fed.brid.gy/docs#web-get-started) makes an account on Mastodon and one on Bluesky out of a site, and they post each new article. They have the name, the picture and the text of [the card of the home page](#the-card-of-the-home-page-paramshcard). After you have registered the site there, name the two:
+
+```toml
+[[params.follow]]
+  name = "This site on Mastodon"
+  url = "https://fed.brid.gy/web/example.com"
+  address = "@example.com@web.brid.gy"
+  me = "https://web.brid.gy/r/https://example.com/"
+
+[[params.follow]]
+  name = "This site on Bluesky"
+  url = "https://bsky.app/profile/example.com.web.brid.gy"
+  address = "@example.com.web.brid.gy"
+```
 
 ### `robots.txt` (`[params.robots]`)
 
