@@ -4,8 +4,8 @@
 # The repository never commits the Pagefind binary. This script downloads the
 # matching prebuilt release archive for the host OS/architecture, verifies its
 # SHA-256 digest, caches the extracted binary alongside a .sha256 stamp, and
-# indexes SITE_DIR without `[data-pagefind-ignore]` elements and without the line numbers
-# and language names of code.
+# indexes SITE_DIR without the line numbers and language names of code, and without the links
+# back from footnotes. Pagefind itself leaves out the `[data-pagefind-ignore]` elements.
 #
 # Usage: build-pagefind.sh [SITE_DIR] [EXTRA_PAGEFIND_ARGS...]
 #   SITE_DIR              Built Hugo output directory (default: public)
@@ -210,7 +210,7 @@ fi
 
 "${bin_path}" --version
 pagefind_args=(--site "${site_dir}")
-for selector in "[data-pagefind-ignore]" ".ln" ".lnt" ".code-block__lang"; do
+for selector in ".ln" ".lnt" ".code-block__lang" ".footnote-backref"; do
   pagefind_args+=(--exclude-selectors "${selector}")
 done
 if [[ "${#extra_args[@]}" -gt 0 ]]; then
