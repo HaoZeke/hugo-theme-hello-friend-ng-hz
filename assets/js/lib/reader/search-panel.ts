@@ -44,8 +44,8 @@ export function mountSearch(panel: HTMLElement, { chapters }: Book, texts: reado
 
   const color = (): void => {
     const here = hasColors ? matches.filter(({ chapter }) => chapter === page?.index) : [];
-    colorParts("reader-match", page?.text, here, 1);
-    colorParts("reader-match-current", page?.text, here.filter((match) => match === matches[current]), 2);
+    colorParts("reader-match", page?.text, here, 3);
+    colorParts("reader-match-current", page?.text, here.filter((match) => match === matches[current]), 4);
   };
 
   const find = (): void => {

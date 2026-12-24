@@ -14,6 +14,8 @@
     <button type="button" class="reader__tool" aria-controls="reader-notes" aria-expanded="false">
       {{- partial "reader-icon.html" "notes" }}<span class="reader__label">{{ i18n "readerNotes" | default "Notes" }}</span></button>
     <p class="reader__title"><span class="reader__book" data-reader-title></span> <span class="reader__chapter" data-reader-chapter></span></p>
+    <button type="button" class="reader__tool reader__opener" aria-expanded="false" data-reader-aloud hidden>
+      {{- partial "reader-icon.html" "aloud" }}<span class="reader__label">{{ i18n "readerAloud" | default "Read aloud" }}</span></button>
     <button type="button" class="reader__tool" aria-pressed="false" data-reader-bookmark>
       {{- partial "reader-icon.html" "bookmark" }}<span class="reader__label">{{ i18n "readerBookmark" | default "Bookmark" }}</span></button>
     <button type="button" class="reader__tool" popovertarget="reader-options">
@@ -73,15 +75,35 @@
     </p>
   </div>
 
-  <div class="reader__foot" role="group" aria-label="{{ i18n "readerPlace" | default "Place in the book" }}" data-reader-foot>
-    <button type="button" class="reader__tool" aria-label="{{ i18n "previousPage" | default "Previous page" }}" data-reader-back>
-      {{- partial "reader-icon.html" "back" }}</button>
-    <div class="reader__where">
-      <p class="reader__place" data-reader-place></p>
-      <input class="reader__slider" type="range" min="0" max="1000" value="0" aria-label="{{ i18n "readerPlace" | default "Place in the book" }}" autocomplete="off" data-reader-slider>
+  <div class="reader__foot" data-reader-foot>
+    <div class="reader__voice" role="group" aria-label="{{ i18n "readerAloud" | default "Read aloud" }}" data-reader-voice hidden>
+      <button type="button" class="reader__tool" aria-label="{{ i18n "readerPreviousSentence" | default "Previous sentence" }}" data-reader-sentence-back>
+        {{- partial "reader-icon.html" "sentence-back" }}</button>
+      <button type="button" class="reader__tool reader__play" aria-label="{{ i18n "readerPlay" | default "Play" }}" aria-pressed="false" data-reader-play>
+        {{- partial "reader-icon.html" "play" }}{{ partial "reader-icon.html" "pause" }}</button>
+      <button type="button" class="reader__tool" aria-label="{{ i18n "readerNextSentence" | default "Next sentence" }}" data-reader-sentence-next>
+        {{- partial "reader-icon.html" "sentence-next" }}</button>
+      <select class="reader__speed" name="rate" aria-label="{{ i18n "readerSpeed" | default "Speed" }}" autocomplete="off" data-reader-speed>
+        {{- range slice "0.75" "1" "1.25" "1.5" "1.75" "2" }}
+        <option value="{{ . }}"{{ if eq . "1" }} selected{{ end }}>{{ . }} &times;</option>
+        {{- end }}
+      </select>
+      <select class="reader__voices" name="voice" aria-label="{{ i18n "readerVoice" | default "Voice" }}" autocomplete="off" data-reader-voices hidden>
+        <option value="">{{ i18n "readerUsualVoice" | default "Usual voice" }}</option>
+      </select>
+      <button type="button" class="reader__close" aria-label="{{ i18n "readerStop" | default "Stop reading aloud" }}" data-reader-stop>&times;</button>
+      <p class="reader__said" role="status" data-reader-said></p>
     </div>
-    <button type="button" class="reader__tool" aria-label="{{ i18n "nextPage" | default "Next page" }}" data-reader-next>
-      {{- partial "reader-icon.html" "next" }}</button>
+    <div class="reader__line" role="group" aria-label="{{ i18n "readerPlace" | default "Place in the book" }}" data-reader-line>
+      <button type="button" class="reader__tool" aria-label="{{ i18n "previousPage" | default "Previous page" }}" data-reader-back>
+        {{- partial "reader-icon.html" "back" }}</button>
+      <div class="reader__where">
+        <p class="reader__place" data-reader-place></p>
+        <input class="reader__slider" type="range" min="0" max="1000" value="0" aria-label="{{ i18n "readerPlace" | default "Place in the book" }}" autocomplete="off" data-reader-slider>
+      </div>
+      <button type="button" class="reader__tool" aria-label="{{ i18n "nextPage" | default "Next page" }}" data-reader-next>
+        {{- partial "reader-icon.html" "next" }}</button>
+    </div>
   </div>
 
   <div class="reader__marker" role="group" aria-label="{{ i18n "readerMarker" | default "Selected words" }}" data-reader-marker hidden>
@@ -89,11 +111,14 @@
     <button type="button" data-reader-highlight>{{ i18n "readerHighlight" | default "Highlight" }}</button>
     <button type="button" data-reader-remove hidden>{{ i18n "readerRemoveHighlight" | default "Remove the highlight" }}</button>
     <button type="button" data-reader-write>{{ i18n "readerNote" | default "Note" }}</button>
+    <button type="button" data-reader-listen hidden>{{ i18n "readerAloud" | default "Read aloud" }}</button>
   </div>
 
   {{ partial "reader-options.html" . }}
 
   <div class="reader__sheet reader__menu" id="reader-menu" role="dialog" aria-label="{{ i18n "readerMore" | default "More" }}" popover>
+    {{- /* A narrow bar has no room for this button. */}}
+    <button type="button" class="reader__opener" aria-expanded="false" data-reader-aloud hidden>{{ i18n "readerAloud" | default "Read aloud" }}</button>
     <a download type="application/epub+zip" data-reader-epub>{{ i18n "readerDownload" | default "Download as EPUB" }}</a>
     <a data-reader-posts>{{ i18n "readerPosts" | default "Read the posts" }}</a>
     {{- if partial "cite-active.html" . }}

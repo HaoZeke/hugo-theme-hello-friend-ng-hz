@@ -15,7 +15,7 @@ import type { Match } from "../assets/js/lib/reader/search.ts";
 import { mountSearch } from "../assets/js/lib/reader/search-panel.ts";
 import { mountShelf } from "../assets/js/lib/reader/shelf.ts";
 import type { OpenChapter } from "../assets/js/lib/reader/stage.ts";
-import { readText } from "../assets/js/lib/reader/text.ts";
+import { type Part, readText } from "../assets/js/lib/reader/text.ts";
 import { click, comeBack, expectElement, find, openPage, press, settle, textsOf, type } from "./test-support/page.ts";
 import { addHighlights, READER_PAGE, showChapter } from "./test-support/reader.ts";
 
@@ -204,7 +204,7 @@ test("the contents lead to every chapter and heading, and mark where the reader 
 
 function openPanels(t: TestContext) {
   const page = openPage(t, READER_PAGE);
-  const covered = [find("[data-reader-stage]"), find("[data-reader-foot]")];
+  const covered = [find("[data-reader-stage]"), find("[data-reader-line]")];
   const changes: string[] = [];
   const panels = mountPanels(find("[data-reader]"), covered, (id) => changes.push(id));
   /** The panels that are open, which their buttons have to say too. */
@@ -354,6 +354,30 @@ test("a formula in a colored part has a class, since the browser colors no drawi
   assert.deepEqual(textsOf(".reader-tex.reader-match"), ["m"]);
   colorParts("reader-match", text, [{ from: place("of"), to: place("atoms") }]);
   assert.deepEqual(textsOf(".reader-tex.reader-match"), ["n"]);
+});
+
+test("words that are folded away have no color, which Safari would give to the next line", (t) => {
+  openPage(t, READER_PAGE);
+  const colored = addHighlights(t);
+  const text = showChapter(
+    "<p>warm air</p><details><summary>warm title</summary><p>warm note</p></details><p>cold air</p>",
+  );
+  const partsWith = (words: RegExp): Part[] =>
+    [...text.text.matchAll(words)].map(({ 0: found, index }) => ({ from: index, to: index + found.length }));
+  const fold = find<HTMLDetailsElement>("details");
+  colorParts("reader-match", text, partsWith(/warm \w+/g));
+  assert.deepEqual(colored("reader-match"), ["warm air", "warm title"]);
+  fold.open = true;
+  assert.deepEqual(colored("reader-match"), ["warm air", "warm title", "warm note"]);
+  fold.open = false;
+  assert.deepEqual(colored("reader-match"), ["warm air", "warm title"]);
+
+  colorParts("reader-match", text, partsWith(/cold/g));
+  fold.open = true;
+  assert.deepEqual(colored("reader-match"), ["cold"], "the words before have lost their color");
+  fold.open = false;
+  colorParts("reader-match", text, partsWith(/note\s+cold/g));
+  assert.equal(colored("reader-match").length, 1, "the end of this one is in view");
 });
 
 test("a search with very many matches lists the first ones", (t) => {

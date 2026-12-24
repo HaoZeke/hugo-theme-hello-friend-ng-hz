@@ -89,9 +89,17 @@ async function waitForBook(tab: Tab): Promise<void> {
       }
       return ((last.left - first.left) / (boxes.length - 1)) * Number.parseInt(columnCount, 10);
     };
+    /** Whether a line begins in the part of a wide table that can be seen. */
+    const isInTable = ({ left, top }: DOMRect, place: Range | Element): boolean => {
+      const node = place instanceof Range ? place.startContainer : place;
+      const element = node instanceof Element ? node : node.parentElement;
+      const table = element?.closest(".table-scroll")?.getBoundingClientRect();
+      if (!table) return true;
+      return left > table.left - 2 && left < table.right && top > table.top - 2 && top < table.bottom;
+    };
     window.isInView = (place) => {
       const box = place?.getClientRects()[0];
-      if (!box) return false;
+      if (!place || !box || !isInTable(box, place)) return false;
       const { scrollLeft } = partOf("view");
       const view = partOf("view").getBoundingClientRect();
       const step = window.pageStep();
@@ -255,14 +263,35 @@ test("a book opens from the shelf, and a post leads to its own chapter", async (
   assert.equal(await tab.run(textOf, "chapter"), title);
 });
 
-/** A phone, a window with one column, one with two, the same with larger letters, and a phone on its side with the largest. */
-const LOOKS = [
+interface Look {
+  width: number;
+  height: number;
+  /** The size of the letters when a chapter opens, in percent. */
+  size: number;
+  /** The size that the reader chooses then. */
+  larger?: number;
+}
+
+/**
+ * A phone, a window with one column, one with two, the same with larger letters, a phone on its side with
+ * the largest, and a phone whose reader wants larger letters in every chapter.
+ */
+const LOOKS: Look[] = [
   { width: 390, height: 844, size: 100 },
   { width: 900, height: 800, size: 110 },
   { width: 1280, height: 800, size: 100 },
   { width: 1700, height: 800, size: 160 },
   { width: 844, height: 390, size: 220 },
+  { width: 390, height: 844, size: 100, larger: 160 },
 ];
+
+/** Moves the slider for the size of the letters. */
+const chooseSize = (size: number): void => {
+  const slider = document.querySelector<HTMLInputElement>('[data-reader-form] [name="size"]');
+  if (!slider) throw new Error("The size of the letters has no slider");
+  slider.value = String(size);
+  slider.dispatchEvent(new Event("input", { bubbles: true }));
+};
 
 /**
  * The lines and pictures that are not whole on one page, the headings that stand alone at the end of
@@ -301,7 +330,10 @@ const lookAtPages = (): { cut: string[]; alone: string[]; last: number } => {
   const boxes = [...text.querySelectorAll("*")].filter((part) => /auto|scroll/.test(getComputedStyle(part).overflow));
   for (const part of [...boxes, ...text.querySelectorAll("img, svg, video, iframe")]) {
     if (boxes.some((box) => box !== part && box.contains(part))) continue;
-    check(part.getBoundingClientRect(), part.outerHTML.slice(0, 80));
+    const { x, y, width, height } = part.getBoundingClientRect();
+    // The box of a formula in the text has empty room at its edges, which reaches over those of the line.
+    const room = part.matches(".is-wide") ? Number.parseFloat(getComputedStyle(part).paddingLeft) : 0;
+    check(new DOMRect(x + room, y + room, width - 2 * room, height - 2 * room), part.outerHTML.slice(0, 80));
   }
   // A formula in the text can go on in the next line, as words do. It has a hidden copy of its text.
   const formulas = [...text.querySelectorAll("mjx-container")];
@@ -344,7 +376,8 @@ const lookAtPages = (): { cut: string[]; alone: string[]; last: number } => {
 
 for (const { name, title } of books) {
   test(`every line of "${title}" is whole on one page`, async (t) => {
-    const checkLook = async ({ width, height, size }: (typeof LOOKS)[number]): Promise<string[]> => {
+    const checkLook = async ({ width, height, size, larger }: Look): Promise<string[]> => {
+      const look = `${width} px, ${size} %${larger ? `, then ${larger} %` : ""}`;
       const tab = await openTab(t, width, height);
       await tab.go("/read/");
       await tab.run((choices) => localStorage.setItem("hf-reader", choices), JSON.stringify({ size }));
@@ -354,16 +387,21 @@ for (const { name, title } of books) {
       let count = 0;
       for (let chapter = 1; chapter <= chapters; chapter += 1) {
         await tab.run(settle, true);
+        if (larger) {
+          await tab.run(chooseSize, larger);
+          await tab.run(settle);
+        }
         const { pages } = await tab.run(findPlace);
         const { cut, alone, last } = await tab.run(lookAtPages);
         if (last !== pages) cut.push(`${pages} pages are counted, and page ${last} is the last one with text`);
         // On a phone that lies on its side, a heading can take a whole page.
         if (height > 500) cut.push(...alone.map((heading) => `${heading} (alone at the end of a column)`));
-        findings.push(...cut.map((line) => `${width} px, ${size} %, chapter ${chapter}: ${line}`));
+        findings.push(...cut.map((line) => `${look}, chapter ${chapter}: ${line}`));
         count += pages;
+        if (larger) await tab.run(chooseSize, size);
         await tab.press("n");
       }
-      t.diagnostic(`${width} px, ${size} %: ${count} pages`);
+      t.diagnostic(`${look}: ${count} pages`);
       return findings;
     };
     assert.deepEqual((await Promise.all(LOOKS.map(checkLook))).flat(), []);
@@ -590,6 +628,38 @@ test("the search marks its matches in the text, and leads from one to the next",
   assert.equal(await tab.run(() => document.activeElement?.getAttribute("aria-controls")), "reader-search");
 });
 
+/** The first words of a cell that a table hides because it is too wide for the page, or nothing. */
+const findHiddenWords = (): string => {
+  const hidden = [...document.querySelectorAll("[data-reader-text] :is(td, th):last-child")].filter((cell) => {
+    const table = cell.closest(".table-scroll");
+    return table && cell.getBoundingClientRect().left > table.getBoundingClientRect().right;
+  });
+  const texts = hidden.map(({ textContent }) => (textContent ?? "").trim().split(/\s+/).slice(0, 3).join(" "));
+  return texts.reduce((longest, next) => (next.length > longest.length ? next : longest), "");
+};
+
+test("the search shows a word that a wide table hides", async (t) => {
+  const tab = await openTab(t, 390, 844);
+  if (!(await findChapter(tab, async () => (await tab.run(findHiddenWords)) !== ""))) return skip(t, "wide table");
+  const words = await tab.run(findHiddenWords);
+  await tab.press("/");
+  await tab.type(words);
+  await tab.until(() => document.querySelector(".reader__match") !== null);
+  /** Undefined until the search has come to the table. The words can stand somewhere else as well. */
+  const isInView = (): boolean | undefined => {
+    const [match] = [...(CSS.highlights.get("reader-match-current") ?? [])] as Range[];
+    return match?.startContainer.parentElement?.closest(".table-scroll") ? window.isInView(match) : undefined;
+  };
+  let found: boolean | undefined;
+  for (let match = 0; match < 20 && found === undefined; match += 1) {
+    if (match) await tab.press("/"); // On a phone, the search has made way for the match before.
+    await tab.press("Enter");
+    await tab.run(settle);
+    found = await tab.run(isInView);
+  }
+  assert.equal(found, true, words);
+});
+
 /** Three words that stand side by side in view, and the points of the window where they begin and end. */
 const findWords = (): { words: string; from: Point; to: Point } => {
   const texts = document.createTreeWalker(
@@ -712,12 +782,113 @@ test("a bookmark belongs to its page, and leads back to it", async (t) => {
   assert.equal(await tab.run(isBookmarked), true);
 });
 
-/** The buttons around the text that are not whole in the window, too small for a finger, or lie over another one. */
+/** Gives the browser two voices, which start and never end. It has none where these tests run. */
+const addVoices = (): void => {
+  const { lang } = document.documentElement;
+  const voiceCalled = (name: string): SpeechSynthesisVoice => ({
+    name,
+    lang,
+    voiceURI: name,
+    localService: true,
+    default: name === "Ada",
+  });
+  const voices = ["Ada", "Grace"].map(voiceCalled);
+  SpeechSynthesis.prototype.getVoices = () => voices;
+  SpeechSynthesis.prototype.speak = (utterance) => {
+    utterance.dispatchEvent(new SpeechSynthesisEvent("start", { utterance }));
+  };
+  speechSynthesis.dispatchEvent(new Event("voiceschanged"));
+};
+
+/**
+ * Lets a voice say everything from the page in view to the end of the book, as fast as the page can
+ * follow. Returns how many sentences that are, and which of them began or ended out of view.
+ */
+const sayAll = async (): Promise<{ count: number; hidden: string[] }> => {
+  const spoken: SpeechSynthesisUtterance[] = [];
+  SpeechSynthesis.prototype.speak = (utterance) => void spoken.push(utterance);
+  document.querySelector<HTMLElement>("[data-reader-aloud]")?.click();
+  const view = document.querySelector("[data-reader-view]");
+  const placeOfView = (): string => `${view?.scrollLeft} ${window.scrollY}`;
+  const isShown = (name: string): boolean => {
+    const [part] = [...(CSS.highlights.get(name) ?? [])] as Range[];
+    return window.isInView(part);
+  };
+
+  const hidden: string[] = [];
+  let place = placeOfView();
+  const finish = async (utterance: SpeechSynthesisUtterance): Promise<void> => {
+    const { text } = utterance;
+    const say = (type: string, more: Partial<SpeechSynthesisEventInit> = {}): void =>
+      void utterance.dispatchEvent(new SpeechSynthesisEvent(type, { utterance, ...more }));
+    say("start");
+    if (!isShown("reader-spoken")) hidden.push(`the start of "${text}"`);
+    const lastWord = text.search(/\S+$/);
+    say("boundary", { name: "word", charIndex: lastWord, charLength: text.length - lastWord });
+    if (place !== placeOfView()) {
+      place = placeOfView();
+      // The browser tells the page that it has moved with the next frame.
+      for (let frame = 0; frame < 2; frame += 1) await new Promise(requestAnimationFrame);
+    }
+    if (!isShown("reader-spoken-word")) hidden.push(`the end of "${text}"`);
+    say("end");
+  };
+  let count = 0;
+  for (let next = spoken.shift(); next; next = spoken.shift()) {
+    count += 1;
+    await finish(next);
+  }
+  return { count, hidden };
+};
+
+test("a voice reads every book to its end, and the page shows what it says", async (t) => {
+  if (!books.length) return skip(t, "book to read");
+  const listen = async (width: number, flow: "pages" | "scroll"): Promise<string[]> => {
+    const tab = await openTab(t, width);
+    await tab.go("/read/");
+    await tab.run((choices) => localStorage.setItem("hf-reader", choices), JSON.stringify({ flow }));
+    const findings: string[] = [];
+    for (const { name, title } of books) {
+      await openBook(tab, name);
+      await tab.run(addVoices);
+      const { count, hidden } = await tab.run(sayAll);
+      const { chapter, chapters } = await tab.run(findPlace);
+      if (chapter !== chapters || count <= chapters) hidden.push(`the end is chapter ${chapter} after ${count} sentences`);
+      findings.push(...hidden.map((words) => `${width} px, ${flow}, ${title}: ${words}`));
+      t.diagnostic(`${width} px, ${flow}, ${title}: ${count} sentences`);
+    }
+    return findings;
+  };
+  const findings = await Promise.all([listen(1280, "pages"), listen(390, "pages"), listen(390, "scroll")]);
+  assert.deepEqual(findings.flat(), []);
+});
+
+test("on a phone, the menu opens the controls of the voice, and the sentence stays in view above them", async (t) => {
+  const [book] = books;
+  if (!book) return skip(t, "book to read");
+  const tab = await openTab(t, 390, 844);
+  await openBook(tab, book.name);
+  await tab.run(addVoices);
+  await tab.press("ArrowRight");
+  await tab.click('[popovertarget="reader-menu"]');
+  await tab.click("#reader-menu [data-reader-aloud]");
+  assert.equal(await tab.run(() => document.activeElement?.matches("[data-reader-play]")), true);
+  await tab.run(settle);
+  assert.equal((await tab.run(findHighlights, "reader-spoken")).isInView, true);
+  await tab.click("[data-reader-stop]");
+  assert.equal(await tab.run(() => document.querySelector("[data-reader-voice]")?.checkVisibility()), false);
+  assert.deepEqual((await tab.run(findHighlights, "reader-spoken")).words, []);
+});
+
+/** The controls around the text that are not whole in the window, too small for a finger, or lie over another one. */
 const findMisplaced = (): string[] => {
-  const tools = [...document.querySelectorAll(".reader__tool")].map((tool) => ({
-    name: tool.getAttribute("aria-label") ?? tool.textContent?.trim() ?? "",
-    box: tool.getBoundingClientRect(),
-  }));
+  const controls = [...document.querySelectorAll(".reader__tool, .reader__voice :is(select, .reader__close)")];
+  const tools = controls
+    .filter((control) => control.checkVisibility())
+    .map((control) => ({
+      name: control.getAttribute("aria-label") ?? control.textContent?.trim() ?? "",
+      box: control.getBoundingClientRect(),
+    }));
   const isOver = (one: DOMRect, other: DOMRect): boolean =>
     one.left < other.right - 1 && one.right > other.left + 1 && one.top < other.bottom - 1 && one.bottom > other.top + 1;
   return tools
@@ -735,16 +906,20 @@ const isPlaceWhole = (): boolean => {
   return chapter !== null && chapter.scrollWidth <= chapter.clientWidth + 1;
 };
 
-test("the buttons around the text, and the line below it, have room in a window of every size", async (t) => {
+test("the controls around the text, and the line below it, have room in a window of every size", async (t) => {
   const [book] = books;
   if (!book) return skip(t, "book to read");
   const tab = await openTab(t);
   await openBook(tab, book.name);
-  for (const width of [1700, 1280, 1000, 768, 480, 390, 360, 320]) {
-    await tab.resize(width);
-    await tab.run(settle);
-    assert.deepEqual(await tab.run(findMisplaced), [], `${width} px`);
-    assert.equal(await tab.run(isPlaceWhole), true, `${width} px, the line below the text`);
+  await tab.run(addVoices);
+  for (const look of ["silent", "with a voice"]) {
+    for (const width of [1700, 1280, 1000, 844, 768, 480, 390, 360, 320]) {
+      await tab.resize(width, width === 844 ? 390 : 800); // A phone that lies on its side.
+      await tab.run(settle);
+      assert.deepEqual(await tab.run(findMisplaced), [], `${width} px, ${look}`);
+      assert.equal(await tab.run(isPlaceWhole), true, `${width} px, ${look}, the line below the text`);
+    }
+    await tab.press("r");
   }
 });
 
@@ -840,20 +1015,28 @@ test("no page is missing when the pictures do not come", async (t) => {
   assert.equal((await tab.run(lookAtPages)).last, pages);
 });
 
-test("a text that scrolls stays in its place when something above it grows, and leads to the next chapter", async (t) => {
+test("a text that scrolls stays in its place when a part of it grows, and leads to the next chapter", async (t) => {
   const tab = await openTab(t, 900);
   const book = await findChapter(tab, ({ chapter, chapters, pages }) => chapter < chapters && pages > 3);
   if (!book) return skip(t, "book with several chapters");
-  await scrollText(tab);
-  const words = await tab.run(keepLetter);
   const placeOfLetter = (): number => window.letter?.getBoundingClientRect().top ?? 0;
-  const top = await tab.run(placeOfLetter);
-  await tab.run(() => {
-    const title = document.querySelector<HTMLElement>("[data-reader-text] h1");
-    if (title) title.style.marginBlockEnd = "700px";
-  });
+  /** Adds room to the end of a part of the chapter, and expects that the first letter in view does not move. */
+  const expectToStay = async (selector: string): Promise<void> => {
+    const words = await tab.run(keepLetter);
+    const top = await tab.run(placeOfLetter);
+    await tab.run((wanted) => {
+      const part = document.querySelector<HTMLElement>(wanted);
+      if (part) part.style.paddingBlockEnd = "700px";
+    }, selector);
+    await tab.run(settle);
+    assert.ok(Math.abs((await tab.run(placeOfLetter)) - top) < 2, `"${words}" has moved`);
+  };
+  await scrollText(tab);
+  await expectToStay("[data-reader-text] h1");
+  await tab.press("End");
+  await tab.until(() => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1);
   await tab.run(settle);
-  assert.ok(Math.abs((await tab.run(placeOfLetter)) - top) < 2, `"${words}" has moved`);
+  await expectToStay("[data-reader-text] article"); // Its end is below the first letter in view.
 
   await tab.press("End");
   await tab.until(() => window.isInView(document.querySelector(".reader__next a")));
@@ -868,6 +1051,8 @@ test("a text that scrolls stays in its place when something above it grows, and 
 test("on paper, an open book is one chapter and nothing else", async (t) => {
   const tab = await openTab(t);
   if (!(await findChapter(tab, ({ pages }) => pages > 2))) return skip(t, "chapter of several pages");
+  await tab.run(addVoices);
+  await tab.press("r");
   await tab.press("m");
   await selectWords(tab);
   await tab.showAsPrinted(true);
@@ -899,9 +1084,8 @@ test("the shelf and an open book can be read, also in forced colors, and every c
     assert.deepEqual(await tab.run(escapedTwice), []);
     assert.deepEqual(await tab.run(joinedWords), []);
     assert.deepEqual(await tab.run(lostTexts), []);
-    for (const role of ["button", "dialog", "link", "radio", "searchbox", "slider", "switch", "textbox"]) {
-      assert.deepEqual((await tab.namesOf(role)).filter((name) => !name), [], role);
-    }
+    const roles = ["button", "combobox", "dialog", "link", "radio", "searchbox", "slider", "switch", "textbox"];
+    for (const role of roles) assert.deepEqual((await tab.namesOf(role)).filter((name) => !name), [], role);
   };
   await tab.go("/read/");
   await checkTexts();
@@ -914,6 +1098,10 @@ test("the shelf and an open book can be read, also in forced colors, and every c
     await checkTexts();
     await tab.press("Escape");
   }
+  await tab.run(addVoices);
+  await tab.press("r");
+  assert.ok((await tab.namesOf("combobox")).length >= 2, "the speed and the voice can be chosen");
+  await checkTexts();
   await selectWords(tab);
   await checkTexts();
 });

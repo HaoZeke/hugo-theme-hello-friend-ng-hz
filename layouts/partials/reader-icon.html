@@ -4,10 +4,15 @@
   "contents" "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"
   "search" "M11 17a6 6 0 1 0 0-12 6 6 0 0 0 0 12ZM15.5 15.5 20 20"
   "notes" "M12 20h8M15.5 4.5l4 4L8 20H4v-4L15.5 4.5Z"
+  "aloud" "M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4ZM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"
   "bookmark" "M6.5 4h11v16L12 15.5 6.5 20V4Z"
   "more" "M5 12h.01M12 12h.01M19 12h.01"
   "back" "m14.5 5-7 7 7 7"
   "next" "m9.5 5 7 7-7 7"
+  "play" "M7 4.5v15l12-7.5L7 4.5Z"
+  "pause" "M9 5v14M15 5v14"
+  "sentence-back" "M18 5.5v13L8.5 12 18 5.5ZM6 5.5v13"
+  "sentence-next" "M6 5.5v13l9.5-6.5L6 5.5ZM18 5.5v13"
 -}}
-<svg class="reader__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{ cond (eq . "more") "3" "2" }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="{{ index $paths . }}"/></svg>
+<svg class="reader__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{ cond (in (slice "more" "pause") .) "3" "2" }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="{{ index $paths . }}"/></svg>
 {{- /* */ -}}

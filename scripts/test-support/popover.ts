@@ -61,8 +61,10 @@ export function addPopovers(t: TestContext): () => HTMLElement | undefined {
   // What a button does follows after the listeners of the page.
   window.addEventListener("click", (event) => {
     const button = (event.target as Element).closest("button");
-    const popover = button?.popoverTargetElement as HTMLElement | null | undefined;
-    if (!button || !popover || event.defaultPrevented) return;
+    if (!button || event.defaultPrevented) return;
+    const named = document.getElementById(button.getAttribute("popovertarget") ?? "");
+    const popover = (button.popoverTargetElement ?? named) as HTMLElement | null;
+    if (!popover) return;
     if (popover === open && button.popoverTargetAction !== "show") hide(popover, true);
     else if (popover !== open && button.popoverTargetAction !== "hide") show(popover);
   });

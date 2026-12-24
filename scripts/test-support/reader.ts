@@ -1,5 +1,6 @@
 // The page of the reader with every part that its scripts look for, and a layout for the text in it.
 
+import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
 import { type ChapterText, readText } from "../../assets/js/lib/reader/text.ts";
 import { bookFiles, type TestChapter, zip } from "./epub.ts";
@@ -28,6 +29,7 @@ export const READER_PAGE = `
       <button aria-controls="reader-search" aria-expanded="false">Search</button>
       <button aria-controls="reader-notes" aria-expanded="false">Notes</button>
       <p><span data-reader-title></span> <span data-reader-chapter></span></p>
+      <button aria-expanded="false" data-reader-aloud hidden>Read aloud</button>
       <button aria-pressed="false" data-reader-bookmark>Bookmark</button>
       <button popovertarget="reader-options">Options</button>
       <button popovertarget="reader-menu">More</button>
@@ -50,22 +52,40 @@ export const READER_PAGE = `
         <button data-reader-copy hidden>Copy all as Markdown</button>
       </aside>
       <div data-reader-stage>
-        <div tabindex="-1" data-reader-view><div tabindex="-1" data-reader-text>Opening the book</div></div>
+        <div tabindex="-1" data-reader-view>
+          <div class="post-content" tabindex="-1" data-reader-text>Opening the book</div>
+        </div>
       </div>
     </div>
     <p data-reader-reason></p>
     <button data-reader-retry>Try again</button>
     <div data-reader-foot>
-      <button data-reader-back></button>
-      <p data-reader-place></p>
-      <input type="range" min="0" max="1000" value="0" data-reader-slider>
-      <button data-reader-next></button>
+      <div data-reader-voice hidden>
+        <button data-reader-sentence-back>Previous sentence</button>
+        <button aria-pressed="false" data-reader-play>Play</button>
+        <button data-reader-sentence-next>Next sentence</button>
+        <select name="rate" data-reader-speed>
+          <option value="0.75">0.75</option>
+          <option value="1" selected>1</option>
+          <option value="1.5">1.5</option>
+        </select>
+        <select name="voice" data-reader-voices hidden><option value="">Usual voice</option></select>
+        <button data-reader-stop>Stop reading aloud</button>
+        <p data-reader-said></p>
+      </div>
+      <div data-reader-line>
+        <button data-reader-back></button>
+        <p data-reader-place></p>
+        <input type="range" min="0" max="1000" value="0" data-reader-slider>
+        <button data-reader-next></button>
+      </div>
     </div>
     <div data-reader-marker hidden>
       <p data-reader-marked-note hidden></p>
       <button data-reader-highlight>Highlight</button>
       <button data-reader-remove hidden>Remove the highlight</button>
       <button data-reader-write>Note</button>
+      <button data-reader-listen hidden>Read aloud</button>
     </div>
     <div id="reader-options" role="dialog" popover>
       <input type="checkbox" data-reader-theme>
@@ -79,6 +99,7 @@ export const READER_PAGE = `
       </form>
     </div>
     <div id="reader-menu" role="dialog" popover>
+      <button aria-expanded="false" data-reader-aloud hidden>Read aloud</button>
       <a data-reader-epub>Download as EPUB</a>
       <a data-reader-posts>Read the posts</a>
       <button data-reader-cite-open>Cite this chapter</button>
@@ -203,6 +224,28 @@ export function addHighlights(t: TestContext): (name: string) => string[] {
   return (name) => [...(highlights.get(name) ?? [])].map(String);
 }
 
+/** Selects words in the chapter on the page. */
+export function selectWords(words: string): void {
+  for (const { node } of readText(find("[data-reader-text] > article")).pieces) {
+    const at = node.textContent?.indexOf(words) ?? -1;
+    if (at >= 0) return getSelection()?.setBaseAndExtent(node, at, node, at + words.length);
+  }
+  assert.fail(`The chapter does not have "${words}"`);
+}
+
+export function point(type: string, target: Element, pointerType = "mouse"): void {
+  target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType }));
+}
+
+/** Selects words as the reader does it with the mouse or a finger. The buttons for them stand beside them then. */
+export function select(t: TestContext, words: string, pointerType?: string): void {
+  const { text } = frameOf();
+  point("pointerdown", text, pointerType);
+  selectWords(words);
+  point("pointerup", text, pointerType);
+  t.mock.timers.tick(250);
+}
+
 /** Puts a chapter into the reader, and returns its text. */
 export function showChapter(markup: string): ChapterText {
   const { text } = frameOf();
@@ -220,13 +263,15 @@ export interface OpenReader extends TestPage {
   colored(name: string): string[];
 }
 
-interface Visit {
+export interface Visit {
   /** What stands behind the address of the page. */
   query?: string;
   /** What the browser has kept about this book: the place that the reader has left, and his marks. */
   kept?: string;
   marks?: string;
   answer?: () => Response;
+  /** Runs before the scripts of the page, and adds what else the browser has. */
+  prepare?: () => void;
 }
 
 /**
@@ -236,7 +281,7 @@ interface Visit {
 export async function openReader(
   t: TestContext,
   chapters: TestChapter[],
-  { query = "?book=physics", kept, marks, answer }: Visit = {},
+  { query = "?book=physics", kept, marks, answer, prepare }: Visit = {},
 ): Promise<OpenReader> {
   const page = openPage(t, READER_PAGE, `${SITE}/read/${query}`);
   if (kept) localStorage.setItem("hf-book:physics", kept);
@@ -248,6 +293,7 @@ export async function openReader(
   const requests = answerFetches(t, answer ?? (() => new Response(zip(bookFiles("Physics", chapters)))));
   const inView = setInLines();
   const colored = addHighlights(t);
+  prepare?.();
   await page.run("reader-init.ts");
   await page.run("reader.ts");
   // Without a book in the address, the page shows its shelf.

@@ -12,9 +12,11 @@ const PICTURE = "\uFFFC"; // The sign of Unicode for an object that stands in a 
 /** Numbers of lines and footnotes, the lines below a title, and what a script has added. */
 const LEFT_OUT =
   "button, .footnote-ref, .footnote-backref, .chapter-meta, .ln, .lnt, .code-block__header, .screen-reader-text";
+/** What scrolls in a box of its own when it is too wide for the page. */
+const SCROLLS = ".table-scroll, .lntable";
 
 /** The part of the text that is in one node: a text node, a picture or a formula. */
-interface Piece {
+export interface Piece {
   node: Text | Element;
   start: number;
   end: number;
@@ -91,6 +93,19 @@ export function boxAt({ pieces }: ChapterText, offset: number): DOMRect | undefi
   return box ?? firstShown(pieces, index + 1)?.boxes[0];
 }
 
+/** Whether the text at a place has a line on the page. It has none while it is folded away. */
+export function isOnPage({ pieces }: ChapterText, offset: number): boolean {
+  const piece = pieces[indexAt(pieces, offset)];
+  return piece !== undefined && boxesOf(piece).length > 0;
+}
+
+/** The element whose lines a node stands in, such as a paragraph. A link within a line does not count. */
+export function blockOf(node: Node): Element | null {
+  let element = node.parentElement;
+  while (element && INLINE.has(element.localName)) element = element.parentElement;
+  return element;
+}
+
 /** The element of a chapter with this ID. Something else on the page can have the same one. */
 export function elementIn(chapter: ParentNode, id: string): HTMLElement | null {
   return [...chapter.querySelectorAll<HTMLElement>("[id]")].find((element) => element.id === id) ?? null;
@@ -135,13 +150,48 @@ export function partIn({ text, pieces }: ChapterText, range: Range): Part | unde
   return from < to ? { from, to } : undefined;
 }
 
-/** Opens every <details> around a place. The title of one is in view without that. */
-export function unfold({ pieces }: ChapterText, offset: number): void {
-  const node = pieces[indexAt(pieces, offset)]?.node ?? null;
-  for (let element = node?.parentElement; element; element = element.parentElement) {
-    if (element.localName !== "details") continue;
-    if (!element.querySelector(":scope > summary")?.contains(node)) element.setAttribute("open", "");
+/** Every <details> that holds the whole part, and folds it away while it is closed. Its title stays in view. */
+export function foldsAround({ pieces }: ChapterText, { from, to }: Part): HTMLDetailsElement[] {
+  const first = pieces[indexAt(pieces, from)]?.node ?? null;
+  const last = pieces[indexAt(pieces, to - 1)]?.node ?? null;
+  const folds: HTMLDetailsElement[] = [];
+  for (let element = first?.parentElement; element; element = element.parentElement) {
+    if (element.localName !== "details" || !element.contains(last)) continue;
+    if (!element.querySelector(":scope > summary")?.contains(first)) folds.push(element as HTMLDetailsElement);
   }
+  return folds;
+}
+
+/** Brings a place into view in what stands around it: opens what folds it away, and scrolls a wide table. */
+export function reveal(text: ChapterText, offset: number): void {
+  for (const fold of foldsAround(text, { from: offset, to: offset + 1 })) fold.open = true;
+  const piece = text.pieces[indexAt(text.pieces, offset)];
+  const element = piece?.node.parentElement;
+  const frame = element?.closest<HTMLElement>(SCROLLS);
+  if (!piece || !element || !frame || !isShown(element)) return;
+  scrollToElement(frame, element);
+  const [line] = linesOf(piece, Math.max(0, offset - piece.start));
+  if (!line) return;
+  const { left, top } = scrolledTo(frame, line);
+  frame.scrollBy({ left: line.left - left, top: line.top - top, behavior: "instant" });
+}
+
+/**
+ * Scrolls a box to an element by its place in the box. The lines of the element do not tell this in
+ * Safari: what is below the part of a table in view has a box in the next column of the page there.
+ */
+function scrollToElement(frame: HTMLElement, element: HTMLElement): void {
+  let left = 0;
+  let top = 0;
+  let part = element;
+  while (part !== frame && frame.contains(part.offsetParent)) {
+    left += part.offsetLeft;
+    top += part.offsetTop;
+    part = part.offsetParent as HTMLElement;
+  }
+  const x = Math.min(left, Math.max(frame.scrollLeft, left + element.offsetWidth - frame.clientWidth));
+  const y = Math.min(top, Math.max(frame.scrollTop, top + element.offsetHeight - frame.clientHeight));
+  frame.scrollTo({ left: x, top: y, behavior: "instant" });
 }
 
 /** The piece that a place is in, or the next one when it is between two. */
@@ -152,14 +202,31 @@ function indexAt(pieces: readonly Piece[], offset: number): number {
 /** The first piece from this one on that has a place on the page. What is folded away has none. */
 function firstShown(pieces: readonly Piece[], index: number): { piece: Piece; boxes: DOMRect[] } | undefined {
   for (const piece of pieces.slice(index)) {
-    const boxes = [...boxesOf(piece)];
+    const boxes = boxesOf(piece);
     if (boxes.length) return { piece, boxes };
   }
   return undefined;
 }
 
-/** The boxes of a piece on the page: one in every line. A text can be measured from a character on. */
-function boxesOf({ node }: Piece, from = 0): Iterable<DOMRect> {
+/**
+ * The boxes of a piece on the page: one in every line. A text can be measured from a character on. What
+ * is out of view in a wide table is on the page of the table, although its line may lie over the next one.
+ */
+function boxesOf(piece: Piece, from = 0): DOMRect[] {
+  const frame = piece.node.parentElement?.closest(SCROLLS);
+  const lines = [...linesOf(piece, from)];
+  return frame ? lines.map((line) => scrolledTo(frame, line)) : lines;
+}
+
+/** Where a line is once the box around it has been scrolled to it. */
+function scrolledTo(frame: Element, { left, top, width, height }: DOMRect): DOMRect {
+  const box = frame.getBoundingClientRect();
+  const x = Math.max(box.left, Math.min(left, box.right - width));
+  const y = Math.max(box.top, Math.min(top, box.bottom - height));
+  return new DOMRect(x, y, width, height);
+}
+
+function linesOf({ node }: Piece, from: number): Iterable<DOMRect> {
   const element = isText(node) ? node.parentElement : node;
   // Chrome has boxes for the text in a closed <details> as well. They lie over what follows it.
   if (!element || !isShown(element)) return [];
