@@ -1,8 +1,7 @@
 {{ define "main" }}
 {{- $homeRSS := site.Home.OutputFormats.Get "rss" -}}
 {{- $homeJSON := site.Home.OutputFormats.Get "jsonfeed" -}}
-{{- $fullTextItems := 0 -}}
-{{- if reflect.IsMap site.Params.rss -}}{{- $fullTextItems = int (index site.Params.rss "fulltextitems" | default 0) -}}{{- end -}}
+{{- $fullTextItems := int (site.Home.Param "rss.fullTextItems" | default 0) -}}
 {{- $blogrollPage := site.GetPage "/blogroll" -}}
 {{- $opml := site.Home.OutputFormats.Get "OPML" -}}
 {{- if and (not $opml) $blogrollPage -}}

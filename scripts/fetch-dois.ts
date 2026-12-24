@@ -15,7 +15,8 @@ const USAGE = `Usage: node scripts/fetch-dois.ts [options]
 
 Ask Rogue Scholar for the DOIs that it has registered for the articles of a site,
 and keep them in a data file. The next build shows them. The blog has to be on
-https://rogue-scholar.org already; without it there is nothing to do.
+https://rogue-scholar.org already, with the address of the site or that of a page on
+it, such as a category; without it there is nothing to do.
 
 Other archives with the same software, such as Zenodo, have no list of blogs. There,
 the command finds the articles by the ORCID iD of their author.
@@ -81,12 +82,12 @@ async function fetchAndSave(options: Options): Promise<string> {
   const { siteUrl, orcid, dataFile } = options;
   const archive = options.service === ROGUE_SCHOLAR ? "Rogue Scholar" : nameOf(options);
   const known = readEntries(dataFile);
-  const blog = orcid ? "" : await blogAt(options);
-  if (!orcid && !blog) return `${archive} has no blog with the address ${siteUrl}, so there are no DOIs to fetch.`;
+  const blogs = orcid ? [] : await blogsOn(options);
+  if (!orcid && !blogs.length) return `${archive} has no blog on ${siteUrl}, so there are no DOIs to fetch.`;
 
   const q = orcid
     ? `metadata.creators.person_or_org.identifiers.identifier:"${orcid}"`
-    : `parent.communities.entries.slug:${blog}`;
+    : `parent.communities.entries.slug:("${blogs.join('" OR "')}")`;
   const found = new Map<string, string>();
   const isNew = (path: string): boolean => known.get(path) !== found.get(path);
   let answers = 0;
@@ -108,18 +109,21 @@ async function fetchAndSave(options: Options): Promise<string> {
     mkdirSync(dirname(dataFile), { recursive: true });
     writeEntries(dataFile, new Map([...known, ...found]));
   }
-  const source = orcid ? `the records of ${orcid}` : `the blog as "${blog}"`;
+  const source = orcid ? `the records of ${orcid}` : `the blog as "${blogs.join('" and "')}"`;
   return `${archive} has ${source}: ${added} new DOI(s), ${known.size} known before.`;
 }
 
-/** The name of the blog with the address of the site, or "". */
-async function blogAt(options: Options): Promise<string> {
+/** The names of the blogs that are registered with the address of the site, or with that of a page on it. */
+async function blogsOn(options: Options): Promise<string[]> {
   const { siteUrl } = options;
-  const site = bareAddress(siteUrl);
-  // The archive finds an address only as it was registered: with a slash at its end, or without it.
-  const blogs = await search(options, "communities", { q: `metadata.website:("${siteUrl}" OR "${siteUrl}/")` });
-  const blog = blogs.find(({ metadata }) => isRecord(metadata) && bareAddress(text(metadata.website)) === site);
-  return text(blog?.slug);
+  // Outside of quotes, * stands for the rest of an address, and other characters could have a meaning as well.
+  const below = `${siteUrl.replace(/[^\w.]/g, "\\$&")}\\/*`;
+  const blogs = await search(options, "communities", { q: `metadata.website:("${siteUrl}" OR ${below})` });
+  const isHere = ({ metadata }: Fields): boolean => {
+    const address = isRecord(metadata) ? text(metadata.website) : "";
+    return bareAddress(address) === bareAddress(siteUrl) || pathOf(address, siteUrl) !== "";
+  };
+  return blogs.filter(isHere).map(({ slug }) => text(slug));
 }
 
 /** The paths of an article on the site, each with the DOI of the article. */

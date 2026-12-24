@@ -394,9 +394,22 @@ The theme knows the licenses of [Creative Commons](https://creativecommons.org/s
   url = "/terms/"
 ```
 
-The license is in the footer, unless your site has a `copyright`, which takes its place. The head of each page and its JSON-LD name it for programs, and so do the RSS feed, `llms.txt`, the [copies in Markdown](#a-copy-of-each-page-in-markdown-markdowncopy), and the [EPUB books](#opt-in-epub-3-series-books-paramsepub).
+The footer of a page has its license, unless your site has a `copyright`, which takes its place. The head of each page and its JSON-LD name it for programs, and so do the RSS feed, `llms.txt`, the [copies in Markdown](#a-copy-of-each-page-in-markdown-markdowncopy), and the [EPUB books](#opt-in-epub-3-series-books-paramsepub).
 
-An article with other terms has a `license` in its front matter, and shows it below the text. `license: false` takes the license of the site away from it.
+An article with other terms has a `license` in its front matter. `license: false` takes the license of the site away from it.
+
+A category can have a license for its articles. It stands in the front matter of the page of the category, such as `content/categories/research/_index.md`:
+
+```yaml
+---
+title: Research
+license: CC BY 4.0
+---
+```
+
+Each article of the category has this license then, except for those with a `license` of their own. If two categories of an article have different licenses, the article needs one of its own, and Hugo warns you about it.
+
+Wherever a license differs from that of the site, the article shows it below the text as well, and the feeds name it.
 
 ### The DOI of an Article (`doi`)
 
@@ -408,7 +421,11 @@ doi: "10.5281/zenodo.1234567"
 
 The article shows it below the text, and [**Cite this page**](#bibtex-citation-box-cite-this-page) names it in place of the address and in the BibTeX entry. Reference managers read it in `<meta name="citation_doi">`, and other programs in `<link rel="cite-as">`, the JSON-LD, and the RSS feed.
 
-[Rogue Scholar](https://rogue-scholar.org/) is a free archive for blogs about science. It registers a DOI for each article and keeps the full text. For this it needs a feed with the full text, texts under CC BY, and [a short form](https://rogue-scholar.org/faq) that you fill in once. After that, this command gets the DOIs, and no article needs one in its front matter:
+[Rogue Scholar](https://rogue-scholar.org/) is a free archive for blogs about science. It registers a DOI for each article and keeps the full text. For this it needs a feed with the full text, texts under CC BY, and [a short form](https://rogue-scholar.org/faq) that you fill in once.
+
+A part of your site can be a blog there as well, such as a category or a section: name the address of its page in the form. Only this part needs [CC BY](#the-license-of-an-article-license) and [a feed with the full text of all articles](#json-feed-11--configurable-rss-paramsrss) then.
+
+After that, this command gets the DOIs, and no article needs one in its front matter:
 
 ```bash
 node themes/hello-friend-ng-hz/scripts/fetch-dois.ts --site-url https://example.com
@@ -424,7 +441,7 @@ Run it before Hugo. It writes `data/dois.json`, where each DOI stands beside the
 
 A blog that is not registered gets no file. If the service does not answer, the command fails, and the file stays as it is.
 
-Rogue Scholar takes only whole blogs, and only under CC BY. Other archives take single articles, also under the other licenses of Creative Commons: [Zenodo](https://zenodo.org/) those about research, and [Knowledge Commons Works](https://works.hcommons.org/) also others. This command puts articles of your built site there, each with its light [PDF](#per-page-light--dark-pdf-export) and its [copy in Markdown](#a-copy-of-each-page-in-markdown-markdowncopy):
+Other archives take single articles, also under the other licenses of Creative Commons: [Zenodo](https://zenodo.org/) those about research, and [Knowledge Commons Works](https://works.hcommons.org/) also others. This command puts articles of your built site there, each with its light [PDF](#per-page-light--dark-pdf-export) and its [copy in Markdown](#a-copy-of-each-page-in-markdown-markdowncopy):
 
 ```bash
 export INVENIO_TOKEN=...  # a token from the settings of your account there
@@ -1720,6 +1737,15 @@ Enable JSON Feed 1.1 (`layouts/home.jsonfeed.json`) alongside RSS (`layouts/_def
   # fullText = false     # only a summary of every entry
   # fullTextItems = 20   # full text for the latest 20 entries of each feed, a summary for the others
 ```
+
+A single feed can have settings of its own. They stand in `rss` in the front matter of its page, such as `content/categories/research/_index.md`:
+
+```yaml
+rss:
+  fullTextItems: 0 # full text for every entry
+```
+
+A JSON feed has the full text of each entry, so it ends after the latest 20, or after as many as the site has for its RSS feeds (`services.rss.limit`). Without such a limit, a `fullTextItems` of 0 gives it every entry.
 
 - `layouts/_default/rss.xml` attaches `static/rss.xsl` for readable browser previews, emits full-text `<content:encoded>` alongside `<description>` (for the latest entries only if `fullTextItems` says how many, so that a site with hundreds of long posts can keep all of them in a small feed), filters the home feed to configured content sections (`content-sections.html`), sorts items by `publishDate`, `date`, or `lastmod` (also accepting `byDate` / `byLastmod`), and emits multi-author `<dc:creator>` elements.
 - The text in RSS and JSON feeds has no line numbers and no elements for the colors of code, which mean nothing without the theme's styles. With `noClasses = true` the colors are part of the text, and stay.
