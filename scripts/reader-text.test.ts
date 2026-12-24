@@ -14,7 +14,7 @@ import {
   partIn,
   rangeOf,
   readText,
-  unfold,
+  reveal,
 } from "../assets/js/lib/reader/text.ts";
 import { find, openPage } from "./test-support/page.ts";
 import { addPopovers } from "./test-support/popover.ts";
@@ -131,10 +131,68 @@ test("what is folded away counts as what comes after it", (t) => {
   const next = chapter.text.indexOf("klm");
   assert.equal(boxAt(chapter, hidden)?.top, boxAt(chapter, next)?.top);
   assert.equal(firstInView(chapter, ({ bottom }) => bottom <= 6 * LINE), 60);
-  unfold(chapter, chapter.text.indexOf("More"));
+  reveal(chapter, chapter.text.indexOf("More"));
   assert.equal(find("details").hasAttribute("open"), false, "the title is in view");
-  unfold(chapter, hidden);
+  reveal(chapter, hidden);
   assert.equal(find("details").hasAttribute("open"), true);
+});
+
+test("a word that a wide table hides is on the page of the table, which scrolls to it", (t) => {
+  const row = "<table><tr><td>near</td><td>far</td></tr></table>";
+  const chapter = openChapter(t, `<div class="table-scroll">${row}</div><p>after</p>`);
+  const table = find(".table-scroll");
+  /** Where the words are, in pixels from the left. The page has room for 200 of them. */
+  const columns: Record<string, number> = { near: 0, far: 400, after: 0 };
+  Object.assign(Range.prototype, {
+    getClientRects(this: Range) {
+      const { startContainer: words } = this;
+      const left = (columns[words.textContent ?? ""] ?? 0) - (table.contains(words) ? table.scrollLeft : 0);
+      return [new DOMRect(left, 0, 50, LINE)];
+    },
+  });
+  Object.assign(Element.prototype, { getBoundingClientRect: () => new DOMRect(0, 0, 200, 2 * LINE) });
+  const placeOf = (words: string): number => chapter.text.indexOf(words);
+  const lefts = (): (number | undefined)[] =>
+    ["near", "far", "after"].map((words) => boxAt(chapter, placeOf(words))?.left);
+
+  assert.deepEqual(lefts(), [0, 150, 0]);
+  assert.equal(firstInView(chapter, ({ left }) => left < 0), placeOf("near"));
+  reveal(chapter, placeOf("after"));
+  assert.equal(table.scrollLeft, 0);
+  reveal(chapter, placeOf("far"));
+  assert.equal(table.scrollLeft, 250);
+  assert.deepEqual(lefts(), [0, 150, 0]);
+  assert.equal(firstInView(chapter, ({ left }) => left < 0), placeOf("near"), "it has not left the page");
+  reveal(chapter, placeOf("near"));
+  assert.equal(table.scrollLeft, 0);
+});
+
+test("a row below the part of a table in view is found by its place in the table", (t) => {
+  const words = ["one", "two", "three", "four"];
+  const rows = words.map((word) => `<tr><td>${word}</td></tr>`).join("");
+  const chapter = openChapter(t, `<div class="table-scroll"><table>${rows}</table></div>`);
+  const table = find(".table-scroll");
+  // There is room for two rows. Safari gives the ones below them a box in the next column of the page.
+  const height = 2 * LINE;
+  Object.defineProperties(table, { clientWidth: { value: 200 }, clientHeight: { value: height } });
+  for (const [row, cell] of [...table.querySelectorAll("td")].entries()) {
+    const sizes = { offsetParent: table, offsetTop: row * LINE, offsetWidth: 50, offsetHeight: LINE };
+    for (const [name, value] of Object.entries(sizes)) Object.defineProperty(cell, name, { value });
+  }
+  Object.assign(Range.prototype, {
+    getClientRects(this: Range) {
+      const top = words.indexOf(this.startContainer.textContent ?? "") * LINE - table.scrollTop;
+      return [top < height ? new DOMRect(0, top, 50, LINE) : new DOMRect(240, top - height, 50, LINE)];
+    },
+  });
+  Object.assign(Element.prototype, { getBoundingClientRect: () => new DOMRect(0, 0, 200, height) });
+  const scrolledTo = (word: string): number[] => {
+    reveal(chapter, chapter.text.indexOf(word));
+    return [table.scrollLeft, table.scrollTop];
+  };
+  assert.deepEqual(scrolledTo("four"), [0, 2 * LINE]);
+  assert.deepEqual(scrolledTo("three"), [0, 2 * LINE], "this row is in view already");
+  assert.deepEqual(scrolledTo("one"), [0, 0]);
 });
 
 test("a chapter without text has one place", (t) => {

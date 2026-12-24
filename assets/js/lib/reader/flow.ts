@@ -2,7 +2,7 @@
 // know the first place in view and keep it there when the text gets another size.
 
 import { append } from "../dom.ts";
-import { boxAt, type ChapterText, firstInView, unfold } from "./text.ts";
+import { boxAt, type ChapterText, firstInView, reveal } from "./text.ts";
 
 /** A place in the text of a chapter, or one of its ends. */
 export type Target = number | "start" | "end";
@@ -85,7 +85,7 @@ export function scrollingFlow({ bar, text: box, foot }: Frame, onMove: () => voi
 
   const goTo = (target: Target): void => {
     const isStart = target === "start" || (typeof target === "number" && target <= (text.pieces[0]?.start ?? 0));
-    if (typeof target === "number") unfold(text, target);
+    if (typeof target === "number") reveal(text, target);
     const line = typeof target === "number" ? boxAt(text, target) : undefined;
     let top = isStart ? 0 : document.documentElement.scrollHeight;
     if (line && !isStart) top = window.scrollY + line.top - edge() - MARGIN;
@@ -260,7 +260,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     if (target === "end") return turnTo(count - 1);
     place = target === "start" ? 0 : target;
     selected = undefined;
-    unfold(text, place);
+    reveal(text, place);
     layOut();
   };
 

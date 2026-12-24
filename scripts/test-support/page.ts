@@ -18,6 +18,7 @@ const BROWSER_NAMES = [
   "Node",
   "NodeFilter",
   "Range",
+  "DOMRect",
   "Element",
   "HTMLElement",
   "HTMLIFrameElement",
