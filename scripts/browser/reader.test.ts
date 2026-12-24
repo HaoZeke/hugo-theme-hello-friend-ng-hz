@@ -166,9 +166,9 @@ const settle = async (withPictures = false): Promise<void> => {
   const math = document.querySelector<HTMLTemplateElement>("template[data-reader-math]")?.content;
   if (math?.querySelector('#MathJax-script[src^="/"]')) {
     while (document.querySelector(".reader-tex:not(:has(mjx-container))")) await frames(1);
-    await frames(2); // The browser asks for the fonts of the formulas when it has them on the page.
   }
-  await document.fonts.ready;
+  await frames(2); // The browser asks for the fonts of a text or a formula when it has that on the page.
+  while (document.fonts.status === "loading") await frames(1); // Older versions of Safari are "ready" all the time.
   await frames(3);
 };
 
@@ -474,6 +474,19 @@ for (const { name, title } of books) {
     assert.deepEqual((await Promise.all(LOOKS.map(checkLook))).flat(), []);
   });
 }
+
+test("a narrow page has a width for its column, without which Safari before 26.2 makes no pages", async (t) => {
+  const [book] = books;
+  if (!book) return skip(t, "book to read");
+  const tab = await openTab(t, 390, 844);
+  await openBook(tab, book.name);
+  const { columnCount, columnWidth } = await tab.run(() => {
+    const { columnCount, columnWidth } = getComputedStyle(document.querySelector("[data-reader-text]") ?? document.body);
+    return { columnCount, columnWidth };
+  });
+  assert.equal(columnCount, "1");
+  assert.notEqual(columnWidth, "auto");
+});
 
 /** The places in a chapter and the links to places in the book, each as the name of a chapter and an ID. */
 const findLinks = (): { places: string[]; links: string[] } => {
@@ -1175,6 +1188,31 @@ test("a picture has come before the reader turns to its page", async (t) => {
   assert.equal(await tab.run(() => window.isInView(document.querySelector("#last-picture"))), false);
   await tab.press("ArrowRight");
   assert.equal(await tab.run(() => window.isInView(document.querySelector("#last-picture"))), true);
+});
+
+test("the pages are counted again when the fonts come after the text", async (t) => {
+  const other = await openTab(t);
+  if (!(await findChapter(other, ({ pages }) => pages > 4))) return skip(t, "chapter of several pages");
+  const address = await other.run(() => location.href);
+
+  const tab = await openTab(t);
+  const letCome = await tab.holdFonts();
+  await tab.go(address, "begun");
+  await tab.until(() => document.querySelector('[data-reader][data-state="open"]') !== null);
+  /** Lets letters that are much wider stand in for those that are missing. Returns whether some are. */
+  const widen = (): boolean => {
+    const text = document.querySelector<HTMLElement>("[data-reader-text]") ?? document.body;
+    text.style.fontFamily = `${getComputedStyle(text).fontFamily.split(",")[0]}, monospace`;
+    document.dispatchEvent(new Event("mathjax:typeset")); // The pages are counted again then.
+    return document.fonts.status === "loading";
+  };
+  if (!(await tab.run(widen))) return skip(t, "web font in its books");
+  const { pages: before } = await tab.run(findPlace);
+  await letCome();
+  await waitForBook(tab);
+  const { pages } = await tab.run(findPlace);
+  assert.notEqual(pages, before, "the letters of the web font need as much room");
+  assert.equal((await tab.run(lookAtPages)).last, pages);
 });
 
 test("no page is missing when the pictures do not come", async (t) => {

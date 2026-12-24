@@ -2,6 +2,8 @@
 // know the first place in view and keep it there when the text gets another size.
 
 import { append } from "../dom.ts";
+import { fontWaiter } from "../fonts.ts";
+import { updateFormulas } from "../scroll-regions.ts";
 import { keepHeadings } from "./headings.ts";
 import { boxAt, type ChapterText, firstInView, reveal } from "./text.ts";
 
@@ -170,6 +172,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     end.hidden = false;
     count = Math.max(1, Math.ceil(columns / perPage));
     end.style.insetInlineStart = `${count * step - gap - 1}px`;
+    awaitFonts();
   };
   const start = (): number => view.getBoundingClientRect().left;
   const pageOf = (line: DOMRect): number => Math.floor((line.left - start() + view.scrollLeft + TOLERANCE) / step);
@@ -267,7 +270,10 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   // image that has not come.
   for (const type of ["load", "error"]) box.addEventListener(type, refresh, { capture: true, signal });
   document.addEventListener("mathjax:typeset", refresh, { signal });
-  document.fonts?.addEventListener("loadingdone", refresh, { signal });
+  const awaitFonts = fontWaiter(() => {
+    updateFormulas(); // A formula can fit into its line now, or need a box to scroll in.
+    refresh();
+  }, signal);
   // The words that the browser has found stay in view while its search bar takes room from the page.
   document.addEventListener("selectionchange", findSelected, { signal });
   view.addEventListener("scroll", followScroll, { passive: true, signal });
