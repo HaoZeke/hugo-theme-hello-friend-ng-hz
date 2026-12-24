@@ -33,7 +33,10 @@ export interface Tab {
   /** The names that a screen reader has for the elements with a role, such as "heading". */
   namesOf(role: string): Promise<string[]>;
   /** Waits until a function that runs in the page returns true. */
-  until<Args extends unknown[]>(isTrue: (...args: Args) => boolean, ...args: Args): Promise<void>;
+  until<Args extends unknown[]>(
+    isTrue: (...args: Args) => boolean | Promise<boolean>,
+    ...args: Args
+  ): Promise<void>;
   press(key: keyof typeof KEYS, options?: { ctrlKey?: boolean }): Promise<void>;
   /** Enters text where the focus is. */
   type(text: string): Promise<void>;
@@ -303,7 +306,11 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
     },
     resize: (width, height = 800) =>
       call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false }),
-    block: (patterns) => call("Network.setBlockedURLs", { urls: patterns }),
+    block: async (patterns) => {
+      // A service worker could have the file already.
+      await call("Network.setBypassServiceWorker", { bypass: patterns.length > 0 });
+      await call("Network.setBlockedURLs", { urls: patterns });
+    },
     holdScripts: async (isHeld) => {
       const held: string[] = [];
       let isHolding = true;
@@ -313,8 +320,9 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
         if (isHolding && isHeld(address)) held.push(requestId);
         else void letGo(requestId);
       };
-      // A script from the cache would come without a request.
+      // A script from the cache, or from a service worker, would come without a request.
       await call("Network.setCacheDisabled", { cacheDisabled: true });
+      await call("Network.setBypassServiceWorker", { bypass: true });
       await call("Fetch.enable", { patterns: [{ resourceType: "Script" }] });
       return async () => {
         isHolding = false;
