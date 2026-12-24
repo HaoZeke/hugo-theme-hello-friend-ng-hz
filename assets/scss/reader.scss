@@ -1148,12 +1148,7 @@ $boxes: ".code-block, blockquote, .alert, .sidenote";
       }
     }
 
-    // js/lib/reader/chapter.ts puts the end of a word together with the number of its footnote.
-    .reader__tie {
-      white-space: nowrap;
-    }
-
-    // It also puts every formula into an element of its own.
+    // js/lib/reader/chapter.ts puts every formula into an element of its own.
     .reader-tex:has(> mjx-container[display="true"]) {
       display: block;
       max-inline-size: 100%;

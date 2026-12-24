@@ -367,10 +367,6 @@ const lookAtPages = (): { cut: string[]; alone: string[]; last: number } => {
     }
   }
 
-  for (const tie of text.querySelectorAll(".reader__tie")) {
-    if (tie.getClientRects().length !== 1) cut.push(`${tie.textContent} (the number of a footnote without its word)`);
-  }
-
   const HEADINGS = "h2, h3, h4, h5, h6, dt, summary, .chapter-header, .code-tabs__label, .table-caption";
   const ABOVE = `${HEADINGS}, .code-block__header, .alert__title, .alert-heading`;
   const BOXES = ".code-block, .highlight, pre, blockquote, .alert, .sidenote";
