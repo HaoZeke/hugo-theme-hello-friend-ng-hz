@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.16.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.15.2..v4.16.0) - 2026-12-24
+#### Features
+- (**fonts**) load only the part of the code font that a page needs - ([f9e5626](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f9e5626c462d82db9eac5e4d88a80a1706d18730)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**fonts**) describe the code font in two parts - ([aafc7a2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/aafc7a24a55c0575ed00de7459072fc19e2807f1)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**fonts**) check which part of the code font a page loads - ([40b03b3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/40b03b30e395c704e2fd3ba87091282b128a9a26)) - [@HaoZeke](https://github.com/HaoZeke)
+#### CI & Automation
+- (**fonts**) cut the fonts again and compare the parts - ([7b79ca1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7b79ca1fa42eb25115c95648aa7794d1d6ff264e)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.15.2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.15.1..v4.15.2) - 2026-12-24
 #### Bug Fixes
 - (**quotes**) leave no empty line around a verse or the title of a note - ([58c4116](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/58c4116ff4c08855a973e450e5f8447be2300017)) - [@HaoZeke](https://github.com/HaoZeke)
