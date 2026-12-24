@@ -157,3 +157,27 @@ other = "Table des matières"
 [wordCount]
 one   = "Un Mot"
 other = "{{ .Count }} Mots"
+
+
+# Reading without a connection
+#
+[offlineNotice]
+other = "Cette page ne peut pas être chargée sans connexion."
+
+[offlineRetry]
+other = "Réessayer"
+
+[offlineIntro]
+other = "Les articles que vous ouvrez restent dans ce navigateur, pour que vous puissiez les relire sans connexion."
+
+[offlineList]
+other = "Articles dans ce navigateur"
+
+[offlineEmpty]
+other = "Il n'y a encore aucun article dans ce navigateur."
+
+[offlineRemove]
+other = "Supprimer tous les articles"
+
+[offlineNeedsScript]
+other = "Cette liste nécessite JavaScript."

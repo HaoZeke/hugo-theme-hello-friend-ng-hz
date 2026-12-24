@@ -1,0 +1,18 @@
+{{- /*
+  Returns the address of the service worker that keeps articles for reading without a connection
+  ([params.offline]), or "" when no page starts it.
+  A browser keeps the worker of a site even when the file is gone. So a site that sets "enable = false"
+  gets a worker that removes what the other one has stored, and then itself.
+  "hugo server" gets none: every site that somebody writes has the same address there.
+*/ -}}
+{{- $address := "" -}}
+{{- if and (isset site.Params "offline") (not hugo.IsServer) -}}
+  {{- $isOn := partial "integration-enabled.html" site.Params.offline -}}
+  {{- $script := resources.Get (cond $isOn "js/service-worker.ts" "js/service-worker-removal.ts") -}}
+  {{- /* It answers for the pages below its own folder, and browsers look for a new version at the same address. */ -}}
+  {{- $worker := $script | js.Build (dict "targetPath" "sw.js" "minify" true "target" "es2020") -}}
+  {{- /* Hugo publishes the file when a template asks for its address. */ -}}
+  {{- $published := $worker.RelPermalink -}}
+  {{- if $isOn }}{{ $address = $published }}{{ end -}}
+{{- end -}}
+{{- return $address -}}
