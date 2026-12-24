@@ -17,6 +17,7 @@
     a {
       display: inline-flex;
       align-items: center;
+      column-gap: 0.3em; // A space next to the arrow has no width here.
       min-block-size: var(--touch-target);
       padding-block: 0.3rem;
       color: var(--link);
@@ -30,6 +31,24 @@
 
     > span {
       margin-inline-end: auto;
+    }
+
+    // Where all of it does not fit into one line, the lines must not depend on the font. Otherwise the
+    // article jumps when the web font comes.
+    @container post (max-width: 36rem) {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      justify-items: start;
+
+      > span,
+      > [rel="next"] {
+        justify-self: end;
+        margin-inline: 0;
+      }
+
+      > [rel="next"] {
+        grid-column: 2;
+      }
     }
   }
 

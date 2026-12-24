@@ -80,6 +80,16 @@ const boxesOf = async (): Promise<number[][]> => {
   });
 };
 
+/** The fonts for formulas that a page names in its head, and how many of them it uses. */
+const fontsOf = async (): Promise<{ named: string[]; used: number }> => {
+  const fonts = await document.fonts.ready;
+  const links = document.querySelectorAll<HTMLLinkElement>('link[rel="preload"][as="font"]');
+  return {
+    named: [...links].map(({ href }) => href).filter((address) => /mathjax/i.test(address)),
+    used: [...fonts].filter(({ family, status }) => /MJX/.test(family) && status === "loaded").length,
+  };
+};
+
 /** Puts the TeX of the formulas back, and lets MathJax draw them here. The reader of books has its scripts. */
 const drawAgain = async (): Promise<void> => {
   const answer = await fetch("/read/");
@@ -106,6 +116,9 @@ test("formulas from the build need no script, and look as MathJax draws them in 
   const tab = await openArticle(t, built);
   await checkFormulas(t, tab);
   assert.deepEqual(tab.requests.filter((address) => /mathjax.*\.js/i.test(address)), []);
+  const { named, used } = await tab.run(fontsOf);
+  assert.equal(used, named.length);
+  assert.deepEqual(tab.requests.filter((address) => /mathjax.*\.woff2/i.test(address)).sort(), named.sort());
 
   const measure = async (): Promise<number[][]> => {
     const boxes: number[][] = [];

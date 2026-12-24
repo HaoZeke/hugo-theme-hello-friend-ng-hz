@@ -42,7 +42,9 @@ const outline = (html: string): string =>
     return / display="true"/.test(formula) ? `[[${tex}]]` : `[${tex}]`;
   });
 
-const linkIn = (html: string): string => /<link id="formula-styles"[^>]*>/.exec(html)?.[0] ?? "";
+/** The links to the fonts of the formulas and to their styles. */
+const linksIn = (html: string): string =>
+  /(?:<link rel="preload"[^>]*>)*<link id="formula-styles"[^>]*>/.exec(html)?.[0] ?? "";
 const textOf = (html: string): string => html.replace(/<[^>]*>/g, "");
 
 test("a formula takes the place of its TeX, and every other byte of the page stays", (t) => {
@@ -60,11 +62,11 @@ test("a formula takes the place of its TeX, and every other byte of the page sta
   assert.equal(stdout, "Drew 5 formulas on 2 pages\n");
 
   const drawn = read("index.html");
-  const link = linkIn(drawn);
-  assert.ok(link && drawn.startsWith(HEAD + link));
+  const links = linksIn(drawn);
+  assert.ok(links && drawn.startsWith(HEAD + links));
   const processed = ignored.replace(raw`\(f\)`, "[f]").replace(raw`\$`, "<span>$</span>");
-  assert.equal(outline(drawn.replace(link, "")), page(after + code + processed, ""));
-  assert.equal(read("code/index.html"), page(code, "")); // It needs no styles.
+  assert.equal(outline(drawn.replace(links, "")), page(after + code + processed, ""));
+  assert.equal(read("code/index.html"), page(code, "")); // It needs no styles and no fonts.
   assert.equal(read("other/index.html"), page(before, ""));
   assert.match(read("read/index.html"), /<template data-reader-math><script/);
 
@@ -72,11 +74,11 @@ test("a formula takes the place of its TeX, and every other byte of the page sta
   assert.equal(read("index.html"), drawn);
 });
 
-test("the styles are in one file, with the size of the formulas and the fonts of the site", (t) => {
+test("the styles are in one file, and each page asks first for the fonts that it needs", (t) => {
   const { site, read, stderr } = draw(t, {
     "a/index.html": page(raw`<p>\(x\)</p>`),
     "b/index.html": page(raw`<p>\(\mathbb{R}\)</p>`, scripts("/blog/")),
-    "c/d/index.html": page(raw`<p>\(\sqrt{x}\)</p>`, scripts("../../")),
+    "c/d/index.html": page(raw`<p>\(\sqrt{x} = y\)</p>`, scripts("../../")),
     "e/index.html": page(raw`<p>\[\int x\]</p>`, scripts("https://example.com/blog/")),
   });
   assert.equal(stderr, "");
@@ -85,19 +87,24 @@ test("the styles are in one file, with the size of the formulas and the fonts of
   const css = read(`css/${name}`);
   const digest = createHash("sha256").update(css).digest();
   assert.equal(name, `formulas.${digest.toString("hex")}.css`);
-  const link = (root: string): string =>
+  const folder = "mathjax/abc/mathjax-newcm-font/chtml/woff2";
+  const links = (root: string, ...fonts: string[]): string =>
+    fonts
+      .map((font) => `${root}${folder}/mjx-ncm-${font}.woff2`)
+      .map((font) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="${font}">`)
+      .join("") +
     `<link id="formula-styles" rel="stylesheet" href="${root}css/${name}" ` +
     `integrity="sha256-${digest.toString("base64")}">`;
-  assert.equal(linkIn(read("a/index.html")), link("/"));
-  assert.equal(linkIn(read("b/index.html")), link("/blog/"));
-  assert.equal(linkIn(read("c/d/index.html")), link("../../"));
-  assert.equal(linkIn(read("e/index.html")), link("https://example.com/blog/"));
+  assert.equal(linksIn(read("a/index.html")), links("/", "zero", "n"));
+  assert.equal(linksIn(read("b/index.html")), links("/blog/", "zero", "n", "ds"));
+  assert.equal(linksIn(read("c/d/index.html")), links("../../", "zero", "brk", "n"));
+  assert.equal(linksIn(read("e/index.html")), links("https://example.com/blog/", "zero", "n", "lo"));
 
   assert.match(css, /^mjx-container\[jax="CHTML"\] \{\n {2}font-size: 2\.\d+ex;\n\}\n/);
   for (const part of ["mjx-msqrt", "mjx-c211D", "NCM-LO"]) assert.ok(css.includes(part), part);
   assert.doesNotMatch(css, /file:/);
   const fonts = new Set([...css.matchAll(/url\("([^"]*)\/[^/"]+\.woff2"\)/g)].map((match) => match[1]));
-  assert.deepEqual([...fonts], ["../mathjax/abc/mathjax-newcm-font/chtml/woff2"]);
+  assert.deepEqual([...fonts], [`../${folder}`]);
 });
 
 test("equations have numbers and references, and each page has its own", (t) => {
@@ -135,7 +142,9 @@ test("the settings of a site and the fonts of another host count as they do in a
   });
   assert.deepEqual({ status, stderr }, { status: 0, stderr: "" });
   const html = read("index.html");
-  assert.equal(outline(html.replace(linkIn(html), "")), page(raw`<p>[\ice] \(x\)</p>`, ""));
+  const links = linksIn(html);
+  assert.equal(outline(html.replace(links, "")), page(raw`<p>[\ice] \(x\)</p>`, ""));
+  assert.match(links, /^<link rel="preload"[^>]* crossorigin href="https:\/\/unpkg\.com\/@mathjax\/[^"]*zero\.woff2">/);
   assert.match(html, /<mn>2<\/mn>/);
   const css = read(`css/${readdirSync(join(site, "css"))[0]}`);
   assert.ok(css.startsWith('mjx-container[jax="CHTML"] {\n  font-size: 1.5em;\n}\n'));
