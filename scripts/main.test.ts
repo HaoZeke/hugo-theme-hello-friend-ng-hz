@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
-import { click, expectElement, find, openPage, resize, settle } from "./test-support/page.ts";
+import { click, expectElement, find, loadFont, openPage, resize, settle } from "./test-support/page.ts";
 
 const TABLES = `
   <main><div class="post-content">
@@ -76,15 +76,14 @@ test("a formula that was drawn with the site is a stop for the keyboard only whi
 
 test("a formula is measured again when its letters have come", async (t) => {
   const page = openPage(t, `<main><div class="post-content"><p><mjx-container></mjx-container></p></div></main>`);
-  const fonts = new window.EventTarget();
-  Object.defineProperty(document, "fonts", { value: fonts });
+  const font = loadFont();
   await page.run("main.ts");
   const formula = find("mjx-container");
   resize(formula, { clientWidth: 41, scrollWidth: 43 }); // The letters of another font stand in for them.
   document.dispatchEvent(new Event("mathjax:typeset"));
   assert.equal(formula.classList.contains("is-wide"), true);
   resize(formula, { scrollWidth: 41 });
-  fonts.dispatchEvent(new Event("loadingdone"));
+  await font.come();
   assert.equal(formula.classList.contains("is-wide"), false);
 });
 
