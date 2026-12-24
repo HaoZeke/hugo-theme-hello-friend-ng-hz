@@ -1,0 +1,146 @@
+// Firefox and WebKit, the engine of Safari, driven by Playwright with real key presses and clicks. Its tabs
+// can do what the tests of the reader need.
+
+import { setTimeout as pause } from "node:timers/promises";
+import type { Browser, Route } from "playwright";
+import type { Tab as ChromeTab } from "./chrome.ts";
+import { type AnyTab, pointOn, waitIn } from "./driver.ts";
+
+/** What a test can do with a tab of each browser. Chrome can also keep scripts back. */
+export type Tab = Omit<ChromeTab, "holdScripts" | "collectGarbage">;
+
+export interface Engine {
+  /** Opens a tab that shares no storage and no cache with the others. */
+  openTab(): Promise<Tab>;
+  close(): Promise<void>;
+}
+
+/** What the browsers say about files that did not come, and Firefox about pages that do not fade into each other. */
+const EXPECTED =
+  /Failed to load|downloadable font|NetworkError|Cross-Origin Request|None of the .sha384|Skipped ViewTransition/i;
+
+/** A page hears of the mouse a little later than of a key, in milliseconds. */
+const DELAY = 60;
+
+/** Starts "firefox" or "webkit" for one site. */
+export async function startEngine(name: string, origin: string): Promise<Engine> {
+  const engines = await import("playwright"); // The tests in Chrome do without it.
+  if (name !== "firefox" && name !== "webkit") throw new Error(`The tests know no engine with the name ${name}`);
+  const browser = await engines[name].launch();
+  return { openTab: () => openTab(origin, browser), close: () => browser.close() };
+}
+
+async function openTab(origin: string, browser: Browser): Promise<Tab> {
+  // Playwright sees no request that a service worker answers.
+  const context = await browser.newContext({ hasTouch: true, serviceWorkers: "block" });
+  // Nothing but the site can be reached. The tests do not depend on other services, and visits are not
+  // counted anywhere.
+  await context.route((url) => url.protocol.startsWith("http") && url.origin !== origin, (route) => route.abort());
+  // While one page fades into the next, a picture of both lies over them and takes the clicks.
+  await context.addInitScript(() => {
+    window.addEventListener("pagereveal", ({ viewTransition }) => {
+      viewTransition?.ready.catch(() => {}); // It is never ready then, which is no mistake.
+      viewTransition?.skipTransition();
+    });
+  });
+  const page = await context.newPage();
+  const requests: string[] = [];
+  const problems: string[] = [];
+  page.on("request", (request) => requests.push(request.url()));
+  page.on("pageerror", ({ message, stack }) => problems.push(`${message}\n${stack}`));
+  page.on("console", (message) => {
+    if (message.type() === "error" && !EXPECTED.test(message.text())) problems.push(message.text());
+  });
+
+  const run: AnyTab["run"] = (code, ...args) => page.evaluate<any>(`(${code})(...${JSON.stringify(args)})`);
+  const addressOf = (path: string): string => new URL(path, origin).href;
+
+  return {
+    requests,
+    problems,
+    reloads: [], // Only Chrome says why it has not kept a page.
+    run,
+    until: waitIn(run),
+    namesOf: async (role) => {
+      // Playwright finds elements by a name, but does not tell it. So their role stands for the names here.
+      const all = page.getByRole(role as Parameters<typeof page.getByRole>[0]);
+      const nameless = page.getByRole(role as Parameters<typeof page.getByRole>[0], { name: /^\s*$/ });
+      const [count, without] = await Promise.all([all.count(), nameless.count()]);
+      return Array.from({ length: count }, (_, index) => (index < without ? "" : role));
+    },
+    // A page that has loaded has been painted as well.
+    go: async (path, stage) => {
+      await page.goto(addressOf(path), { waitUntil: stage === "begun" ? "commit" : "load" });
+    },
+    back: () => run(() => history.back()),
+    press: (key, { ctrlKey = false } = {}) =>
+      page.keyboard.press(`${ctrlKey ? "Control+" : ""}${key === " " ? "Space" : key}`),
+    type: (text) => page.keyboard.insertText(text),
+    click: async (selector) => {
+      const { x, y } = await pointOn(run, selector);
+      await page.mouse.click(x, y);
+      await pause(DELAY);
+    },
+    hover: async (selector) => {
+      const { x, y } = await pointOn(run, selector);
+      await page.mouse.move(x, y);
+    },
+    wheel: async (selector, down) => {
+      const { x, y } = await pointOn(run, selector);
+      await page.mouse.move(x, y);
+      await page.mouse.wheel(0, down);
+    },
+    drag: async (from, to) => {
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(to.x, to.y);
+      await page.mouse.up();
+      await pause(DELAY);
+    },
+    swipe: async ({ x, y }, right) => {
+      if (!right) {
+        await page.touchscreen.tap(x, y);
+        return pause(DELAY);
+      }
+      // Playwright has no finger that moves. So the page gets the events of one.
+      await run(
+        (fromX, fromY, by) => {
+          const target = document.elementFromPoint(fromX, fromY) ?? document.body;
+          const send = (type: string, clientX: number): void => {
+            const finger = { pointerId: 7, pointerType: "touch", isPrimary: true, bubbles: true, cancelable: true };
+            target.dispatchEvent(new PointerEvent(type, { ...finger, clientX, clientY: fromY }));
+          };
+          send("pointerdown", fromX);
+          for (const share of [0.25, 0.5, 0.75, 1]) send("pointermove", fromX + share * by);
+          send("pointerup", fromX + by);
+        },
+        x,
+        y,
+        right,
+      );
+    },
+    resize: (width, height = 800) => page.setViewportSize({ width, height }),
+    block: async (patterns) => {
+      if (!patterns.length) await page.unrouteAll();
+      for (const pattern of patterns) await page.route(`**/${pattern}`, (route) => route.abort());
+    },
+    holdFonts: async () => {
+      const held: Route[] = [];
+      let isHolding = true;
+      // The rule for other hosts comes after this one. The page can have given the request up by then.
+      const letGo = (route: Route): Promise<void> => route.fallback().catch(() => {});
+      await page.route("**/*.woff2", (route) => {
+        if (isHolding) held.push(route);
+        else void letGo(route);
+      });
+      return async () => {
+        isHolding = false;
+        await Promise.all(held.map(letGo));
+      };
+    },
+    reduceMotion: () => page.emulateMedia({ reducedMotion: "reduce" }),
+    forceColors: () => page.emulateMedia({ forcedColors: "active" }),
+    showAsPrinted: (isPrinted) => page.emulateMedia({ media: isPrinted ? "print" : null }),
+    close: () => context.close(),
+  };
+}

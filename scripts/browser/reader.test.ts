@@ -1,10 +1,12 @@
 // The books of the series, read in the browser. Only a browser knows which line stands on which page,
-// and where the text is after something has moved it. These tests fit any site with this theme.
+// and where the text is after something has moved it. These tests fit any site with this theme. They
+// run in Chrome, or in the engine that ENGINE names: firefox, or webkit, which is the one of Safari.
 
 import assert from "node:assert/strict";
 import { type TestContext, after, test } from "node:test";
 import { setTimeout as pause } from "node:timers/promises";
-import { type Point, type Tab, startChrome } from "./chrome.ts";
+import { type Point, startChrome } from "./chrome.ts";
+import { type Tab, startEngine } from "./playwright.ts";
 import { openSite, skip, without } from "./site.ts";
 import { escapedTwice, joinedWords, lostTexts } from "./texts.ts";
 
@@ -20,9 +22,10 @@ declare global {
 }
 
 const site = await openSite();
-const chrome = await startChrome(site.origin);
+const { ENGINE } = process.env;
+const browser = ENGINE ? await startEngine(ENGINE, site.origin) : await startChrome(site.origin);
 after(async () => {
-  await chrome.close();
+  await browser.close();
   site.close();
 });
 
@@ -31,7 +34,7 @@ const problems: string[] = [];
 
 /** Opens a tab for a test. */
 async function openTab(t: TestContext, width = 1280, height = 800): Promise<Tab> {
-  const tab = await chrome.openTab();
+  const tab = await browser.openTab();
   t.after(async () => {
     await tab.close();
     problems.push(...tab.problems.map((problem) => `${t.name}: ${problem}`));
@@ -50,7 +53,7 @@ interface Book {
 
 /** The books on the shelf of the site. */
 async function findBooks(): Promise<Book[]> {
-  const tab = await chrome.openTab();
+  const tab = await browser.openTab();
   await tab.go("/read/");
   const books = await tab.run(() =>
     [...document.querySelectorAll<HTMLElement>("[data-reader-book]")].map(({ dataset }) => ({
@@ -802,9 +805,10 @@ test("the search marks its matches in the text, and leads from one to the next",
 
 /** The first words of a cell that a table hides because it is too wide for the page, or nothing. */
 const findHiddenWords = (): string => {
-  const hidden = [...document.querySelectorAll("[data-reader-text] :is(td, th):last-child")].filter((cell) => {
+  const cells = document.querySelectorAll<HTMLElement>("[data-reader-text] :is(td, th):last-child");
+  const hidden = [...cells].filter((cell) => {
     const table = cell.closest(".table-scroll");
-    return table && cell.getBoundingClientRect().left > table.getBoundingClientRect().right;
+    return table && cell.offsetLeft > table.clientWidth; // Older versions of Safari have no box for a hidden cell.
   });
   const texts = hidden.map(({ textContent }) => (textContent ?? "").trim().split(/\s+/).slice(0, 3).join(" "));
   return texts.reduce((longest, next) => (next.length > longest.length ? next : longest), "");
@@ -1192,7 +1196,12 @@ test("a picture has come before the reader turns to its page", async (t) => {
 
 test("the pages are counted again when the fonts come after the text", async (t) => {
   const other = await openTab(t);
-  if (!(await findChapter(other, ({ pages }) => pages > 4))) return skip(t, "chapter of several pages");
+  /** Whether other letters give the chapter more pages. Formulas would let them be counted again too. */
+  const isPlain = (): boolean => {
+    const texts = [...document.querySelectorAll("[data-reader-text] p")].map(({ textContent }) => textContent);
+    return texts.join("").length > 15_000 && document.querySelector(".reader-tex") === null;
+  };
+  if (!(await findChapter(other, () => other.run(isPlain)))) return skip(t, "long chapter without formulas");
   const address = await other.run(() => location.href);
 
   const tab = await openTab(t);
