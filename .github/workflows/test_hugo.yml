@@ -62,6 +62,7 @@ jobs:
           node scripts/fetch-webmentions.ts --help >/dev/null
           node scripts/fetch-webr.ts --help >/dev/null
           node scripts/notify-hub.ts --help >/dev/null
+          node scripts/register-dois.ts --help >/dev/null
           node scripts/send-webmentions.ts --help >/dev/null
           node scripts/write-markdown.ts --help >/dev/null
           bash scripts/build-pagefind.sh --help >/dev/null
