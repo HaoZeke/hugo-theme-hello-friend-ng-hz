@@ -1,0 +1,7 @@
+{{- /* What the RSS or JSON feed of a page is about, as plain text: the text of the page, up to its first heading. For the
+home page, it is what the settings say about the site. Without any text, it is "". */ -}}
+{{- $html := or .Description .Summary -}}
+{{- if .IsHome -}}
+  {{- $html = or site.Params.description site.Params.summary site.Params.homeSubtitle $html -}}
+{{- end -}}
+{{- return partial "plain-text.html" (dict "html" $html "length" 500 "lead" true) -}}

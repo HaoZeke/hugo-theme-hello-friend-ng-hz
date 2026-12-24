@@ -1,0 +1,6 @@
+{{- /* The title of the RSS or JSON feed of a page. */ -}}
+{{- $title := site.Title -}}
+{{- if and .Title (not .IsHome) (ne .Title site.Title) -}}
+  {{- $title = printf "%s — %s" (partial "topic-title.html" .) site.Title -}}
+{{- end -}}
+{{- return $title -}}
