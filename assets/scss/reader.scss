@@ -1501,10 +1501,19 @@ $boxes: ".code-block, blockquote, .alert, .sidenote";
 }
 
 @layer utilities {
-  // On a narrow window, the buttons of the bar have an icon only. On a phone they need all of the bar.
+  // On a narrow window, the buttons of the bar have an icon only. On a phone they need all of the bar. The
+  // words still have a place beside the icon, which takes no room. Without one, Safari 17 would not measure
+  // the buttons again when the window gets wider, for example on a tablet that is turned.
   @media (max-width: 75em) {
+    .reader__tool {
+      gap: 0;
+    }
+
     .reader__label {
       @include only-read-out;
+
+      position: static;
+      margin-inline-end: -1px;
     }
   }
 
