@@ -1,6 +1,6 @@
 {{- /*
   Returns the ways to follow the site in [[params.follow]]: a list of dicts with "name", "url", "address",
-  and "note". In an address, "{feed}" stands for the RSS feed of the home page.
+  and "note". In an address, "{feed}" stands for the RSS feed of the home page. head.html reads "me".
 */ -}}
 {{- $feed := "" -}}
 {{- with site.Home.OutputFormats.Get "rss" }}{{ $feed = .Permalink }}{{ end -}}
