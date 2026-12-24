@@ -116,6 +116,9 @@ other = "Índice"
 one   = "Uma Palavra"
 other = "{{ .Count }} Palavras"
 
+[license]
+other = "Licença"
+
 [relatedPosts]
 other = "Publicações relacionadas"
 

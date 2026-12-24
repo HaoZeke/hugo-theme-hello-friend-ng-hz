@@ -116,6 +116,9 @@ other = "Inhaltsverzeichnis"
 one   = "Ein Wort"
 other = "{{ .Count }} Wörter"
 
+[license]
+other = "Lizenz"
+
 [relatedPosts]
 other = "Ähnliche Beiträge"
 

@@ -116,6 +116,9 @@ other = "अनुक्रमणिका"
 one   = "एक शब्द"
 other = "{{ .Count }} शब्द"
 
+[license]
+other = "लाइसेंस"
+
 [relatedPosts]
 other = "संबंधित लेख"
 

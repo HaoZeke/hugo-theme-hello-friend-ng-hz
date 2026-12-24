@@ -116,6 +116,9 @@ other = "Tabla de Contenido"
 one   = "Una Palabra"
 other = "{{ .Count }} Palabras"
 
+[license]
+other = "Licencia"
+
 [relatedPosts]
 other = "Publicaciones relacionadas"
 
