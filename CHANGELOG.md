@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.11.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.10.0..v4.11.0) - 2026-12-24
+#### Features
+- (**reader**) read a book aloud - ([4c79945](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/4c7994505300ed53c20989731f75c213076a3a52)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) let a voice of the browser say a text - ([49a0800](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/49a080006146783bd62638ca50518f490751b567)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) find the sentences of a chapter for a voice - ([e74ab98](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e74ab98374cb36672b0a06d966d5b37a497b9de4)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**math**) measure a formula again when its letters have come - ([f0f519b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f0f519b7e802ff61046c4addf5917abdf3437f51)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) fit the formulas to the letters and lines that the reader chooses - ([1a851d9](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/1a851d9102a6d9a3c46c699227342905ace0daff)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) keep a text that scrolls in its place in Firefox - ([c8d8e98](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c8d8e98fff74fce928ac3adad6263e51d2a02e61)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) give words that are folded away no color - ([08863b3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/08863b3499d4d3a312d167380b64bd90a54f91fe)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) show a word that a wide table hides - ([a40495c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a40495cb2d3e843ea2edc00400df7c61152d306a)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**reader**) describe how a voice reads a book - ([45205e9](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/45205e9386a8a88d628260872ba90129497c5b46)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**reader**) hear every book in Chrome, and search in wide tables - ([c644b23](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c644b23ad016349d057de3859200828f359ca8b6)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.10.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.9.0..v4.10.0) - 2026-12-24
 #### Features
 - (**check-site**) look for the copies in Markdown - ([91bd2e0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/91bd2e0f7a69d40f68dfd9adbbac4216b03c4e93)) - [@HaoZeke](https://github.com/HaoZeke)
