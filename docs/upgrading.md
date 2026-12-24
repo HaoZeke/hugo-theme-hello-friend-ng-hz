@@ -4,6 +4,14 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.13 to 4.14
+
+The feeds can name [a hub that tells readers about new articles](features.md#new-articles-at-once-websubhub) now, and each article can lead to [other ways to follow the site](features.md#other-ways-to-follow-a-site-paramsfollow). A site without the new settings stays as it is. If your site has its own copy of one of these, copy it from the theme again before you use them: `rss.xml`, `list.jsonfeed.json`, and `feeds.html` in `layouts/_default/`, `layouts/home.jsonfeed.json`, and `layouts/partials/article-terms.html`.
+
+- **[Checks](features.md#scriptscheck-sitets-built-site--feed-validator):** `scripts/check-site.ts` stops at an RSS feed that gives the address of another file as its own.
+
+---
+
 ## From Version 4.12 to 4.13
 
 Articles can name [their license and their DOI](features.md#licenses-dois--archived-copies) now. A site without the new settings stays as it is. If your site has its own copy of one of these, copy it from the theme again before you use them: `article-terms.html`, `cite-this-page.html`, `footer.html`, and `head.html` in `layouts/partials/`, `layouts/_default/rss.xml`, and `layouts/index.llmstxt.txt`.
