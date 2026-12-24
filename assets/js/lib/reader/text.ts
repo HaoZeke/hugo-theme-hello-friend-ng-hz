@@ -150,23 +150,27 @@ export function partIn({ text, pieces }: ChapterText, range: Range): Part | unde
   return from < to ? { from, to } : undefined;
 }
 
-/**
- * Brings a place into view in what stands around it: opens every <details>, unless the place is in its
- * title, and scrolls a wide table.
- */
-export function reveal({ pieces }: ChapterText, offset: number): void {
-  const piece = pieces[indexAt(pieces, offset)];
-  if (!piece) return;
-  const { node, start } = piece;
-  for (let element = node.parentElement; element; element = element.parentElement) {
-    if (element.localName !== "details") continue;
-    if (!element.querySelector(":scope > summary")?.contains(node)) element.setAttribute("open", "");
+/** Every <details> that holds the whole part, and folds it away while it is closed. Its title stays in view. */
+export function foldsAround({ pieces }: ChapterText, { from, to }: Part): HTMLDetailsElement[] {
+  const first = pieces[indexAt(pieces, from)]?.node ?? null;
+  const last = pieces[indexAt(pieces, to - 1)]?.node ?? null;
+  const folds: HTMLDetailsElement[] = [];
+  for (let element = first?.parentElement; element; element = element.parentElement) {
+    if (element.localName !== "details" || !element.contains(last)) continue;
+    if (!element.querySelector(":scope > summary")?.contains(first)) folds.push(element as HTMLDetailsElement);
   }
-  const element = node.parentElement;
+  return folds;
+}
+
+/** Brings a place into view in what stands around it: opens what folds it away, and scrolls a wide table. */
+export function reveal(text: ChapterText, offset: number): void {
+  for (const fold of foldsAround(text, { from: offset, to: offset + 1 })) fold.open = true;
+  const piece = text.pieces[indexAt(text.pieces, offset)];
+  const element = piece?.node.parentElement;
   const frame = element?.closest<HTMLElement>(SCROLLS);
-  if (!element || !frame || !isShown(element)) return;
+  if (!piece || !element || !frame || !isShown(element)) return;
   scrollToElement(frame, element);
-  const [line] = linesOf(piece, Math.max(0, offset - start));
+  const [line] = linesOf(piece, Math.max(0, offset - piece.start));
   if (!line) return;
   const { left, top } = scrolledTo(frame, line);
   frame.scrollBy({ left: line.left - left, top: line.top - top, behavior: "instant" });

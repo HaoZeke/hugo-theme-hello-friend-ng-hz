@@ -1514,7 +1514,7 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
       }
     }
 
-    @each $name in "reader-spoken", "reader-spoken-word" {
+    @each $name in "reader-spoken", "reader-spoken-word", "reader-match", "reader-match-current" {
       @include colored($name) {
         color: #1b1b1b;
         background-color: transparent;
