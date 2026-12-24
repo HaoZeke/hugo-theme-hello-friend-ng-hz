@@ -30,6 +30,10 @@ Second- and third-level headings render through the theme's Markdown heading ren
 
 Fourth-level headings remain compact and scannable in prose without cluttering the sidebar outline (configured via `[markup.tableOfContents]` with `startLevel = 2` and `endLevel = 3`).
 
+### Footnotes
+
+The number of a footnote stays on the line of the word before it, and the marks after it stay beside the number.[^4] That holds in brackets (as it does here[^5]), after `code`[^4], after a [link](/search/)[^5], after "a quote"[^4], before a dash[^5]---without spaces around it---and for two numbers in a row.[^4][^5]
+
 ## Accessible Callout Alerts
 
 All five callout variants use modern CSS `light-dark()` tokens calibrated for WCAG 2.2 AA contrast (`>= 4.5:1`) in both light and dark modes.
@@ -174,6 +178,8 @@ def trace(matrix: list[list[float]]) -> float:
 
 MathJax 4 loads automatically whenever `math: true` is set or TeX delimiters appear in the rendered prose.[^3] Inline expressions such as the squared-exponential kernel \( k(\mathbf{x}, \mathbf{x}') = \sigma_f^2 \exp\bigl(-\|\mathbf{x} - \mathbf{x}'\|_2^2 / (2\ell^2)\bigr) \) and convergence criterion \( \|\nabla E(\mathbf{x})\|_\infty < 10^{-5}\,\mathrm{eV/\mathring{A}} \) align seamlessly with surrounding text.
 
+The marks around a formula stay beside it as well: for every \(n \geq 1\)[^5], the \(n\)th sum (\(S_n\)) has the terms \(a_1\), \(a_2\), \(a_3\), and so on up to \(a_n\).[^4] A formula that is wider than the page scrolls in its line, and leaves room for its comma: with \(\sqrt{(x_1 - y_1)^2 + (x_2 - y_2)^2 + (x_3 - y_3)^2 + (x_4 - y_4)^2 + (x_5 - y_5)^2}\), a phone shows only a part of the distance. It leaves more room for the number of a footnote: \(\sqrt{(x_1 + y_1)^2 + (x_2 + y_2)^2 + (x_3 + y_3)^2 + (x_4 + y_4)^2 + (x_5 + y_5)^2}\)[^5], for example.
+
 Display equations scroll safely inside narrow viewports without causing horizontal page overflow:
 
 \[
@@ -271,3 +277,5 @@ The theme ships opt-in partials, shortcodes, assets, and footer badges for compa
 [^1]: Every interactive enhancement (copy buttons, native Popover API footnotes, full-text search, and theme toggling) degrades gracefully when JavaScript is disabled.
 [^2]: The external pre-paint script (`assets/js/theme-init.ts`) runs synchronously before first paint with SHA-512 SRI (strict-CSP compatible, no `'unsafe-inline'`) so light and dark readers never see a flash of unstyled colors.
 [^3]: Enabling `[markup.goldmark.extensions.passthrough]` in `config.toml` passes inline and display TeX delimiters straight through to MathJax or build-time KaTeX (`[params.math] engine = "katex"`) without requiring escaped backslashes or underscores.
+[^4]: The template does this when the site is built, so it needs no script.
+[^5]: A note can have more than one number. Each of them opens it, and the list at the end leads back to all of them.

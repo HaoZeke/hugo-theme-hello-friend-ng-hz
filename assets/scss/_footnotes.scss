@@ -71,6 +71,18 @@
     }
   }
 
+  /*
+   * A number and the marks after it, from partials/footnote-numbers.html. A line can end on both sides of
+   * a box such as the one of the number. In here it cannot, and the word joiner keeps it with the word before it.
+   */
+  .footnote-tie {
+    white-space: nowrap;
+
+    &::before {
+      content: "\2060";
+    }
+  }
+
   .footnote-popover {
     inset: auto;
     left: var(--fn-left, 1rem);
@@ -159,6 +171,7 @@
 .littlefoot .littlefoot__popover {
   background-color: var(--popover-background-color);
   border: var(--popover-border);
+  white-space: normal; // It stands beside its number, where no line ends.
 
   .littlefoot__wrapper {
     background-color: var(--popover-background-color);

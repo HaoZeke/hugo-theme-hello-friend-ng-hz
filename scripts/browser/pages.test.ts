@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { type TestContext, after, test } from "node:test";
 import { type Tab, startChrome } from "./chrome.ts";
 import { openSite, skip, without } from "./site.ts";
-import { escapedTwice, joinedWords, lostTexts } from "./texts.ts";
+import { escapedTwice, joinedWords, lostTexts, strayMarks } from "./texts.ts";
 
 const site = await openSite();
 const chrome = await startChrome(site.origin);
@@ -239,6 +239,29 @@ test("a formula that is wider than its line scrolls, and the page does not", asy
   assert.deepEqual(await tab.run(canScroll), [false, false, true, true]);
   await tab.resize(1280);
   await tab.until(() => document.querySelector("#formulas .is-wide") === null);
+});
+
+/** Waits for the fonts of a page and for its formulas, also when it has got another size. */
+const settle = async (): Promise<void> => {
+  const nextFrame = (): Promise<number> => new Promise(requestAnimationFrame);
+  const drawsFormulas = document.querySelector('#MathJax-script[src^="/"]') !== null;
+  while (drawsFormulas && !document.querySelector("mjx-container")) await nextFrame();
+  await document.fonts.ready;
+  for (let frame = 0; frame < 2; frame += 1) await nextFrame();
+};
+
+test("a formula and the number of a footnote stay beside what belongs to them, whatever the width", async (t) => {
+  const link = await postWith(/\sclass="?footnote-ref\b/);
+  if (!link) return skip(t, "footnotes");
+  const tab = await openTab(t);
+  await tab.go(link);
+  const found: string[] = [];
+  for (let width = 320; width <= 1280; width += 20) {
+    await tab.resize(width);
+    await tab.run(settle);
+    found.push(...(await tab.run(strayMarks)).map((words) => `${width} px: ${words}`));
+  }
+  assert.deepEqual(found, [], link);
 });
 
 /** Goes through the latest posts until a look at one finds something. */

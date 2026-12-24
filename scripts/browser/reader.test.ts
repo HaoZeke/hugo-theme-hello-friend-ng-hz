@@ -8,7 +8,7 @@ import { setTimeout as pause } from "node:timers/promises";
 import { type Point, startChrome } from "./chrome.ts";
 import { type Tab, startEngine } from "./playwright.ts";
 import { openSite, skip, without } from "./site.ts";
-import { escapedTwice, joinedWords, lostTexts } from "./texts.ts";
+import { escapedTwice, joinedWords, lostTexts, strayMarks } from "./texts.ts";
 
 declare global {
   interface Window {
@@ -367,10 +367,6 @@ const lookAtPages = (): { cut: string[]; alone: string[]; last: number } => {
     }
   }
 
-  for (const tie of text.querySelectorAll(".reader__tie")) {
-    if (tie.getClientRects().length !== 1) cut.push(`${tie.textContent} (the number of a footnote without its word)`);
-  }
-
   const HEADINGS = "h2, h3, h4, h5, h6, dt, summary, .chapter-header, .code-tabs__label, .table-caption";
   const ABOVE = `${HEADINGS}, .code-block__header, .alert__title, .alert-heading`;
   const BOXES = ".code-block, .highlight, pre, blockquote, .alert, .sidenote";
@@ -466,6 +462,7 @@ for (const { name, title } of books) {
         const { cut, alone, last } = await tab.run(lookAtPages);
         if (last !== pages) cut.push(`${pages} pages are counted, and page ${last} is the last one with text`);
         cut.push(...alone.map((heading) => `${heading} (alone at the end of a column)`));
+        cut.push(...(await tab.run(strayMarks)).map((words) => `${words} (not beside each other)`));
         findings.push(...cut.map((line) => `${look}, chapter ${chapter}: ${line}`));
         count += pages;
         if (larger) await tab.run(chooseSize, size);
@@ -477,6 +474,24 @@ for (const { name, title } of books) {
     assert.deepEqual((await Promise.all(LOOKS.map(checkLook))).flat(), []);
   });
 }
+
+test("a formula and the number of a footnote stay beside what belongs to them, whatever the width", async (t) => {
+  const tab = await openTab(t);
+  const hasBoth = (): boolean =>
+    [".footnote-ref, .footnote-popover__btn", "mjx-container"].every(
+      (part) => document.querySelector(`[data-reader-text] :is(${part})`) !== null,
+    );
+  const chapter = await findChapter(tab, () => tab.run(hasBoth));
+  if (!chapter) return skip(t, "chapter with formulas and footnotes");
+  t.diagnostic(`${chapter.title}, chapter ${chapter.chapter}`);
+  const found: string[] = [];
+  for (let width = 320; width <= 1280; width += 20) {
+    await tab.resize(width, 800);
+    await tab.run(settle);
+    found.push(...(await tab.run(strayMarks)).map((words) => `${width} px: ${words}`));
+  }
+  assert.deepEqual(found, []);
+});
 
 test("a narrow page has a width for its column, without which Safari before 26.2 makes no pages", async (t) => {
   const [book] = books;

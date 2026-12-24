@@ -103,6 +103,7 @@ MathJax 4 is **auto-gated** in `layouts/_default/baseof.html`:
 - MathJax loads **only** if the remaining prose contains `\(`, `\[`, `$$...$$`, or `\begin{align|alignat|equation|eqnarray|flalign|gather|multline}*`.
 - Dollar signs and LaTeX examples inside code blocks never falsely load MathJax, and non-math pages incur zero MathJax requests.
 - The menu and the theme button work before MathJax has loaded.
+- No line ends between a formula and what belongs to it: a mark such as a comma, a bracket, the end of a word as in `\(n\)th`, or the number of a footnote.
 - MathJax can also [draw the formulas when you build your site](#formulas-from-the-build). Then a page needs none of its scripts.
 
 Override auto-detection explicitly in any page's frontmatter when needed:
@@ -854,6 +855,7 @@ Interactive hover/click footnote popovers are powered by the zero-CDN **native H
 ```
 
 - `assets/js/footnotes.ts` loads **only** on pages whose rendered HTML contains `footnote-ref`, keeps `<sup id="fnref:...">` intact for Snapper parity, supports keyboard Escape / light-dismiss / hover reveal, and positions via CSS custom properties (`--fn-left`, `--fn-top`) for strict CSP compliance.
+- No line begins with the number of a footnote, or with a mark that follows it. `layouts/partials/footnote-numbers.html` puts both into one element when the site is built.
 - The number of a footnote is a link to the list until its script makes it a button. Both have the same box, so the text around it stays in its place. The style sheet knows the mode from `data-footnote-mode` on `<html>`.
 - Setting `mode = "littlefoot"` opts back into Littlefoot 4.1.2 from jsDelivr with SHA-384 SRI. Setting `mode = "none"` (or omitting `littlefoot`) uses plain accessible anchor jumps.
 

@@ -1,0 +1,14 @@
+{{- /*
+  Takes the HTML of a text, and keeps the number of each footnote beside the word before it, and the marks after
+  the number beside the number. A browser can end a line on both sides of a box such as the one of a number, also
+  where a space or the kind of the mark would not let it. The .footnote-tie in _footnotes.scss prevents that.
+  Usage: partial "footnote-numbers.html" .Content
+*/ -}}
+{{- $html := . -}}
+{{- if in $html "footnote-ref" -}}
+  {{- $number := `<sup id="[^"]*fnref[^>]*><a [^>]*>[^<]*</a></sup>` -}}
+  {{- $mark := `[.,;:!?…'"’”“»«)\]}–—\-。，、；：！？」』）】》〉]|&(?:#3[49]|quot|[lr][sd]quo|[lr]aquo|hellip|[mn]dash);` -}}
+  {{- $html = $html | replaceRE (printf `\s+(%s)` $number) "&nbsp;$1" -}}
+  {{- $html = $html | replaceRE (printf `(?:%s)+(?:%s)*` $number $mark) `<span class="footnote-tie">$0</span>` -}}
+{{- end -}}
+{{- $html | safeHTML -}}

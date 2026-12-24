@@ -13,7 +13,7 @@
 {{- $text := "" -}}
 {{- if .lead -}}
   {{- /* Two characters that no text has: "\x1e" for each part to leave out, "\x1f" for the end of a paragraph. */ -}}
-  {{- $lead := $html | replaceRE `(?is)\s*<sup\b[^>]*\bid="?fnref[^>]*>.*?</sup>|<div class="footnotes".*` "" -}}
+  {{- $lead := $html | replaceRE `(?is)\s*<sup\b[^>]*\bid="?[^"\s>]*fnref[^>]*>.*?</sup>|<div class="footnotes".*` "" -}}
   {{- $lead = $lead | replaceRE `(?is)<h[1-6]\b.*?</h[1-6]>|<pre\b.*?</pre>|<table\b.*?</table>|<figure\b.*?</figure>|<details\b.*?</details>|<aside\b.*?</aside>` "\x1e" -}}
   {{- /* A note of Org mode, and a paragraph in bold that serves as a heading. */ -}}
   {{- $lead = $lead | replaceRE `(?is)<div class="[^"]*\balert\b[^"]*">\s*(?:<div class="alert-heading">.*?</div>)?.*?</div>|<p\b[^>]*>\s*<strong>[^<]*</strong>\s*</p>` "\x1e" -}}

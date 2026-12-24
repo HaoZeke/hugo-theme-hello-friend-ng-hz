@@ -1018,7 +1018,7 @@ def _serialize_xhtml_node(
     elif (
         tag == "li"
         and in_footnotes
-        and (node.attr("id") or "").startswith("fn:")
+        and "fn:" in (node.attr("id") or "")  # It can have a prefix.
         and "epub:type" not in seen_attrs
     ):
         attrs_out.append(("epub:type", "footnote"))

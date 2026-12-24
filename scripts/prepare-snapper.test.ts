@@ -106,7 +106,10 @@ test("the number of a footnote stays with its sentence", () => {
   };
   assert.equal(mark(`<p>One.${number} Two.</p>`, format), `<p data-snapper-done>One.${number} |Two.</p>`);
   assert.equal(mark(`<p>一。${number}二</p>`, format), `<p data-snapper-done>一。${number}|二</p>`);
-  assert.deepEqual(seen, ["One. Two.", "一。二"]);
+  const tied = (text: string): string => `<span class="footnote-tie">${number}${text}</span>`;
+  assert.equal(mark(`<p>One${tied(".")} Two.</p>`, format), `<p data-snapper-done>One${tied(".")} |Two.</p>`);
+  assert.equal(mark(`<p>一${tied("。")}二</p>`, format), `<p data-snapper-done>一${tied("。")}|二</p>`);
+  assert.deepEqual(seen, ["One. Two.", "一。二", "One. Two.", "一。二"]);
   const back = '<p>A note.&#160;<a href="#fnref:1" class="footnote-backref">&#x21a9;&#xfe0e;</a></p>';
   assert.equal(mark(back), back.replace("<p>", "<p data-snapper-done>"));
 });

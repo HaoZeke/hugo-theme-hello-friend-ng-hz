@@ -1,7 +1,7 @@
 // The text of a chapter as one string. A place in the chapter is then a number, which stays the same
 // when the text gets another size or a formula is drawn, and which leads back to a line on the page.
 
-import { isShown } from "../dom.ts";
+import { isShown, isText } from "../dom.ts";
 
 /** Elements that stand within a line. Every other one starts and ends a line of its own. */
 const INLINE = new Set(
@@ -247,10 +247,6 @@ function firstWhere(length: number, isTrue: (at: number) => boolean): number {
     else from = middle + 1;
   }
   return from;
-}
-
-function isText(node: Node): node is Text {
-  return node.nodeType === Node.TEXT_NODE;
 }
 
 function isElement(node: Node): node is Element {
