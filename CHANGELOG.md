@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.19.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.18.1..v4.19.0) - 2026-12-24
+#### Features
+- (**seo**) put single articles into an archive for a DOI - ([76eea22](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/76eea22a64dc6a2a4475e5af5ec7ed5772ff38cf)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**seo**) fetch DOIs from other archives by the author - ([6e6569f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6e6569f5085626e1ca2a5d566aac3cbcbff158fb)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Refactoring
+- (**scripts**) read the JSON-LD of a page in a file of its own - ([0a2b2d8](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/0a2b2d82ed1cf7ffe184bd7aa933889df80d6f0e)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.18.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.18.0..v4.18.1) - 2026-12-24
 #### Bug Fixes
 - (**fonts**) lay a text out again when its fonts have come, in Safari too - ([3130d43](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/3130d434d1a93fcdec1eeeeff1fe8c9f2434d01c)) - [@HaoZeke](https://github.com/HaoZeke)
