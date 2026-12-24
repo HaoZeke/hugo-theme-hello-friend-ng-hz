@@ -56,10 +56,25 @@ export const READER_PAGE = `
     <p data-reader-reason></p>
     <button data-reader-retry>Try again</button>
     <div data-reader-foot>
-      <button data-reader-back></button>
-      <p data-reader-place></p>
-      <input type="range" min="0" max="1000" value="0" data-reader-slider>
-      <button data-reader-next></button>
+      <div data-reader-voice hidden>
+        <button data-reader-sentence-back>Previous sentence</button>
+        <button aria-pressed="false" data-reader-play>Play</button>
+        <button data-reader-sentence-next>Next sentence</button>
+        <select name="rate" data-reader-speed>
+          <option value="0.75">0.75</option>
+          <option value="1" selected>1</option>
+          <option value="1.5">1.5</option>
+        </select>
+        <select name="voice" data-reader-voices hidden><option value="">Usual voice</option></select>
+        <button data-reader-stop>Stop reading aloud</button>
+        <p data-reader-said></p>
+      </div>
+      <div data-reader-line>
+        <button data-reader-back></button>
+        <p data-reader-place></p>
+        <input type="range" min="0" max="1000" value="0" data-reader-slider>
+        <button data-reader-next></button>
+      </div>
     </div>
     <div data-reader-marker hidden>
       <p data-reader-marked-note hidden></p>
