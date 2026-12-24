@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.12.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.12.0..v4.12.1) - 2026-12-24
+#### Bug Fixes
+- (**offline**) open stored articles in Firefox - ([9410ccc](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9410cccbd0aef344c1745be4b8771cbc3d591ad8)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**offline**) read without a connection in Firefox as well - ([c1962e9](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c1962e93bca07ca62064dc029b9906dbb232bded)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Refactoring
+- (**browser**) share what the driver of each browser needs - ([2d4c51e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2d4c51e88f11b590b508973eab50d4ead9eff56c)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.12.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.11.0..v4.12.0) - 2026-12-24
 #### Features
 - (**check-site**) hold a service worker against the policy - ([042141c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/042141c7c86ddc22ef7bef781b7705196e8ddb01)) - [@HaoZeke](https://github.com/HaoZeke)
