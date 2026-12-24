@@ -637,6 +637,48 @@ jobs:
               { ...cutAll(texts, 160), empty: "" });
           ' "$site/public"
 
+      - name: Verify what stays beside the numbers of footnotes
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts"
+          printf '%s\n' 'baseURL = "https://example.com/"' 'markup.goldmark.renderer.unsafe = true' > "$site/hugo.toml"
+          # Writes a page with two notes. The arguments are its path and the lines of its text.
+          page() {
+            printf '%s\n' '---' "title: ${1##*/}" 'date: 2026-01-01' '---' "${@:2}" '' '[^1]: One.' '[^2]: Two.' \
+              > "$site/content/$1.md"
+          }
+          page posts/marks 'Ice[^1], (water[^2]). Steam?[^1] "Steam[^2]" it is[^1]!'
+          page posts/numbers 'Ice[^1][^2] melts[^1][^2].'
+          page posts/words '`ice`[^1]. *Ice*[^2] and [water](/about/)[^1].'
+          page posts/dashes 'Ice[^1]---or water[^2]---is wet, not[^1] -- never -- dry.'
+          page posts/spaces 'Ice [^1] melts.' '[^2] It is wet.'
+          page posts/prefix 'Ice<sup id="h12fnref:1"><a href="#h12fn:1" class="footnote-ref">1</a></sup>, and water.'
+          page posts/none 'Ice, water.'
+          page about 'Ice[^1].'
+          hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
+          node -e '
+            const { deepEqual, equal } = require("node:assert");
+            const { readFileSync } = require("node:fs");
+            const wanted = {
+              "posts/marks": "Ice{1,} (water{2).} Steam?{1} &ldquo;Steam{2&rdquo;} it is{1!}",
+              "posts/numbers": "Ice{12} melts{12.}",
+              "posts/words": "ice{1.} Ice{2} and water{1.}",
+              "posts/dashes": "Ice{1&mdash;}or water{2&mdash;}is wet, not{1} &ndash; never &ndash; dry.",
+              "posts/spaces": "Ice&nbsp;{1} melts.&nbsp;{2} It is wet.",
+              "posts/prefix": "Ice{1,} and water.",
+              "posts/none": "Ice, water.",
+              about: "Ice{1.}",
+            };
+            const read = page => readFileSync(`${process.argv[1]}/${page}/index.html`, "utf8");
+            // The text of a page. Everything in braces is in one element that no line ends in.
+            const textOf = page => read(page).split(`<div class="post-content e-content">`)[1].split(/<\/?div/)[0]
+              .replace(/<span class="footnote-tie">(.*?)<\/span>/gs, "{$1}").replace(/<[^>]*>/g, "").trim();
+            deepEqual(Object.fromEntries(Object.keys(wanted).map(page => [page, textOf(page)])), wanted);
+            const [description] = read("posts/prefix").split(`<meta name="description" content="`)[1].split(`"`);
+            equal(description, "Ice, and water.");
+          ' "$site/public"
+
       - name: Verify the DOI and the license of pages
         run: |
           set -euo pipefail

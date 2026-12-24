@@ -23,6 +23,10 @@ export function onReturn(run: () => void): void {
   });
 }
 
+export function isText(node: Node): node is Text {
+  return node.nodeType === Node.TEXT_NODE;
+}
+
 /** Whether an element has a place on the page. It has none in a closed <details>, for example. */
 export function isShown(element: Element): boolean {
   return element.checkVisibility?.() ?? element.getClientRects().length > 0;

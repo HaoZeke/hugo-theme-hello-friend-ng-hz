@@ -1,18 +1,19 @@
 // Makes a chapter fit for the page of the reader. An e-reader has only the book. Here, the images
 // come from the site, and links lead to other parts of the page and to the rest of the site.
 
+import { tieFormula } from "../formula-tie.ts";
+
 /** TeX, as MathJax finds it in a page. */
 const TEX =
   /\\\(.+?\\\)|\\\[.+?\\\]|\$\$.+?\$\$|\\begin\{([^{}]+)\}.*?\\end\{\1\}|\\(?:eq)?ref\{[^{}]*\}/gs;
+/** The start of a formula that stands in a line of the text. The others have lines of their own. */
+const IN_LINE = /^\\(?:\(|(?:eq)?ref)/;
 
 /** The letters of code that fit into a row of a narrow column, or of a wide one with large letters. */
 const LETTERS_IN_ROW = 40;
 
 /** What has an edge or a title above its first line. */
 const BOXES = ".code-block, blockquote, .alert, .sidenote";
-
-/** The last letters of a word, for the number of a footnote. They fit into a row of the narrowest column. */
-const END_OF_WORD = /\S{1,12}$/;
 
 /**
  * Prepares the content of a chapter, which can then be copied into the page whenever it is shown.
@@ -63,7 +64,6 @@ export function prepareChapter(content: Element, addressFor: (href: string) => s
   countRows(content);
   addRooms(content);
   markFormulas(content);
-  tieNumbers(content);
 }
 
 /**
@@ -117,33 +117,11 @@ function markFormulas(content: Element): void {
       parts.push(text.data.slice(done, index), formula);
       done = index + tex.length;
     }
-    if (done) text.replaceWith(...parts, text.data.slice(done));
-  }
-}
-
-/** Keeps the number of a footnote beside the word before it. A browser can begin a line with the number otherwise. */
-function tieNumbers(content: Element): void {
-  content.normalize(); // A formula can have an empty text after it.
-  for (const link of content.querySelectorAll(".footnote-ref")) {
-    const number = link.closest("sup") ?? link;
-    const before = number.previousSibling;
-    if (before instanceof Element && before.matches(".reader__tie")) {
-      before.append(number); // The word has two of them.
-      continue;
+    if (!done) continue;
+    parts.push(text.data.slice(done));
+    text.replaceWith(...parts.filter(Boolean)); // Without empty texts.
+    for (const part of parts) {
+      if (part instanceof Element && IN_LINE.test(part.textContent ?? "")) tieFormula(part);
     }
-    const word = before && lastWordIn(before);
-    if (!word) continue;
-    const tie = content.ownerDocument.createElement("span");
-    tie.className = "reader__tie";
-    number.before(tie);
-    tie.append(word, number);
   }
-}
-
-/** The end of the last word in a text, or an element with nothing but one short word. */
-function lastWordIn(node: ChildNode): ChildNode | undefined {
-  const word = END_OF_WORD.exec(node.textContent ?? "");
-  if (!word) return undefined;
-  if (node.nodeType === Node.TEXT_NODE) return (node as Text).splitText(word.index);
-  return word.index === 0 ? node : undefined;
 }

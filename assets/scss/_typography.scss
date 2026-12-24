@@ -196,6 +196,22 @@
       margin: -0.2em;
     }
 
+    // A formula with the marks beside it, from js/lib/formula-tie.ts. In here, no line ends beside a formula.
+    // TeX that is not drawn yet can be longer than a line, and still has to wrap.
+    .formula-tie:has(mjx-container, .katex) {
+      white-space: nowrap;
+    }
+
+    // A formula that is wider than its line leaves room for some marks, or for the numbers of two footnotes. A
+    // flex box would know how much they need, but Safari cuts a formula in such a box at the end of a page.
+    .formula-tie .is-wide {
+      max-inline-size: calc(100% - 1.2em);
+    }
+
+    .formula-tie:has(.footnote-tie) .is-wide {
+      max-inline-size: calc(100% - 3.6em);
+    }
+
     .table-scroll {
       margin-block: 1em;
       text-align: start;

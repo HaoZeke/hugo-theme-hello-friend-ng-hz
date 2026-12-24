@@ -11,6 +11,7 @@ A category can have [a license for its articles](features.md#the-license-of-an-a
 - **Footer:** The footer of an article with its own `license` has that license, not the one of the site. With `license: false` it has none.
 - **JSON feeds:** If your site has `fullTextItems = 0` in `[params.rss]`, and no limit for its RSS feeds, the JSON feeds have every entry now, not only the latest 20. Take out the line to keep them short.
 - **[DOIs](features.md#the-doi-of-an-article-doi):** `scripts/fetch-dois.ts` also finds a blog at Rogue Scholar that is only a part of your site.
+- **Your own `layouts/posts/single.html` or `layouts/_default/single.html`:** Copy the line with the partial `footnote-numbers.html` from the theme. It keeps [the number of a footnote](features.md#footnotes--native-popovers) beside the word before it, on the page and in the reader.
 
 ---
 

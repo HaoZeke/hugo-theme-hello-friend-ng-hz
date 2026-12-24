@@ -1,8 +1,9 @@
-// The boxes that wide tables and formulas scroll in, and the button that copies a post's address.
+// The boxes that wide tables and formulas scroll in, what stays beside a formula, and the button that copies a
+// post's address.
 
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
-import { click, expectElement, find, loadFont, openPage, resize, settle } from "./test-support/page.ts";
+import { click, expectElement, find, loadFont, openPage, resize, settle, textsOf } from "./test-support/page.ts";
 
 const TABLES = `
   <main><div class="post-content">
@@ -108,6 +109,28 @@ test("a table that a script adds later is watched too", async (t) => {
   Object.defineProperties(added, { clientWidth: { value: 300 }, scrollWidth: { value: 500 } });
   await settle();
   assert.deepEqual(attributesOf("added"), ["0", null, null]);
+});
+
+test("a formula gets one element with what belongs to it, also when it is drawn later", async (t) => {
+  await openPage(
+    t,
+    `<div class="post-content">
+      <p>Heat (<mjx-container>a</mjx-container>), the <span class="katex">n</span>th part,
+        <mjx-container>b</mjx-container> and <mjx-container>c</mjx-container><span class="footnote-tie">1.</span></p>
+      <p>So <mjx-container display="true">d</mjx-container>, and <i id="later"></i>.</p>
+    </div>`,
+  ).run("main.ts");
+  const first = ["(a),", "nth", "c1."];
+  assert.deepEqual(textsOf(".formula-tie"), first);
+
+  const formula = document.createElement("mjx-container");
+  formula.textContent = "e";
+  find("#later").replaceWith(formula);
+  for (let run = 0; run < 2; run += 1) {
+    document.dispatchEvent(new Event("mathjax:typeset"));
+    assert.deepEqual(textsOf(".formula-tie"), [...first, "e."]);
+  }
+  assert.equal(document.querySelectorAll(".formula-tie .formula-tie").length, 0);
 });
 
 const SHARING = `

@@ -57,7 +57,7 @@
                 {{ partial "article-contents.html" . }}
                 <div class="post-content e-content">
 
-                    {{ partial "ookcite-bibliography.html" . }}
+                    {{ partial "footnote-numbers.html" (partial "ookcite-bibliography.html" .) }}
                 </div>
             </div>
             {{- if .Params.series }}
