@@ -8,6 +8,7 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 There is nothing to set. If your site has its own copy of one of these, copy it from the theme again: `list.jsonfeed.json` and `rss.xml` in `layouts/_default/`, `layouts/home.jsonfeed.json`, and `layouts/partials/jsonfeed-item.html`.
 
+- **[Footnotes](features.md#footnotes--native-popovers):** Since version 4.21.1, their numbers are no part of the search index, of a book's contents, or of the names of links to headings. If your site has its own copy of one of these, copy it from the theme again: `layouts/_default/_markup/render-heading.html`, and `footnote-numbers.html` and `search-text.html` in `layouts/partials/`.
 - **RSS feeds:** The feed of a list has the title of its JSON feed now, such as "News — My Site" in place of "News on My Site". Its description is the text of the list, if the list has one.
 - **Books:** Each chapter names the license of its article.
 
