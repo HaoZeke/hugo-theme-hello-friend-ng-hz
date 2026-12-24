@@ -16,9 +16,14 @@
 {{- if and .Title (ne .Title site.Title) -}}
   {{- $feedTitle = printf "%s — %s" (partial "topic-title.html" .) site.Title -}}
 {{- end -}}
-{{- dict "version" "https://jsonfeed.org/version/1.1"
-         "title" $feedTitle
-         "home_page_url" .Permalink
-         "feed_url" (.OutputFormats.Get "jsonfeed").Permalink
-         "language" (partial "language.html" site.Language).locale
-         "items" $items | jsonify -}}
+{{- $feed := dict
+      "version" "https://jsonfeed.org/version/1.1"
+      "title" $feedTitle
+      "home_page_url" .Permalink
+      "feed_url" (.OutputFormats.Get "jsonfeed").Permalink
+      "language" (partial "language.html" site.Language).locale
+      "items" $items -}}
+{{- with site.Params.webSubHub -}}
+  {{- $feed = merge $feed (dict "hubs" (slice (dict "type" "WebSub" "url" .))) -}}
+{{- end -}}
+{{- $feed | jsonify -}}
