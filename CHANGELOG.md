@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.12.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.11.0..v4.12.0) - 2026-12-24
+#### Features
+- (**check-site**) hold a service worker against the policy - ([042141c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/042141c7c86ddc22ef7bef781b7705196e8ddb01)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**offline**) keep opened articles for reading without a connection - ([f6509ca](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f6509ca49fed5e6e17474107c1c2b17ba53f2e51)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**example**) let the example site be read without a connection - ([7f59cf2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7f59cf283d6d4b9a1b753c584a5dc7ce08c89396)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**offline**) describe reading without a connection - ([d522481](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d522481d3852e143e8ca8aa8b1fa09a30cbcfb82)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**browser**) close the site and open it again in a test - ([78f0fe6](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/78f0fe6134a88134c44a63a64d904fc6b7d457a6)) - [@HaoZeke](https://github.com/HaoZeke)
+#### CI & Automation
+- (**offline**) check what a site gets for reading without a connection - ([816b1b0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/816b1b07b2ab12e451e8748aedf63ea15c5297d5)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.11.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.10.0..v4.11.0) - 2026-12-24
 #### Features
 - (**reader**) read a book aloud - ([4c79945](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/4c7994505300ed53c20989731f75c213076a3a52)) - [@HaoZeke](https://github.com/HaoZeke)
