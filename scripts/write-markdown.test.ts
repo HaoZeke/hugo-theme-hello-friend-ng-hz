@@ -34,6 +34,8 @@ date: "1935-12-01"
 lastmod: "1936-01-02"
 tags: ["ice"]
 url: "https://site.example/posts/ice/"
+doi: "10.1021/ja01315a102"
+license: "https://creativecommons.org/licenses/by/4.0/"
 ---
 
 # How "ice" *melts*
@@ -43,7 +45,9 @@ url: "https://site.example/posts/ice/"
 
 It [melts](https://site.example/water/).
 `;
-  const page = pageOf("/posts/ice/", "How &quot;ice&quot;\n <em>melts</em>", parts);
+  const head = `<meta name="citation_doi" content="10.1021/ja01315a102">
+    <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">`;
+  const page = pageOf("/posts/ice/", "How &quot;ice&quot;\n <em>melts</em>", parts, head);
   assert.deepEqual(copyOf(page, parser), { date: "1935-12-01", text });
 });
 

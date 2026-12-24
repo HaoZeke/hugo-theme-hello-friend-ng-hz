@@ -47,6 +47,8 @@ export function copyOf(html: string, parser: Parser): Copy | undefined {
       lastmod: dayOf(withClass(parts, "dt-updated")),
       tags: withClass(parts, "article-terms").flatMap(linksIn).filter(isTag).map(labelOf),
       url: address,
+      doi: metaIn(elements, "citation_doi")[0] ?? "",
+      license: valuesOf(withRelation(elements, "license"), "href")[0] ?? "",
     }),
     `# ${oneLine(lineOf(title, article))}`,
     ...withClass(parts, "post-freshness").map((notice) => callout("IMPORTANT", blocksIn(notice, article))),
@@ -75,11 +77,14 @@ function factsWith(facts: Record<string, string | string[]>): string {
 
 /** One name, or several of them. Pages outside the sections with articles have only one in their head. */
 function authorsOf(elements: Element[], parts: Element[]): string | string[] {
-  const isAuthor = (meta: Element): boolean => attribute(meta, "name") === "author";
-  const inHead = valuesOf(withTag(elements, "meta").filter(isAuthor), "content");
   const names = withClass(parts, "p-author").map(labelOf);
-  const [name = "", ...others] = names.length ? names : inHead;
+  const [name = "", ...others] = names.length ? names : metaIn(elements, "author");
   return others.length ? names : name;
+}
+
+/** What the head of a page says under a name. */
+function metaIn(elements: Element[], name: string): string[] {
+  return valuesOf(withTag(elements, "meta").filter((meta) => attribute(meta, "name") === name), "content");
 }
 
 function dayOf(times: Element[]): string {
