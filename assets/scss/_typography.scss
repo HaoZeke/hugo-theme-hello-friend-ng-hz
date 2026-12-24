@@ -167,11 +167,15 @@
       scrollbar-width: thin;
     }
 
+    // The letters have boxes that are higher than what is drawn of them. Without the last line, the wheel
+    // would move the formula by a few pixels and not the page.
     mjx-container[display="true"],
+    :is(mjx-container, .katex).is-wide,
     .math-block,
     .katex-display,
     math[display="block"]:not(mjx-container *) {
       padding-block: 0.25em;
+      overflow-y: hidden;
     }
 
     // MathJax hides a MathML copy in each formula, for screen readers. The copy can be larger

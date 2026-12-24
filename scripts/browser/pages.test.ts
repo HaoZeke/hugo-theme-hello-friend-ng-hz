@@ -225,7 +225,7 @@ test("a formula that is wider than its line scrolls, and the page does not", asy
     const [short = "", long = ""] = [1, 16].map((count) => `<math>${"<mi>x</mi><mo>+</mo>".repeat(count)}</math>`);
     const text = document.createElement("p");
     text.id = "formulas";
-    // MathJax is on another host. It and KaTeX put their formulas into elements like these.
+    // MathJax and KaTeX put their formulas into elements like these.
     text.innerHTML = [short, long]
       .map((math) => `<mjx-container>${math}</mjx-container> and <span class="katex">${math}</span>`)
       .join(", ");

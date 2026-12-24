@@ -1,0 +1,21 @@
+{{- /*
+  Publishes the copy of MathJax that a site has in assets/mathjax/. Returns the address and the checksum of
+  its script, or false when there is none. The name of the folder changes with the files in it,
+  so that browsers can keep them for good.
+*/ -}}
+{{- $copy := false -}}
+{{- with resources.Get "mathjax/tex-chtml.js" -}}
+  {{- $files := resources.Match "mathjax/**" -}}
+  {{- $sums := slice -}}
+  {{- range $files -}}
+    {{- $sums = $sums | append (resources.Fingerprint "md5" .).Data.Integrity -}}
+  {{- end -}}
+  {{- $folder := printf "mathjax/%s" (md5 (delimit (sort $sums) "")) -}}
+  {{- range $files -}}
+    {{- $name := strings.TrimPrefix "/" .Name | strings.TrimPrefix "mathjax/" -}}
+    {{- (resources.Copy (printf "%s/%s" $folder $name) .).Publish -}}
+  {{- end -}}
+  {{- $script := resources.Copy (printf "%s/tex-chtml.js" $folder) . -}}
+  {{- $copy = dict "src" $script.RelPermalink "checksum" (resources.Fingerprint "sha384" .).Data.Integrity -}}
+{{- end -}}
+{{- return $copy -}}

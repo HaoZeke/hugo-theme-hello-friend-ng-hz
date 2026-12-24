@@ -2,7 +2,7 @@
 
 # All scripts of the theme are files, so the policy can refuse those that are written into a page.
 /*
-  Content-Security-Policy: default-src 'self' https:; script-src 'self' https: 'wasm-unsafe-eval'; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data:; object-src 'none'
+  Content-Security-Policy: default-src 'self' https:; script-src 'self' https: 'wasm-unsafe-eval'; style-src 'self' https: 'unsafe-inline'; font-src 'self' https: data:; img-src 'self' https: data:; object-src 'none'
 
 # R makes code from text, which no page has to allow for that. It runs in a worker with a policy of its own.
 /webr/r/*

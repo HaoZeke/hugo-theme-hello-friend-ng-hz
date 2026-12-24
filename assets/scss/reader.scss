@@ -1028,7 +1028,8 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
     }
 
     // It also puts every formula into an element of its own.
-    p:has(> .reader-tex > mjx-container[display="true"]) {
+    .reader-tex:has(> mjx-container[display="true"]) {
+      display: block;
       max-inline-size: 100%;
       overflow-x: auto;
       overscroll-behavior-x: contain;
@@ -1188,7 +1189,7 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
 
       // These stay whole. Only Safari would cut what scrolls in a box of its own.
       :is(tr, .table-scroll, .reader__last, .code-block__header),
-      p:has(> .reader-tex > mjx-container[display="true"]) {
+      .reader-tex:has(> mjx-container[display="true"]) {
         break-inside: avoid;
       }
 
@@ -1272,7 +1273,7 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
         object-fit: contain;
       }
 
-      .reader__text :is(.table-scroll, p:has(> .reader-tex > mjx-container[display="true"])) {
+      .reader__text :is(.table-scroll, .reader-tex:has(> mjx-container[display="true"])) {
         max-block-size: max(100cqb - 2em, 50cqb);
         overflow: auto;
       }

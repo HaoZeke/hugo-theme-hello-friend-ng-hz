@@ -12,7 +12,7 @@ This site demonstrates the **[hello-friend-ng-hz](https://github.com/HaoZeke/hug
 
 - **CSS cascade layers** and accessible dark/light color tokens with a zero-flash theme toggle
 - **Sticky table of contents**, heading permalinks, and responsive scrollable data tables
-- **MathJax 3** inline and display TeX equations with AMS numbering
+- **MathJax 4** inline and display TeX equations with AMS numbering
 - **Built-in full-text search** over static `index.json` with zero external dependencies
 - **Series navigation**, **reproducible code checkout panels**, **BibTeX citation cards**, **Littlefoot footnotes**, and **JSON Feed + RSS**
 

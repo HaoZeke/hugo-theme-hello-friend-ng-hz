@@ -246,11 +246,11 @@ test("a page uses every font that it asks for first", async (t) => {
   }
 });
 
-test("the header works while the scripts of other hosts have not come", async (t) => {
-  const link = await site.postWith(/<script\b[^>]*\ssrc="?https:/);
-  if (!link) return skip(t, "script of another host");
+test("the header works while MathJax and the scripts of other hosts have not come", async (t) => {
+  const link = await site.postWith(/<script\b[^>]*\ssrc="?(?:https:|[^\s>]*\/tex-chtml\.js)/);
+  if (!link) return skip(t, "script that can be late");
   const tab = await openTab(t, 380);
-  await tab.holdScripts((address) => !address.startsWith(site.origin));
+  await tab.holdScripts((address) => !address.startsWith(site.origin) || address.endsWith("/tex-chtml.js"));
   await tab.go(link, "painted");
   await tab.until(hasButtons);
 
@@ -264,5 +264,5 @@ test("the header works while the scripts of other hosts have not come", async (t
   assert.equal(await tab.run(hasMenu), true);
   await tab.press("Escape");
   assert.equal(await tab.run(hasMenu), false);
-  assert.notEqual(await tab.run(() => document.readyState), "complete", "The other hosts have answered");
+  assert.notEqual(await tab.run(() => document.readyState), "complete", "All scripts have come");
 });

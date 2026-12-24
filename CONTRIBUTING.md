@@ -70,7 +70,7 @@ All theme styles must participate in the canonical cascade layer order declared 
 ### Performance & Progressive Enhancement
 
 - Do not introduce jQuery or heavy runtime libraries into the critical bundle.
-- Gate optional scripts and stylesheets strictly to pages that need them (following the existing pattern for MathJax 3, Littlefoot, code folding, copy buttons, `#plot-ink`, and lazy DocSearch).
+- Gate optional scripts and stylesheets strictly to pages that need them (following the existing pattern for MathJax, Littlefoot, code folding, copy buttons, `#plot-ink`, and lazy DocSearch).
 - Keep reading, navigation, and fallback links usable when JavaScript is disabled.
 
 ### Browser Scripts
