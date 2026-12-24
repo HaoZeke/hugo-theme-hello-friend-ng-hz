@@ -19,6 +19,12 @@ type Listener = (entry: Fields) => void;
 /** What Firefox says about files that did not come. */
 const ABOUT_THE_NETWORK = /^(?:Failed to load|Loading failed|Cross-Origin Request Blocked)/;
 
+/**
+ * What Firefox says about a formula of which only a part has come, when it draws the page before the rest is
+ * there. For a page that is complete, brokenFormulas in texts.ts finds the same mistake.
+ */
+const ABOUT_HALF_A_FORMULA = /^Invalid markup: Incorrect number of children for <m\w+\/> tag\.$/;
+
 /** Starts Firefox for one site. FIREFOX names the program. */
 export async function startFirefox(origin: string): Promise<Firefox> {
   const profile = mkdtempSync(join(tmpdir(), "firefox-"));
@@ -63,7 +69,8 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
   const { context } = await send("browsingContext.create", { type: "tab", userContext });
   const problems: string[] = [];
   listeners.set(context, ({ level, text }) => {
-    if (level === "error" && !ABOUT_THE_NETWORK.test(text)) problems.push(text);
+    const isExpected = ABOUT_THE_NETWORK.test(text) || ABOUT_HALF_A_FORMULA.test(text);
+    if (level === "error" && !isExpected) problems.push(text);
   });
 
   const run: AnyTab["run"] = async (code, ...args) => {

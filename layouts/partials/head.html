@@ -420,6 +420,7 @@
 {{- end -}}
 {{- with $personIdentifier -}}{{- $person = merge $person (dict "identifier" .) -}}{{- end -}}
 {{- if gt (len $sameAs) 0 -}}{{- $person = merge $person (dict "sameAs" $sameAs) -}}{{- end -}}
+{{- with partial "affiliations.html" . -}}{{- $person = merge $person (dict "affiliation" .) -}}{{- end -}}
 
 {{- $contentSections := partial "content-sections.html" . -}}
 {{- if .IsHome }}

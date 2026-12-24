@@ -7,6 +7,7 @@ import { type TestContext, after, test } from "node:test";
 import type {} from "../../assets/js/mathjax-config.ts";
 import { type Tab, startChrome } from "./chrome.ts";
 import { openSite, skip } from "./site.ts";
+import { brokenFormulas } from "./texts.ts";
 
 const site = await openSite();
 const chrome = await startChrome(site.origin);
@@ -43,6 +44,7 @@ async function checkFormulas(t: TestContext, tab: Tab): Promise<void> {
   });
   t.diagnostic(`${formulas} formulas in ${path}`);
   assert.deepEqual({ copies, errors }, { copies: formulas, errors: 0 });
+  assert.deepEqual(await tab.run(brokenFormulas), []);
 }
 
 /** The part of MathJax that knows what a reader has chosen in the menu of a formula. */

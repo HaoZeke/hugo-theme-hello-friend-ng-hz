@@ -677,6 +677,53 @@ jobs:
             ]) for (const part of parts) ok(read(file).includes(part), `${file}: ${part}`);
           ' "$site/public"
 
+      - name: Verify the organizations of the author
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts"
+          entry='[[params.author.affiliations]]'
+          printf '%s\n' 'baseURL = "https://example.com/blog/"' '[params.author]' 'name = "Jane Doe"' \
+            "$entry" 'name = "First"' 'ror = "https://ror.org/01db6h964"' 'from = "2019-10"' 'to = 2021' \
+            "$entry" 'name = "Second"' 'ror = "02y72wh86"' 'from = 2021-06-15' \
+            "$entry" 'name = "Third"' 'to = "2020-12"' \
+            "$entry" 'name = "Wrong ID"' 'ror = "01db6h96"' \
+            "$entry" 'name = "Wrong date"' 'from = "October 2019"' \
+            "$entry" 'ror = "https://ror.org/01db6h964"' > "$site/hugo.toml"
+          for day in 2019-09-30 2019-10-01 2020-12-31 2021-01-01 2021-06-14 2021-06-15 2021-12-31 2022-01-01; do
+            printf '%s\n' '---' "title: On $day" "date: $day" '---' 'Text.' > "$site/content/posts/$day.md"
+          done
+          printf '%s\n' '---' 'title: Guest' 'date: 2020-01-01' 'author: Somebody Else' '---' 'Text.' \
+            > "$site/content/posts/guest.md"
+          hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" 2>&1 | tee "$site/build.log"
+          test "$(grep -cF "$entry" "$site/build.log")" -eq 3
+          node -e '
+            const { deepEqual } = require("node:assert");
+            const graphOf = path => {
+              const page = require("node:fs").readFileSync(`${process.argv[1]}/${path}index.html`, "utf8");
+              return JSON.parse(page.match(/<script type="application\/ld\+json">([^]*?)<\/script>/)[1])["@graph"];
+            };
+            const organization = (name, id) => ({ "@type": "Organization", name, ...(id && { "@id": id }) });
+            const first = organization("First", "https://ror.org/01db6h964");
+            const second = organization("Second", "https://ror.org/02y72wh86");
+            const third = organization("Third");
+            for (const [day, ...expected] of [
+              ["2019-09-30", third],
+              ["2019-10-01", first, third],
+              ["2020-12-31", first, third],
+              ["2021-01-01", first],
+              ["2021-06-14", first],
+              ["2021-06-15", first, second],
+              ["2021-12-31", first, second],
+              ["2022-01-01", second],
+            ]) {
+              const [article, person] = graphOf(`posts/${day}/`);
+              deepEqual([article.author[0].affiliation, person.affiliation], [expected, expected], day);
+            }
+            deepEqual(graphOf("posts/guest/")[0].author, [{ "@type": "Person", name: "Somebody Else" }]);
+            deepEqual(graphOf("")[1].affiliation, [second]);
+          ' "$site/public"
+
       - name: Verify the previews of links to other sites
         run: |
           set -euo pipefail
