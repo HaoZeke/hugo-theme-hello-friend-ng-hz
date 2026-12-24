@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.19.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.19.0..v4.19.1) - 2026-12-24
+#### Bug Fixes
+- (**seo**) keep half a sentence out of the archives - ([df34675](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/df34675ac27b84ffe7423902ee7df66e012358f8)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**reader**) read the books in Firefox and in the engine of Safari as well - ([fd411bd](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/fd411bd5971a99a102df47efa51aeb5734b0e273)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) wait for late fonts in a chapter without formulas - ([3987fad](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/3987fad6d74121848fa2f4ef21e18439742adbe1)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.19.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.18.1..v4.19.0) - 2026-12-24
 #### Features
 - (**seo**) put single articles into an archive for a DOI - ([76eea22](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/76eea22a64dc6a2a4475e5af5ec7ed5772ff38cf)) - [@HaoZeke](https://github.com/HaoZeke)
