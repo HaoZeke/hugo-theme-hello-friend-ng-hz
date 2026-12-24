@@ -167,6 +167,8 @@
 
 {{- partial "antics.html" . -}}
 
+{{- partial "offline.html" . -}}
+
 {{- with .Site.Params.Clicky -}}
   {{- if partial "integration-enabled.html" . -}}
     {{- $clickyRaw := "" -}}

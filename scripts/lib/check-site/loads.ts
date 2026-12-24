@@ -29,6 +29,7 @@ const FOR_SCRIPTS: [directive: string, attribute: string][] = [
   ["script-src", "data-index-reader"],
   ["script-src", "data-snapper-wasm"],
   ["script-src", "data-write-access-reader"],
+  ["worker-src", "data-worker"],
 ];
 
 export function loadsOf(elements: Element[]): Load[] {

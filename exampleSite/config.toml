@@ -152,6 +152,10 @@ enableMissingTranslationPlaceholders = false
 [params.linkPreviews]
   enable = true
 
+# Keeps the articles that somebody opens in the browser, so that they open again without a connection
+[params.offline]
+  enable = true
+
 [params.author]
   name = "Jane Doe"
   byline = "Jane Doe"

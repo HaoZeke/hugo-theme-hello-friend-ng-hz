@@ -47,7 +47,8 @@
       gap: 0.4em;
     }
 
-    &__rss {
+    &__rss,
+    &__offline {
       display: inline-flex;
       align-items: center;
       justify-content: center;

@@ -19,6 +19,7 @@ Every built-in feature of Hello Friend NG-HZ with copy-pasteable TOML, Markdown,
 - [Dark-Aware Scientific Plots, Diagrams & Drawings](#dark-aware-scientific-plots-diagrams--drawings)
 - [Semantic Line Breaks (Snapper)](#semantic-line-breaks-snapper)
 - [Per-Page Light & Dark PDF Export](#per-page-light--dark-pdf-export)
+- [Reading Offline](#reading-offline)
 - [Footer Service Badges & OwlRSS](#footer-service-badges--owlrss)
 - [Full-Text Search (Built-in, Babbler Hosted & Lazy DocSearch)](#full-text-search-built-in-babbler-hosted--lazy-docsearch)
 - [Tags (`data/tag_titles.toml`) & Multi-Author Support](#tags-datatag_titlestoml--multi-author-support)
@@ -969,6 +970,37 @@ Place generated PDFs at `static/pdf/<content-base-name>-light.pdf` and/or `stati
 
 ---
 
+## Reading Offline
+
+A browser can keep the articles that it has opened, so that they open again without a connection:
+
+```toml
+[params.offline]
+  enable = true
+  maxPages = 60 # how many articles a browser keeps, counted from the last one that was opened
+```
+
+Add a page that lists them, one for each language of your site. `content/offline.md` needs nothing but front matter:
+
+```yaml
+---
+title: "Read offline"
+layout: "offline"
+---
+```
+
+The footer links to this page. Without a connection, it also takes the place of each page that the browser does not have, with a button to try again. Text below the front matter replaces the sentence above the list.
+
+- **What a browser keeps:** The article, and the styles, scripts, fonts and pictures of your site that it has loaded. A picture further down is among them once the reader has scrolled to it. The search, the [books of a series](#reading-the-books-in-the-browser-layout-reader), and everything from other sites still need a connection.
+- **With a connection:** Pages come from your site as before, so nobody reads an old version. The copy opens only when no answer begins within four seconds, or when the server reports a fault. Files with a checksum in their name never change, so the browser takes its own copy of them.
+- **Your readers' privacy:** The list of articles stays in the browser, and a button below it removes all of them. Safari removes them itself once a reader has used it for seven days without a visit to your site.
+- **Per-page opt-out:** Set `offline: false` in frontmatter. A page without text, or with a `layout` of its own, is not kept.
+- **Turning it off:** Set `enable = false`, and leave the section in your settings. A browser keeps the service worker of a site even when its file is gone. So your site then gets another one, which removes the articles, and then itself.
+- **On your server:** The service worker is `sw.js` in the folder of your `baseURL`. This address must not redirect, and no other service worker can be there. A `Content-Security-Policy` has to allow it in `worker-src`, or in `script-src` when it has no `worker-src`. [`check-site.ts`](#scriptscheck-sitets-built-site--feed-validator) looks for both.
+- **On your computer:** `hugo server` leaves the service worker out. To try it, open the built site through another server on `localhost`.
+
+---
+
 ## Footer Service Badges & OwlRSS
 
 Whenever one or more built-in ecosystem integrations (`ookcite`, `meerkat`, `snapper`, `antics`, `babbler`, `owlrss`) are enabled, `layouts/partials/site-services.html` renders an accessible mascot badge bar in the footer using the bundled SVGs in `assets/img/services/` (subpath-safe and Hugo Modules compatible).
@@ -1709,7 +1741,7 @@ Two validation scripts ship under `scripts/` for local checks and CI pipelines. 
 
 Audits a built `public/` directory directly from `sitemap.xml`. Every page needs one `main` and one `h1` with text, unique IDs, `alt` text for images, names for checkboxes and dialogs, and whole TeX displays in its paragraphs. Inline scripts, inline event handlers, and `!important` are errors. It also checks internal links and `#anchor` targets, the files that the pages load from your site (with every version of an image in a `srcset`), their copies in Markdown, the web manifest, the order of multi-part series, `post_code` archive-to-article link parity, `/index.json`, `/feed.json`, and the RSS and OPML feeds.
 
-A browser leaves out what the content security policy of your site does not allow, and the page shows no error. If the built site has a `_headers` file, as on Cloudflare Pages and Netlify, the script reads the `Content-Security-Policy` below its `/*` line, and names every script, style, image, frame, and form that this policy would block.
+A browser leaves out what the content security policy of your site does not allow, and the page shows no error. If the built site has a `_headers` file, as on Cloudflare Pages and Netlify, the script reads the `Content-Security-Policy` below its `/*` line, and names every script, worker, style, image, frame, and form that this policy would block.
 
 This needs Node.js 22.18 or newer and `parse5`, which can be in the `node_modules` of your site. Run the script from the theme's folder, as here. A copy of the file alone does not work, since it uses other files of the theme.
 

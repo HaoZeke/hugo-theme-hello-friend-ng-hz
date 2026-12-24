@@ -11,7 +11,11 @@ import type { TestContext } from "node:test";
 
 interface Server {
   origin: string;
+  /** Whether other people can open it too. Closing it here changes nothing then. */
+  isOnline: boolean;
   close(): void;
+  /** Answers again after it was closed, at the same address. */
+  reopen(): Promise<void>;
 }
 
 export interface Site extends Server {
@@ -49,11 +53,13 @@ const CONTENT_TYPES: Record<string, string> = {
 
 export async function openSite(): Promise<Site> {
   const site = process.env.SITE ?? "exampleSite/public";
-  const isOnline = /^https?:/.test(site);
-  const { origin, close } = isOnline ? { origin: new URL(site).origin, close: () => {} } : await serve(site);
+  const server = /^https?:/.test(site)
+    ? { origin: new URL(site).origin, isOnline: true, close: () => {}, reopen: async () => {} }
+    : await serve(site);
+  const { origin } = server;
   const rows = (await (await fetch(`${origin}/index.json`)).json()) as Row[];
   return {
-    origin,
+    ...server,
     rows,
     postWith: async (part) => {
       for (const { section, link } of rows) {
@@ -63,7 +69,6 @@ export async function openSite(): Promise<Site> {
       }
       return "";
     },
-    close,
   };
 }
 
@@ -80,14 +85,21 @@ async function serve(site: string): Promise<Server> {
     });
     response.end(readFileSync(isFound ? file : join(site, "404.html")));
   });
-  server.listen(0, "127.0.0.1");
-  await once(server, "listening");
-  const { port } = server.address() as AddressInfo;
+  const listen = async (port: number): Promise<number> => {
+    server.listen(port, "127.0.0.1");
+    await once(server, "listening");
+    return (server.address() as AddressInfo).port;
+  };
+  const port = await listen(0);
   return {
     origin: `http://127.0.0.1:${port}`,
+    isOnline: false,
     close: () => {
       server.close();
       server.closeAllConnections();
+    },
+    reopen: async () => {
+      if (!server.listening) await listen(port);
     },
   };
 }

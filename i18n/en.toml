@@ -448,6 +448,30 @@ other = "Usual voice"
 other = "Stop reading aloud"
 
 
+# Reading without a connection
+#
+[offlineNotice]
+other = "This page cannot be loaded without a connection."
+
+[offlineRetry]
+other = "Try again"
+
+[offlineIntro]
+other = "The articles that you open stay in this browser, so that you can read them again without a connection."
+
+[offlineList]
+other = "Articles in this browser"
+
+[offlineEmpty]
+other = "No article is in this browser yet."
+
+[offlineRemove]
+other = "Remove all articles"
+
+[offlineNeedsScript]
+other = "This list needs JavaScript."
+
+
 # Archives, tags and authors
 #
 [collectionStartWith]

@@ -1,0 +1,10 @@
+{{- /*
+  Returns the page that lists the articles in the browser, or false when the site has none in this language.
+  It is the page with "layout: offline". Cached with the language as its key.
+*/ -}}
+{{- $page := false -}}
+{{- range first 1 (where site.RegularPages "Layout" "offline") }}{{ $page = . }}{{ end -}}
+{{- if not $page -}}
+  {{- warnf "[params.offline] needs a page with \"layout: offline\" in the language %q, see docs/features.md" (partial "language.html" site.Language).name -}}
+{{- end -}}
+{{- return $page -}}

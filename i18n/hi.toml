@@ -142,3 +142,27 @@ other = "शीर्षक या टैग से फ़िल्टर कर
 
 [undated]
 other = "बिना तारीख के"
+
+
+# Reading without a connection
+#
+[offlineNotice]
+other = "यह पृष्ठ बिना कनेक्शन के लोड नहीं हो सकता।"
+
+[offlineRetry]
+other = "फिर से कोशिश करें"
+
+[offlineIntro]
+other = "आप जो लेख खोलते हैं, वे इस ब्राउज़र में रहते हैं, ताकि आप उन्हें बिना कनेक्शन के फिर पढ़ सकें।"
+
+[offlineList]
+other = "इस ब्राउज़र में लेख"
+
+[offlineEmpty]
+other = "इस ब्राउज़र में अभी कोई लेख नहीं है।"
+
+[offlineRemove]
+other = "सभी लेख हटाएँ"
+
+[offlineNeedsScript]
+other = "इस सूची के लिए JavaScript ज़रूरी है।"
