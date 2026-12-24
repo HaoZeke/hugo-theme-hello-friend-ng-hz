@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.15.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.14.0..v4.15.0) - 2026-12-24
+#### Features
+- (**check-site**) let the styles of drawn formulas have !important - ([fef36c7](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/fef36c7bae99ecae245afa5dd67a67dd2a65a728)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**math**) draw the formulas of a built site - ([7a7b159](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7a7b159a879c4fd4e464e9cfa2677c5767e9909e)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**previews**) show formulas that were drawn with the site - ([c225ba9](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c225ba9c322bb1b8a9b27f045eaaecce623e4245)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**math**) let the keyboard scroll a wide formula without MathJax - ([1ca4600](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/1ca46003ba53a6fd3fa7c25b048a67381122c07f)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**math**) say how to draw the formulas when a site is built - ([a462b75](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a462b756704f0eee141374bd3ddfdc6fac9a1583)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**math**) compare formulas from the build with MathJax in the browser - ([5dd5a12](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/5dd5a121e97daf2dac48ec3b0cb1a33cf74f85df)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Build & Packaging
+- (**deps**) name MathJax among the packages for the tests - ([aa12c85](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/aa12c85d80337e8d1f1d94c9a499966b3557cb5f)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Refactoring
+- (**scripts**) share what a command needs to change pages - ([ef9b1d8](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/ef9b1d8050f7084ace4cfce3a707ed2259f6dd68)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.14.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.13.0..v4.14.0) - 2026-12-24
 #### Features
 - (**check-site**) report a feed that names another file as itself - ([55841d4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/55841d4c129c5de8cf3dfe30f82bee219e0f96d4)) - [@HaoZeke](https://github.com/HaoZeke)
