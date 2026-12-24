@@ -439,6 +439,7 @@ Any file you place in your site's `layouts/` or `i18n/` directory overrides the 
 | `layouts/partials/packages-catalog.html` | Customize Maintained Packages Catalog ledger, filter, or write-access panel |
 | `layouts/partials/sharing-icons.html` | Customize per-post sharing buttons or add custom share targets |
 | `layouts/partials/pdf-export.html` | Customize per-page Light/Dark PDF download controls |
+| `layouts/partials/markdown-copy.html` | Choose which pages have a copy in Markdown |
 | `layouts/partials/article-byline.html` | Change author, date, or reading-time presentation |
 | `layouts/partials/cite-this-page.html` | Customize BibTeX entry fields or citation format |
 | `layouts/partials/comments.html` | Plug in an additional comment provider |
