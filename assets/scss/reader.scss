@@ -191,19 +191,24 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
     }
   }
 
-  // The bar above the text, and the line below it
+  // The bar above the text, and the foot below it
 
   .reader__bar,
   .reader__foot {
     position: sticky;
     z-index: 2;
-    display: flex;
     flex: none;
+    background: var(--bg-header);
+    font: 0.88rem/1.3 var(--font-sans);
+  }
+
+  .reader__bar,
+  .reader__voice,
+  .reader__line {
+    display: flex;
     align-items: center;
     gap: 0.2rem;
     padding-inline: 0.5rem;
-    background: var(--bg-header);
-    font: 0.88rem/1.3 var(--font-sans);
   }
 
   .reader__bar {
@@ -214,9 +219,31 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
 
   .reader__foot {
     inset-block-end: 0;
-    justify-content: center;
+    display: flex;
+    flex-direction: column;
     block-size: var(--reader-foot);
     border-block-start: 1px solid var(--border);
+  }
+
+  .reader__voice,
+  .reader__line {
+    flex: 1;
+    justify-content: center;
+    min-block-size: 0;
+  }
+
+  // The controls of the voice that reads aloud stand above the line with the place in the book. A low
+  // window has no room for both, and shows only the controls.
+  @media (min-height: 30em) {
+    html[data-reading]:has(.reader__voice:not([hidden])) {
+      --reader-foot: 7rem;
+    }
+  }
+
+  @media not all and (min-height: 30em) {
+    .reader__voice:not([hidden]) + .reader__line {
+      display: none;
+    }
   }
 
   .reader__tool {
@@ -315,6 +342,52 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
     margin: 0;
   }
 
+  .reader__voice {
+    .reader__icon {
+      fill: currentColor;
+    }
+
+    select {
+      min-inline-size: 0;
+      max-inline-size: 13rem;
+      min-block-size: var(--touch-target);
+      margin: 0 0.2rem;
+      padding: 0 0.4rem;
+      color: var(--fg);
+      background: var(--bg);
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-sm);
+      font: 1rem/1.3 var(--font-sans); // Safari zooms the page for a smaller one.
+    }
+
+    .reader__speed {
+      flex: none;
+    }
+  }
+
+  // This button has two icons: one that starts the voice, and one that lets it pause.
+  .reader__play[aria-pressed="false"] .reader__icon:last-child,
+  .reader__play[aria-pressed="true"] .reader__icon:first-child {
+    display: none;
+  }
+
+  // What the voice has to say about itself stands above its controls.
+  .reader__said {
+    position: absolute;
+    inset: auto 0 100%;
+    inline-size: fit-content;
+    max-inline-size: calc(100% - 1rem);
+    margin: 0 auto 0.5rem;
+
+    &:not(:empty) {
+      padding: 0.5rem 0.9rem;
+      background: var(--bg);
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+    }
+  }
+
   // The contents, the search and the notes
 
   .reader__body {
@@ -360,6 +433,7 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
   }
 
   .reader__close {
+    flex: none;
     inline-size: var(--touch-target);
     block-size: var(--touch-target);
     margin: 0;
@@ -611,7 +685,30 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
     text-underline-offset: 0.2em;
   }
 
-  // What the search has found is seen over the highlights.
+  // What a voice says is seen over the highlights: the sentence, and the word in it.
+  @include colored("reader-spoken") {
+    color: #1b1b1b;
+    background-color: #e6dcff;
+  }
+
+  @include colored("reader-spoken-word") {
+    color: #1b1b1b;
+    background-color: #c4aeff;
+  }
+
+  @include in-dark-theme {
+    @include colored("reader-spoken") {
+      color: #f4f0ff;
+      background-color: #43376b;
+    }
+
+    @include colored("reader-spoken-word") {
+      color: #fff;
+      background-color: #6b4fb8;
+    }
+  }
+
+  // What the search has found is seen over both.
   @include colored("reader-match") {
     color: #1b1b1b;
     background-color: #ffdf6b;
@@ -1307,6 +1404,19 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
     }
   }
 
+  // The button that opens the controls of the voice is in the bar, or in the menu when the bar is full.
+  @media (max-width: 40em) {
+    .reader__bar .reader__opener {
+      display: none;
+    }
+  }
+
+  @media not all and (max-width: 40em) {
+    .reader__menu .reader__opener {
+      display: none;
+    }
+  }
+
   @media (max-width: 30em) {
     .reader__bar {
       justify-content: space-between;
@@ -1319,7 +1429,8 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
 
   @media (max-width: 23em) {
     .reader__bar,
-    .reader__foot {
+    .reader__voice,
+    .reader__line {
       gap: 0;
       padding-inline: 0;
     }
@@ -1351,16 +1462,18 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
       outline-offset: -2px;
     }
 
-    @each $name in "reader-mark", "reader-note", "reader-match" {
+    @each $name in "reader-mark", "reader-note", "reader-spoken", "reader-match" {
       @include colored($name) {
         color: MarkText;
         background-color: Mark;
       }
     }
 
-    @include colored("reader-match-current") {
-      color: HighlightText;
-      background-color: Highlight;
+    @each $name in "reader-spoken-word", "reader-match-current" {
+      @include colored($name) {
+        color: HighlightText;
+        background-color: Highlight;
+      }
     }
   }
 
@@ -1398,6 +1511,13 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
       @include colored($name) {
         color: #1b1b1b;
         background-color: #c5ecc9;
+      }
+    }
+
+    @each $name in "reader-spoken", "reader-spoken-word" {
+      @include colored($name) {
+        color: #1b1b1b;
+        background-color: transparent;
       }
     }
 

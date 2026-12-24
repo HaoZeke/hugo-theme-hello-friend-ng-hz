@@ -15,6 +15,7 @@ import { mountPanels } from "./panels.ts";
 import { partOf } from "./parts.ts";
 import { asProgress, measureBook, readProgress, saveProgress, wordsAt } from "./progress.ts";
 import { mountSearch } from "./search-panel.ts";
+import { mountSpeaking } from "./speaking.ts";
 import { type Goal, mountStage, type OpenChapter } from "./stage.ts";
 import { elementIn, readText } from "./text.ts";
 
@@ -44,7 +45,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
     { onOpen, onMove, onTurn: turn },
   );
   const contents = mountContents(contentsPanel, name, book);
-  const panels = mountPanels(frame, [stagePart, foot], (id) => {
+  const panels = mountPanels(frame, [stagePart, partOf(frame, "line")], (id) => {
     search.showMatches(id === searchPanel.id);
     marking.follow();
   });
@@ -55,7 +56,12 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
   const marking = mountMarking(
     frame,
     { book, name, texts, shareAt, stage },
-    { openNotes: () => panels.open(notesPanel.id), goTo: (mark) => followPanel(mark, true) },
+    { openNotes, goTo: (mark) => followPanel(mark, true) },
+  );
+  const speaking = mountSpeaking(
+    frame,
+    { chapters: chapters.length, stage },
+    { show: move, onMove, takeSelected: marking.take },
   );
   mountCitation(frame, () => stage.chapter().article);
   const showPosition = mountFoot(foot, {
@@ -84,6 +90,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
     const flow = stage.flow();
     contents.follow(flow.place());
     marking.follow();
+    speaking?.follow();
     showPosition({
       chapter: stage.chapter().index,
       chapters: chapters.length,
@@ -112,11 +119,17 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
     changeHistory("replaceState", progress, writeAddress({ book: name, chapter, id }));
   }
 
-  /** Goes to a place, which can have an ID for the address. */
-  function go(chapter: number, goal: Goal, id = ""): void {
+  /** Shows a place, which can have an ID for the address. */
+  function move(chapter: number, goal: Goal, id = ""): void {
     stage.show(chapter, goal);
     named = { id, place: stage.flow().place() };
+  }
+
+  /** Goes to a place where the reader wants to be. */
+  function go(chapter: number, goal: Goal, id = ""): void {
+    move(chapter, goal, id);
     save(); // A link such as "#fn:1" in the text adds to this address.
+    speaking?.jump();
   }
 
   /** Goes to another part of the book. The Back button leads back to this one. */
@@ -125,6 +138,11 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
     save();
     changeHistory("pushState", null);
     go(chapter, goal, id);
+  }
+
+  function openNotes(): void {
+    speaking?.pause(); // Nobody can write and listen.
+    panels.open(notesPanel.id);
   }
 
   /** Goes where an entry of a panel leads. A panel that lies over the text makes way for it. */
@@ -195,6 +213,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
     b: marking.bookmark,
     h: marking.highlight,
     a: marking.write,
+    r: () => speaking?.toggle(),
     o: () => void byId("reader-options")?.togglePopover(),
     n: () => jump(stage.chapter().index + 1, "start"),
     p: () => jump(stage.chapter().index - 1, "start"),

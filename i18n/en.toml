@@ -132,6 +132,9 @@ other = "Highlight the selected words"
 [shortcutWriteNote]
 other = "Write a note"
 
+[shortcutReadAloud]
+other = "Read aloud, pause and go on"
+
 
 # posts/single.html
 #
@@ -419,6 +422,30 @@ other = "Cite this chapter"
 
 [readerCloseCite]
 other = "Close the citation"
+
+[readerAloud]
+other = "Read aloud"
+
+[readerPlay]
+other = "Play"
+
+[readerPreviousSentence]
+other = "Previous sentence"
+
+[readerNextSentence]
+other = "Next sentence"
+
+[readerSpeed]
+other = "Speed"
+
+[readerVoice]
+other = "Voice"
+
+[readerUsualVoice]
+other = "Usual voice"
+
+[readerStop]
+other = "Stop reading aloud"
 
 
 # Archives, tags and authors

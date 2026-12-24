@@ -204,7 +204,7 @@ test("the contents lead to every chapter and heading, and mark where the reader 
 
 function openPanels(t: TestContext) {
   const page = openPage(t, READER_PAGE);
-  const covered = [find("[data-reader-stage]"), find("[data-reader-foot]")];
+  const covered = [find("[data-reader-stage]"), find("[data-reader-line]")];
   const changes: string[] = [];
   const panels = mountPanels(find("[data-reader]"), covered, (id) => changes.push(id));
   /** The panels that are open, which their buttons have to say too. */
