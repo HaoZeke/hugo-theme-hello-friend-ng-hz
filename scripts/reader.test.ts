@@ -2,11 +2,12 @@
 // the place that the browser keeps.
 
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { type TestContext, test } from "node:test";
 import type { Progress } from "../assets/js/lib/reader/progress.ts";
 import type { TestChapter } from "./test-support/epub.ts";
 import { click, expectElement, find, press, resize, settle, textsOf, type } from "./test-support/page.ts";
 import { linesOf, openReader } from "./test-support/reader.ts";
+import { type Browser, addWorker } from "./test-support/worker.ts";
 
 const SITE = "https://example.com";
 const CHAPTERS: TestChapter[] = [
@@ -64,6 +65,56 @@ test("a book opens at its start", async (t) => {
   assert.equal(find("a[data-reader-posts]").getAttribute("href"), "/series/physics/");
   assert.match(inView(), /^\s*Heat/);
   assert.equal(location.search, "?book=physics&chapter=heat");
+});
+
+/** Opens the page in a browser with a service worker, which the page starts with a script of these settings. */
+async function openWithWorker(t: TestContext, query: string, settings: string): Promise<Browser> {
+  let browser: Browser | undefined;
+  await openReader(t, CHAPTERS, {
+    query,
+    prepare: () => {
+      document.body.insertAdjacentHTML("beforeend", `<script ${settings}></script>`);
+      browser = addWorker(t, [`${SITE}/reader.css`, `${SITE}/epub/series-physics.epub`]);
+    },
+  });
+  assert.ok(browser);
+  return browser;
+}
+const KEEPS_BOOKS = 'data-worker="/sw.js" data-list-page="/offline/" data-max-pages="60" data-keeps-books';
+
+test("the browser can keep an open book, with what has come of its file", async (t) => {
+  const { visits, load } = await openWithWorker(t, "?book=physics&chapter=light#moon", KEEPS_BOOKS);
+  const [{ book, ...visit } = assert.fail("The worker was told nothing"), ...others] = visits;
+  assert.deepEqual(visit, {
+    address: `${SITE}/read/?book=physics`,
+    title: "Physics",
+    language: document.documentElement.lang,
+    files: [`${SITE}/reader.css`, `${SITE}/images/curve.png`], // The picture is one of this chapter.
+    isNew: true,
+    listPage: `${SITE}/offline/`,
+    maxPages: 60,
+  });
+  assert.equal(book?.address, `${SITE}/epub/series-physics.epub`);
+  assert.match((await book?.text.text()) ?? "", /^PK/);
+  assert.deepEqual(others, []);
+  // Later it only hears which files have come since.
+  load(`${SITE}/images/wave.png`);
+  assert.deepEqual(visits.slice(1).map(({ address, files, isNew, book }) => ({ address, files, isNew, book })), [
+    { address: `${SITE}/read/?book=physics`, files: [`${SITE}/images/wave.png`], isNew: false, book: undefined },
+  ]);
+});
+
+test("the browser stops keeping a book that the site no longer has", async (t) => {
+  const { visits } = await openWithWorker(t, "?book=gone", KEEPS_BOOKS);
+  assert.deepEqual(visits.map(({ address, title, isNew }) => ({ address, title, isNew })), [
+    { address: `${SITE}/read/?book=gone`, title: undefined, isNew: true },
+  ]);
+});
+
+test("a site can do without books in the browser", async (t) => {
+  const { visits } = await openWithWorker(t, "?book=physics", 'data-worker="/sw.js" data-max-pages="60"');
+  assert.equal(find("[data-reader]").dataset.state, "open");
+  assert.deepEqual(visits, []);
 });
 
 test("a book opens where the reader has left it", async (t) => {

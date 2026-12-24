@@ -44,18 +44,30 @@ const textsIn = (elements: string): string[] =>
 const shows = (tab: AnyTab, selector: string): Promise<boolean> =>
   tab.run((wanted) => document.querySelector(wanted)?.checkVisibility() ?? false, selector);
 
-/** Whether the browser has stored this article, with all files that it has loaded so far. */
-const isStored = async (): Promise<boolean> => {
+/** Whether the browser has stored this article or book, with all files that it has loaded so far. */
+const isStored = async (path = location.pathname): Promise<boolean> => {
   const worker = document.querySelector<HTMLElement>("script[data-worker]")?.dataset.worker;
   const list = await caches.match(`${worker}?kept`);
   const { pages = [] }: { pages?: { address: string }[] } = (await list?.json()) ?? {};
-  if (!pages.some(({ address }) => address === location.origin + location.pathname)) return false;
+  if (!pages.some(({ address }) => address === location.origin + path)) return false;
   const files = performance.getEntriesByType("resource").map(({ name }) => new URL(name));
   const needed = files.filter(
     ({ origin, pathname }) => origin === location.origin && /\.(?:css|js|png|svg|webp|woff2)$/.test(pathname),
   );
   const stored = await Promise.all(needed.map(({ href }) => caches.match(href)));
   return needed.length > 0 && stored.every(Boolean);
+};
+
+/** The book that stands first on the shelf. */
+const firstBook = (): { path: string; title: string } | null => {
+  const { readerBook = "", title = "" } = document.querySelector<HTMLElement>("[data-reader-book]")?.dataset ?? {};
+  return readerBook ? { path: `/read/?book=${encodeURIComponent(readerBook)}`, title } : null;
+};
+const isBookOpen = (): boolean => document.querySelector('[data-reader][data-state="open"]') !== null;
+/** The page of the chapter where the reader is. How many follow can depend on pictures that are not there. */
+const pageInBook = (): number => {
+  const { textContent } = document.querySelector("[data-reader-place] .reader__place-page") ?? {};
+  return Number(/\d+/.exec(textContent ?? "")?.[0]);
 };
 
 /** Whether the fonts of the page are there, and its formulas. */
@@ -130,6 +142,33 @@ for (const [name, browser] of Object.entries(browsers)) {
     await tab.click('[data-offline="retry"]');
     await tab.until(isThere, ".post-content");
     assert.equal(await tab.run(() => location.pathname), other);
+    assert.deepEqual(tab.problems, []);
+  });
+
+  test(`${name}: an opened book opens without a connection, at the page where the reader was`, async (t) => {
+    if (site.isOnline) return t.skip("The connection to a site that is online cannot be cut here");
+    const tab = await openTab(t, browser);
+    await tab.go("/read/");
+    const book = await tab.run(firstBook);
+    if (!book) return skip(t, "book to read");
+    if (!(await shows(tab, LIST_LINK))) return skip(t, "page for reading without a connection");
+    await tab.go(book.path);
+    await tab.until(isBookOpen);
+    await tab.click("[data-reader-next]");
+    const before = await lookOf(tab);
+    assert.equal(await tab.run(pageInBook), 2);
+    await tab.until(isStored, book.path);
+
+    site.close();
+    await tab.go("/");
+    await tab.until(isThere, ARTICLE_LINK);
+    assert.deepEqual(await tab.run(textsIn, '[data-offline="pages"] li'), [`${book.title} Book`]);
+    await tab.click(ARTICLE_LINK);
+    await tab.until(isBookOpen);
+    assert.deepEqual(await lookOf(tab), before);
+    assert.equal(await tab.run(pageInBook), 2);
+    assert.deepEqual(await tab.run(brokenFormulas), []);
+    assert.deepEqual(await tab.run(lostFiles), []);
     assert.deepEqual(tab.problems, []);
   });
 

@@ -7,12 +7,12 @@ import type { Visit } from "./offline-store.ts";
 const FILES = /\.(?:avif|css|gif|ico|jpe?g|m?js|otf|png|svg|ttf|webp|woff2?)$/i;
 
 /**
- * Tells the worker about an article, or a page that is not kept, and later about each file that comes with it.
- * The settings are those of the script in layouts/partials/offline.html, which starts the worker.
+ * Tells the worker about an article, a book, or a page that is not kept, and later about each file that comes
+ * with it. The settings are those of the script in layouts/partials/offline.html, which starts the worker.
  */
 export async function tellWorker(
   { listPage, maxPages }: DOMStringMap,
-  { address, title }: Pick<Visit, "address" | "title">,
+  { address, title, book }: Pick<Visit, "address" | "title" | "book">,
 ): Promise<void> {
   const registration = await navigator.serviceWorker.ready;
   const told = new Set<string>();
@@ -43,6 +43,7 @@ export async function tellWorker(
       listPage: listPage && new URL(listPage, location.href).href,
       maxPages: Number(maxPages),
     };
+    if (isNew && book) visit.book = book;
     registration.active?.postMessage(visit);
   };
 

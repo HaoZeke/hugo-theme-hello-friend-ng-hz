@@ -160,6 +160,8 @@ jobs:
           page about '---' 'Text.'
           page feeds 'layout: feeds' '---' 'Text.'
           page list 'layout: offline' '---'
+          page books 'layout: reader' '---'
+          page shelf 'layout: reader' 'offline: false' '---'
           # Builds the site with these settings.
           build() {
             printf '%s\n' 'baseURL = "https://example.com/blog/"' "$@" > "$site/hugo.toml"
@@ -178,6 +180,7 @@ jobs:
           test "$(grep -c '/js/offline-page\.' "$site/tags.txt")" -eq 1
           test "$(grep -c '/js/offline\..* data-max-pages="5"' "$site/tags.txt")" -eq "$((pages - 1))"
           test "$(grep -oE ' data-title="[^"]*"' "$site/tags.txt" | sort | xargs)" = 'data-title=about data-title=ice'
+          test "$(grep -rl ' data-keeps-books' "$public" --include='*.html')" = "$public/books/index.html"
 
           # The worker of a site that has turned this off removes itself. Without the settings there is none.
           build 'params.offline.enable = false'

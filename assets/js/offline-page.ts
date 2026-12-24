@@ -1,5 +1,5 @@
-// The page that lists the articles in the store of the browser. The service worker also shows it in
-// place of a page that cannot be loaded, and at the address of that page.
+// The page that lists the articles and books in the store of the browser. The service worker also shows it
+// in place of a page that cannot be loaded, and at the address of that page.
 
 import { append, onReturn } from "./lib/dom.ts";
 import { type KeptPage, readKept, storeName } from "./lib/offline-store.ts";
@@ -9,12 +9,16 @@ const worker = new URL(settings.worker ?? "", location.href).href;
 
 const part = (name: string): HTMLElement | null => document.querySelector(`[data-offline="${name}"]`);
 
-function linkTo({ address, title, language }: KeptPage): HTMLElement {
+function linkTo({ address, title, language, book }: KeptPage): HTMLElement {
   const item = document.createElement("li");
   item.className = "directory-item";
   const link = append(item, "a", "directory-item__title", title);
   link.href = address;
   if (language !== document.documentElement.lang) link.lang = link.hreflang = language;
+  if (book) {
+    item.append(" ");
+    append(item, "span", "directory-item__meta", part("pages")?.dataset.book);
+  }
   return item;
 }
 

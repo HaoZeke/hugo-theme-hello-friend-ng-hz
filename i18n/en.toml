@@ -466,16 +466,19 @@ other = "This page cannot be loaded without a connection."
 other = "Try again"
 
 [offlineIntro]
-other = "The articles that you open stay in this browser, so that you can read them again without a connection."
+other = "What you read here stays in this browser, so that you can open it again without a connection."
 
 [offlineList]
-other = "Articles in this browser"
+other = "In this browser"
+
+[offlineBook]
+other = "Book"
 
 [offlineEmpty]
-other = "No article is in this browser yet."
+other = "Nothing is in this browser yet."
 
 [offlineRemove]
-other = "Remove all articles"
+other = "Remove all"
 
 [offlineNeedsScript]
 other = "This list needs JavaScript."

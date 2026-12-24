@@ -109,7 +109,7 @@ const PARTS = `
   <main id="main-content" tabindex="-1">
     <div data-offline="notice" hidden><button data-offline="retry">Try again</button></div>
     <section data-offline="list" hidden>
-      <ul data-offline="pages"></ul><button data-offline="remove">Remove</button>
+      <ul data-offline="pages" data-book="Book"></ul><button data-offline="remove">Remove</button>
     </section>
     <p data-offline="empty" hidden>Nothing</p>
   </main>`;
@@ -158,6 +158,13 @@ test("the page lists the stored articles, and says in which language another one
   await store([pageOf("/posts/c/", "C")]);
   comeBack();
   await until(() => textsOf("a").join() === "C");
+});
+
+test("a book in the list opens in the reader, and says that it is one", async (t) => {
+  const book = { ...pageOf("/read/?book=physics", "Physics"), book: `${SITE}/epub/physics.epub` };
+  await openList(t, [book, pageOf("/posts/a/", "A")]);
+  assert.deepEqual(textsOf("li"), ["Physics Book", "A"]);
+  assert.equal(document.querySelector("a")?.href, `${SITE}/read/?book=physics`);
 });
 
 test("the reader can remove all articles", async (t) => {

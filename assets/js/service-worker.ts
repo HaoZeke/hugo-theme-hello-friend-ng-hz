@@ -1,11 +1,13 @@
-// Keeps the articles that somebody has opened, with the files that they need, and answers with them
-// when there is no connection. The pages say what to keep, see offline.ts.
+// Keeps the articles and books that somebody has opened, with the files that they need, and answers with
+// them when there is no connection. The pages say what to keep, see lib/offline-visit.ts.
 
 import {
   type Kept,
+  type KeptPage,
   type Visit,
   listKey,
   listPageKey,
+  pageAt,
   readKept,
   removeStores,
   storeName,
@@ -22,7 +24,7 @@ const cacheName = storeName(worker);
 const PATIENCE = 4000;
 /** How long the download of one file can take. */
 const DOWNLOAD_LIMIT = 30_000;
-/** After this time, the page that lists the articles is fetched again. */
+/** After this time, the page that lists what is kept is fetched again. */
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 /** What a page needs to look right. */
 const KINDS_OF_FILES = new Set<RequestDestination>(["font", "image", "script", "style"]);
@@ -37,7 +39,7 @@ self.addEventListener("activate", (event) => {
 let work: Promise<unknown> = Promise.resolve();
 
 self.addEventListener("message", (event) => {
-  // One visit after the other, because each one reads the list of articles and writes it again.
+  // One visit after the other, because each one reads the list of what is kept and writes it again.
   work = work.then(() => keep(event.data)).catch(() => {});
   event.waitUntil(work);
 });
@@ -46,8 +48,11 @@ self.addEventListener("fetch", (event) => {
   const { method, mode, destination, url } = event.request;
   const { origin, pathname } = new URL(url);
   if (method !== "GET" || origin !== location.origin) return;
+  // A script of the reader asks for a book. A download is left to the browser, because the store has only
+  // the part of the file with the text.
+  const isBook = mode === "cors" && pathname.endsWith(".epub");
   if (mode === "navigate") event.respondWith(answerPage(event, origin + pathname));
-  else if (KINDS_OF_FILES.has(destination)) event.respondWith(answerFile(event.request));
+  else if (isBook || KINDS_OF_FILES.has(destination)) event.respondWith(answerFile(event.request));
 });
 
 /** The page from the network. The browser can have asked for it already, while the worker was starting. */
@@ -58,12 +63,12 @@ async function requestPage({ preloadResponse, request }: FetchEvent): Promise<Re
   return answer;
 }
 
-/** The page from the network, or its copy. Without either, the page that lists the articles opens. */
+/** The page from the network, or its copy. Without either, the page that lists what is kept opens. */
 async function answerPage(event: FetchEvent, address: string): Promise<Response> {
   const network = requestPage(event);
   // This can outlast the answer. The browser complains about a request that the worker has not waited for.
   event.waitUntil(network.catch(() => {}));
-  // A list of articles is no answer for a frame, or for a file such as a PDF.
+  // A list is no answer for a frame, or for a file such as a PDF.
   const isPage = event.request.destination === "document" && !/\.(?!html?$)[^/.]+$/.test(address);
   if (!isPage) return network;
   return first(network, address).catch(async () => (await copyOf(listPageKey(worker))) ?? network);
@@ -87,6 +92,9 @@ const copyOf = (address: string): Promise<Response | undefined> => caches.match(
 /** Whether the address has a checksum of the content in it. */
 const isUnchanging = (address: string): boolean => /[\da-f]{16}/.test(new URL(address).pathname);
 
+/** Whether the address is that of a script or a style. */
+const isCode = (address: string): boolean => /\.(?:css|m?js)$/.test(new URL(address).pathname);
+
 /** Brings the store up to date after somebody has opened a page. */
 async function keep(visit: Visit): Promise<void> {
   const store = await caches.open(cacheName);
@@ -96,14 +104,9 @@ async function keep(visit: Visit): Promise<void> {
     // A page that is no article any more leaves the list.
     const others = kept.pages.filter((page) => page !== known);
     if (visit.title) {
-      const { address, title, language } = visit;
-      const files = await storePage(store, address, address, (markup) => [
-        ...visit.files,
-        // Pictures further down that the reader has seen on an earlier visit.
-        ...(known?.files ?? []).filter((file) => markup.includes(file.slice(file.lastIndexOf("/") + 1))),
-      ]);
-      if (!files) return;
-      others.unshift({ address, title, language, files });
+      const page = await storeVisit(store, visit, visit.title, known?.files ?? []);
+      if (!page) return;
+      others.unshift(page);
     }
     kept.pages = others.slice(0, visit.maxPages);
     await renewListPage(store, kept, visit.listPage);
@@ -117,7 +120,37 @@ async function keep(visit: Visit): Promise<void> {
   if (visit.isNew) await tidy(store, kept);
 }
 
-/** Stores the page that lists the articles, if it is not there in this language, or is an old one. */
+/**
+ * Stores an article or a book. Undefined when it cannot be loaded. The earlier files are those that it has
+ * needed on the last visit.
+ */
+async function storeVisit(
+  store: Cache,
+  { address, language, files, book }: Visit,
+  title: string,
+  earlier: string[],
+): Promise<KeptPage | undefined> {
+  const page = pageAt(address);
+  if (!book) {
+    const stored = await storePage(store, page, page, (markup) => [
+      ...files,
+      // Pictures further down that the reader has seen then.
+      ...earlier.filter((file) => markup.includes(file.slice(file.lastIndexOf("/") + 1))),
+    ]);
+    return stored && { address, title, language, files: stored };
+  }
+  // The page of the reader does not name what the chapters need. So pictures and fonts stay as they are, and
+  // scripts, such as those for formulas, are loaded again to fit the ones of the page. With a checksum in its
+  // name, a script that the page has not loaded is an old one.
+  const scripts = earlier.filter((file) => isCode(file) && !isUnchanging(file));
+  const stored = await storePage(store, page, page, () => [...files, ...scripts]);
+  if (!stored) return undefined;
+  await store.put(book.address, new Response(book.text));
+  const others = earlier.filter((file) => !isCode(file) && !stored.includes(file));
+  return { address, title, language, files: [...stored, ...others], book: book.address };
+}
+
+/** Stores the page that lists what is kept, if it is not there in this language, or is an old one. */
 async function renewListPage(store: Cache, kept: Kept, address: string | undefined): Promise<void> {
   if (!address || (kept.list?.address === address && Date.now() - kept.list.fetchedAt < WEEK)) return;
   const files = await storePage(store, address, listPageKey(worker));
@@ -173,13 +206,13 @@ async function download(address: string): Promise<Response | undefined> {
   return answer.redirected ? new Response(answer.body, answer) : answer;
 }
 
-/** Removes what no article in the list needs. */
+/** Removes what no article and no book in the list needs. */
 async function tidy(store: Cache, { pages, list }: Kept): Promise<void> {
   const needed = new Set([
     listKey(worker),
     listPageKey(worker),
     ...(list?.files ?? []),
-    ...pages.flatMap(({ address, files }) => [address, ...files]),
+    ...pages.flatMap(({ address, book = "", files }) => [pageAt(address), book, ...files]),
   ]);
   const entries = await store.keys();
   // Fonts stay. Firefox does not tell a page about those that it still has in memory, so a page cannot
