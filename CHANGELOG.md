@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.17.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.16.0..v4.17.0) - 2026-12-24
+#### Features
+- (**follow**) name the accounts of the site with rel=me - ([1789b42](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/1789b42be3f24074e4b5c8ed4919155bb9208db1)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**home**) say in an h-card who the site is - ([ff688af](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/ff688af0db79e433b779ae5bbe7531264004e3f0)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**webmentions**) leave out the ways to follow the site - ([3417604](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/34176049456a356967213af69a1250453bb40263)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.16.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.15.2..v4.16.0) - 2026-12-24
 #### Features
 - (**fonts**) load only the part of the code font that a page needs - ([f9e5626](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f9e5626c462d82db9eac5e4d88a80a1706d18730)) - [@HaoZeke](https://github.com/HaoZeke)
