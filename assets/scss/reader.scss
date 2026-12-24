@@ -1326,6 +1326,12 @@ $boxes: ".code-block, blockquote, .alert, .sidenote";
         }
       }
 
+      // The box of a footnote's number is a little higher than the line of a heading. The edge of a page would
+      // cut that off.
+      .reader__text :is(h2, h3, h4, h5, h6):has(.footnote-ref, .footnote-popover__btn) {
+        padding-block-start: 0.1em;
+      }
+
       // Code, a quote and a note begin with their edge or their title, and a few lines. This element stands
       // before them, with their upper margin, since Firefox keeps no room with the first thing in a box. No
       // page ends within it.

@@ -3,7 +3,7 @@
 <h{{ .Level }} id="{{ .Anchor }}"{{ if $hasLink }} aria-labelledby="{{ .Anchor }}:text"{{ end }}{{ with .Attributes.class }} class="{{ . }}"{{ end }}>
   {{- if $hasLink -}}
   <span id="{{ .Anchor }}:text">{{ .Text }}</span>
-  <a class="heading-anchor" href="#{{ .Anchor }}" aria-label="Permalink: {{ .Text | plainify | htmlUnescape }}" data-pagefind-ignore><span aria-hidden="true">#</span></a>
+  <a class="heading-anchor" href="#{{ .Anchor }}" aria-label="Permalink: {{ partial "search-text.html" .Text }}" data-pagefind-ignore><span aria-hidden="true">#</span></a>
   {{- else -}}
   {{ .Text }}
   {{- end -}}

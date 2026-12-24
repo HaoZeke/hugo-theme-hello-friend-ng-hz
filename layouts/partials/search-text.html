@@ -1,10 +1,13 @@
 {{- /*
   The text of some HTML, for a search index. Of code, it has the title and the code itself. The
   numbers of the lines would stick to their first word, and the name of the language would be in
-  every article that shows any code. The links on headings are no text either.
+  every article that shows any code. The number of a footnote would stick to the word before it.
+  The links on headings, and the ones that lead back from the footnotes, are no text either.
   Usage: partial "search-text.html" .Content
 */ -}}
 {{- $html := replaceRE `(?is)<script\b[^>]*>.*?</script>|<style\b[^>]*>.*?</style>|<a\b[^>]*class="[^"]*\bheading-anchor\b[^"]*"[^>]*>.*?</a>` "" . -}}
+{{- /* Before a link back, there is a space that no line ends at. */ -}}
+{{- $html = replaceRE `(?is)(?:\s|&nbsp;|&#160;|\x{a0})*(?:<sup\b[^>]*\bid="?[^"\s>]*fnref[^>]*>.*?</sup>|<a\b[^>]*class="[^"]*\bfootnote-backref\b[^"]*"[^>]*>.*?</a>)` "" $html -}}
 {{- /* With noClasses, a line number has no class but a style that keeps it out of copied text. */ -}}
 {{- $html = replaceRE `(?s)<span (?:class="(?:lnt?|code-block__lang)"|style="[^"]*user-select:none)[^>]*>.*?</span>` "" $html -}}
 {{- return ($html | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace) -}}

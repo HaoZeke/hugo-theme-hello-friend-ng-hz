@@ -386,8 +386,9 @@ jobs:
           site="$(mktemp -d)"
           mkdir -p "$site/content/posts"
           for day in 1 2 3; do
-            printf '%s\n' '---' "title: Post $day" "date: 2026-01-0$day" '---' 'Some text.' '' '## Code' '' \
-              '```python {title="main.py"}' 'import os' 'print(os.name)' '```' > "$site/content/posts/post-$day.md"
+            printf '%s\n' '---' "title: Post $day" "date: 2026-01-0$day" '---' 'Some text[^1], and more.[^2]' '' \
+              '## Code[^1]' '' '```python {title="main.py"}' 'import os' 'print(os.name)' '```' '' '[^1]: One.' '[^2]: Two.' \
+              > "$site/content/posts/post-$day.md"
           done
           printf '%s\n' '---' 'title: Feeds' 'layout: feeds' '---' > "$site/content/feeds.md"
           feed="$site/public/index.xml"
@@ -399,13 +400,14 @@ jobs:
               test "$(grep -c '<item ' "$feed")" -eq 3 &&
               node -e '
                 const rows = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
-                const text = "Some text. Code main.py import os print(os.name)";
+                const text = "Some text, and more. Code main.py import os print(os.name) One. Two.";
                 require("node:assert").deepEqual(rows.map(row => row.contents), [text, text, text]);
               ' "$site/public/index.json" &&
               { grep -c '<content:encoded>' "$feed" || true; }
           }
           # Without classes, the colors of code are part of the text, and stay in it.
           test "$(count 'markup.highlight.noClasses = true')" -eq 3
+          grep -q 'aria-label="Permalink: Code"' "$site/public/posts/post-1/index.html"
           grep -Eq '<code [^>]*><span style=' "$feed"
           test "$(count 'markup.highlight.noClasses = false')" -eq 3
           grep -q '<code class="language-python" data-lang="python">import os$' "$feed"
@@ -1285,6 +1287,26 @@ jobs:
             if (!idx.every(row => typeof row.isoDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(row.isoDate))) process.exit(1);
             if (idx.some(row => /&(?:amp|quot|lt|gt|#34|#39|mdash|ldquo|rdquo);/.test(row.snippet || ""))) process.exit(1);
           '
+          # What Pagefind reads: the numbers of footnotes are no part of a sentence or of a heading.
+          node -e '
+            const { deepEqual, equal } = require("node:assert");
+            const { readdirSync, readFileSync } = require("node:fs");
+            const { gunzipSync } = require("node:zlib");
+            const folder = "exampleSite/public/pagefind/fragment/";
+            const pages = readdirSync(folder).map(name => {
+              const data = gunzipSync(readFileSync(folder + name)).toString("utf8");
+              return JSON.parse(data.slice(data.indexOf("{")));
+            });
+            deepEqual(pages.filter(page => page.content.includes("\u21a9")).map(page => page.url), []);
+            const post = pages.find(page => page.content.includes("The number of a footnote stays on the line"));
+            const text = "The number of a footnote stays on the line of the word before it, and the marks after it stay " +
+              "beside the number. That holds in brackets (as it does here), after code, after a link, after “a quote”, " +
+              "before a dash—without spaces around it—and for two numbers in a row.";
+            equal(post.content.slice(post.content.indexOf(text.slice(0, 40))).slice(0, text.length), text);
+            deepEqual(post.anchors.filter(anchor => anchor.element === "sup"), []);
+            equal(post.anchors.find(anchor => anchor.id === "footnotes").text, "Footnotes #");
+          '
+          grep -Eq '<a href="?#footnotes"?>Footnotes</a>' exampleSite/public/posts/2026/12/hello-friend-ng-hz-theme-showcase/index.html
           grep -Eq 'aria-current="?page"?' exampleSite/public/index.html
           grep -Eq 'class="?header"?[^>]*data-pagefind-ignore|data-pagefind-ignore[^>]*class="?header"?' exampleSite/public/index.html
           grep -Eq 'class="?heading-anchor"?[^>]*data-pagefind-ignore|data-pagefind-ignore[^>]*class="?heading-anchor"?' exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
