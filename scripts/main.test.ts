@@ -62,6 +62,20 @@ test("a formula in the text gets a box to scroll in while it is wider than its l
   assert.deepEqual(states(), [[false, 0], [false, -1], [false, -1]]);
 });
 
+test("a formula is measured again when its letters have come", async (t) => {
+  const page = openPage(t, `<main><div class="post-content"><p><mjx-container></mjx-container></p></div></main>`);
+  const fonts = new window.EventTarget();
+  Object.defineProperty(document, "fonts", { value: fonts });
+  await page.run("main.ts");
+  const formula = find("mjx-container");
+  resize(formula, { clientWidth: 41, scrollWidth: 43 }); // The letters of another font stand in for them.
+  document.dispatchEvent(new Event("mathjax:typeset"));
+  assert.equal(formula.classList.contains("is-wide"), true);
+  resize(formula, { scrollWidth: 41 });
+  fonts.dispatchEvent(new Event("loadingdone"));
+  assert.equal(formula.classList.contains("is-wide"), false);
+});
+
 test("a table that a script adds later is watched too", async (t) => {
   await openPage(t, TABLES).run("main.ts");
   const added = document.createElement("div");

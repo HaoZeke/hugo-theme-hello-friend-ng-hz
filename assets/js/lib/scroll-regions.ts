@@ -23,7 +23,10 @@ function update(region: HTMLElement): void {
   }
 }
 
-/** A formula in the text has no line breaks. It is such a box only while it is wider than its line. */
+/**
+ * A formula in the text has no line breaks. It is such a box only while it is wider than its line. That
+ * can change with the length of the line and with the letters, and this has to run again then.
+ */
 function updateFormulas(): void {
   const formulas = [...document.querySelectorAll<HTMLElement>(FORMULAS)].filter((formula) => !formula.closest(REGIONS));
   for (const { classList } of formulas) classList.add("is-wide"); // Only a box can say that it is too narrow.
@@ -60,8 +63,11 @@ export function mountScrollRegions(): void {
   if (main) new MutationObserver(findNew).observe(main, { childList: true, subtree: true });
   updateFormulas();
   window.addEventListener("resize", updateFormulas);
-  document.addEventListener("mathjax:typeset", () => {
-    regions.forEach(update); // A formula is drawn into a box that keeps its size.
+  // A formula is drawn into a box that keeps its size, and with other letters until its font has come.
+  const updateAll = (): void => {
+    regions.forEach(update);
     updateFormulas();
-  });
+  };
+  document.addEventListener("mathjax:typeset", updateAll);
+  document.fonts?.addEventListener("loadingdone", updateAll);
 }
