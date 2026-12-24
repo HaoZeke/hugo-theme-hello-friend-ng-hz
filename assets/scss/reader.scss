@@ -1225,8 +1225,10 @@ $boxes: ".code-block, blockquote, .alert, .sidenote";
         --kept-lines: 1; // So many lines stay with a heading. js/lib/reader/headings.ts sees to it.
         --quote-margin: 1.5em;
 
+        // One column, as wide as the page. Safari before 26.2 makes no columns of a "1" without a width, and would
+        // show only the first page of each chapter.
         block-size: 100%;
-        columns: 1;
+        columns: 1 1em;
         column-gap: 3.5em;
         column-fill: auto;
         orphans: 1;

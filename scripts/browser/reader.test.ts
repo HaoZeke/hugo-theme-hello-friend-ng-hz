@@ -475,6 +475,19 @@ for (const { name, title } of books) {
   });
 }
 
+test("a narrow page has a width for its column, without which Safari before 26.2 makes no pages", async (t) => {
+  const [book] = books;
+  if (!book) return skip(t, "book to read");
+  const tab = await openTab(t, 390, 844);
+  await openBook(tab, book.name);
+  const { columnCount, columnWidth } = await tab.run(() => {
+    const { columnCount, columnWidth } = getComputedStyle(document.querySelector("[data-reader-text]") ?? document.body);
+    return { columnCount, columnWidth };
+  });
+  assert.equal(columnCount, "1");
+  assert.notEqual(columnWidth, "auto");
+});
+
 /** The places in a chapter and the links to places in the book, each as the name of a chapter and an ID. */
 const findLinks = (): { places: string[]; links: string[] } => {
   const chapterIn = (address: string): string => new URL(address).searchParams.get("chapter") ?? "";
