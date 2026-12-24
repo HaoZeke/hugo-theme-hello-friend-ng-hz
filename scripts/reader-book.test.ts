@@ -177,12 +177,18 @@ test("the images come from the site, when the reader gets to them", async (t) =>
 test("nothing stands between a heading and its text, not even the mark of a place", async (t) => {
   const content = await chapterWith(
     t,
-    `<h2>Heat</h2><p><span id="old-name"></span></p><h3>Fire</h3><p>Hot <span id="here"></span></p>
-     <p><img src="data:," alt="" /></p><p><span id="end"></span></p>`,
+    `<h2>Heat</h2><p><span id="old-name"></span></p><h3>Fire</h3><p><a id="map"></a></p><figure>Map</figure>
+     <p><a id="other"></a></p><figure id="plan">Plan</figure><p><a id="a"></a><a id="b"></a></p><figure>Two</figure>
+     <p>Hot <span id="here"></span></p><p><img src="data:," alt="" /></p><p><span id="end"></span></p>`,
   );
   assert.deepEqual([...content.children].map(({ outerHTML }) => outerHTML), [
     "<h2>Heat</h2>",
     '<h3><span id="old-name"></span>Fire</h3>',
+    '<figure id="map">Map</figure>',
+    '<p><a id="other"></a></p>',
+    '<figure id="plan">Plan</figure>',
+    '<p><a id="a"></a><a id="b"></a></p>',
+    "<figure>Two</figure>",
     '<p>Hot <span id="here"></span></p>',
     '<p><img src="data:," alt=""></p>',
     '<p><span id="end"></span></p>',
@@ -241,20 +247,53 @@ test("a listing says how many rows it needs in a narrow column", async (t) => {
   assert.deepEqual(listings.map((listing) => listing.getAttribute("data-rows")), ["1", "7"]);
 });
 
-test("an empty element keeps room for the start of a listing, unless it follows a heading or is a short one", async (t) => {
-  const short = listingWith(9, 9, 9);
-  const wrapped = listingWith(9, 9, 60);
-  const long = listingWith(9, 9, 9, 9, 9);
+test("an empty element keeps room for the start of a quote or a note, also of the quote below a title", async (t) => {
+  const note = `<div class="alert"><blockquote>Of heat</blockquote>${listingWith(9)}</div>`;
   const content = await chapterWith(
     t,
-    `<div>${long}</div><p>One</p>${wrapped}<p>Two</p>${short}<h2>Three</h2>${long}
-     <p class="code-tabs__label">Four</p>${long}${long}`,
+    `<blockquote><p>One</p><blockquote>Two</blockquote></blockquote>${note}<p>Three</p>
+     <details class="sidenote"><summary>Four</summary>${note}</details><div><blockquote>Five</blockquote></div>`,
   );
-  const found = [...content.querySelectorAll(".reader__room")];
-  assert.deepEqual(
-    found.map((room) => [room.previousElementSibling?.localName, room.nextElementSibling?.getAttribute("data-rows")]),
-    [["p", "4"], ["div", "5"]],
+  const nextTo = (room: Element): string => {
+    const next = room.nextElementSibling;
+    return `${next?.localName}.${next?.className}`;
+  };
+  const rooms = [...(content.parentElement?.querySelectorAll(".reader__room") ?? [])];
+  assert.deepEqual(rooms.map(nextTo), [
+    "div.chapter-body",
+    "blockquote.",
+    "div.alert",
+    "div.code-block",
+    "details.sidenote",
+    "div.alert",
+    "div.code-block",
+    "div.",
+  ]);
+  assert.equal(content.previousElementSibling, rooms[0]);
+  assert.equal(rooms[0]?.previousElementSibling?.className, "chapter-header");
+});
+
+test("an empty element keeps room for the start of a listing, unless nothing stands above that", async (t) => {
+  const short = listingWith(9);
+  const wrapped = listingWith(9, 9, 60);
+  const long = listingWith(9, 9, 9, 9, 9);
+  const fold = `<details><summary>Four</summary><div>${wrapped}</div></details>`;
+  const content = await chapterWith(
+    t,
+    `<div>${long}</div><p>One</p>${wrapped}<h2>Two</h2>${short}${long}<ul><li>Three ${short}</li></ul>${fold}`,
   );
+  const found = [...content.querySelectorAll(".reader__room")].map((room) => {
+    const next = room.nextElementSibling;
+    const listing = next?.matches(".code-block") ? next : next?.firstElementChild;
+    return [room.previousElementSibling?.localName, next?.className, listing?.getAttribute("data-rows")];
+  });
+  assert.deepEqual(found, [
+    ["p", "code-block", "4"],
+    ["h2", "code-block", "1"],
+    ["div", "code-block", "5"],
+    [undefined, "code-block", "1"],
+    ["summary", "", "4"],
+  ]);
 });
 
 test("a server that does not answer is named as the reason", async (t) => {

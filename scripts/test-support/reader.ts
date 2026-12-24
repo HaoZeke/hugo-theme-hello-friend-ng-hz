@@ -136,9 +136,10 @@ export const linesOf = (count: number): string =>
 
 /**
  * Sets the text of the reader in lines of ten characters. There are fewer when the reader has chosen
- * larger letters. Five lines are a page, when the frame says that the text stands in pages. Each page
- * begins so many pixels after the one before. Returns a function that gives the text of the page in
- * view, or of the lines that the window has room for.
+ * larger letters. Five lines are a page, when the frame says that the text stands in pages. No page cuts
+ * a figure in two, or parts a heading from the box below its words. Each page begins so many pixels after
+ * the one before. Returns a function that gives the text of the page in view, or of the lines that the
+ * window has room for.
  */
 export function setInLines(step = PAGE.width): () => string {
   const frame = find("[data-reader]");
@@ -149,22 +150,47 @@ export function setInLines(step = PAGE.width): () => string {
   const lettersInLine = (): number =>
     Math.floor(10 / (Number(frame.style.getPropertyValue("--reader-size")) || 1));
   const lineAt = (offset: number): number => Math.floor(offset / lettersInLine());
-  const boxOfLine = (line: number): DOMRect => {
-    const page = isPaged() ? Math.floor(line / PAGE.lines) : 0;
+  /** The first line of an element, or of a part of the text in one node, and how many lines it has. */
+  const linesIn = (node: Node, from = 0, to?: number): { first: number; count: number } => {
+    const pieces = readText(box).pieces.filter((piece) => piece.node === node || node.contains(piece.node));
+    const [piece] = pieces;
+    if (!piece) return { first: 0, count: 0 };
+    const end = to === undefined ? (pieces.at(-1) ?? piece).end : piece.start + to;
+    const first = lineAt(piece.start + from);
+    return { first, count: lineAt(end - 1) - first + 1 };
+  };
+  /** The lines that have to stand on one page. */
+  const findWholes = (): { first: number; count: number }[] =>
+    [...box.querySelectorAll<HTMLElement>("[style]")].flatMap((element) => {
+      const isWhole = ["break-inside", "--inside"].some((name) => element.style.getPropertyValue(name) === "avoid");
+      if (!isWhole) return [];
+      const below = Number.parseFloat(element.style.getPropertyValue("--below")) || 0;
+      const { first, count } = linesIn(element);
+      return { first, count: count + below / LINE };
+    });
+  /** The row of every line. The last rows of a page stay empty when they have no room for such lines. */
+  const findRows = (): number[] => {
+    const wholes = isPaged() ? findWholes() : [];
+    let next = 0;
+    return Array.from({ length: lineAt(readText(box).text.length - 1) + 1 }, (_, line) => {
+      const needed = Math.max(0, ...wholes.filter(({ first }) => first === line).map(({ count }) => count));
+      const used = next % PAGE.lines;
+      if (used && used + needed > PAGE.lines) next += PAGE.lines - used;
+      next += 1;
+      return next - 1;
+    });
+  };
+  const boxOfRow = (row: number): DOMRect => {
+    const page = isPaged() ? Math.floor(row / PAGE.lines) : 0;
     const left = page * step - view.scrollLeft;
-    const top = BAR + (isPaged() ? line % PAGE.lines : line) * LINE - root.scrollTop;
+    const top = BAR + (isPaged() ? row % PAGE.lines : row) * LINE - root.scrollTop;
     return { left, right: left + PAGE.width, width: PAGE.width, top, bottom: top + LINE, height: LINE } as DOMRect;
   };
-  /** The lines of an element, or of a part of the text in one node. */
-  const boxesOf = (node: Node, from = 0, to?: number): DOMRect[] => {
-    const pieces = readText(box).pieces.filter((piece) => piece.node === node || node.contains(piece.node));
-    const [first] = pieces;
-    if (!first) return [];
-    const end = to === undefined ? (pieces.at(-1) ?? first).end : first.start + to;
-    const top = lineAt(first.start + from);
-    return Array.from({ length: lineAt(end - 1) - top + 1 }, (_, index) => boxOfLine(top + index));
+  const boxesOf = (node: Node, from?: number, to?: number): DOMRect[] => {
+    const { first, count } = linesIn(node, from, to);
+    return findRows().slice(first, first + count).map(boxOfRow);
   };
-  const lines = (): number => lineAt(readText(box).text.length - 1) + 1;
+  const countRows = (): number => (findRows().at(-1) ?? -1) + 1;
 
   Object.assign(Range.prototype, {
     getClientRects(this: Range) {
@@ -173,8 +199,15 @@ export function setInLines(step = PAGE.width): () => string {
   });
   Object.assign(Element.prototype, {
     getClientRects(this: Element) {
-      // One box for each page that has a part of the element. It is as high as a line here.
-      return boxesOf(this).filter(({ left }, index, lines) => left !== lines[index - 1]?.left);
+      if (this === box) return [new DOMRect(0, BAR, PAGE.width, PAGE.lines * LINE)];
+      // One box for each page that has a part of the element.
+      const lines = boxesOf(this);
+      return [...new Set(lines.map(({ left }) => left))].map((left) => {
+        const here = lines.filter((line) => line.left === left);
+        const height = here.length * LINE;
+        const top = here[0]?.top ?? 0;
+        return { ...here[0], bottom: top + height, height };
+      });
     },
     getBoundingClientRect(this: Element) {
       if (this === bar) return { top: 0, bottom: BAR };
@@ -186,9 +219,9 @@ export function setInLines(step = PAGE.width): () => string {
   });
 
   Object.defineProperty(view, "scrollWidth", {
-    get: () => (isPaged() ? Math.ceil(lines() / PAGE.lines) - 1 : 0) * step + PAGE.width,
+    get: () => (isPaged() ? Math.ceil(countRows() / PAGE.lines) - 1 : 0) * step + PAGE.width,
   });
-  Object.defineProperty(root, "scrollHeight", { get: () => BAR + (isPaged() ? PAGE.lines : lines()) * LINE });
+  Object.defineProperty(root, "scrollHeight", { get: () => BAR + (isPaged() ? PAGE.lines : countRows()) * LINE });
   Object.assign(window, { innerHeight: BAR + PAGE.lines * LINE });
 
   // A browser stops at the ends, and the event follows later.
@@ -205,8 +238,13 @@ export function setInLines(step = PAGE.width): () => string {
 
   return () => {
     const first = isPaged() ? (view.scrollLeft / step) * PAGE.lines : Math.ceil(root.scrollTop / LINE);
+    const { text } = readText(box);
     const letters = lettersInLine();
-    return readText(box).text.slice(first * letters, (first + PAGE.lines) * letters);
+    let words = "";
+    for (const [line, row] of findRows().entries()) {
+      if (row >= first && row < first + PAGE.lines) words += text.slice(line * letters, (line + 1) * letters);
+    }
+    return words;
   };
 }
 

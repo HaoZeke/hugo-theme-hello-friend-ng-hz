@@ -5,17 +5,18 @@
 
 @use "mixins/highlighted" as *;
 
-// An empty box that lies over what comes next. It cannot be cut in two, so what it stands in begins
-// the next column when this one has less room. "--room" is its height in letters. On a low page it is
-// smaller, or a heading above it would fill the page.
-@mixin room {
-  --letter: calc(var(--reader-size, 1) * 1rem);
-  --height: clamp(0rem, var(--room) * var(--letter), 100cqb - 6 * var(--letter));
+// The parts of a chapter that stand above something else, and are kept together with it on a page. Its title is
+// one of them too, but begins a page anyway.
+$above: "h2, h3, h4, h5, h6, dt, summary, .code-tabs__label, .table-caption";
 
-  contain: size;
+// What has an edge or a title above its first line. js/lib/reader/chapter.ts puts an empty element before it.
+$boxes: ".code-block, blockquote, .alert, .sidenote";
+
+// An empty box over the start of what comes next, as high as js/lib/reader/headings.ts says.
+@mixin room-below {
   display: block;
-  block-size: var(--height);
-  margin-block-end: calc(-1 * var(--height));
+  block-size: var(--below, 0px);
+  margin-block-end: calc(-1 * var(--below, 0px));
   pointer-events: none;
 }
 
@@ -52,8 +53,6 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-
-$heading: "h2, h3, h4, h5, h6, .code-tabs__label";
 
 @layer components {
   // The shelf
@@ -1105,22 +1104,48 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
       font: 600 0.82em/1.3 var(--font-sans);
       break-after: avoid;
 
-      + .code-block {
+      + .code-block,
+      + .reader__room + .code-block {
         margin-block-start: 0;
       }
+    }
+
+    // What stands above something else has only margins of its own. The lower one of a paragraph in it, such as
+    // the caption of a table from Org, would count with its words as soon as there is a box below them.
+    :is(#{$above}) {
+      > :first-child {
+        margin-block-start: 0;
+      }
+
+      > :last-child {
+        margin-block-end: 0;
+      }
+    }
+
+    .table-caption {
+      margin-block: 1em;
     }
 
     // The margin belongs to the next page, or to a panel.
     .sidenote {
       float: none;
       inline-size: auto;
-      margin: 0.9rem 0;
-      padding: 0.45rem 0.85rem;
+      margin: 1.1rem 0;
+      padding: 0.6rem 0.85rem;
       background: var(--highlight);
       border: 1px solid var(--border);
       border-inline-start: 3px solid var(--border-control);
       border-radius: var(--radius-sm);
       font-size: 0.86em;
+
+      // The box below the words of a title would not lie over the note if the title had a padding.
+      &__summary {
+        padding-block: 0;
+      }
+
+      &__body {
+        margin-block-start: 0.55rem;
+      }
     }
 
     // js/lib/reader/chapter.ts puts the end of a word together with the number of its footnote.
@@ -1197,12 +1222,15 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
       }
 
       .reader__text {
+        --kept-lines: 1; // So many lines stay with a heading. js/lib/reader/headings.ts sees to it.
+        --quote-margin: 1.5em;
+
         block-size: 100%;
         columns: 1;
         column-gap: 3.5em;
         column-fill: auto;
-        orphans: 2;
-        widows: 2;
+        orphans: 1;
+        widows: 1;
       }
 
       // Two pages side by side, as in an open book.
@@ -1228,64 +1256,110 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
         display: none;
       }
 
-      :is(h1, h2, h3, h4, h5, h6, dt, .chapter-header, .code-tabs__label, .code-block__header) {
+      :is(h1, .code-block__header) {
         break-after: avoid;
       }
 
-      // On a very low page these can be higher than the page, and Safari would cut through their letters.
+      // A very low page has room for a few lines only. One of them is enough below a heading, or at the end of
+      // the page.
       @container stage (min-height: 10em) {
-        :is(h1, h2, h3, h4, h5, h6, dt, figure, .code-tabs__label) {
+        .reader__text {
+          --kept-lines: 4;
+
+          orphans: 2;
+          widows: 2;
+        }
+
+        :is(h1, figure) {
           break-inside: avoid;
         }
       }
 
-      // Firefox and Safari do not follow "break-after" in columns. There, this keeps a heading with a
-      // paragraph of three lines, which they do not cut in two, or with the start of what follows it.
-      .reader__text :is(#{$heading}, dt) {
-        --room: 6.5;
-
-        &:has(+ :is(#{$heading}, .code-block)) {
-          --room: 10;
-        }
-
-        &:has(+ :is(dl, blockquote)) {
-          --room: 11;
-        }
-
-        &:has(+ :is(#{$heading}) + :is(#{$heading}, .code-block)) {
-          --room: 13.5;
-        }
-
-        // Code that stays whole.
-        @for $rows from 1 through 9 {
-          &:has(+ .code-block[data-rows="#{$rows}"]) {
-            --room: #{7 + 1.5 * $rows};
-          }
-
-          &:has(+ :is(#{$heading}) + .code-block[data-rows="#{$rows}"]) {
-            --room: #{10.5 + 1.5 * $rows};
-          }
-        }
-
-        &::after {
-          content: "";
-
-          @include room;
+      // Most chapters begin with a quote. With this margin, a title of two lines still has it on the same page.
+      @container stage (max-height: 20em) {
+        .chapter-header {
+          margin-block-end: 1.5em;
         }
       }
 
-      // Code begins with its header and two lines at least. js/lib/reader/chapter.ts adds this element,
-      // since Firefox keeps no room with a box that is the first one in the listing.
-      .reader__room {
-        --room: 8;
+      // Less of a low page stays empty around a heading and in a quote.
+      @container stage (max-height: 15em) {
+        .reader__text {
+          --quote-margin: 0.5em;
+        }
 
+        .chapter-header {
+          margin-block-end: 0.5em;
+          padding-block-end: 0.5em;
+        }
+
+        .reader__text :is(h2, h3, h4, h5, h6) {
+          margin-block: 0.7em 0.35em;
+        }
+
+        .reader__text blockquote {
+          padding-block: 0.4em;
+        }
+      }
+
+      // js/lib/reader/headings.ts says what a page has room for: all words of a heading, and the start of what
+      // it stands above. Firefox and Safari do not follow "break-after" in columns. There, a box keeps the two
+      // together.
+      .reader__text :is(#{$above}, .chapter-header) {
+        break-inside: var(--inside, avoid);
+        break-after: var(--after, avoid);
+      }
+
+      .reader__text :is(#{$above}) {
+        // The heading is whole, not this box. Safari would move a box that is whole to the next page by itself,
+        // and leave the words of the heading where they are.
+        &::after {
+          content: "";
+
+          @include room-below;
+        }
+
+        // A ring would go around this box as well, and through the lines in it.
+        &:focus-visible {
+          outline: none;
+          text-decoration: underline;
+          text-decoration-color: var(--focus-ring);
+          text-decoration-thickness: 2px;
+          text-underline-offset: 0.25em;
+        }
+      }
+
+      // Code, a quote and a note begin with their edge or their title, and a few lines. This element stands
+      // before them, with their upper margin, since Firefox keeps no room with the first thing in a box. No
+      // page ends within it.
+      .reader__room {
+        contain: size;
         margin-block-start: 1.1rem;
 
-        @include room;
+        @include room-below;
 
-        + .code-block {
+        &:has(+ blockquote, + div > blockquote:first-child) {
+          margin-block-start: var(--quote-margin);
+        }
+
+        &:has(+ .alert, + div > .alert:first-child) {
           margin-block-start: 0;
         }
+
+        + :is(#{$boxes}),
+        + div > :is(#{$boxes}):first-child {
+          margin-block-start: 0;
+        }
+      }
+
+      .code-tabs__label + .reader__room {
+        margin-block-start: 0;
+      }
+
+      // Firefox moves a whole entry to the next page when only its lower padding has no room on this one.
+      .reader__text #refs .csl-entry {
+        margin-block-end: 1.15rem;
+        padding-block-end: 0;
       }
 
       // These stay whole. Only Safari would cut what scrolls in a box of its own.
@@ -1316,8 +1390,13 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
         overflow: visible;
         white-space: pre-wrap;
         overflow-wrap: anywhere;
+      }
+
+      // The words in a box keep their distance to its edges in every column. Firefox would also move all of the
+      // box to the next page when only its lower edge has no room on this one.
+      .reader__text :is(#{$boxes}, .highlight, pre) {
         -webkit-box-decoration-break: clone;
-        box-decoration-break: clone; // The code keeps its distance to the edges in every column.
+        box-decoration-break: clone;
       }
 
       // Safari leaves the rest of a listing empty when it is cut to the shape of its box. Without the
@@ -1368,15 +1447,24 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
         }
       }
 
-      // What cannot be broken is no higher than a page, with room for a caption.
+      // What cannot be broken is no higher than a page. It keeps some of the page free for its caption, and
+      // for the heading that it stands right below.
       .reader__text :is(img, video, iframe) {
-        max-block-size: max(100cqb - 6em, 50cqb);
+        max-block-size: max(100cqb - var(--kept-free, 6em), 50cqb);
         object-fit: contain;
       }
 
       .reader__text :is(.table-scroll, .reader-tex:has(> mjx-container[display="true"])) {
-        max-block-size: max(100cqb - 2em, 50cqb);
+        max-block-size: max(100cqb - var(--kept-free, 2em), 50cqb);
         overflow: auto;
+      }
+
+      .table-caption + .table-scroll {
+        --kept-free: 8em;
+      }
+
+      :is(h2, h3, h4, h5, h6) + figure {
+        --kept-free: 9em;
       }
 
       // Line numbers in a table of their own fit only lines that do not wrap.
@@ -1386,6 +1474,20 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
         pre {
           white-space: pre;
         }
+      }
+
+      // Safari can put the title of a fold across the end of a column, which cuts through its words then. It
+      // does not when the title is not the first box in the fold.
+      .reader__text details:not(.sidenote)::before {
+        content: "";
+        display: block;
+        block-size: 1px;
+        margin-block-end: -1px;
+      }
+
+      // What stands below the title has a box of its own. Firefox keeps no room with the first thing in a box.
+      details[open]::details-content {
+        display: contents;
       }
 
       // This would change the number of pages after they have been counted.
@@ -1460,6 +1562,11 @@ $heading: "h2, h3, h4, h5, h6, .code-tabs__label";
     :is(.reader__contents a, .reader__match)[aria-current] {
       outline: 2px solid Highlight;
       outline-offset: -2px;
+    }
+
+    // Its words are underlined.
+    .reader[data-flow="pages"] .reader__text :is(#{$above}):focus-visible {
+      outline: none;
     }
 
     @each $name in "reader-mark", "reader-note", "reader-spoken", "reader-match" {
