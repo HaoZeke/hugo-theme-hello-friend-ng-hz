@@ -2,12 +2,12 @@
 
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { test } from "node:test";
 import { loadParser } from "./lib/html.ts";
 import { copyOf, fullText } from "./lib/markdown-copy.ts";
 import { folderWith, runScript } from "./test-support/folder.ts";
-import { readOptions, run } from "./write-markdown.ts";
+import { run } from "./write-markdown.ts";
 
 const parser = await loadParser();
 
@@ -79,14 +79,6 @@ test("the full text starts like the index, and has the newest article first", ()
     { date: "1936-01-02", text: "New\n" },
   ];
   assert.equal(fullText(index, copies), "# The Site\n\n> About ice.\n\nNew\n\nOld\n\nNone\n");
-});
-
-test("the command reads the folder of the site", (t) => {
-  const site = folderWith(t);
-  assert.equal(readOptions([site]), resolve(site));
-  assert.equal(readOptions(["--help"]), undefined);
-  assert.throws(() => readOptions([join(site, "missing")]), /^Error: Found no site in .*missing$/);
-  assert.throws(() => readOptions([site, "b"]), /^Error: Unexpected positional argument: b$/);
 });
 
 test("each copy is beside its page, and each index has the articles below it beside itself", (t) => {

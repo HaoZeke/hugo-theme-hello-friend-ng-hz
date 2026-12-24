@@ -230,7 +230,7 @@ Markdown tables render through `_default/_markup/render-table.html` inside a foc
 | JSON Feed 1.1 | `[outputs]` | No | `feed.json` |
 | Reproducible code panel | `data/post_code.toml` | Copy only | HTML |
 | BibTeX citation card | Built-in (`cite-this-page`) | Copy only | `@online` |
-| MathJax 4 equations | `math: true` | Yes | TeX CHTML |
+| MathJax 4 equations | `math: true` | Optional | TeX CHTML |
 | Littlefoot footnotes | `littlefoot = true` | Progressive | HTML |
 
 Native `<details>` disclosures work out of the box for supplementary derivations, logs, or benchmark tables:

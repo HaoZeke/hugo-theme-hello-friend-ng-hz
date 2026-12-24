@@ -61,12 +61,18 @@ const seriesOf = (length: number): string => {
 
 const describedAs = (text: string): string => `<meta property="og:description" content="${text}">`;
 
+const CHECKSUM = `sha256-${"a".repeat(43)}=`;
+
 /** The other pages of the site. */
 const PAGES: Record<string, string> = {
   "/posts/ice/": describedAs("How it melts.") + ICE,
   "/posts/sums/":
     `${describedAs("How to add.")}<main class="post"><h1>Sums</h1><div class="post-content">` +
     '<p id="sum">It is \\(a + b\\).</p><p id="code">It is <code>\\(a + b\\)</code>.</p></div></main>',
+  "/posts/drawn/":
+    `<link id="formula-styles" rel="stylesheet" href="../../css/formulas.css" integrity="${CHECKSUM}">` +
+    `${describedAs("How to draw.")}<main class="post"><h1>Drawn</h1><div class="post-content">` +
+    '<p id="sum">It is <mjx-container>a + b</mjx-container>.</p><p id="text">It is drawn.</p></div></main>',
   "/series/water/": seriesOf(7),
   "/series/short/": seriesOf(2),
   "/posts/": '<main class="posts"><h1>Posts</h1><a class="archive-title">Ice</a><nav class="navPagi"></nav></main>',
@@ -305,6 +311,38 @@ test("a formula in TeX is shown from this page only, where it is set", async (t)
   put(find("#own"), { top: 2000, bottom: 2020 });
   await rest(articleLink("#own"));
   assert.equal(preview()?.content, "<p>It is \\(a - b\\).</p>");
+});
+
+test("a formula that was drawn with the site is shown from any page, once its styles are here", async (t) => {
+  const markup = articleWith(["/posts/drawn/#sum", "/posts/drawn/#text"].map(linkTo).join(""));
+  const { pass, rest, preview } = await openArticle(t, { markup });
+  const files: HTMLLinkElement[] = [];
+  document.head.prepend = (file) => void files.push(file as HTMLLinkElement);
+  /** Opens the preview anew, and says how the file with the styles ends. */
+  const show = async (end?: "load" | "error"): Promise<string | undefined> => {
+    move(document.body);
+    await pass(280);
+    await rest(articleLink("/posts/drawn/#sum"));
+    if (end) {
+      assert.equal(preview(), undefined);
+      files.at(-1)?.dispatchEvent(new Event(end));
+      await settle();
+    }
+    return preview()?.content;
+  };
+  const formula = "<p>It is <mjx-container>a + b</mjx-container>.</p>";
+
+  await rest(articleLink("/posts/drawn/#text"));
+  assert.deepEqual([preview()?.content, files.length], ["<p>It is drawn.</p>", 0]);
+  assert.equal(await show("error"), "<p>How to draw.</p>");
+  assert.equal(await show("load"), formula);
+  assert.deepEqual(
+    files.map((file) => [file.href, file.getAttribute("integrity")]),
+    Array(2).fill(["https://example.com/css/formulas.css", CHECKSUM]),
+  );
+  Object.defineProperty(document, "styleSheets", { value: [{ href: files[0]?.href }] });
+  assert.equal(await show(), formula);
+  assert.equal(files.length, 2);
 });
 
 test("a link within the page has a preview only while its target is out of view", async (t) => {

@@ -3,10 +3,10 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { chmodSync, readFileSync, readdirSync, statSync, symlinkSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { messageOf, runCommand, sectionsIn, wholeNumber } from "./lib/command.ts";
+import { messageOf, runCommand, sectionsIn, siteFolder, wholeNumber } from "./lib/command.ts";
 import { filesIn, replaceFile } from "./lib/files.ts";
 import { decodeEntities, loadParser } from "./lib/html.ts";
 import { readText } from "./lib/response.ts";
@@ -43,6 +43,14 @@ test("a command shows its help, and says what is wrong with its options", async 
 
   assert.equal(await runCommand("Usage: …", () => ({ depth: 2 }), work), 3);
   assert.deepEqual(work.mock.calls[0]?.arguments, [{ depth: 2 }]);
+});
+
+test("a command that works on a site needs its folder", (t) => {
+  const site = folderWith(t);
+  assert.equal(siteFolder([relative("", site)]), site);
+  assert.equal(siteFolder([site, "--help"]), undefined);
+  assert.throws(() => siteFolder([join(site, "missing")]), /^Error: Found no site in .*missing$/);
+  assert.throws(() => siteFolder([site, "b"]), /^Error: Unexpected positional argument: b$/);
 });
 
 test("options have whole numbers within limits, and lists of sections", () => {

@@ -1,5 +1,6 @@
 // Reads one page. This reports what is wrong with the page alone, and keeps what other checks compare.
 
+import { FORMULA_STYLES } from "../../../assets/js/lib/formula-styles.ts";
 import { type Target, targetOf, withoutLanguage } from "./addresses.ts";
 import { authorsOf } from "./authors.ts";
 import { type CodeLinks, readCodeLinks } from "./code-links.ts";
@@ -29,7 +30,7 @@ export interface Content {
   links: string[];
   /** Where the links lead, and where the feeds, the copies and everything that a browser loads are. */
   addresses: Set<string>;
-  /** The paths of styles on this site. */
+  /** The paths of styles on this site, without those that MathJax has written for its formulas. */
   stylesheets: string[];
   /** The paths of web manifests on this site. */
   manifests: string[];
@@ -86,11 +87,12 @@ export function readContent(elements: Element[], name: string, site: Site, isArc
   const links = valuesOf(withTag(elements, "a"), "href");
   const loads = loadsOf(elements).map(({ address }) => address);
   const forms = withRelation(elements, "alternate").filter((link) => FORMS.includes(mediaType(link)));
+  const styles = withRelation(elements, "stylesheet").filter((link) => attribute(link, "id") !== FORMULA_STYLES);
   return {
     ids: new Set(valuesOf(elements, "id")),
     links,
     addresses: new Set([...links, ...loads, ...valuesOf(forms, "href")]),
-    stylesheets: targets(withRelation(elements, "stylesheet")),
+    stylesheets: targets(styles),
     manifests: targets(withRelation(elements, "manifest")),
     opmlFiles: targets(forms.filter((link) => mediaType(link) === OPML)),
     directory: withClass(elements, "directory-list").flatMap(linksIn).map((link) => ({

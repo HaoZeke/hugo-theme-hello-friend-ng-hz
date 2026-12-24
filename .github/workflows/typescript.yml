@@ -150,7 +150,7 @@ jobs:
       - name: Fetch R for the browser, for the article with code that readers can run
         run: node scripts/fetch-webr.ts exampleSite/static/webr --lock exampleSite/webr.lock.json
 
-      - name: Build exampleSite with packed data files, and a line for each sentence
+      - name: Build exampleSite with packed data files, a line for each sentence, and formulas that need no script
         env:
           HUGO_ENVIRONMENT: production
           HUGO_PARAMS_DATAFORMAT: capnp
@@ -162,6 +162,7 @@ jobs:
           node scripts/write-markdown.ts exampleSite/public
           python3 scripts/build_epub.py --site exampleSite/public --all-series --out-dir exampleSite/public/epub
           node scripts/prepare-snapper.ts exampleSite/public --wasm scripts/test-support/snapper
+          node scripts/draw-formulas.ts exampleSite/public
 
       - name: Check the pages, and that every file they name is there
         run: node scripts/check-site.ts exampleSite/public --sections=posts,notes --require-index
@@ -187,10 +188,10 @@ jobs:
           node scripts/prepare-snapper.ts exampleSite/public-docsearch --wasm scripts/test-support/snapper
 
       - name: Open the site with the command palette in the browsers
-        run: SITE=exampleSite/public WITHOUT=DocSearch npm run test:browser
+        run: SITE=exampleSite/public WITHOUT="DocSearch, article with MathJax" npm run test:browser
 
       - name: Open the site with DocSearch in the browsers
-        run: SITE=exampleSite/public-docsearch WITHOUT="command palette" npm run test:browser
+        run: SITE=exampleSite/public-docsearch WITHOUT="command palette, formula from the build" npm run test:browser
 
       - name: Open a site that is online in the browsers
         if: inputs.site
