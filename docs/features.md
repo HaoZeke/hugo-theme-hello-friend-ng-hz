@@ -1649,7 +1649,7 @@ node themes/hello-friend-ng-hz/scripts/send-webmentions.ts \
 ### Blogroll, OPML 2.0 Export & `/feeds/` Hub
 
 - **Blogroll + OPML (`layouts/_default/blogroll.html`, `layouts/partials/blogroll-opml.opml`):** Populate `data/blogroll.toml` with grouped or flat feeds, add `content/blogroll.md` with `layout: "blogroll"`, and add `"OPML"` to `outputs.home` to publish a deterministic `/blogroll.opml` export alongside the HTML directory.
-- **Feeds Directory (`layouts/_default/feeds.html`):** Create `content/feeds.md` with `layout: "feeds"` to publish a single discovery hub listing site-wide, section, series, featured/top tag, category, Babbler comment, and OPML feeds.
+- **Feeds Directory (`layouts/_default/feeds.html`):** Create `content/feeds.md` with `layout: "feeds"` to publish a single discovery hub listing site-wide, section, series, featured/top tag, category, Babbler comment, and OPML feeds, and [the other ways to follow the site](#other-ways-to-follow-a-site-paramsfollow).
 
 ### JSON Feed 1.1 & Configurable RSS (`[params.rss]`)
 
@@ -1708,6 +1708,31 @@ Some readers look for the hub in the headers of a feed, before they look into it
   Link: <https://example.com/feed.json>; rel="self"
   Link: <https://pubsubhubbub.appspot.com/>; rel="hub"
 ```
+
+### Other Ways to Follow a Site (`[[params.follow]]`)
+
+Many people do not use a feed reader. Name the other ways to follow your site in `hugo.toml`:
+
+```toml
+[[params.follow]]
+  name = "Mail"
+  url = "https://feedmail.org/subscriptions/new?url={feed}"
+  note = "[FeedMail](https://feedmail.org/) sends you each new article. This site does not get your address."
+
+[[params.follow]]
+  name = "Mastodon"
+  url = "https://mastodon.example/@jane"
+  address = "@jane@mastodon.example"
+```
+
+A line below each article leads to them, beside the feeds. The feeds page (`layout: "feeds"`) lists them with their addresses and notes.
+
+- `{feed}` in a `url` stands for the address of the RSS feed of the home page.
+- `address` is what the feeds page shows as the link. By default it is the host of the `url`.
+- `note` is a sentence for the feeds page. It can have links and other Markdown.
+- The link to the feeds leads to the feeds page, or to the RSS feed when the site has no such page.
+
+[FeedMail](https://feedmail.org/feed-owner-faq) turns any feed into mails. It needs no account of yours, and you have no list of addresses to look after. [Bridgy Fed](https://fed.brid.gy/docs#web-get-started) makes an account on Mastodon and one on Bluesky out of a site, and they post each new article.
 
 ### `robots.txt` (`[params.robots]`)
 

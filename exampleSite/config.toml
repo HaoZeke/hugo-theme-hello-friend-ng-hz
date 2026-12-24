@@ -283,6 +283,18 @@ enableMissingTranslationPlaceholders = false
 #   repo = "owner/repo"
 #   label = "comments"
 
+# The ways to follow the site besides its feeds, below each article and on the feeds page.
+# "{feed}" stands for the address of the RSS feed.
+[[params.follow]]
+  name = "Mail"
+  url = "https://feedmail.org/subscriptions/new?url={feed}"
+  note = "[FeedMail](https://feedmail.org/) sends you each new article. This site does not get your address."
+
+[[params.follow]]
+  name = "Mastodon"
+  url = "https://mastodon.social/@example"
+  address = "@example@mastodon.social"
+
 # Social icons
 [[params.social]]
   name = "github"

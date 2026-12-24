@@ -463,6 +463,50 @@ jobs:
             }
           ' "$site/public"
 
+      - name: Verify the ways to follow a site
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts"
+          printf '%s\n' '---' 'title: Ice' 'date: 2026-01-01' '---' 'Text.' > "$site/content/posts/ice.md"
+          printf '%s\n' '---' 'title: About' '---' 'Text.' > "$site/content/about.md"
+          printf '%s\n' '---' 'title: Feeds' 'layout: feeds' '---' > "$site/content/feeds.md"
+          # Builds the site. The arguments are further lines of its settings.
+          build() {
+            printf '%s\n' 'baseURL = "https://example.com/blog/"' "$@" > "$site/hugo.toml"
+            hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" 2>&1 | tee "$site/build.log"
+          }
+          build
+          if grep -rE --include='*.html' 'article-follow|feeds-other-ways' "$site/public"; then exit 1; fi
+          ways=('[[params.follow]]' 'name = "Mail"' 'url = "https://mail.example/new?url={feed}"' \
+            'note = "With [Mail](https://mail.example/)."' '[[params.follow]]' 'name = "Fediverse"' \
+            'url = "https://social.example/@ice"' 'address = "@ice@social.example"' '[[params.follow]]' 'name = "Nowhere"')
+          build "${ways[@]}"
+          grep -qF '[[params.follow]] needs a name and a url' "$site/build.log"
+          mv "$site/public" "$site/with-feeds-page"
+          rm "$site/content/feeds.md"
+          build "${ways[@]}"
+          node -e '
+            const assert = require("node:assert");
+            const [withPage, withoutPage] = process.argv.slice(1);
+            const read = path => require("node:fs").readFileSync(`${path}/index.html`, "utf8");
+            // The address and the text of each link between two parts of a page.
+            const linksIn = (page, start, end) => {
+              const part = page.split(start)[1]?.split(end)[0] ?? "";
+              return Array.from(part.matchAll(/<a [^>]*?href="([^"]*)"[^>]*>([^<]*)</g), ([, href, text]) => [href, text]);
+            };
+            const belowArticle = path => linksIn(read(path), "article-follow", "</ul>");
+            const mail = "https://mail.example/new?url=https%3A%2F%2Fexample.com%2Fblog%2Findex.xml";
+            const account = "https://social.example/@ice";
+            const others = [[mail, "Mail"], [account, "Fediverse"]];
+            assert.deepEqual(belowArticle(`${withPage}/posts/ice`), [["/blog/feeds/", "Feeds"], ...others]);
+            assert.deepEqual(belowArticle(`${withoutPage}/posts/ice`), [["/blog/index.xml", "Feeds"], ...others]);
+            assert.deepEqual(belowArticle(`${withPage}/about`), []);
+            assert.deepEqual(linksIn(read(`${withPage}/feeds`), "id=\"feeds-other-ways\"", "</section>"), [
+              [mail, "mail.example"], ["https://mail.example/", "Mail"], [account, "@ice@social.example"],
+            ]);
+          ' "$site/with-feeds-page" "$site/public"
+
       - name: Verify the descriptions of pages
         run: |
           set -euo pipefail

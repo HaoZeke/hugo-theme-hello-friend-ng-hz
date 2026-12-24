@@ -1,0 +1,17 @@
+{{- /*
+  Returns the ways to follow the site in [[params.follow]]: a list of dicts with "name", "url", "address",
+  and "note". In an address, "{feed}" stands for the RSS feed of the home page.
+*/ -}}
+{{- $feed := "" -}}
+{{- with site.Home.OutputFormats.Get "rss" }}{{ $feed = .Permalink }}{{ end -}}
+{{- $ways := slice -}}
+{{- range site.Params.follow -}}
+  {{- if and .name .url -}}
+    {{- $url := replace .url "{feed}" (urlquery $feed) -}}
+    {{- $address := .address | default (urls.Parse $url).Hostname -}}
+    {{- $ways = $ways | append (dict "name" .name "url" $url "address" $address "note" .note) -}}
+  {{- else -}}
+    {{- warnf "[[params.follow]] needs a name and a url" -}}
+  {{- end -}}
+{{- end -}}
+{{- return $ways -}}
