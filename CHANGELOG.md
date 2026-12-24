@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.9.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.8.0..v4.9.0) - 2026-12-24
+#### Features
+- (**math**) let a site have its own copy of MathJax - ([080dc9d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/080dc9d7196661a61f9d47f134b386cf6b343f29)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**math**) start the worker for speech from a file of the site - ([0e3b651](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/0e3b651b357abafbbd4a17c58091985197bfe1a3)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**math**) move to MathJax 4 - ([f7e7387](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f7e7387cc3f73ed44ab3ef9c8e53b3fcf8b6be0c)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**reader**) keep every displayed formula within a page - ([51fb666](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/51fb666866d30183c2fcd04812093a15be41602a)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**upgrading**) say what MathJax 4 changes for a site - ([dd986f2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/dd986f238b523ea10bae897b9496021a0406b299)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**math**) open formulas in Chrome with MathJax itself - ([6755393](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6755393760a905f46687cde072583868d417c5a0)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.8.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.7.0..v4.8.0) - 2026-12-23
 #### Features
 - (**reader**) show the citation of a chapter - ([7ef68f8](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7ef68f87c01f1d5027e2254b435939f11172f171)) - [@HaoZeke](https://github.com/HaoZeke)
