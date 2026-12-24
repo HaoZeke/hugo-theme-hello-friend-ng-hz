@@ -1192,7 +1192,12 @@ test("a picture has come before the reader turns to its page", async (t) => {
 
 test("the pages are counted again when the fonts come after the text", async (t) => {
   const other = await openTab(t);
-  if (!(await findChapter(other, ({ pages }) => pages > 4))) return skip(t, "chapter of several pages");
+  /** Whether other letters give the chapter more pages. Formulas would let them be counted again too. */
+  const isPlain = (): boolean => {
+    const texts = [...document.querySelectorAll("[data-reader-text] p")].map(({ textContent }) => textContent);
+    return texts.join("").length > 15_000 && document.querySelector(".reader-tex") === null;
+  };
+  if (!(await findChapter(other, () => other.run(isPlain)))) return skip(t, "long chapter without formulas");
   const address = await other.run(() => location.href);
 
   const tab = await openTab(t);
