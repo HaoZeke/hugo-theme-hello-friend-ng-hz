@@ -281,6 +281,17 @@ test("a page uses every font that it asks for first", async (t) => {
   }
 });
 
+test("a list loads the font of the headings only in their weight", async (t) => {
+  for (const path of ["/posts/", "/packages/"]) {
+    if (!(await isOnSite(path))) continue;
+    const tab = await openTab(t, 1000);
+    await tab.go(path);
+    await tab.run(() => document.fonts.ready.then(() => true));
+    const regular = tab.requests.filter((address) => address.endsWith("/Bookerly-Regular.woff2"));
+    assert.deepEqual({ path, regular }, { path, regular: [] });
+  }
+});
+
 test("a page loads the second part of the font for code only for a letter from there", async (t) => {
   const tab = await openTab(t, 1000);
   await tab.go("/");
