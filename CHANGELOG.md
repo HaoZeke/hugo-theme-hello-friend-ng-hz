@@ -5,6 +5,36 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.25.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.24.0..v4.25.0) - 2026-12-25
+#### Features
+- (**citation**) save the citation of a page as a RIS file - ([288311c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/288311c88afe515711b49b13951f9a75d603b94d)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**code**) make code that is only indented a stop for the keyboard - ([4325008](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/432500853f1e1f0832b3ef731b90383fa4fc7f80)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**footnotes**) underline the links from the notes back to the text - ([0112ce6](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/0112ce611274d54cc10d6e2bb596521d68872781)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**images**) give a picture of full width the shape that it has - ([4c95a5a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/4c95a5a4ed2db7b275bf8d5cbb30754dfa896ec1)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**names**) let the names of links have the words that are on them - ([bef4f02](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/bef4f0217923bd082079d7147e6cf80fc49c5597)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**packages**) use elements for the rows that can be items of a list - ([3554ca7](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/3554ca7715eff5d0d001885812115aad1a22fa6e)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**pages**) keep a page for the Back button that is left with a text field in focus - ([e9dc0db](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e9dc0dbe043d42a87bfe27bc9d867d993569523b)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**post-code**) give the box with the commands a role that can have a name - ([7100874](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7100874ce6209051e88b3e5fdad01ea4367b59b3)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) give the links to a book an address before it opens - ([7d6923f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7d6923fe574b935f5122391c94578dcd812b8e2f)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) keep the switch for the dark theme out of the browser's memory by its form - ([ecd71e3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/ecd71e322138832b144c89801e556d67b67348a0)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**search**) give marked words the color of the text - ([a49a517](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a49a5174d964e225b766eb2a56a1261c981104fc)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**search**) let Escape close the command palette while it has words - ([cb267d7](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/cb267d72bd9d118a7aaf1174c77df8e816024819)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Performance
+- (**fonts**) load only the signs of the second font for text for an arrow - ([568be25](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/568be25c63adc1d4f1c3cb2d9d65c0bc74886ef3)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**lists**) set the count of a year and the introduction of the packages in the font of the text - ([0274630](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/0274630211155ce87565371cda4b7a45f749ccd9)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**search**) connect to Algolia when a reader searches - ([f6d37b0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f6d37b0471f955646e78a0ea4368d75401463181)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**search**) read the packed data files with capnp-ts 0.2.5 - ([79df3cb](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/79df3cb3bb002a99ca606dcf7a0b46557778d189)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**upgrading**) what to copy again for version 4.25 - ([02a46c3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/02a46c3366d8007d1dc47f300b9b0d9e781dfc9c)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**upgrading**) the fonts of lists and signs in version 4.25 - ([627e6e3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/627e6e32d74a937dce72cc68adfb354d7087dcb5)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**browser**) check the pages, the dialogs and the reader with axe-core - ([3304796](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/330479690a440e4bd3cc458861c17bfcc9b3c0a9)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**browser**) let each test of the steady pages run by its name - ([4172a9e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/4172a9ef71fdfd74654ad2dc113eb5cb6b8cbfa7)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**html**) read the HTML of both example sites with the Nu Html Checker - ([f97bf1f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f97bf1f7181ed21e8745803376fc5bf3733ab125)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.24.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.23.2..v4.24.0) - 2026-12-25
 #### Features
 - (**feeds**) extend a short JSON feed summary past the first heading - ([9838695](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9838695c83950fcce389ef6ff252a21a5ceeeed6)) - [@HaoZeke](https://github.com/HaoZeke)
