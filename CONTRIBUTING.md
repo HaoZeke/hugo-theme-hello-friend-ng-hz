@@ -68,6 +68,7 @@ All theme styles must participate in the canonical cascade layer order declared 
 - Preserve semantic landmarks (`header`, `nav`, `main#main-content`, `footer`), the `.screen-reader-text` skip link, visible `:focus-visible` outlines, and keyboard interaction (`Tab`, `Enter`, `Escape`).
 - Respect `prefers-reduced-motion`, `prefers-contrast: more`, and `forced-colors: active`.
 - `scripts/browser/accessibility.test.ts` looks at the pages with [axe-core](https://github.com/dequelabs/axe-core), in both themes, on a phone and on a wide screen. It opens everything that is folded away, each dialog, and the panels of the reader. Add what is new to its lists. axe-core finds what can be measured, such as contrast, missing names, and small targets. Try the rest with the keyboard and with a screen reader.
+- `npm run test:html -- exampleSite/public` reads the HTML of every page with the [Nu Html Checker](https://validator.github.io/validator/), which needs Java 17 or later. It finds the roles, names and attributes that the standard does not allow for an element. It does not know the rule `@view-transition`, so the command leaves that message out.
 
 ### Performance & Progressive Enhancement
 
