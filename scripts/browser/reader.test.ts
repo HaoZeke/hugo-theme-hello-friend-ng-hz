@@ -39,7 +39,7 @@ async function openTab(t: TestContext, width = 1280, height = 800): Promise<Tab>
   const tab = await browser.openTab();
   t.after(async () => {
     await tab.close();
-    problems.push(...tab.problems.map((problem) => `${t.name}: ${problem}`));
+    problems.push(...tab.problems.map((problem) => `${t.fullName}: ${problem}`));
   });
   await tab.resize(width, height);
   return tab;
@@ -449,9 +449,9 @@ const lookAtPages = (): { cut: string[]; alone: string[]; last: number } => {
 };
 
 for (const { name, title } of books) {
-  test(`every line of "${title}" is whole on one page`, async (t) => {
-    const checkLook = async ({ width, height, size, next }: Look): Promise<string[]> => {
-      const look = `${width} px, ${size} %${next ? `, then ${next} %` : ""}`;
+  // A long book with large pictures takes up to 2.5 GB in Firefox, for each look.
+  test(`every line of "${title}" is whole on one page`, { concurrency: 3 }, async (t) => {
+    const checkLook = async (t: TestContext, { width, height, size, next }: Look): Promise<void> => {
       const tab = await openTab(t, width, height);
       await tab.go("/read/");
       await tab.run((choices) => localStorage.setItem("hf-reader", choices), JSON.stringify({ size }));
@@ -472,15 +472,19 @@ for (const { name, title } of books) {
         if (last !== pages) cut.push(`${pages} pages are counted, and page ${last} is the last one with text`);
         cut.push(...alone.map((heading) => `${heading} (alone at the end of a column)`));
         cut.push(...(await tab.run(strayMarks)).map((words) => `${words} (not beside each other)`));
-        findings.push(...cut.map((line) => `${look}, chapter ${chapter}: ${line}`));
+        findings.push(...cut.map((line) => `chapter ${chapter}: ${line}`));
         count += pages;
         if (next) await tab.run(chooseSize, size);
         await tab.press("n");
       }
-      t.diagnostic(`${look}: ${count} pages`);
-      return findings;
+      t.diagnostic(`${count} pages`);
+      assert.deepEqual(findings, []);
     };
-    assert.deepEqual((await Promise.all(LOOKS.map(checkLook))).flat(), []);
+    const checks = LOOKS.map((look) => {
+      const { width, size, next } = look;
+      return t.test(`${width} px, ${size} %${next ? `, then ${next} %` : ""}`, (t) => checkLook(t, look));
+    });
+    await Promise.all(checks);
   });
 }
 
