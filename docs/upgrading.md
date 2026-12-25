@@ -10,6 +10,8 @@ There is nothing to set. ["Cite this page"](features.md#bibtex-citation-box-cite
 
 - **Your own copies of templates:** If your site has its own copy of one of these from `layouts/partials/`, copy it from the theme again: `cite-this-page.html`, `command-palette.html`, `head.html`, `ookcite-reading-list.html`, `ookcite-work.html`, `packages-catalog.html`, `post-code.html`, `reader-frame.html`, `reader-options.html`, `responsive-image.html`, and `webmention.html`.
 - **Your own styles for `/packages/`:** The row of a package is a `<div class="pkg-row">` now, not an `<article>`.
+- **The look of lists:** The number of posts behind a year and the introduction of `/packages/` are in the font of the text now, so that a list loads one font file of about 100 KB less. For the font of the headings, set `font-family: var(--font-serif)` on `.archive-year__count` and `.packages-lede` in your own styles.
+- **Your own `assets/scss/_fonts.scss`:** It works as before. For the parts of `Inter UI` with arrows and other signs, copy the rules for `Inter UI` and `Hack` from the theme again.
 
 ---
 
