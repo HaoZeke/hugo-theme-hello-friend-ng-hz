@@ -657,6 +657,28 @@ test("a picture is in one piece, and with its caption when a page has room for b
   }
 });
 
+test("the last letters of a line with code in it are not cut", async (t) => {
+  /** Fills a chapter with code. Each paragraph begins a little further in, so a line ends at every place of it. */
+  const writeCode = (): void => {
+    const body = document.querySelector("[data-reader-text] .chapter-body");
+    if (!body) throw new Error("The chapter has no body");
+    const names = "<code>a_name</code>. ".repeat(9);
+    body.innerHTML = `<p>${names}<code>/a/long/path/that/goes/on/in/the/next/line.txt</code></p>`.repeat(80);
+    for (const [index, paragraph] of body.querySelectorAll("p").entries()) {
+      paragraph.style.textIndent = `${1.5 * index}px`;
+    }
+  };
+  const tab = await openTab(t, 390, 844);
+  if (!(await findChapter(tab, ({ pages }) => pages > 2))) return skip(t, "chapter of several pages");
+  await tab.run(writeCode);
+  for (const size of [100, 160, 220]) {
+    await tab.run(chooseSize, size);
+    await tab.run(settle);
+    const { cut } = await tab.run(lookAtPages);
+    assert.deepEqual(cut.slice(0, 5), [], `${size} %, ${cut.length} lines`);
+  }
+});
+
 test("a formula and the number of a footnote stay beside what belongs to them, whatever the width", async (t) => {
   const tab = await openTab(t);
   const hasBoth = (): boolean =>

@@ -1086,7 +1086,10 @@ $over-heading: 0.2em;
       line-height: 1.5;
     }
 
+    // Safari 17 and 18 do not count the margin after code when they fill a line. The edge of the page would cut
+    // the last letters of such a line.
     :not(pre) > code {
+      margin-inline: 0;
       font-size: 0.86em;
     }
 
