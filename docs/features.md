@@ -793,6 +793,8 @@ python3 themes/hello-friend-ng-hz/scripts/build_epub.py \
 
 A book has to work offline: images from the site itself are packed into it, while images on other sites and embedded videos, audio, or slides become links. A link to something the book leaves out, such as the comments below a post, leads to the web page.
 
+A series whose page has a text, in `content/series/hugo-101/_index.md`, gives its book the [description](#author-identity-json-ld-graph--reference-managers) of that page. Any other book has the description of its first post.
+
 The book of `/series/hugo-101/` is called `series-hugo-101.epub`. A folder name with anything but unaccented letters, digits, and `._+-` also gets a short hash (`/series/c#/` becomes `series-c-951a4d36.epub`), so that no two series share a book.
 
 ### Reading the Books in the Browser (`layout: "reader"`)

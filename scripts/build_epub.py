@@ -672,8 +672,8 @@ def _read_series_page(html_file: Path, fallback_title: str, *, base_path: str = 
     return title, parts
 
 
-def discover_series(site_root: Path, series_query: str, *, base_path: str = "") -> tuple[str, list[str]]:
-    """Read a built /series/<slug>/index.html page by slug or title."""
+def _find_series_page(site_root: Path, series_query: str, *, base_path: str = "") -> Path:
+    """Find a built /series/<slug>/index.html page by slug or title."""
     cleaned = urllib.parse.unquote(series_query).strip("/")
     series_path = f"/series/{cleaned}/"
     try:
@@ -681,7 +681,7 @@ def discover_series(site_root: Path, series_query: str, *, base_path: str = "") 
     except ValueError:
         html_file = None
     if html_file is not None and html_file.is_file():
-        return _read_series_page(html_file, cleaned, base_path=base_path)
+        return html_file
 
     needle = " ".join(series_query.split()).casefold()
     for slug in list_all_series(site_root):
@@ -689,13 +689,19 @@ def discover_series(site_root: Path, series_query: str, *, base_path: str = "") 
         if not cand.is_file():
             continue
         try:
-            title, parts = _read_series_page(cand, slug, base_path=base_path)
+            title, _ = _read_series_page(cand, slug, base_path=base_path)
         except ValueError:
             continue
         if slug.casefold() == needle or title.casefold() == needle:
-            return title, parts
+            return cand
 
     raise FileNotFoundError(f"Series not found for {series_query!r} under {site_root / 'series'}")
+
+
+def discover_series(site_root: Path, series_query: str, *, base_path: str = "") -> tuple[str, list[str]]:
+    """Read the title and the posts of a series, which has this slug or title."""
+    html_file = _find_series_page(site_root, series_query, base_path=base_path)
+    return _read_series_page(html_file, html_file.parent.name, base_path=base_path)
 
 
 def _is_alias_redirect(html_file: Path) -> bool:
@@ -729,6 +735,18 @@ def list_all_series(site_root: Path) -> list[str]:
         ):
             slugs.append(child.name)
     return slugs
+
+
+def find_description(site_root: Path, series_query: str, *, base_path: str = "") -> str | None:
+    """Return the description of a series, or None if its page has no text of its own."""
+    html_file = _find_series_page(site_root, series_query, base_path=base_path)
+    elements = list(parse_html(html_file.read_text(encoding="utf-8")).iter_elements())
+    if not any("archive-intro" in el.classes() for el in elements):
+        # The page then has the description of the whole site, which says nothing about the book.
+        return None
+    tags = {el.attr("property") or el.attr("name"): el.attr("content") for el in elements if el.tag == "meta"}
+    # The one for link cards has room for more of the text than the one for search engines.
+    return tags.get("og:description") or tags.get("description") or None
 
 
 @dataclasses.dataclass
@@ -1533,7 +1551,8 @@ def main(argv: list[str] | None = None) -> int:
     def export(dest: Path, *, series: str = "", post: str = "") -> bool:
         try:
             title, parts = discover_series(site_root, series, base_path=base_path) if series else (None, [post])
-            build_epub(site_root, parts, dest, book_title=title, base_path=base_path)
+            description = find_description(site_root, series, base_path=base_path) if series else None
+            build_epub(site_root, parts, dest, book_title=title, book_description=description, base_path=base_path)
         except (OSError, ValueError) as exc:
             print(f"Could not write {dest}: {exc}", file=sys.stderr)
             return False

@@ -341,6 +341,34 @@ class TestBuildEpub(unittest.TestCase):
         rights = [el.text for el in book["content.opf"].iter("{http://purl.org/dc/elements/1.1/}rights")]
         self.assertEqual(rights, [by, by_sa])
 
+    def test_a_series_with_a_text_describes_its_book(self) -> None:
+        first_post = "Introductory chapter on Fortran bindings."
+        short, whole = "How a type gets from Fortran …", "How a type gets from Fortran to Python & back."
+        intro = '<div class="archive-intro"><p>How a type gets from Fortran to Python &amp; back.</p></div>'
+        for_search, for_cards = (
+            f'<meta {key} content="{{}}">' for key in ('name="description"', 'property="og:description"')
+        )
+        cases = {
+            # A page without a text has the description of the whole site.
+            "no text": ("", for_search.format("A site.") + for_cards.format("A site."), first_post),
+            "a text": (intro, for_search.format(short) + for_cards.format(whole.replace("&", "&amp;")), whole),
+            "no tag for link cards": (intro, for_search.format(short), short),
+            "a picture": ('<div class="archive-intro"><img src="/ox-hugo/plot.png" alt=""></div>', "", first_post),
+        }
+        for name, (text, tags, wanted) in cases.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp) / "public"
+                out = Path(tmp) / "book.epub"
+                _write_site(root)
+                page = root / "series" / "fortran-python" / "index.html"
+                html = page.read_text(encoding="utf-8").replace("</head>", f"{tags}</head>")
+                page.write_text(html.replace("<ol>", f"{text}<ol>"), encoding="utf-8")
+                code = build_epub.main(["--site", str(root), "--series", "fortran-python", "--out", str(out)])
+                self.assertEqual(code, 0)
+                opf = _read_book(out)["content.opf"]
+                descriptions = [el.text for el in opf.iter("{http://purl.org/dc/elements/1.1/}description")]
+                self.assertEqual(descriptions, [wanted])
+
     def test_rejects_path_traversal(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "public"
