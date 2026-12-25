@@ -279,6 +279,73 @@ other = "Posts"
 [postsOf]
 other = "Posts of {{ .Title }}"
 
+[cover]
+other = "Cover"
+
+# What each drawing for a cover shows. Their names are those of the files in scripts/lib/covers/drawings/.
+[coverArches]
+other = "Arches, one behind the other."
+
+[coverBeliefs]
+other = "What is known about the share of water on a globe, before the first toss and after each of nine."
+
+[coverBridge]
+other = "A bridge that hangs on its cables. Each pylon has one cable on either side for every post."
+
+[coverCompass]
+other = "The winds of an old sea chart, and the lines between them."
+
+[coverCopies]
+other = "The cover itself, again and again."
+
+[coverEnvelope]
+other = "A sealed letter. Its flap is made of straight lines only."
+
+[coverHypercube]
+other = "A network in which every machine has six neighbors, and a way of six steps through it."
+
+[coverLayers]
+other = "The layers of a keyboard, one for every post. The same key does something else in each of them."
+
+[coverLeaves]
+other = "An open book, seen from above. One leaf is being turned."
+
+[coverLetterPairs]
+other = "The home row of Colemak. The wider an arc, the more often one letter follows the other in these posts."
+
+[coverMoons]
+other = "The moons of a month. A post came out under each of the colored ones."
+
+[coverPatterns]
+other = "What becomes of two substances that react and spread, as Gray and Scott described it."
+
+[coverPunchedCard]
+other = "A punched card with the title. There is one card for every post."
+
+[coverSentences]
+other = "Waves made of the sentences of the posts. The longer a sentence, the higher it rises."
+
+[coverSnowflakes]
+other = "Snowflakes of Koch, one in the other, each with one more step than the one inside it."
+
+[coverSquares]
+other = "The line for which these squares are smallest."
+
+[coverStrokes]
+other = "The three strokes that begin a comment for Doxygen. The longer a post, the more lines a stroke has."
+
+[coverSun]
+other = "The sun of a summer, with a ray for every post, as long as it takes to read."
+
+[coverTilde]
+other = "A tilde, the short name of the home folder."
+
+[coverTunnel]
+other = "A tunnel to another machine."
+
+[coverValleys]
+other = "The energy surface of Müller and Brown, and the path of least energy between two of its valleys."
+
 [readerNeedsScript]
 other = "To read a book here, turn on JavaScript. Every e-reader can open the EPUB files."
 

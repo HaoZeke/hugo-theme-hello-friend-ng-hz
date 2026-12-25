@@ -33,7 +33,7 @@ export interface TestChapter {
   headings?: Record<string, string>;
 }
 
-/** The files of a book. Images come last, as they do in every book of the site. */
+/** The files of a book with a cover. The page with it and the images come last, as in every book of the site. */
 export function bookFiles(title: string, chapters: TestChapter[], images: string[] = []): Record<string, string> {
   const files = chapters.map((chapter, index) => ({ ...chapter, id: `ch0${index + 1}` }));
   const items = files.map(({ id }) => `<item id="${id}" href="${id}.xhtml" media-type="application/xhtml+xml" />`);
@@ -57,13 +57,16 @@ export function bookFiles(title: string, chapters: TestChapter[], images: string
   <manifest>
     <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav" />
     ${items.join("\n    ")}
+    <item id="cover" href="cover.xhtml" media-type="application/xhtml+xml" />
   </manifest>
-  <spine>${files.map(({ id }) => `<itemref idref="${id}" />`).join("")}</spine>
+  <spine><itemref idref="cover" linear="no" />${files.map(({ id }) => `<itemref idref="${id}" />`).join("")}</spine>
 </package>`,
     "OEBPS/nav.xhtml": xhtml(
       "Contents",
       `<nav epub:type="toc" id="toc"><h1>Table of Contents</h1><ol>${lines.join("")}</ol></nav>
-      <nav epub:type="landmarks" hidden=""><ol><li><a href="ch01.xhtml">Start</a></li></ol></nav>`,
+      <nav epub:type="landmarks" hidden=""><ol>
+        <li><a href="cover.xhtml">Cover</a></li><li><a href="ch01.xhtml">Start</a></li>
+      </ol></nav>`,
     ),
     "OEBPS/style.css": "body { margin: 5%; }",
     ...Object.fromEntries(
@@ -82,6 +85,7 @@ export function bookFiles(title: string, chapters: TestChapter[], images: string
         ),
       ]),
     ),
+    "OEBPS/cover.xhtml": xhtml(title, '<img role="doc-cover" src="images/cover.png" alt="Cover" />'),
     ...Object.fromEntries(images.map((name) => [`OEBPS/images/${name}`, "not a real image"])),
   };
 }

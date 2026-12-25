@@ -1,0 +1,48 @@
+{{- /*
+  Returns the cover for the book of a series, as params.epub.covers says. Context: the page of the
+  series. The result is a dict with
+    "src"      its address, or "" when there is none
+    "caption"  what is to be seen on it, or ""
+    "draw"     what scripts/draw-covers.ts draws it from, or "" for a picture that the site brings
+*/ -}}
+{{- $src := "" -}}
+{{- $caption := "" -}}
+{{- $draw := "" -}}
+{{- $epub := partial "series-epub-href.html" . -}}
+{{- $covers := false -}}
+{{- with site.Params.Epub }}{{ if reflect.IsMap . }}{{ $covers = .covers }}{{ end }}{{ end -}}
+{{- if and $epub (partial "integration-enabled.html" $covers) -}}
+  {{- $choice := dict -}}
+  {{- if reflect.IsMap $covers -}}
+    {{- with index $covers (lower (strings.TrimPrefix "series-" (path.BaseName $epub))) -}}
+      {{- if reflect.IsMap . }}{{ $choice = . }}{{ end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $drawing := "" -}}
+  {{- if $choice.image -}}
+    {{- $src = partial "static-asset.html" $choice.image -}}
+  {{- else if not hugo.IsServer -}}
+    {{- /* The script draws on a site that is built, and `hugo server` leaves none behind. */ -}}
+    {{- $src = replaceRE `\.epub$` ".svg" $epub -}}
+    {{- $drawing = $choice.drawing | default "sentences" -}}
+    {{- $authors := slice -}}
+    {{- range .Pages.ByDate -}}
+      {{- range partial "article-authors.html" . -}}
+        {{- if not (in $authors .) }}{{ $authors = $authors | append . }}{{ end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $order := dict "file" (strings.TrimPrefix ("" | relURL) $src) "drawing" $drawing "authors" $authors -}}
+    {{- with $choice.colors }}{{ $order = merge $order (dict "colors" .) }}{{ end -}}
+    {{- if isset $choice "seed" }}{{ $order = merge $order (dict "seed" $choice.seed) }}{{ end -}}
+    {{- $draw = $order | jsonify -}}
+  {{- end -}}
+  {{- if isset $choice "caption" -}}
+    {{- $caption = $choice.caption -}}
+  {{- else if $drawing -}}
+    {{- /* The text for "punched-card" is coverPunchedCard. */ -}}
+    {{- $key := "cover" -}}
+    {{- range split $drawing "-" }}{{ $key = printf "%s%s" $key (strings.FirstUpper .) }}{{ end -}}
+    {{- $caption = i18n $key -}}
+  {{- end -}}
+{{- end -}}
+{{- return (dict "src" $src "caption" $caption "draw" $draw) -}}
