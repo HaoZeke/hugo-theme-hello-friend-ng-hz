@@ -12,6 +12,11 @@ $above: "h2, h3, h4, h5, h6, dt, summary, .code-tabs__label, .table-caption";
 // What has an edge or a title above its first line. js/lib/reader/chapter.ts puts an empty element before it.
 $boxes: ".code-block, blockquote, .alert, .sidenote";
 
+// The letters of a heading reach over its line, which is low, and the number of a footnote does so by a little more.
+// At the top of a page, Safari would move the heading down for that, but not each time, and the edge of the page
+// would cut the number off. This upper padding has room for both. The margin above it is smaller by as much.
+$over-heading: 0.2em;
+
 // An empty box over the start of what comes next, as high as js/lib/reader/headings.ts says.
 @mixin room-below {
   display: block;
@@ -1068,6 +1073,13 @@ $boxes: ".code-block, blockquote, .alert, .sidenote";
       font-size: 1em;
     }
 
+    @each $level, $margin in (2: 0.83em, 3: 1em, 4: 1.33em, 5: 1.67em, 6: 2.33em) {
+      :where(h#{$level}) {
+        margin-block-start: $margin - $over-heading;
+        padding-block-start: $over-heading;
+      }
+    }
+
     // The letters of the code font are wider than those of the text.
     pre {
       font-size: 0.82em;
@@ -1291,7 +1303,7 @@ $boxes: ".code-block, blockquote, .alert, .sidenote";
         }
 
         .reader__text :is(h2, h3, h4, h5, h6) {
-          margin-block: 0.7em 0.35em;
+          margin-block: (0.7em - $over-heading) 0.35em;
         }
 
         .reader__text blockquote {
@@ -1324,12 +1336,6 @@ $boxes: ".code-block, blockquote, .alert, .sidenote";
           text-decoration-thickness: 2px;
           text-underline-offset: 0.25em;
         }
-      }
-
-      // The box of a footnote's number is a little higher than the line of a heading. The edge of a page would
-      // cut that off.
-      .reader__text :is(h2, h3, h4, h5, h6):has(.footnote-ref, .footnote-popover__btn) {
-        padding-block-start: 0.1em;
       }
 
       // Code, a quote and a note begin with their edge or their title, and a few lines. This element stands
