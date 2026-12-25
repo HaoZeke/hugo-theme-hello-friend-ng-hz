@@ -297,3 +297,6 @@ jobs:
 
       - name: Read the books
         run: SITE=exampleSite/public WITHOUT=DocSearch node --test --test-timeout=240000 scripts/browser/reader.test.ts
+
+      - name: Read articles and books without a connection
+        run: SITE=exampleSite/public WITHOUT=DocSearch node --test --test-timeout=240000 scripts/browser/offline.test.ts

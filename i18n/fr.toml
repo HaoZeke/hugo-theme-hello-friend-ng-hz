@@ -177,16 +177,19 @@ other = "Cette page ne peut pas être chargée sans connexion."
 other = "Réessayer"
 
 [offlineIntro]
-other = "Les articles que vous ouvrez restent dans ce navigateur, pour que vous puissiez les relire sans connexion."
+other = "Ce que vous lisez ici reste dans ce navigateur, pour que vous puissiez le rouvrir sans connexion."
 
 [offlineList]
-other = "Articles dans ce navigateur"
+other = "Dans ce navigateur"
+
+[offlineBook]
+other = "Livre"
 
 [offlineEmpty]
-other = "Il n'y a encore aucun article dans ce navigateur."
+other = "Il n'y a encore rien dans ce navigateur."
 
 [offlineRemove]
-other = "Supprimer tous les articles"
+other = "Tout supprimer"
 
 [offlineNeedsScript]
 other = "Cette liste nécessite JavaScript."

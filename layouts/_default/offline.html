@@ -1,7 +1,7 @@
 {{ define "main" }}
 {{- /*
-  The articles that this browser has kept, see js/offline-page.ts. The service worker also shows this
-  page in place of one that cannot be loaded, and at the address of that page.
+  The articles and books that this browser has kept, see js/offline-page.ts. The service worker also shows
+  this page in place of one that cannot be loaded, and at the address of that page.
 */}}
 <main class="posts directory-page" id="main-content" tabindex="-1">
   <h1>{{ .Title }}</h1>
@@ -10,14 +10,14 @@
     <button type="button" class="directory-action" data-offline="retry">{{ i18n "offlineRetry" | default "Try again" }}</button>
   </div>
   <div class="archive-intro">
-    {{- with .Content }}{{ . }}{{ else }}<p>{{ i18n "offlineIntro" | default "The articles that you open stay in this browser, so that you can read them again without a connection." }}</p>{{ end -}}
+    {{- with .Content }}{{ . }}{{ else }}<p>{{ i18n "offlineIntro" | default "What you read here stays in this browser, so that you can open it again without a connection." }}</p>{{ end -}}
   </div>
   <noscript><p>{{ i18n "offlineNeedsScript" | default "This list needs JavaScript." }}</p></noscript>
   <section class="directory-group" aria-labelledby="offline-articles" data-offline="list" hidden>
-    <h2 id="offline-articles">{{ i18n "offlineList" | default "Articles in this browser" }}</h2>
-    <ul class="directory-list" role="list" data-offline="pages"></ul>
-    <button type="button" class="directory-action" data-offline="remove">{{ i18n "offlineRemove" | default "Remove all articles" }}</button>
+    <h2 id="offline-articles">{{ i18n "offlineList" | default "In this browser" }}</h2>
+    <ul class="directory-list" role="list" data-offline="pages" data-book="{{ i18n "offlineBook" | default "Book" }}"></ul>
+    <button type="button" class="directory-action" data-offline="remove">{{ i18n "offlineRemove" | default "Remove all" }}</button>
   </section>
-  <p class="directory-empty" data-offline="empty" hidden>{{ i18n "offlineEmpty" | default "No article is in this browser yet." }}</p>
+  <p class="directory-empty" data-offline="empty" hidden>{{ i18n "offlineEmpty" | default "Nothing is in this browser yet." }}</p>
 </main>
 {{ end }}

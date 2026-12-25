@@ -162,16 +162,19 @@ other = "Esta página no se puede cargar sin conexión."
 other = "Reintentar"
 
 [offlineIntro]
-other = "Los artículos que abras se quedan en este navegador para que puedas volver a leerlos sin conexión."
+other = "Lo que leas aquí se queda en este navegador para que puedas volver a abrirlo sin conexión."
 
 [offlineList]
-other = "Artículos en este navegador"
+other = "En este navegador"
+
+[offlineBook]
+other = "Libro"
 
 [offlineEmpty]
-other = "Todavía no hay ningún artículo en este navegador."
+other = "Todavía no hay nada en este navegador."
 
 [offlineRemove]
-other = "Quitar todos los artículos"
+other = "Quitar todo"
 
 [offlineNeedsScript]
 other = "Esta lista necesita JavaScript."

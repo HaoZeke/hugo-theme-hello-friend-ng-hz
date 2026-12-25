@@ -1,4 +1,7 @@
-{{- /* Keeps the articles that somebody opens in the browser ([params.offline]), see js/offline.ts and js/offline-page.ts. */ -}}
+{{- /*
+  Keeps the articles and books that somebody opens in the browser ([params.offline]), see js/offline.ts and
+  js/offline-page.ts. The reader finds this script when it opens a book, see js/lib/reader/keep.ts.
+*/ -}}
 {{- $worker := partialCached "offline-worker.html" . -}}
 {{- if $worker -}}
   {{- $settings := cond (reflect.IsMap site.Params.offline) site.Params.offline dict -}}
@@ -6,10 +9,11 @@
   {{- $isListPage := eq .Layout "offline" -}}
   {{- $jsOpts := dict "minify" true "target" "es2020" -}}
   {{- $script := resources.Get (cond $isListPage "js/offline-page.ts" "js/offline.ts") | js.Build $jsOpts | resources.Fingerprint "sha512" -}}
+  {{- $isWanted := partial "integration-enabled.html" (.Param "offline") -}}
   {{- /* Only a page with a title is kept. */ -}}
   {{- $title := "" -}}
-  {{- if and .IsPage (not .Layout) .Content (partial "integration-enabled.html" (.Param "offline")) -}}
+  {{- if and .IsPage (not .Layout) .Content $isWanted -}}
     {{- $title = partial "topic-title.html" . | markdownify | plainify | htmlUnescape | strings.TrimSpace -}}
   {{- end }}
-<script defer src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}" data-worker="{{ $worker }}"{{ with $listPage }} data-list-page="{{ .RelPermalink }}"{{ end }}{{ if not $isListPage }} data-max-pages="{{ index $settings "maxpages" | default 60 }}"{{ end }}{{ with $title }} data-title="{{ . }}"{{ end }}></script>
+<script defer src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}" data-worker="{{ $worker }}"{{ with $listPage }} data-list-page="{{ .RelPermalink }}"{{ end }}{{ if not $isListPage }} data-max-pages="{{ index $settings "maxpages" | default 60 }}"{{ end }}{{ with $title }} data-title="{{ . }}"{{ end }}{{ if and (eq .Layout "reader") $isWanted }} data-keeps-books{{ end }}></script>
 {{- end -}}

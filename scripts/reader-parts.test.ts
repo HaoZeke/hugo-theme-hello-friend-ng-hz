@@ -44,7 +44,7 @@ function openBook(): { book: Book; texts: string[] } {
     { title: "Heat", chapter: 0, id: "", entries: [{ title: "The sun", chapter: 0, id: "sun", entries: [core] }] },
     { title: "Light", chapter: 1, id: "", entries: [{ title: "The sun", chapter: 1, id: "sun", entries: [] }] },
   ];
-  const book = { title: "Physics", authors: [], chapters, contents };
+  const book = { title: "Physics", authors: [], chapters, contents, text: new Blob() };
   return { book, texts: chapters.map(({ content }) => readText(content).text) };
 }
 

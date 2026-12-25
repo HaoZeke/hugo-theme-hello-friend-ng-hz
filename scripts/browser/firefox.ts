@@ -25,6 +25,9 @@ const ABOUT_THE_NETWORK = /^(?:Failed to load|Loading failed|Cross-Origin Reques
  */
 const ABOUT_HALF_A_FORMULA = /^Invalid markup: Incorrect number of children for <m\w+\/> tag\.$/;
 
+/** The size of the window in which pages open. Firefox has room for it below its bars and messages. */
+const VIEWPORT = { width: 1280, height: 600 };
+
 /** Starts Firefox for one site. FIREFOX names the program. */
 export async function startFirefox(origin: string): Promise<Firefox> {
   const profile = mkdtempSync(join(tmpdir(), "firefox-"));
@@ -67,6 +70,8 @@ export async function startFirefox(origin: string): Promise<Firefox> {
 async function openTab(origin: string, send: Send, listeners: Map<string, Listener>): Promise<AnyTab> {
   const { userContext } = await send("browser.createUserContext");
   const { context } = await send("browsingContext.create", { type: "tab", userContext });
+  // Without this, pages are lower while Firefox shows a message above them.
+  await send("browsingContext.setViewport", { context, viewport: VIEWPORT });
   const problems: string[] = [];
   listeners.set(context, ({ level, text }) => {
     const isExpected = ABOUT_THE_NETWORK.test(text) || ABOUT_HALF_A_FORMULA.test(text);

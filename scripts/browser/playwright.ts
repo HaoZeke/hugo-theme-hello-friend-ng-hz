@@ -28,17 +28,20 @@ const isExpected = (message: string): boolean =>
 /** A page hears of the mouse a little later than of a key, in milliseconds. */
 const DELAY = 60;
 
-/** Starts "firefox" or "webkit" for one site. */
-export async function startEngine(name: string, origin: string): Promise<Engine> {
+/** Starts "firefox" or "webkit" for one site. The tests see no request that a service worker answers. */
+export async function startEngine(
+  name: string,
+  origin: string,
+  serviceWorkers: "allow" | "block" = "block",
+): Promise<Engine> {
   const engines = await import("playwright"); // The tests in Chrome do without it.
   if (name !== "firefox" && name !== "webkit") throw new Error(`The tests know no engine with the name ${name}`);
   const browser = await engines[name].launch();
-  return { openTab: () => openTab(origin, browser), close: () => browser.close() };
+  return { openTab: () => openTab(origin, browser, serviceWorkers), close: () => browser.close() };
 }
 
-async function openTab(origin: string, browser: Browser): Promise<Tab> {
-  // Playwright sees no request that a service worker answers.
-  const context = await browser.newContext({ hasTouch: true, serviceWorkers: "block" });
+async function openTab(origin: string, browser: Browser, serviceWorkers: "allow" | "block"): Promise<Tab> {
+  const context = await browser.newContext({ hasTouch: true, serviceWorkers });
   // Nothing but the site can be reached. The tests do not depend on other services, and visits are not
   // counted anywhere.
   await context.route((url) => url.protocol.startsWith("http") && url.origin !== origin, (route) => route.abort());

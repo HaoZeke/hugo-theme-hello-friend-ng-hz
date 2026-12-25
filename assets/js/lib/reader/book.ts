@@ -11,6 +11,8 @@ export interface Book {
   authors: string[];
   chapters: Chapter[];
   contents: Entry[];
+  /** What has come of its file, which is enough to open the book again. */
+  text: Blob;
 }
 
 export interface Chapter {
@@ -47,7 +49,7 @@ const INSIDE = "https://book.invalid/";
  * one. Those of the site can have the address of any of its origins.
  */
 export async function loadBook(address: string, name: string, origins: ReadonlySet<string>): Promise<Book> {
-  const { outline, texts } = await download(address);
+  const { outline, texts, text } = await download(address);
   const parse = (file: string): Document => parseXml(texts.get(file) ?? "");
   const documents = new Map(outline.chapters.map((file) => [file, parse(file)]));
   const names = nameChapters(documents);
@@ -71,11 +73,19 @@ export async function loadBook(address: string, name: string, origins: ReadonlyS
       prepareChapter(content, (href) => addressFor(href, file));
       return { name: names.get(file) ?? "", title: textOf(document.querySelector("h1")), content };
     }),
+    text,
   };
 }
 
+/** The files of a book that have come, unpacked and as they were. */
+interface Download {
+  outline: Outline;
+  texts: ReadonlyMap<string, string>;
+  text: Blob;
+}
+
 /** Loads the text of a book. Its images come after that, and the download ends before them. */
-async function download(address: string): Promise<{ outline: Outline; texts: ReadonlyMap<string, string> }> {
+async function download(address: string): Promise<Download> {
   // The browser asks whether the copy that it has kept is still the latest.
   const response = await fetch(address, { cache: "no-cache" }).catch(() => {
     throw new Error("The server could not be reached.");
@@ -83,13 +93,14 @@ async function download(address: string): Promise<{ outline: Outline; texts: Rea
   if (!response.ok || !response.body) throw new Error(`The server answered with ${response.status}.`);
 
   const texts = new Map<string, string>();
+  const parts: BlobPart[] = [];
   let outline: Outline | undefined;
-  for await (const file of filesInZip(response.body)) {
+  for await (const file of filesInZip(response.body, (part) => parts.push(part))) {
     if (!/\.(?:xml|opf|xhtml)$/.test(file.name)) continue;
     texts.set(file.name, await file.text());
     outline ??= readOutline(texts);
     if (outline && [outline.contents, ...outline.chapters].every((part) => texts.has(part))) {
-      return { outline, texts };
+      return { outline, texts, text: new Blob(parts) };
     }
   }
   throw new Error("The file is not a complete book.");
