@@ -167,7 +167,7 @@
     <details>
       <summary>Check out the code</summary>
       <p>These commands use <a href="{{ $root }}/commit/{{ $commit }}" target="_blank" rel="noopener noreferrer">commit <code>{{ substr $commit 0 12 }}</code></a>{{ if eq $kind "branch" }}, even if the branch moves{{ end }}.</p>
-      <pre tabindex="0" aria-label="Git commands"><code data-code-checkout>{{ $command }}</code></pre>
+      <pre tabindex="0" role="group" aria-label="Git commands"><code data-code-checkout>{{ $command }}</code></pre>
       <button type="button" class="post-code__copy" hidden>Copy commands</button>
     </details>
   </aside>
