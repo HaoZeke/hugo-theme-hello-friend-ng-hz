@@ -290,6 +290,11 @@ enableMissingTranslationPlaceholders = false
   enabled = true
   dir = "/epub"
 
+# Optional: covers for these books (pair with scripts/draw-covers.ts). A series that is not named here
+# gets the drawing "sentences".
+[params.epub.covers]
+  hugo-101 = { drawing = "copies", colors = "petrol" }
+
 # Optional: Comment systems (uncomment one)
 # [params.utterances]
 #   issue = "pathname"
