@@ -427,6 +427,8 @@ $over-heading: 0.2em;
     background: var(--bg);
     border-inline-end: 1px solid var(--border);
     font: 0.9rem/1.45 var(--font-sans);
+    overflow: auto; // Only the notes need this, and only in a low window. Every list scrolls by itself.
+    overscroll-behavior: contain;
 
     // js/lib/reader/panels.ts has the same width.
     @media (max-width: 60em) {
@@ -439,11 +441,15 @@ $over-heading: 0.2em;
   }
 
   .reader__panel-head {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
     display: flex;
     flex: none;
     align-items: center;
     justify-content: space-between;
     padding: 0.35rem 0.5rem 0.35rem 1rem;
+    background: inherit;
 
     h2 {
       margin: 0;
@@ -594,6 +600,27 @@ $over-heading: 0.2em;
     color: var(--fg);
     background: var(--highlight);
     border-inline-start: 3px solid var(--border-control);
+  }
+
+  // What takes the notes to another device
+  .reader__transfer {
+    flex: none;
+
+    summary {
+      padding: 0.75rem 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .reader__ways {
+      justify-content: flex-start;
+      margin: 0 1rem 0.6rem;
+    }
+  }
+
+  // A part of the list is always there. When the window is too low for that, all of the panel scrolls.
+  .reader__marks:not(:empty) {
+    min-block-size: 9rem;
   }
 
   .reader__mark {
@@ -914,9 +941,6 @@ $over-heading: 0.2em;
     }
 
     .reader__panel-head {
-      position: sticky;
-      inset-block-start: 0;
-      background: inherit;
       border-block-end: 1px solid var(--border);
     }
   }
