@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.22.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.21.1..v4.22.0) - 2026-12-25
+#### Features
+- (**offline**) open the books of a series without a connection - ([2980082](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2980082945291f17d155bed120d6fe7bb92441c8)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) hand out the part of a book's file that has the text - ([f515186](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f515186f663de04d1685dad15d6314818d650842)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**offline**) describe books that open without a connection - ([421e8da](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/421e8daab5277ecf5172ce25fa5e0c453da720e2)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**browser**) open pages in Firefox in a window of a fixed size - ([9790659](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/97906598668bc3d9ce76510aa72ad2954cec5a24)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**offline**) read without a connection in Firefox and WebKit of Playwright - ([245f2aa](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/245f2aa345957306dc5e9685489b66b32900a8d0)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Refactoring
+- (**offline**) put what a page tells the worker into a module - ([f9ad562](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f9ad562c83788a75eca9ba62f8735d041f08869e)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.21.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.21.0..v4.21.1) - 2026-12-24
 #### Bug Fixes
 - (**epub**) leave footnote numbers out of the contents of a book - ([e105e4e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e105e4ed1ce978be41ea4a65ba75928c808af8f1)) - [@HaoZeke](https://github.com/HaoZeke)
