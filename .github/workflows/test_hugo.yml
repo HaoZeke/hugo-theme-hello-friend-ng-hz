@@ -705,6 +705,28 @@ jobs:
               { ...cutAll(texts, 160), empty: "" });
           ' "$site/public"
 
+      - name: Verify the descriptions of books
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts" "$site/content/series/ice"
+          printf '%s\n' 'baseURL = "https://example.com/blog/"' 'taxonomies.series = "series"' \
+            'params.description = "A site."' 'params.epub = true' > "$site/hugo.toml"
+          for name in ice snow; do
+            printf '%s\n' '---' "title: $name" 'date: 2026-01-01' "series: [$name]" '---' "About $name." \
+              > "$site/content/posts/$name.md"
+          done
+          text="Where *ice* comes from & goes. $(seq -s ' ' 1000 1040)."
+          printf '%s\n' '---' 'title: Ice' '---' "$text" '' '## More' '' 'Text.' > "$site/content/series/ice/_index.md"
+          hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
+          python3 scripts/build_epub.py --site "$site/public" --base-path /blog --all-series --out-dir "$site/books"
+          # Prints the description of a book.
+          about() {
+            unzip -p "$site/books/series-$1.epub" OEBPS/content.opf | sed -nE 's|.*<dc:description>(.*)</dc:description>.*|\1|p'
+          }
+          test "$(about ice)" = "$(sed 's/\*//g; s/&/&amp;/' <<< "$text")"
+          test "$(about snow)" = 'About snow.'
+
       - name: Verify what stays beside the numbers of footnotes
         run: |
           set -euo pipefail
