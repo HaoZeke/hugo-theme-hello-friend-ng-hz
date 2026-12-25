@@ -7,9 +7,13 @@
   With "lead" true, it is the first text that stands before a heading, a note, code, a table or a
   figure, whose words would run into it. A paragraph or an entry of a list that ends without a
   full stop gets one. An article with nothing but such parts keeps all of its text.
+
+  With "atLeast" set to a number of characters (needs "lead"), it goes on past such parts while
+  it is shorter than that, and "length" still cuts it.
 */ -}}
 {{- $html := .html | default "" | replaceRE `(?s)<div class="code-block__header">.*?</div>` "" -}}
 {{- $text := "" -}}
+{{- $atLeast := int (.atLeast | default 0) -}}
 {{- if .lead -}}
   {{- /* Two characters that no text has: "\x1e" for each part to leave out, "\x1f" for the end of a paragraph. */ -}}
   {{- /* Without its number, a paragraph in bold is one that serves as a heading. */ -}}
@@ -21,8 +25,10 @@
   {{- /* A list inside of an entry ends the text before it, too. */ -}}
   {{- $lead = $lead | replaceRE `(?i)</(?:p|li|dt|dd)>|<(?:ul|ol|dl)\b[^>]*>` "\x1f" -}}
   {{- range split $lead "\x1e" -}}
-    {{- if not $text -}}
-      {{- $text = strings.Trim (partial "search-text.html" . | replaceRE "[\\s\x1f]*\x1f[\\s\x1f]*" "\x1f") "\x1f " -}}
+    {{- if or (not $text) (lt (strings.RuneCount $text) $atLeast) -}}
+      {{- with strings.Trim (partial "search-text.html" . | replaceRE "[\\s\x1f]*\x1f[\\s\x1f]*" "\x1f") "\x1f " -}}
+        {{- $text = cond (eq $text "") . (printf "%s\x1f%s" $text .) -}}
+      {{- end -}}
     {{- end -}}
   {{- end -}}
   {{- $text = $text | replaceRE "([.!?:;,…。！？：；、][\\p{Pe}\\p{Pf}\"']*)\x1f" "$1 " -}}

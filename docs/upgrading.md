@@ -4,6 +4,12 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.23 to 4.24
+
+With [`quotedLead`](features.md#json-feed-11--configurable-rss-paramsrss) in `[params.rss]`, feeds can send a quotation at the top of an article as a normal paragraph and extend short JSON feed summaries. Nothing changes unless you set it. If your site has its own copy of `feed-abs-html.html`, `jsonfeed-item.html`, or `plain-text.html` in `layouts/partials/`, copy it from the theme again before you use the setting.
+
+---
+
 ## From Version 4.22 to 4.23
 
 There is nothing to set. If your site has its own copy of `layouts/_default/rss.xml`, copy it from the theme again.

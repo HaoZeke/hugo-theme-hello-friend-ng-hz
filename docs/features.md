@@ -1828,6 +1828,8 @@ rss:
   quotedLead: false
 ```
 
+An opening line alone says little about an article. When `quotedLead` is on and an article has no `description`, a JSON feed `summary` of fewer than 100 characters goes on with the text after the first heading, up to 450 characters. A `summary` written in the front matter stays as it is.
+
 - `layouts/_default/rss.xml` attaches `static/rss.xsl` for readable browser previews, emits full-text `<content:encoded>` alongside `<description>` (for the latest entries only if `fullTextItems` says how many, so that a site with hundreds of long posts can keep all of them in a small feed), filters the home feed to configured content sections (`content-sections.html`), sorts items by `publishDate`, `date`, or `lastmod` (also accepting `byDate` / `byLastmod`), and emits multi-author `<dc:creator>` elements.
 - A feed describes itself with the text of its page, up to the first heading, and the home feed with the `description` of the site.
 - An entry of an RSS feed has the [description](#author-identity-json-ld-graph--reference-managers) of its article as `<description>`, if the front matter has one. Otherwise it has the start of the article, with its links.

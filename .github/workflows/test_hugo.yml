@@ -533,6 +533,8 @@ jobs:
           node -e '
             const { deepEqual, equal } = require("node:assert");
             const read = name => require("node:fs").readFileSync(`${process.argv[1]}/${name}`, "utf8");
+            const rows = Array.from({ length: 40 }, (_, index) => `Row ${index + 1} is about ice.`).join(" ");
+            const cut = (text, room) => `${text.slice(0, text.lastIndexOf(" ", room))} …`;
             const start = html => html.replaceAll("&lt;", "<").trim().match(/^<?\w+/)[0];
             // For each article, returns the first tag or word of its JSON feed text, RSS description, and RSS full text.
             const starts = folder => {
@@ -544,12 +546,25 @@ jobs:
               }
               return all;
             };
+            const summaries = folder =>
+              Object.fromEntries(JSON.parse(read(`${folder}/feed.json`)).items.map(item => [item.title, item.summary]));
             const [p, quote] = ["<p", "<blockquote"].map(tag => [tag, tag, tag]);
             const of = tags => ({ short: tags, long: tags, cut: tags, more: tags, plain: p });
             const kept = { stays: quote, nested: quote };
             deepEqual(starts("without"),
               { ...of(quote), own: ["<blockquote", "My", "<blockquote"], sum: ["<blockquote", "In", "<blockquote"], ...kept });
             deepEqual(starts("with"), { ...of(p), own: ["<p", "My", "<p"], sum: ["<p", "In", "<p"], ...kept });
+            const lead = "Why it broke.";
+            const without = {
+              short: "Why it broke & how.", long: cut(rows, 280), cut: "Why it broke", plain: lead, own: "My own words.",
+              sum: "In short.", more: lead, stays: lead, nested: "She wrote: It broke. And I agree. It was old.",
+            };
+            deepEqual(summaries("without"), without);
+            // A summary of fewer than 100 characters goes on with the text after the heading.
+            deepEqual(summaries("with"), {
+              ...without, short: "Why it broke & how. It was old. Quoted.", cut: cut(`${lead} ${rows}`, 450),
+              plain: `${lead} It was old.`, more: `${lead} It was old.`,
+            });
             const [{ content_html: html }] = JSON.parse(read("with/feed.json")).items.filter(item => item.title === "short");
             equal(html.replace(/<h2.*?<.h2>/s, "").replace(/\s+/g, " ").trim(),
               "<p>Why it <strong>broke</strong> &amp; how.</p> <p>It was old.</p> <blockquote> <p>Quoted.</p> </blockquote>");
