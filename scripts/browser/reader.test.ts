@@ -508,22 +508,41 @@ const WINDOWS = [
   { width: 1280, height: 800 },
 ];
 
+/** Which boxes of a chapter have to be whole in one column. The styles tell it, by the size of the letters. */
+const findWhole = (): string[] => {
+  const boxes = document.querySelectorAll<HTMLElement>(
+    "[data-reader-text] :is(figure, blockquote, .alert, .sidenote, .code-block)",
+  );
+  return [...boxes].map((box, index) => {
+    const name = `${index}: ${box.localName}.${box.classList[0] ?? ""}, ${box.dataset.rows ?? "no"} rows`;
+    return `${name}, ${getComputedStyle(box).breakInside}`;
+  });
+};
+
 test("a chapter has the same pages whatever size its letters had before", async (t) => {
-  const SHORT = [5, 6, 7, 8, 9].map((rows) => `[data-reader-text] .code-block[data-rows="${rows}"]`).join();
+  if (!books.length) return skip(t, "book to read");
   for (const { width, height } of WINDOWS) {
     const tab = await openTab(t, width, height);
-    const isThere = (part: string): boolean => document.querySelector(part) !== null;
-    if (!(await findChapter(tab, () => tab.run(isThere, SHORT)))) return skip(t, "short listing in a book");
-    await tab.run(settle, true);
-    const before = await tab.run(findColumns);
-    for (const size of [160, 220, 80]) {
-      for (const next of [size, 100]) {
-        await tab.run(chooseSize, next);
-        await tab.run(settle);
+    for (const { name, title } of books.slice(0, 2)) {
+      await openBook(tab, name);
+      const { chapters } = await tab.run(findPlace);
+      for (let chapter = 1; chapter <= chapters; chapter += 1) {
+        await tab.run(settle, true);
+        const whole = await tab.run(findWhole);
+        const columns = await tab.run(findColumns);
+        for (const size of [160, 220, 80]) {
+          for (const next of [size, 100]) {
+            await tab.run(chooseSize, next);
+            await tab.run(settle);
+          }
+          const look = `${width} px, "${title}", chapter ${chapter}, after ${size} %`;
+          const others = (await tab.run(findWhole)).filter((box, index) => box !== whole[index]);
+          assert.deepEqual(others.slice(0, 3), [], look);
+          const moved = (await tab.run(findColumns)).filter(([, column], index) => column !== columns[index]?.[1]);
+          assert.deepEqual(moved.slice(0, 3), [], look);
+        }
+        await tab.press("n");
       }
-      const after = await tab.run(findColumns);
-      const moved = after.filter(([, column], index) => column !== before[index]?.[1]);
-      assert.deepEqual(moved.slice(0, 3), [], `${width} px, after ${size} %`);
     }
   }
 });
