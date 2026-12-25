@@ -14,9 +14,10 @@
   {{- /* Two characters that no text has: "\x1e" for each part to leave out, "\x1f" for the end of a paragraph. */ -}}
   {{- /* Without its number, a paragraph in bold is one that serves as a heading. */ -}}
   {{- $lead := $html | replaceRE `(?is)(?:\s|&nbsp;|&#160;|\x{a0})*<sup\b[^>]*\bid="?[^"\s>]*fnref[^>]*>.*?</sup>|<div class="footnotes".*` "" -}}
-  {{- $lead = $lead | replaceRE `(?is)<h[1-6]\b.*?</h[1-6]>|<pre\b.*?</pre>|<table\b.*?</table>|<figure\b.*?</figure>|<details\b.*?</details>|<aside\b.*?</aside>` "\x1e" -}}
+  {{- /* Older Hugo versions can end an automatic summary inside a block, so its closing tag is missing. */ -}}
+  {{- $lead = $lead | replaceRE `(?is)<h[1-6]\b.*?</h[1-6]>|<pre\b.*?</pre>|<table\b.*?</table>|<figure\b.*?</figure>|<details\b.*?</details>|<aside\b.*?</aside>|<(?:table|figure|details|aside)\b.*` "\x1e" -}}
   {{- /* A note of Org mode, and a paragraph in bold that serves as a heading. */ -}}
-  {{- $lead = $lead | replaceRE `(?is)<div class="[^"]*\balert\b[^"]*">\s*(?:<div class="alert-heading">.*?</div>)?.*?</div>|<p\b[^>]*>\s*<strong>[^<]*</strong>\s*</p>` "\x1e" -}}
+  {{- $lead = $lead | replaceRE `(?is)<div class="[^"]*\balert\b[^"]*">\s*(?:<div class="alert-heading">.*?</div>)?.*?(?:</div>|\z)|<p\b[^>]*>\s*<strong>[^<]*</strong>\s*</p>` "\x1e" -}}
   {{- /* A list inside of an entry ends the text before it, too. */ -}}
   {{- $lead = $lead | replaceRE `(?i)</(?:p|li|dt|dd)>|<(?:ul|ol|dl)\b[^>]*>` "\x1f" -}}
   {{- range split $lead "\x1e" -}}

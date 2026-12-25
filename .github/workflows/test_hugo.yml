@@ -717,10 +717,16 @@ jobs:
           # What Org mode makes of a note.
           post org '---' 'It was old' '' '<div class="note-alert alert">' '<div class="alert-heading">' '' '**Note**' '' \
             '</div>' '' 'Of 2020.' '' '</div>'
+          # Automatic summaries that end inside a note, a fold-out and a note from Org mode.
+          rows="$(seq -s ' ' 1000 1100)."
+          post inside '---' 'It was old.' '' '> [!NOTE]' "> $rows" '' 'And slow.'
+          post fold '---' 'It was old.' '' '<details><summary>More</summary>' '' "$rows" '' '</details>' '' 'And slow.'
+          post within '---' 'It was old.' '' '<div class="note-alert alert">' '<div class="alert-heading">' '' '**Note**' '' \
+            '</div>' '' "$rows" '' '</div>' '' 'And slow.'
           post own 'description: My own words.' '---' '## Background' '' 'It was old.'
           post bare '---' '## Background'
           post empty '---'
-          post long '---' "$(seq -s ' ' 1000 1100)."
+          post long '---' "$rows"
           hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
           node -e '
             const { equal, deepEqual } = require("node:assert");
@@ -732,6 +738,7 @@ jobs:
               list: "It was old. And “slow.” So what?", nested: "It was old. And cold. So what?",
               number: "The first one, and the last one.", space: "The first one, and the last one. And slow.",
               code: "It is short:", note: "It was old.", bold: "It was old.", org: "It was old",
+              inside: "It was old.", fold: "It was old.", within: "It was old.",
               own: "My own words.", bare: "Background", empty: "A site.",
               long: Array.from({ length: 101 }, (_, index) => 1000 + index).join(" ") + ".",
             };
