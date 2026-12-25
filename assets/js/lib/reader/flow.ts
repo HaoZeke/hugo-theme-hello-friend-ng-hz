@@ -4,6 +4,7 @@
 import { append } from "../dom.ts";
 import { fontWaiter } from "../fonts.ts";
 import { updateFormulas } from "../scroll-regions.ts";
+import { measureBoxes } from "./boxes.ts";
 import { keepHeadings } from "./headings.ts";
 import { boxAt, type ChapterText, firstInView, reveal } from "./text.ts";
 
@@ -243,9 +244,14 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     else clearTimeout(timer);
   };
 
+  /** Says what is whole on a page, and then how much a heading needs below it. */
+  const keepTogether = (): void => {
+    measureBoxes(box);
+    keepHeadings(box);
+  };
   const refresh = (): void => {
     const wasMoved = isMoved();
-    keepHeadings(box);
+    keepTogether();
     if (!wasMoved) return layOut();
     measure();
     alignSoon();
@@ -297,7 +303,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   return {
     open(next, target) {
       text = next;
-      keepHeadings(box);
+      keepTogether();
       measure();
       goTo(target);
     },

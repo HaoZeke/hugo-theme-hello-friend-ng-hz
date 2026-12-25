@@ -1267,7 +1267,7 @@ $boxes: ".code-block, blockquote, .alert, .sidenote";
           widows: 2;
         }
 
-        :is(h1, figure) {
+        :is(h1, figure:not([data-whole="no"])) {
           break-inside: avoid;
         }
       }
@@ -1372,20 +1372,29 @@ $boxes: ".code-block, blockquote, .alert, .sidenote";
       }
 
       // A short note, a quote of one paragraph and code of less than ten rows stay whole, but only when
-      // the page is high enough. js/lib/reader/chapter.ts counts the rows.
+      // the page is high enough. js/lib/reader/chapter.ts counts the rows. js/lib/reader/boxes.ts finds out
+      // which of these boxes are higher than the page all the same, and begins a column with them for that.
       @container stage (min-height: 20em) {
-        .sidenote,
-        :is(blockquote, .alert):not(:has(> :nth-child(3 of p, ul, ol, dl, div, pre, figure, table, blockquote))) {
+        .sidenote:not([data-whole="no"]),
+        :is(blockquote, .alert):not(
+            [data-whole="no"],
+            :has(> :nth-child(3 of p, ul, ol, dl, div, pre, figure, table, blockquote))
+          ) {
           break-inside: avoid;
         }
       }
 
       @for $rows from 1 through 9 {
         @container stage (min-height: #{8 + 2.25 * $rows}em) {
-          .code-block[data-rows="#{$rows}"] {
+          .code-block[data-rows="#{$rows}"]:not([data-whole="no"]) {
             break-inside: avoid;
           }
         }
+      }
+
+      [data-whole="try"] {
+        margin-block-start: 0;
+        break-before: column;
       }
 
       // A box that scrolls cannot go on in the next column, so code has none. Its long lines wrap.
