@@ -100,8 +100,8 @@ export const READER_PAGE = `
     </div>
     <div id="reader-menu" role="dialog" popover>
       <button aria-expanded="false" data-reader-aloud hidden>Read aloud</button>
-      <a data-reader-epub>Download as EPUB</a>
-      <a data-reader-posts>Read the posts</a>
+      <a href="/read/" data-reader-epub>Download as EPUB</a>
+      <a href="/read/" data-reader-posts>Read the posts</a>
       <button data-reader-cite-open>Cite this chapter</button>
       <button data-reader-print>Print this chapter</button>
     </div>
