@@ -18,6 +18,7 @@
         "read" $read
         "epub" $epub
         "posts" $term.RelPermalink
+        "cover" (partial "series-cover.html" $term).src
         "chapters" (len $term.Pages)
         "minutes" $minutes
         "updated" (index $term.Pages.ByDate.Reverse 0).Date.Unix
@@ -36,12 +37,17 @@
     <ul class="reader-shelf__books" role="list">
       {{- range sort $books "updated" "desc" }}
       <li class="reader-book" data-reader-book="{{ .name }}" data-title="{{ .title }}" data-epub="{{ .epub }}" data-posts="{{ .posts }}">
-        {{- /* The color stays the same when other books come. */}}
-        <a class="reader-book__cover" href="{{ .read }}" data-cover="{{ mod (hash.FNV32a (path.BaseName .epub)) 7 }}">
+        <a class="reader-book__open" href="{{ .read }}">
+          {{- if .cover }}
+          <span class="reader-book__cover"><img src="{{ .cover }}" width="600" height="900" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="reader-book__title">{{ .title }}</span>
-          <span class="reader-book__progress" data-reader-progress hidden></span>
+          {{- else }}
+          {{- /* The color stays the same when other books come. */}}
+          <span class="reader-book__cover" data-cover="{{ mod (hash.FNV32a (path.BaseName .epub)) 7 }}"><span class="reader-book__title">{{ .title }}</span></span>
+          {{- end }}
         </a>
         <p class="reader-book__facts">{{ i18n "chapterCount" .chapters | default (printf "%d chapters" .chapters) }} <span aria-hidden="true">·</span> {{ i18n "readingTimeShort" .minutes | default (printf "%d min" .minutes) }}</p>
+        <p class="reader-book__progress" data-reader-progress hidden></p>
         <p class="archive-feeds" data-pagefind-ignore>
           <a class="archive-feeds__link" href="{{ .posts }}" aria-label="{{ i18n "postsOf" (dict "Title" .title) | default (printf "Posts of %s" .title) }}">{{ i18n "posts" | default "Posts" }}</a>
           <a class="archive-feeds__link archive-feeds__link--epub" href="{{ .epub }}" type="application/epub+zip" download aria-label="Download {{ .title }} as EPUB 3">EPUB</a>
