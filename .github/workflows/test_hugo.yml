@@ -475,6 +475,8 @@ jobs:
           printf '%s\n' '---' 'title: News' '---' 'What I *see* & hear.' '' '## Older ones' 'None.' \
             > "$site/content/posts/_index.md"
           printf '%s\n' '---' 'title: Hail' 'date: 2026-01-01' 'tags: [Hail]' '---' 'Text.' > "$site/content/posts/hail.md"
+          printf '%s\n' '---' 'title: Sleet' 'date: 2026-01-02' 'description: Rain & <em>snow</em>.' '---' 'More text.' \
+            > "$site/content/posts/sleet.md"
           hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" > "$site/build.log"
           node -e '
             const assert = require("node:assert");
@@ -491,6 +493,13 @@ jobs:
             assert.deepEqual(json("posts/"), ["News \u2014 Ice & Snow", "What I see & hear."]);
             assert.deepEqual(rss("tags/hail/"), ["Hail \u2014 Ice &amp; Snow", "Recent content in Hail on Ice &amp; Snow"]);
             assert.deepEqual(json("tags/hail/"), ["Hail \u2014 Ice & Snow", undefined]);
+            // The latest article has a description, and the other one has none.
+            const entries = read("posts/index.xml").split("<item ").slice(1);
+            assert.deepEqual(
+              entries.map(entry => entry.match(/<description>(.*?)<.description>/s)[1]),
+              ["Rain &amp;amp; snow.", "&lt;p&gt;Text.&lt;/p&gt;"],
+            );
+            assert.deepEqual(JSON.parse(read("posts/feed.json")).items.map(item => item.summary), ["Rain & snow.", "Text."]);
           ' "$site/public"
 
       - name: Verify the settings of a single feed
