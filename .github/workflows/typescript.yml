@@ -106,7 +106,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
 
-      - name: Install the type checker, happy-dom, parse5, the style tools, MathJax and the types of Playwright
+      - name: Install the type checker, happy-dom, parse5, the style tools, MathJax, resvg and the types of Playwright
         run: |
           set -euo pipefail
           npm install --ignore-scripts --no-save \
@@ -119,6 +119,7 @@ jobs:
             autoprefixer@10.7.1 \
             sass-embedded@1.109.0 \
             mathjax@4.1.3 \
+            @resvg/resvg-wasm@2.6.2 \
             playwright@1.66.1
           rm -f "${PWD}/node_modules/.bin/sass"
           echo "${PWD}/node_modules/.bin" >> "${GITHUB_PATH}"
@@ -251,7 +252,7 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Install the style tools, MathJax and Playwright
+      - name: Install the style tools, MathJax, resvg and Playwright
         run: |
           set -euo pipefail
           npm install --ignore-scripts --no-save \
@@ -261,6 +262,7 @@ jobs:
             autoprefixer@10.7.1 \
             sass-embedded@1.109.0 \
             mathjax@4.1.3 \
+            @resvg/resvg-wasm@2.6.2 \
             "playwright@${PLAYWRIGHT}"
           rm -f "${PWD}/node_modules/.bin/sass"
           echo "${PWD}/node_modules/.bin" >> "${GITHUB_PATH}"

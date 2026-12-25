@@ -37,7 +37,7 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install PostCSS, Autoprefixer, Dart Sass, and parse5
+      - name: Install PostCSS, Autoprefixer, Dart Sass, parse5, and resvg
         run: |
           set -euo pipefail
           npm install --ignore-scripts --no-save \
@@ -45,7 +45,8 @@ jobs:
             postcss-cli@12.0.0 \
             autoprefixer@10.7.1 \
             sass-embedded@1.109.0 \
-            parse5@8.1.1
+            parse5@8.1.1 \
+            @resvg/resvg-wasm@2.6.2
           test -x "${PWD}/node_modules/sass-embedded-linux-x64/dart-sass/sass"
           rm -f "${PWD}/node_modules/.bin/sass"
           echo "${PWD}/node_modules/.bin" >> "${GITHUB_PATH}"
@@ -56,6 +57,7 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/archive-pages.ts --help >/dev/null
+          node scripts/draw-covers.ts --help >/dev/null
           node scripts/draw-formulas.ts --help >/dev/null
           node scripts/fetch-dois.ts --help >/dev/null
           node scripts/fetch-link-previews.ts --help >/dev/null
