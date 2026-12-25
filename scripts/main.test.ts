@@ -34,6 +34,24 @@ test("a table is a stop for the keyboard, with a name, while it is wider than it
   assert.deepEqual(attributesOf("named"), [null, "group", null]);
 });
 
+test("code that is only indented is a stop for the keyboard while it is wider than its box", async (t) => {
+  const { run } = openPage(
+    t,
+    `<main><div class="post-content">
+      <pre id="indented"><code>git submodule add</code></pre>
+      <pre id="fenced" tabindex="0"><code>git rm _site</code></pre>
+    </div></main>`,
+  );
+  await run("main.ts");
+  const stops = () => ["indented", "fenced"].map((id) => find(`#${id}`).getAttribute("tabindex"));
+  for (const id of ["indented", "fenced"]) resize(find(`#${id}`), { clientWidth: 300, scrollWidth: 301 });
+  assert.deepEqual(stops(), [null, "0"]);
+  resize(find("#indented"), { scrollWidth: 500 });
+  assert.deepEqual(stops(), ["0", "0"]);
+  resize(find("#indented"), { clientWidth: 600 });
+  assert.deepEqual(stops(), [null, "0"]);
+});
+
 test("a formula is measured again when it has been drawn", async (t) => {
   await openPage(t, TABLES).run("main.ts");
   await settle();
