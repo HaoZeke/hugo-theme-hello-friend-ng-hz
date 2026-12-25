@@ -59,7 +59,7 @@ All theme styles must participate in the canonical cascade layer order declared 
 - Only minimal third-party vendor integration blocks (such as Littlefoot or DocSearch) may live outside `@layer`, with a brief comment explaining why.
 - Use CSS custom properties from `assets/scss/_variables.scss` (`--bg`, `--fg`, `--fg-secondary`, `--link`, `--border`, `--border-control`, `--touch-target`, `--radius-*`, etc.) instead of hard-coding colors or magic pixels.
 - Prefer CSS logical properties (`inline-size`, `block-size`, `margin-block`, `padding-inline`, `border-inline-start`, `inset-block-start`).
-- `scripts/split_fonts.py` cuts the fonts in `static/fonts/Cascadia/` into two parts, and writes `assets/scss/_font_ranges.scss`. Run `uv run scripts/split_fonts.py` after a change of a font, or of the characters that the first part has. The workflow `typescript.yml` cuts them as well, and compares the files.
+- `scripts/split_fonts.py` cuts the fonts in `static/fonts/Cascadia/` into two parts and the signs out of those in `static/fonts/Inter-UI/`, and writes `assets/scss/_font_ranges.scss`. Run `uv run scripts/split_fonts.py` after a change of a font, or of the characters that a part has. The workflow `typescript.yml` cuts them as well, and compares the files.
 
 ### Accessibility (WCAG 2.2 AA)
 

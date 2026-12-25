@@ -2,7 +2,11 @@
 # requires-python = ">=3.11"
 # dependencies = ["brotli==1.2.1", "fonttools==4.69.1"]
 # ///
-"""Cut the fonts for code into two parts each, so that most pages load only the smaller one.
+"""Cut the fonts so that a page loads only the parts that it needs.
+
+The fonts for code are in two parts, and most pages load only the smaller one. The second font for
+text, Inter UI, has its signs in a part of their own. The ranges say which characters a font has, so
+that no page loads it in vain.
 
 Run this again after a change of the fonts: uv run scripts/split_fonts.py
 """
@@ -14,14 +18,15 @@ from fontTools import subset
 from fontTools.ttLib import TTFont
 
 THEME = Path(__file__).resolve().parent.parent
-FONTS = THEME / "static/fonts/Cascadia"
+FONTS = THEME / "static/fonts"
 RANGES = THEME / "assets/scss/_font_ranges.scss"
 
 # A browser takes a letter and the mark above it from one file. The marks of formulas (a hat, a
-# tilde, a bar, two dots) can stand above any letter, so both parts have them.
+# tilde, a bar, two dots) can stand above any letter, so both parts of a font for code have them.
 MARKS = "U+0302-0304, U+0308"
 
-# What the first part has. Signs that turn around in text from right to left are there in pairs.
+# What the first part of a font for code has. Signs that turn around in text from right to left are
+# there in pairs.
 LATIN = ", ".join(
     (
         # The letters of Western Europe, and the usual signs
@@ -36,8 +41,12 @@ LATIN = ", ".join(
     )
 )
 
+# Where the signs are: punctuation, raised and lowered digits, currencies, units, fractions, arrows,
+# mathematics, shapes, and check marks.
+SIGNS = "U+00A1-00BF, U+2000-215F, U+2190-2BFF"
+
 # Browsers may keep a font for a year. After a change of the characters, give the parts new names.
-FIRST, SECOND = "-latin", "-rest"
+FIRST, SECOND, OF_SIGNS = "-latin", "-rest", "-signs"
 
 
 def read_ranges(ranges):
@@ -67,8 +76,16 @@ def characters_of(path):
     return set(TTFont(path).getBestCmap())
 
 
-def cut(whole, part, characters):
-    """Write a font that has only these characters, and looks the same."""
+def whole_fonts(family):
+    """The files of a family without the parts, each with its characters."""
+    paths = sorted((FONTS / family).glob("*.woff2"))
+    wholes = (path for path in paths if not path.stem.endswith((FIRST, SECOND, OF_SIGNS)))
+    return {path: characters_of(path) for path in wholes}
+
+
+def cut(whole, ending, characters):
+    """Write a font that has only these characters, and looks the same. Returns its size."""
+    part = whole.with_stem(whole.stem + ending)
     # A part names its copyright and the address of its license. It needs another name than the
     # whole font, because "Cascadia Code" is reserved for fonts that nobody has changed.
     options = subset.Options(
@@ -83,37 +100,62 @@ def cut(whole, part, characters):
     subsetter.populate(unicodes=characters)
     subsetter.subset(font)
     subset.save_font(font, part, options)
+    if characters_of(part) != characters:
+        raise SystemExit(f"{part.name} has other characters than it should")
+    return part.stat().st_size
+
+
+def report(whole, *sizes):
+    print(whole.stem, *(f"{size / 1024:.1f} KB" for size in (whole.stat().st_size, *sizes)))
+
+
+def halve_code_fonts():
+    """Returns the characters of the second parts."""
+    latin, marks = read_ranges(LATIN), read_ranges(MARKS)
+    rest = set()
+    for whole, known in whole_fonts("Cascadia").items():
+        second = known - (latin - marks)
+        report(whole, cut(whole, FIRST, known & latin), cut(whole, SECOND, second))
+        rest |= second
+    return rest
+
+
+def cut_signs():
+    """Returns the characters of Inter UI, and the signs in its parts, which Geomanist lacks."""
+    signs = read_ranges(SIGNS)
+    for known in whole_fonts("Geomanist").values():
+        signs -= known
+    everything = set()
+    for whole, known in whole_fonts("Inter-UI").items():
+        report(whole, cut(whole, OF_SIGNS, known & signs))
+        everything |= known
+    return everything, everything & signs
 
 
 def main():
-    latin, marks = read_ranges(LATIN), read_ranges(MARKS)
-    rest = set()
-    for whole in sorted(FONTS.glob("*.woff2")):
-        if whole.stem.endswith((FIRST, SECOND)):
-            continue
-        known = characters_of(whole)
-        parts = {FIRST: known & latin, SECOND: known - (latin - marks)}
-        rest |= parts[SECOND]
-        sizes = [whole.stat().st_size]
-        for ending, characters in parts.items():
-            part = whole.with_stem(whole.stem + ending)
-            cut(whole, part, characters)
-            if characters_of(part) != characters:
-                raise SystemExit(f"{part.name} has other characters than it should")
-            sizes.append(part.stat().st_size)
-        print(whole.stem, *(f"{size / 1024:.1f} KB" for size in sizes))
-
-    def variable(name, ranges):
-        lines = textwrap.fill(ranges, 98, initial_indent="  ", subsequent_indent="  ")
-        return f"${name}:\n{lines};\n"
-
-    RANGES.write_text(
-        "// Written by scripts/split_fonts.py.\n\n"
-        "// The characters for which a page needs the first part of a font.\n"
-        + variable("latin", LATIN)
-        + "\n// Those for which it needs the second part. The fonts have no others.\n"
-        + variable("rest", write_ranges(rest))
+    rest = halve_code_fonts()
+    inter_ui, inter_ui_signs = cut_signs()
+    hack = set().union(*whole_fonts("Hack").values())
+    variables = (
+        ("latin", LATIN, "The characters for which a page needs the first part of Cascadia."),
+        (
+            "rest",
+            write_ranges(rest),
+            "Those for which it needs the second part. The fonts have no others.",
+        ),
+        (
+            "inter-ui-signs",
+            write_ranges(inter_ui_signs),
+            "The signs for which a page needs a part of Inter UI, because Geomanist lacks them.",
+        ),
+        ("inter-ui", write_ranges(inter_ui), "All characters of Inter UI."),
+        ("hack", write_ranges(hack), "All characters of Hack."),
     )
+    blocks = ["// Written by scripts/split_fonts.py."]
+    for name, ranges, meaning in variables:
+        lines = textwrap.fill(ranges, 98, initial_indent="  ", subsequent_indent="  ")
+        blocks.append(f"// {meaning}\n${name}:\n{lines};")
+    RANGES.write_text("\n\n".join(blocks) + "\n")
 
 
 if __name__ == "__main__":

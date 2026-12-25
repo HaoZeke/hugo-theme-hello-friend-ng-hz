@@ -292,6 +292,40 @@ test("a page loads the second part of the font for code only for a letter from t
   assert.equal(parts("rest"), 1);
 });
 
+test("the fonts that stand in for others are loaded only for characters that they have", async (t) => {
+  const tab = await openTab(t, 1000);
+  await tab.go("/");
+  const hasPart = (): boolean =>
+    [...document.styleSheets]
+      .filter(({ href }) => href?.startsWith(location.origin))
+      .some(({ cssRules }) => [...cssRules].some(({ cssText }) => cssText.includes("Inter-UI-Italic-signs.woff2")));
+  if (!(await tab.run(hasPart))) return skip(t, "font with a part for signs");
+  /** Writes text on the page. Returns when the browser has the fonts for it. */
+  const write = async (text: string, font: string): Promise<void> => {
+    const line = document.createElement("p");
+    line.style.font = font;
+    line.textContent = text;
+    document.querySelector("main")?.append(line);
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await document.fonts.ready;
+  };
+  const files = (): string[] =>
+    tab.requests
+      .map((address) => address.slice(address.lastIndexOf("/") + 1))
+      .filter((file) => /^(?:Inter-UI-Italic|Hack-Italic)/.test(file));
+  // No page of the theme has these two in italics by itself.
+  const [text, code] = ['italic 1rem geomanist, "Inter UI"', "italic 1rem Cascadia, Hack"];
+
+  for (const font of [text, code]) await tab.run(write, "\u{1F680}", font); // A rocket, which is in neither.
+  assert.deepEqual(files(), []);
+  await tab.run(write, "\u2192", text);
+  assert.deepEqual(files(), ["Inter-UI-Italic-signs.woff2"]);
+  await tab.run(write, "\u0416", text);
+  assert.deepEqual(files(), ["Inter-UI-Italic-signs.woff2", "Inter-UI-Italic.woff2"]);
+  await tab.run(write, "\u22c6", code);
+  assert.deepEqual(files().slice(2), ["Hack-Italic.woff2"]);
+});
+
 test("the header works while MathJax and the scripts of other hosts have not come", async (t) => {
   const link = await site.postWith(/<script\b[^>]*\ssrc="?(?:https:|[^\s>]*\/tex-chtml\.js)/);
   if (!link) return skip(t, "article with MathJax");

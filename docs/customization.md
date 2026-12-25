@@ -203,6 +203,8 @@ The theme ships self-hosted font files under `static/fonts/`, declared in `asset
 
 Each weight of `Cascadia` is in two parts. Nearly every page needs only the first one (`CascadiaCodePL-Regular-latin.woff2`, 32 KB), which has the letters of Western Europe, the usual signs, and the lines, arrows and check marks of a listing. A browser loads the second one (`CascadiaCodePL-Regular-rest.woff2`, 67 KB) when a page has another character of the font, for example a Greek or a Cyrillic letter. The whole fonts are in the same folder, for rules of your own.
 
+`Inter UI` and `Hack` stand in for characters that the font before them lacks, and a browser loads them only for a character that they have. For arrows, check marks, and other signs, a small part of `Inter UI` is enough (`Inter-UI-Regular-signs.woff2`, 13 KB, in place of 86 KB). On Android, whose own font has no arrows, most pages need it.
+
 ### Switching Font Stacks
 
 Override the font custom properties in your unlayered stylesheet:
