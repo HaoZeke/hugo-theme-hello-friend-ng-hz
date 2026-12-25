@@ -692,13 +692,22 @@ test("a picture stays with its caption when a heading above it goes to the next 
     const boxes = [...figure.getClientRects()].filter(({ width }) => width > 0);
     return [...new Set(boxes.map((box) => window.columnOf(box)))];
   };
-  const text = "<h2>A heading</h2><p>These are the words below it.</p>".repeat(6);
-  const picture = '<svg viewBox="0 0 1 1" style="display: block; inline-size: 30%;"></svg>';
+  /** Makes the picture this high, compared with a page. */
+  const sizePicture = (share: number): void => {
+    const page = document.querySelector("[data-reader-view]")?.clientHeight ?? 0;
+    const picture = document.querySelector<SVGElement>("#figure svg");
+    if (picture) picture.style.cssText = `display: block; inline-size: 50%; block-size: ${share * page}px;`;
+  };
+  const caption = "<figcaption><p>The first line<br>The second line<br>The third line</p></figcaption>";
+  const figure = `<figure id="figure"><svg viewBox="0 0 1 1"></svg>${caption}</figure>`;
   for (const { width, height } of WINDOWS) {
     const tab = await openTab(t, width, height);
     if (!(await findChapter(tab, ({ pages }) => pages > 2))) return skip(t, "chapter of several pages");
-    await tab.run(beginWith, `${text}<figure id="figure">${picture}<figcaption><p></p></figcaption></figure>`);
-    await tab.run(fill, "#figure", "These are the words of a caption. ", 0.8);
+    await tab.run(beginWith, `<h2>A heading</h2><div id="text"><p></p></div>${figure}`);
+    await tab.run(sizePicture, 0.8);
+    // With the heading at the top of a page, two lines of the text go to the next one. That has room for the
+    // picture below them, but not for the caption as well.
+    await tab.run(fill, "#text", "These are the words below it. ", 0.96);
     for (let share = 0; share < 1; share += 0.05) {
       await tab.run(moveDown, share);
       // A heading is measured anew for letters of another size, and can move all that comes after it.
@@ -707,7 +716,7 @@ test("a picture stays with its caption when a heading above it goes to the next 
         await tab.run(settle);
       }
       const columns = await tab.run(findFigure);
-      assert.equal(columns.length, 1, `${width} px, with ${share.toFixed(2)} of a page above the headings`);
+      assert.equal(columns.length, 1, `${width} px, with ${share.toFixed(2)} of a page above the heading`);
     }
   }
 });
