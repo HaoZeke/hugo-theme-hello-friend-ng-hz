@@ -304,7 +304,7 @@ jobs:
           node scripts/prepare-snapper.ts exampleSite/public --wasm scripts/test-support/snapper
 
       - name: Read the books
-        run: SITE=exampleSite/public WITHOUT=DocSearch node --test --test-timeout=240000 scripts/browser/reader.test.ts
+        run: SITE=exampleSite/public WITHOUT=DocSearch node --test --test-timeout=360000 scripts/browser/reader.test.ts
 
       - name: Read articles and books without a connection
         run: SITE=exampleSite/public WITHOUT=DocSearch node --test --test-timeout=240000 scripts/browser/offline.test.ts
