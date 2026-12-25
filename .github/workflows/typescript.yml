@@ -213,7 +213,7 @@ jobs:
         run: SITE=exampleSite/public WITHOUT="DocSearch, article with MathJax" npm run test:browser
 
       - name: Open the site with DocSearch in the browsers
-        run: SITE=exampleSite/public-docsearch WITHOUT="command palette, formula from the build" npm run test:browser
+        run: SITE=exampleSite/public-docsearch WITHOUT="command palette, covers, formula from the build" npm run test:browser
 
       - name: Open a site that is online in the browsers
         if: inputs.site

@@ -251,6 +251,64 @@ test("the titles on the shelf are cut only between words", async (t) => {
   }
 });
 
+/** The covers that have no picture, or not the sides of a book. */
+const findBadCovers = async (covers: string): Promise<string[]> => {
+  const findings: string[] = [];
+  for (const cover of document.querySelectorAll(covers)) {
+    const picture = cover.querySelector("img");
+    if (picture) picture.loading = "eager";
+    const hasCome = await picture?.decode().then(() => true, () => false);
+    const { width, height } = cover.getBoundingClientRect();
+    if (!hasCome || Math.abs(height / width - 1.5) > 0.01) findings.push(`${picture?.src}: ${width} x ${height}`);
+  }
+  return findings;
+};
+
+test("every book on the shelf has its cover, with its title below", async (t) => {
+  if (!books.length) return skip(t, "book to read");
+  for (const width of [1280, 390, 320]) {
+    const tab = await openTab(t, width);
+    await tab.go("/read/");
+    if (!(await tab.run(() => document.querySelector(".reader-book__cover img") !== null))) return skip(t, "covers");
+    assert.deepEqual(await tab.run(findBadCovers, ".reader-book__cover:has(img)"), [], `${width} px`);
+    const hidden = await tab.run(() =>
+      [...document.querySelectorAll(".reader-book__open:has(img)")].flatMap((book) => {
+        const [cover, title] = [...book.children].map((part) => part.getBoundingClientRect());
+        return cover && title && title.height > 0 && title.top >= cover.bottom ? [] : [book.textContent?.trim()];
+      }),
+    );
+    assert.deepEqual(hidden, [], `${width} px`);
+  }
+});
+
+test("the cover of a series is beside its posts, or beside its caption on a phone, and opens the book", async (t) => {
+  const [book] = books;
+  if (!book) return skip(t, "book to read");
+  const tab = await openTab(t);
+  await tab.go(book.posts);
+  if (!(await tab.run(() => document.querySelector(".series-cover figcaption") !== null))) return skip(t, "covers");
+  assert.deepEqual(await tab.run(findBadCovers, ".series-cover__book"), []);
+  const findBoxes = (): Record<"title" | "cover" | "caption" | "posts", DOMRect> => {
+    const boxOf = (part: string): DOMRect => {
+      const element = document.querySelector(part);
+      if (!element) throw new Error(`The page has no ${part}`);
+      return element.getBoundingClientRect().toJSON();
+    };
+    const [title, cover] = [boxOf("h1"), boxOf(".series-cover__book")];
+    return { title, cover, caption: boxOf(".series-cover figcaption"), posts: boxOf(".series-parts") };
+  };
+  const wide = await tab.run(findBoxes);
+  assert.ok(wide.cover.left >= Math.max(wide.title.right, wide.posts.right), "the cover is beside the text");
+  assert.ok(wide.caption.top >= wide.cover.bottom, "the caption is below the cover");
+  await tab.resize(390, 844);
+  const narrow = await tab.run(findBoxes);
+  assert.ok(narrow.cover.top >= narrow.title.bottom, "the cover is below the title");
+  assert.ok(narrow.cover.bottom <= narrow.posts.top, "the cover is above the posts");
+  assert.ok(narrow.caption.left >= narrow.cover.right, "the caption is beside the cover");
+  await tab.click(".series-cover__book");
+  await waitForBook(tab);
+});
+
 test("a book opens from the shelf, and a post leads to its own chapter", async (t) => {
   const [book] = books;
   if (!book) return skip(t, "book to read");
