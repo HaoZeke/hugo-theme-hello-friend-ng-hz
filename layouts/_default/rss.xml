@@ -118,7 +118,14 @@
       {{- else }}
       <guid>{{ .Permalink }}</guid>
       {{- end }}
-      <description>{{ partialCached "feed-abs-html.html" (dict "html" .Summary "page" . "origin" $origin) .Permalink "rss" "summary" | transform.XMLEscape | safeHTML }}</description>
+      {{- /* Readers take this for HTML, so a description, which is text, is escaped twice. */}}
+      {{- $about := "" }}
+      {{- with .Description }}
+        {{- $about = partial "plain-text.html" (dict "html" . "length" 500 "lead" true) | transform.HTMLEscape }}
+      {{- else }}
+        {{- $about = partialCached "feed-abs-html.html" (dict "html" .Summary "page" . "origin" $origin) .Permalink "rss" "summary" }}
+      {{- end }}
+      <description>{{ $about | transform.XMLEscape | safeHTML }}</description>
       {{- if and $fullText (or (lt $fullTextItems 1) (lt $index $fullTextItems)) }}
         {{- $html := partialCached "feed-abs-html.html" (dict "html" .Content "page" . "origin" $origin) .Permalink "rss" "text" }}
         {{- $html = replace $html "]]>" "]]]]><![CDATA[>" }}

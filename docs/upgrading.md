@@ -4,6 +4,14 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.22 to 4.23
+
+There is nothing to set. If your site has its own copy of `layouts/_default/rss.xml`, copy it from the theme again.
+
+- **[RSS feeds](features.md#json-feed-11--configurable-rss-paramsrss):** Since version 4.23.1, the entry of an article with a `description` in its front matter has this text, not the start of the article.
+
+---
+
 ## From Version 4.21 to 4.22
 
 If your site has [`[params.offline]`](features.md#reading-offline), its readers can open the books they have opened again without a connection now, not only the articles. There is nothing to set. Put `offline: false` into the front matter of the reader's page if you do not want this.
