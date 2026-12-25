@@ -109,6 +109,14 @@ test("a box that the browser has parted although a page has room for it is whole
   assert.deepEqual(columns.of("figure"), [1]);
 });
 
+test("a box in a fold is measured when the fold opens", (t) => {
+  const fold = `<details><summary></summary><div><figure>${lines(12)}</figure></div></details>`;
+  const columns = openColumns(t, `${lines(6)}${fold}`);
+  assert.deepEqual(columns.measure(), []);
+  find<HTMLDetailsElement>("details").open = true;
+  assert.deepEqual(columns.measure(), ["figure: no"]);
+});
+
 test("a box within another one is measured together with it", (t) => {
   const quoteWith = (...inner: string[]): Columns =>
     openColumns(t, `${lines(6)}<blockquote>${inner.join("")}</blockquote>`);

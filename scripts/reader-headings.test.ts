@@ -234,6 +234,15 @@ test("on a very low page, a heading is whole when a column has room for it, and 
   assert.deepEqual(columnsWith(3), ["text", "heat words"]);
 });
 
+test("a heading in a fold is measured when the fold opens", (t) => {
+  const fold = `<details><summary>${part("fold")}</summary><div>${HEAT}<p>${words("words", 6)}</p></div></details>`;
+  const keep = openColumns(t, `<p>${part("text", 5)}</p>${fold}`);
+  keep();
+  assert.equal(find("h2").style.getPropertyValue("--below"), "", "a closed fold is left alone");
+  find<HTMLDetailsElement>("details").open = true;
+  assert.deepEqual(keep(), ["text", "fold heat words"]);
+});
+
 test("headings right above each other keep the same lines of a text", (t) => {
   const text = words("words", 6);
   const heading = (name: string, lines: number): string => `<${name}>${words(name, lines)}</${name}>`;

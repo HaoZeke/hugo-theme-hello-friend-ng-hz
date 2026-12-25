@@ -2,12 +2,19 @@
 // higher than a page cannot, and every browser puts such a box somewhere else. So it is told apart here, and can
 // go on in the next column like any other text.
 
-import { partsOf } from "./columns.ts";
+import { isFolded, partsOf } from "./columns.ts";
 
 /** What the styles can keep whole. */
 const BOXES = "figure, blockquote, .alert, .sidenote, .code-block[data-rows]";
 
+/** Those that can be seen. A fold is measured when it opens. */
+const boxesIn = (text: Element): HTMLElement[] =>
+  [...text.querySelectorAll<HTMLElement>(BOXES)].filter((box) => !isFolded(box));
+
 const isParted = (box: Element): boolean => partsOf(box).length > 1;
+
+/** Whether a box is parted that the styles keep whole. */
+const isCut = (box: Element): boolean => isParted(box) && getComputedStyle(box).breakInside === "avoid";
 
 /** Forgets which boxes are higher than a page. */
 export function freeBoxes(text: Element): void {
@@ -20,9 +27,7 @@ export function freeBoxes(text: Element): void {
  * two, or part a figure from its caption although a page has room for both.
  */
 export function measureBoxes(text: Element): void {
-  const boxes = [...text.querySelectorAll<HTMLElement>(BOXES)].filter(
-    (box) => box.dataset.whole || (isParted(box) && getComputedStyle(box).breakInside === "avoid"),
-  );
+  const boxes = boxesIn(text).filter((box) => box.dataset.whole || isCut(box));
   if (!boxes.length) return;
   for (const box of boxes) {
     // A break within another box would part that one.

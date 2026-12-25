@@ -4,7 +4,7 @@
 // this one has no room for its words and the box. The box gets its height here. Nothing that is measured
 // for that is higher in one column than in another, so one look at the chapter is enough.
 
-import { heightOf, lettersIn, partsOf } from "./columns.ts";
+import { heightOf, isFolded, lettersIn, partsOf } from "./columns.ts";
 
 /** What stands above something else. js/lib/reader/chapter.ts puts the empty element before code, a quote or a note. */
 const ABOVE = "h2, h3, h4, h5, h6, dt, summary, .chapter-header, .code-tabs__label, .table-caption, .reader__room";
@@ -184,9 +184,9 @@ export function freeHeadings(text: Element): void {
   }
 }
 
-/** Keeps all headings of a chapter, whenever something in it has got another size. */
+/** Keeps all headings of a chapter, whenever something in it has got another size, or a fold has opened. */
 export function keepHeadings(text: Element): void {
-  const headings = [...text.querySelectorAll<HTMLElement>(ABOVE)];
+  const headings = [...text.querySelectorAll<HTMLElement>(ABOVE)].filter((heading) => !isFolded(heading));
   /** Frees those that are parted, also from the box below their words. */
   const freeParted = (from: HTMLElement[]): void => {
     const parted = from.filter((heading) => partsOf(heading).length > 1);

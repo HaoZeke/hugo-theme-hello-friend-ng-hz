@@ -1,5 +1,9 @@
 // Where an element stands in the columns of a chapter. It has a box in each one that has some of it.
 
+/** Whether an element is in a fold that is closed. Safari gives it a box even so, but not a true one. */
+export const isFolded = (element: Element): boolean =>
+  element.closest("details:not([open]) > :not(summary)") !== null;
+
 /** The height of an element that is not cut. Safari can leave an empty part of it in the column before. */
 export const heightOf = (element: Element): number => [...element.getClientRects()].at(-1)?.height ?? 0;
 
