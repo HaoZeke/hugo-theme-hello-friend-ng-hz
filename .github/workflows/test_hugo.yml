@@ -304,6 +304,7 @@ jobs:
           printf '%s\n' '{"projects": [{"name": "demo"}]}' > "$site/data/adoption_rollup.json"
           charts="$(printf '/img/%s,' pixels.svg inches.svg letters.svg none.svg tiny.svg points.svg box.svg gif.gif resource.gif)"
           styled() { printf '{{< image src="/img/%s" style="%s" >}}\n\n' "$1" "$2"; }
+          wide() { printf '{{< image src="/img/%s" width="%s" >}}\n\n' "$1" "$2"; }
           {
             printf '%s\n' '---' 'title: Post' 'date: 2026-01-01' '---' '![A picture](/img/points.svg)' '' '![A picture](/img/box.svg)' ''
             styled points.svg 'height: 100px'
@@ -315,17 +316,23 @@ jobs:
             styled og-base.png 'max-height: 100px; width: 50%'
             styled og-base.png 'border-width: 1px;max-width:37.5rem'
             styled og-base.png 'max-width: 50%'
+            wide points.svg '100%'
+            wide resource.gif '100%'
+            wide none.svg '100%'
+            wide points.svg '50%'
             printf '%s\n' "{{< meerkat-rollup charts=\"${charts%,}\" >}}" '' '| Icon |' '| --- |' '| ![An icon](/img/resource.gif) |'
           } > "$site/content/posts/post.md"
           hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
           sizes="$(grep -oE '<img src="/img/[^>]*' "$site/public/posts/post/index.html" \
             | sed -E 's#.*/img/([a-z-]+)\..* width="([0-9]+)" height="([0-9]+)"( data-(fluid|icon))?.*#\1 \2 \3 \5#; s|.*/img/([a-z-]+)\..*|\1|; s| $||')"
           # A picture without a size of its own is fluid: the style sheet lets it fill the column.
+          # So is one with a width of 100%, which still states its own size for its shape.
           # A small one is an icon: it keeps its size in a table.
           # If a style sets the height of a picture, a stated width would pull it out of shape.
           test "$sizes" = "$(printf '%s\n' 'points 614 461' 'box 321 200 fluid' \
             'points' 'resource' 'box' 'box 321 200 fluid' 'points 614 461' 'og-base' 'og-base 1200 630' \
             'og-base 1200 630' 'og-base 1200 630' \
+            'points 614 461 fluid' 'resource 3 2 fluid' 'none' 'points' \
             'pixels 760 545' 'inches 576 384' 'letters' 'none' 'tiny 24 16 fluid' \
             'points 614 461' 'box 321 200 fluid' 'gif 3 2' 'resource 3 2' 'resource 3 2 icon')"
           grep -q 'img\[data-fluid\]' "$site"/public/main.*css
@@ -925,6 +932,8 @@ jobs:
           post closed 'categories: [Open]' 'license: All rights reserved'
           post quoted 'categories: [Quotes]'
           post mixed 'categories: [Open, Quotes]'
+          printf '%s\n' '---' 'title: "100 % safe: C++ & \"naïve\" #1"' 'author: [Ada Example, Zoë Müller]' '---' \
+            > "$site/content/posts/signs.md"
           hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" 2>&1 | tee "$site/build.log"
           grep -qF '/posts/wrong: "12345" is not a DOI' "$site/build.log"
           test "$(grep -oE '/posts/.* different licenses' "$site/build.log")" = \
@@ -945,6 +954,11 @@ jobs:
               opened: [undefined, open, "CC BY 4.0"],
               closed: [undefined, undefined, "All rights reserved"],
               quoted: [undefined, undefined],
+            };
+            // The lines of the citation that the reader can save as a file.
+            const linesOfFile = page => {
+              const [, file] = page.match(/ href="data:application\/x-research-info-systems;charset=utf-8,([^"]*)" download=/);
+              return decodeURIComponent(file).split("\r\n");
             };
             const feed = read("index.xml");
             for (const [name, [doi, license, terms]] of Object.entries(posts)) {
@@ -968,6 +982,7 @@ jobs:
                 facts: facts.map(([, fact]) => fact.replace(/<[^>]*>/g, "").trim().replace(/\s+/g, " ")),
                 citation: inPage(/<p class="cite-this-page__plain">.* (.*)<\/p>/),
                 bibtex: inPage(/^  doi = \{(.*)\},$/m),
+                file: linesOfFile(page),
                 item: [inItem("dc:identifier"), inItem("dc:rights")],
               }, {
                 cited: address,
@@ -978,9 +993,17 @@ jobs:
                 facts: [...(doi ? [`DOI ${address}`] : []), ...(label ? [`License ${label}`] : [])],
                 citation: address ?? `https://example.com/blog/posts/${name}/`,
                 bibtex: doi,
+                file: [
+                  "TY  - ELEC", `TI  - ${name}`, "AU  - Unknown", "PY  - 2026", "DA  - 2026/01/01",
+                  `UR  - https://example.com/blog/posts/${name}/`, ...(doi ? [`DO  - ${doi}`] : []), "LA  - en", "ER  - ", "",
+                ],
                 item: [doi && `doi:${doi}`, label ? [label, license].filter(Boolean).join(", ") : undefined],
               }, name);
             }
+            deepEqual(linesOfFile(read("posts/signs/index.html")), [
+              "TY  - ELEC", "TI  - 100 % safe: C++ & “naïve” #1", "AU  - Example, Ada", "AU  - Müller, Zoë",
+              "UR  - https://example.com/blog/posts/signs/", "LA  - en", "ER  - ", "",
+            ]);
             const category = "https://example.com/blog/categories/open/";
             for (const [file, ...parts] of [
               ["posts/index.html", `<a href="${everywhere}">CC BY-NC-SA 4.0</a>`],

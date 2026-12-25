@@ -53,13 +53,19 @@ async function openSite(t: TestContext, { markup = "", settings = {} }: Setup = 
     visits,
     /** The files that the page has asked for and that have not been answered. */
     files: [] as DocSearchFile[],
+    /** The servers that the page has connected to. */
+    servers: [] as string[],
     /** The options of every widget that was made. */
     widgets: [] as Parameters<DocSearch>[0][],
     /** How often the button of the widget was clicked. */
     opens: 0,
   };
   document.head.prepend = (link) => void site.files.unshift(link as DocSearchFile);
-  document.head.append = (script) => void site.files.push(script as DocSearchFile);
+  document.head.append = (added) => {
+    const file = added as DocSearchFile;
+    if ("rel" in file && file.rel === "preconnect") site.servers.push(file.href);
+    else site.files.push(file);
+  };
   window.docsearch = (options) => {
     site.widgets.push(options);
     container().innerHTML = '<button class="DocSearch-Button">Search</button>';
@@ -96,12 +102,14 @@ function describeFile(file: DocSearchFile): (string | null)[] {
 test("the first click loads DocSearch and opens it, and later ones only open it", async (t) => {
   const site = await openSite(t);
   assert.deepEqual(site.files, []);
+  assert.deepEqual(site.servers, []);
   assert.equal(click(headerLink()).defaultPrevented, true);
   click(footerLink());
   assert.deepEqual(site.files.map(describeFile), [
     ["https://example.com/docsearch.css", INTEGRITY, null, null],
     ["https://example.com/docsearch.js", INTEGRITY, null, null],
   ]);
+  assert.deepEqual(site.servers, ["https://app-dsn.algolia.net/"]);
   assert.equal(isBusy(), true);
   await answerFiles(site, "load");
   assert.equal(isBusy(), false);

@@ -61,7 +61,10 @@ test("a book opens at its start", async (t) => {
   assert.equal(find("[data-reader]").dataset.state, "open");
   assert.equal(document.title, "Heat · Physics :: Example — A site");
   assert.deepEqual(textsOf("[data-reader-bar] p span"), ["Physics", "Heat"]);
-  assert.equal(find("a[data-reader-epub]").getAttribute("href"), "/epub/series-physics.epub");
+  const file = find("a[data-reader-epub]");
+  assert.equal(file.getAttribute("href"), "/epub/series-physics.epub");
+  assert.equal(file.getAttribute("type"), "application/epub+zip");
+  assert.equal(file.getAttribute("download"), "");
   assert.equal(find("a[data-reader-posts]").getAttribute("href"), "/series/physics/");
   assert.match(inView(), /^\s*Heat/);
   assert.equal(location.search, "?book=physics&chapter=heat");

@@ -1,9 +1,11 @@
-// Wide tables and formulas scroll in a box of their own. The keyboard can only scroll a box
+// Wide tables, formulas and code scroll in a box of their own. The keyboard can only scroll a box
 // that has the focus, so each is a stop for the Tab key while it has something to scroll.
 
 import { fontWaiter } from "./fonts.ts";
 
 const REGIONS = '.post-content .table-scroll, .content .table-scroll, .math-block, mjx-container[display="true"]';
+/** Code that is only indented in the source. Hugo has made every other block a stop already. */
+const PLAIN_CODE = ".post-content pre:not([tabindex]), .content pre:not([tabindex])";
 const FORMULAS = ".post-content mjx-container, .post-content .katex";
 
 const isTooNarrow = (box: HTMLElement): boolean => box.scrollWidth > box.clientWidth + 1;
@@ -52,13 +54,14 @@ export function mountScrollRegions(): void {
   const awaitFonts = fontWaiter(updateAll);
   const sizes = new ResizeObserver((entries) => {
     for (const { target } of entries) {
-      const region = target.closest<HTMLElement>(REGIONS);
+      const box = target as HTMLElement;
+      const region = regions.has(box) ? box : box.closest<HTMLElement>(REGIONS);
       if (region) update(region);
     }
     awaitFonts();
   });
   const findNew = (): void => {
-    for (const region of document.querySelectorAll<HTMLElement>(REGIONS)) {
+    for (const region of document.querySelectorAll<HTMLElement>(`${REGIONS}, ${PLAIN_CODE}`)) {
       if (regions.has(region)) continue;
       regions.add(region);
       // Each is reported once at the start, and then whenever its size changes.

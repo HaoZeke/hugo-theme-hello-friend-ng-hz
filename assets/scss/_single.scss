@@ -303,7 +303,9 @@
       color: var(--fg-secondary);
     }
 
-    &__copy {
+    &__copy,
+    &__file {
+      flex: none;
       font-size: 0.8em;
       min-block-size: var(--touch-target);
       padding: 0.25em 0.7em;
@@ -580,6 +582,7 @@
   @media print {
     .post .post-translations,
     .cite-this-page__copy,
+    .cite-this-page__toolbar:has(.cite-this-page__file),
     .article-follow,
     .pagination {
       display: none;

@@ -76,16 +76,6 @@
 {{- if or $useLittlefoot $usePrism }}
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 {{- end }}
-{{- if and (reflect.IsMap site.Params.search) site.Params.search.enable (eq (lower (strings.TrimSpace (printf "%v" (site.Params.search.backend | default "")))) "docsearch") -}}
-  {{- with site.Params.algolia -}}
-    {{- if reflect.IsMap . -}}
-      {{- $algApp := lower (strings.TrimSpace (printf "%v" (.appID | default ""))) -}}
-      {{- if and $algApp (findRE `^[a-z0-9]+$` $algApp) }}
-<link rel="preconnect" href="https://{{ $algApp }}-dsn.algolia.net" crossorigin>
-      {{- end -}}
-    {{- end -}}
-  {{- end -}}
-{{- end }}
 
 {{- if $useLittlefoot }}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/littlefoot@4.1.2/dist/littlefoot.css" integrity="sha384-/4+nrTKZkQM7ibYgI0INHFMAROiFsVxox13l37ibbVfybpzctGLIdI3EI+bBZktg" crossorigin="anonymous" referrerpolicy="no-referrer" />

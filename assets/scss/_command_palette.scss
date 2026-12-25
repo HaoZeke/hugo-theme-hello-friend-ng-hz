@@ -257,7 +257,7 @@
 
       mark {
         padding: 0 0.14em;
-        color: inherit;
+        color: var(--fg);
         background: color-mix(in oklch, var(--link) 22%, transparent);
         border-radius: 2px;
 

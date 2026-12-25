@@ -10,10 +10,16 @@ const TIMEOUT = 8000;
 const SNIPPET_LENGTH = 205;
 const APPLICATION_ID = /^[A-Za-z0-9_-]+$/;
 
+/** The server that answers the searches of an application, or "" if its ID cannot be right. */
+export function algoliaServer(applicationId = ""): string {
+  return APPLICATION_ID.test(applicationId) ? `https://${applicationId}-dsn.algolia.net` : "";
+}
+
 export const algoliaSearch: BackendFactory = (settings) => async ({ query, sections, signal }) => {
   const { app = "", key = "", name = "" } = settings;
-  if (!APPLICATION_ID.test(app) || !key || !name) throw new Error("Algolia is not configured");
-  const url = new URL(`https://${app}-dsn.algolia.net/1/indexes/${encodeURIComponent(name)}/query`);
+  const server = algoliaServer(app);
+  if (!server || !key || !name) throw new Error("Algolia is not configured");
+  const url = new URL(`${server}/1/indexes/${encodeURIComponent(name)}/query`);
   const reply = await fetchJson(url, {
     method: "POST",
     referrerPolicy: "no-referrer",

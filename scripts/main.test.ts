@@ -1,9 +1,19 @@
-// The boxes that wide tables and formulas scroll in, what stays beside a formula, and the button that copies a
-// post's address.
+// The boxes that wide tables and formulas scroll in, what stays beside a formula, the button that copies a post's
+// address, and the text field that has the focus when the reader leaves.
 
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
-import { click, expectElement, find, loadFont, openPage, resize, settle, textsOf } from "./test-support/page.ts";
+import {
+  click,
+  comeBack,
+  expectElement,
+  find,
+  loadFont,
+  openPage,
+  resize,
+  settle,
+  textsOf,
+} from "./test-support/page.ts";
 
 const TABLES = `
   <main><div class="post-content">
@@ -32,6 +42,24 @@ test("a table is a stop for the keyboard, with a name, while it is wider than it
   assert.deepEqual(attributesOf("named"), ["0", "group", null]);
   resize(find("#named"), { clientWidth: 600 });
   assert.deepEqual(attributesOf("named"), [null, "group", null]);
+});
+
+test("code that is only indented is a stop for the keyboard while it is wider than its box", async (t) => {
+  const { run } = openPage(
+    t,
+    `<main><div class="post-content">
+      <pre id="indented"><code>git submodule add</code></pre>
+      <pre id="fenced" tabindex="0"><code>git rm _site</code></pre>
+    </div></main>`,
+  );
+  await run("main.ts");
+  const stops = () => ["indented", "fenced"].map((id) => find(`#${id}`).getAttribute("tabindex"));
+  for (const id of ["indented", "fenced"]) resize(find(`#${id}`), { clientWidth: 300, scrollWidth: 301 });
+  assert.deepEqual(stops(), [null, "0"]);
+  resize(find("#indented"), { scrollWidth: 500 });
+  assert.deepEqual(stops(), ["0", "0"]);
+  resize(find("#indented"), { clientWidth: 600 });
+  assert.deepEqual(stops(), [null, "0"]);
 });
 
 test("a formula is measured again when it has been drawn", async (t) => {
@@ -199,4 +227,26 @@ test("the reader is told when the browser refuses to copy", async (t) => {
   assert.equal(status.textContent, "Could not copy link");
   assert.equal(label.textContent, "Copy link");
   assert.equal(button.dataset.copied, undefined);
+});
+
+test("a text field has no focus while the reader is away, and has it again on return", async (t) => {
+  const page = openPage(t, `<input type="search"><textarea></textarea><button type="button">Clear</button>`);
+  await page.run("main.ts");
+  const nothing = document.body;
+  for (const field of [find("input"), find("textarea")]) {
+    field.focus();
+    comeBack(() => expectElement(document.activeElement, nothing));
+    expectElement(document.activeElement, field);
+  }
+
+  const button = find("button");
+  button.focus();
+  comeBack(() => expectElement(document.activeElement, button));
+  expectElement(document.activeElement, button);
+
+  // On a phone, the keyboard would come with the focus.
+  page.change({ maxTouchPoints: 5 });
+  find("input").focus();
+  comeBack();
+  expectElement(document.activeElement, nothing);
 });

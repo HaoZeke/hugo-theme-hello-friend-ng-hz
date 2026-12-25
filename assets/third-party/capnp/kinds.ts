@@ -106,36 +106,31 @@ export function assertDataBlobSize(size: number, message: string): void {
   );
 }
 
-/** Exact non-negative product. Rejects values JS numbers cannot hold. */
+/**
+ * Exact non-negative product. Rejects values JS numbers cannot hold: a product
+ * past 2^53 - 1 also rounds to a number past it, so the check is exact.
+ */
 export function exactProduct(a: number, b: number): number {
-  const p = BigInt(a) * BigInt(b);
+  const p = a * b;
   assertCapnp(
-    p >= 0n && p <= BigInt(Number.MAX_SAFE_INTEGER),
+    Number.isInteger(a) && Number.isInteger(b) && p >= 0 && p <= Number.MAX_SAFE_INTEGER,
     "ALLOC",
     "requested list size is too large",
   );
-  return Number(p);
+  return p;
 }
 
 /**
- * Body size of a primitive list. Bigint division so `>>>` cannot wrap a
- * legal count (for example 2^28 two-byte elements) down to zero words.
+ * Body size of a primitive list. Divides, because `>>>` would wrap a legal
+ * count (for example 2^28 two-byte elements) down to zero words.
  */
 export function primitiveBodySize(
   count: number,
   stepBits: number,
 ): { nbytes: number; nwords: number } {
   if (stepBits <= 0 || count <= 0) return { nbytes: 0, nwords: 0 };
-  const bits = BigInt(count) * BigInt(stepBits);
-  const nbytes = (bits + 7n) / 8n;
-  const nwords = (nbytes + 7n) / 8n;
-  assertCapnp(
-    nbytes <= BigInt(Number.MAX_SAFE_INTEGER) &&
-      nwords <= BigInt(Number.MAX_SAFE_INTEGER),
-    "ALLOC",
-    "requested list size is too large",
-  );
-  return { nbytes: Number(nbytes), nwords: Number(nwords) };
+  const nbytes = Math.ceil(exactProduct(count, stepBits) / 8);
+  return { nbytes, nwords: Math.ceil(nbytes / WORD_BYTES) };
 }
 
 /**
@@ -206,13 +201,8 @@ export function structDataPlace(
 /** Word count of `nbytes` payload bytes, without a uint32 shift wrap. */
 export function bytesToWords(nbytes: number): number {
   if (nbytes <= 0) return 0;
-  const nwords = (BigInt(nbytes) + 7n) / 8n;
-  assertCapnp(
-    nwords <= BigInt(Number.MAX_SAFE_INTEGER),
-    "ALLOC",
-    "requested list size is too large",
-  );
-  return Number(nwords);
+  assertCapnp(Number.isSafeInteger(nbytes), "ALLOC", "requested list size is too large");
+  return Math.ceil(nbytes / WORD_BYTES);
 }
 
 /**

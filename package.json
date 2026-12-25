@@ -16,6 +16,7 @@
   "scripts": {
     "test": "node --test scripts/*.test.ts",
     "test:browser": "node --test --test-timeout=360000 scripts/browser/*.test.ts",
+    "test:html": "vnu --errors-only --skip-non-html --filterpattern \".*@view-transition.*\"",
     "test:packed-files": "node --test scripts/built-site/packed-files.test.ts",
     "typecheck": "tsc -p . && tsc -p scripts"
   },
@@ -28,6 +29,7 @@
     "@resvg/resvg-wasm": "^2.6.2",
     "@types/node": "^24.19.5",
     "autoprefixer": "^10.7.1",
+    "axe-core": "^4.14.1",
     "happy-dom": "^21.0.4",
     "mathjax": "^4.1.3",
     "parse5": "^8.1.1",
@@ -35,6 +37,7 @@
     "postcss": "^8.5.35",
     "postcss-cli": "^12.0.0",
     "sass-embedded": "^1.109.0",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "vnu-jar": "^26.12.22"
   }
 }

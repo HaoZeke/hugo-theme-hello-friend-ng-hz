@@ -70,8 +70,9 @@
     <p data-reader-reason></p>
     <p class="reader__ways">
       <button type="button" data-reader-retry>{{ i18n "readerRetry" | default "Try again" }}</button>
-      <a class="button" download type="application/epub+zip" data-reader-epub>{{ i18n "readerDownload" | default "Download as EPUB" }}</a>
-      <a class="button" data-reader-posts>{{ i18n "readerPosts" | default "Read the posts" }}</a>
+      {{- /* Scripts name the file and the posts of the book when they open it. */}}
+      <a class="button" href="{{ .RelPermalink }}" data-reader-epub>{{ i18n "readerDownload" | default "Download as EPUB" }}</a>
+      <a class="button" href="{{ .RelPermalink }}" data-reader-posts>{{ i18n "readerPosts" | default "Read the posts" }}</a>
     </p>
   </div>
 
@@ -119,8 +120,8 @@
   <div class="reader__sheet reader__menu" id="reader-menu" role="dialog" aria-label="{{ i18n "readerMore" | default "More" }}" popover>
     {{- /* A narrow bar has no room for this button. */}}
     <button type="button" class="reader__opener" aria-expanded="false" data-reader-aloud hidden>{{ i18n "readerAloud" | default "Read aloud" }}</button>
-    <a download type="application/epub+zip" data-reader-epub>{{ i18n "readerDownload" | default "Download as EPUB" }}</a>
-    <a data-reader-posts>{{ i18n "readerPosts" | default "Read the posts" }}</a>
+    <a href="{{ .RelPermalink }}" data-reader-epub>{{ i18n "readerDownload" | default "Download as EPUB" }}</a>
+    <a href="{{ .RelPermalink }}" data-reader-posts>{{ i18n "readerPosts" | default "Read the posts" }}</a>
     {{- if partial "cite-active.html" . }}
     <button type="button" data-reader-cite-open>{{ i18n "readerCite" | default "Cite this chapter" }}</button>
     {{- end }}

@@ -88,7 +88,7 @@ export const READER_PAGE = `
       <button data-reader-listen hidden>Read aloud</button>
     </div>
     <div id="reader-options" role="dialog" popover>
-      <input type="checkbox" data-reader-theme>
+      <form><input type="checkbox" data-reader-theme></form>
       <form data-reader-form>
         <output for="reader-size"></output>
         <input id="reader-size" type="range" name="size" min="80" max="220" step="10" value="100">
@@ -100,8 +100,8 @@ export const READER_PAGE = `
     </div>
     <div id="reader-menu" role="dialog" popover>
       <button aria-expanded="false" data-reader-aloud hidden>Read aloud</button>
-      <a data-reader-epub>Download as EPUB</a>
-      <a data-reader-posts>Read the posts</a>
+      <a href="/read/" data-reader-epub>Download as EPUB</a>
+      <a href="/read/" data-reader-posts>Read the posts</a>
       <button data-reader-cite-open>Cite this chapter</button>
       <button data-reader-print>Print this chapter</button>
     </div>

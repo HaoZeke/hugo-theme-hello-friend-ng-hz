@@ -59,7 +59,7 @@ All theme styles must participate in the canonical cascade layer order declared 
 - Only minimal third-party vendor integration blocks (such as Littlefoot or DocSearch) may live outside `@layer`, with a brief comment explaining why.
 - Use CSS custom properties from `assets/scss/_variables.scss` (`--bg`, `--fg`, `--fg-secondary`, `--link`, `--border`, `--border-control`, `--touch-target`, `--radius-*`, etc.) instead of hard-coding colors or magic pixels.
 - Prefer CSS logical properties (`inline-size`, `block-size`, `margin-block`, `padding-inline`, `border-inline-start`, `inset-block-start`).
-- `scripts/split_fonts.py` cuts the fonts in `static/fonts/Cascadia/` into two parts, and writes `assets/scss/_font_ranges.scss`. Run `uv run scripts/split_fonts.py` after a change of a font, or of the characters that the first part has. The workflow `typescript.yml` cuts them as well, and compares the files.
+- `scripts/split_fonts.py` cuts the fonts in `static/fonts/Cascadia/` into two parts and the signs out of those in `static/fonts/Inter-UI/`, and writes `assets/scss/_font_ranges.scss`. Run `uv run scripts/split_fonts.py` after a change of a font, or of the characters that a part has. The workflow `typescript.yml` cuts them as well, and compares the files.
 
 ### Accessibility (WCAG 2.2 AA)
 
@@ -67,6 +67,8 @@ All theme styles must participate in the canonical cascade layer order declared 
 - Keep interactive controls at `>= 44px` (`var(--touch-target)`).
 - Preserve semantic landmarks (`header`, `nav`, `main#main-content`, `footer`), the `.screen-reader-text` skip link, visible `:focus-visible` outlines, and keyboard interaction (`Tab`, `Enter`, `Escape`).
 - Respect `prefers-reduced-motion`, `prefers-contrast: more`, and `forced-colors: active`.
+- `scripts/browser/accessibility.test.ts` looks at the pages with [axe-core](https://github.com/dequelabs/axe-core), in both themes, on a phone and on a wide screen. It opens everything that is folded away, each dialog, and the panels of the reader. Add what is new to its lists. axe-core finds what can be measured, such as contrast, missing names, and small targets. Try the rest with the keyboard and with a screen reader.
+- `npm run test:html -- exampleSite/public` reads the HTML of every page with the [Nu Html Checker](https://validator.github.io/validator/), which needs Java 17 or later. It finds the roles, names and attributes that the standard does not allow for an element. It does not know the rule `@view-transition`, so the command leaves that message out.
 
 ### Performance & Progressive Enhancement
 
@@ -80,10 +82,10 @@ All theme styles must participate in the canonical cascade layer order declared 
 - Hugo and Node run these files by removing the types, so use only syntax that disappears with them: no `enum`, `namespace`, or parameter properties. Write `import type` for types and keep the `.ts` ending in imports.
 - Hugo does not check types. Run `npm run typecheck`.
 - Test a script the way a reader uses it: open a page with `scripts/test-support/page.ts`, then type, click, and look at the page. `scripts/test-support/network.ts` answers its requests, so tests need no network.
-- Some things only a browser can show: the focus, the Back button, what is downloaded, whether a page stays in its place when the scripts come, and whether the content security policy lets a script run. `npm run test:browser` checks them in Chrome on a built `exampleSite`, and in Firefox as well where browsers go different ways. Set `SITE` to test another folder or a site that is online, and `CHROME` or `FIREFOX` to use another program. The tests skip what a site does not have. Name these things in `WITHOUT`, such as `WITHOUT="DocSearch, article with MathJax"`, and everything else has to be there.
+- Some things only a browser can show: the focus, the Back button, what is downloaded, whether a page stays in its place when the scripts come, whether a page breaks a rule of WCAG, and whether the content security policy lets a script run. `npm run test:browser` checks them in Chrome on a built `exampleSite`, and in Firefox as well where browsers go different ways. Set `SITE` to test another folder or a site that is online, and `CHROME` or `FIREFOX` to use another program. The tests skip what a site does not have. Name these things in `WITHOUT`, such as `WITHOUT="DocSearch, article with MathJax"`, and everything else has to be there.
 - The tests of the reader also run in Firefox and in WebKit, the engine of Safari, which divide a text into pages in ways of their own. So do those in `offline.test.ts`, because each engine has its own rules for service workers. Playwright brings both: install one with `npx playwright install webkit`, and run `ENGINE=webkit node --test scripts/browser/reader.test.ts`. An older version of Playwright brings an older engine. The workflow `typescript.yml` names one with the oldest Safari that can open a book.
 - `npm run test:packed-files` compares the packed data files of a built site with the JSON files. [Packed Search Index](docs/customization.md#packed-search-index) says how to write them.
-- `assets/js/capnp/` is generated from `schema/` by the `capnpc-ts` plugin of [capnp-ts](https://github.com/HaoZeke/capnp-ts) `v0.2.0`. Change the schema and generate it again. Only add fields, so that older files stay readable. The workflow `typescript.yml` generates the code as well, and compares it. It also compares `assets/third-party/capnp/` with the version of capnp-ts that its `NOTICE` names.
+- `assets/js/capnp/` is generated from `schema/` by the `capnpc-ts` plugin of [capnp-ts](https://github.com/HaoZeke/capnp-ts) `v0.2.5`. Change the schema and generate it again. Only add fields, so that older files stay readable. The workflow `typescript.yml` generates the code as well, and compares it. It also compares `assets/third-party/capnp/` with the version of capnp-ts that its `NOTICE` names.
 
 ---
 

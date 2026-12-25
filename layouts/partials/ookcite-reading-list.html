@@ -435,7 +435,7 @@
         <a href="{{ . }}" target="_blank" rel="noopener noreferrer">DOI: {{ $itemDOI }}</a>
         {{- end }}
         {{- with $ookURL }}
-        <a href="{{ . }}" target="_blank" rel="noopener noreferrer" aria-label="Open {{ or $itemTitle $itemDOI | plainify }} in OokCite">Open in OokCite</a>
+        <a href="{{ . }}" target="_blank" rel="noopener noreferrer" aria-label="Open in OokCite: {{ or $itemTitle $itemDOI | plainify }}">Open in OokCite</a>
         {{- end }}
       </div>
       {{- end }}

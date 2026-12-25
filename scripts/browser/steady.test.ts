@@ -115,10 +115,11 @@ for (const path of ["/", "/posts/", "/series/", "/categories/", "/tags/", "/stat
   });
 }
 
-// Pages that not every site has.
+// Pages that not every site has. The site is asked within the tests: Node takes a file as finished when
+// it waits for something between them and a pattern for their names has left out all of those before.
 for (const path of ["/about/", "/colophon/", "/read/", "/tools/"]) {
-  if (!(await isOnSite(path))) continue;
   test(`nothing on ${path} moves when the scripts come`, async (t) => {
+    if (!(await isOnSite(path))) return t.skip(`Not every site has ${path}`);
     await expectNoJump(t, path, [...HEADER, "#main-content", ".footer"]);
   });
 }
@@ -280,6 +281,17 @@ test("a page uses every font that it asks for first", async (t) => {
   }
 });
 
+test("a list loads the font of the headings only in their weight", async (t) => {
+  for (const path of ["/posts/", "/packages/"]) {
+    if (!(await isOnSite(path))) continue;
+    const tab = await openTab(t, 1000);
+    await tab.go(path);
+    await tab.run(() => document.fonts.ready.then(() => true));
+    const regular = tab.requests.filter((address) => address.endsWith("/Bookerly-Regular.woff2"));
+    assert.deepEqual({ path, regular }, { path, regular: [] });
+  }
+});
+
 test("a page loads the second part of the font for code only for a letter from there", async (t) => {
   const tab = await openTab(t, 1000);
   await tab.go("/");
@@ -289,6 +301,40 @@ test("a page loads the second part of the font for code only for a letter from t
   await tab.run(() => document.querySelector("main")?.insertAdjacentHTML("beforeend", "<code>\u03c3</code>"));
   await tab.until(() => document.fonts.check("16px Cascadia", "\u03c3"));
   assert.equal(parts("rest"), 1);
+});
+
+test("the fonts that stand in for others are loaded only for characters that they have", async (t) => {
+  const tab = await openTab(t, 1000);
+  await tab.go("/");
+  const hasPart = (): boolean =>
+    [...document.styleSheets]
+      .filter(({ href }) => href?.startsWith(location.origin))
+      .some(({ cssRules }) => [...cssRules].some(({ cssText }) => cssText.includes("Inter-UI-Italic-signs.woff2")));
+  if (!(await tab.run(hasPart))) return skip(t, "font with a part for signs");
+  /** Writes text on the page. Returns when the browser has the fonts for it. */
+  const write = async (text: string, font: string): Promise<void> => {
+    const line = document.createElement("p");
+    line.style.font = font;
+    line.textContent = text;
+    document.querySelector("main")?.append(line);
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await document.fonts.ready;
+  };
+  const files = (): string[] =>
+    tab.requests
+      .map((address) => address.slice(address.lastIndexOf("/") + 1))
+      .filter((file) => /^(?:Inter-UI-Italic|Hack-Italic)/.test(file));
+  // No page of the theme has these two in italics by itself.
+  const [text, code] = ['italic 1rem geomanist, "Inter UI"', "italic 1rem Cascadia, Hack"];
+
+  for (const font of [text, code]) await tab.run(write, "\u{1F680}", font); // A rocket, which is in neither.
+  assert.deepEqual(files(), []);
+  await tab.run(write, "\u2192", text);
+  assert.deepEqual(files(), ["Inter-UI-Italic-signs.woff2"]);
+  await tab.run(write, "\u0416", text);
+  assert.deepEqual(files(), ["Inter-UI-Italic-signs.woff2", "Inter-UI-Italic.woff2"]);
+  await tab.run(write, "\u22c6", code);
+  assert.deepEqual(files().slice(2), ["Hack-Italic.woff2"]);
 });
 
 test("the header works while MathJax and the scripts of other hosts have not come", async (t) => {

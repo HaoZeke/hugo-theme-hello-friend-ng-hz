@@ -9,7 +9,7 @@
     title         Optional title attribute
     class         Optional class on <img>
     id            Optional id on <img>
-    width         Optional explicit width attribute
+    width         Optional explicit width attribute, or "100%" for a picture that fills the column
     height        Optional explicit height attribute
     loading       "lazy" (default; "eager" when fetchpriority="high") | "eager" | ""
     decoding      "async" (default) | "sync" | "auto" | ""
@@ -116,8 +116,10 @@
   {{- $setsWidth := findRE (printf $inStyle `width|inline-size`) $style 1 -}}
   {{- $setsHeight := and (not $setsWidth) (findRE (printf $inStyle `height|block-size`) $style 1) -}}
   {{- $limitsHeight := and (not $setsWidth) (findRE (printf $inStyle `(?:max|min)-(?:height|block-size)`) $style 1) -}}
+  {{- /* A width of 100% says nothing about the shape, so the picture states its own size and is fluid. */ -}}
+  {{- $fills := and (eq (strings.TrimSpace (printf "%v" $width)) "100%") (not (or $height $setsWidth $setsHeight)) -}}
   {{- $size := dict -}}
-  {{- if not (or $width $height $setsHeight) -}}
+  {{- if or $fills (not (or $width $height $setsHeight)) -}}
     {{- if and $isRaster (gt $resWidth 0) (gt $resHeight 0) -}}
       {{- $size = dict "width" $resWidth "height" $resHeight -}}
     {{- else if and $res (eq $res.MediaType.Type "image/svg+xml") -}}
@@ -125,6 +127,10 @@
     {{- end -}}
   {{- end -}}
   {{- $fluid := $size.fluid -}}
+  {{- if and $fills $size.width -}}
+    {{- $fluid = true -}}
+    {{- $width = "" -}}
+  {{- end -}}
   {{- if or $fluid (not $limitsHeight) -}}
     {{- $width = or $width $size.width -}}
     {{- $height = or $height $size.height -}}

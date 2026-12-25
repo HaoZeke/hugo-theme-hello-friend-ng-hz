@@ -576,7 +576,7 @@ $over-heading: 0.2em;
 
     mark {
       padding: 0 0.1em;
-      color: inherit;
+      color: var(--fg);
       background: color-mix(in oklch, var(--link) 25%, transparent);
       border-radius: 2px;
       font-weight: 600;

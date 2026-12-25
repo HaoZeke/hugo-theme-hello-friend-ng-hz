@@ -40,14 +40,14 @@ const CATALOG = `
       <button data-pkg-filter-clear>Clear filter</button>
     </div>
     <section class="packages-eco" id="pkg-eco-conda" data-ecosystem="conda">
-      <article class="pkg-row" data-name="arrays" data-summary="numbers in rows" data-ecosystem="conda conda-forge"
-        data-role="owner"><h3>arrays</h3></article>
-      <article class="pkg-row" data-name="plots" data-summary="figures" data-ecosystem="conda conda-forge"
-        data-notes="needs a Fortran compiler"><h3><a href="https://conda.example/plots">plots</a></h3></article>
+      <div class="pkg-row" data-name="arrays" data-summary="numbers in rows" data-ecosystem="conda conda-forge"
+        data-role="owner"><h3>arrays</h3></div>
+      <div class="pkg-row" data-name="plots" data-summary="figures" data-ecosystem="conda conda-forge"
+        data-notes="needs a Fortran compiler"><h3><a href="https://conda.example/plots">plots</a></h3></div>
     </section>
     <section class="packages-eco" id="pkg-eco-crates" data-ecosystem="crates">
-      <article class="pkg-row" data-name="bridge" data-summary="calls Fortran" data-ecosystem="crates crates.io"
-        ><h3><a href="https://crates.example/bridge">bridge</a></h3></article>
+      <div class="pkg-row" data-name="bridge" data-summary="calls Fortran" data-ecosystem="crates crates.io"
+        ><h3><a href="https://crates.example/bridge">bridge</a></h3></div>
     </section>
     <section class="packages-eco" id="pkg-eco-new" data-ecosystem="new"><p>Nothing yet</p></section>
     <section class="packages-eco" id="pkg-eco-upstream" data-ecosystem="upstream">
@@ -85,15 +85,15 @@ const CATALOG = `
         <div class="retired-reg-wrap">
           <details class="retired-reg" id="pkg-retired-npm">
             <summary>npm</summary>
-            <article class="pkg-row" data-name="plots-js" data-summary="figures npm" data-ecosystem="retired npm npm"
-              ><h4><a href="https://npm.example/plots-js">plots-js</a></h4></article>
+            <div class="pkg-row" data-name="plots-js" data-summary="figures npm" data-ecosystem="retired npm npm"
+              ><h4><a href="https://npm.example/plots-js">plots-js</a></h4></div>
           </details>
         </div>
         <div class="retired-reg-wrap">
           <details class="retired-reg" id="pkg-retired-gems">
             <summary>RubyGems</summary>
-            <article class="pkg-row" data-name="tables" data-summary="rows" data-ecosystem="retired gems rubygems"
-              ><h4>tables</h4></article>
+            <div class="pkg-row" data-name="tables" data-summary="rows" data-ecosystem="retired gems rubygems"
+              ><h4>tables</h4></div>
           </details>
         </div>
       </details>

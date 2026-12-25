@@ -28,7 +28,9 @@ if (shelf && frame) {
 async function openBook(frame: HTMLElement, { dataset }: HTMLElement): Promise<void> {
   const { readerBook: name = "", title = "", epub = "", posts = "" } = dataset;
   partOf(frame, "title").textContent = title;
-  for (const link of frame.querySelectorAll<HTMLAnchorElement>("a[data-reader-epub]")) link.href = epub;
+  for (const link of frame.querySelectorAll<HTMLAnchorElement>("a[data-reader-epub]")) {
+    Object.assign(link, { href: epub, type: "application/epub+zip", download: "" });
+  }
   for (const link of frame.querySelectorAll<HTMLAnchorElement>("a[data-reader-posts]")) link.href = posts;
   try {
     if (!canUnzip() || !("popover" in HTMLElement.prototype)) throw new Error("It needs a newer browser.");

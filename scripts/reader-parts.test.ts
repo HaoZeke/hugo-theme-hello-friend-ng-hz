@@ -173,6 +173,8 @@ test("the switch for the dark theme is the button of the site", async (t) => {
   assert.equal(control.checked, true);
   control.dispatchEvent(new Event("change"));
   assert.equal(clicks, 1);
+  const isSent = control.form?.dispatchEvent(new Event("submit", { cancelable: true }));
+  assert.equal(isSent, false, "Enter on the switch does not load the page again");
 });
 
 test("the contents lead to every chapter and heading, and mark where the reader is", (t) => {

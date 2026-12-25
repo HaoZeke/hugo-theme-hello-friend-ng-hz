@@ -186,11 +186,11 @@
               {{- end -}}
             <li>
               {{- if $safeHref }}
-              <a class="webmentions__reactions__item" href="{{ $safeHref }}" title="{{ $reactionLabel }}" aria-label="{{ $reactionLabel }}" target="_blank" rel="noopener noreferrer ugc">
+              <a class="webmentions__reactions__item" href="{{ $safeHref }}" title="{{ $reactionLabel }}" target="_blank" rel="noopener noreferrer ugc">
               {{- else }}
               <span class="webmentions__reactions__item" title="{{ $reactionLabel }}">
-                <span class="screen-reader-text">{{ $reactionLabel }}</span>
               {{- end }}
+                <span class="screen-reader-text">{{ $reactionLabel }}</span>
                 {{- if $safePhoto }}
                 <img class="webmentions__reactions__photo" src="{{ $safePhoto }}" alt="" aria-hidden="true" referrerpolicy="no-referrer" loading="lazy" decoding="async" width="36" height="36">
                 {{- else }}
