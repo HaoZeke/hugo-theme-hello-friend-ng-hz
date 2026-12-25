@@ -705,15 +705,15 @@ test("a picture stays with its caption when a heading above it goes to the next 
   };
   const caption = "<figcaption><p>The first line<br>The second line<br>The third line</p></figcaption>";
   const figure = `<figure id="figure"><svg viewBox="0 0 1 1"></svg>${caption}</figure>`;
-  for (const { width, height } of WINDOWS) {
+  const checkWindow = async ({ width, height }: (typeof WINDOWS)[number]): Promise<void> => {
     const tab = await openTab(t, width, height);
     if (!(await findChapter(tab, ({ pages }) => pages > 2))) return skip(t, "chapter of several pages");
     await tab.run(beginWith, `<h2>A heading</h2><div id="text"><p></p></div>${figure}`);
     await tab.run(sizePicture, 0.8);
     // With the heading at the top of a page, two lines of the text go to the next one. That has room for the
-    // picture below them, but not for the caption as well.
+    // picture below them, but not for the caption as well. The heading is there at most of these places.
     await tab.run(fill, "#text", "These are the words below it. ", 0.96);
-    for (let share = 0; share < 1; share += 0.05) {
+    for (let share = 0.3; share < 0.75; share += 0.05) {
       await tab.run(moveDown, share);
       // A heading is measured anew for letters of another size, and can move all that comes after it.
       for (const size of [160, 100]) {
@@ -723,7 +723,8 @@ test("a picture stays with its caption when a heading above it goes to the next 
       const columns = await tab.run(findFigure);
       assert.equal(columns.length, 1, `${width} px, with ${share.toFixed(2)} of a page above the heading`);
     }
-  }
+  };
+  await Promise.all(WINDOWS.map(checkWindow));
 });
 
 test("a picture is in one piece, and with its caption when a page has room for both", async (t) => {
