@@ -622,6 +622,34 @@ test("a quote that is higher than a page begins below its heading, and stays the
   }
 });
 
+test("a picture stays with its caption when a heading above it goes to the next page", async (t) => {
+  /** The columns that have some of the figure's picture or words. */
+  const findFigure = (): number[] => {
+    const figure = document.createRange();
+    figure.selectNodeContents(document.querySelector("#figure") ?? document.body);
+    const boxes = [...figure.getClientRects()].filter(({ width }) => width > 0);
+    return [...new Set(boxes.map((box) => window.columnOf(box)))];
+  };
+  const text = "<h2>A heading</h2><p>These are the words below it.</p>".repeat(6);
+  const picture = '<svg viewBox="0 0 1 1" style="display: block; inline-size: 30%;"></svg>';
+  for (const { width, height } of WINDOWS) {
+    const tab = await openTab(t, width, height);
+    if (!(await findChapter(tab, ({ pages }) => pages > 2))) return skip(t, "chapter of several pages");
+    await tab.run(beginWith, `${text}<figure id="figure">${picture}<figcaption><p></p></figcaption></figure>`);
+    await tab.run(fill, "#figure", "These are the words of a caption. ", 0.8);
+    for (let share = 0; share < 1; share += 0.05) {
+      await tab.run(moveDown, share);
+      // A heading is measured anew for letters of another size, and can move all that comes after it.
+      for (const size of [160, 100]) {
+        await tab.run(chooseSize, size);
+        await tab.run(settle);
+      }
+      const columns = await tab.run(findFigure);
+      assert.equal(columns.length, 1, `${width} px, with ${share.toFixed(2)} of a page above the headings`);
+    }
+  }
+});
+
 test("a picture is in one piece, and with its caption when a page has room for both", async (t) => {
   /** Makes the picture half as high as a page, or so many pixels less. */
   const sizePicture = (less = 0): void => {

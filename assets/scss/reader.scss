@@ -1382,7 +1382,8 @@ $over-heading: 0.2em;
 
       // A short note, a quote of one paragraph and code of less than ten rows stay whole, but only when
       // the page is high enough. js/lib/reader/chapter.ts counts the rows. js/lib/reader/boxes.ts finds out
-      // which of these boxes are higher than the page all the same, and begins a column with them for that.
+      // which of these boxes are higher than the page all the same, and begins a column with them for that. One
+      // that Safari would part begins a column for good.
       @container stage (min-height: 20em) {
         .sidenote:not([data-whole="no"]),
         :is(blockquote, .alert):not(
@@ -1401,7 +1402,7 @@ $over-heading: 0.2em;
         }
       }
 
-      [data-whole="try"] {
+      [data-whole="next"] {
         margin-block-start: 0;
         break-before: column;
       }

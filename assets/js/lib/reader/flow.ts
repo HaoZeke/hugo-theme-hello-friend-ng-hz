@@ -4,7 +4,7 @@
 import { append } from "../dom.ts";
 import { fontWaiter } from "../fonts.ts";
 import { updateFormulas } from "../scroll-regions.ts";
-import { freeBoxes, measureBoxes } from "./boxes.ts";
+import { freeBoxes, measureBoxes, movePartedBoxes } from "./boxes.ts";
 import { freeHeadings, keepHeadings } from "./headings.ts";
 import { boxAt, type ChapterText, firstInView, reveal } from "./text.ts";
 
@@ -262,10 +262,11 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     box.style.removeProperty("display");
     for (const [index, part] of scrolled.entries()) part.scrollLeft = lefts[index] ?? 0;
   };
-  /** Says what is whole on a page, and then how much a heading needs below it. */
+  /** Says what is whole on a page, and then how much a heading needs below it. That can move what follows. */
   const keepTogether = (): void => {
     measureBoxes(box);
     keepHeadings(box);
+    movePartedBoxes(box);
   };
   const refresh = (): void => {
     const wasMoved = isMoved();
