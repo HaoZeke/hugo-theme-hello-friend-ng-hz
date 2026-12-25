@@ -2,13 +2,15 @@
 
 import { collapse } from "../text.ts";
 import { localizedUrl } from "../urls.ts";
-import { filesInZip } from "../zip.ts";
+import { type Bytes, filesInZip } from "../zip.ts";
 import { decoded, writeAddress } from "./address.ts";
 import { prepareChapter } from "./chapter.ts";
 
 export interface Book {
   title: string;
   authors: string[];
+  /** The name that the file has for itself, or "". A new version of the book has another one. */
+  identifier: string;
   chapters: Chapter[];
   contents: Entry[];
   /** What has come of its file, which is enough to open the book again. */
@@ -18,6 +20,8 @@ export interface Book {
 export interface Chapter {
   /** What the address of the page calls it. */
   name: string;
+  /** Where it is in the file of the book. */
+  file: string;
   title: string;
   /** What is copied into the page to show the chapter. */
   content: Element;
@@ -36,6 +40,7 @@ export interface Entry {
 interface Outline {
   title: string;
   authors: string[];
+  identifier: string;
   contents: string;
   chapters: string[];
 }
@@ -49,7 +54,8 @@ const INSIDE = "https://book.invalid/";
  * one. Those of the site can have the address of any of its origins.
  */
 export async function loadBook(address: string, name: string, origins: ReadonlySet<string>): Promise<Book> {
-  const { outline, texts, text } = await download(address);
+  const parts: BlobPart[] = [];
+  const { outline, texts } = await readArchive(await fetchFile(address), (part) => parts.push(part));
   const parse = (file: string): Document => parseXml(texts.get(file) ?? "");
   const documents = new Map(outline.chapters.map((file) => [file, parse(file)]));
   const names = nameChapters(documents);
@@ -66,41 +72,51 @@ export async function loadBook(address: string, name: string, origins: ReadonlyS
   return {
     title: outline.title,
     authors: outline.authors,
+    identifier: outline.identifier,
     contents: readContents(parse(outline.contents), outline),
     chapters: [...documents].map(([file, document]) => {
-      const content = document.querySelector("article") ?? document.documentElement;
+      const content = contentOf(document);
       content.setAttribute("lang", document.documentElement.getAttribute("lang") ?? "");
       prepareChapter(content, (href) => addressFor(href, file));
-      return { name: names.get(file) ?? "", title: textOf(document.querySelector("h1")), content };
+      return { name: names.get(file) ?? "", file, title: textOf(document.querySelector("h1")), content };
     }),
-    text,
+    text: new Blob(parts),
   };
 }
 
-/** The files of a book that have come, unpacked and as they were. */
-interface Download {
-  outline: Outline;
-  texts: ReadonlyMap<string, string>;
-  text: Blob;
+/** The chapters as the file of the book has them, and not as they are on the page. */
+export async function openOriginals({ text, chapters }: Book): Promise<Document[]> {
+  const { texts } = await readArchive(text.stream());
+  return chapters.map(({ file }) => parseXml(texts.get(file) ?? ""));
 }
 
-/** Loads the text of a book. Its images come after that, and the download ends before them. */
-async function download(address: string): Promise<Download> {
+/** The part of a chapter that has its text. */
+export function contentOf(chapter: Document): Element {
+  return chapter.querySelector("article") ?? chapter.documentElement;
+}
+
+async function fetchFile(address: string): Promise<ReadableStream<Bytes>> {
   // The browser asks whether the copy that it has kept is still the latest.
   const response = await fetch(address, { cache: "no-cache" }).catch(() => {
     throw new Error("The server could not be reached.");
   });
   if (!response.ok || !response.body) throw new Error(`The server answered with ${response.status}.`);
+  return response.body;
+}
 
+/** Reads the text of a book while its file comes in. The images come after that, and are not loaded. */
+async function readArchive(
+  archive: ReadableStream<Bytes>,
+  onPart?: (part: Bytes) => void,
+): Promise<{ outline: Outline; texts: ReadonlyMap<string, string> }> {
   const texts = new Map<string, string>();
-  const parts: BlobPart[] = [];
   let outline: Outline | undefined;
-  for await (const file of filesInZip(response.body, (part) => parts.push(part))) {
+  for await (const file of filesInZip(archive, onPart)) {
     if (!/\.(?:xml|opf|xhtml)$/.test(file.name)) continue;
     texts.set(file.name, await file.text());
     outline ??= readOutline(texts);
     if (outline && [outline.contents, ...outline.chapters].every((part) => texts.has(part))) {
-      return { outline, texts, text: new Blob(parts) };
+      return { outline, texts };
     }
   }
   throw new Error("The file is not a complete book.");
@@ -126,6 +142,7 @@ function readOutline(texts: ReadonlyMap<string, string>): Outline | undefined {
   return {
     title: valuesOf("title")[0] ?? "",
     authors: valuesOf("creator"),
+    identifier: valuesOf("identifier")[0] ?? "",
     contents,
     // What is not linear, such as the page with the cover, stands outside of the text.
     chapters: [...document.querySelectorAll('spine > itemref:not([linear="no"])')]
