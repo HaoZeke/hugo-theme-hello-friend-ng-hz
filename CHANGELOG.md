@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.22.2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.22.1..v4.22.2) - 2026-12-25
+#### Bug Fixes
+- (**seo**) end the text of an entry before the list inside of it - ([7fee62f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7fee62fa8341e32b55b6f35af46346f0a4a0124c)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.22.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.22.0..v4.22.1) - 2026-12-25
 #### Bug Fixes
 - (**previews**) leave no space where the number of a footnote was - ([dd040f7](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/dd040f70b961bd65f717878b3f8e9ead6c78b877)) - [@HaoZeke](https://github.com/HaoZeke)
