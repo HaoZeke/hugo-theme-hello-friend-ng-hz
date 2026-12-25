@@ -25,6 +25,13 @@
   {{- $itemTitle := .Title | markdownify | plainify | htmlUnescape | strings.TrimSpace -}}
   {{- if not $itemTitle -}}{{- $itemTitle = .Title -}}{{- end -}}
   {{- $itemSummary := partial "plain-text.html" (dict "html" (or .Description .Summary) "length" 280 "lead" true) -}}
+  {{- /* Rogue Scholar takes the JSON feed summary as the whole abstract if it is like the start of the text. */ -}}
+  {{- /* An opening line alone would stand as the abstract, while Rogue Scholar keeps up to 450 characters. */ -}}
+  {{- if and (.Param "rss.quotedLead") (not .Description) (lt (strings.RuneCount $itemSummary) 100) -}}
+    {{- $longer := partialCached "plain-text.html" (dict "html" .Content "length" 450 "lead" true "atLeast" 100) .Permalink "jsonfeed" "summary" -}}
+    {{- /* A summary from the front matter is not the start of the text, so it stays as it is. */ -}}
+    {{- if hasPrefix $longer $itemSummary -}}{{- $itemSummary = $longer -}}{{- end -}}
+  {{- end -}}
   {{- $itemImg := "" -}}
   {{- $rawImg := "" -}}
   {{- with .Params.images -}}

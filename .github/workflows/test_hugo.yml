@@ -502,6 +502,78 @@ jobs:
             assert.deepEqual(JSON.parse(read("posts/feed.json")).items.map(item => item.summary), ["Rain & snow.", "Text."]);
           ' "$site/public"
 
+      - name: Verify how feeds handle a quotation at the top of an article
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts"
+          # Writes a post with this name. The arguments are its lines.
+          post() {
+            printf '%s\n' '---' "title: $1" 'date: 2026-01-01' "${@:2}" > "$site/content/posts/$1.md"
+          }
+          rows="$(printf 'Row %s is about ice. ' {1..40})"
+          post short '---' '> Why it **broke** & how.' '' '## Background' '' 'It was old.' '' '> Quoted.'
+          post long '---' "> $rows" '' '## Background' '' 'It was old.'
+          post cut '---' '> Why it broke' '' '## Background' '' "$rows"
+          post plain '---' 'Why it broke.' '' '## Background' '' 'It was old.'
+          post own 'description: My own words.' '---' '> Why it broke.' '' 'It was old.'
+          post sum 'summary: In short.' '---' '> Why it broke.' '' 'It was old.'
+          post more '---' '> Why it broke.' '' "> [!NOTE]" "> $rows" '' '## Background' '' 'It was old.'
+          post stays 'rss: { quotedLead: false }' '---' '> Why it broke.' '' '## Background' '' 'It was old.'
+          post nested '---' '> She wrote:' '>' '> > It broke.' '>' '> And I agree.' '' 'It was old.'
+          # Builds the site into the folder named by its argument.
+          build() {
+            hugo --source "$site" --destination "$site/$1" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" \
+              > "$site/build.log"
+          }
+          printf '%s\n' 'baseURL = "https://example.com/"' 'outputs.home = ["html", "rss", "jsonfeed"]' > "$site/hugo.toml"
+          build without
+          echo 'params.rss.quotedLead = true' >> "$site/hugo.toml"
+          build with
+          node -e '
+            const { deepEqual, equal } = require("node:assert");
+            const read = name => require("node:fs").readFileSync(`${process.argv[1]}/${name}`, "utf8");
+            const rows = Array.from({ length: 40 }, (_, index) => `Row ${index + 1} is about ice.`).join(" ");
+            const cut = (text, room) => `${text.slice(0, text.lastIndexOf(" ", room))} …`;
+            const start = html => html.replaceAll("&lt;", "<").trim().match(/^<?\w+/)[0];
+            // For each article, returns the first tag or word of its JSON feed text, RSS description, and RSS full text.
+            const starts = folder => {
+              const texts = JSON.parse(read(`${folder}/feed.json`)).items.map(item => [item.title, [start(item.content_html)]]);
+              const all = Object.fromEntries(texts);
+              for (const entry of read(`${folder}/index.xml`).split("<item ").slice(1)) {
+                const find = pattern => start(entry.match(pattern)[1]);
+                all[entry.match(/<title>(.*?)</)[1]].push(find(/<description>(.*?)<.description>/s), find(/<!\[CDATA\[(.*?)\]\]>/s));
+              }
+              return all;
+            };
+            const summaries = folder =>
+              Object.fromEntries(JSON.parse(read(`${folder}/feed.json`)).items.map(item => [item.title, item.summary]));
+            const [p, quote] = ["<p", "<blockquote"].map(tag => [tag, tag, tag]);
+            const of = tags => ({ short: tags, long: tags, cut: tags, more: tags, plain: p });
+            const kept = { stays: quote, nested: quote };
+            deepEqual(starts("without"),
+              { ...of(quote), own: ["<blockquote", "My", "<blockquote"], sum: ["<blockquote", "In", "<blockquote"], ...kept });
+            deepEqual(starts("with"), { ...of(p), own: ["<p", "My", "<p"], sum: ["<p", "In", "<p"], ...kept });
+            const lead = "Why it broke.";
+            const without = {
+              short: "Why it broke & how.", long: cut(rows, 280), cut: "Why it broke", plain: lead, own: "My own words.",
+              sum: "In short.", more: lead, stays: lead, nested: "She wrote: It broke. And I agree. It was old.",
+            };
+            deepEqual(summaries("without"), without);
+            // A summary of fewer than 100 characters goes on with the text after the heading.
+            deepEqual(summaries("with"), {
+              ...without, short: "Why it broke & how. It was old. Quoted.", cut: cut(`${lead} ${rows}`, 450),
+              plain: `${lead} It was old.`, more: `${lead} It was old.`,
+            });
+            const [{ content_html: html }] = JSON.parse(read("with/feed.json")).items.filter(item => item.title === "short");
+            equal(html.replace(/<h2.*?<.h2>/s, "").replace(/\s+/g, " ").trim(),
+              "<p>Why it <strong>broke</strong> &amp; how.</p> <p>It was old.</p> <blockquote> <p>Quoted.</p> </blockquote>");
+            // All pages of the site stay the same with and without quotedLead.
+            for (const name of Object.keys(starts("with"))) {
+              equal(read(`with/posts/${name}/index.html`), read(`without/posts/${name}/index.html`));
+            }
+          ' "$site"
+
       - name: Verify the settings of a single feed
         run: |
           set -euo pipefail
@@ -717,10 +789,16 @@ jobs:
           # What Org mode makes of a note.
           post org '---' 'It was old' '' '<div class="note-alert alert">' '<div class="alert-heading">' '' '**Note**' '' \
             '</div>' '' 'Of 2020.' '' '</div>'
+          # Automatic summaries that end inside a note, a fold-out and a note from Org mode.
+          rows="$(seq -s ' ' 1000 1100)."
+          post inside '---' 'It was old.' '' '> [!NOTE]' "> $rows" '' 'And slow.'
+          post fold '---' 'It was old.' '' '<details><summary>More</summary>' '' "$rows" '' '</details>' '' 'And slow.'
+          post within '---' 'It was old.' '' '<div class="note-alert alert">' '<div class="alert-heading">' '' '**Note**' '' \
+            '</div>' '' "$rows" '' '</div>' '' 'And slow.'
           post own 'description: My own words.' '---' '## Background' '' 'It was old.'
           post bare '---' '## Background'
           post empty '---'
-          post long '---' "$(seq -s ' ' 1000 1100)."
+          post long '---' "$rows"
           hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
           node -e '
             const { equal, deepEqual } = require("node:assert");
@@ -732,6 +810,7 @@ jobs:
               list: "It was old. And “slow.” So what?", nested: "It was old. And cold. So what?",
               number: "The first one, and the last one.", space: "The first one, and the last one. And slow.",
               code: "It is short:", note: "It was old.", bold: "It was old.", org: "It was old",
+              inside: "It was old.", fold: "It was old.", within: "It was old.",
               own: "My own words.", bare: "Background", empty: "A site.",
               long: Array.from({ length: 101 }, (_, index) => 1000 + index).join(" ") + ".",
             };
