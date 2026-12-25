@@ -650,6 +650,10 @@ test("the palette opens with a key, finds a post, and gives the focus back", asy
     document.querySelector("#command-palette-opt-0 .command-palette__title")?.textContent === title;
   await tab.until(isFirst, post.title);
   assert.deepEqual(indexFiles(tab), files);
+  await tab.press("Escape"); // It closes the palette with words in the field, too.
+  await tab.until(isOpen, false);
+  await tab.press("/");
+  await tab.until(isFirst, post.title);
   await tab.press("Enter");
   await tab.until(isOnPage, post.link);
 });
