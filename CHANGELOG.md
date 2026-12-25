@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.22.3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.22.2..v4.22.3) - 2026-12-25
+#### Bug Fixes
+- (**reader**) keep a figure whole when a heading above it moves it - ([75730b4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/75730b49364ae571c82aad305a6739e3aad57601)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) leave closed folds out when the pages are counted - ([757a08f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/757a08f396252002a9eb7acc0bac178670dc8b48)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) lay a chapter out afresh when its pages have another size - ([412adbc](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/412adbcc821962bc4d65a8c7571b244d8bd77ea2)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) keep a picture whole that is the first thing in its box - ([61bde12](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/61bde12c3550fb9f0befd370994b675c090a2e03)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) keep the last letters of a line with long code on the page - ([26ced98](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/26ced98c091a7b9725fa949e6cce1f21b328e524)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) keep headings at one height at the top of a page - ([c057162](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c057162a39753dd39447d97cdfe9040591ef3808)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) renew the styles of a chapter when its letters change - ([7d128c1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7d128c1aec04162898a999029402828f30d796cd)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) let long quotes and figures go on in the next column - ([bf1d8e8](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/bf1d8e8d414b91507a884e08e0b7da6232f38c42)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**reader**) say which boxes stay in one piece - ([6d028b3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6d028b3f866f204f70c21b8a61cdc3812212de3c)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**reader**) look at three looks of a book at the same time, not at eight - ([6d6b1a5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6d6b1a5fa9ef7a1b454e46c52710fa52dbd7ccfe)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) look at each box after the letters had another size - ([cd541d9](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/cd541d9dbd6f7301e6851d39908334128e01aa19)) - [@HaoZeke](https://github.com/HaoZeke)
+#### CI & Automation
+- (**reader**) ask another mirror when the first one is too slow - ([23e3f24](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/23e3f24e22151bd3860a3c53dbe82639de4c3e36)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.22.2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.22.1..v4.22.2) - 2026-12-25
 #### Bug Fixes
 - (**seo**) end the text of an entry before the list inside of it - ([7fee62f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7fee62fa8341e32b55b6f35af46346f0a4a0124c)) - [@HaoZeke](https://github.com/HaoZeke)
