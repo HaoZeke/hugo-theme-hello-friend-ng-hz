@@ -17,7 +17,8 @@
   {{- $lead = $lead | replaceRE `(?is)<h[1-6]\b.*?</h[1-6]>|<pre\b.*?</pre>|<table\b.*?</table>|<figure\b.*?</figure>|<details\b.*?</details>|<aside\b.*?</aside>` "\x1e" -}}
   {{- /* A note of Org mode, and a paragraph in bold that serves as a heading. */ -}}
   {{- $lead = $lead | replaceRE `(?is)<div class="[^"]*\balert\b[^"]*">\s*(?:<div class="alert-heading">.*?</div>)?.*?</div>|<p\b[^>]*>\s*<strong>[^<]*</strong>\s*</p>` "\x1e" -}}
-  {{- $lead = $lead | replaceRE `(?i)</(?:p|li|dt|dd)>` "\x1f" -}}
+  {{- /* A list inside of an entry ends the text before it, too. */ -}}
+  {{- $lead = $lead | replaceRE `(?i)</(?:p|li|dt|dd)>|<(?:ul|ol|dl)\b[^>]*>` "\x1f" -}}
   {{- range split $lead "\x1e" -}}
     {{- if not $text -}}
       {{- $text = strings.Trim (partial "search-text.html" . | replaceRE "[\\s\x1f]*\x1f[\\s\x1f]*" "\x1f") "\x1f " -}}
