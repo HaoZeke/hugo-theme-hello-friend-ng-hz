@@ -266,14 +266,17 @@ jobs:
           echo "${PWD}/node_modules/.bin" >> "${GITHUB_PATH}"
           echo "${PWD}/node_modules/sass-embedded-linux-x64/dart-sass" >> "${GITHUB_PATH}"
 
-      - name: Install the engine, again when that takes too long
+      - name: Install the engine, from another mirror when that takes too long
         run: |
           for attempt in 1 2 3; do
             timeout --kill-after=10 200 npx playwright install --with-deps "${ENGINE}" && exit
             # The package manager still runs then, and would let nobody else install anything.
             sudo pkill -x apt-get || true
             sleep 5
+            sudo sed -i /azure/d /etc/apt/apt-mirrors.txt
+            # It can have been stopped between two packages.
             sudo dpkg --configure -a || true
+            sudo timeout 100 apt-get install --fix-broken --yes || true
           done
           exit 1
 
