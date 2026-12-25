@@ -162,16 +162,19 @@ other = "Diese Seite lässt sich ohne Verbindung nicht laden."
 other = "Erneut versuchen"
 
 [offlineIntro]
-other = "Geöffnete Artikel bleiben in diesem Browser, damit man sie auch ohne Verbindung lesen kann."
+other = "Was man hier liest, bleibt in diesem Browser, damit man es auch ohne Verbindung öffnen kann."
 
 [offlineList]
-other = "Artikel in diesem Browser"
+other = "In diesem Browser"
+
+[offlineBook]
+other = "Buch"
 
 [offlineEmpty]
-other = "In diesem Browser ist noch kein Artikel."
+other = "In diesem Browser ist noch nichts."
 
 [offlineRemove]
-other = "Alle Artikel entfernen"
+other = "Alles entfernen"
 
 [offlineNeedsScript]
 other = "Diese Liste braucht JavaScript."

@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
-import { readKept, storeName } from "../assets/js/lib/offline-store.ts";
+import { type Visit, readKept, storeName } from "../assets/js/lib/offline-store.ts";
 import { answerFetches } from "./test-support/network.ts";
 import { settle } from "./test-support/page.ts";
 import { type Stores, type TestWorker, WORKER, asRedirected, openStores, startWorker } from "./test-support/worker.ts";
@@ -26,6 +26,16 @@ const A = { address: "/posts/a/", title: "A", listPage: "/offline/" };
 const B = { address: "/posts/b/", title: "B", listPage: "/offline/" };
 const C = { address: "/posts/c/", title: "C", listPage: "/offline/" };
 const LIST = ["/sw.js?kept", "/sw.js?page"];
+
+/** What the reader says about an open book. It has loaded this text of its file, which has images after that. */
+const book = (name: string, text = `The text of ${name}`): Partial<Visit> => ({
+  address: `/read/?book=${name}`,
+  title: name,
+  listPage: "/offline/",
+  book: { address: `https://example.com/epub/${name}.epub`, text: new Blob([text]) },
+});
+/** How the reader asks for the file of a book. */
+const BY_SCRIPT = { mode: "cors" } as const;
 /** Those of another script, and of another site at the same origin. */
 const OTHER_STORES = ["mathjax", storeName("https://example.com/blog/sw.js")];
 
@@ -46,6 +56,9 @@ async function start(t: TestContext): Promise<{ site: TestSite; stores: Stores; 
     "/posts/a/": page('A <img src="/a.png"> <img src="/later.png">'),
     "/posts/b/": page('B <img src="/b.png">'),
     "/posts/c/": page("C"),
+    "/read/": page('<a href="/epub/physics.epub">Physics</a> <a href="/epub/music.epub">Music</a>'),
+    "/epub/physics.epub": "The text of physics, and its images",
+    "/epub/music.epub": "The text of music, and its images",
     "/offline/": page("The list"),
     "/fr/offline/": page("La liste"),
   };
@@ -231,6 +244,57 @@ test("what an article loads later is stored with it, and stays for as long as th
   site.files["/posts/a/"] = page("A");
   await worker.tell(A);
   assert.equal(await isStored(), false);
+});
+
+test("a book opens without a connection, from the part of its file that has the text", async (t) => {
+  const { site, stores, worker } = await start(t);
+  await worker.tell(book("physics"));
+  assert.equal(site.requests().includes("/epub/physics.epub"), false);
+  assert.deepEqual(await stores.addressesIn(STORE), ["/epub/physics.epub", FONT, SCRIPT, STYLE, "/read/", ...LIST]);
+  assert.equal(await worker.load("/epub/physics.epub", "", BY_SCRIPT), site.files["/epub/physics.epub"]);
+  site.isOnline = false;
+  assert.equal(await worker.open("/read/?book=physics&chapter=heat"), site.files["/read/"]);
+  assert.equal(await worker.load("/epub/physics.epub", "", BY_SCRIPT), "The text of physics");
+  await expectError(worker.load("/epub/music.epub", "", BY_SCRIPT));
+});
+
+test("a download of a book is never that part of its file", async (t) => {
+  const { site, worker } = await start(t);
+  await worker.tell(book("physics"));
+  site.isOnline = false;
+  assert.equal(worker.load("/epub/physics.epub", ""), undefined);
+  await expectError(worker.open("/epub/physics.epub"));
+});
+
+test("books share the page of the reader, which stays until the last one leaves", async (t) => {
+  const { stores, worker } = await start(t);
+  const storedBooks = async (): Promise<string[]> =>
+    (await stores.addressesIn(STORE)).filter((path) => /^\/(?:read|epub)\//.test(path));
+  await worker.tell({ ...book("physics"), maxPages: 2 });
+  await worker.tell({ ...book("music"), maxPages: 2 });
+  assert.deepEqual(await titles(), ["music", "physics"]);
+  await worker.tell({ ...A, maxPages: 2 });
+  assert.deepEqual([await titles(), await storedBooks()], [["A", "music"], ["/epub/music.epub", "/read/"]]);
+  // The site has this book no more.
+  await worker.tell({ address: "/read/?book=music" });
+  assert.deepEqual([await titles(), await storedBooks()], [["A"], []]);
+});
+
+test("a book keeps what it has loaded on an earlier visit, with scripts that fit its page", async (t) => {
+  const { site, stores, worker } = await start(t);
+  const oldScript = `/js/reader.${HASH.replace("0", "f")}.js`;
+  site.files[oldScript] = "An old script";
+  site.files["/formulas.js"] = "Version 1";
+  await worker.tell({ ...book("physics"), files: [oldScript, "/formulas.js", "/a.png"] });
+  site.files["/formulas.js"] = "Version 2";
+  site.requests();
+  // This time it opens at a chapter without formulas and pictures.
+  await worker.tell(book("physics"));
+  assert.equal(site.requests().includes("/a.png"), false);
+  assert.equal((await stores.addressesIn(STORE)).includes(oldScript), false);
+  site.isOnline = false;
+  assert.equal(await worker.load("/a.png", "image"), "File /a.png");
+  assert.equal(await worker.load("/formulas.js", "script"), "Version 2");
 });
 
 test("the page with the list is loaded again for another language, and after a week", async (t) => {

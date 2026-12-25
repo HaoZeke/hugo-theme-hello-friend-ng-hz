@@ -4,6 +4,15 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.21 to 4.22
+
+If your site has [`[params.offline]`](features.md#reading-offline), its readers can open the books they have opened again without a connection now, not only the articles. There is nothing to set. Put `offline: false` into the front matter of the reader's page if you do not want this.
+
+- **Your own `layouts/partials/offline.html` or `layouts/_default/offline.html`:** Copy it from the theme again. The first one tells the reader that the browser can keep its books, and the second one says which entries of the list are books.
+- **Your own translations:** The texts `offlineIntro`, `offlineList`, `offlineEmpty`, and `offlineRemove` in `i18n/` are about articles and books now, and `offlineBook` is new.
+
+---
+
 ## From Version 4.20 to 4.21
 
 There is nothing to set. If your site has its own copy of one of these, copy it from the theme again: `list.jsonfeed.json` and `rss.xml` in `layouts/_default/`, `layouts/home.jsonfeed.json`, and `layouts/partials/jsonfeed-item.html`.

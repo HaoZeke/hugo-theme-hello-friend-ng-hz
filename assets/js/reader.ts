@@ -2,6 +2,7 @@
 
 import { readAddress } from "./lib/reader/address.ts";
 import { loadBook } from "./lib/reader/book.ts";
+import { keepBook } from "./lib/reader/keep.ts";
 import { partOf } from "./lib/reader/parts.ts";
 import { readBook } from "./lib/reader/reading.ts";
 import { mountShelf } from "./lib/reader/shelf.ts";
@@ -19,6 +20,7 @@ if (shelf && frame) {
     delete document.documentElement.dataset.reading;
     partOf(shelf, "unknown").hidden = !name;
     mountShelf(shelf);
+    if (name) keepBook(name);
   }
 }
 
@@ -30,9 +32,11 @@ async function openBook(frame: HTMLElement, { dataset }: HTMLElement): Promise<v
   for (const link of frame.querySelectorAll<HTMLAnchorElement>("a[data-reader-posts]")) link.href = posts;
   try {
     if (!canUnzip() || !("popover" in HTMLElement.prototype)) throw new Error("It needs a newer browser.");
-    const book = await loadBook(requireSameOriginUrl(epub), name, trustedOrigins(frame.dataset.siteOrigin));
+    const address = requireSameOriginUrl(epub);
+    const book = await loadBook(address, name, trustedOrigins(frame.dataset.siteOrigin));
     frame.dataset.state = "open"; // The text can only be measured when it is shown.
     readBook(frame, book, name);
+    keepBook(name, title, { address, text: book.text });
   } catch (error) {
     frame.dataset.state = "failed";
     partOf(frame, "reason").textContent = error instanceof Error ? error.message : String(error);
