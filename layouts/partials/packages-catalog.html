@@ -308,12 +308,12 @@
       {{- range $pkg := $pkgs }}
       {{- if reflect.IsMap $pkg }}
       {{- $regURL := partial "inline/packages-catalog-url.html" $pkg.registry_url }}
-      <article class="pkg-row" role="listitem"
-               data-name="{{ $pkg.name | default "" | lower }}"
-               data-summary="{{ $pkg.summary | default "" | lower }}"
-               data-ecosystem="{{ printf "%v %v" ($eco.id | default "") ($eco.name | default "") | lower | strings.TrimSpace }}"
-               data-role="{{ $pkg.role | default "" | lower }}"
-               data-notes="{{ $pkg.notes | default "" | lower }}">
+      <div class="pkg-row" role="listitem"
+           data-name="{{ $pkg.name | default "" | lower }}"
+           data-summary="{{ $pkg.summary | default "" | lower }}"
+           data-ecosystem="{{ printf "%v %v" ($eco.id | default "") ($eco.name | default "") | lower | strings.TrimSpace }}"
+           data-role="{{ $pkg.role | default "" | lower }}"
+           data-notes="{{ $pkg.notes | default "" | lower }}">
         {{ $hPkgOpen }}
           {{- if $regURL -}}
             <a href="{{ $regURL }}"{{ if or (hasPrefix $regURL "https://") (hasPrefix $regURL "http://") }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $pkg.name }}</a>
@@ -341,7 +341,7 @@
         {{- with $pkg.notes }}
         <p class="pkg-row__notes">{{ . }}</p>
         {{- end }}
-      </article>
+      </div>
       {{- end }}
       {{- end }}
     </div>
@@ -532,11 +532,11 @@
               {{- if reflect.IsMap $pkg }}
               {{- $rRegURL := partial "inline/packages-catalog-url.html" $pkg.registry_url }}
               {{- $rHomeURL := partial "inline/packages-catalog-url.html" $pkg.homepage }}
-              <article class="pkg-row retired-reg__row" role="listitem"
-                       data-name="{{ $pkg.name | default "" | lower }}"
-                       data-summary="{{ $pkg.summary | default "" | lower }} {{ $reg.name | default "" | lower }}"
-                       data-ecosystem="{{ printf "retired %v %v" ($reg.id | default "") ($reg.name | default "") | lower | strings.TrimSpace }}"
-                       data-notes="{{ $pkg.last_touched_note | default "" | lower }}">
+              <div class="pkg-row retired-reg__row" role="listitem"
+                   data-name="{{ $pkg.name | default "" | lower }}"
+                   data-summary="{{ $pkg.summary | default "" | lower }} {{ $reg.name | default "" | lower }}"
+                   data-ecosystem="{{ printf "retired %v %v" ($reg.id | default "") ($reg.name | default "") | lower | strings.TrimSpace }}"
+                   data-notes="{{ $pkg.last_touched_note | default "" | lower }}">
                 {{ $hRetOpen }}
                   {{- if $rRegURL -}}
                     <a href="{{ $rRegURL }}"{{ if or (hasPrefix $rRegURL "https://") (hasPrefix $rRegURL "http://") }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $pkg.name }}</a>
@@ -559,7 +559,7 @@
                 {{- with $pkg.last_touched_note }}
                 <p class="pkg-row__notes">{{ . }}</p>
                 {{- end }}
-              </article>
+              </div>
               {{- end }}
               {{- end }}
             </div>
