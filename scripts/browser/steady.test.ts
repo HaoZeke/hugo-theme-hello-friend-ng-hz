@@ -115,10 +115,11 @@ for (const path of ["/", "/posts/", "/series/", "/categories/", "/tags/", "/stat
   });
 }
 
-// Pages that not every site has.
+// Pages that not every site has. The site is asked within the tests: Node takes a file as finished when
+// it waits for something between them and a pattern for their names has left out all of those before.
 for (const path of ["/about/", "/colophon/", "/read/", "/tools/"]) {
-  if (!(await isOnSite(path))) continue;
   test(`nothing on ${path} moves when the scripts come`, async (t) => {
+    if (!(await isOnSite(path))) return t.skip(`Not every site has ${path}`);
     await expectNoJump(t, path, [...HEADER, "#main-content", ".footer"]);
   });
 }
