@@ -1462,7 +1462,7 @@ jobs:
           # The theme writes only a few prefixes itself. All others come from Autoprefixer.
           prefixes() { grep -rhoE -- '-webkit-[a-z-]+:' "$1" | sort -u; }
           test -n "$(comm -13 <(prefixes assets/scss) <(prefixes "${css_files[0]}"))"
-          node scripts/check-site.ts exampleSite/public --sections=posts --strict-authors
-          node scripts/check-site.ts exampleSite/public-subpath --base-path=/blog --sections=posts --strict-authors
+          node scripts/check-site.ts exampleSite/public --sections=posts --strict-authors --require-alt
+          node scripts/check-site.ts exampleSite/public-subpath --base-path=/blog --sections=posts --strict-authors --require-alt
           node scripts/prepare-snapper.ts --help >/dev/null
           python3 scripts/check_post_code.py --help >/dev/null
