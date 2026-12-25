@@ -45,6 +45,8 @@ export interface Tab extends AnyTab {
   holdScripts(isHeld: (address: string) => boolean): Promise<() => Promise<void>>;
   /** Keeps all web fonts back. Returns a function that lets them come. A page has not loaded before that. */
   holdFonts(): Promise<() => Promise<void>>;
+  /** Runs the text of a script in the page, also when its content security policy lets no such script run. */
+  runScript(text: string): Promise<void>;
   /** Frees what no page needs any more. The browser does this now and then. */
   collectGarbage(): Promise<void>;
   /** Shows pages in the few colors that a reader has chosen for the whole computer. */
@@ -143,15 +145,16 @@ async function openTab(origin: string, send: Send, listeners: Map<string | undef
   // Only one tab has the real focus. This lets each one behave as if it had it.
   await call("Emulation.setFocusEmulationEnabled", { enabled: true });
 
-  const run: Tab["run"] = async (code, ...args) => {
+  const evaluate = async (expression: string): Promise<Fields> => {
     const { result, exceptionDetails } = await call("Runtime.evaluate", {
-      expression: `(${code})(...${JSON.stringify(args)})`,
+      expression,
       awaitPromise: true,
       returnByValue: true,
     });
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
     return result.value;
   };
+  const run: Tab["run"] = (code, ...args) => evaluate(`(${code})(...${JSON.stringify(args)})`);
   const until = waitIn(run);
 
   const hold = async (resourceType: "Font" | "Script", isHeld: (address: string) => boolean) => {
@@ -243,6 +246,7 @@ async function openTab(origin: string, send: Send, listeners: Map<string | undef
     },
     holdScripts: (isHeld) => hold("Script", isHeld),
     holdFonts: () => hold("Font", () => true),
+    runScript: evaluate,
     collectGarbage: () => call("HeapProfiler.collectGarbage"),
     reduceMotion: () =>
       call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }),
