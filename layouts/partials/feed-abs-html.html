@@ -22,6 +22,11 @@
 {{- end -}}
 {{- /* Strip XML 1.0 disallowed control characters (retain tab, LF, CR). */ -}}
 {{- $html = replaceRE `[\x00-\x08\x0B\x0C\x0E-\x1F]` "" $html -}}
+{{- /* Some services that read feeds leave quotations out, so a quotation at the top becomes a normal paragraph. */ -}}
+{{- /* A quotation with another inside cites somebody else and stays. \z is for a summary cut before the closing tag. */ -}}
+{{- if and $page ($page.Param "rss.quotedLead") -}}
+  {{- $html = replaceRE `\A\s*<blockquote>\s*((?:[^<]|<[^b]|<b[^l])*?)\s*(?:</blockquote>|\z)` "$1" $html -}}
+{{- end -}}
 {{- /* Without the theme's styles, every heading ends with a "#", and a line number runs into its code. */ -}}
 {{- $html = replaceRE `(?s)\s*<a class="heading-anchor"[^>]*>.*?</a>` "" $html -}}
 {{- $html = replaceRE `(?s)<span class="lnt?"[^>]*>.*?</span>` "" $html -}}
