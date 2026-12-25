@@ -422,7 +422,7 @@ doi: "10.5281/zenodo.1234567"
 
 The article shows it below the text, and [**Cite this page**](#bibtex-citation-box-cite-this-page) names it in place of the address and in the BibTeX entry. Reference managers read it in `<meta name="citation_doi">`, and other programs in `<link rel="cite-as">`, the JSON-LD, and the RSS feed.
 
-[Rogue Scholar](https://rogue-scholar.org/) is a free archive for blogs about science. It registers a DOI for each article and keeps the full text. For this it needs a feed with the full text, texts under CC BY, and [a short form](https://rogue-scholar.org/faq) that you fill in once.
+[Rogue Scholar](https://rogue-scholar.org/) is a free archive for blogs about science. It registers a DOI for each article and keeps the full text. For this it needs a feed with the full text, texts under CC BY, and [a short form](https://rogue-scholar.org/faq) that you fill in once. If your articles start with a quotation holding your own opening line, set [`quotedLead`](#json-feed-11--configurable-rss-paramsrss) before you fill in the form. Rogue Scholar leaves quotations out of the abstract.
 
 A part of your site can be a blog there as well, such as a category or a section: name the address of its page in the form. Only this part needs [CC BY](#the-license-of-an-article-license) and [a feed with the full text of all articles](#json-feed-11--configurable-rss-paramsrss) then.
 
@@ -1809,6 +1809,7 @@ Enable JSON Feed 1.1 (`layouts/home.jsonfeed.json`) alongside RSS (`layouts/_def
   sort = "publishDate" # "publishDate" (default), "date", or "lastmod"
   # fullText = false     # only a summary of every entry
   # fullTextItems = 20   # full text for the latest 20 entries of each feed, a summary for the others
+  # quotedLead = true    # send a quotation at the top of an article as a normal paragraph in feeds
 ```
 
 A single feed can have settings of its own. They stand in `rss` in the front matter of its page, such as `content/categories/research/_index.md`:
@@ -1819,6 +1820,13 @@ rss:
 ```
 
 A JSON feed has the full text of each entry, so it ends after the latest 20, or after as many as the site has for its RSS feeds (`services.rss.limit`). Without such a limit, a `fullTextItems` of 0 gives it every entry.
+
+Set `quotedLead = true` if your articles start with a quotation (`> ...`) holding your own opening line. Services such as [Rogue Scholar](https://rogue-scholar.org/) leave quotations out when reading feeds. With `quotedLead` on, RSS and JSON feeds send a quotation at the top as a normal paragraph, while your site's pages and other outputs stay as they are. Quotations further down, and one at the top with another inside, stay quotations. An article that starts with the words of somebody else can opt out in its front matter:
+
+```yaml
+rss:
+  quotedLead: false
+```
 
 - `layouts/_default/rss.xml` attaches `static/rss.xsl` for readable browser previews, emits full-text `<content:encoded>` alongside `<description>` (for the latest entries only if `fullTextItems` says how many, so that a site with hundreds of long posts can keep all of them in a small feed), filters the home feed to configured content sections (`content-sections.html`), sorts items by `publishDate`, `date`, or `lastmod` (also accepting `byDate` / `byLastmod`), and emits multi-author `<dc:creator>` elements.
 - A feed describes itself with the text of its page, up to the first heading, and the home feed with the `description` of the site.

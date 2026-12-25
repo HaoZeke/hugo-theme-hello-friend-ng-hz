@@ -502,6 +502,63 @@ jobs:
             assert.deepEqual(JSON.parse(read("posts/feed.json")).items.map(item => item.summary), ["Rain & snow.", "Text."]);
           ' "$site/public"
 
+      - name: Verify how feeds handle a quotation at the top of an article
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts"
+          # Writes a post with this name. The arguments are its lines.
+          post() {
+            printf '%s\n' '---' "title: $1" 'date: 2026-01-01' "${@:2}" > "$site/content/posts/$1.md"
+          }
+          rows="$(printf 'Row %s is about ice. ' {1..40})"
+          post short '---' '> Why it **broke** & how.' '' '## Background' '' 'It was old.' '' '> Quoted.'
+          post long '---' "> $rows" '' '## Background' '' 'It was old.'
+          post cut '---' '> Why it broke' '' '## Background' '' "$rows"
+          post plain '---' 'Why it broke.' '' '## Background' '' 'It was old.'
+          post own 'description: My own words.' '---' '> Why it broke.' '' 'It was old.'
+          post sum 'summary: In short.' '---' '> Why it broke.' '' 'It was old.'
+          post more '---' '> Why it broke.' '' "> [!NOTE]" "> $rows" '' '## Background' '' 'It was old.'
+          post stays 'rss: { quotedLead: false }' '---' '> Why it broke.' '' '## Background' '' 'It was old.'
+          post nested '---' '> She wrote:' '>' '> > It broke.' '>' '> And I agree.' '' 'It was old.'
+          # Builds the site into the folder named by its argument.
+          build() {
+            hugo --source "$site" --destination "$site/$1" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" \
+              > "$site/build.log"
+          }
+          printf '%s\n' 'baseURL = "https://example.com/"' 'outputs.home = ["html", "rss", "jsonfeed"]' > "$site/hugo.toml"
+          build without
+          echo 'params.rss.quotedLead = true' >> "$site/hugo.toml"
+          build with
+          node -e '
+            const { deepEqual, equal } = require("node:assert");
+            const read = name => require("node:fs").readFileSync(`${process.argv[1]}/${name}`, "utf8");
+            const start = html => html.replaceAll("&lt;", "<").trim().match(/^<?\w+/)[0];
+            // For each article, returns the first tag or word of its JSON feed text, RSS description, and RSS full text.
+            const starts = folder => {
+              const texts = JSON.parse(read(`${folder}/feed.json`)).items.map(item => [item.title, [start(item.content_html)]]);
+              const all = Object.fromEntries(texts);
+              for (const entry of read(`${folder}/index.xml`).split("<item ").slice(1)) {
+                const find = pattern => start(entry.match(pattern)[1]);
+                all[entry.match(/<title>(.*?)</)[1]].push(find(/<description>(.*?)<.description>/s), find(/<!\[CDATA\[(.*?)\]\]>/s));
+              }
+              return all;
+            };
+            const [p, quote] = ["<p", "<blockquote"].map(tag => [tag, tag, tag]);
+            const of = tags => ({ short: tags, long: tags, cut: tags, more: tags, plain: p });
+            const kept = { stays: quote, nested: quote };
+            deepEqual(starts("without"),
+              { ...of(quote), own: ["<blockquote", "My", "<blockquote"], sum: ["<blockquote", "In", "<blockquote"], ...kept });
+            deepEqual(starts("with"), { ...of(p), own: ["<p", "My", "<p"], sum: ["<p", "In", "<p"], ...kept });
+            const [{ content_html: html }] = JSON.parse(read("with/feed.json")).items.filter(item => item.title === "short");
+            equal(html.replace(/<h2.*?<.h2>/s, "").replace(/\s+/g, " ").trim(),
+              "<p>Why it <strong>broke</strong> &amp; how.</p> <p>It was old.</p> <blockquote> <p>Quoted.</p> </blockquote>");
+            // All pages of the site stay the same with and without quotedLead.
+            for (const name of Object.keys(starts("with"))) {
+              equal(read(`with/posts/${name}/index.html`), read(`without/posts/${name}/index.html`));
+            }
+          ' "$site"
+
       - name: Verify the settings of a single feed
         run: |
           set -euo pipefail
