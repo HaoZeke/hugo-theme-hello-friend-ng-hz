@@ -656,6 +656,7 @@ jobs:
           post plain '---' 'It was old.' '' 'And slow.'
           post list '---' '- It was old' '- And "slow."' '- So what?'
           post number '---' 'The first one[^1], and' 'the last one.[^1]' '' '[^1]: Of two.'
+          post space '---' 'The first one&nbsp;[^1], and [^1]' 'the last one&nbsp;[^1]' '' 'And slow.' '' '[^1]: Of two.'
           post code '---' 'It is short:' '' '```sh' 'true' '```' '' 'And fast.'
           post note '---' '> [!NOTE]' '> Of 2020.' '' 'It was old.'
           post bold '---' '**Then**' '' 'It was old.'
@@ -675,8 +676,8 @@ jobs:
             const wanted = {
               lead: "Why it broke & how.", heading: "It was old.", plain: "It was old. And slow.",
               list: "It was old. And “slow.” So what?", number: "The first one, and the last one.",
-              code: "It is short:", note: "It was old.", bold: "It was old.", org: "It was old",
-              own: "My own words.", bare: "Background", empty: "A site.",
+              space: "The first one, and the last one. And slow.", code: "It is short:", note: "It was old.",
+              bold: "It was old.", org: "It was old", own: "My own words.", bare: "Background", empty: "A site.",
               long: Array.from({ length: 101 }, (_, index) => 1000 + index).join(" ") + ".",
             };
             // What is left of a text where there is only room for so many characters.

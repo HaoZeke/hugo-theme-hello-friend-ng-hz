@@ -1,6 +1,6 @@
 // What a link leads to, in short: the start of another page of this site, or a part of a page.
 
-import { append, fragmentTarget, isShown } from "./dom.ts";
+import { append, FOOTNOTE_NUMBER, fragmentTarget, isShown, removeFootnoteNumbers } from "./dom.ts";
 import { addFormulaStyles } from "./formula-styles.ts";
 import { once } from "./once.ts";
 import { collapse, headingText } from "./text.ts";
@@ -40,7 +40,8 @@ const MEDIA = "img, svg, math, canvas";
 const LEFT_OUT = [
   "script, style, link, template, iframe, object, embed, audio, video, dialog, form",
   "button, select, textarea, input:not([disabled])",
-  '.heading-anchor, sup[id*="fnref"], .footnote-backref, .sidenote, .snapper-br',
+  ".heading-anchor, .footnote-backref, .sidenote, .snapper-br",
+  FOOTNOTE_NUMBER,
 ].join();
 /** What only the original may have: its ID, its references to others, and what scripts have added to it. */
 const NOT_COPIED = [
@@ -205,6 +206,7 @@ function sectionBelow(heading: Element): Element[] {
 function copyOf(block: Element, address: string): Node[] {
   if (block.matches(LEFT_OUT)) return [];
   const copy = document.importNode(block, true);
+  removeFootnoteNumbers(copy);
   for (const element of copy.querySelectorAll(LEFT_OUT)) element.remove();
   for (const element of [copy, ...copy.querySelectorAll("*")]) {
     if (element.closest("svg")) continue; // The parts of a drawing refer to each other.

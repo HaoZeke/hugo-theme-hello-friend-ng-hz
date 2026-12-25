@@ -1,6 +1,6 @@
 // What the command palette offers on the page it is opened on.
 
-import { byId, fragmentTarget, scrollBehavior } from "./dom.ts";
+import { byId, fragmentTarget, removeFootnoteNumbers, scrollBehavior } from "./dom.ts";
 import { headingText, wordsOf } from "./text.ts";
 import { sameOriginUrl } from "./urls.ts";
 
@@ -154,7 +154,7 @@ export function pageHeadings(): PaletteItem[] {
     const headings = ".post-content h2[id], .post-content h3[id], .post-content h4[id]";
     for (const heading of document.querySelectorAll<HTMLElement>(headings)) {
       const words = heading.cloneNode(true) as HTMLElement;
-      for (const number of words.querySelectorAll('sup[id*="fnref"]')) number.remove();
+      removeFootnoteNumbers(words);
       add(heading, words.textContent);
     }
   }
