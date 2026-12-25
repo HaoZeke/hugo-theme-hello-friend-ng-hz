@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.24.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.23.2..v4.24.0) - 2026-12-25
+#### Features
+- (**feeds**) extend a short JSON feed summary past the first heading - ([9838695](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9838695c83950fcce389ef6ff252a21a5ceeeed6)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**feeds**) send a quotation at the top of an article as a paragraph - ([1517e88](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/1517e88402b514d5fd4b26045331942085dcf47f)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**seo**) keep unclosed blocks out of page descriptions - ([e85db3b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e85db3b5f723bc97001688f5dbe4b582a5d0610f)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.23.2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.23.1..v4.23.2) - 2026-12-25
 #### Bug Fixes
 - (**covers**) draw the signs of a title so that they can be seen - ([768e304](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/768e304850fd4febb7ea4e28263f469d6436735e)) - [@HaoZeke](https://github.com/HaoZeke)
