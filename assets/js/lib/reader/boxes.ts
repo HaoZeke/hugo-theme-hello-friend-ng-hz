@@ -9,6 +9,11 @@ const BOXES = "figure, blockquote, .alert, .sidenote, .code-block[data-rows]";
 
 const isParted = (box: Element): boolean => partsOf(box).length > 1;
 
+/** Forgets which boxes are higher than a page. */
+export function freeBoxes(text: Element): void {
+  for (const box of text.querySelectorAll<HTMLElement>("[data-whole]")) delete box.dataset.whole;
+}
+
 /**
  * Tells the styles which boxes are higher than a page. To find out, a box begins a column for a moment. Safari
  * gets to know its height that way too. It would go by the height from before a change, and then cut a picture in

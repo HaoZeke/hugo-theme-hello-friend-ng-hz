@@ -508,6 +508,11 @@ const WINDOWS = [
   { width: 1280, height: 800 },
 ];
 
+/** Code of four to nine rows. */
+const CODE = [4, 5, 6, 7, 8, 9]
+  .map((rows) => `<div class="code-block" data-rows="${rows}"><pre><code>${"code\n".repeat(rows)}</code></pre></div>`)
+  .join("");
+
 /** Which boxes of a chapter have to be whole in one column. The styles tell it, by the size of the letters. */
 const findWhole = (): string[] => {
   const boxes = document.querySelectorAll<HTMLElement>(
@@ -519,32 +524,44 @@ const findWhole = (): string[] => {
   });
 };
 
-test("a chapter has the same pages whatever size its letters had before", async (t) => {
+test("a chapter has the same pages whatever size its letters or the window had before", async (t) => {
   if (!books.length) return skip(t, "book to read");
-  for (const { width, height } of WINDOWS) {
+  const checkWindow = async (width: number, height: number): Promise<void> => {
     const tab = await openTab(t, width, height);
     for (const { name, title } of books.slice(0, 2)) {
       await openBook(tab, name);
+      // Whether code stays whole depends on the size of the letters. Nobody opens the fold.
+      await tab.run(beginWith, `<details><summary>Code</summary>${CODE}</details>${CODE}`);
+      await tab.run(moveDown, 0);
       const { chapters } = await tab.run(findPlace);
       for (let chapter = 1; chapter <= chapters; chapter += 1) {
         await tab.run(settle, true);
         const whole = await tab.run(findWhole);
         const columns = await tab.run(findColumns);
+        const compare = async (change: string): Promise<void> => {
+          const look = `${width} x ${height}, "${title}", chapter ${chapter}, after ${change}`;
+          const others = (await tab.run(findWhole)).filter((box, index) => box !== whole[index]);
+          assert.deepEqual(others.slice(0, 3), [], look);
+          const moved = (await tab.run(findColumns)).filter(([, column], index) => column !== columns[index]?.[1]);
+          assert.deepEqual(moved.slice(0, 3), [], look);
+        };
         for (const size of [160, 220, 80]) {
           for (const next of [size, 100]) {
             await tab.run(chooseSize, next);
             await tab.run(settle);
           }
-          const look = `${width} px, "${title}", chapter ${chapter}, after ${size} %`;
-          const others = (await tab.run(findWhole)).filter((box, index) => box !== whole[index]);
-          assert.deepEqual(others.slice(0, 3), [], look);
-          const moved = (await tab.run(findColumns)).filter(([, column], index) => column !== columns[index]?.[1]);
-          assert.deepEqual(moved.slice(0, 3), [], look);
+          await compare(`${size} %`);
         }
+        await tab.resize(height, width);
+        await tab.run(settle);
+        await tab.resize(width, height);
+        await tab.run(settle);
+        await compare("a turn of the window");
         await tab.press("n");
       }
     }
-  }
+  };
+  await Promise.all([checkWindow(390, 844), checkWindow(844, 390), checkWindow(1280, 800)]);
 });
 
 test("a link keeps the focus when the letters get another size", async (t) => {

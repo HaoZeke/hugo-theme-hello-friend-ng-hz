@@ -4,8 +4,8 @@
 import { append } from "../dom.ts";
 import { fontWaiter } from "../fonts.ts";
 import { updateFormulas } from "../scroll-regions.ts";
-import { measureBoxes } from "./boxes.ts";
-import { keepHeadings } from "./headings.ts";
+import { freeBoxes, measureBoxes } from "./boxes.ts";
+import { freeHeadings, keepHeadings } from "./headings.ts";
 import { boxAt, type ChapterText, firstInView, reveal } from "./text.ts";
 
 /** A place in the text of a chapter, or one of its ends. */
@@ -248,13 +248,19 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   };
 
   /**
-   * Lets the browser find the styles of the text again. Some of them ask how many lines a page has room for.
-   * Firefox keeps those for a part of the text when the letters become smaller, unless the text was gone.
+   * Lets the browser lay the chapter out as if it had just come. Firefox and Safari keep some of the styles that
+   * ask how many lines a page has room for, and Safari goes by the place and the height that something had before.
    */
-  const renewStyles = (): void => {
+  const startAfresh = (): void => {
+    const isScrolled = ({ scrollLeft }: Element): boolean => scrollLeft !== 0;
+    const scrolled = [...box.querySelectorAll(".table-scroll, mjx-container")].filter(isScrolled);
+    const lefts = scrolled.map(({ scrollLeft }) => scrollLeft);
+    freeBoxes(box);
+    freeHeadings(box);
     box.style.display = "none";
-    void getComputedStyle(box).display; // The browser forgets the styles of what is in the text.
+    void box.offsetHeight; // The browser forgets the text.
     box.style.removeProperty("display");
+    for (const [index, part] of scrolled.entries()) part.scrollLeft = lefts[index] ?? 0;
   };
   /** Says what is whole on a page, and then how much a heading needs below it. */
   const keepTogether = (): void => {
@@ -263,7 +269,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   };
   const refresh = (): void => {
     const wasMoved = isMoved();
-    if (letters !== sizeOfLetters()) renewStyles();
+    if (letters !== sizeOfLetters() || size !== sizeOfView()) startAfresh();
     keepTogether();
     if (!wasMoved) return layOut();
     measure();
@@ -290,6 +296,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   for (const type of ["load", "error"]) box.addEventListener(type, refresh, { capture: true, signal });
   document.addEventListener("mathjax:typeset", refresh, { signal });
   const awaitFonts = fontWaiter(() => {
+    letters = ""; // These are others.
     updateFormulas(); // A formula can fit into its line now, or need a box to scroll in.
     refresh();
   }, signal);

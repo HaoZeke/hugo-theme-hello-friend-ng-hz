@@ -177,6 +177,13 @@ function keep({ style }: HTMLElement, { below, isWhole }: Hold): void {
   }
 }
 
+/** Forgets how the headings of a chapter stand. */
+export function freeHeadings(text: Element): void {
+  for (const { style } of text.querySelectorAll<HTMLElement>(ABOVE)) {
+    for (const name of ["--below", "--inside", "--after"]) style.removeProperty(name);
+  }
+}
+
 /** Keeps all headings of a chapter, whenever something in it has got another size. */
 export function keepHeadings(text: Element): void {
   const headings = [...text.querySelectorAll<HTMLElement>(ABOVE)];

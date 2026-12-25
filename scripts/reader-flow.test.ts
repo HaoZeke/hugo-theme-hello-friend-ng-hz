@@ -80,28 +80,53 @@ test("larger letters make more pages, and the first words in view stay there", (
   assert.equal(flow.place(), 50);
 });
 
-test("the text is gone for a moment when its letters have another size, so that Firefox renews its styles", (t) => {
-  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
-  const { text: box } = frameOf();
-  const styleOf = getComputedStyle;
-  let wasGone = false;
-  Object.assign(globalThis, {
-    getComputedStyle(element: Element, pseudo?: string) {
-      if (element === box && box.style.display === "none") wasGone = true;
-      return styleOf(element, pseudo);
+test("a chapter is laid out afresh when its letters or its pages have another size", (t) => {
+  const { flow, text } = openFlow(t, "pages", `<h2>A title</h2><blockquote>${linesOf(23)}</blockquote>`);
+  const { view, text: box } = frameOf();
+  const [title, quote] = [find("h2", box), find("blockquote", box)];
+  /** Whether the browser had to lay the page out without the text, and without what the reader had found out. */
+  let isAfresh = false;
+  Object.defineProperty(box, "offsetHeight", {
+    get() {
+      assert.equal(box.style.display, "none");
+      isAfresh = !quote.dataset.whole && !title.style.getPropertyValue("--below");
+      return 0;
     },
   });
+  const refresh = (): boolean => {
+    isAfresh = false;
+    quote.dataset.whole = "no";
+    title.style.setProperty("--below", "7px");
+    flow.refresh();
+    assert.equal(box.style.display, "", "the text is there again");
+    assert.deepEqual([flow.page()?.at, flow.place()], [2, 117]);
+    return isAfresh;
+  };
   flow.open(text, 117);
-  flow.refresh();
-  assert.equal(wasGone, false, "the letters have the same size");
+  assert.equal(refresh(), false, "everything has the same size");
+  box.style.fontSize = "30px";
+  assert.equal(refresh(), true, "the letters are larger");
+  assert.equal(refresh(), false);
+  Object.defineProperty(view, "clientHeight", { value: view.clientHeight + 1 });
+  assert.equal(refresh(), true, "the pages are higher");
+  assert.equal(refresh(), false);
+});
+
+test("a wide table stays where the reader has scrolled it when the chapter is laid out afresh", (t) => {
+  const { flow, text } = openFlow(t, "pages", `<div class="table-scroll">${linesOf(3)}</div>`);
+  const { text: box } = frameOf();
+  const table = find(".table-scroll", box);
+  Object.defineProperty(box, "offsetHeight", {
+    get() {
+      table.scrollLeft = 0; // A browser forgets it when the table is gone.
+      return 0;
+    },
+  });
+  flow.open(text, "start");
+  table.scrollLeft = 40;
   box.style.fontSize = "30px";
   flow.refresh();
-  assert.equal(wasGone, true);
-  assert.equal(box.style.display, "", "the text is there again");
-  assert.deepEqual([flow.page()?.at, flow.place()], [2, 117]);
-  wasGone = false;
-  flow.refresh();
-  assert.equal(wasGone, false);
+  assert.equal(table.scrollLeft, 40);
 });
 
 test("the pages are counted again when something in the text has got another size", (t) => {
