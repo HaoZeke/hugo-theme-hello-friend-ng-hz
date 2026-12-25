@@ -240,10 +240,11 @@ test("# lists the sections of the page, and Enter goes to one", async (t) => {
 
 test("the sections of a page without a table of contents have no numbers of footnotes", async (t) => {
   const number = '<sup id="fnref:1"><a href="#fn:1" class="footnote-ref">1</a></sup>';
-  const headings = `<h2 id="ice">Ice${number} #</h2><h3 id="c-sharp">C#</h3>`;
+  const tied = `&nbsp;<span class="footnote-tie">${number.replaceAll("1", "2")}:</span>`;
+  const headings = `<h2 id="ice">Ice${number} #</h2><h2 id="snow">Snow${tied} Light ice</h2><h3 id="c-sharp">C#</h3>`;
   await openSite(t, { markup: `<div class="post-content">${headings}</div>` });
-  await search("#", "2 sections on this page");
-  assert.deepEqual(titles(), ["Ice", "C#"]);
+  await search("#", "3 sections on this page");
+  assert.deepEqual(titles(), ["Ice", "Snow: Light ice", "C#"]);
   assert.equal(find("#ice").textContent, "Ice1 #");
 });
 

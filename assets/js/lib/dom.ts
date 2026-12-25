@@ -27,6 +27,18 @@ export function isText(node: Node): node is Text {
   return node.nodeType === Node.TEXT_NODE;
 }
 
+/** The number of a footnote in a text. */
+export const FOOTNOTE_NUMBER = 'sup[id*="fnref"]';
+
+/** Takes the numbers of footnotes out of a copy of a text, with the spaces that stand before them. */
+export function removeFootnoteNumbers(copy: Element): void {
+  for (const number of copy.querySelectorAll(FOOTNOTE_NUMBER)) {
+    const before = (number.closest(".footnote-tie") ?? number).previousSibling;
+    if (before && isText(before)) before.data = before.data.trimEnd();
+    number.remove();
+  }
+}
+
 /** Whether an element has a place on the page. It has none in a closed <details>, for example. */
 export function isShown(element: Element): boolean {
   return element.checkVisibility?.() ?? element.getClientRects().length > 0;
