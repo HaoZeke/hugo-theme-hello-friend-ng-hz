@@ -672,8 +672,8 @@ def _read_series_page(html_file: Path, fallback_title: str, *, base_path: str = 
     return title, parts
 
 
-def discover_series(site_root: Path, series_query: str, *, base_path: str = "") -> tuple[str, list[str]]:
-    """Read a built /series/<slug>/index.html page by slug or title."""
+def _find_series_page(site_root: Path, series_query: str, *, base_path: str = "") -> Path:
+    """Find a built /series/<slug>/index.html page by slug or title."""
     cleaned = urllib.parse.unquote(series_query).strip("/")
     series_path = f"/series/{cleaned}/"
     try:
@@ -681,7 +681,7 @@ def discover_series(site_root: Path, series_query: str, *, base_path: str = "") 
     except ValueError:
         html_file = None
     if html_file is not None and html_file.is_file():
-        return _read_series_page(html_file, cleaned, base_path=base_path)
+        return html_file
 
     needle = " ".join(series_query.split()).casefold()
     for slug in list_all_series(site_root):
@@ -689,13 +689,19 @@ def discover_series(site_root: Path, series_query: str, *, base_path: str = "") 
         if not cand.is_file():
             continue
         try:
-            title, parts = _read_series_page(cand, slug, base_path=base_path)
+            title, _ = _read_series_page(cand, slug, base_path=base_path)
         except ValueError:
             continue
         if slug.casefold() == needle or title.casefold() == needle:
-            return title, parts
+            return cand
 
     raise FileNotFoundError(f"Series not found for {series_query!r} under {site_root / 'series'}")
+
+
+def discover_series(site_root: Path, series_query: str, *, base_path: str = "") -> tuple[str, list[str]]:
+    """Read the title and the posts of a series, which has this slug or title."""
+    html_file = _find_series_page(site_root, series_query, base_path=base_path)
+    return _read_series_page(html_file, html_file.parent.name, base_path=base_path)
 
 
 def _is_alias_redirect(html_file: Path) -> bool:
