@@ -100,9 +100,11 @@ jobs:
           set -euo pipefail
           bash scripts/build-pagefind.sh exampleSite/public --force-language en
 
-      - name: Build EPUB 3 series books for exampleSite
+      - name: Build EPUB 3 series books for exampleSite, with covers
         run: |
           set -euo pipefail
+          node scripts/draw-covers.ts exampleSite/public
+          node scripts/draw-covers.ts exampleSite/public-subpath
           python3 scripts/build_epub.py --site exampleSite/public --all-series --out-dir exampleSite/public/epub
           python3 scripts/build_epub.py --site exampleSite/public-subpath --base-path /blog --all-series --out-dir exampleSite/public-subpath/epub
 
@@ -231,6 +233,8 @@ jobs:
           while read -r link; do test -s "$site/public$link"; done < "$site/links.txt"
           # Without a page for reading, nothing leads to one.
           if grep -rF '?book=' "$site/public"; then exit 1; fi
+          # No page asks for a cover before the settings do.
+          if grep -rF --include='*.html' -e 'data-draw' -e 'series-cover' "$site/public"; then exit 1; fi
           # With one, every book stands on its shelf, and each series leads to it.
           printf '%s\n' '---' 'title: Read' 'layout: reader' '---' > "$site/content/read.md"
           hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
@@ -239,6 +243,44 @@ jobs:
           grep -oE '\?book=[^"&]+' "$shelf" | sort -u > "$site/books.txt"
           test "$(wc -l < "$site/books.txt")" -eq "$pages"
           grep -oE '\?book=[^"&]+' "$site/public/series/index.html" | sort -u | diff - "$site/books.txt"
+
+      - name: Verify the covers that a site asks for
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts" "$site/static/images"
+          for name in 'Ice' 'C#' '入門'; do
+            printf '%s\n' '---' "title: '$name'" 'date: 2026-01-01' "series: ['$name']" '---' 'Some text.' > "$site/content/posts/$name.md"
+          done
+          printf '%s\n' '---' 'title: Read' 'layout: reader' '---' > "$site/content/read.md"
+          cp exampleSite/public/epub/series-hugo-101.png "$site/static/images/ice.png"
+          # Builds the site with these settings.
+          build() {
+            printf '%s\n' 'baseURL = "https://example.com/blog/"' 'taxonomies.series = "series"' "$@" > "$site/hugo.toml"
+            rm -rf "$site/public"
+            hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" --quiet
+          }
+          books() { python3 scripts/build_epub.py --site "$site/public" --base-path /blog --all-series --out-dir "$site/public/epub"; }
+          # Lists the files with this ending that the shelf names, without the ending.
+          names() { grep -oE "/blog/epub/series-[^\"]+\.$1" "$site/public/read/index.html" | sed "s/\.$1$//" | sort -u; }
+          build 'params.epub.covers = true'
+          test "$(names svg | wc -l)" -eq 3
+          diff <(names svg) <(names epub)
+          # Literata has no letters for one of the titles. The command says so, and the book is not written without its cover.
+          if node scripts/draw-covers.ts "$site/public" 2> "$site/mistakes.txt"; then exit 1; fi
+          cat "$site/mistakes.txt"
+          test "$(grep -c 'The fonts have no letter for' "$site/mistakes.txt")" -eq "$(wc -l < "$site/mistakes.txt")"
+          if books; then exit 1; fi
+          # A book can have a picture of the site as its cover, with a text of its own or none.
+          other="$site/public/series/入門/index.html"
+          key="$(sed -nE 's|.*src="/blog/epub/series-([^"]+)\.svg".*|\1|p' "$other")"
+          build '[params.epub.covers]' 'ice = { image = "/images/ice.png", caption = "Ice on *a lake*." }' \
+            "$key = { image = \"/images/ice.png\", caption = \"\" }"
+          node scripts/draw-covers.ts "$site/public"
+          books
+          grep -F 'src="/blog/images/ice.png"' "$other"
+          if grep -F '<figcaption' "$other"; then exit 1; fi
+          grep -F 'Ice on <em>a lake</em>.' "$site/public/series/ice/index.html"
 
       - name: Verify that pictures and charts state their size
         run: |
@@ -1248,6 +1290,15 @@ jobs:
           test -s exampleSite/public/epub/series-getting-started.epub
           test -s exampleSite/public-subpath/epub/series-hugo-101.epub
           test -s exampleSite/public-subpath/epub/series-getting-started.epub
+          # Both sites have the same posts, so they have the same covers. Those in the settings are not alike.
+          for name in hugo-101 getting-started; do
+            cmp "exampleSite/public/epub/series-$name.svg" "exampleSite/public-subpath/epub/series-$name.svg"
+            test -s "exampleSite/public/epub/series-$name.png"
+            grep -Eq "<img src=\"?/epub/series-$name\.svg" exampleSite/public/read/index.html
+            grep -Eq "<img src=\"?/blog/epub/series-$name\.svg" "exampleSite/public-subpath/series/$name/index.html"
+          done
+          grep -q 'The cover itself, again and again' exampleSite/public/series/hugo-101/index.html
+          grep -q 'Waves made of the sentences' exampleSite/public/series/getting-started/index.html
           grep -q '/epub/series-hugo-101.epub' exampleSite/public/series/hugo-101/index.html
           grep -q '/epub/series-hugo-101.epub' exampleSite/public/series/index.html
           grep -q '/epub/series-hugo-101.epub' exampleSite/public/posts/2014/04/getting-started-with-hugo/index.html

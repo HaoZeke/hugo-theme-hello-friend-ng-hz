@@ -85,7 +85,7 @@ jobs:
   check:
     name: Node.js ${{ matrix.node }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -179,6 +179,7 @@ jobs:
           set -euo pipefail
           hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --minify --gc
           node scripts/encode-site-data.ts exampleSite/public data/write-access.json
+          node scripts/draw-covers.ts exampleSite/public
           node scripts/write-markdown.ts exampleSite/public
           python3 scripts/build_epub.py --site exampleSite/public --all-series --out-dir exampleSite/public/epub
           node scripts/prepare-snapper.ts exampleSite/public --wasm scripts/test-support/snapper
@@ -190,7 +191,7 @@ jobs:
       - name: Read the packed data files with the script that the pages name
         run: SITE=exampleSite/public npm run test:packed-files
 
-      - name: Build exampleSite with DocSearch, Pagefind and only JSON data files
+      - name: Build exampleSite with DocSearch, Pagefind, only JSON data files, and books without covers
         env:
           HUGO_ENVIRONMENT: production
           HUGO_PARAMS_SEARCH_BACKEND: docsearch
@@ -198,6 +199,7 @@ jobs:
           HUGO_PARAMS_ALGOLIA_APPID: EXAMPLE
           HUGO_PARAMS_ALGOLIA_INDEXNAME: posts
           HUGO_PARAMS_ALGOLIA_APIKEY: example
+          HUGO_PARAMS_EPUB_COVERS: '{"enabled": false}'
           HUGO_PARAMS_SNAPPER_DEFAULT: "on"
         run: |
           set -euo pipefail
@@ -297,6 +299,7 @@ jobs:
         run: |
           set -euo pipefail
           hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --minify --gc
+          node scripts/draw-covers.ts exampleSite/public
           python3 scripts/build_epub.py --site exampleSite/public --all-series --out-dir exampleSite/public/epub
           node scripts/prepare-snapper.ts exampleSite/public --wasm scripts/test-support/snapper
 
