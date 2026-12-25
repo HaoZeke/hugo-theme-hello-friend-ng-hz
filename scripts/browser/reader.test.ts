@@ -226,7 +226,7 @@ const findLastEntry = (): string => {
 const isAtHeading = (id: string): boolean =>
   document.activeElement?.id === id && window.isInView(document.activeElement);
 
-/** The words in the titles on the shelf that are cut in two, although a cover has room for as many letters. */
+/** The words in the titles on the shelf that are cut in two, although a row has room for as many letters. */
 const findCutWords = (): string[] => {
   const range = document.createRange();
   return [...document.querySelectorAll(".reader-book__title")].flatMap(({ firstChild: title }) =>
@@ -243,11 +243,16 @@ const findCutWords = (): string[] => {
 
 test("the titles on the shelf are cut only between words", async (t) => {
   if (!books.length) return skip(t, "book to read");
+  const writeLongWord = (): void => {
+    for (const title of document.querySelectorAll(".reader-book__title")) title.textContent = "Documentation";
+  };
   for (const width of [1280, 390, 320]) {
     const tab = await openTab(t, width);
     await tab.go("/read/");
     await tab.run(settle);
     assert.deepEqual(await tab.run(findCutWords), [], `${width} px`);
+    await tab.run(writeLongWord);
+    assert.deepEqual(await tab.run(findCutWords), [], `${width} px, with a long word`);
   }
 });
 
