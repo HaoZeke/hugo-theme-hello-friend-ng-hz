@@ -797,6 +797,72 @@ A series whose page has a text, in `content/series/hugo-101/_index.md`, gives it
 
 The book of `/series/hugo-101/` is called `series-hugo-101.epub`. A folder name with anything but unaccented letters, digits, and `._+-` also gets a short hash (`/series/c#/` becomes `series-c-951a4d36.epub`), so that no two series share a book.
 
+### Covers for the Books (`[params.epub.covers]`)
+
+A command draws a cover for every book, from its title, its authors, and its posts. Many of the drawings have a part for each post. The cover is on the page of the series, on [the shelf](#reading-the-books-in-the-browser-layout-reader), and in the EPUB. The same posts bring the same bytes on every computer, so there is no picture to keep in the repository.
+
+```toml
+[params.epub]
+  enabled = true
+  covers = true # waves made of the sentences of each book
+```
+
+A table gives a book another drawing, other colors, or a picture of your own. It knows the book by the name of its file, without `series-` and `.epub`:
+
+```toml
+[params.epub.covers]
+  hugo-101 = { drawing = "arches", colors = "petrol" }
+  "c++-by-example" = { drawing = "squares", seed = 29 }
+  my-travels = { image = "/images/harbor.jpg", caption = "The harbor in May." }
+```
+
+| Setting | What it does |
+| :--- | :--- |
+| `drawing` | One of the drawings below. Without it, the cover has `sentences` |
+| `colors` | `night`, `petrol`, `wine`, `forest`, `plum`, `graphite`, and `brick` are dark. `ochre`, `sand`, `bone`, `sage`, `sky`, and `rose` are light. Without it, the name of the book chooses |
+| `seed` | Another number makes other `patterns` and `squares` |
+| `caption` | The text beside the cover on the page of the series. Each drawing has one, in the `cover*` keys of `i18n/en.toml`. `""` leaves it out |
+| `image` | A picture of your site instead of a drawing. E-readers need a PNG or a JPEG. A cover is one and a half times as high as wide, and a picture with other sides is cut to that |
+
+| Drawing | What it shows |
+| :--- | :--- |
+| `sentences` | Waves. The longer a sentence of the posts, the higher they rise |
+| `bridge` | A bridge whose pylons have a cable on either side for every post |
+| `layers` | The layers of a keyboard, one for every post |
+| `letter-pairs` | The home row of Colemak. The wider an arc, the more often one letter follows the other in the posts |
+| `moons` | The moons of a month. A post came out under each of the colored ones |
+| `punched-card` | A punched card with the title, and one card for every post |
+| `strokes` | The three strokes that begin a comment for Doxygen. The longer a post, the more lines they have |
+| `sun` | A sun with a ray for every post, as long as it takes to read |
+| `copies` | The cover itself, again and again |
+| `patterns` | What becomes of two substances that react and spread (Gray and Scott) |
+| `squares` | A line through some points, and the squares that it makes as small as possible |
+| `arches` | Arches, one behind the other |
+| `beliefs` | What is known about the share of water on a globe, before the first toss and after each of nine |
+| `compass` | The winds of an old sea chart, and the lines between them |
+| `envelope` | A sealed letter whose flap is made of straight lines |
+| `hypercube` | A network in which every machine has six neighbors, and a way through it |
+| `leaves` | An open book, seen from above |
+| `snowflakes` | Snowflakes of Koch, one in the other |
+| `tilde` | A tilde, the short name of the home folder |
+| `tunnel` | A tunnel to another machine |
+| `valleys` | The energy surface of Müller and Brown, and the path between two of its valleys |
+
+Run the command before `build_epub.py`:
+
+```bash
+hugo
+node themes/hello-friend-ng-hz/scripts/draw-covers.ts public
+python3 themes/hello-friend-ng-hz/scripts/build_epub.py \
+  --site public --all-series --out-dir public/epub
+```
+
+- **Packages:** It needs Node.js 22.18 or newer, `parse5`, and `@resvg/resvg-wasm`, which can be in the `node_modules` of your site. The theme is tested with version 2.6.2 of `@resvg/resvg-wasm`. Another version may draw other pictures, so keep it in your lock file.
+- **Order:** Run it after `hugo`, and before the commands that [change the text of the pages](#preparing-the-pages-after-the-build). `build_epub.py` makes no book whose cover is missing. `hugo server` shows your own pictures, but no drawings.
+- **Files:** A drawing is an SVG next to the EPUB, about 7 KB over the wire, and a PNG of 1600 x 2400 pixels, which goes into the book because few e-readers show an SVG.
+- **Letters:** The titles have [Literata](https://github.com/googlefonts/literata), with its Latin, Greek, and Cyrillic letters. `--font fonts/NotoSerifJP.ttf` adds those of another font. The letters are shapes in the drawing, so nobody has to load a font for them.
+- **Your own drawing:** Each one is a module in `scripts/lib/covers/drawings/`. It gets the book, the colors, and numbers of chance that stay the same, and returns the shapes.
+
 ### Reading the Books in the Browser (`layout: "reader"`)
 
 The books can also be read on the site itself, as on an e-reader. This needs `[params.epub]`, the files that `build_epub.py` makes, and one page, `content/read.md`:
@@ -811,7 +877,7 @@ description: "Read each series as a book in the browser, or download it as an EP
 Every series on this site is also a book.
 ```
 
-The page is a shelf with the book of every series, and a book opens in the same place. As soon as the page exists, `/series/` links to the shelf, and every series and every post in one gets a **Read** pill beside **EPUB**. The pill of a post opens the book at this post. Without the page, nothing of this appears.
+The page is a shelf with the book of every series and its [cover](#covers-for-the-books-paramsepubcovers), and a book opens in the same place. As soon as the page exists, `/series/` links to the shelf, and every series and every post in one gets a **Read** pill beside **EPUB**. The pill of a post opens the book at this post. Without the page, nothing of this appears.
 
 - **Pages or one long text:** A wide window shows two pages side by side. The arrow keys, Page Up, Page Down, the space bar, the wheel, a swipe, a tap beside the text, and the buttons below it turn the page. A slider leads to any place in the book. A heading, a caption, and the title of a fold or a note stay on one page with the first lines below them, unless the page is too low for that. A figure, a short quote or note, and code of less than ten lines stay in one piece, unless they are higher than a page.
 - **Reading options:** The size of the text (80 % to 220 %), the font, the space between lines, their length and alignment, hyphens, and the dark theme.

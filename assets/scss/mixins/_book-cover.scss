@@ -1,0 +1,33 @@
+// The cover of a book, with the fold beside its spine. Include it after the declarations of a rule: it
+// has nested rules, and Sass would move declarations that follow them.
+@mixin book-cover {
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  border-radius: 0.15rem 0.45rem 0.45rem 0.15rem;
+  box-shadow: var(--shadow-sm);
+
+  img {
+    position: absolute;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+  }
+
+  // The edge separates a cover from a page that has about the same color.
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      rgb(0 0 0 / 28%),
+      rgb(255 255 255 / 12%) 0.3rem,
+      transparent 0.55rem
+    );
+    border: 1px solid light-dark(rgb(0 0 0 / 14%), rgb(255 255 255 / 20%));
+    border-radius: inherit;
+    pointer-events: none;
+  }
+}

@@ -121,6 +121,14 @@ end subroutine</code></pre>
     )
 
 
+def _show_cover(root: Path, src: str) -> None:
+    """Put a cover on the page of the series, as the theme does."""
+    page = root / "series" / "fortran-python" / "index.html"
+    figure = f'<figure class="series-cover"><a href="/read/?book=fortran-python"><img src="{src}" alt=""></a></figure>'
+    page.write_text(page.read_text(encoding="utf-8").replace("<ol>", f"{figure}<ol>"), encoding="utf-8")
+
+
+OPF = "{http://www.idpf.org/2007/opf}"
 XHTML = "{http://www.w3.org/1999/xhtml}"
 SVG = "{http://www.w3.org/2000/svg}"
 MATHML = "{http://www.w3.org/1998/Math/MathML}"
@@ -384,6 +392,78 @@ class TestBuildEpub(unittest.TestCase):
             rc = build_epub.main(["--site", str(root), "--all-series", "--out-dir", str(out_dir)])
             self.assertEqual(rc, 0)
             self.assertTrue((out_dir / "series-fortran-python.epub").is_file())
+
+    def test_the_cover_of_a_series_is_the_cover_of_its_book(self) -> None:
+        drawing = SAMPLE_PNG + b"cover"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "public"
+            out = root / "epub" / "series-fortran-python.epub"
+            _write_site(root)
+            _show_cover(root, "/epub/series-fortran-python.svg")
+            out.parent.mkdir()
+            out.with_suffix(".svg").write_text(f'<svg xmlns="{SVG[1:-1]}"/>', encoding="utf-8")
+            out.with_suffix(".png").write_bytes(drawing)
+            code = build_epub.main(["--site", str(root), "--all-series", "--out-dir", str(out.parent)])
+            self.assertEqual(code, 0)
+            with zipfile.ZipFile(out) as zf:
+                names = [name.removeprefix("OEBPS/") for name in zf.namelist()]
+                self.assertEqual(zf.read(f"OEBPS/{names[-1]}"), drawing)
+            book = _read_book(out)
+
+        # The reader of the site loads a book up to its last chapter, so the cover does not make it wait.
+        self.assertEqual(names[names.index("ch02.xhtml") + 1], "cover.xhtml")
+        items = {item.get("href"): item for item in book["content.opf"].iter(f"{OPF}item")}
+        self.assertEqual(
+            {href: item.get("media-type") for href, item in items.items() if item.get("properties") == "cover-image"},
+            {names[-1]: "image/png"},
+        )
+        named = [meta.get("content") for meta in book["content.opf"].iter(f"{OPF}meta") if meta.get("name") == "cover"]
+        self.assertEqual(named, [items[names[-1]].get("id")])
+        spine = [(part.get("idref"), part.get("linear")) for part in book["content.opf"].iter(f"{OPF}itemref")]
+        self.assertEqual(spine, [(items["cover.xhtml"].get("id"), "no"), ("ch01", None), ("ch02", None)])
+
+        pictures = [(img.get("src"), img.get("alt")) for img in book["cover.xhtml"].iter(f"{XHTML}img")]
+        self.assertEqual(pictures, [(names[-1], "Cover of Bridging Fortran & Python")])
+        kind = "{http://www.idpf.org/2007/ops}type"
+        landmarks = next(nav for nav in book["nav.xhtml"].iter(f"{XHTML}nav") if nav.get(kind) == "landmarks")
+        self.assertEqual(
+            [(a.get(kind), a.get("href")) for a in landmarks.iter(f"{XHTML}a")],
+            [("cover", "cover.xhtml"), ("bodymatter", "ch01.xhtml")],
+        )
+
+    def test_a_cover_can_be_any_picture_of_the_site(self) -> None:
+        for src in (
+            "../../images/my%20cover.jpg",
+            "/blog/images/my%20cover.jpg?v=2",
+            "https://example.com/blog/images/my%20cover.jpg",
+        ):
+            with self.subTest(src=src), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp) / "public"
+                out = Path(tmp) / "book.epub"
+                _write_site(root)
+                _show_cover(root, src)
+                (root / "images").mkdir()
+                (root / "images" / "my cover.jpg").write_bytes(b"a photo")
+                series = ["--series", "fortran-python", "--out", str(out)]
+                self.assertEqual(build_epub.main(["--site", str(root), "--base-path", "/blog", *series]), 0)
+                with zipfile.ZipFile(out) as zf:
+                    self.assertEqual(zf.read(zf.namelist()[-1]), b"a photo")
+                items = _read_book(out)["content.opf"].iter(f"{OPF}item")
+                covers = [item.get("media-type") for item in items if item.get("properties") == "cover-image"]
+                self.assertEqual(covers, ["image/jpeg"])
+
+    def test_a_book_is_not_written_without_the_cover_that_the_site_shows(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "public"
+            out = Path(tmp) / "book.epub"
+            _write_site(root)
+            _show_cover(root, "/epub/series-fortran-python.svg")
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                code = build_epub.main(["--site", str(root), "--series", "fortran-python", "--out", str(out)])
+            self.assertEqual(code, 1)
+            self.assertIn("no picture for the cover /epub/series-fortran-python.svg", stderr.getvalue())
+            self.assertFalse(out.exists())
 
     def test_discover_series_by_title_and_safe_filename(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

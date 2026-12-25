@@ -24,7 +24,7 @@ export function findPackage(path: string): string {
       // It can still be in the other one.
     }
   }
-  const name = path.replace(/\/.*/, "");
+  const [name] = /^(?:@[^/]*\/)?[^/]*/.exec(path) ?? [path];
   throw new Error(`Missing \`${name}\` dependency. Install it (\`npm i -D ${name}\`) or include it in NODE_PATH.`);
 }
 

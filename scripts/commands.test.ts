@@ -8,7 +8,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { messageOf, runCommand, sectionsIn, siteFolder, wholeNumber } from "./lib/command.ts";
 import { filesIn, replaceFile } from "./lib/files.ts";
-import { decodeEntities, loadParser } from "./lib/html.ts";
+import { decodeEntities, findPackage, loadParser } from "./lib/html.ts";
 import { readText } from "./lib/response.ts";
 import { folderWith } from "./test-support/folder.ts";
 
@@ -121,6 +121,8 @@ test("the HTML parser is found next to a script, in the folder of the site, and 
   assert.equal(run(site, "").stdout, "function\n");
   assert.equal(run(theme, packages).stdout, "function\n");
   assert.match(run(theme, "").stderr, /Missing `parse5` dependency/);
+  assert.throws(() => findPackage("missing/file.js"), /^Error: Missing `missing` dependency\. Install it \(`npm i -D/);
+  assert.throws(() => findPackage("@nobody/missing/file.js"), /^Error: Missing `@nobody\/missing` dependency/);
 });
 
 test("no more than the limit is read from an answer", async () => {

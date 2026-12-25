@@ -127,7 +127,8 @@ function readOutline(texts: ReadonlyMap<string, string>): Outline | undefined {
     title: valuesOf("title")[0] ?? "",
     authors: valuesOf("creator"),
     contents,
-    chapters: [...document.querySelectorAll("spine > itemref")]
+    // What is not linear, such as the page with the cover, stands outside of the text.
+    chapters: [...document.querySelectorAll('spine > itemref:not([linear="no"])')]
       .map((part) => fileOf(items.find((item) => item.getAttribute("id") === part.getAttribute("idref"))))
       .filter((chapter) => chapter && chapter !== contents),
   };

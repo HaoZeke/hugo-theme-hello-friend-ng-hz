@@ -299,6 +299,15 @@ img {
   height: auto;
 }
 
+.cover {
+  margin: 0;
+  text-align: center;
+}
+
+.cover img {
+  max-height: 100vh;
+}
+
 figcaption {
   font-size: 0.85em;
   color: #444;
@@ -749,6 +758,18 @@ def find_description(site_root: Path, series_query: str, *, base_path: str = "")
     return tags.get("og:description") or tags.get("description") or None
 
 
+def find_cover(site_root: Path, series_query: str, *, base_path: str = "") -> str:
+    """Return the address of the cover that the page of a series shows, or an empty string."""
+    html_file = _find_series_page(site_root, series_query, base_path=base_path)
+    for figure in parse_html(html_file.read_text(encoding="utf-8")).iter_elements():
+        if "series-cover" not in figure.classes():
+            continue
+        for el in figure.iter_elements():
+            if el.tag == "img" and el.attr("src"):
+                return urllib.parse.urljoin(f"/series/{html_file.parent.name}/", (el.attr("src") or "").strip())
+    return ""
+
+
 @dataclasses.dataclass
 class BundledAsset:
     zip_path: str
@@ -829,6 +850,15 @@ class AssetRegistry:
                 )
             )
         return rel_href
+
+
+def _add_cover(assets: AssetRegistry, src: str, base_origin: str) -> str:
+    """Pack the picture for a cover. Few e-readers show an SVG, so draw-covers.ts writes a PNG beside each one."""
+    for address in (re.sub(r"\.svg(?=[?#]|$)", ".png", src), src):
+        href = assets.add_image(address, "/", base_origin)
+        if href:
+            return href
+    raise ValueError(f"The site has no picture for the cover {src}. Run draw-covers.ts before this script")
 
 
 def _local_css(css: str) -> str:
@@ -1250,10 +1280,34 @@ def _render_chapter_xhtml(
     return xhtml, headings, " ".join(chapter_props), ids
 
 
+def _render_cover_xhtml(book_title: str, language: str, picture: str) -> str:
+    cover = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        "<!DOCTYPE html>\n"
+        f'<html xmlns="{XHTML_NS}" xmlns:epub="http://www.idpf.org/2007/ops" '
+        f'xml:lang="{_xml_escape(language, is_attr=True)}" '
+        f'lang="{_xml_escape(language, is_attr=True)}">\n'
+        "<head>\n"
+        '  <meta charset="UTF-8" />\n'
+        f"  <title>{_xml_escape(book_title)}</title>\n"
+        '  <link rel="stylesheet" type="text/css" href="style.css" />\n'
+        "</head>\n"
+        '<body class="cover" epub:type="cover">\n'
+        f'  <img role="doc-cover" src="{_xml_escape(picture, is_attr=True)}" '
+        f'alt="Cover of {_xml_escape(book_title, is_attr=True)}" />\n'
+        "</body>\n"
+        "</html>\n"
+    )
+    ET.fromstring(cover.encode("utf-8"))
+    return cover
+
+
 def _render_nav_xhtml(
     book_title: str,
     language: str,
     chapters: list[tuple[str, str, list[tuple[str, str]]]],
+    *,
+    has_cover: bool = False,
 ) -> str:
     items: list[str] = []
     for filename, title, headings in chapters:
@@ -1272,10 +1326,12 @@ def _render_nav_xhtml(
     landmarks = ""
     if chapters:
         first_chapter = _xml_escape(chapters[0][0], is_attr=True)
+        cover = '      <li><a epub:type="cover" href="cover.xhtml">Cover</a></li>\n' if has_cover else ""
         landmarks = (
             '  <nav epub:type="landmarks" hidden="">\n'
             "    <h2>Landmarks</h2>\n"
             "    <ol>\n"
+            f"{cover}"
             f'      <li><a epub:type="bodymatter" href="{first_chapter}">Start of Content</a></li>\n'
             "    </ol>\n"
             "  </nav>\n"
@@ -1369,6 +1425,7 @@ def _render_content_opf(
     modified_iso: str,
     chapters: list[tuple[str, str, str]],
     assets: list[BundledAsset],
+    cover: str = "",
 ) -> str:
     creators = "\n".join(f"    <dc:creator>{_xml_escape(a)}</dc:creator>" for a in authors)
     desc_tag = f"\n    <dc:description>{_xml_escape(description)}</dc:description>" if description else ""
@@ -1386,11 +1443,20 @@ def _render_content_opf(
             f'media-type="application/xhtml+xml"{props_attr} />'
         )
         spine_items.append(f'    <itemref idref="{item_id}" />')
+    cover_tag = ""
+    if cover:
+        # E-readers have their own way to show a cover, so this page is not a part of what they turn through.
+        manifest_items.append('    <item id="cover" href="cover.xhtml" media-type="application/xhtml+xml" />')
+        spine_items.insert(0, '    <itemref idref="cover" linear="no" />')
     for asset in assets:
         href = asset.zip_path.removeprefix("OEBPS/")
+        props_attr = ""
+        if href == cover:
+            props_attr = ' properties="cover-image"'
+            cover_tag = f'\n    <meta name="cover" content="{asset.item_id}" />'  # This is how EPUB 2 names it.
         manifest_items.append(
             f'    <item id="{asset.item_id}" href="{_xml_escape(href, is_attr=True)}" '
-            f'media-type="{_xml_escape(asset.media_type, is_attr=True)}" />'
+            f'media-type="{_xml_escape(asset.media_type, is_attr=True)}"{props_attr} />'
         )
 
     opf = (
@@ -1401,7 +1467,7 @@ def _render_content_opf(
         f"    <dc:title>{_xml_escape(book_title)}</dc:title>\n"
         f"{creators}\n"
         f"    <dc:language>{_xml_escape(language)}</dc:language>{desc_tag}{rights}\n"
-        f'    <meta property="dcterms:modified">{_xml_escape(modified_iso)}</meta>\n'
+        f'    <meta property="dcterms:modified">{_xml_escape(modified_iso)}</meta>{cover_tag}\n'
         "  </metadata>\n"
         "  <manifest>\n"
         + "\n".join(manifest_items)
@@ -1439,6 +1505,7 @@ def build_epub(
     *,
     book_title: str | None = None,
     book_description: str | None = None,
+    cover: str = "",
     base_path: str = "",
 ) -> Path:
     if not article_paths:
@@ -1479,13 +1546,14 @@ def build_epub(
     for i, art in enumerate(articles, start=1):
         xhtml, headings, props, _ = render(art)
         chapter_payloads.append((f"ch{i:02d}", chapter_map[art.url_path], art.title, xhtml, headings, props))
+    cover_href = _add_cover(assets, cover, base_origin) if cover else ""
 
     latest_mod = max((_normalize_iso_timestamp(a.modified) for a in articles), default=_normalize_iso_timestamp(""))
     book_id_seed = "|".join([base_origin, title, *(a.url_path for a in articles)])
     book_id = f"urn:sha256:{hashlib.sha256(book_id_seed.encode('utf-8')).hexdigest()[:32]}"
 
     toc_chapters = [(fname, ctitle, heads) for _, fname, ctitle, _, heads, _ in chapter_payloads]
-    nav_xhtml = _render_nav_xhtml(title, language, toc_chapters)
+    nav_xhtml = _render_nav_xhtml(title, language, toc_chapters, has_cover=bool(cover_href))
     toc_ncx = _render_toc_ncx(book_id=book_id, book_title=title, chapters=toc_chapters)
     content_opf = _render_content_opf(
         book_id=book_id,
@@ -1497,6 +1565,7 @@ def build_epub(
         modified_iso=latest_mod,
         chapters=[(cid, fname, props) for cid, fname, _, _, _, props in chapter_payloads],
         assets=assets.assets,
+        cover=cover_href,
     )
 
     # ZIP dates start in 1980. The timestamps all have one format, so they sort as text.
@@ -1519,6 +1588,10 @@ def build_epub(
             zf.writestr(_zip_info("OEBPS/style.css", zip_dt, zipfile.ZIP_DEFLATED), EINK_CSS.encode("utf-8"))
             for _, fname, _, xhtml, _, _ in chapter_payloads:
                 zf.writestr(_zip_info(f"OEBPS/{fname}", zip_dt, zipfile.ZIP_DEFLATED), xhtml.encode("utf-8"))
+            # The reader of the site stops the download after the last chapter, so everything else comes after that.
+            if cover_href:
+                cover_xhtml = _render_cover_xhtml(title, language, cover_href)
+                zf.writestr(_zip_info("OEBPS/cover.xhtml", zip_dt, zipfile.ZIP_DEFLATED), cover_xhtml.encode("utf-8"))
             for asset in assets.assets:
                 zf.writestr(_zip_info(asset.zip_path, zip_dt, zipfile.ZIP_DEFLATED), asset.data)
         part_path.replace(out_path)
@@ -1552,7 +1625,10 @@ def main(argv: list[str] | None = None) -> int:
         try:
             title, parts = discover_series(site_root, series, base_path=base_path) if series else (None, [post])
             description = find_description(site_root, series, base_path=base_path) if series else None
-            build_epub(site_root, parts, dest, book_title=title, book_description=description, base_path=base_path)
+            cover = find_cover(site_root, series, base_path=base_path) if series else ""
+            build_epub(
+                site_root, parts, dest, book_title=title, book_description=description, cover=cover, base_path=base_path
+            )
         except (OSError, ValueError) as exc:
             print(f"Could not write {dest}: {exc}", file=sys.stderr)
             return False
