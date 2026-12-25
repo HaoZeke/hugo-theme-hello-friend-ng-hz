@@ -46,15 +46,17 @@ export async function* filesInZip(
   const source = byteSource(archive, onPart);
   try {
     for (;;) {
-      const header = new DataView((await source.take(HEADER_SIZE)).buffer);
-      if (header.getUint32(0, true) !== FILE_SIGNATURE) return;
-      const method = header.getUint16(8, true);
-      if (header.getUint16(6, true) & SIZE_FOLLOWS || (method !== STORED && method !== DEFLATED)) {
+      // The signature comes alone, because an archive without files is shorter than the header of one.
+      const signature = new DataView((await source.take(4)).buffer);
+      if (signature.getUint32(0, true) !== FILE_SIGNATURE) return;
+      const header = new DataView((await source.take(HEADER_SIZE - 4)).buffer);
+      const method = header.getUint16(4, true);
+      if (header.getUint16(2, true) & SIZE_FOLLOWS || (method !== STORED && method !== DEFLATED)) {
         throw new Error("This kind of archive cannot be read.");
       }
-      const name = new TextDecoder().decode(await source.take(header.getUint16(26, true)));
-      await source.take(header.getUint16(28, true));
-      const data = await source.take(header.getUint32(18, true));
+      const name = new TextDecoder().decode(await source.take(header.getUint16(22, true)));
+      await source.take(header.getUint16(24, true));
+      const data = await source.take(header.getUint32(14, true));
       yield { name, text: () => unpack(data, method === DEFLATED) };
     }
   } finally {
