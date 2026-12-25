@@ -46,6 +46,8 @@ export const HIDDEN_DIALOGS = [
 /** What media queries ask for. */
 export interface Device {
   width: number;
+  /** How many fingers its screen can feel. The reader of a device without such a screen has a mouse. */
+  maxTouchPoints: number;
   prefersColorScheme: "light" | "dark";
   prefersReducedMotion: "no-preference" | "reduce";
   forcedColors: "none" | "active";
@@ -127,8 +129,9 @@ export function openPage(t: TestContext, markup: string, address = "https://exam
     visits,
     // The number makes every run a new instance, as it is on a page that has just loaded.
     run: (script) => import(new URL(`../../assets/js/${script}?run=${(runs += 1)}`, import.meta.url).href),
-    change({ width, ...preferences }) {
+    change({ width, maxTouchPoints, ...preferences }) {
       if (width !== undefined) window.innerWidth = width;
+      if (maxTouchPoints !== undefined) window.happyDOM.settings.navigator.maxTouchPoints = maxTouchPoints;
       Object.assign(window.happyDOM.settings.device, preferences);
       for (const query of queries) {
         if (query.matched === query.list.matches) continue;
@@ -219,11 +222,15 @@ export function choose(select: HTMLSelectElement, value: string): void {
   select.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
-/** Tells the page that the reader has left it and come back, and that the browser had kept it as it was. */
-export function comeBack(): void {
-  for (const event of ["pagehide", "pageshow"]) {
-    window.dispatchEvent(Object.assign(new Event(event), { persisted: true }));
-  }
+/**
+ * Tells the page that the reader has left it and come back, and that the browser had kept it as it was. A test can
+ * look at the page in between.
+ */
+export function comeBack(whileAway?: () => void): void {
+  const send = (event: string): boolean => window.dispatchEvent(Object.assign(new Event(event), { persisted: true }));
+  send("pagehide");
+  whileAway?.();
+  send("pageshow");
 }
 
 /**

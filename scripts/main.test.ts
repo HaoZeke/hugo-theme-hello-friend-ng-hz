@@ -1,9 +1,19 @@
-// The boxes that wide tables and formulas scroll in, what stays beside a formula, and the button that copies a
-// post's address.
+// The boxes that wide tables and formulas scroll in, what stays beside a formula, the button that copies a post's
+// address, and the text field that has the focus when the reader leaves.
 
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
-import { click, expectElement, find, loadFont, openPage, resize, settle, textsOf } from "./test-support/page.ts";
+import {
+  click,
+  comeBack,
+  expectElement,
+  find,
+  loadFont,
+  openPage,
+  resize,
+  settle,
+  textsOf,
+} from "./test-support/page.ts";
 
 const TABLES = `
   <main><div class="post-content">
@@ -217,4 +227,26 @@ test("the reader is told when the browser refuses to copy", async (t) => {
   assert.equal(status.textContent, "Could not copy link");
   assert.equal(label.textContent, "Copy link");
   assert.equal(button.dataset.copied, undefined);
+});
+
+test("a text field has no focus while the reader is away, and has it again on return", async (t) => {
+  const page = openPage(t, `<input type="search"><textarea></textarea><button type="button">Clear</button>`);
+  await page.run("main.ts");
+  const nothing = document.body;
+  for (const field of [find("input"), find("textarea")]) {
+    field.focus();
+    comeBack(() => expectElement(document.activeElement, nothing));
+    expectElement(document.activeElement, field);
+  }
+
+  const button = find("button");
+  button.focus();
+  comeBack(() => expectElement(document.activeElement, button));
+  expectElement(document.activeElement, button);
+
+  // On a phone, the keyboard would come with the focus.
+  page.change({ maxTouchPoints: 5 });
+  find("input").focus();
+  comeBack();
+  expectElement(document.activeElement, nothing);
 });

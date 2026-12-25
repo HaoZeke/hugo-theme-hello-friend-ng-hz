@@ -86,8 +86,8 @@ const textsShown = (selector: string): string[] =>
     .filter((element) => element.checkVisibility())
     .map((element) => element.textContent?.trim() ?? "");
 
-/** Leaves the page, and goes back to it. */
-async function leaveAndComeBack(t: TestContext, tab: Tab, leave: () => Promise<void>): Promise<void> {
+/** Leaves the page, and goes back to it. Returns whether the browser had kept it. */
+async function leaveAndComeBack(t: TestContext, tab: Tab, leave: () => Promise<void>): Promise<boolean> {
   const path = await tab.run(() => {
     Object.assign(window, { wasHereBefore: true });
     return location.pathname;
@@ -103,6 +103,7 @@ async function leaveAndComeBack(t: TestContext, tab: Tab, leave: () => Promise<v
   assert.doesNotMatch(reasons, /JavaScriptExecution/);
   // A site that is online can have widgets for which the browser does not keep its pages.
   if (without) assert.ok(isKept);
+  return isKept;
 }
 
 test("the main pages and the latest posts have no text with entity codes or with joined words", async (t) => {
@@ -779,11 +780,13 @@ for (const { path, list, field, names } of LISTS) {
 
     const name = await narrowDown(tab, input, items);
     const matching = await tab.run(textsShown, items);
-    await leaveAndComeBack(t, tab, () => tab.go("/"));
+    const isKept = await leaveAndComeBack(t, tab, () => tab.go("/"));
     const hasText = (wanted: string, text: string): boolean =>
       document.querySelector<HTMLInputElement>(wanted)?.value === text;
     await tab.until(hasText, input, name);
     assert.deepEqual(await tab.run(textsShown, items), matching);
+    const hasFocus = (wanted: string): boolean => document.activeElement === document.querySelector(wanted);
+    if (isKept) assert.ok(await tab.run(hasFocus, input), "The field has lost the focus");
   });
 }
 
