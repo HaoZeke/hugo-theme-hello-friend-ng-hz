@@ -737,6 +737,18 @@ def list_all_series(site_root: Path) -> list[str]:
     return slugs
 
 
+def find_description(site_root: Path, series_query: str, *, base_path: str = "") -> str | None:
+    """Return the description of a series, or None if its page has no text of its own."""
+    html_file = _find_series_page(site_root, series_query, base_path=base_path)
+    elements = list(parse_html(html_file.read_text(encoding="utf-8")).iter_elements())
+    if not any("archive-intro" in el.classes() for el in elements):
+        # The page then has the description of the whole site, which says nothing about the book.
+        return None
+    tags = {el.attr("property") or el.attr("name"): el.attr("content") for el in elements if el.tag == "meta"}
+    # The one for link cards has room for more of the text than the one for search engines.
+    return tags.get("og:description") or tags.get("description") or None
+
+
 @dataclasses.dataclass
 class BundledAsset:
     zip_path: str
@@ -1539,7 +1551,8 @@ def main(argv: list[str] | None = None) -> int:
     def export(dest: Path, *, series: str = "", post: str = "") -> bool:
         try:
             title, parts = discover_series(site_root, series, base_path=base_path) if series else (None, [post])
-            build_epub(site_root, parts, dest, book_title=title, base_path=base_path)
+            description = find_description(site_root, series, base_path=base_path) if series else None
+            build_epub(site_root, parts, dest, book_title=title, book_description=description, base_path=base_path)
         except (OSError, ValueError) as exc:
             print(f"Could not write {dest}: {exc}", file=sys.stderr)
             return False
