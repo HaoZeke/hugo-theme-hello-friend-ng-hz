@@ -23,7 +23,10 @@
     (slice "justify" (i18n "readerAlignJustify" | default "Justified"))))
 -}}
 <div class="reader__sheet" id="reader-options" role="dialog" aria-label="{{ i18n "readerOptionsTitle" | default "Reading options" }}" popover>
-  <label class="reader__switch"><input type="checkbox" role="switch" autocomplete="off" data-reader-theme><span>{{ i18n "readerDark" | default "Dark theme" }}</span></label>
+  {{- /* The form keeps the browser from putting back how the switch stood on an earlier visit. */}}
+  <form autocomplete="off">
+    <label class="reader__switch"><input type="checkbox" role="switch" data-reader-theme><span>{{ i18n "readerDark" | default "Dark theme" }}</span></label>
+  </form>
   <form autocomplete="off" data-reader-form>
     <div class="reader__size">
       <label for="reader-size">{{ i18n "readerSize" | default "Size of the text" }}</label>

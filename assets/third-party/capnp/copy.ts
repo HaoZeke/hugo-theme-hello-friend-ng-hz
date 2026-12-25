@@ -7,11 +7,13 @@
  * destination table assigns the index stored on the wire.
  */
 
+import { farLo, listHi, nearLo, storePointer, structHi } from "./halves.ts";
 import {
   CapnpError,
   ElemSize,
   PtrKind,
   WORD_BYTES,
+  WireKind,
   clearTrailingListBits,
   exactProduct,
   listStepBits,
@@ -23,7 +25,7 @@ import {
   MessageBuilder,
   type StructBuilder,
 } from "./builder.ts";
-import { wpMakeCap, wpMakeFar, wpMakeList, wpMakeStruct } from "./pointer.ts";
+import { wpMakeCap } from "./pointer.ts";
 import { zeroObject } from "./zero-object.ts";
 
 /**
@@ -101,26 +103,25 @@ function copyStructData(
  * Point `slot` at `amount` fresh words. `WireHelpers::allocate` puts the
  * object in the slot's segment when it fits. Otherwise one allocation holds
  * a landing pad and the object in the next word. The far pointer's offset
- * is that pad's word. The tag on the pad has offset zero. `list` selects a
- * list tag; otherwise the tag is a struct. Set and copy use this.
+ * is that pad's word. The tag on the pad has offset zero. `kind` and `hi`
+ * are the wire kind and the high half of the pointer. Set and copy use this.
  */
 function place(
   builder: MessageBuilder,
   slot: BuilderPointer,
   amount: number,
-  list: boolean,
-  a: number,
-  b: number,
+  kind: number,
+  hi: number,
 ): { seg: number; word: number; pad: { seg: number; word: number } | null } {
   const alloc = builder.allocLikeCpp(slot.seg, amount);
-  const off = alloc.pad === null ? alloc.word - slot.word - 1 : 0;
-  const tag = list ? wpMakeList(off, a, b) : wpMakeStruct(off, a, b);
-  if (alloc.pad === null) {
-    builder.storeW(slot.seg, slot.word, tag);
+  const { pad } = alloc;
+  if (pad === null) {
+    const lo = nearLo(kind, alloc.word - slot.word - 1);
+    storePointer(builder.segBytes(slot.seg), slot.word, lo, hi);
     return alloc;
   }
-  builder.storeW(alloc.pad.seg, alloc.pad.word, tag);
-  builder.storeW(slot.seg, slot.word, wpMakeFar(false, alloc.pad.word, alloc.pad.seg));
+  storePointer(builder.segBytes(pad.seg), pad.word, nearLo(kind, 0), hi);
+  storePointer(builder.segBytes(slot.seg), slot.word, farLo(pad.word, false), pad.seg);
   return alloc;
 }
 
@@ -134,10 +135,16 @@ function copyStruct(
   const np = src.pwords;
   zeroObject(builder, slot.seg, slot.word);
   if (nd === 0 && np === 0) {
-    builder.storeW(slot.seg, slot.word, wpMakeStruct(-1, 0, 0));
+    storePointer(builder.segBytes(slot.seg), slot.word, nearLo(WireKind.Struct, -1), 0);
     return;
   }
-  const { seg: bodySeg, word: bodyWord } = place(builder, slot, nd + np, false, nd, np);
+  const { seg: bodySeg, word: bodyWord } = place(
+    builder,
+    slot,
+    nd + np,
+    WireKind.Struct,
+    structHi(nd, np),
+  );
   copyStructData(builder, bodySeg, bodyWord, src, nd);
 
   for (let k = 0; k < np; k++) {
@@ -171,11 +178,10 @@ function copyList(
       builder,
       slot,
       need,
-      true,
-      ElemSize.Composite,
-      contentWords,
+      WireKind.List,
+      listHi(ElemSize.Composite, contentWords),
     );
-    builder.storeW(tagSeg, tagWord, wpMakeStruct(n | 0, nd, np));
+    storePointer(builder.segBytes(tagSeg), tagWord, nearLo(WireKind.Struct, n), structHi(nd, np));
     // Zero-sized elements have no body. C++ totalSize does not walk them.
     if (step > 0) {
       for (let i = 0; i < n; i++) {
@@ -204,9 +210,8 @@ function copyList(
         builder,
         slot,
         n,
-        true,
-        ElemSize.Pointer,
-        n,
+        WireKind.List,
+        listHi(ElemSize.Pointer, n),
       ));
     } else {
       ({ seg: listSeg, word: listStart } = builder.emptyListTarget(slot.seg));
@@ -231,7 +236,13 @@ function copyList(
   let startSeg: number;
   let startWord: number;
   if (nwords > 0) {
-    ({ seg: startSeg, word: startWord } = place(builder, slot, nwords, true, esize, n));
+    ({ seg: startSeg, word: startWord } = place(
+      builder,
+      slot,
+      nwords,
+      WireKind.List,
+      listHi(esize, n),
+    ));
     const dest = builder.segBytes(startSeg);
     const srcSeg = list.msg.segs[list.seg]!;
     dest.set(

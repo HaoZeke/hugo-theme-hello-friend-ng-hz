@@ -81,7 +81,7 @@ export function pageCommands(settings: DOMStringMap): PaletteItem[] {
   place(
     "Cite this page (BibTeX)",
     "Action",
-    "cite citation bibtex reference quote academic",
+    "cite citation bibtex ris endnote refworks zotero reference quote academic",
     document.querySelector<HTMLElement>(".cite-this-page"),
   );
   place(

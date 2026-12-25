@@ -1,6 +1,7 @@
 // Opens Algolia DocSearch. Its files are downloaded when it is first asked for, and the
 // site's own search page takes over whenever DocSearch does not work.
 
+import { algoliaServer } from "./lib/algolia.ts";
 import { isDialogOpen, isDocSearchOpen } from "./lib/dialog.ts";
 import { describeDocSearch } from "./lib/docsearch-window.ts";
 import { byId, isCommandK, isEditable, isPlainClick, isSlash } from "./lib/dom.ts";
@@ -95,6 +96,7 @@ function mountQuickSearch(container: HTMLElement | null, pageSearch: HTMLInputEl
     if (!appId || !indexName || !apiKey || !loadStyles || !loadScript) {
       throw new Error("DocSearch is not configured");
     }
+    connectTo(algoliaServer(appId));
     await withTimeout(Promise.all([loadStyles(), loadScript()]), LOAD_TIMEOUT);
     if (!window.docsearch) throw new Error("DocSearch did not start");
     window.docsearch({
@@ -203,6 +205,16 @@ function mountQuickSearch(container: HTMLElement | null, pageSearch: HTMLInputEl
   });
   // A reader who comes back to this page does not expect DocSearch to open by itself.
   window.addEventListener("pagehide", stopWaiting);
+}
+
+/** Lets the browser connect to a server that the page is about to ask. */
+function connectTo(server: string): void {
+  if (!server) return;
+  const link = document.createElement("link");
+  link.rel = "preconnect";
+  link.href = server;
+  link.crossOrigin = "anonymous";
+  document.head.append(link);
 }
 
 /** DocSearch would open below a popover. */

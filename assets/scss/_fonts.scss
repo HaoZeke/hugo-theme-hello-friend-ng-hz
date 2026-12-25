@@ -60,48 +60,27 @@
   (400, 106.6%, "Consolas")
 );
 
-// Inter UI (WOFF2-only; relative to root main.css for subpath safety)
-@font-face {
-  font-family: "Inter UI";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 400;
-  src: url("fonts/Inter-UI/Inter-UI-Regular.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Inter UI";
-  font-style: italic;
-  font-display: swap;
-  font-weight: 400;
-  src: url("fonts/Inter-UI/Inter-UI-Italic.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Inter UI";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 500 600;
-  src: url("fonts/Inter-UI/Inter-UI-Medium.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Inter UI";
-  font-style: italic;
-  font-display: swap;
-  font-weight: 500 600;
-  src: url("fonts/Inter-UI/Inter-UI-MediumItalic.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Inter UI";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 700 800;
-  src: url("fonts/Inter-UI/Inter-UI-Bold.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Inter UI";
-  font-style: italic;
-  font-display: swap;
-  font-weight: 700 800;
-  src: url("fonts/Inter-UI/Inter-UI-BoldItalic.woff2") format("woff2");
+// Inter UI (WOFF2-only; relative to root main.css for subpath safety). It stands in for signs that
+// Geomanist lacks, such as arrows. These are in a small part of their own, so a page with an arrow
+// does not load all the letters. A browser looks at the last rule first, so the part has that one.
+@each $name, $style, $weight in
+  ("Regular", normal, 400),
+  ("Italic", italic, 400),
+  ("Medium", normal, 500 600),
+  ("MediumItalic", italic, 500 600),
+  ("Bold", normal, 700 800),
+  ("BoldItalic", italic, 700 800)
+{
+  @each $ending, $range in ("": font_ranges.$inter-ui, "-signs": font_ranges.$inter-ui-signs) {
+    @font-face {
+      font-family: "Inter UI";
+      font-style: $style;
+      font-display: swap;
+      font-weight: $weight;
+      src: url("fonts/Inter-UI/Inter-UI-#{$name}#{$ending}.woff2") format("woff2");
+      unicode-range: $range;
+    }
+  }
 }
 
 // Bookerly (WOFF2-only)
@@ -134,34 +113,22 @@
   src: url("fonts/Bookerly/Bookerly-BoldItalic.woff2") format("woff2");
 }
 
-// Hack (WOFF2-only)
-@font-face {
-  font-family: "Hack";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 400;
-  src: url("fonts/Hack/Hack-Regular.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Hack";
-  font-style: italic;
-  font-display: swap;
-  font-weight: 400;
-  src: url("fonts/Hack/Hack-Italic.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Hack";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 700 800;
-  src: url("fonts/Hack/Hack-Bold.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Hack";
-  font-style: italic;
-  font-display: swap;
-  font-weight: 700 800;
-  src: url("fonts/Hack/Hack-BoldItalic.woff2") format("woff2");
+// Hack (WOFF2-only). It stands in for characters that Cascadia lacks. The range keeps a page from
+// loading it for those that it lacks as well, such as emoji.
+@each $name, $style, $weight in
+  ("Regular", normal, 400),
+  ("Italic", italic, 400),
+  ("Bold", normal, 700 800),
+  ("BoldItalic", italic, 700 800)
+{
+  @font-face {
+    font-family: "Hack";
+    font-style: $style;
+    font-display: swap;
+    font-weight: $weight;
+    src: url("fonts/Hack/Hack-#{$name}.woff2") format("woff2");
+    unicode-range: font_ranges.$hack;
+  }
 }
 
 // Cascadia (WOFF2-only; weights used by theme: 400, 600, 700..800). Each font is in two parts:

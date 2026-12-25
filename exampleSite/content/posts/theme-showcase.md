@@ -235,7 +235,7 @@ Markdown tables render through `_default/_markup/render-table.html` inside a foc
 | Full-text search | `[params.search]` | Optional | `index.json` |
 | JSON Feed 1.1 | `[outputs]` | No | `feed.json` |
 | Reproducible code panel | `data/post_code.toml` | Copy only | HTML |
-| BibTeX citation card | Built-in (`cite-this-page`) | Copy only | `@online` |
+| Citation card | Built-in (`cite-this-page`) | Copy only | `@online`, RIS |
 | MathJax 4 equations | `math: true` | Optional | TeX CHTML |
 | Littlefoot footnotes | `littlefoot = true` | Progressive | HTML |
 
@@ -259,7 +259,7 @@ Every post can bind directly to a pinned repository state and produce ready-to-u
 
 - **Reproducible code checkout panel:** Look at the [code panel at the top of this article](#article-code), driven by `[theme-showcase]` in `data/post_code.toml`. It links to the pinned commit and provides one-click copyable `git switch --detach` commands.
 - **Series navigation:** Posts with a `series` taxonomy display reading-order navigation at both the top and bottom of the page, and appear together under [Series](/series/).
-- **Cite this page:** Open the **Cite this page** card below to copy a formatted plain citation or `@online` BibTeX entry generated from the article's authors, title, date, and permalink.
+- **Cite this page:** Open the **Cite this page** card below to copy a formatted plain citation or `@online` BibTeX entry, or to save the entry as a RIS file for EndNote, RefWorks, or Zotero. It is generated from the article's authors, title, date, and permalink.
 - **Feeds and search:** Subscribe via [RSS](/posts/index.xml) or [JSON Feed](/feed.json), or filter all content live on the [Search](/search/) page.
 
 ## Ecosystem Integrations

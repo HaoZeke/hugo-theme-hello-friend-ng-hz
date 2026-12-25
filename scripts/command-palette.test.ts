@@ -20,7 +20,7 @@ const MARKUP = `
   <a id="header-link" href="/search/" data-command-palette-open>Search</a>
   <button id="footer-button" data-command-palette-open hidden>Commands</button>
   <dialog id="command-palette" data-index="/index.json" data-search-url="/search/" data-home-url="/">
-    <input type="search" id="command-palette-input">
+    <input type="text" id="command-palette-input">
     <button data-dialog-close>Close</button>
     <p id="command-palette-status"></p>
     <ul id="command-palette-results"></ul>

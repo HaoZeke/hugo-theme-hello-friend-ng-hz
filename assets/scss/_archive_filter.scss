@@ -2,6 +2,7 @@
 
 @layer components {
   .archive-year__count {
+    font-family: var(--font-sans); // Its weight is not that of the heading, whose font would need another file.
     font-size: 0.85rem;
     font-weight: 400;
     color: var(--fg-secondary);

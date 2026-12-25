@@ -20,6 +20,20 @@ import {
   storeU32,
 } from "./endian.ts";
 import {
+  countOf,
+  dwordsOf,
+  esizeOf,
+  hiOf,
+  idOf,
+  isDoubleFar,
+  kindOf,
+  loOf,
+  offsetOf,
+  padOf,
+  pwordsOf,
+  tagCountOf,
+} from "./halves.ts";
+import {
   CapnpError,
   DEFAULT_DEPTH_LIMIT,
   DEFAULT_TRAVERSAL_WORDS,
@@ -31,20 +45,14 @@ import {
   assertCapnp,
   listStepBits,
 } from "./kinds.ts";
-import {
-  wpFarOff,
-  wpFarSeg,
-  wpFarTwo,
-  wpKind,
-  wpCompositeElementCount,
-  wpListCount,
-  wpListEsize,
-  wpOffset,
-  wpStructDwords,
-  wpStructPwords,
-} from "./pointer.ts";
+import { decodeUtf8 } from "./wire-text.ts";
 
 const EMPTY_DATA = new Uint8Array(0);
+
+/** Byte that holds bit `bit`. A shift would wrap an index from 2^32 on into a live byte. */
+function byteOfBit(bit: number): number {
+  return bit < 0x80000000 ? bit >>> 3 : Math.floor(bit / 8);
+}
 
 /** Data bits of a non-composite element. Pointer lists contribute 0 data bits. */
 function listDataBits(esize: number): number {
@@ -338,11 +346,15 @@ function recoverNull(m: Message, description: string, line: number): true {
  * is reported.
  */
 function pointerWordIsNull(m: Message, seg: number, word: number): boolean {
-  let w = m.readWord(seg, word);
-  if (w === 0n) return true;
-  if (wpKind(w) === WireKind.Far) {
-    const tseg = wpFarSeg(w);
-    const toff = wpFarOff(w);
+  const s = m.segs[seg];
+  assertCapnp(!!s, "SEGMENT");
+  assertCapnp(word >= 0 && word < s.words, "BOUNDS");
+  let lo = loOf(s.data, word);
+  const hi = hiOf(s.data, word);
+  if ((lo | hi) === 0) return true;
+  if (kindOf(lo) === WireKind.Far) {
+    const tseg = idOf(hi);
+    const toff = padOf(lo);
     if (tseg >= m.segs.length) {
       return recoverNull(
         m,
@@ -350,7 +362,7 @@ function pointerWordIsNull(m: Message, seg: number, word: number): boolean {
         580,
       );
     }
-    if (toff + (wpFarTwo(w) ? 2 : 1) > m.segs[tseg]!.words) {
+    if (toff + (isDoubleFar(lo) ? 2 : 1) > m.segs[tseg]!.words) {
       return recoverNull(
         m,
         "expected boundsCheck(segment, ptr, padWords); Message contains out-of-bounds far " +
@@ -358,35 +370,36 @@ function pointerWordIsNull(m: Message, seg: number, word: number): boolean {
         587,
       );
     }
-    const pad = readWord(m, tseg, toff);
-    if (!wpFarTwo(w)) {
-      w = pad;
+    const target = m.segs[tseg]!.data;
+    const pad = loOf(target, toff);
+    if (!isDoubleFar(lo)) {
+      lo = pad;
     } else {
-      if (wpFarSeg(pad) >= m.segs.length) {
+      if (idOf(hiOf(target, toff)) >= m.segs.length) {
         return recoverNull(
           m,
           "expected newSegment != nullptr [0 != nullptr]; Message contains double-far pointer to unknown segment.",
           606,
         );
       }
-      if (wpKind(pad) !== WireKind.Far) {
+      if (kindOf(pad) !== WireKind.Far) {
         return recoverNull(
           m,
-          `expected pad->kind() == WirePointer::FAR [${wpKind(pad)} == 2]; Second word of double-far pad must be far pointer.`,
+          `expected pad->kind() == WirePointer::FAR [${kindOf(pad)} == 2]; Second word of double-far pad must be far pointer.`,
           610,
         );
       }
-      w = readWord(m, tseg, toff + 1);
+      lo = loOf(target, toff + 1);
     }
   }
-  switch (wpKind(w)) {
+  switch (kindOf(lo)) {
     case WireKind.Struct:
     case WireKind.List:
       return false;
     case WireKind.Far:
       return recoverNull(m, "far pointer not followed?", 2773);
     default:
-      if ((w & 0xffffffffn) === 3n) return false;
+      if (lo === 3) return false;
       return recoverNull(m, "expected ptr->isCapability(); unknown pointer type", 2779);
   }
 }
@@ -459,6 +472,21 @@ const DATA_OOB = kjExpected(
   "boundsCheck(segment, ptr, roundBytesUpToWords(size))",
   `Message contained out-of-bounds data pointer. ${OUT_OF_BOUNDS_DETAIL}`,
 );
+/** `readListPointer` checks the tag word as well as the element body. */
+const COMPOSITE_OOB = kjExpected(
+  "boundsCheck(segment, ptr, wordCount + POINTER_SIZE_IN_WORDS)",
+  `Message contains out-of-bounds list pointer. ${OUT_OF_BOUNDS_DETAIL}`,
+);
+const COPY_OOB = `Message contained out-of-bounds list pointer. ${OUT_OF_BOUNDS_DETAIL}`;
+const COPY_POINTERS_OOB = kjExpected(
+  "boundsCheck(segment, ptr, count * WORDS_PER_POINTER)",
+  COPY_OOB,
+);
+const COPY_COMPOSITE_OOB = kjExpected(
+  "boundsCheck(segment, ptr, wordCount + POINTER_SIZE_IN_WORDS)",
+  COPY_OOB,
+);
+const COPY_DATA_OOB = kjExpected("boundsCheck(segment, ptr, totalWords)", COPY_OOB);
 
 type Expect = "struct" | "text" | "data" | "copy" | "list" | "any";
 
@@ -485,27 +513,27 @@ function rejectUnlessList(expected: Expect | undefined, kind: number): void {
 }
 
 /** Bounds sentence for a list, matching the capnp-C++ read or copy path. */
-function listDetail(expected: Expect | undefined, w: bigint): string {
+function listDetail(expected: Expect | undefined, esize: number): string {
   if (expected === "text") return TEXT_OOB;
   if (expected === "data") return DATA_OOB;
   if (expected === "copy") {
-    const esize = wpListEsize(w);
-    const cond =
-      esize === ElemSize.Pointer
-        ? "boundsCheck(segment, ptr, count * WORDS_PER_POINTER)"
-        : esize === ElemSize.Composite
-          ? "boundsCheck(segment, ptr, wordCount + POINTER_SIZE_IN_WORDS)"
-          : "boundsCheck(segment, ptr, totalWords)";
-    return kjExpected(cond, `Message contained out-of-bounds list pointer. ${OUT_OF_BOUNDS_DETAIL}`);
+    if (esize === ElemSize.Pointer) return COPY_POINTERS_OOB;
+    return esize === ElemSize.Composite ? COPY_COMPOSITE_OOB : COPY_DATA_OOB;
   }
-  // readListPointer checks the tag word as well as the element body.
-  if (wpListEsize(w) === ElemSize.Composite) {
-    return kjExpected(
-      "boundsCheck(segment, ptr, wordCount + POINTER_SIZE_IN_WORDS)",
-      `Message contains out-of-bounds list pointer. ${OUT_OF_BOUNDS_DETAIL}`,
-    );
-  }
-  return LIST_OOB;
+  return esize === ElemSize.Composite ? COMPOSITE_OOB : LIST_OOB;
+}
+
+/** The first pad word of a double-far pointer must itself be a far pointer. */
+function assertFarPad(kind: number): void {
+  if (kind === WireKind.Far) return;
+  throw new CapnpError(
+    "KIND",
+    kjExpected(
+      "pad->kind() == WirePointer::FAR",
+      "Second word of double-far pad must be far pointer.",
+      `${kind} == 2`,
+    ),
+  );
 }
 const DEPTH_MSG = kjExpected(
   "nestingLimit > 0",
@@ -539,12 +567,8 @@ function boundsWord(
   segmentDetail?: string,
 ): void {
   assertCapnp(seg >= 0 && seg < m.segs.length, "SEGMENT", segmentDetail);
-  // Negative word offsets must not reach loadU64 (would throw TypeError/RangeError).
+  // A negative word would read before the start of the segment.
   assertCapnp(word >= 0 && word < m.segs[seg]!.words, "BOUNDS", boundsDetail);
-}
-
-function readWord(m: Message, seg: number, word: number): bigint {
-  return loadU64(m.segs[seg]!.data, word * WORD_BYTES);
 }
 
 /**
@@ -552,68 +576,59 @@ function readWord(m: Message, seg: number, word: number): bigint {
  * and a bad landing throws the same text as `followFars` / `getPointerType`.
  */
 export function pointerFieldIsNull(m: Message, seg: number, word: number): boolean {
-  let w = readWord(m, seg, word);
-  if (w === 0n) return true;
-  if (wpKind(w) === WireKind.Far) {
-    const tseg = wpFarSeg(w);
-    const toff = wpFarOff(w);
-    if (wpFarTwo(w)) {
+  const data = m.segs[seg]!.data;
+  let lo = loOf(data, word);
+  const hi = hiOf(data, word);
+  if ((lo | hi) === 0) return true;
+  if (kindOf(lo) === WireKind.Far) {
+    const tseg = idOf(hi);
+    const toff = padOf(lo);
+    if (isDoubleFar(lo)) {
       boundsWord(m, tseg, toff, FAR_OOB, FAR_UNKNOWN);
       boundsWord(m, tseg, toff + 1, FAR_OOB, FAR_UNKNOWN);
       m.charge(2);
-      const pad = readWord(m, tseg, toff);
-      const cseg = wpFarSeg(pad);
+      const target = m.segs[tseg]!.data;
+      const cseg = idOf(hiOf(target, toff));
       assertCapnp(
-        cseg >= 0 && cseg < m.segs.length && m.segs[cseg]!.words > 0,
+        cseg < m.segs.length && m.segs[cseg]!.words > 0,
         "SEGMENT",
         DOUBLE_FAR_UNKNOWN,
       );
-      assertCapnp(
-        wpKind(pad) === WireKind.Far,
-        "KIND",
-        kjExpected(
-          "pad->kind() == WirePointer::FAR",
-          "Second word of double-far pad must be far pointer.",
-          `${wpKind(pad)} == 2`,
-        ),
-      );
-      w = readWord(m, tseg, toff + 1);
+      assertFarPad(kindOf(loOf(target, toff)));
+      lo = loOf(target, toff + 1);
     } else {
-      if (tseg < 0 || tseg >= m.segs.length || m.segs[tseg]!.words === 0) {
+      if (tseg >= m.segs.length || m.segs[tseg]!.words === 0) {
         throw new CapnpError("SEGMENT", FAR_UNKNOWN);
       }
       boundsWord(m, tseg, toff, FAR_OOB, FAR_UNKNOWN);
       m.charge(1);
-      w = readWord(m, tseg, toff);
+      lo = loOf(m.segs[tseg]!.data, toff);
     }
-    if (wpKind(w) === WireKind.Far) {
+    if (kindOf(lo) === WireKind.Far) {
       throw new CapnpError("KIND", "far pointer not followed?");
     }
   }
-  if (wpKind(w) === WireKind.Cap && ((w >> 2n) & 0x3fff_ffffn) !== 0n) {
+  if (kindOf(lo) === WireKind.Cap && lo !== 3) {
     throw new CapnpError("KIND", "expected ptr->isCapability(); unknown pointer type");
   }
   return false;
 }
 
 /**
- * Charge `words` against the traversal budget. Rejects non-finite / negative
- * sizes before mutating the budget (no under-charge via wrap).
+ * Charge `words` against the traversal budget. Rejects a size that is not a
+ * number or is negative before the budget changes.
  */
-function chargeWords(m: Message, words: number | bigint): void {
-  const w = typeof words === "bigint" ? words : BigInt(words);
-  assertCapnp(w >= 0n, "BOUNDS");
-  m.charge(Number(w));
+function chargeWords(m: Message, words: number): void {
+  assertCapnp(words >= 0, "BOUNDS");
+  m.charge(words);
 }
 
 /**
- * Word count for a primitive list body: ceil(count * stepBits / 64).
- * Uses bigint so large counts cannot wrap via `>>>` (uint32) under-charge.
+ * Word count for a primitive list body: ceil(count * stepBits / 64). Divides,
+ * because `>>>` would wrap a large count into too small a charge.
  */
-function primitiveListWords(count: number, stepBits: number): bigint {
-  if (stepBits <= 0 || count <= 0) return 0n;
-  const bits = BigInt(count) * BigInt(stepBits);
-  return (bits + 63n) / 64n;
+function primitiveListWords(count: number, stepBits: number): number {
+  return Math.ceil((count * stepBits) / 64);
 }
 
 function resolvePtr(
@@ -628,22 +643,25 @@ function resolvePtr(
   // Child pointer words are already inside a charged struct or list. The root
   // word is charged twice, matching getRootInternal plus PointerReader::getRoot.
   if (pointerWords > 0) m.charge(pointerWords);
-  return resolveWord(m, seg, word, readWord(m, seg, word), depth, false, expected);
+  return resolveWord(m, seg, word, depth, false, expected);
 }
 
+/** Resolve the pointer word at `seg`/`word`, which the caller has checked to be in the segment. */
 function resolveWord(
   m: Message,
   seg: number,
   word: number,
-  w: bigint,
   depth: number,
   fromFar: boolean,
   expected?: Expect,
 ): Ptr {
+  const data = m.segs[seg]!.data;
+  const lo = loOf(data, word);
+  const hi = hiOf(data, word);
   // A far landing pad of all zeros is an empty struct. Null is only a direct zero word.
-  if (w === 0n && !fromFar) return Ptr.nullPtr(m, seg, word, depth);
+  if ((lo | hi) === 0 && !fromFar) return Ptr.nullPtr(m, seg, word, depth);
 
-  const kind = wpKind(w);
+  const kind = kindOf(lo);
   // Null words return above, before the limit. A level is spent only for a
   // struct or list. Text and data stay at the caller's depth.
   // AnyPointer is typed after the landing is known, so a byte blob is not charged
@@ -668,35 +686,30 @@ function resolveWord(
       if (expected === "copy") throw new CapnpError("KIND", "Unexpected FAR pointer.");
       throw new CapnpError("KIND", nonStructPointerMessage(kind));
     }
-    const tseg = wpFarSeg(w);
-    const toff = wpFarOff(w);
-    if (wpFarTwo(w)) {
+    const tseg = idOf(hi);
+    const toff = padOf(lo);
+    if (isDoubleFar(lo)) {
       // Far hops do not consume nesting depth. The landing object stays at `depth`.
       boundsWord(m, tseg, toff, FAR_OOB, FAR_UNKNOWN);
       boundsWord(m, tseg, toff + 1, FAR_OOB, FAR_UNKNOWN);
       m.charge(2);
-      const pad = readWord(m, tseg, toff);
-      const tag = readWord(m, tseg, toff + 1);
-      const cseg = wpFarSeg(pad);
-      const coff = wpFarOff(pad);
+      const target = m.segs[tseg]!.data;
+      const pad = loOf(target, toff);
+      const cseg = idOf(hiOf(target, toff));
+      const coff = padOf(pad);
+      const tagLo = loOf(target, toff + 1);
+      const tagHi = hiOf(target, toff + 1);
+      const tagKind = kindOf(tagLo);
       // followFars checks the landing segment before the pad's kind.
       // ReaderArena::tryGetSegment treats an empty segment as absent.
       assertCapnp(
-        cseg >= 0 && cseg < m.segs.length && m.segs[cseg]!.words > 0,
+        cseg < m.segs.length && m.segs[cseg]!.words > 0,
         "SEGMENT",
         DOUBLE_FAR_UNKNOWN,
       );
       // C++ checks kind == FAR and does not reject a landing pad with the double-far bit set.
-      assertCapnp(
-        wpKind(pad) === WireKind.Far,
-        "KIND",
-        kjExpected(
-          "pad->kind() == WirePointer::FAR",
-          "Second word of double-far pad must be far pointer.",
-          `${wpKind(pad)} == 2`,
-        ),
-      );
-      if (wpKind(tag) === WireKind.Struct) {
+      assertFarPad(kindOf(pad));
+      if (tagKind === WireKind.Struct) {
         if (expected === "text" || expected === "data") {
           throw new CapnpError("KIND", nonListBlobMessage(expected, WireKind.Struct));
         }
@@ -704,8 +717,8 @@ function resolveWord(
         // still reports the list mismatch.
         rejectUnlessList(expected, WireKind.Struct);
         if (expected === "any") enforceNesting(m, depth);
-        const dwords = wpStructDwords(tag);
-        const pwords = wpStructPwords(tag);
+        const dwords = dwordsOf(tagHi);
+        const pwords = pwordsOf(tagHi);
         if (dwords || pwords) {
           const end = coff + dwords + pwords;
           boundsWord(m, cseg, coff, STRUCT_OOB);
@@ -714,43 +727,35 @@ function resolveWord(
         chargeWords(m, dwords + pwords);
         return Ptr.struct(m, cseg, coff, dwords, pwords, depth);
       }
-      if (wpKind(tag) === WireKind.List) {
+      if (tagKind === WireKind.List) {
         if (expected === "struct") {
           throw new CapnpError("KIND", nonStructPointerMessage(WireKind.List));
         }
-        if (expected === "any" && wpListEsize(tag) !== ElemSize.Byte) enforceNesting(m, depth);
-        return finishList(
-          m,
-          cseg,
-          coff,
-          tag,
-          depth,
-          listDetail(expected, tag),
-          expected === "copy",
-        );
+        if (expected === "any" && esizeOf(tagHi) !== ElemSize.Byte) enforceNesting(m, depth);
+        return finishList(m, cseg, coff, tagHi, depth, expected);
       }
       // followFars leaves `ref` on the tag. A capability tag is a capability
       // pointer; the copy then fails with an empty cap table.
-      if (wpKind(tag) === WireKind.Cap) {
-        return readCapPointer(m, tseg, toff + 1, tag, depth, expected);
+      if (tagKind === WireKind.Cap) {
+        return readCapPointer(m, tseg, toff + 1, tagLo, tagHi, depth, expected);
       }
       // totalSize / copyPointer: a far tag after the double-far hop.
-      if (wpKind(tag) === WireKind.Far && expected === "copy") {
+      if (expected === "copy") {
         throw new CapnpError("KIND", "Unexpected FAR pointer.");
       }
       if (expected === "text" || expected === "data") {
-        throw new CapnpError("KIND", nonListBlobMessage(expected, wpKind(tag)));
+        throw new CapnpError("KIND", nonListBlobMessage(expected, tagKind));
       }
-      rejectUnlessList(expected, wpKind(tag));
-      throw new CapnpError("KIND", nonStructPointerMessage(wpKind(tag)));
+      rejectUnlessList(expected, tagKind);
+      throw new CapnpError("KIND", nonStructPointerMessage(tagKind));
     }
     // tryGetSegment treats a missing or empty segment as absent.
-    if (tseg < 0 || tseg >= m.segs.length || m.segs[tseg]!.words === 0) {
+    if (tseg >= m.segs.length || m.segs[tseg]!.words === 0) {
       throw new CapnpError("SEGMENT", FAR_UNKNOWN);
     }
     boundsWord(m, tseg, toff, FAR_OOB, FAR_UNKNOWN);
     m.charge(1);
-    return resolveWord(m, tseg, toff, readWord(m, tseg, toff), depth, true, expected);
+    return resolveWord(m, tseg, toff, depth, true, expected);
   }
 
   if ((expected === "text" || expected === "data") && kind !== WireKind.List) {
@@ -760,10 +765,9 @@ function resolveWord(
 
   if (kind === WireKind.Struct) {
     if (expected === "any") enforceNesting(m, depth);
-    const off = wpOffset(w);
-    const body = word + 1 + off;
-    const dwords = wpStructDwords(w);
-    const pwords = wpStructPwords(w);
+    const body = word + 1 + offsetOf(lo);
+    const dwords = dwordsOf(hi);
+    const pwords = pwordsOf(hi);
     if (dwords || pwords) {
       const end = body + dwords + pwords;
       boundsWord(m, seg, body, STRUCT_OOB);
@@ -777,26 +781,14 @@ function resolveWord(
     if (expected === "struct") {
       throw new CapnpError("KIND", nonStructPointerMessage(WireKind.List));
     }
-    if ((expected === "text" || expected === "data") && wpListEsize(w) !== ElemSize.Byte) {
+    if ((expected === "text" || expected === "data") && esizeOf(hi) !== ElemSize.Byte) {
       throw new CapnpError("KIND", nonBytesBlobMessage(expected));
     }
-    if (expected === "any" && wpListEsize(w) !== ElemSize.Byte) enforceNesting(m, depth);
-    const off = wpOffset(w);
-    return finishList(
-      m,
-      seg,
-      word + 1 + off,
-      w,
-      depth,
-      listDetail(expected, w),
-      expected === "copy",
-    );
+    if (expected === "any" && esizeOf(hi) !== ElemSize.Byte) enforceNesting(m, depth);
+    return finishList(m, seg, word + 1 + offsetOf(lo), hi, depth, expected);
   }
 
-  if (kind === WireKind.Cap) {
-    return readCapPointer(m, seg, word, w, depth, expected);
-  }
-  throw new CapnpError("KIND");
+  return readCapPointer(m, seg, word, lo, hi, depth, expected);
 }
 
 /**
@@ -807,7 +799,8 @@ function readCapPointer(
   m: Message,
   seg: number,
   word: number,
-  w: bigint,
+  lo: number,
+  hi: number,
   depth: number,
   expected: Expect | undefined,
 ): Ptr {
@@ -818,26 +811,28 @@ function readCapPointer(
     throw new CapnpError("KIND", nonListBlobMessage(expected, WireKind.Cap));
   }
   rejectUnlessList(expected, WireKind.Cap);
-  assertCapnp(((w >> 2n) & 0x3fff_ffffn) === 0n, "KIND", "Unknown pointer type.");
-  return Ptr.cap(m, seg, word, Number((w >> 32n) & 0xffff_ffffn), depth);
+  assertCapnp(lo === WireKind.Cap, "KIND", "Unknown pointer type.");
+  return Ptr.cap(m, seg, word, idOf(hi), depth);
 }
 
 /**
- * Populate a list handle. For composite lists the list pointer's count is the
- * content word count (excluding tag); the tag word holds element count and
- * struct shape (encoding.html / capnp-fortran fill_list).
+ * Populate a list handle from the high half `hi` of its pointer. For composite
+ * lists the pointer's count is the content word count (excluding tag); the tag
+ * word holds element count and struct shape (encoding.html / capnp-fortran
+ * fill_list). `expected` selects the read or the copy path of capnp-C++.
  */
 function finishList(
   m: Message,
   seg: number,
   start: number,
-  w: bigint,
+  hi: number,
   depth: number,
-  boundsDetail: string = LIST_OOB,
-  copy = false,
+  expected: Expect | undefined,
 ): Ptr {
-  const esize = wpListEsize(w);
-  const wireCount = wpListCount(w);
+  const esize = esizeOf(hi);
+  const wireCount = countOf(hi);
+  const boundsDetail = listDetail(expected, esize);
+  const copy = expected === "copy";
 
   if (esize === ElemSize.Composite) {
     // contentWords = words after the tag.
@@ -847,22 +842,25 @@ function finishList(
       // and only then charges the words a copy would keep.
       boundsWord(m, seg, start, boundsDetail);
       if (contentWords > 0) boundsWord(m, seg, start + contentWords, boundsDetail);
-      const tag = readWord(m, seg, start);
-      if (wpKind(tag) !== WireKind.Struct) {
+      const data = m.segs[seg]!.data;
+      const tagLo = loOf(data, start);
+      if (kindOf(tagLo) !== WireKind.Struct) {
         throw new CapnpError("KIND", "Don't know how to handle non-STRUCT inline composite.");
       }
-      const nelem = wpCompositeElementCount(tag);
-      const dwords = wpStructDwords(tag);
-      const pwords = wpStructPwords(tag);
+      const tagHi = hiOf(data, start);
+      const nelem = tagCountOf(tagLo);
+      const dwords = dwordsOf(tagHi);
+      const pwords = pwordsOf(tagHi);
       const step = dwords + pwords;
-      const actual = BigInt(nelem) * BigInt(step);
-      if (actual > BigInt(contentWords)) {
+      // Below 2^46, so the product is exact.
+      const actual = nelem * step;
+      if (actual > contentWords) {
         throw new CapnpError(
           "BOUNDS",
           `expected actualSize <= wordCount [${actual} <= ${contentWords}]; Struct list pointer's elements overran size. ${OUT_OF_BOUNDS_DETAIL}`,
         );
       }
-      chargeWords(m, actual + 1n);
+      chargeWords(m, actual + 1);
       return Ptr.list(m, seg, start + 1, esize, nelem, dwords, pwords, step, depth);
     }
     // Bounds before the traversal charge, as `checkObject` does.
@@ -870,20 +868,22 @@ function finishList(
     if (contentWords > 0) {
       boundsWord(m, seg, start + contentWords, boundsDetail);
     }
-    const totalWords = BigInt(contentWords) + 1n;
-    chargeWords(m, totalWords);
-    const tag = readWord(m, seg, start);
+    chargeWords(m, contentWords + 1);
+    const data = m.segs[seg]!.data;
+    const tagLo = loOf(data, start);
+    const tagHi = hiOf(data, start);
     assertCapnp(
-      wpKind(tag) === WireKind.Struct,
+      kindOf(tagLo) === WireKind.Struct,
       "KIND",
       "INLINE_COMPOSITE lists of non-STRUCT type are not supported.",
     );
-    const nelem = wpCompositeElementCount(tag);
-    const dwords = wpStructDwords(tag);
-    const pwords = wpStructPwords(tag);
+    const nelem = tagCountOf(tagLo);
+    const dwords = dwordsOf(tagHi);
+    const pwords = pwordsOf(tagHi);
     const step = dwords + pwords;
-    const actual = BigInt(nelem) * BigInt(step);
-    if (actual > BigInt(contentWords)) {
+    // Below 2^46, so the product is exact.
+    const actual = nelem * step;
+    if (actual > contentWords) {
       throw new CapnpError(
         "BOUNDS",
         `expected upgradeBound<uint64_t>(size) * wordsPerElement <= wordCount [${actual} <= ${contentWords}]; INLINE_COMPOSITE list's elements overrun its word count.`,
@@ -904,15 +904,10 @@ function finishList(
     return Ptr.list(m, seg, start, esize, wireCount, 0, 0, 0, depth);
   }
 
-  const stepBits = listStepBits(esize);
-  if (stepBits < 0) throw new CapnpError("KIND");
-  const words = primitiveListWords(wireCount, stepBits);
-  if (words > 0n) {
-    const last = BigInt(start) + words - 1n;
-    if (start < 0 || last > BigInt(Number.MAX_SAFE_INTEGER)) {
-      throw new CapnpError("BOUNDS", boundsDetail);
-    }
-    boundsWord(m, seg, Number(last), boundsDetail);
+  const words = primitiveListWords(wireCount, listStepBits(esize));
+  if (words > 0) {
+    if (start < 0) throw new CapnpError("BOUNDS", boundsDetail);
+    boundsWord(m, seg, start + words - 1, boundsDetail);
     chargeWords(m, words);
   }
   return Ptr.list(m, seg, start, esize, wireCount, 0, 0, 0, depth);
@@ -940,7 +935,16 @@ export function decodeWireText(list: Ptr): string {
       `expected cptr[unboundedSize] == '\\0' [${left} == ${right}]; Message contains text that is not NUL-terminated.`,
     );
   }
-  return new TextDecoder("utf-8", { ignoreBOM: true }).decode(s.data.subarray(start, start + count - 1));
+  return decodeUtf8(s.data, start, start + count - 1);
+}
+
+/** A list that a struct reader holds on to, with the pointer word that led to it. */
+interface KeptList {
+  readonly index: number;
+  lo: number;
+  hi: number;
+  list: Ptr;
+  readonly next: KeptList | null;
 }
 
 /** Resolved object handle (struct or list). Never a far landing pad. */
@@ -961,37 +965,40 @@ export class Ptr {
    * do not advance it. Child struct and list walks use depth + 1.
    */
   readonly depth: number;
+  /** Lists read through this struct. */
+  private kept: KeptList | null;
 
-  private constructor(init: {
-    msg: Message;
-    seg: number;
-    word: number;
-    kind: number;
-    dwords?: number;
-    pwords?: number;
-    esize?: number;
-    count?: number;
-    stepWords?: number;
-    bodyByte?: number;
-    dataBits?: number;
-    depth?: number;
-  }) {
-    this.msg = init.msg;
-    this.seg = init.seg;
-    this.word = init.word;
-    this.kind = init.kind;
-    this.dwords = init.dwords ?? 0;
-    this.pwords = init.pwords ?? 0;
-    this.esize = init.esize ?? 0;
-    this.count = init.count ?? 0;
-    this.stepWords = init.stepWords ?? 0;
-    this.bodyByte = init.bodyByte ?? 0;
-    this.dataBits = init.dataBits ?? 0;
-    this.depth = init.depth ?? 0;
+  private constructor(
+    msg: Message,
+    seg: number,
+    word: number,
+    kind: number,
+    dwords: number,
+    pwords: number,
+    esize: number,
+    count: number,
+    stepWords: number,
+    bodyByte: number,
+    dataBits: number,
+    depth: number,
+  ) {
+    this.msg = msg;
+    this.seg = seg;
+    this.word = word;
+    this.kind = kind;
+    this.dwords = dwords;
+    this.pwords = pwords;
+    this.esize = esize;
+    this.count = count;
+    this.stepWords = stepWords;
+    this.bodyByte = bodyByte;
+    this.dataBits = dataBits;
+    this.depth = depth;
+    this.kept = null;
   }
 
   static nullPtr(msg: Message, seg: number, word: number, depth = 0): Ptr {
-    return new Ptr({ msg, seg, word, kind: PtrKind.Null, depth });
+    return new Ptr(msg, seg, word, PtrKind.Null, 0, 0, 0, 0, 0, 0, 0, depth);
   }
 
   static struct(
@@ -1002,15 +1009,7 @@ export class Ptr {
     pwords: number,
     depth = 0,
   ): Ptr {
-    return new Ptr({
-      msg,
-      seg,
-      word,
-      kind: PtrKind.Struct,
-      dwords,
-      pwords,
-      depth,
-    });
+    return new Ptr(msg, seg, word, PtrKind.Struct, dwords, pwords, 0, 0, 0, 0, 0, depth);
   }
 
   static list(
@@ -1024,18 +1023,9 @@ export class Ptr {
     stepWords: number,
     depth = 0,
   ): Ptr {
-    return new Ptr({
-      msg,
-      seg,
-      word,
-      kind: PtrKind.List,
-      esize,
-      count,
-      dwords,
-      pwords,
-      stepWords,
-      depth,
-    });
+    return new Ptr(
+      msg, seg, word, PtrKind.List, dwords, pwords, esize, count, stepWords, 0, 0, depth,
+    );
   }
 
   static cap(
@@ -1045,7 +1035,7 @@ export class Ptr {
     index: number,
     depth = 0,
   ): Ptr {
-    return new Ptr({ msg, seg, word, kind: PtrKind.Cap, count: index, depth });
+    return new Ptr(msg, seg, word, PtrKind.Cap, 0, 0, 0, index, 0, 0, 0, depth);
   }
 
   get isNull(): boolean {
@@ -1057,21 +1047,14 @@ export class Ptr {
     return this.dwords * 64;
   }
 
-  private dataBytes(): Uint8Array {
-    const s = this.msg.segs[this.seg]!;
-    return s.data.subarray(this.word * WORD_BYTES + this.bodyByte);
+  /** Bytes of the segment that holds this object. */
+  private bytes(): Uint8Array {
+    return this.msg.segs[this.seg]!.data;
   }
 
   /**
-   * Scalar data-section reads.
-   *
-   * Cap'n Proto stores each scalar as `wire = logical XOR default` so a zeroed
-   * data section yields schema defaults without per-field writes. Pass the
-   * field's schema default as `dflt` (codegen does this); omit when default is
-   * zero. A null pointer and a read past the struct return `dflt`. A list
-   * or capability throws the struct mismatch capnp-C++ raises from
-   * `getAs<Struct>()`. Float defaults XOR the IEEE bit pattern; bool
-   * defaults XOR the bit.
+   * True for a struct, false for a null pointer. A list or capability throws
+   * the struct mismatch capnp-C++ raises from `getAs<Struct>()`.
    */
   private isStructData(): boolean {
     if (this.kind === PtrKind.Struct) return true;
@@ -1081,55 +1064,64 @@ export class Ptr {
     throw new CapnpError("KIND", nonStructPointerMessage(wire));
   }
 
+  /**
+   * Byte in the segment of a field of `size` bytes, or -1 when this is a null
+   * pointer or the data section does not hold the whole field.
+   */
+  private fieldAt(byteOffset: number, size: number): number {
+    if (!this.isStructData()) return -1;
+    if (!(byteOffset >= 0 && (byteOffset + size) * 8 <= this.dataBitCount())) return -1;
+    return this.word * WORD_BYTES + this.bodyByte + byteOffset;
+  }
+
+  // Scalar data-section reads.
+  //
+  // Cap'n Proto stores each scalar as `wire = logical XOR default` so a zeroed
+  // data section yields schema defaults without per-field writes. Pass the
+  // field's schema default as `dflt` (codegen does this); omit when default is
+  // zero. A null pointer and a read outside the struct return `dflt`. Float
+  // defaults XOR the IEEE bit pattern; bool defaults XOR the bit.
+
   getU8(byteOffset: number, dflt = 0): number {
-    if (!this.isStructData()) return dflt;
-    if ((byteOffset + 1) * 8 > this.dataBitCount()) return dflt;
-    return (this.dataBytes()[byteOffset]! ^ dflt) & 0xff;
+    const at = this.fieldAt(byteOffset, 1);
+    return at < 0 ? dflt : (this.bytes()[at]! ^ dflt) & 0xff;
   }
 
   getU16(byteOffset: number, dflt = 0): number {
-    if (!this.isStructData()) return dflt;
-    if ((byteOffset + 2) * 8 > this.dataBitCount()) return dflt;
-    return (loadU16(this.dataBytes(), byteOffset) ^ dflt) & 0xffff;
+    const at = this.fieldAt(byteOffset, 2);
+    return at < 0 ? dflt : (loadU16(this.bytes(), at) ^ dflt) & 0xffff;
   }
 
   getU32(byteOffset: number, dflt = 0): number {
-    if (!this.isStructData()) return dflt;
-    if ((byteOffset + 4) * 8 > this.dataBitCount()) return dflt;
-    return (loadU32(this.dataBytes(), byteOffset) ^ dflt) >>> 0;
+    const at = this.fieldAt(byteOffset, 4);
+    return at < 0 ? dflt : (loadU32(this.bytes(), at) ^ dflt) >>> 0;
   }
 
   getU64(byteOffset: number, dflt = 0n): bigint {
-    if (!this.isStructData()) return dflt;
-    if ((byteOffset + 8) * 8 > this.dataBitCount()) return dflt;
-    return loadU64(this.dataBytes(), byteOffset) ^ dflt;
+    const at = this.fieldAt(byteOffset, 8);
+    if (at < 0) return dflt;
+    const wire = loadU64(this.bytes(), at);
+    return dflt === 0n ? wire : wire ^ dflt;
   }
 
   getF32(byteOffset: number, dflt = 0): number {
-    if (!this.isStructData()) return dflt;
-    if ((byteOffset + 4) * 8 > this.dataBitCount()) return dflt;
-    const wire = loadU32(this.dataBytes(), byteOffset);
-    return bitsToF32((wire ^ f32ToBits(dflt)) >>> 0);
+    const at = this.fieldAt(byteOffset, 4);
+    return at < 0 ? dflt : bitsToF32(loadU32(this.bytes(), at) ^ f32ToBits(dflt));
   }
 
   getF64(byteOffset: number, dflt = 0): number {
-    if (!this.isStructData()) return dflt;
-    if ((byteOffset + 8) * 8 > this.dataBitCount()) return dflt;
-    const wire = loadU64(this.dataBytes(), byteOffset);
-    return bitsToF64(wire ^ f64ToBits(dflt));
+    const at = this.fieldAt(byteOffset, 8);
+    if (at < 0) return dflt;
+    // -0 has a sign bit to undo, so it does not count as a zero default.
+    if (Object.is(dflt, 0)) return loadF64(this.bytes(), at);
+    return bitsToF64(loadU64(this.bytes(), at) ^ f64ToBits(dflt));
   }
 
   getBool(bitOffset: number, dflt = false): boolean {
     if (!this.isStructData()) return dflt;
-    if (bitOffset >= this.dataBitCount()) return dflt;
-    // Offsets below 2^31 keep the int32 truncation, including negatives.
-    // Larger offsets take the full quotient so a 32-bit wrap cannot land
-    // on a live byte.
-    const byteOffset =
-      !(bitOffset >= 0x80000000) ? (bitOffset / 8) | 0 : Math.floor(bitOffset / 8);
-    const bit = 1 << (bitOffset % 8);
-    const wire = (this.dataBytes()[byteOffset]! & bit) !== 0;
-    return wire !== dflt;
+    if (!(bitOffset >= 0 && bitOffset < this.dataBitCount())) return dflt;
+    const at = this.word * WORD_BYTES + this.bodyByte + byteOfBit(bitOffset);
+    return ((this.bytes()[at]! & (1 << (bitOffset % 8))) !== 0) !== dflt;
   }
 
   /**
@@ -1144,7 +1136,7 @@ export class Ptr {
       return Ptr.nullPtr(this.msg, this.seg, 0, this.depth);
     }
     assertCapnp(this.kind === PtrKind.Struct, "KIND");
-    if (ptrIndex >= this.pwords) {
+    if (!(ptrIndex >= 0 && ptrIndex < this.pwords)) {
       return Ptr.nullPtr(this.msg, this.seg, 0, this.depth);
     }
     // Nesting budget continues from this handle — never restart at depthLimit.
@@ -1180,9 +1172,36 @@ export class Ptr {
     return this.readNested(index, "struct", fallback);
   }
 
-  /** C++ `readListPointer`, with the same null and out-of-range rules. */
+  /**
+   * C++ `readListPointer`, with the same null and out-of-range rules. This
+   * reader holds on to the list, so a loop over the `...At` function of a
+   * generated module follows the pointer and charges the words once.
+   */
   readListPointer(index: number, fallback: Ptr | null = null): Ptr {
-    return this.readNested(index, "list", fallback);
+    const word = this.word + this.dwords + index;
+    let entry = this.kept;
+    while (entry !== null && entry.index !== index) entry = entry.next;
+    // The slot of a message that is still being built can have a new pointer.
+    if (
+      entry !== null &&
+      entry.lo === loOf(this.bytes(), word) &&
+      entry.hi === hiOf(this.bytes(), word)
+    ) {
+      return entry.list;
+    }
+    const list = this.readNested(index, "list", fallback);
+    // A default is in a message of its own, which has no traversal limit.
+    if (list.kind !== PtrKind.List || list.msg !== this.msg) return list;
+    const lo = loOf(this.bytes(), word);
+    const hi = hiOf(this.bytes(), word);
+    if (entry === null) {
+      this.kept = { index, lo, hi, list, next: this.kept };
+    } else {
+      entry.lo = lo;
+      entry.hi = hi;
+      entry.list = list;
+    }
+    return list;
   }
 
   /**
@@ -1206,10 +1225,12 @@ export class Ptr {
     assertCapnp(this.kind === PtrKind.Struct, "KIND");
     if (index < 0 || index >= this.pwords) return this.finishDefault(fallback, true);
     const wordIndex = this.word + this.dwords + index;
-    if (this.msg.readWord(this.seg, wordIndex) === 0n) {
+    boundsWord(this.msg, this.seg, wordIndex);
+    const data = this.msg.segs[this.seg]!.data;
+    if ((loOf(data, wordIndex) | hiOf(data, wordIndex)) === 0) {
       return this.finishDefault(fallback, this.depth < 0);
     }
-    return resolvePtr(this.msg, this.seg, wordIndex, this.childDepth(), 0, expected);
+    return resolveWord(this.msg, this.seg, wordIndex, this.childDepth(), false, expected);
   }
 
   /** `open` is C++ nestingLimit 0x7fffffff, applied before the check. */
@@ -1247,20 +1268,20 @@ export class Ptr {
     const key = `${depth}:${fallback.seg}:${fallback.word}:${fallback.kind}:${fallback.dwords}:${fallback.pwords}:${fallback.esize}:${fallback.count}`;
     const hit = ptrs.get(key);
     if (hit) return hit;
-    const ptr = new Ptr({
-      msg: view,
-      seg: fallback.seg,
-      word: fallback.word,
-      kind: fallback.kind,
-      dwords: fallback.dwords,
-      pwords: fallback.pwords,
-      esize: fallback.esize,
-      count: fallback.count,
-      stepWords: fallback.stepWords,
-      bodyByte: fallback.bodyByte,
-      dataBits: fallback.dataBits,
+    const ptr = new Ptr(
+      view,
+      fallback.seg,
+      fallback.word,
+      fallback.kind,
+      fallback.dwords,
+      fallback.pwords,
+      fallback.esize,
+      fallback.count,
+      fallback.stepWords,
+      fallback.bodyByte,
+      fallback.dataBits,
       depth,
-    });
+    );
     ptrs.set(key, ptr);
     return ptr;
   }
@@ -1270,7 +1291,7 @@ export class Ptr {
    * The target object is not resolved or bounds-checked.
    */
   isNullP(ptrIndex: number): boolean {
-    if (this.kind !== PtrKind.Struct || ptrIndex >= this.pwords) return true;
+    if (this.kind !== PtrKind.Struct || !(ptrIndex >= 0 && ptrIndex < this.pwords)) return true;
     return pointerWordIsNull(this.msg, this.seg, this.word + this.dwords + ptrIndex);
   }
 
@@ -1312,21 +1333,27 @@ export class Ptr {
 
   listGetP(index: number, expected?: "struct" | "text" | "data" | "copy"): Ptr {
     assertCapnp(this.kind === PtrKind.List, "KIND");
-    assertCapnp(index >= 0 && index < this.count, "BOUNDS");
+    const i = this.elementIndex(index);
     if (this.esize === ElemSize.Pointer) {
-      return resolvePtr(this.msg, this.seg, this.word + index, this.childDepth(), 0, expected);
+      return resolvePtr(this.msg, this.seg, this.word + i, this.childDepth(), 0, expected);
     }
     if (this.esize === ElemSize.Composite) {
       return Ptr.struct(
         this.msg,
         this.seg,
-        this.word + index * this.stepWords,
+        this.word + i * this.stepWords,
         this.dwords,
         this.pwords,
         this.elementDepth(),
       );
     }
     throw new CapnpError("KIND");
+  }
+
+  /** The element that `index` is in, without the fraction of an index that has one. */
+  private elementIndex(index: number): number {
+    assertCapnp(index >= 0 && index < this.count, "BOUNDS");
+    return Math.floor(index);
   }
 
   /**
@@ -1349,7 +1376,7 @@ export class Ptr {
     expected?: "struct" | "text" | "data" | "copy" | "list" | "any",
   ): Ptr {
     assertCapnp(this.kind === PtrKind.List, "KIND", "expected a list");
-    assertCapnp(index >= 0 && index < this.count, "BOUNDS");
+    const i = this.elementIndex(index);
     const depth = this.childDepth();
     if (this.esize === ElemSize.Composite) {
       assertCapnp(
@@ -1357,11 +1384,11 @@ export class Ptr {
         "KIND",
         "expected pointer list, got data-only struct list",
       );
-      const wordIndex = this.word + index * this.stepWords + this.dwords;
+      const wordIndex = this.word + i * this.stepWords + this.dwords;
       return resolvePtr(this.msg, this.seg, wordIndex, depth, 0, expected);
     }
     if (this.esize === ElemSize.Pointer) {
-      return resolvePtr(this.msg, this.seg, this.word + index, depth, 0, expected);
+      return resolvePtr(this.msg, this.seg, this.word + i, depth, 0, expected);
     }
     throw new CapnpError("KIND", "expected a pointer list");
   }
@@ -1384,14 +1411,14 @@ export class Ptr {
    */
   listGetStruct(index: number): Ptr {
     assertCapnp(this.kind === PtrKind.List, "KIND");
-    assertCapnp(index >= 0 && index < this.count, "BOUNDS");
+    const i = this.elementIndex(index);
     const depth = this.elementDepth();
 
     if (this.esize === ElemSize.Composite) {
       return Ptr.struct(
         this.msg,
         this.seg,
-        this.word + index * this.stepWords,
+        this.word + i * this.stepWords,
         this.dwords,
         this.pwords,
         depth,
@@ -1399,15 +1426,7 @@ export class Ptr {
     }
     if (this.esize === ElemSize.Pointer) {
       // Upgrade: pointer list element is a 0-data / 1-pointer struct.
-      return new Ptr({
-        msg: this.msg,
-        seg: this.seg,
-        word: this.word + index,
-        kind: PtrKind.Struct,
-        dwords: 0,
-        pwords: 1,
-        depth,
-      });
+      return Ptr.struct(this.msg, this.seg, this.word + i, 0, 1, depth);
     }
     // encoding.html: "any element size (except C = 1, i.e. 1-bit) may be
     // decoded as a struct list". List(Void) upgrades to a zero-size struct.
@@ -1415,48 +1434,18 @@ export class Ptr {
       throw new CapnpError("KIND", "List(Bool) cannot upgrade to struct");
     }
     if (this.esize === ElemSize.Void) {
-      return new Ptr({
-        msg: this.msg,
-        seg: this.seg,
-        word: this.word,
-        kind: PtrKind.Struct,
-        dwords: 0,
-        pwords: 0,
-        dataBits: 0,
-        depth,
-      });
+      return Ptr.struct(this.msg, this.seg, this.word, 0, 0, depth);
     }
 
     // Primitive data list → synthetic struct with field @0 = the element.
-    let elemBytes: number;
-    switch (this.esize) {
-      case ElemSize.Byte:
-        elemBytes = 1;
-        break;
-      case ElemSize.TwoBytes:
-        elemBytes = 2;
-        break;
-      case ElemSize.FourBytes:
-        elemBytes = 4;
-        break;
-      case ElemSize.EightBytes:
-        elemBytes = 8;
-        break;
-      default:
-        throw new CapnpError("KIND");
-    }
-    const absByte = this.word * WORD_BYTES + index * elemBytes;
-    return new Ptr({
-      msg: this.msg,
-      seg: this.seg,
-      word: Math.floor(absByte / WORD_BYTES),
-      kind: PtrKind.Struct,
-      dwords: 1,
-      pwords: 0,
-      bodyByte: absByte % WORD_BYTES,
-      dataBits: elemBytes * 8,
-      depth,
-    });
+    const dataBits = listDataBits(this.esize);
+    if (dataBits === 0) throw new CapnpError("KIND");
+    const absByte = this.word * WORD_BYTES + i * (dataBits / 8);
+    const word = Math.floor(absByte / WORD_BYTES);
+    const bodyByte = absByte % WORD_BYTES;
+    return new Ptr(
+      this.msg, this.seg, word, PtrKind.Struct, 1, 0, 0, 0, 0, bodyByte, dataBits, depth,
+    );
   }
 
   listGetText(index: number): string {
@@ -1474,9 +1463,7 @@ export class Ptr {
         "TEXT",
         "Text pointer is not NUL-terminated",
       );
-      return new TextDecoder("utf-8", { ignoreBOM: true }).decode(
-        s.data.subarray(start, start + elem.count - 1),
-      );
+      return decodeUtf8(s.data, start, start + elem.count - 1);
     }
     throw new CapnpError("KIND");
   }
@@ -1527,84 +1514,46 @@ export class Ptr {
     }
   }
 
-  /** Negative index is BOUNDS. A mismatched element size is SCHEMA even past the end. */
-  private preparePrimitive(expectedBits: number, index: number): boolean {
+  /**
+   * Byte in the segment of data element `index` for a reader that expects
+   * `expectedBits`, or -1 past the end or when this is not a list. A wider
+   * element is read from its low-order bytes, a struct element from its first
+   * data word. A negative index is BOUNDS. A mismatched element size is SCHEMA
+   * even past the end.
+   */
+  private elementAt(index: number, expectedBits: number): number {
+    if (this.kind !== PtrKind.List) return -1;
     assertCapnp(index >= 0, "BOUNDS");
     this.assertListCompat(expectedBits, 0);
-    return index < this.count;
-  }
-
-  private listElemBytes(index: number, elemBytes: number): Uint8Array {
-    const s = this.msg.segs[this.seg]!;
-    const off = this.word * WORD_BYTES + index * elemBytes;
-    return s.data.subarray(off);
-  }
-
-  private compositeElemData(index: number): Uint8Array {
-    const s = this.msg.segs[this.seg]!;
-    const off = (this.word + index * this.stepWords) * WORD_BYTES;
-    return s.data.subarray(off);
+    if (index >= this.count) return -1;
+    const step =
+      this.esize === ElemSize.Composite ? this.stepWords * WORD_BYTES : listDataBits(this.esize) / 8;
+    return this.word * WORD_BYTES + Math.floor(index) * step;
   }
 
   listGetU8(index: number, dflt = 0): number {
-    if (this.kind !== PtrKind.List) return dflt;
-    if (!this.preparePrimitive(8, index)) return dflt;
-    if (this.esize === ElemSize.Byte) return this.listElemBytes(index, 1)[0]!;
-    if (this.esize === ElemSize.Composite) return this.compositeElemData(index)[0]!;
-    const el = this.listGetStruct(index);
-    return el.dataBytes()[0]!;
+    const at = this.elementAt(index, 8);
+    return at < 0 ? dflt : this.bytes()[at]!;
   }
 
   listGetU16(index: number, dflt = 0): number {
-    if (this.kind !== PtrKind.List) return dflt;
-    if (!this.preparePrimitive(16, index)) return dflt;
-    if (this.esize === ElemSize.TwoBytes) {
-      return loadU16(this.listElemBytes(index, 2), 0);
-    }
-    if (this.esize === ElemSize.Composite) {
-      return loadU16(this.compositeElemData(index), 0);
-    }
-    const el = this.listGetStruct(index);
-    return loadU16(el.dataBytes(), 0);
+    const at = this.elementAt(index, 16);
+    return at < 0 ? dflt : loadU16(this.bytes(), at);
   }
 
   listGetU32(index: number, dflt = 0): number {
-    if (this.kind !== PtrKind.List) return dflt;
-    if (!this.preparePrimitive(32, index)) return dflt;
-    if (this.esize === ElemSize.FourBytes) {
-      return loadU32(this.listElemBytes(index, 4), 0);
-    }
-    if (this.esize === ElemSize.Composite) {
-      return loadU32(this.compositeElemData(index), 0);
-    }
-    const el = this.listGetStruct(index);
-    return loadU32(el.dataBytes(), 0);
+    const at = this.elementAt(index, 32);
+    return at < 0 ? dflt : loadU32(this.bytes(), at);
   }
 
   listGetU64(index: number, dflt = 0n): bigint {
-    if (this.kind !== PtrKind.List) return dflt;
-    if (!this.preparePrimitive(64, index)) return dflt;
-    if (this.esize === ElemSize.EightBytes) {
-      return loadU64(this.listElemBytes(index, 8), 0);
-    }
-    if (this.esize === ElemSize.Composite) {
-      return loadU64(this.compositeElemData(index), 0);
-    }
-    const el = this.listGetStruct(index);
-    return loadU64(el.dataBytes(), 0);
+    const at = this.elementAt(index, 64);
+    return at < 0 ? dflt : loadU64(this.bytes(), at);
   }
 
   listGetF64(index: number, dflt = 0): number {
-    if (this.kind !== PtrKind.List) return dflt;
-    if (!this.preparePrimitive(64, index)) return dflt;
-    if (this.esize === ElemSize.EightBytes) {
-      return loadF64(this.listElemBytes(index, 8), 0);
-    }
-    if (this.esize === ElemSize.Composite) {
-      return loadF64(this.compositeElemData(index), 0);
-    }
-    const el = this.listGetStruct(index);
-    return loadF64(el.dataBytes(), 0);
+    const at = this.elementAt(index, 64);
+    return at < 0 ? dflt : loadF64(this.bytes(), at);
   }
 
   listGetBool(index: number, dflt = false): boolean {
@@ -1616,12 +1565,8 @@ export class Ptr {
     if (index >= this.count) return dflt;
     // C++ ListReader::getDataElement<bool> ignores step. The result is the
     // first `count` packed bits of the data area.
-    const base = this.msg.segs[this.seg]!.data;
-    const off =
-      this.word * WORD_BYTES +
-      (!(index >= 0x80000000) ? (index / 8) | 0 : Math.floor(index / 8));
-    const bit = 1 << (index % 8);
-    return (base[off]! & bit) !== 0;
+    const at = this.word * WORD_BYTES + byteOfBit(index);
+    return (this.bytes()[at]! & (1 << (index % 8))) !== 0;
   }
 }
 
