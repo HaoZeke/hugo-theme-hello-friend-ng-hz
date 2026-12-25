@@ -76,6 +76,7 @@ export function mountOptions(form: HTMLFormElement, frame: HTMLElement, onChange
 /** The dark theme is a choice for the whole site. Its button is in the header, which an open book hides. */
 export function mountThemeSwitch(control: HTMLInputElement): void {
   control.addEventListener("change", () => byId("toggleTheme")?.click());
+  control.form?.addEventListener("submit", (event) => event.preventDefault()); // Enter on the switch.
   followTheme((theme) => {
     control.checked = theme === "dark";
   });

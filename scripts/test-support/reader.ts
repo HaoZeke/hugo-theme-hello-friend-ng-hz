@@ -88,7 +88,7 @@ export const READER_PAGE = `
       <button data-reader-listen hidden>Read aloud</button>
     </div>
     <div id="reader-options" role="dialog" popover>
-      <input type="checkbox" data-reader-theme>
+      <form><input type="checkbox" data-reader-theme></form>
       <form data-reader-form>
         <output for="reader-size"></output>
         <input id="reader-size" type="range" name="size" min="80" max="220" step="10" value="100">
