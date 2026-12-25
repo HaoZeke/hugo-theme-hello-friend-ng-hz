@@ -9,7 +9,9 @@ import { randomFrom } from "./lib/covers/chance.ts";
 import { COLORS } from "./lib/covers/colors.ts";
 import { DRAWINGS } from "./lib/covers/drawings/index.ts";
 import { contours, simplify } from "./lib/covers/fields.ts";
+import { openLetters } from "./lib/covers/letters.ts";
 import { HEIGHT, MARGIN, type Point, WIDTH, distance, range, writePath } from "./lib/covers/pen.ts";
+import { openRenderer } from "./lib/covers/renderer.ts";
 import { folderWith, runScript } from "./test-support/folder.ts";
 
 const LITERATA = new URL("../assets/fonts/literata/Literata-Medium.ttf", import.meta.url);
@@ -124,25 +126,30 @@ test("each drawing has the same bytes on every computer", (t) => {
   assert.deepEqual(Object.fromEntries(sums), SUMS);
 });
 
-/** Where the lines and curves end that make the letters of a cover. */
-function lettersOf(svg: string): Point[] {
-  const [, path = ""] = /<path id="text" d="([^"]*)"/.exec(svg) ?? [];
-  const ends: Point[] = [];
-  let [here, start]: [Point, Point] = [[0, 0], [0, 0]];
+/** The outlines that a path has. Of each of them, this is where its lines and curves end. */
+function outlinesOf(path: string): Point[][] {
+  const outlines: Point[][] = [];
+  let here: Point = [0, 0];
   for (const [, letter = "", list = ""] of path.matchAll(/([a-zA-Z])([^a-zA-Z]*)/g)) {
     if (letter === "M") here = [0, 0]; // All other letters go on from where the path is.
-    if (letter === "z") here = start;
+    if (letter === "z") here = outlines.at(-1)?.[0] ?? here;
+    if (/m/i.test(letter)) outlines.push([]);
     const numbers = (list.match(/-?[\d.]+/g) ?? []).map(Number);
     // So many points make a line or a curve. It ends at the last one.
     const count = { q: 2, c: 3 }[letter] ?? 1;
     for (const i of range(numbers.length / 2 / count)) {
       const last = 2 * (count * (i + 1) - 1);
       here = [here[0] + (numbers[last] ?? 0), here[1] + (numbers[last + 1] ?? 0)];
-      ends.push(here);
+      outlines.at(-1)?.push(here);
     }
-    if (/m/i.test(letter)) start = here;
   }
-  return ends;
+  return outlines;
+}
+
+/** The points of all letters on a cover. */
+function lettersOf(svg: string): Point[] {
+  const [, path = ""] = /<path id="text" d="([^"]*)"/.exec(svg) ?? [];
+  return outlinesOf(path).flat();
 }
 
 test("a title, the authors and the years fit into the cover", (t) => {
@@ -152,6 +159,7 @@ test("a title, the authors and the years fit into the cover", (t) => {
     long: { title },
     parts: { title: `Snow &amp; Ice: ${title}` },
     word: { title: "Donaudampfschifffahrtsgesellschaftskapitänsmütze" },
+    signs: { title: "C++ / C# &lt; A &amp; B" },
     authors: { authors: ["Ada Lovelace", "Charles Babbage", "Luigi Federico Menabrea", "Mary Somerville"] },
     author: { authors: ["Pablo Diego José Francisco de Paula Juan Nepomuceno María de los Remedios"] },
     nobody: { authors: [], posts: [{ minutes: 3 }] },
@@ -173,6 +181,34 @@ test("a title, the authors and the years fit into the cover", (t) => {
   assert.deepEqual(lastLineOf("nobody"), []);
   // Four authors have no room, so the first one stands for all.
   assert.ok(lastLineOf("authors").length < lastLineOf("author").length);
+});
+
+test("a small cover shows every letter and sign of its title", async () => {
+  const fonts = ["Bold", "Medium"].map((weight) => readFileSync(new URL(`Literata-${weight}.ttf`, LITERATA)));
+  const letters = openLetters(await openRenderer(fonts));
+  const style = { size: 100, weight: "Bold" } as const;
+  /** The mean width of the lines that make a letter: its area, divided by half of the way around it. */
+  const lineOf = (letter: string): number => {
+    let [area, way] = [0, 0];
+    for (const outline of outlinesOf(letters.write(letter, [0, 0], style))) {
+      for (const [i, to] of outline.entries()) {
+        const from = outline.at(i - 1) ?? to;
+        area += (from[0] * to[1] - to[0] * from[1]) / 2;
+        way += distance(from, to);
+      }
+    }
+    return (2 * Math.abs(area)) / way;
+  };
+  const signs = range(94).map((i) => String.fromCharCode(33 + i)); // From "!" to "~".
+  const thin = signs.filter((sign) => !(lineOf(sign) > 3.5));
+  assert.deepEqual(thin.map((sign) => `${sign} ${lineOf(sign).toFixed(1)}`), []);
+
+  // A space between two signs is as wide as one between two letters.
+  const widthOf = (text: string): number => letters.widthOf(text, style);
+  const [ofLetters, ofSigns] = [widthOf("n n") - widthOf("nn"), widthOf("# /") - widthOf("#/")];
+  assert.ok(ofLetters > 10 && Math.abs(ofSigns - ofLetters) < 1, `${ofSigns} and ${ofLetters}`);
+  // A mark stays with its sign: this is another way to write "\u2260".
+  assert.equal(letters.write("=\u0338", [0, 0], style), letters.write("\u2260", [0, 0], style));
 });
 
 test("the name of a book chooses its colors, and its chance", (t) => {
