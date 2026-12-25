@@ -1325,6 +1325,85 @@ test("a bookmark belongs to its page, and leads back to it", async (t) => {
   assert.equal(await tab.run(isBookmarked), true);
 });
 
+/** Opens the notes, and what takes them to another device. */
+async function openTransfer(tab: Tab): Promise<void> {
+  await tab.press("m");
+  await tab.click(".reader__transfer summary");
+}
+
+/** Opens a file with notes, and waits until the page says what has come of it. */
+async function openNotesFile(tab: Tab, path: string): Promise<string> {
+  await openTransfer(tab);
+  await tab.chooseFile("[data-reader-open]", path);
+  await tab.until(() => Boolean(document.querySelector("[data-reader-filed]")?.textContent));
+  return tab.run(() => document.querySelector("[data-reader-filed]")?.textContent ?? "");
+}
+
+/** Whether an element is in the part of the notes that can be seen. */
+const isInNotes = (selector: string): boolean => {
+  const box = document.querySelector(selector)?.getBoundingClientRect();
+  const notes = document.querySelector("#reader-notes")?.getBoundingClientRect();
+  return Boolean(box?.height && notes && box.top >= notes.top && box.bottom <= notes.bottom);
+};
+
+/** Whether these words begin in view, at one of the places where the chapter has them. */
+const areInView = (words: string): boolean => {
+  const texts = document.createTreeWalker(
+    document.querySelector("[data-reader-text]") ?? document.body,
+    NodeFilter.SHOW_TEXT,
+  );
+  const letter = document.createRange();
+  while (texts.nextNode()) {
+    const { data } = texts.currentNode as Text;
+    for (let at = data.indexOf(words); at >= 0; at = data.indexOf(words, at + 1)) {
+      letter.setStart(texts.currentNode, at);
+      letter.setEnd(texts.currentNode, at + 1);
+      if (window.isInView(letter)) return true;
+    }
+  }
+  return false;
+};
+
+test("the notes and the place in a book go to another device in a file", async (t) => {
+  const here = await openTab(t);
+  const book = await findChapter(here, ({ pages }) => pages > 3);
+  if (!book) return skip(t, "chapter of several pages");
+  await here.press("ArrowRight");
+  const words = await selectWords(here);
+  await here.press("a");
+  await here.type("I have read this.");
+  await here.press("Escape");
+  await here.press("ArrowRight");
+  await here.press("b");
+  const place = await here.run(keepLetter);
+  await openTransfer(here);
+  const { name, path } = await here.download("[data-reader-save]");
+  assert.match(name, /\.annotations$/);
+
+  for (const [width, height] of [[1280, 800], [667, 375]] as const) {
+    const there = await openTab(t, width, height);
+    await openBook(there, book.name);
+    assert.equal(await openNotesFile(there, path), "2 marks added.");
+    await there.until(isInNotes, "[data-reader-there]");
+    const notes = await there.run(() => [...document.querySelectorAll("textarea")].map(({ value }) => value));
+    assert.deepEqual(notes, ["I have read this.", ""]);
+    await there.click("[data-reader-there]");
+    await there.run(settle);
+    assert.equal((await there.run(findPlace)).chapter, book.chapter);
+    assert.equal(await there.run(areInView, place), true, `"${place}" at ${width} px`);
+    assert.deepEqual((await there.run(findHighlights, "reader-note")).words, [words]);
+    assert.deepEqual(there.questions, []);
+  }
+
+  const other = books.find((each) => each.name !== book.name);
+  if (!other) return;
+  const elsewhere = await openTab(t);
+  await openBook(elsewhere, other.name);
+  assert.match(await openNotesFile(elsewhere, path), /^2 marks added\./);
+  assert.equal(elsewhere.questions.length, 1);
+  assert.ok(elsewhere.questions[0]?.includes(book.title), elsewhere.questions[0]);
+});
+
 /** Gives the browser two voices, which start and never end. It has none where these tests run. */
 const addVoices = (): void => {
   const { lang } = document.documentElement;
@@ -1698,6 +1777,7 @@ test("the shelf and an open book can be read, also in forced colors, and every c
   await tab.press("b"); // The notes have an entry then.
   for (const key of ["c", "/", "m", "o"] as const) {
     await tab.press(key);
+    if (key === "m") await tab.click(".reader__transfer summary");
     await checkTexts();
     await tab.press("Escape");
   }
