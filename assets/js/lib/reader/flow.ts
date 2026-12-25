@@ -4,7 +4,8 @@
 import { append } from "../dom.ts";
 import { fontWaiter } from "../fonts.ts";
 import { updateFormulas } from "../scroll-regions.ts";
-import { keepHeadings } from "./headings.ts";
+import { freeBoxes, measureBoxes, movePartedBoxes } from "./boxes.ts";
+import { freeHeadings, keepHeadings } from "./headings.ts";
 import { boxAt, type ChapterText, firstInView, reveal } from "./text.ts";
 
 /** A place in the text of a chapter, or one of its ends. */
@@ -148,14 +149,17 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   let at = 0;
   let count = 1;
   let step = 1;
-  /** The size of the view when the pages were counted. */
+  /** The size of the view, and of the letters, when the pages were counted. */
   let size = "";
+  let letters = "";
   /** How far the view is scrolled to show this page. */
   let position = 0;
 
   const sizeOfView = (): string => `${view.clientWidth} x ${view.clientHeight}`;
+  const sizeOfLetters = (): string => getComputedStyle(box).fontSize;
   const measure = (): void => {
     size = sizeOfView();
+    letters = sizeOfLetters();
     const { columnCount, columnGap } = getComputedStyle(box);
     const perPage = Number.parseInt(columnCount, 10) || 1;
     const gap = Number.parseFloat(columnGap) || 0;
@@ -243,9 +247,31 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     else clearTimeout(timer);
   };
 
+  /**
+   * Lets the browser lay the chapter out as if it had just come. Firefox and Safari keep some of the styles that
+   * ask how many lines a page has room for, and Safari goes by the place and the height that something had before.
+   */
+  const startAfresh = (): void => {
+    const isScrolled = ({ scrollLeft }: Element): boolean => scrollLeft !== 0;
+    const scrolled = [...box.querySelectorAll(".table-scroll, mjx-container")].filter(isScrolled);
+    const lefts = scrolled.map(({ scrollLeft }) => scrollLeft);
+    freeBoxes(box);
+    freeHeadings(box);
+    box.style.display = "none";
+    void box.offsetHeight; // The browser forgets the text.
+    box.style.removeProperty("display");
+    for (const [index, part] of scrolled.entries()) part.scrollLeft = lefts[index] ?? 0;
+  };
+  /** Says what is whole on a page, and then how much a heading needs below it. That can move what follows. */
+  const keepTogether = (): void => {
+    measureBoxes(box);
+    keepHeadings(box);
+    movePartedBoxes(box);
+  };
   const refresh = (): void => {
     const wasMoved = isMoved();
-    keepHeadings(box);
+    if (letters !== sizeOfLetters() || size !== sizeOfView()) startAfresh();
+    keepTogether();
     if (!wasMoved) return layOut();
     measure();
     alignSoon();
@@ -271,6 +297,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   for (const type of ["load", "error"]) box.addEventListener(type, refresh, { capture: true, signal });
   document.addEventListener("mathjax:typeset", refresh, { signal });
   const awaitFonts = fontWaiter(() => {
+    letters = ""; // These are others.
     updateFormulas(); // A formula can fit into its line now, or need a box to scroll in.
     refresh();
   }, signal);
@@ -297,7 +324,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   return {
     open(next, target) {
       text = next;
-      keepHeadings(box);
+      keepTogether();
       measure();
       goTo(target);
     },

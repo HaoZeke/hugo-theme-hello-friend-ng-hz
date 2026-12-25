@@ -12,6 +12,11 @@ $above: "h2, h3, h4, h5, h6, dt, summary, .code-tabs__label, .table-caption";
 // What has an edge or a title above its first line. js/lib/reader/chapter.ts puts an empty element before it.
 $boxes: ".code-block, blockquote, .alert, .sidenote";
 
+// The letters of a heading reach over its line, which is low, and the number of a footnote does so by a little more.
+// At the top of a page, Safari would move the heading down for that, but not each time, and the edge of the page
+// would cut the number off. This upper padding has room for both. The margin above it is smaller by as much.
+$over-heading: 0.2em;
+
 // An empty box over the start of what comes next, as high as js/lib/reader/headings.ts says.
 @mixin room-below {
   display: block;
@@ -1068,13 +1073,23 @@ $boxes: ".code-block, blockquote, .alert, .sidenote";
       font-size: 1em;
     }
 
+    @each $level, $margin in (2: 0.83em, 3: 1em, 4: 1.33em, 5: 1.67em, 6: 2.33em) {
+      :where(h#{$level}) {
+        margin-block-start: $margin - $over-heading;
+        padding-block-start: $over-heading;
+      }
+    }
+
     // The letters of the code font are wider than those of the text.
     pre {
       font-size: 0.82em;
       line-height: 1.5;
     }
 
+    // Safari 17 and 18 do not count the margin after code when they fill a line. The edge of the page would cut
+    // the last letters of such a line.
     :not(pre) > code {
+      margin-inline: 0;
       font-size: 0.86em;
     }
 
@@ -1267,7 +1282,7 @@ $boxes: ".code-block, blockquote, .alert, .sidenote";
           widows: 2;
         }
 
-        :is(h1, figure) {
+        :is(h1, figure:not([data-whole="no"])) {
           break-inside: avoid;
         }
       }
@@ -1291,7 +1306,7 @@ $boxes: ".code-block, blockquote, .alert, .sidenote";
         }
 
         .reader__text :is(h2, h3, h4, h5, h6) {
-          margin-block: 0.7em 0.35em;
+          margin-block: (0.7em - $over-heading) 0.35em;
         }
 
         .reader__text blockquote {
@@ -1324,12 +1339,6 @@ $boxes: ".code-block, blockquote, .alert, .sidenote";
           text-decoration-thickness: 2px;
           text-underline-offset: 0.25em;
         }
-      }
-
-      // The box of a footnote's number is a little higher than the line of a heading. The edge of a page would
-      // cut that off.
-      .reader__text :is(h2, h3, h4, h5, h6):has(.footnote-ref, .footnote-popover__btn) {
-        padding-block-start: 0.1em;
       }
 
       // Code, a quote and a note begin with their edge or their title, and a few lines. This element stands
@@ -1372,20 +1381,30 @@ $boxes: ".code-block, blockquote, .alert, .sidenote";
       }
 
       // A short note, a quote of one paragraph and code of less than ten rows stay whole, but only when
-      // the page is high enough. js/lib/reader/chapter.ts counts the rows.
+      // the page is high enough. js/lib/reader/chapter.ts counts the rows. js/lib/reader/boxes.ts finds out
+      // which of these boxes are higher than the page all the same, and begins a column with them for that. One
+      // that Safari would part begins a column for good.
       @container stage (min-height: 20em) {
-        .sidenote,
-        :is(blockquote, .alert):not(:has(> :nth-child(3 of p, ul, ol, dl, div, pre, figure, table, blockquote))) {
+        .sidenote:not([data-whole="no"]),
+        :is(blockquote, .alert):not(
+            [data-whole="no"],
+            :has(> :nth-child(3 of p, ul, ol, dl, div, pre, figure, table, blockquote))
+          ) {
           break-inside: avoid;
         }
       }
 
       @for $rows from 1 through 9 {
         @container stage (min-height: #{8 + 2.25 * $rows}em) {
-          .code-block[data-rows="#{$rows}"] {
+          .code-block[data-rows="#{$rows}"]:not([data-whole="no"]) {
             break-inside: avoid;
           }
         }
+      }
+
+      [data-whole="next"] {
+        margin-block-start: 0;
+        break-before: column;
       }
 
       // A box that scrolls cannot go on in the next column, so code has none. Its long lines wrap.
@@ -1479,13 +1498,19 @@ $boxes: ".code-block, blockquote, .alert, .sidenote";
         }
       }
 
-      // Safari can put the title of a fold across the end of a column, which cuts through its words then. It
-      // does not when the title is not the first box in the fold.
-      .reader__text details:not(.sidenote)::before {
+      // What has no room at the end of a column goes to the next one. Older versions of Safari move the box around
+      // it when it is the first thing in there, but only at every second layout. The end of the column can then cut
+      // through a picture, or through the title of a fold. With this empty box, it is not the first thing.
+      .reader__text :is(.chapter-body, figure, details:not(.sidenote))::before {
         content: "";
         display: block;
         block-size: 1px;
         margin-block-end: -1px;
+      }
+
+      // The title of the chapter has a larger margin. The empty box would keep the two from lying over each other.
+      .reader__text .chapter-body > :first-child {
+        margin-block-start: 0;
       }
 
       // What stands below the title has a box of its own. Firefox keeps no room with the first thing in a box.

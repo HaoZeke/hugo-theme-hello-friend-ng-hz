@@ -14,6 +14,8 @@ declare global {
   interface Window {
     /** How far one page is from the next. The browser rounds the width of columns, so the boxes in them tell it. */
     pageStep(): number;
+    /** The column that a box stands in, counted from the first page of the chapter. */
+    columnOf(box: DOMRect): number;
     /** Whether a place begins in the part of the window that shows a book. While that stands between two pages, none does. */
     isInView(place?: Range | Element | null): boolean;
     /** The letter that keepLetter() has found. */
@@ -37,7 +39,7 @@ async function openTab(t: TestContext, width = 1280, height = 800): Promise<Tab>
   const tab = await browser.openTab();
   t.after(async () => {
     await tab.close();
-    problems.push(...tab.problems.map((problem) => `${t.name}: ${problem}`));
+    problems.push(...tab.problems.map((problem) => `${t.fullName}: ${problem}`));
   });
   await tab.resize(width, height);
   return tab;
@@ -91,6 +93,11 @@ async function waitForBook(tab: Tab): Promise<void> {
         return partOf("view").getBoundingClientRect().width + (Number.parseFloat(columnGap) || 0);
       }
       return ((last.left - first.left) / (boxes.length - 1)) * Number.parseInt(columnCount, 10);
+    };
+    window.columnOf = ({ left }) => {
+      const view = partOf("view");
+      const step = window.pageStep() / Number.parseInt(getComputedStyle(partOf("text")).columnCount, 10);
+      return Math.floor((left - view.getBoundingClientRect().left + view.scrollLeft + 1) / step);
     };
     /** Whether a line begins in the part of a wide table that can be seen. */
     const isInTable = ({ left, top }: DOMRect, place: Range | Element): boolean => {
@@ -272,12 +279,13 @@ interface Look {
   /** The size of the letters when a chapter opens, in percent. */
   size: number;
   /** The size that the reader chooses then. */
-  larger?: number;
+  next?: number;
 }
 
 /**
  * A phone, a window with one column, one with two, the same with larger letters, a phone on its side with
- * larger letters and with the largest, and a phone whose reader wants larger letters in every chapter.
+ * larger letters and with the largest, a phone whose reader wants larger letters in every chapter, and a window
+ * whose reader wants smaller ones.
  */
 const LOOKS: Look[] = [
   { width: 390, height: 844, size: 100 },
@@ -286,7 +294,8 @@ const LOOKS: Look[] = [
   { width: 1700, height: 800, size: 160 },
   { width: 844, height: 390, size: 140 },
   { width: 844, height: 390, size: 220 },
-  { width: 390, height: 844, size: 100, larger: 160 },
+  { width: 390, height: 844, size: 100, next: 160 },
+  { width: 1280, height: 800, size: 220, next: 100 },
 ];
 
 /** Moves the slider for the size of the letters. */
@@ -440,9 +449,9 @@ const lookAtPages = (): { cut: string[]; alone: string[]; last: number } => {
 };
 
 for (const { name, title } of books) {
-  test(`every line of "${title}" is whole on one page`, async (t) => {
-    const checkLook = async ({ width, height, size, larger }: Look): Promise<string[]> => {
-      const look = `${width} px, ${size} %${larger ? `, then ${larger} %` : ""}`;
+  // A long book with large pictures takes up to 2.5 GB in Firefox, for each look.
+  test(`every line of "${title}" is whole on one page`, { concurrency: 3 }, async (t) => {
+    const checkLook = async (t: TestContext, { width, height, size, next }: Look): Promise<void> => {
       const tab = await openTab(t, width, height);
       await tab.go("/read/");
       await tab.run((choices) => localStorage.setItem("hf-reader", choices), JSON.stringify({ size }));
@@ -454,8 +463,8 @@ for (const { name, title } of books) {
         await tab.run(settle, true);
         await tab.run(openFolds);
         await tab.run(settle, true);
-        if (larger) {
-          await tab.run(chooseSize, larger);
+        if (next) {
+          await tab.run(chooseSize, next);
           await tab.run(settle);
         }
         const { pages } = await tab.run(findPlace);
@@ -463,17 +472,265 @@ for (const { name, title } of books) {
         if (last !== pages) cut.push(`${pages} pages are counted, and page ${last} is the last one with text`);
         cut.push(...alone.map((heading) => `${heading} (alone at the end of a column)`));
         cut.push(...(await tab.run(strayMarks)).map((words) => `${words} (not beside each other)`));
-        findings.push(...cut.map((line) => `${look}, chapter ${chapter}: ${line}`));
+        findings.push(...cut.map((line) => `chapter ${chapter}: ${line}`));
         count += pages;
-        if (larger) await tab.run(chooseSize, size);
+        if (next) await tab.run(chooseSize, size);
         await tab.press("n");
       }
-      t.diagnostic(`${look}: ${count} pages`);
-      return findings;
+      t.diagnostic(`${count} pages`);
+      assert.deepEqual(findings, []);
     };
-    assert.deepEqual((await Promise.all(LOOKS.map(checkLook))).flat(), []);
+    const checks = LOOKS.map((look) => {
+      const { width, size, next } = look;
+      return t.test(`${width} px, ${size} %${next ? `, then ${next} %` : ""}`, (t) => checkLook(t, look));
+    });
+    await Promise.all(checks);
   });
 }
+
+/** The first words of each text in a chapter, and the column that they stand in. */
+const findColumns = (): [string, number][] => {
+  const texts = document.createTreeWalker(
+    document.querySelector("[data-reader-text]") ?? document.body,
+    NodeFilter.SHOW_TEXT,
+  );
+  const range = document.createRange();
+  const columns: [string, number][] = [];
+  while (texts.nextNode()) {
+    const { data, parentElement } = texts.currentNode as Text;
+    if (!/\S/.test(data) || !parentElement?.checkVisibility()) continue;
+    range.selectNodeContents(texts.currentNode);
+    const box = [...range.getClientRects()].find(({ width }) => width > 0);
+    if (box) columns.push([data.trim().slice(0, 40), window.columnOf(box)]);
+  }
+  return columns;
+};
+
+/** The window of a phone, and one that shows two columns. */
+const WINDOWS = [
+  { width: 390, height: 844 },
+  { width: 1280, height: 800 },
+];
+
+/** Code of four to nine rows. */
+const CODE = [4, 5, 6, 7, 8, 9]
+  .map((rows) => `<div class="code-block" data-rows="${rows}"><pre><code>${"code\n".repeat(rows)}</code></pre></div>`)
+  .join("");
+
+/** Which boxes of a chapter have to be whole in one column. The styles tell it, by the size of the letters. */
+const findWhole = (): string[] => {
+  const boxes = document.querySelectorAll<HTMLElement>(
+    "[data-reader-text] :is(figure, blockquote, .alert, .sidenote, .code-block)",
+  );
+  return [...boxes].map((box, index) => {
+    const name = `${index}: ${box.localName}.${box.classList[0] ?? ""}, ${box.dataset.rows ?? "no"} rows`;
+    return `${name}, ${getComputedStyle(box).breakInside}`;
+  });
+};
+
+test("a chapter has the same pages whatever size its letters or the window had before", async (t) => {
+  if (!books.length) return skip(t, "book to read");
+  const checkWindow = async (width: number, height: number): Promise<void> => {
+    const tab = await openTab(t, width, height);
+    for (const { name, title } of books.slice(0, 2)) {
+      await openBook(tab, name);
+      // Whether code stays whole depends on the size of the letters. Nobody opens the fold.
+      await tab.run(beginWith, `<details><summary>Code</summary>${CODE}</details>${CODE}`);
+      await tab.run(moveDown, 0);
+      const { chapters } = await tab.run(findPlace);
+      for (let chapter = 1; chapter <= chapters; chapter += 1) {
+        await tab.run(settle, true);
+        const whole = await tab.run(findWhole);
+        const columns = await tab.run(findColumns);
+        const compare = async (change: string): Promise<void> => {
+          const look = `${width} x ${height}, "${title}", chapter ${chapter}, after ${change}`;
+          const others = (await tab.run(findWhole)).filter((box, index) => box !== whole[index]);
+          assert.deepEqual(others.slice(0, 3), [], look);
+          const moved = (await tab.run(findColumns)).filter(([, column], index) => column !== columns[index]?.[1]);
+          assert.deepEqual(moved.slice(0, 3), [], look);
+        };
+        for (const size of [160, 220, 80]) {
+          for (const next of [size, 100]) {
+            await tab.run(chooseSize, next);
+            await tab.run(settle);
+          }
+          await compare(`${size} %`);
+        }
+        await tab.resize(height, width);
+        await tab.run(settle);
+        await tab.resize(width, height);
+        await tab.run(settle);
+        await compare("a turn of the window");
+        await tab.press("n");
+      }
+    }
+  };
+  await Promise.all([checkWindow(390, 844), checkWindow(844, 390), checkWindow(1280, 800)]);
+});
+
+test("a link keeps the focus when the letters get another size", async (t) => {
+  const tab = await openTab(t);
+  const focusLink = (): boolean => {
+    const link = document.querySelector<HTMLElement>("[data-reader-text] article a[href]");
+    link?.focus();
+    return link !== null && document.activeElement === link;
+  };
+  if (!(await findChapter(tab, () => tab.run(focusLink)))) return skip(t, "chapter with a link");
+  await tab.press("+");
+  await tab.run(settle);
+  assert.equal(await tab.run(() => document.activeElement?.matches("[data-reader-text] a[href]")), true);
+});
+
+/** Begins a chapter with this, and with an empty box above it. */
+const beginWith = (markup: string): void => {
+  const body = document.querySelector("[data-reader-text] .chapter-body");
+  if (!body) throw new Error("The chapter has no body");
+  body.insertAdjacentHTML("afterbegin", `<div id="empty"></div>${markup}`);
+};
+
+/** Repeats a sentence in the paragraph of a box until the box is this high, compared with a page. */
+const fill = (box: string, sentence: string, share: number): void => {
+  const element = document.querySelector(box);
+  const page = document.querySelector("[data-reader-view]")?.clientHeight ?? 0;
+  const heightOf = (part: Element): number =>
+    [...part.getClientRects()].reduce((sum, { height }) => sum + height, 0);
+  while (element && heightOf(element) < share * page) element.querySelector("p")?.append(sentence);
+};
+
+/** Makes the empty box this high, compared with a page, and lets the reader count the pages. */
+const moveDown = (share: number): void => {
+  const empty = document.querySelector<HTMLElement>("#empty");
+  const page = document.querySelector("[data-reader-view]")?.clientHeight ?? 0;
+  if (empty) empty.style.blockSize = `${share * page}px`;
+  document.dispatchEvent(new Event("mathjax:typeset"));
+};
+
+test("a quote that is higher than a page begins below its heading, and stays there", async (t) => {
+  for (const { width, height } of WINDOWS) {
+    const tab = await openTab(t, width, height);
+    if (!(await findChapter(tab, ({ pages }) => pages > 2))) return skip(t, "chapter of several pages");
+    await tab.run(
+      beginWith,
+      '<h2>The heading</h2><div class="reader__room"></div><blockquote id="quote"><p></p></blockquote>',
+    );
+    await tab.run(fill, "#quote", "These are the words of a quote. ", 1.3);
+    for (let share = 0; share < 1; share += 0.15) {
+      const look = `${width} px, with ${share.toFixed(2)} of a page above the heading`;
+      await tab.run(moveDown, share);
+      const columns = await tab.run(findColumns);
+      const columnOf = (words: string): number | undefined => columns.find(([text]) => text === words)?.[1];
+      assert.equal(columnOf("These are the words of a quote."), columnOf("The heading"), look);
+      await tab.run(moveDown, share); // Nothing moves when the pages are counted again.
+      assert.deepEqual(await tab.run(findColumns), columns, look);
+    }
+  }
+});
+
+test("a picture stays with its caption when a heading above it goes to the next page", async (t) => {
+  /** The columns that have some of the figure's picture or words. */
+  const findFigure = (): number[] => {
+    const figure = document.createRange();
+    figure.selectNodeContents(document.querySelector("#figure") ?? document.body);
+    const boxes = [...figure.getClientRects()].filter(({ width }) => width > 0);
+    return [...new Set(boxes.map((box) => window.columnOf(box)))];
+  };
+  const text = "<h2>A heading</h2><p>These are the words below it.</p>".repeat(6);
+  const picture = '<svg viewBox="0 0 1 1" style="display: block; inline-size: 30%;"></svg>';
+  for (const { width, height } of WINDOWS) {
+    const tab = await openTab(t, width, height);
+    if (!(await findChapter(tab, ({ pages }) => pages > 2))) return skip(t, "chapter of several pages");
+    await tab.run(beginWith, `${text}<figure id="figure">${picture}<figcaption><p></p></figcaption></figure>`);
+    await tab.run(fill, "#figure", "These are the words of a caption. ", 0.8);
+    for (let share = 0; share < 1; share += 0.05) {
+      await tab.run(moveDown, share);
+      // A heading is measured anew for letters of another size, and can move all that comes after it.
+      for (const size of [160, 100]) {
+        await tab.run(chooseSize, size);
+        await tab.run(settle);
+      }
+      const columns = await tab.run(findFigure);
+      assert.equal(columns.length, 1, `${width} px, with ${share.toFixed(2)} of a page above the headings`);
+    }
+  }
+});
+
+test("a picture is in one piece, and with its caption when a page has room for both", async (t) => {
+  /** Makes the picture half as high as a page, or so many pixels less. */
+  const sizePicture = (less = 0): void => {
+    const page = document.querySelector("[data-reader-view]")?.clientHeight ?? 0;
+    const picture = document.querySelector<SVGElement>("#figure svg");
+    if (picture) picture.style.cssText = `display: block; inline-size: 50%; block-size: ${page / 2 - less}px;`;
+  };
+  /** Puts a copy in the place of the figure. The browser does not know how high that is. */
+  const renew = (): void => {
+    const figure = document.querySelector("#figure");
+    figure?.replaceWith(figure.cloneNode(true));
+  };
+  /** The columns with a part of the picture, and those with a part of the picture or of its caption. */
+  const lookAtFigure = (): { picture: number[]; all: number[] } => {
+    const columnsOf = (parts: Iterable<Element | Range>): number[] => {
+      const boxes = [...parts].flatMap((part) => [...part.getClientRects()]).filter(({ width }) => width > 0);
+      return [...new Set(boxes.map((box) => window.columnOf(box)))];
+    };
+    const caption = document.createRange();
+    caption.selectNodeContents(document.querySelector("#figure p") ?? document.body);
+    const pictures = document.querySelectorAll("#figure svg");
+    return { picture: columnsOf(pictures), all: columnsOf([...pictures, caption]) };
+  };
+  for (const { width, height } of WINDOWS) {
+    const tab = await openTab(t, width, height);
+    if (!(await findChapter(tab, ({ pages }) => pages > 2))) return skip(t, "chapter of several pages");
+    await tab.run(
+      beginWith,
+      '<figure id="figure"><svg viewBox="0 0 1 1"></svg><figcaption><p></p></figcaption></figure>',
+    );
+    await tab.run(sizePicture);
+    await tab.run(fill, "#figure", "These are the words of a caption. ", 0.93);
+    for (let share = 0; share < 1; share += 0.05) {
+      await tab.run(renew);
+      await tab.run(moveDown, share);
+      const { all } = await tab.run(lookAtFigure);
+      assert.equal(all.length, 1, `${width} px, with ${share.toFixed(2)} of a page above the picture`);
+    }
+    for (let share = 0; share < 1; share += 0.2) {
+      const look = `${width} px, with ${share.toFixed(2)} of a page above the picture`;
+      await tab.run(moveDown, share);
+      for (const size of [160, 100]) {
+        await tab.run(chooseSize, size);
+        await tab.run(settle);
+        // The browser lays the figure out once more for each of these sizes, and has to find the same place.
+        for (const less of [0, 1, 2]) {
+          await tab.run(sizePicture, less);
+          const { picture, all } = await tab.run(lookAtFigure);
+          assert.equal(picture.length, 1, `${look}, ${size} %, ${less} px less`);
+          if (size === 100) assert.equal(all.length, 1, `${look}, ${less} px less, with its caption`);
+        }
+      }
+    }
+  }
+});
+
+test("the last letters of a line with code in it are not cut", async (t) => {
+  /** Fills a chapter with code. Each paragraph begins a little further in, so a line ends at every place of it. */
+  const writeCode = (): void => {
+    const body = document.querySelector("[data-reader-text] .chapter-body");
+    if (!body) throw new Error("The chapter has no body");
+    const names = "<code>a_name</code>. ".repeat(9);
+    body.innerHTML = `<p>${names}<code>/a/long/path/that/goes/on/in/the/next/line.txt</code></p>`.repeat(80);
+    for (const [index, paragraph] of body.querySelectorAll("p").entries()) {
+      paragraph.style.textIndent = `${1.5 * index}px`;
+    }
+  };
+  const tab = await openTab(t, 390, 844);
+  if (!(await findChapter(tab, ({ pages }) => pages > 2))) return skip(t, "chapter of several pages");
+  await tab.run(writeCode);
+  for (const size of [100, 160, 220]) {
+    await tab.run(chooseSize, size);
+    await tab.run(settle);
+    const { cut } = await tab.run(lookAtPages);
+    assert.deepEqual(cut.slice(0, 5), [], `${size} %, ${cut.length} lines`);
+  }
+});
 
 test("a formula and the number of a footnote stay beside what belongs to them, whatever the width", async (t) => {
   const tab = await openTab(t);

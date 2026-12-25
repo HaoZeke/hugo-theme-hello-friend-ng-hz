@@ -4,6 +4,8 @@
 // this one has no room for its words and the box. The box gets its height here. Nothing that is measured
 // for that is higher in one column than in another, so one look at the chapter is enough.
 
+import { heightOf, isFolded, lettersIn, partsOf } from "./columns.ts";
+
 /** What stands above something else. js/lib/reader/chapter.ts puts the empty element before code, a quote or a note. */
 const ABOVE = "h2, h3, h4, h5, h6, dt, summary, .chapter-header, .code-tabs__label, .table-caption, .reader__room";
 
@@ -17,24 +19,6 @@ interface Start {
 }
 
 const pixels = (length: string): number => Number.parseFloat(length) || 0;
-
-/** The height of an element that is not cut. Safari can leave an empty part of it in the column before. */
-const heightOf = (element: Element): number => [...element.getClientRects()].at(-1)?.height ?? 0;
-
-/** The boxes of the letters in an element. */
-function lettersIn(element: Element): DOMRect[] {
-  const letters = document.createRange();
-  letters.selectNodeContents(element);
-  return [...letters.getClientRects()].filter(({ width }) => width > 0);
-}
-
-/** The parts of a text, one for each column that has some of it, but not an empty one before its words. */
-function partsOf(text: Element): DOMRect[] {
-  const parts = [...text.getClientRects()];
-  if (parts.length < 2) return parts;
-  const [first] = lettersIn(text);
-  return first ? parts.filter(({ right }) => right > first.left) : parts.slice(-1);
-}
 
 /** The height of a text in all of its columns. */
 const fullHeightOf = (text: Element): number => partsOf(text).reduce((sum, { height }) => sum + height, 0);
@@ -61,7 +45,8 @@ function takesRoom(node: Node): boolean {
   if (!(node instanceof Element)) return node.nodeType === Node.TEXT_NODE && /\S/.test(node.nodeValue ?? "");
   const { float, position } = getComputedStyle(node);
   if (/left|right|inline/.test(float) || /absolute|fixed/.test(position)) return false;
-  return node.matches(".reader__room") || heightOf(node) > 0; // The empty element has the margin of what is next.
+  if (node.matches(".reader__room")) return true; // It has the margin of what is next.
+  return [...node.getClientRects()].some(({ height }) => height > 0); // A link around a picture has empty parts too.
 }
 
 /** What comes below an element. */
@@ -72,12 +57,13 @@ function nextTo(element: Element): Element | undefined {
   return next ?? undefined;
 }
 
-/** The block that an element begins with, unless it begins with words. */
+/** The block that an element begins with, unless it begins with words. A picture can be in a link. */
 function firstBlockIn(element: Element): Element | undefined {
   let first = element.firstChild;
   while (first && !takesRoom(first)) first = first.nextSibling;
   if (!(first instanceof Element)) return undefined;
-  return getComputedStyle(first).display.startsWith("inline") ? undefined : first;
+  if (!getComputedStyle(first).display.startsWith("inline")) return first;
+  return first.matches("a, picture") ? firstBlockIn(first) : undefined;
 }
 
 /** The height of the bar that code without a header has above it. */
@@ -191,9 +177,16 @@ function keep({ style }: HTMLElement, { below, isWhole }: Hold): void {
   }
 }
 
-/** Keeps all headings of a chapter, whenever something in it has got another size. */
+/** Forgets how the headings of a chapter stand. */
+export function freeHeadings(text: Element): void {
+  for (const { style } of text.querySelectorAll<HTMLElement>(ABOVE)) {
+    for (const name of ["--below", "--inside", "--after"]) style.removeProperty(name);
+  }
+}
+
+/** Keeps all headings of a chapter, whenever something in it has got another size, or a fold has opened. */
 export function keepHeadings(text: Element): void {
-  const headings = [...text.querySelectorAll<HTMLElement>(ABOVE)];
+  const headings = [...text.querySelectorAll<HTMLElement>(ABOVE)].filter((heading) => !isFolded(heading));
   /** Frees those that are parted, also from the box below their words. */
   const freeParted = (from: HTMLElement[]): void => {
     const parted = from.filter((heading) => partsOf(heading).length > 1);
