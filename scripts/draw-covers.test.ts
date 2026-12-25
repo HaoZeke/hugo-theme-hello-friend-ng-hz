@@ -285,6 +285,17 @@ test("the text of a cover stands out from its ground", () => {
   }
 });
 
+test("the theme has a caption for each drawing, and the guide names all drawings and colors", () => {
+  const read = (path: string): string => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  const captions = [...read("i18n/en.toml").matchAll(/^\[cover([A-Z]\w*)\]$/gm)].map(([, name]) => name);
+  const inOneWord = (name: string): string => name.replace(/(?:^|-)(\w)/g, (_, letter: string) => letter.toUpperCase());
+  assert.deepEqual(captions.sort(), [...DRAWINGS.keys()].map(inOneWord).sort());
+
+  const guide = read("docs/features.md");
+  const names = [...DRAWINGS.keys(), ...COLORS.keys()];
+  assert.deepEqual(names.filter((name) => !guide.includes(`\`${name}\``)), []);
+});
+
 test("a contour goes around a hill, and ends at the edge of the field", () => {
   const [center, size]: [Point, number] = [[10, 10], 21];
   const hill = (column: number, row: number): number => -distance([column, row], center);
