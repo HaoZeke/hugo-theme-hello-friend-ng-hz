@@ -149,14 +149,17 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   let at = 0;
   let count = 1;
   let step = 1;
-  /** The size of the view when the pages were counted. */
+  /** The size of the view, and of the letters, when the pages were counted. */
   let size = "";
+  let letters = "";
   /** How far the view is scrolled to show this page. */
   let position = 0;
 
   const sizeOfView = (): string => `${view.clientWidth} x ${view.clientHeight}`;
+  const sizeOfLetters = (): string => getComputedStyle(box).fontSize;
   const measure = (): void => {
     size = sizeOfView();
+    letters = sizeOfLetters();
     const { columnCount, columnGap } = getComputedStyle(box);
     const perPage = Number.parseInt(columnCount, 10) || 1;
     const gap = Number.parseFloat(columnGap) || 0;
@@ -244,6 +247,15 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     else clearTimeout(timer);
   };
 
+  /**
+   * Lets the browser find the styles of the text again. Some of them ask how many lines a page has room for.
+   * Firefox keeps those for a part of the text when the letters become smaller, unless the text was gone.
+   */
+  const renewStyles = (): void => {
+    box.style.display = "none";
+    void getComputedStyle(box).display; // The browser forgets the styles of what is in the text.
+    box.style.removeProperty("display");
+  };
   /** Says what is whole on a page, and then how much a heading needs below it. */
   const keepTogether = (): void => {
     measureBoxes(box);
@@ -251,6 +263,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   };
   const refresh = (): void => {
     const wasMoved = isMoved();
+    if (letters !== sizeOfLetters()) renewStyles();
     keepTogether();
     if (!wasMoved) return layOut();
     measure();

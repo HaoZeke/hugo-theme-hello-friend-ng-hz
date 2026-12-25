@@ -279,12 +279,13 @@ interface Look {
   /** The size of the letters when a chapter opens, in percent. */
   size: number;
   /** The size that the reader chooses then. */
-  larger?: number;
+  next?: number;
 }
 
 /**
  * A phone, a window with one column, one with two, the same with larger letters, a phone on its side with
- * larger letters and with the largest, and a phone whose reader wants larger letters in every chapter.
+ * larger letters and with the largest, a phone whose reader wants larger letters in every chapter, and a window
+ * whose reader wants smaller ones.
  */
 const LOOKS: Look[] = [
   { width: 390, height: 844, size: 100 },
@@ -293,7 +294,8 @@ const LOOKS: Look[] = [
   { width: 1700, height: 800, size: 160 },
   { width: 844, height: 390, size: 140 },
   { width: 844, height: 390, size: 220 },
-  { width: 390, height: 844, size: 100, larger: 160 },
+  { width: 390, height: 844, size: 100, next: 160 },
+  { width: 1280, height: 800, size: 220, next: 100 },
 ];
 
 /** Moves the slider for the size of the letters. */
@@ -448,8 +450,8 @@ const lookAtPages = (): { cut: string[]; alone: string[]; last: number } => {
 
 for (const { name, title } of books) {
   test(`every line of "${title}" is whole on one page`, async (t) => {
-    const checkLook = async ({ width, height, size, larger }: Look): Promise<string[]> => {
-      const look = `${width} px, ${size} %${larger ? `, then ${larger} %` : ""}`;
+    const checkLook = async ({ width, height, size, next }: Look): Promise<string[]> => {
+      const look = `${width} px, ${size} %${next ? `, then ${next} %` : ""}`;
       const tab = await openTab(t, width, height);
       await tab.go("/read/");
       await tab.run((choices) => localStorage.setItem("hf-reader", choices), JSON.stringify({ size }));
@@ -461,8 +463,8 @@ for (const { name, title } of books) {
         await tab.run(settle, true);
         await tab.run(openFolds);
         await tab.run(settle, true);
-        if (larger) {
-          await tab.run(chooseSize, larger);
+        if (next) {
+          await tab.run(chooseSize, next);
           await tab.run(settle);
         }
         const { pages } = await tab.run(findPlace);
@@ -472,7 +474,7 @@ for (const { name, title } of books) {
         cut.push(...(await tab.run(strayMarks)).map((words) => `${words} (not beside each other)`));
         findings.push(...cut.map((line) => `${look}, chapter ${chapter}: ${line}`));
         count += pages;
-        if (larger) await tab.run(chooseSize, size);
+        if (next) await tab.run(chooseSize, size);
         await tab.press("n");
       }
       t.diagnostic(`${look}: ${count} pages`);
@@ -505,6 +507,39 @@ const WINDOWS = [
   { width: 390, height: 844 },
   { width: 1280, height: 800 },
 ];
+
+test("a chapter has the same pages whatever size its letters had before", async (t) => {
+  const SHORT = [5, 6, 7, 8, 9].map((rows) => `[data-reader-text] .code-block[data-rows="${rows}"]`).join();
+  for (const { width, height } of WINDOWS) {
+    const tab = await openTab(t, width, height);
+    const isThere = (part: string): boolean => document.querySelector(part) !== null;
+    if (!(await findChapter(tab, () => tab.run(isThere, SHORT)))) return skip(t, "short listing in a book");
+    await tab.run(settle, true);
+    const before = await tab.run(findColumns);
+    for (const size of [160, 220, 80]) {
+      for (const next of [size, 100]) {
+        await tab.run(chooseSize, next);
+        await tab.run(settle);
+      }
+      const after = await tab.run(findColumns);
+      const moved = after.filter(([, column], index) => column !== before[index]?.[1]);
+      assert.deepEqual(moved.slice(0, 3), [], `${width} px, after ${size} %`);
+    }
+  }
+});
+
+test("a link keeps the focus when the letters get another size", async (t) => {
+  const tab = await openTab(t);
+  const focusLink = (): boolean => {
+    const link = document.querySelector<HTMLElement>("[data-reader-text] article a[href]");
+    link?.focus();
+    return link !== null && document.activeElement === link;
+  };
+  if (!(await findChapter(tab, () => tab.run(focusLink)))) return skip(t, "chapter with a link");
+  await tab.press("+");
+  await tab.run(settle);
+  assert.equal(await tab.run(() => document.activeElement?.matches("[data-reader-text] a[href]")), true);
+});
 
 /** Begins a chapter with this, and with an empty box above it. */
 const beginWith = (markup: string): void => {

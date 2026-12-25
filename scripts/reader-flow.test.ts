@@ -80,6 +80,30 @@ test("larger letters make more pages, and the first words in view stay there", (
   assert.equal(flow.place(), 50);
 });
 
+test("the text is gone for a moment when its letters have another size, so that Firefox renews its styles", (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  const { text: box } = frameOf();
+  const styleOf = getComputedStyle;
+  let wasGone = false;
+  Object.assign(globalThis, {
+    getComputedStyle(element: Element, pseudo?: string) {
+      if (element === box && box.style.display === "none") wasGone = true;
+      return styleOf(element, pseudo);
+    },
+  });
+  flow.open(text, 117);
+  flow.refresh();
+  assert.equal(wasGone, false, "the letters have the same size");
+  box.style.fontSize = "30px";
+  flow.refresh();
+  assert.equal(wasGone, true);
+  assert.equal(box.style.display, "", "the text is there again");
+  assert.deepEqual([flow.page()?.at, flow.place()], [2, 117]);
+  wasGone = false;
+  flow.refresh();
+  assert.equal(wasGone, false);
+});
+
 test("the pages are counted again when something in the text has got another size", (t) => {
   const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
   flow.open(text, "start");
