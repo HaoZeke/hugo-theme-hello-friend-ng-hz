@@ -4,9 +4,9 @@ This directory vendors the runtime of capnp-ts, an implementation of Cap'n Proto
 in TypeScript. The theme uses it to write and read the data files that a site
 serves to its own scripts (see schema/ and scripts/encode-site-data.ts).
 
-- Package: @haozeke/capnp@0.2.0
+- Package: @haozeke/capnp@0.2.5
   Source repository: https://github.com/HaoZeke/capnp-ts
-  Commit: c238548bdd83a49a4c5ccfd70984fb223b0ddbf8 (tag v0.2.0)
+  Commit: c7e5533202a6d49e836694971ddbc83986654333 (tag v0.2.5)
   Upstream path: packages/runtime/src
   Local path: assets/third-party/capnp
 
