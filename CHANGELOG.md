@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.22.4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.22.3..v4.22.4) - 2026-12-25
+#### Bug Fixes
+- (**epub**) give the book of a series the description of its page - ([f481fc3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f481fc3a776692a9746bba111ab4f1194c32b1b2)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Refactoring
+- (**epub**) find the page of a series apart from reading it - ([9fbf173](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9fbf17345a5aaedc6e22915167a7e92e0a711aba)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.22.3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.22.2..v4.22.3) - 2026-12-25
 #### Bug Fixes
 - (**reader**) keep a figure whole when a heading above it moves it - ([75730b4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/75730b49364ae571c82aad305a6739e3aad57601)) - [@HaoZeke](https://github.com/HaoZeke)
