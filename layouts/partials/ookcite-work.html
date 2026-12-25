@@ -250,13 +250,13 @@
   {{- if or $doiURL $ookURL (and $formatted $url (ne $url $doiURL)) }}
   <div class="ook-work__actions" data-pagefind-ignore>
     {{- if and $formatted $url (ne $url $doiURL) }}
-    <a href="{{ $url }}"{{ if hasPrefix $url "https://" }} target="_blank" rel="noopener noreferrer"{{ end }} aria-label="View {{ $workLabel }}">View work</a>
+    <a href="{{ $url }}"{{ if hasPrefix $url "https://" }} target="_blank" rel="noopener noreferrer"{{ end }} aria-label="View work: {{ $workLabel }}">View work</a>
     {{- end }}
     {{- with $doiURL }}
     <a href="{{ . }}" target="_blank" rel="noopener noreferrer">DOI: {{ $doi }}</a>
     {{- end }}
     {{- with $ookURL }}
-    <a href="{{ . }}" target="_blank" rel="noopener noreferrer" aria-label="Open {{ $workLabel }} in OokCite">Open in OokCite</a>
+    <a href="{{ . }}" target="_blank" rel="noopener noreferrer" aria-label="Open in OokCite: {{ $workLabel }}">Open in OokCite</a>
     {{- end }}
   </div>
   {{- end }}
