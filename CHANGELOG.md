@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.23.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.22.4..v4.23.0) - 2026-12-25
+#### Features
+- (**covers**) draw the covers of the books - ([86b47bb](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/86b47bbd5d51bc90bc76684cf709811829791f08)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**epub**) put the cover into the book - ([8acc538](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/8acc538cecc4317dc6f30677fbfaf9e10c17a972)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) show the covers on the shelf - ([633a1d5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/633a1d5c273891a9bc3878f13f664a41159dab6d)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**series**) show the cover of a book - ([8b80d9c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/8b80d9c663fdf8b76e07964a72102e302a2baa77)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**reader**) keep long words whole in the titles below the covers - ([cd7cd9e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/cd7cd9ed4979fad6dee0e07724586e6f3bfd014f)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**scripts**) name a package with a scope in full - ([dc32d93](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/dc32d93bebafd3c15938e4c965fddcf0d626134b)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**covers**) say how a site gets covers for its books - ([69fba9d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/69fba9d2b96c3060f01a30061d973d962344671f)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**covers**) look at the covers in the browsers - ([6c1e59f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6c1e59f255f726addbc47aeacfe7f8f9a1b1e357)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**covers**) ask for a caption and a line in the guide for each drawing - ([6138d90](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6138d90255f6022483ea1ead823d7f406738cb47)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**covers**) compare each drawing with its checksum - ([d707d75](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d707d75bee6656f7c4f8987130eb1fd9fd13eb47)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) try a figure only where its heading moves - ([6671fd7](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6671fd7e6b428cb4b6a7032afcf1ac5f98505f73)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) put a figure where Safari 17 parted it from its caption - ([9e398b0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9e398b0c1dfdae95ca2f4aca6f6f035efa9de173)) - [@HaoZeke](https://github.com/HaoZeke)
+#### CI & Automation
+- (**reader**) give the file with the tests of the reader six minutes - ([2b83615](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2b83615c1581dc43c9ec31252096f2bfce69f141)) - [@HaoZeke](https://github.com/HaoZeke)
+- ask for a text on every picture of the example site - ([a4a67ad](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a4a67adf45321b63a6ecf94ebf31633b59e86750)) - [@HaoZeke](https://github.com/HaoZeke)
+- draw the covers for the books of the example site - ([537c4b4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/537c4b495dcd34297e3903f6a30d0e9e8aacacfa)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.22.4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.22.3..v4.22.4) - 2026-12-25
 #### Bug Fixes
 - (**epub**) give the book of a series the description of its page - ([f481fc3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f481fc3a776692a9746bba111ab4f1194c32b1b2)) - [@HaoZeke](https://github.com/HaoZeke)
