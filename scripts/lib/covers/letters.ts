@@ -9,6 +9,12 @@ export type Weight = "Medium" | "Bold";
 const FAMILY = "Literata";
 const WEIGHTS: Record<Weight, number> = { Medium: 500, Bold: 700 };
 
+/**
+ * Signs such as "+", with the marks that belong to them. The bold letters are the ones for large sizes. They have
+ * thick lines and thin ones, but these signs have only thin ones, which nobody sees on a small cover.
+ */
+const SIGNS = /((?:[\p{Sm}\p{Sk}\p{So}/\\#][\p{M}\p{Cf}]*)+)/u;
+
 /** The size in which a text is drawn once. All others are made of that. */
 const UNIT = 1000;
 
@@ -44,8 +50,11 @@ export function openLetters(renderer: Renderer): Letters {
     let outline = outlines.get(key);
     if (!outline) {
       const style = { "font-family": FAMILY, "font-weight": WEIGHTS[weight], "font-size": UNIT };
-      const words = element("text", style, escapeText(text));
-      const svg = element("svg", { xmlns: "http://www.w3.org/2000/svg", viewBox: "0 0 1 1" }, words);
+      // The signs are at the odd places. They are taken from the letters for small sizes.
+      const parts = text.split(SIGNS).map(escapeText);
+      const words = parts.map((part, i) => (i % 2 ? element("tspan", { "font-weight": WEIGHTS.Medium }, part) : part));
+      const content = element("text", style, words.join(""));
+      const svg = element("svg", { xmlns: "http://www.w3.org/2000/svg", viewBox: "0 0 1 1" }, content);
       outline = readOutline(renderer.outline(svg));
       outlines.set(key, outline);
     }
