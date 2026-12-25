@@ -48,6 +48,14 @@ export const READER_PAGE = `
       <aside id="reader-notes" tabindex="-1" data-reader-notes hidden>
         <button data-reader-close>Close the notes</button>
         <p data-reader-unkept hidden>This browser refuses to keep your notes.</p>
+        <details>
+          <summary>Take your notes to another device</summary>
+          <button data-reader-save>Save as a file</button>
+          <button data-reader-open>Open a file</button>
+          <input type="file" data-reader-file hidden>
+          <p data-reader-filed></p>
+          <button data-reader-there hidden></button>
+        </details>
         <ol data-reader-marks></ol>
         <button data-reader-copy hidden>Copy all as Markdown</button>
       </aside>

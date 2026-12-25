@@ -37,14 +37,14 @@ function openBook(): { book: Book; texts: string[] } {
   const chapters = CHAPTERS.map(({ name, title, markup }) => {
     const content = document.createElement("article");
     content.innerHTML = markup;
-    return { name, title, content };
+    return { name, file: `OEBPS/${name}.xhtml`, title, content };
   });
   const core = { title: "The core", chapter: 0, id: "core", entries: [] };
   const contents = [
     { title: "Heat", chapter: 0, id: "", entries: [{ title: "The sun", chapter: 0, id: "sun", entries: [core] }] },
     { title: "Light", chapter: 1, id: "", entries: [{ title: "The sun", chapter: 1, id: "sun", entries: [] }] },
   ];
-  const book = { title: "Physics", authors: [], chapters, contents, text: new Blob() };
+  const book = { title: "Physics", authors: [], identifier: "", chapters, contents, text: new Blob() };
   return { book, texts: chapters.map(({ content }) => readText(content).text) };
 }
 
@@ -366,7 +366,7 @@ test("words that are folded away have no color, which Safari would give to the n
   );
   const partsWith = (words: RegExp): Part[] =>
     [...text.text.matchAll(words)].map(({ 0: found, index }) => ({ from: index, to: index + found.length }));
-  const fold = find<HTMLDetailsElement>("details");
+  const fold = find<HTMLDetailsElement>("[data-reader-text] details");
   colorParts("reader-match", text, partsWith(/warm \w+/g));
   assert.deepEqual(colored("reader-match"), ["warm air", "warm title"]);
   fold.open = true;

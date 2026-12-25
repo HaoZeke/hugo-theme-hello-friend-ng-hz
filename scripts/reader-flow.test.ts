@@ -324,7 +324,7 @@ test("a place that is folded away is opened first", (t) => {
   for (const kind of ["pages", "scroll"] as const) {
     const { flow, text } = openFlow(t, kind, `<p>${linesOf(9)}</p><details><summary>More</summary><p>hidden</p></details>`);
     flow.open(text, text.text.indexOf("hidden"));
-    assert.equal(find<HTMLDetailsElement>("details").open, true, kind);
+    assert.equal(find<HTMLDetailsElement>("[data-reader-text] details").open, true, kind);
     flow.stop();
   }
 });
@@ -487,7 +487,7 @@ test("keys that mean something else turn no page", (t) => {
   press(body, "ArrowRight", { altKey: true });
   press(body, "x");
   press(find("[data-reader-text] a"), " ");
-  press(find("summary"), " ");
+  press(find("[data-reader-text] summary"), " ");
   press(find("[data-reader-query]"), "ArrowRight");
   press(find("[data-reader-slider]"), "ArrowRight");
   press(find("[data-reader-entries]"), "PageDown");
@@ -585,7 +585,7 @@ test("a tap beside the text turns the page, and one in the middle does not", (t)
   assert.deepEqual(turns.splice(0), [1, -1]);
   tap(text, 600);
   assert.equal(isClick(), true);
-  tap(find("summary"), 1050);
+  tap(find("[data-reader-text] summary"), 1050);
   tap(text, 1050, { pointerType: "mouse" });
   assert.deepEqual(turns, []);
 
