@@ -1497,13 +1497,19 @@ $over-heading: 0.2em;
         }
       }
 
-      // Safari can put the title of a fold across the end of a column, which cuts through its words then. It
-      // does not when the title is not the first box in the fold.
-      .reader__text details:not(.sidenote)::before {
+      // What has no room at the end of a column goes to the next one. Older versions of Safari move the box around
+      // it when it is the first thing in there, but only at every second layout. The end of the column can then cut
+      // through a picture, or through the title of a fold. With this empty box, it is not the first thing.
+      .reader__text :is(.chapter-body, figure, details:not(.sidenote))::before {
         content: "";
         display: block;
         block-size: 1px;
         margin-block-end: -1px;
+      }
+
+      // The title of the chapter has a larger margin. The empty box would keep the two from lying over each other.
+      .reader__text .chapter-body > :first-child {
+        margin-block-start: 0;
       }
 
       // What stands below the title has a box of its own. Firefox keeps no room with the first thing in a box.

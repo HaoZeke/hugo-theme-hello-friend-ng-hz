@@ -606,11 +606,11 @@ test("a quote that is higher than a page begins below its heading, and stays the
 });
 
 test("a picture is in one piece, and with its caption when a page has room for both", async (t) => {
-  /** Makes the picture half as high as a page. */
-  const sizePicture = (): void => {
+  /** Makes the picture half as high as a page, or so many pixels less. */
+  const sizePicture = (less = 0): void => {
     const page = document.querySelector("[data-reader-view]")?.clientHeight ?? 0;
     const picture = document.querySelector<SVGElement>("#figure svg");
-    if (picture) picture.style.cssText = `display: block; inline-size: 50%; block-size: ${page / 2}px;`;
+    if (picture) picture.style.cssText = `display: block; inline-size: 50%; block-size: ${page / 2 - less}px;`;
   };
   /** Puts a copy in the place of the figure. The browser does not know how high that is. */
   const renew = (): void => {
@@ -649,9 +649,13 @@ test("a picture is in one piece, and with its caption when a page has room for b
       for (const size of [160, 100]) {
         await tab.run(chooseSize, size);
         await tab.run(settle);
-        const { picture, all } = await tab.run(lookAtFigure);
-        assert.equal(picture.length, 1, `${look}, ${size} %`);
-        if (size === 100) assert.equal(all.length, 1, `${look}, with its caption`);
+        // The browser lays the figure out once more for each of these sizes, and has to find the same place.
+        for (const less of [0, 1, 2]) {
+          await tab.run(sizePicture, less);
+          const { picture, all } = await tab.run(lookAtFigure);
+          assert.equal(picture.length, 1, `${look}, ${size} %, ${less} px less`);
+          if (size === 100) assert.equal(all.length, 1, `${look}, ${less} px less, with its caption`);
+        }
       }
     }
   }
