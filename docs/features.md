@@ -351,6 +351,7 @@ Post pages (`layouts/posts/single.html`) automatically include a collapsible **C
 - Plain-text citation (`Author (Year). Title. Permalink`), with the [DOI](#the-doi-of-an-article-doi) in place of the permalink when the article has one
 - Ready-to-paste BibTeX `@online` entry with deterministic citation key (`<firstAuthorFamily><First3NonStopTitleWords><Year>`)
 - One-click **Copy BibTeX** button wired to `copyClipboard.ts`
+- **Save RIS file** gives the same entry to programs that read RIS, such as EndNote, RefWorks, Zotero, and Mendeley. The link holds the file itself, so it works without a script, and without a connection on a page that the [browser has kept](#reading-offline)
 
 Authors are pulled from frontmatter `author` (single string or list) and fall back to `params.author.byline` -> `params.author.name` -> `site.Title`.
 

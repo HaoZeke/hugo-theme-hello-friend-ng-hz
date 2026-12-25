@@ -78,9 +78,23 @@
 {{- /* A DOI leads to the page also after it has moved. */ -}}
 {{- $address := .Permalink -}}
 {{- with $doi -}}{{- $address = printf "https://doi.org/%s" . -}}{{- end -}}
+{{- $language := (partial "language.html" site.Language).name -}}
+{{- /* The entry in the format RIS, whose lines end with CR LF. The link below is the file itself, so it needs
+       no script, and a page that the browser has kept can give it without a connection. */ -}}
+{{- $ris := slice "TY  - ELEC" (printf "TI  - %s" $title) -}}
+{{- range $authors -}}{{- $ris = $ris | append (printf "AU  - %s" .) -}}{{- end -}}
+{{- if $hasDate -}}{{- $ris = $ris | append (printf "PY  - %s" $year) (printf "DA  - %s" ($pub.Format "2006/01/02")) -}}{{- end -}}
+{{- $ris = $ris | append (printf "UR  - %s" .Permalink) -}}
+{{- with $doi -}}{{- $ris = $ris | append (printf "DO  - %s" .) -}}{{- end -}}
+{{- $ris = $ris | append (printf "LA  - %s" $language) "ER  - " "" -}}
+{{- $ris = replace (urlquery (delimit $ris "\r\n")) "+" "%20" -}}
 <details class="cite-this-page"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
   <summary>Cite this page</summary>
   <p class="cite-this-page__plain">{{ $authorField }} ({{ cond $hasDate $year "n.d." }}). <cite>{{ $title }}</cite>. {{ $address }}</p>
+  <div class="cite-this-page__toolbar">
+    <span class="cite-this-page__label">RIS (EndNote, RefWorks, Zotero)</span>
+    <a class="button cite-this-page__file" href="{{ printf "data:application/x-research-info-systems;charset=utf-8,%s" $ris | safeURL }}" download="{{ $key }}.ris">Save RIS file</a>
+  </div>
   <div class="cite-this-page__toolbar">
     <span class="cite-this-page__label">BibTeX (<code>@online</code>)</span>
     <button type="button" class="cite-this-page__copy" hidden>Copy BibTeX</button>
@@ -92,7 +106,7 @@
   date = {{ "{" }}{{ $date }}{{ "}" }},{{ end }}
   url = {{ "{" }}{{ $bibURL }}{{ "}" }},{{ with $doi }}
   doi = {{ "{" }}{{ . }}{{ "}" }},{{ end }}
-  language = {{ "{" }}{{ (partial "language.html" site.Language).name }}{{ "}" }}
+  language = {{ "{" }}{{ $language }}{{ "}" }}
 }</code></pre>
 </details>
 {{- end -}}

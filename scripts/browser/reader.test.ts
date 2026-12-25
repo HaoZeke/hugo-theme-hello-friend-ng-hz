@@ -1488,12 +1488,16 @@ test("a chapter has the citation of its post", async (t) => {
   await tab.click('[popovertarget="reader-menu"]');
   await tab.click("[data-reader-cite-open]");
   await tab.until(() => document.querySelector("[data-reader-cite] .cite-this-page__copy")?.checkVisibility() ?? false);
-  const { bibtex, path } = await tab.run(() => ({
+  const { bibtex, file, path } = await tab.run(() => ({
     bibtex: document.querySelector("[data-reader-cite] .cite-this-page__bibtex")?.textContent ?? "",
+    file: document.querySelector<HTMLAnchorElement>("[data-reader-cite] .cite-this-page__file")?.href ?? "",
     path: document.querySelector<HTMLAnchorElement>("[data-reader-text] .chapter-meta a")?.pathname ?? "none",
   }));
   assert.match(bibtex, /^@online\{/);
   assert.ok(bibtex.includes(path), `${bibtex} does not name ${path}`);
+  // The address of the file holds the same entry for other programs. Hugo writes the shorter one of its two notations.
+  const address = (await (await fetch(file)).text()).split("\r\n").find((line) => line.startsWith("UR  - "));
+  assert.equal(address?.slice(6), /^ {2}url = \{(.*)\},$/m.exec(bibtex)?.[1]);
 
   await tab.press("Escape");
   await tab.until(() => document.querySelector("dialog[open]") === null);

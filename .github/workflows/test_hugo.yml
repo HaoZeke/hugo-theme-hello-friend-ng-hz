@@ -932,6 +932,8 @@ jobs:
           post closed 'categories: [Open]' 'license: All rights reserved'
           post quoted 'categories: [Quotes]'
           post mixed 'categories: [Open, Quotes]'
+          printf '%s\n' '---' 'title: "100 % safe: C++ & \"naïve\" #1"' 'author: [Ada Example, Zoë Müller]' '---' \
+            > "$site/content/posts/signs.md"
           hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" 2>&1 | tee "$site/build.log"
           grep -qF '/posts/wrong: "12345" is not a DOI' "$site/build.log"
           test "$(grep -oE '/posts/.* different licenses' "$site/build.log")" = \
@@ -952,6 +954,11 @@ jobs:
               opened: [undefined, open, "CC BY 4.0"],
               closed: [undefined, undefined, "All rights reserved"],
               quoted: [undefined, undefined],
+            };
+            // The lines of the citation that the reader can save as a file.
+            const linesOfFile = page => {
+              const [, file] = page.match(/ href="data:application\/x-research-info-systems;charset=utf-8,([^"]*)" download=/);
+              return decodeURIComponent(file).split("\r\n");
             };
             const feed = read("index.xml");
             for (const [name, [doi, license, terms]] of Object.entries(posts)) {
@@ -975,6 +982,7 @@ jobs:
                 facts: facts.map(([, fact]) => fact.replace(/<[^>]*>/g, "").trim().replace(/\s+/g, " ")),
                 citation: inPage(/<p class="cite-this-page__plain">.* (.*)<\/p>/),
                 bibtex: inPage(/^  doi = \{(.*)\},$/m),
+                file: linesOfFile(page),
                 item: [inItem("dc:identifier"), inItem("dc:rights")],
               }, {
                 cited: address,
@@ -985,9 +993,17 @@ jobs:
                 facts: [...(doi ? [`DOI ${address}`] : []), ...(label ? [`License ${label}`] : [])],
                 citation: address ?? `https://example.com/blog/posts/${name}/`,
                 bibtex: doi,
+                file: [
+                  "TY  - ELEC", `TI  - ${name}`, "AU  - Unknown", "PY  - 2026", "DA  - 2026/01/01",
+                  `UR  - https://example.com/blog/posts/${name}/`, ...(doi ? [`DO  - ${doi}`] : []), "LA  - en", "ER  - ", "",
+                ],
                 item: [doi && `doi:${doi}`, label ? [label, license].filter(Boolean).join(", ") : undefined],
               }, name);
             }
+            deepEqual(linesOfFile(read("posts/signs/index.html")), [
+              "TY  - ELEC", "TI  - 100 % safe: C++ & “naïve” #1", "AU  - Example, Ada", "AU  - Müller, Zoë",
+              "UR  - https://example.com/blog/posts/signs/", "LA  - en", "ER  - ", "",
+            ]);
             const category = "https://example.com/blog/categories/open/";
             for (const [file, ...parts] of [
               ["posts/index.html", `<a href="${everywhere}">CC BY-NC-SA 4.0</a>`],
