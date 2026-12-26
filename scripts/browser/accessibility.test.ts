@@ -1,6 +1,7 @@
 // The rules of WCAG 2.2 A and AA that a program can check, such as contrast, names, roles, and the size
 // of targets. axe-core checks them on the pages, on what opens on them, and in the reader. Whether a
-// name says the right thing, only a person can tell. These tests fit any site with this theme.
+// name says the right thing, only a person can tell. Chrome itself says what a screen reader hears of.
+// These tests fit any site with this theme.
 
 import assert from "node:assert/strict";
 import { type TestContext, after, test } from "node:test";
@@ -168,6 +169,18 @@ async function findBook(tab: Tab): Promise<string | undefined> {
   await tab.go("/read/");
   return tab.run(() => document.querySelector<HTMLElement>("[data-reader-book]")?.dataset.readerBook);
 }
+
+test("a book that opens adds nothing around its text, where a screen reader has begun to read", async (t) => {
+  const tab = await openTab(t, 1280);
+  const book = await findBook(tab);
+  if (!book) return skip(t, "book to read");
+  const letCome = await tab.holdBooks();
+  await tab.go(`/read/?book=${encodeURIComponent(book)}`);
+  const roles = await tab.rolesAround("[data-reader-text]");
+  await letCome();
+  await tab.until(isShown, '[data-reader][data-state="open"]');
+  assert.deepEqual(await tab.rolesAround("[data-reader-text]"), roles);
+});
 
 /** Where a line of the text begins and ends that can be seen, and that has no link at its ends. */
 const findLine = (): { from: Point; to: Point } => {

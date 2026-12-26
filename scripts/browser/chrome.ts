@@ -28,6 +28,8 @@ export interface Tab extends AnyTab {
   back(): Promise<void>;
   /** The names that a screen reader has for the elements with a role, such as "heading". */
   namesOf(role: string): Promise<string[]>;
+  /** The roles of an element and of what lies around it, up to the page, as far as a screen reader hears of them. */
+  rolesAround(selector: string): Promise<string[]>;
   press(key: keyof typeof KEYS, options?: { ctrlKey?: boolean }): Promise<void>;
   /** Enters text where the focus is. */
   type(text: string): Promise<void>;
@@ -51,6 +53,8 @@ export interface Tab extends AnyTab {
   holdScripts(isHeld: (address: string) => boolean): Promise<() => Promise<void>>;
   /** Keeps all web fonts back. Returns a function that lets them come. A page has not loaded before that. */
   holdFonts(): Promise<() => Promise<void>>;
+  /** Keeps the files of books back. Returns a function that lets them come. */
+  holdBooks(): Promise<() => Promise<void>>;
   /** Runs the text of a script in the page, also when its content security policy lets no such script run. */
   runScript(text: string): Promise<void>;
   /** Frees what no page needs any more. The browser does this now and then. */
@@ -189,7 +193,7 @@ async function openTab(
     }
   };
 
-  const hold = async (resourceType: "Font" | "Script", isHeld: (address: string) => boolean) => {
+  const hold = async (resourceType: "Fetch" | "Font" | "Script", isHeld: (address: string) => boolean) => {
     const held: string[] = [];
     let isHolding = true;
     // The page can have given the request up by then.
@@ -217,6 +221,13 @@ async function openTab(
     namesOf: async (role) => {
       const { nodes } = await call("Accessibility.getFullAXTree");
       return nodes.filter((node: Fields) => node.role?.value === role).map((node: Fields) => node.name?.value ?? "");
+    },
+    rolesAround: async (selector) => {
+      await call("Accessibility.enable");
+      const expression = `document.querySelector(${JSON.stringify(selector)})`;
+      const { result } = await call("Runtime.evaluate", { expression });
+      const { nodes } = await call("Accessibility.getAXNodeAndAncestors", { objectId: result.objectId });
+      return nodes.filter((node: Fields) => !node.ignored).map((node: Fields) => node.role?.value ?? "");
     },
     until,
     go: async (path, stage = "loaded") => {
@@ -291,6 +302,7 @@ async function openTab(
     },
     holdScripts: (isHeld) => hold("Script", isHeld),
     holdFonts: () => hold("Font", () => true),
+    holdBooks: () => hold("Fetch", (address) => address.endsWith(".epub")),
     runScript: evaluate,
     collectGarbage: () => call("HeapProfiler.collectGarbage"),
     reduceMotion: () =>

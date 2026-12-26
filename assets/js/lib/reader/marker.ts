@@ -50,6 +50,7 @@ export function mountMarker(
   const bar = partOf(frame, "bar");
   const stage = partOf(frame, "stage");
   const view = partOf(frame, "view");
+  const box = partOf(frame, "text");
   const foot = partOf(frame, "foot");
 
   /** The words that the buttons are for. */
@@ -95,7 +96,7 @@ export function mountMarker(
     const [first] = lines;
     const last = lines.at(-1);
     // The focus would be lost with a button that has it.
-    if (!first && buttons.contains(document.activeElement)) partOf(frame, "text").focus({ preventScroll: true });
+    if (!first && buttons.contains(document.activeElement)) box.focus({ preventScroll: true });
     buttons.hidden = !first;
     if (!shown || !first || !last) return;
     const mark = highlightAround(highlights(), shown)?.mark;
@@ -150,7 +151,9 @@ export function mountMarker(
   );
   window.addEventListener("resize", follow);
 
-  stage.addEventListener("click", (event) => {
+  // The text hears the click, not a part of the page around it. Chrome tells screen readers of such a part once it
+  // hears clicks, and one that is reading what is in it begins again then.
+  box.addEventListener("click", (event) => {
     if (!isPlainClick(event) || (event.target as Element).closest(CONTROLS) || selected()) return;
     const { clientX: x, clientY: y } = event;
     const isHere = ({ left, right, top, bottom }: DOMRect): boolean => left <= x && x <= right && top <= y && y <= bottom;

@@ -7,8 +7,8 @@ import type { Browser, Route } from "playwright";
 import type { Tab as ChromeTab } from "./chrome.ts";
 import { type AnyTab, pointOn, waitIn } from "./driver.ts";
 
-/** What a test can do with a tab of each browser. Chrome can also keep scripts back, and add one. */
-export type Tab = Omit<ChromeTab, "holdScripts" | "runScript" | "collectGarbage">;
+/** What a test can do with a tab of each browser. Chrome can also keep scripts back, add one, and more. */
+export type Tab = Omit<ChromeTab, "holdBooks" | "holdScripts" | "runScript" | "rolesAround" | "collectGarbage">;
 
 export interface Engine {
   /** Opens a tab that shares no storage and no cache with the others. */
