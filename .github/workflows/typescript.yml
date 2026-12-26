@@ -1,253 +1,21 @@
 name: TypeScript
-
 on:
-  push:
-    branches: [main, develop, "feat/**"]
-  pull_request:
-    branches: [main, develop]
-  workflow_call:
   workflow_dispatch:
-    inputs:
-      site:
-        description: Address of a site that is online. Only this one is opened in the browsers then.
-      without:
-        description: What it lacks on purpose, such as "DocSearch, command palette"
-
 permissions:
   contents: read
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.site || 'builds' }}
-  cancel-in-progress: true
-
 jobs:
-  capnp:
-    name: Files from capnp-ts
-    if: ${{ !inputs.site }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-
-      - name: Checkout capnp-ts at the commit that the copy of its runtime comes from
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          repository: HaoZeke/capnp-ts
-          ref: c7e5533202a6d49e836694971ddbc83986654333 # v0.2.5
-          path: capnp-ts
-          persist-credentials: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: "24"
-
-      - name: Compare the runtime with its source
-        run: |
-          set -euo pipefail
-          for file in assets/third-party/capnp/*.ts; do
-            name="${file##*/}"
-            # This one is not from capnp-ts. It exports the part the theme uses.
-            [[ "${name}" == index.ts ]] && continue
-            diff -u "capnp-ts/packages/runtime/src/${name}" "${file}"
-          done
-
-      - name: Generate the code for the data files, and compare it
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends capnproto
-          mkdir -p capnp-ts/node_modules/@haozeke "${RUNNER_TEMP}/generated"
-          ln -s ../.. capnp-ts/node_modules/@haozeke/capnp
-          capnp compile -o- schema/site_data.capnp > "${RUNNER_TEMP}/site_data.request"
-          plugin="${PWD}/capnp-ts/packages/codegen/src/plugin.ts"
-          cd "${RUNNER_TEMP}/generated"
-          node "${plugin}" ../site_data.request
-          diff -u site_data.ts "${GITHUB_WORKSPACE}/assets/js/capnp/site_data.ts"
-
-  fonts:
-    name: Parts of the fonts
-    if: ${{ !inputs.site }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-
-      - name: Cut the fonts again, and compare the parts and their ranges
-        run: |
-          set -euo pipefail
-          pipx run scripts/split_fonts.py
-          git add --intent-to-add .
-          git diff --stat --exit-code
-
-  check:
-    name: Node.js ${{ matrix.node }}
-    if: ${{ !inputs.site }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        # The oldest versions that package.json and theme.toml allow, and the current ones.
-        include:
-          - node: "22.18"
-            hugo: "0.141.0"
-          - node: "24"
-            hugo: "0.173.0"
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: ${{ matrix.node }}
-
-      - name: Install the type checker, happy-dom, parse5, the style tools, MathJax, resvg, both checkers and the types of Playwright
-        run: |
-          set -euo pipefail
-          npm install --ignore-scripts --no-save \
-            typescript@7.1.2 \
-            @types/node@24.19.5 \
-            happy-dom@21.0.4 \
-            parse5@8.1.1 \
-            postcss@8.5.35 \
-            postcss-cli@12.0.0 \
-            autoprefixer@10.7.1 \
-            sass-embedded@1.109.0 \
-            mathjax@4.1.3 \
-            @resvg/resvg-wasm@2.6.2 \
-            axe-core@4.14.1 \
-            vnu-jar@26.12.22 \
-            playwright@1.66.1
-          rm -f "${PWD}/node_modules/.bin/sass"
-          echo "${PWD}/node_modules/.bin" >> "${GITHUB_PATH}"
-          echo "${PWD}/node_modules/sass-embedded-linux-x64/dart-sass" >> "${GITHUB_PATH}"
-          echo "NODE_PATH=${PWD}/node_modules" >> "${GITHUB_ENV}"
-
-      - name: Check types
-        run: npm run typecheck
-
-      - name: Run TypeScript tests
-        run: node --test scripts/*.test.ts
-
-      - name: Setup Hugo Extended
-        uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3
-        with:
-          hugo-version: ${{ matrix.hugo }}
-          extended: true
-
-      - name: Give exampleSite a second section to search in, so that readers have a choice
-        run: |
-          mkdir -p exampleSite/content/notes
-          # Writes a note into the file $1. The title is $2, and its length decides the size of its letters on a share card.
-          note() {
-            printf '%s\n' '---' "title: '$2'" 'date: 2026-01-01' '---' 'This example is in a section of its own.' \
-              > "exampleSite/content/notes/$1.md"
-          }
-          note note 'A note'
-          note three-lines 'Which measurements would tell internationalization from accents'
-          note four-lines 'Where a programming environment without documentation is only a sign of underestimated complexity'
-          note five-lines 'Whatever a comprehensive misunderstanding of straightforward recommendations contributes to unsatisfactory implementations, and how a conversation corrects it'
-          echo 'HUGO_PARAMS_SEARCH_SEARCHABLESECTIONS=["posts", "notes"]' >> "${GITHUB_ENV}"
-
-      - &mathjax
-        name: Give exampleSite a copy of MathJax with the parts that the guide names, because the browsers reach no other host
-        run: |
-          set -euo pipefail
-          sed -nE 's|^.*"(node_modules/[^"]+)".*"(assets/mathjax/[^"]+)".*$|\1 \2|p' docs/features.md | while read -r source target; do
-            mkdir -p "$(dirname "exampleSite/$target")"
-            cp -r "$source" "exampleSite/$target"
-          done
-
-      - name: Keep R for the browser from one run to the next
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: exampleSite/static/webr
-          key: webr-${{ hashFiles('exampleSite/webr.lock.json', 'scripts/fetch-webr.ts', 'scripts/lib/r-packages.ts') }}
-
-      - name: Fetch R for the browser, for the article with code that readers can run
-        run: node scripts/fetch-webr.ts exampleSite/static/webr --lock exampleSite/webr.lock.json
-
-      - name: Build exampleSite with packed data files, a line for each sentence, and formulas that need no script
-        env:
-          HUGO_ENVIRONMENT: production
-          HUGO_PARAMS_DATAFORMAT: capnp
-          HUGO_PARAMS_SNAPPER_DEFAULT: "on"
-        run: |
-          set -euo pipefail
-          hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --minify --gc
-          node scripts/encode-site-data.ts exampleSite/public data/write-access.json
-          node scripts/draw-covers.ts exampleSite/public
-          node scripts/write-markdown.ts exampleSite/public
-          python3 scripts/build_epub.py --site exampleSite/public --all-series --out-dir exampleSite/public/epub
-          node scripts/prepare-snapper.ts exampleSite/public --wasm scripts/test-support/snapper
-          node scripts/draw-formulas.ts exampleSite/public
-
-      - name: Check the pages, and that every file they name is there
-        run: node scripts/check-site.ts exampleSite/public --sections=posts,notes --require-index
-
-      - name: Read the packed data files with the script that the pages name
-        run: SITE=exampleSite/public npm run test:packed-files
-
-      - name: Build exampleSite with DocSearch, Pagefind, only JSON data files, and books without covers
-        env:
-          HUGO_ENVIRONMENT: production
-          HUGO_PARAMS_SEARCH_BACKEND: docsearch
-          HUGO_PARAMS_SEARCH_FALLBACK: pagefind
-          HUGO_PARAMS_ALGOLIA_APPID: EXAMPLE
-          HUGO_PARAMS_ALGOLIA_INDEXNAME: posts
-          HUGO_PARAMS_ALGOLIA_APIKEY: example
-          HUGO_PARAMS_EPUB_COVERS: '{"enabled": false}'
-          HUGO_PARAMS_SNAPPER_DEFAULT: "on"
-        run: |
-          set -euo pipefail
-          hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --destination public-docsearch --minify --gc
-          bash scripts/build-pagefind.sh exampleSite/public-docsearch --force-language en
-          node scripts/write-markdown.ts exampleSite/public-docsearch
-          python3 scripts/build_epub.py --site exampleSite/public-docsearch --all-series --out-dir exampleSite/public-docsearch/epub
-          node scripts/prepare-snapper.ts exampleSite/public-docsearch --wasm scripts/test-support/snapper
-
-      - name: Check the HTML of both sites
-        run: npm run test:html -- exampleSite/public exampleSite/public-docsearch
-
-      - name: Open the site with the command palette in the browsers
-        run: SITE=exampleSite/public WITHOUT="DocSearch, article with MathJax, comments" npm run test:browser
-
-      - name: Open the site with DocSearch in the browsers
-        run: SITE=exampleSite/public-docsearch WITHOUT="command palette, covers, formula from the build, comments" npm run test:browser
-
   reader:
-    name: Reader in ${{ matrix.browser }}
-    if: ${{ !inputs.site }}
+    name: ${{ matrix.what }} ${{ matrix.copy }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        # Each version of Playwright has its own engines. WebKit is the one of Safari, and 17 is the
-        # first Safari that can open a book.
-        include:
-          - browser: Firefox
-            engine: firefox
-            playwright: "1.66.1"
-          - browser: WebKit
-            engine: webkit
-            playwright: "1.66.1"
-          - browser: WebKit 17.4
-            engine: webkit
-            playwright: "1.45.3"
+        what: [stress, stress-debug, tests]
+        copy: [1, 2, 3]
     env:
-      ENGINE: ${{ matrix.engine }}
-      PLAYWRIGHT: ${{ matrix.playwright }}
+      ENGINE: webkit
+      PLAYWRIGHT: "1.45.3"
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -275,8 +43,7 @@ jobs:
           echo "${PWD}/node_modules/.bin" >> "${GITHUB_PATH}"
           echo "${PWD}/node_modules/sass-embedded-linux-x64/dart-sass" >> "${GITHUB_PATH}"
 
-      - &engine
-        name: Install the engine, from another mirror when that takes too long
+      - name: Install the engine, from another mirror when that takes too long
         run: |
           [[ -n "${ENGINE}" ]] || exit 0 # The runner has Chrome.
           for attempt in 1 2 3; do
@@ -297,7 +64,14 @@ jobs:
           hugo-version: "0.173.0"
           extended: true
 
-      - *mathjax
+      - name: Give exampleSite a copy of MathJax with the parts that the guide names, because the browsers reach no other host
+        run: |
+          set -euo pipefail
+          sed -nE 's|^.*"(node_modules/[^"]+)".*"(assets/mathjax/[^"]+)".*$|\1 \2|p' docs/features.md | while read -r source target; do
+            mkdir -p "$(dirname "exampleSite/$target")"
+            cp -r "$source" "exampleSite/$target"
+          done
+
 
       - name: Build exampleSite with a line for each sentence, and its books
         env:
@@ -310,49 +84,43 @@ jobs:
           python3 scripts/build_epub.py --site exampleSite/public --all-series --out-dir exampleSite/public/epub
           node scripts/prepare-snapper.ts exampleSite/public --wasm scripts/test-support/snapper
 
-      - name: Read the books
-        run: SITE=exampleSite/public WITHOUT=DocSearch node --test --test-timeout=360000 scripts/browser/reader*.test.ts
-
-      - name: Read articles and books without a connection
-        run: SITE=exampleSite/public WITHOUT=DocSearch node --test --test-timeout=240000 scripts/browser/offline.test.ts
-
-  online:
-    name: Site that is online, in ${{ matrix.browser }}
-    if: inputs.site
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - browser: Chrome
-            tests: scripts/browser/*.test.ts
-          - browser: Firefox
-            engine: firefox
-            tests: scripts/browser/reader*.test.ts
-          - browser: WebKit
-            engine: webkit
-            tests: scripts/browser/reader*.test.ts
-    env:
-      ENGINE: ${{ matrix.engine }}
-      SITE: ${{ inputs.site }}
-      WITHOUT: ${{ inputs.without }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: "24"
-
-      - name: Install axe-core and Playwright
-        run: npm install --ignore-scripts --no-save axe-core@4.14.1 playwright@1.66.1
-
-      - *engine
-
-      # One test can read all books of the site, and WebKit takes some minutes for a long shelf.
-      - name: Open the site
-        run: node --test --test-timeout=1200000 ${{ matrix.tests }}
+      - name: Catch what the engine says
+        env:
+          WHAT: ${{ matrix.what }}
+          SITE: exampleSite/public
+          WITHOUT: DocSearch
+        run: |
+          sudo apt-get install -y gdb > /dev/null 2>&1 || true
+          mkdir -p /tmp/cores && chmod 777 /tmp/cores
+          sudo sysctl -w kernel.core_pattern=/tmp/cores/core.%e.%p
+          ulimit -c unlimited
+          export DEBUG=pw:browser
+          [[ "$WHAT" == stress-debug ]] && export WEBKIT_DEBUG=Process,Network,Loading,ServiceWorker,ResourceLoading,IPC
+          if [[ "$WHAT" == tests ]]; then
+            for round in $(seq 1 40); do
+              (( SECONDS > 1500 )) && break
+              if timeout 400 node --test --test-timeout=360000 --test-name-pattern="every line of" scripts/browser/reader-pages.test.ts > "out.$round.log" 2>&1; then
+                echo "round $round good after $SECONDS s"
+              else
+                echo "ROUND $round FAILED after $SECONDS s"
+                grep -a -n "internal error\|has not loaded\|Timeout" "out.$round.log" | cut -c1-300 | head -20
+                grep -a "pw:browser" "out.$round.log" | cut -c1-400 | tail -60
+              fi
+            done
+          else
+            timeout 1700 node scripts/browser/stress.ts 1500 > out.log 2> err.log || echo "ENDED WITH $?"
+            cut -c1-600 out.log | tail -200
+            echo "--- what the engine said ($(wc -l < err.log) lines)"
+            grep -a -v "DEBUG\|<launch" err.log | sed -E 's/pid=[0-9]+//; s/[0-9]{2,}/N/g' | sort | uniq -c | sort -rn | cut -c1-300 | head -60
+            for time in $(sed -nE 's/^FAILED at ([^ ]+) .*/\1/p' out.log | head -5); do
+              echo "--- around $time"
+              awk -v from="$(date -u -d "$time - 3 seconds" +%FT%T)" -v to="$(date -u -d "$time + 1 second" +%FT%T)" 'substr($1, 1, 19) >= from && substr($1, 1, 19) <= to' err.log | cut -c1-400 | tail -80
+            done
+          fi
+          ls -la /tmp/cores
+          for core in $(ls /tmp/cores/core.* 2>/dev/null | head -3); do
+            name=$(basename "$core" | cut -d. -f2)
+            program=$(find ~/.cache/ms-playwright -name "$name*" -type f | head -1)
+            echo "=== $core of $program"
+            timeout 300 gdb -batch -ex "set pagination off" -ex "info threads" -ex "bt 40" -ex "thread apply all bt 12" "$program" "$core" 2>&1 | grep -v "^\[New\|warning: \|^Reading" | cut -c1-260 | head -200
+          done
