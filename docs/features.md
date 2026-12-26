@@ -1536,6 +1536,7 @@ Resolved by `layouts/partials/babbler-config.html` in precedence order `[params.
   theme = "auto"                          # "auto" (default), "light", or "dark"
   locale = "en"                           # defaults to site.Language.Lang or "en"
   mode = "widget"                         # "widget" (default, widget.js + <noscript> link) or "iframe" (lazy embed.html)
+  loading = "eager"                       # "eager" (default) or "lazy": widget.js waits until a reader has almost reached the comments
   rss = false                             # emit site + per-page comment RSS <link rel="alternate"> tags and export link
   exports = false                         # render HTML / PDF / JSON discussion export links under comments
   counts = false                          # hydrate {{ partial "babbler-count.html" . }} placeholders via babbler-count.ts
@@ -1549,6 +1550,7 @@ Resolved by `layouts/partials/babbler-config.html` in precedence order `[params.
   url = "https://babbler.turtletech.us/"  # optional https:// footer badge link
 ```
 
+- **Comments that come late (`loading = "lazy"`):** The script of the widget waits in a `<template>` until the comments are no further than two screens below the view. A long article loads about 110 KB less then and answers sooner. Keep `"eager"` if readers can write notes on passages of an article, because the widget has to be there from the start for that.
 - **RSS discovery (`rss = true`):** Emits `<link rel="alternate" type="application/rss+xml">` in `<head>` for the site-wide comment feed (`/api/sites/<siteID>/rss`) and, on single pages, an additional per-page comment feed (`?url=<Permalink>`), plus an `RSS` link in `.babbler-exports`.
 - **Exports (`exports = true`):** Adds a `<nav class="babbler-exports">` bar linking to `/api/comments/export.{html,pdf,json}` for the current page.
 - **Live comment counts (`counts = true`):** Loads deferred SRI-fingerprinted `assets/js/babbler-count.ts` to populate `<span class="babbler-count" data-babbler-count>` elements emitted by `{{ partial "babbler-count.html" . }}` in custom list cards or post headers (elements stay `hidden` when the count is `0` or unreachable).

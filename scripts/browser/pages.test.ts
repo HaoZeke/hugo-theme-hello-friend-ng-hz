@@ -401,6 +401,26 @@ test("a folded listing is whole on paper, and its lines stay in their place when
   }
 });
 
+/** The script of comments that wait for the reader far below the view. */
+const waitingScript = (): string | undefined => {
+  const template = document.querySelector<HTMLTemplateElement>("template[data-when-near]");
+  const isFar = (template?.parentElement?.getBoundingClientRect().top ?? 0) > 4 * innerHeight;
+  return isFar ? template?.content.querySelector("script")?.src : undefined;
+};
+
+/** Whether the page has asked for a file, which comes from another site and cannot be reached here. */
+const hasAskedFor = (address: string): boolean => performance.getEntriesByName(address).length > 0;
+
+test("the comments come when the reader has almost reached them", async (t) => {
+  const tab = await openTab(t);
+  const post = await findInPosts(tab, waitingScript);
+  if (!post) return skip(t, "comments");
+  t.diagnostic(post.link);
+  assert.equal(await tab.run(hasAskedFor, post.found), false);
+  await tab.run(() => document.querySelector("#comments")?.scrollIntoView());
+  await tab.until(hasAskedFor, post.found);
+});
+
 test("the browser keeps the pages that people read for the Back button", async (t) => {
   const tab = await openTab(t);
   for (const page of ["/", "/posts/", "/tags/", post.link]) {

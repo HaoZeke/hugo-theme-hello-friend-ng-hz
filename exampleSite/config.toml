@@ -249,6 +249,7 @@ enableMissingTranslationPlaceholders = false
 #   siteID = "your-site-id"
 #   theme = "auto"
 #   mode = "widget" # "widget" | "iframe"
+#   loading = "lazy" # "eager" | "lazy": the widget comes when a reader has almost reached the comments
 #   rss = true
 #   exports = true
 #   counts = true
