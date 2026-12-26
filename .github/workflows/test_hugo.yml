@@ -235,6 +235,8 @@ jobs:
           if grep -rF '?book=' "$site/public"; then exit 1; fi
           # No page asks for a cover before the settings do.
           if grep -rF --include='*.html' -e 'data-draw' -e 'series-cover' "$site/public"; then exit 1; fi
+          # Such a site has no use for the fonts that only a reader of the books can choose.
+          test -z "$(find "$site/public/fonts" -path '*hyperlegible*' -o -path '*opendyslexic*')"
           # With one, every book stands on its shelf, and each series leads to it.
           printf '%s\n' '---' 'title: Read' 'layout: reader' '---' > "$site/content/read.md"
           hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
@@ -243,6 +245,12 @@ jobs:
           grep -oE '\?book=[^"&]+' "$shelf" | sort -u > "$site/books.txt"
           test "$(wc -l < "$site/books.txt")" -eq "$pages"
           grep -oE '\?book=[^"&]+' "$site/public/series/index.html" | sort -u | diff - "$site/books.txt"
+          # The fonts are where the styles of this page look for them, and have their licenses with them.
+          grep -ohE 'fonts/[a-z]+/[A-Za-z-]+\.woff2' "$site"/public/reader.min.*.css | sort -u > "$site/fonts.txt"
+          test "$(wc -l < "$site/fonts.txt")" -eq 6
+          for file in $(cat "$site/fonts.txt") fonts/hyperlegible/OFL.txt fonts/opendyslexic/OFL.txt; do
+            cmp "assets/$file" "$site/public/$file"
+          done
 
       - name: Verify the covers that a site asks for
         run: |

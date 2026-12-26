@@ -183,8 +183,22 @@ for (const [name, browser] of Object.entries(browsers)) {
     await tab.until(hasWorker);
     await tab.go(book.path);
     await tab.until(isBookOpen);
+    // The browser gets the files of this font only now.
+    await tab.run(() => {
+      const font = document.querySelector<HTMLInputElement>('[data-reader-form] [value="hyperlegible"]');
+      if (!font) throw new Error("The reader does not have this font");
+      font.checked = true;
+      font.dispatchEvent(new Event("input", { bubbles: true }));
+    });
     await tab.click("[data-reader-next]");
+    await lookOf(tab);
+    await tab.until(isStored, book.path);
+
+    // The next visit begins with this font, so it does not load the others that the first one has begun with.
+    await tab.go(book.path);
+    await tab.until(isBookOpen);
     const before = await lookOf(tab);
+    assert.match(before.fonts.join(), /Atkinson Hyperlegible Next/i);
     assert.equal(await tab.run(pageInBook), 2);
     await tab.until(isStored, book.path);
     const loaded = await tab.run(loadedFiles);

@@ -25,12 +25,15 @@ interface Look {
   next?: number;
   /** The space between the letters, when that is not the usual one. */
   letters?: "wider";
+  /** The font, when that is not the usual one. */
+  font?: "hyperlegible" | "opendyslexic";
 }
 
 /**
  * A phone, a window with one column, one with two, the same with larger letters that stand apart, a phone on its
  * side with larger letters and with the largest, a phone whose reader wants larger letters in every chapter, a
- * window whose reader wants smaller ones, and a phone with letters that stand apart.
+ * window whose reader wants smaller ones, a phone with letters that stand apart, and both fonts that a site has
+ * only for readers who choose them.
  */
 const LOOKS: Look[] = [
   { width: 390, height: 844, size: 100 },
@@ -42,6 +45,8 @@ const LOOKS: Look[] = [
   { width: 390, height: 844, size: 100, next: 160 },
   { width: 1280, height: 800, size: 220, next: 100 },
   { width: 390, height: 844, size: 100, letters: "wider" },
+  { width: 1280, height: 800, size: 100, font: "hyperlegible" },
+  { width: 390, height: 844, size: 100, font: "opendyslexic" },
 ];
 
 /** Opens what is folded away. Some browsers give it a place on a page also when nobody can see it. */
@@ -180,7 +185,7 @@ const lookAtPages = (): { cut: string[]; alone: string[]; last: number } => {
     const first = firstBelow(heading);
     if (!end || !first || columnOf(end) === columnOf(first.box)) continue;
     // A low page has no room for some of them together. A line is a few pixels higher than its letters.
-    const room = Math.round(page.height - heightWithFirst(heading, first.parent));
+    const room = Math.round(text.clientHeight - heightWithFirst(heading, first.parent));
     if (room > 10) alone.push(`${heading.textContent?.trim().slice(0, 40)}, with room for ${room} pixels`);
   }
   return { cut, alone, last };
@@ -189,10 +194,10 @@ const lookAtPages = (): { cut: string[]; alone: string[]; last: number } => {
 for (const { name, title } of books) {
   // A long book with large pictures takes up to 2.5 GB in Firefox, for each look.
   test(`every line of "${title}" is whole on one page`, { concurrency: 3 }, async (t) => {
-    const checkLook = async (t: TestContext, { width, height, size, next, letters }: Look): Promise<void> => {
+    const checkLook = async (t: TestContext, { width, height, size, next, letters, font }: Look): Promise<void> => {
       const tab = await openTab(t, width, height);
       await tab.go("/read/");
-      await tab.run((choices) => localStorage.setItem("hf-reader", choices), JSON.stringify({ size, letters }));
+      await tab.run((choices) => localStorage.setItem("hf-reader", choices), JSON.stringify({ size, letters, font }));
       await openBook(tab, name);
       const { chapters } = await tab.run(findPlace);
       const findings: string[] = [];
@@ -219,8 +224,8 @@ for (const { name, title } of books) {
       assert.deepEqual(findings, []);
     };
     const checks = LOOKS.map((look) => {
-      const { width, size, next, letters } = look;
-      const more = [next && `then ${next} %`, letters && "letters apart"].filter(Boolean);
+      const { width, size, next, letters, font } = look;
+      const more = [next && `then ${next} %`, letters && "letters apart", font].filter(Boolean);
       return t.test([`${width} px, ${size} %`, ...more].join(", "), (t) => checkLook(t, look));
     });
     await Promise.all(checks);
@@ -317,7 +322,7 @@ const beginWith = (markup: string): void => {
 /** Repeats a sentence in the paragraph of a box until the box is this high, compared with a page. */
 const fill = (box: string, sentence: string, share: number): void => {
   const element = document.querySelector(box);
-  const page = document.querySelector("[data-reader-view]")?.clientHeight ?? 0;
+  const page = document.querySelector("[data-reader-text]")?.clientHeight ?? 0;
   const heightOf = (part: Element): number =>
     [...part.getClientRects()].reduce((sum, { height }) => sum + height, 0);
   while (element && heightOf(element) < share * page) element.querySelector("p")?.append(sentence);
@@ -326,7 +331,7 @@ const fill = (box: string, sentence: string, share: number): void => {
 /** Makes the empty box this high, compared with a page, and lets the reader count the pages. */
 const moveDown = (share: number): void => {
   const empty = document.querySelector<HTMLElement>("#empty");
-  const page = document.querySelector("[data-reader-view]")?.clientHeight ?? 0;
+  const page = document.querySelector("[data-reader-text]")?.clientHeight ?? 0;
   if (empty) empty.style.blockSize = `${share * page}px`;
   document.dispatchEvent(new Event("mathjax:typeset"));
 };
@@ -362,7 +367,7 @@ test("a picture stays with its caption when a heading above it goes to the next 
   };
   /** Makes the picture this high, compared with a page. */
   const sizePicture = (share: number): void => {
-    const page = document.querySelector("[data-reader-view]")?.clientHeight ?? 0;
+    const page = document.querySelector("[data-reader-text]")?.clientHeight ?? 0;
     const picture = document.querySelector<SVGElement>("#figure svg");
     if (picture) picture.style.cssText = `display: block; inline-size: 50%; block-size: ${share * page}px;`;
   };
@@ -393,7 +398,7 @@ test("a picture stays with its caption when a heading above it goes to the next 
 test("a picture is in one piece, and with its caption when a page has room for both", async (t) => {
   /** Makes the picture half as high as a page, or so many pixels less. */
   const sizePicture = (less = 0): void => {
-    const page = document.querySelector("[data-reader-view]")?.clientHeight ?? 0;
+    const page = document.querySelector("[data-reader-text]")?.clientHeight ?? 0;
     const picture = document.querySelector<SVGElement>("#figure svg");
     if (picture) picture.style.cssText = `display: block; inline-size: 50%; block-size: ${page / 2 - less}px;`;
   };
@@ -494,7 +499,7 @@ test("the number of a footnote in a heading is whole at the top of a page", asyn
   /** Fills the page above the heading. Returns where each part of its number begins on the next page. */
   const measureNumber = (part: string): number[] => {
     const number = document.querySelector(part);
-    const page = document.querySelector("[data-reader-view]")?.getBoundingClientRect();
+    const page = document.querySelector("[data-reader-text]")?.getBoundingClientRect();
     if (!number || !page) throw new Error("The chapter has no such heading");
     const room = document.createElement("div");
     room.style.blockSize = "1px";

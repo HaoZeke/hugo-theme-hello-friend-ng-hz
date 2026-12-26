@@ -18,6 +18,9 @@ $boxes: ".code-block, blockquote, .alert, .sidenote";
 // would cut the number off. This upper padding has room for both. The margin above it is smaller by as much.
 $over-heading: 0.2em;
 
+// Accents on capitals are higher than a line in some fonts. So much of what reaches over a page can still be seen.
+$over-page: 0.65em;
+
 // An empty box over the start of what comes next, as high as js/lib/reader/headings.ts says.
 @mixin room-below {
   display: block;
@@ -47,6 +50,35 @@ $over-heading: 0.2em;
     :where(html[data-theme="auto"]) {
       @content;
     }
+  }
+}
+
+// Two fonts that a reader can choose. The first is made for eyes that see little, the second for readers with dyslexia.
+// Their files are in assets/fonts, and partials/head.html puts them beside this sheet. A browser loads only those that
+// the text on the page needs.
+@each $ending, $style in ("": normal, "-Italic": italic) {
+  @font-face {
+    font-family: "Atkinson Hyperlegible Next";
+    font-style: $style;
+    font-display: swap;
+    font-weight: 200 800;
+    src: url("fonts/hyperlegible/AtkinsonHyperlegibleNext#{$ending}.woff2") format("woff2");
+  }
+}
+
+@each $ending, $style, $weight in
+  ("Regular", normal, 400),
+  ("Italic", italic, 400),
+  ("Bold", normal, 700 800),
+  ("BoldItalic", italic, 700 800)
+{
+  @font-face {
+    font-family: "OpenDyslexic";
+    font-style: $style;
+    font-display: swap;
+    font-weight: $weight;
+    src: url("fonts/opendyslexic/OpenDyslexic-#{$ending}.woff2") format("woff2");
+    size-adjust: 90%; // Its small letters are as high as those of the other fonts then.
   }
 }
 
@@ -897,6 +929,38 @@ $over-heading: 0.2em;
     }
   }
 
+  // More than three values stand in two rows: three in the first one, and two in the second.
+  .reader__choice--rows {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+
+    label {
+      grid-column: span 2;
+
+      &:nth-of-type(n + 4) {
+        grid-column: span 3;
+        margin-block-start: -1px;
+      }
+
+      &:first-of-type {
+        border-end-start-radius: 0;
+      }
+
+      &:nth-of-type(3) {
+        margin-inline-end: 0;
+        border-start-end-radius: var(--radius-sm);
+      }
+
+      &:nth-of-type(4) {
+        border-end-start-radius: var(--radius-sm);
+      }
+
+      &:last-of-type {
+        border-start-end-radius: 0;
+      }
+    }
+  }
+
   .reader__menu {
     inline-size: min(17rem, calc(100vw - 1rem));
     padding: 0.35rem;
@@ -1029,6 +1093,14 @@ $over-heading: 0.2em;
       --reader-font: system-ui, sans-serif;
     }
 
+    &[data-font="hyperlegible"] {
+      --reader-font: "Atkinson Hyperlegible Next", var(--font-sans);
+    }
+
+    &[data-font="opendyslexic"] {
+      --reader-font: "OpenDyslexic", var(--font-sans);
+    }
+
     &[data-width="narrow"] {
       --reader-measure: 29em;
     }
@@ -1072,8 +1144,14 @@ $over-heading: 0.2em;
       }
     }
 
-    &[data-font="system"] .reader__text :is(h1, h2, h3, h4, h5, h6) {
-      font-family: inherit;
+    // Such a choice holds for all words of a chapter, also for its headings, captions and labels. Code keeps its font.
+    &:is([data-font="system"], [data-font="hyperlegible"], [data-font="opendyslexic"]) .reader__text {
+      --font-sans: var(--reader-font);
+      --font-serif: var(--reader-font);
+
+      :is(.footnote-ref, .footnote-popover__btn, .footnote-popover__head, .code-block__header) {
+        font-family: inherit;
+      }
     }
   }
 
@@ -1266,7 +1344,7 @@ $over-heading: 0.2em;
 
       .reader__stage {
         container: stage / size;
-        padding-block: clamp(0.75rem, 4dvh, 2.25rem) clamp(0.5rem, 3dvh, 1.5rem);
+        padding-block: max($over-page, clamp(0.75rem, 4dvh, 2.25rem)) clamp(0.5rem, 3dvh, 1.5rem);
       }
 
       // A finger that moves sideways turns the page.
@@ -1274,11 +1352,14 @@ $over-heading: 0.2em;
         touch-action: pan-y pinch-zoom;
       }
 
-      // The search of a browser moves only what a reader can scroll, so this is such a box, without
-      // its bar. It has no padding, since what stands there could be seen from the pages beside it.
+      // The search of a browser moves only what a reader can scroll, so this is such a box, without its bar. Its
+      // edges cut off what reaches over them, so it begins a little above the text. It has no padding at the sides,
+      // since what stands there could be seen from the pages beside it.
       .reader__view {
         position: relative;
-        block-size: 100%;
+        block-size: calc(100% + $over-page);
+        margin-block-start: -$over-page;
+        padding-block-start: $over-page;
         overflow: auto hidden;
         scrollbar-width: none;
 

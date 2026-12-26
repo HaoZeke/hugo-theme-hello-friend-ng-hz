@@ -9,7 +9,9 @@
   (dict "name" "font" "title" (i18n "readerFont" | default "Font") "usual" "serif" "values" (slice
     (slice "serif" (i18n "readerFontSerif" | default "Serif"))
     (slice "sans" (i18n "readerFontSans" | default "Sans"))
-    (slice "system" (i18n "readerFontSystem" | default "System"))))
+    (slice "system" (i18n "readerFontSystem" | default "System"))
+    (slice "hyperlegible" "Hyperlegible")
+    (slice "opendyslexic" "OpenDyslexic")))
   (dict "name" "lines" "title" (i18n "readerLines" | default "Space between lines") "usual" "normal" "values" (slice
     (slice "tight" (i18n "readerSmall" | default "Small"))
     (slice "normal" (i18n "readerMedium" | default "Medium"))
@@ -39,7 +41,7 @@
     </div>
     {{- range $choices }}
     {{- $choice := . }}
-    <fieldset class="reader__choice">
+    <fieldset class="reader__choice{{ if gt (len .values) 3 }} reader__choice--rows{{ end }}">
       <legend>{{ .title }}</legend>
       {{- range .values }}
       {{- $value := index . 0 }}

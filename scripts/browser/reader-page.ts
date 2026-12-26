@@ -233,6 +233,14 @@ export const chooseSize = (size: number): void => {
   slider.dispatchEvent(new Event("input", { bubbles: true }));
 };
 
+/** Chooses something in the options that has a button for each value. */
+export const chooseValue = (name: string, value: string): void => {
+  const button = document.querySelector<HTMLInputElement>(`[data-reader-form] [name="${name}"][value="${value}"]`);
+  if (!button) throw new Error(`The options have no ${value} for ${name}`);
+  button.checked = true;
+  button.dispatchEvent(new Event("input", { bubbles: true }));
+};
+
 /** Three words that stand side by side in view, and the points of the window where they begin and end. */
 export const findWords = (): { words: string; from: Point; to: Point } => {
   const texts = document.createTreeWalker(

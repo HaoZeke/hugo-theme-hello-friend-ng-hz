@@ -213,6 +213,7 @@ Third-party libraries, icons, and bundled typography:
 - [capnp-ts](https://github.com/HaoZeke/capnp-ts) (packed search index)
 - [Feather Icons](https://github.com/feathericons/feather) & [Simple Icons](https://simpleicons.org/)
 - Self-hosted WOFF2 fonts: [Bookerly](https://en.wikipedia.org/wiki/Bookerly), [Geomanist](https://www.atipofoundry.com/fonts/geomanist), [Inter UI](https://rsms.me/inter/), [Cascadia Code](https://github.com/microsoft/cascadia-code), and [Hack](https://sourcefoundry.org/hack/)
+- For readers of the books: [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) and [OpenDyslexic](https://opendyslexic.org/) (both SIL Open Font License 1.1)
 
 ## License
 

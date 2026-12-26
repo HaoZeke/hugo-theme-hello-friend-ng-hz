@@ -4,6 +4,15 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.29 to 4.30
+
+There is nothing to set. The options of the [reader](features.md#reading-the-books-in-the-browser-layout-reader) have two more fonts now, one for readers with low vision and one for readers with dyslexia.
+
+- **Your own `layouts/partials/reader-options.html`:** Copy it from the theme again to offer the new choices.
+- **Your own `layouts/partials/head.html`:** Copy it from the theme again. It publishes the files of the fonts.
+
+---
+
 ## From Version 4.27 to 4.28
 
 There is nothing to set. A browser [leaves out the words of listings](features.md#code-blocks-filename-headers--synced-code-tabs) that are far from the view now, so a page with much code answers sooner. The search of Safari 18 also finds words in footnotes, comments, and webmentions now.
