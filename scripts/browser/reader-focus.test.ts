@@ -19,10 +19,11 @@ import { skip } from "./site.ts";
 test("a page is whole again after the browser has moved the text, to a place that it shows or to the focus", async (t) => {
   const tab = await openTab(t);
   if (!(await findChapter(tab, ({ pages }) => pages > 2))) return skip(t, "chapter of several pages");
-  /** The last paragraph of the chapter that has a few words. */
+  /** The last paragraph of the chapter that has a few words, all on one page. */
   const findParagraph = (): void => {
     const paragraphs = [...document.querySelectorAll<HTMLElement>("[data-reader-text] p")];
-    const last = paragraphs.filter((each) => each.checkVisibility() && each.innerText.length > 30).at(-1);
+    const isWhole = (each: HTMLElement): boolean => each.checkVisibility() && each.getClientRects().length === 1;
+    const last = paragraphs.filter((each) => isWhole(each) && each.innerText.length > 30).at(-1);
     if (!last) throw new Error("The chapter has no paragraph");
     last.id = "last-paragraph";
     last.tabIndex = -1;
@@ -253,7 +254,8 @@ test("words stay selected when the page is turned, and a click with the Shift ke
   const findSelected = (): string => String(getSelection());
   assert.equal(await tab.run(findSelected), words);
   await tab.click("#next-paragraph", { shiftKey: true });
-  const selected = await tab.run(findSelected);
+  // Firefox indents the words of a quote as soon as others after it are selected too.
+  const selected = (await tab.run(findSelected)).trimStart();
   assert.ok(selected.startsWith(words) && selected.length > words.length + 20, selected.slice(0, 80));
   assert.equal((await tab.run(findPlace)).page, 2);
 });
