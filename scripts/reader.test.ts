@@ -6,7 +6,7 @@ import { type TestContext, test } from "node:test";
 import type { Progress } from "../assets/js/lib/reader/progress.ts";
 import type { TestChapter } from "./test-support/epub.ts";
 import { click, expectElement, find, press, resize, settle, textsOf, type } from "./test-support/page.ts";
-import { frameOf, linesOf, openReader } from "./test-support/reader.ts";
+import { frameOf, linesOf, openReader, PAGE } from "./test-support/reader.ts";
 import { type Browser, addWorker } from "./test-support/worker.ts";
 
 const SITE = "https://example.com";
@@ -238,6 +238,26 @@ test("the focus goes along with the reader, and a screen reader hears where he i
   expectElement(document.activeElement, find('[aria-controls="reader-contents"]'));
   await go("ArrowRight");
   expectFocus(first);
+});
+
+test("nothing is written around the text while the browser scrolls within a page", async (t) => {
+  await openReader(t, CHAPTERS);
+  const { bar, foot, view } = frameOf();
+  let changes = 0;
+  const observer = new MutationObserver((records) => (changes += records.length));
+  for (const part of [bar, foot]) observer.observe(part, { attributes: true, childList: true, subtree: true });
+  const countChanges = async (scrollBy: number): Promise<number> => {
+    changes = 0;
+    view.scrollLeft += scrollBy;
+    view.dispatchEvent(new Event("scroll"));
+    await settle();
+    return changes + observer.takeRecords().length;
+  };
+  assert.equal(await countChanges(40), 0); // As for each part of it that a screen reader reads.
+  assert.equal(view.scrollLeft, 0);
+  assert.ok(await countChanges(PAGE.width - 40));
+  assert.equal(view.scrollLeft, PAGE.width);
+  observer.disconnect();
 });
 
 test("a reader who is somewhere else on the page when the book opens stays there", async (t) => {

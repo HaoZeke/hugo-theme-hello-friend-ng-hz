@@ -1,5 +1,6 @@
 // What the reader marks in an open book: words with a color, pages with a bookmark, and notes on both.
 
+import { updateAttribute } from "../dom.ts";
 import { announce } from "../status.ts";
 import { writeAddress } from "./address.ts";
 import type { Point } from "./annotations.ts";
@@ -103,7 +104,7 @@ export function mountMarking(
     colorParts("reader-note", text, highlights.filter(hasNote));
   }
   function follow(): void {
-    button.setAttribute("aria-pressed", String(bookmarksInView().length > 0));
+    updateAttribute(button, "aria-pressed", String(bookmarksInView().length > 0));
     marker.follow();
   }
   /** The focus goes back to the words, or to the page that has come into view. */

@@ -1633,7 +1633,7 @@ $over-heading: 0.2em;
     }
 
     // The slider below shows it too, and the line has no room for all three.
-    .reader__place-page:not(:empty) + .reader__place-share {
+    .reader__place-page:not(:empty) ~ .reader__place-share {
       display: none;
     }
   }

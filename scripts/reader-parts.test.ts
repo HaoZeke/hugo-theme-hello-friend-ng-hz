@@ -406,34 +406,43 @@ test("a search with very many matches lists the first ones", (t) => {
 function openFoot(t: TestContext) {
   openPage(t, READER_PAGE);
   const calls: unknown[][] = [];
-  const showPosition = mountFoot(find("[data-reader-foot]"), {
+  const showPosition = mountFoot(find("[data-reader-foot]"), ["Heat", "Light", "Sound"], {
     turn: (by) => calls.push(["turn", by]),
     goTo: (share, isFirst) => calls.push(["goTo", share, isFirst]),
     titleAt: (share) => (share < 0.5 ? "Heat" : "Light"),
   });
   const slider = find<HTMLInputElement>("[data-reader-slider]");
-  const place = (): string[] => textsOf("[data-reader-place] span");
+  const place = (): string[] => textsOf("[data-reader-place] span:not(.screen-reader-text)");
+  /** The same as a screen reader says it. */
+  const whole = (): string => find("[data-reader-place]").textContent ?? "";
   const buttons = (): (string | null)[][] =>
     ["back", "next"].map((name) => {
       const button = find(`[data-reader-${name}]`);
       return [button.getAttribute("aria-label"), button.getAttribute("aria-disabled")];
     });
-  return { calls, showPosition, slider, place, buttons };
+  return { calls, showPosition, slider, place, whole, buttons };
 }
 
 test("the line below the text says where the reader is, and how he can go on", (t) => {
-  const { calls, showPosition, slider, place, buttons } = openFoot(t);
-  showPosition({ chapter: 0, chapters: 3, page: { at: 0, count: 9 }, share: 0 });
+  const { calls, showPosition, slider, place, whole, buttons } = openFoot(t);
+  showPosition({ chapter: 0, page: { at: 0, count: 9 }, share: 0 });
   assert.deepEqual(place(), ["Chapter 1 of 3", "Page 1 of 9", "0 %"]);
+  assert.equal(whole(), "Chapter 1 of 3, Page 1 of 9, 0 %");
   assert.deepEqual(buttons(), [["Previous page", "true"], ["Next page", "false"]]);
-  showPosition({ chapter: 2, chapters: 3, page: { at: 8, count: 9 }, share: 1 });
+  showPosition({ chapter: 2, page: { at: 8, count: 9 }, share: 1 });
   assert.deepEqual(place(), ["Chapter 3 of 3", "Page 9 of 9", "100 %"]);
   assert.deepEqual(buttons(), [["Previous page", "false"], ["Next page", "true"]]);
   assert.equal(slider.value, "1000");
   assert.equal(slider.getAttribute("aria-valuetext"), "100 %, Light");
-  showPosition({ chapter: 1, chapters: 3, page: null, share: 0.25 });
+  const chapters = [["Previous chapter: Heat", "false"], ["Next chapter: Sound", "false"]];
+  showPosition({ chapter: 1, page: { at: 0, count: 1 }, share: 0.25 });
+  assert.deepEqual(buttons(), chapters, "no page is left in this one");
+  showPosition({ chapter: 1, page: null, share: 0.25 });
   assert.deepEqual(place(), ["Chapter 2 of 3", "", "25 %"]);
-  assert.deepEqual(buttons(), [["Previous chapter", "false"], ["Next chapter", "false"]]);
+  assert.equal(whole(), "Chapter 2 of 3, 25 %");
+  assert.deepEqual(buttons(), chapters);
+  showPosition({ chapter: 2, page: null, share: 1 });
+  assert.deepEqual(buttons(), [["Previous chapter: Light", "false"], ["Next chapter", "true"]]);
   click(find("[data-reader-back]"));
   click(find("[data-reader-next]"));
   assert.deepEqual(calls, [["turn", -1], ["turn", 1]]);
@@ -441,7 +450,7 @@ test("the line below the text says where the reader is, and how he can go on", (
 
 test("the slider shows where it leads, and goes there when it is let go", (t) => {
   const { calls, showPosition, slider, place } = openFoot(t);
-  showPosition({ chapter: 0, chapters: 2, page: { at: 0, count: 9 }, share: 0 });
+  showPosition({ chapter: 0, page: { at: 0, count: 9 }, share: 0 });
   slider.focus();
   type(slider, "750");
   assert.deepEqual(place(), ["Light", "", "75 %"]);

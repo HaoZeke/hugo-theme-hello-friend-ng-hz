@@ -75,6 +75,16 @@ export function append<Tag extends keyof HTMLElementTagNameMap>(
   return child;
 }
 
+/** Writes a text when it is another one. The browser tells a screen reader of everything that is written. */
+export function updateText(element: Element, text: string): void {
+  if (element.textContent !== text) element.textContent = text;
+}
+
+/** Gives an attribute a value when it has another one. */
+export function updateAttribute(element: Element, name: string, value: string): void {
+  if (element.getAttribute(name) !== value) element.setAttribute(name, value);
+}
+
 /** Writes text into an empty element, with every word of the query marked. */
 export function highlight(node: ParentNode, text: string, query: string): void {
   const words = [...new Set(query.split(/\s+/).filter(Boolean))]

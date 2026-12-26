@@ -71,13 +71,14 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
     { show: move, onMove, takeSelected: marking.take },
   );
   mountCitation(frame, () => stage.chapter().article);
-  const showPosition = mountFoot(foot, {
+  const titles = chapters.map(({ title }) => title);
+  const showPosition = mountFoot(foot, titles, {
     turn,
     goTo(share, isFirst) {
       const { chapter, offset } = placeAt(share);
       (isFirst ? jump : go)(chapter, offset);
     },
-    titleAt: (share) => chapters[placeAt(share).chapter]?.title ?? "",
+    titleAt: (share) => titles[placeAt(share).chapter] ?? "",
   });
 
   /** The element that the reader has jumped to last, and its place. It is in the address until he goes on. */
@@ -98,12 +99,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
     contents.follow(flow.place());
     marking.follow();
     speaking?.follow();
-    showPosition({
-      chapter: stage.chapter().index,
-      chapters: chapters.length,
-      page: flow.page(),
-      share: shareNow(),
-    });
+    showPosition({ chapter: stage.chapter().index, page: flow.page(), share: shareNow() });
     clearTimeout(timer);
     timer = setTimeout(save, PAUSE);
   }
