@@ -1,3 +1,5 @@
+@use "config" as *;
+
 @layer layout {
   .container {
     display: grid;
@@ -180,8 +182,8 @@
 
   #comments {
     inline-size: 100%;
-    content-visibility: auto;
-    contain-intrinsic-size: auto 320px;
+
+    @include out-of-view(auto 320px);
   }
 
   #ttech-comments,

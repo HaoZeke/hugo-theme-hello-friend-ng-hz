@@ -8,8 +8,8 @@
     color: var(--fg-secondary);
     border-block-start: 1px solid var(--border);
     padding-block-start: 1.5rem;
-    content-visibility: auto;
-    contain-intrinsic-size: auto 200px;
+
+    @include out-of-view(auto 200px);
 
     hr {
       display: none;

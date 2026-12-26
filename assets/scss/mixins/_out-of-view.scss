@@ -1,0 +1,11 @@
+/// Lets the browser leave out the contents of a box that is far from the view, and keep `$room` for them.
+/// The search of Safari 18 does not find words that are left out. Safari 26 finds them, and it is the first
+/// one that knows anchors. Paper has no view, so everything is there.
+@mixin out-of-view($room, $when: auto) {
+  @supports (anchor-name: --a) {
+    @media screen {
+      content-visibility: $when;
+      contain-intrinsic-size: $room;
+    }
+  }
+}
