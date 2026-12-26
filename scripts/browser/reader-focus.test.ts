@@ -279,20 +279,31 @@ const focusButton = (selector: string): void => {
   window.found = button ?? undefined;
 };
 
-test("the focus comes back from what opens over a footnote", async (t) => {
+test("the focus comes back from what opens over a menu or a footnote", async (t) => {
   const tab = await openTab(t);
   if (!(await findChapter(tab, () => tab.run(isThere, NUMBER)))) return skip(t, "chapter with a footnote");
-  const isInNote = (wanted: boolean): boolean =>
-    Boolean(document.activeElement?.closest(".footnote-popover")) === wanted;
-  await tab.run(focusButton, NUMBER);
-  for (const key of ["o", "c", "/", "m", "?"] as const) {
+  const isInPopover = (wanted: boolean): boolean =>
+    Boolean(document.activeElement?.closest("#reader-menu, .footnote-popover")) === wanted;
+  const openWith = async (opener: string): Promise<void> => {
+    await tab.run(focusButton, opener);
     await tab.press("Enter");
-    await tab.until(isInNote, true);
-    await tab.press(key);
-    assert.equal(await tab.run(isInNote, false), true, `"${key}"`);
-    await tab.press("Escape");
-    await tab.until(hasFocus);
+    await tab.until(isInPopover, true);
+  };
+
+  for (const opener of ['[popovertarget="reader-menu"]', NUMBER]) {
+    for (const key of ["o", "c", "/", "m", "?"] as const) {
+      await openWith(opener);
+      await tab.press(key);
+      assert.equal(await tab.run(isInPopover, false), true, `${opener}, "${key}"`);
+      await tab.press("Escape");
+      await tab.until(hasFocus);
+    }
   }
+  await openWith('[popovertarget="reader-menu"]');
+  await tab.click("#reader-menu [data-shortcuts-open]");
+  await tab.until(isThere, "dialog[open]");
+  await tab.press("Escape");
+  await tab.until(hasFocus);
 });
 
 test("Escape brings the focus back from the options and from a footnote when nothing in them has it", async (t) => {

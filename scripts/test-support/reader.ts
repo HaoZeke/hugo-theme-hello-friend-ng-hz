@@ -107,9 +107,9 @@ export const READER_PAGE = `
         <button type="reset">Back to the usual look</button>
       </form>
     </div>
-    <div id="reader-menu" role="dialog" popover>
+    <div id="reader-menu" role="dialog" tabindex="-1" popover>
       <button aria-expanded="false" data-reader-aloud hidden>Read aloud</button>
-      <a href="/read/" data-reader-epub>Download as EPUB</a>
+      <a href="/read/" data-reader-epub autofocus>Download as EPUB</a>
       <a href="/read/" data-reader-posts>Read the posts</a>
       <button data-reader-cite-open>Cite this chapter</button>
       <button data-reader-print>Print this chapter</button>

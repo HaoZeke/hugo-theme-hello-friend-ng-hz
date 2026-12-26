@@ -130,10 +130,11 @@
 
   {{ partial "reader-options.html" . }}
 
-  <div class="reader__sheet reader__menu" id="reader-menu" role="dialog" aria-label="{{ i18n "readerMore" | default "More" }}" popover>
+  <div class="reader__sheet reader__menu" id="reader-menu" role="dialog" aria-label="{{ i18n "readerMore" | default "More" }}" tabindex="-1" popover>
     {{- /* A narrow bar has no room for this button. */}}
     <button type="button" class="reader__opener" aria-expanded="false" data-reader-aloud hidden>{{ i18n "readerAloud" | default "Read aloud" }}</button>
-    <a href="{{ .RelPermalink }}" data-reader-epub>{{ i18n "readerDownload" | default "Download as EPUB" }}</a>
+    {{- /* This entry is there in every window. With the focus on it, a screen reader says the name of the menu. */}}
+    <a href="{{ .RelPermalink }}" data-reader-epub autofocus>{{ i18n "readerDownload" | default "Download as EPUB" }}</a>
     <a href="{{ .RelPermalink }}" data-reader-posts>{{ i18n "readerPosts" | default "Read the posts" }}</a>
     {{- if partial "cite-active.html" . }}
     <button type="button" data-reader-cite-open>{{ i18n "readerCite" | default "Cite this chapter" }}</button>
