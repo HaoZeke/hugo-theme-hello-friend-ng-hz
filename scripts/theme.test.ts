@@ -106,16 +106,24 @@ test("the page follows the system until the reader chooses", async (t) => {
   assert.equal(shownTheme(), "light");
 });
 
+/** The colors that the browser gets for its own bars. */
+const barColors = () => [...document.querySelectorAll("meta")].map((tag) => tag.content);
+
 test("the browser's bars and OokCite's lists get the theme", async (t) => {
   await openThemed(t, `<ookcite-collection theme="auto"></ookcite-collection>`, { chosen: "dark" });
-  const colors = () => [...document.querySelectorAll("meta")].map((tag) => tag.content);
   await settle();
-  assert.deepEqual(colors(), ["#252627", "#252627"]);
+  assert.deepEqual(barColors(), ["#252627", "#252627"]);
   assert.equal(find("ookcite-collection").getAttribute("theme"), "dark");
   click(find("#toggleTheme"));
   await settle();
-  assert.deepEqual(colors(), ["#fafafa", "#fafafa"]);
+  assert.deepEqual(barColors(), ["#fafafa", "#fafafa"]);
   assert.equal(find("ookcite-collection").getAttribute("theme"), "light");
+});
+
+test("the browser's bars keep the colors of the page when the header has no plain color", async (t) => {
+  await openThemed(t, "<style>body { --bg-header: linear-gradient(#fafafa, #eee); }</style>", { chosen: "light" });
+  await settle();
+  assert.deepEqual(barColors(), ["#111", "#222"]);
 });
 
 test("an Antics widget without a theme of its own is loaded again with that of the page", async (t) => {

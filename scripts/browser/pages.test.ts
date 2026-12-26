@@ -443,6 +443,23 @@ test("a page to which the reader goes back takes over the theme that was chosen 
   await tab.until(hasTheme, chosen);
 });
 
+test("the browser gets the color of the header for its own bars, in both themes", async (t) => {
+  const tab = await openTab(t);
+  await tab.resize(1280);
+  await tab.go("/");
+  const colorOfHeader = (): string =>
+    getComputedStyle(document.querySelector(".header") ?? document.body).backgroundColor;
+  const hasNewColor = (old: string): boolean => {
+    const color = getComputedStyle(document.querySelector(".header") ?? document.body).backgroundColor;
+    const tags = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
+    return color !== old && tags.length > 0 && tags.every(({ content }) => content === color);
+  };
+  await tab.until(hasNewColor, "");
+  const old = await tab.run(colorOfHeader);
+  await tab.click("#toggleTheme");
+  await tab.until(hasNewColor, old);
+});
+
 test("a new theme for a widget adds no step to the Back button", async (t) => {
   const tab = await openTab(t);
   await tab.resize(1280);
