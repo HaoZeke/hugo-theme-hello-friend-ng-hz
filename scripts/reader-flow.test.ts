@@ -240,6 +240,15 @@ test("a page is turned from where the reader is, also right after the view has g
   assert.equal(flow.place(), 75);
 });
 
+test("what gets the focus is in view, also right after the view has got another size", (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(13)}<a href="/">link</a></p><p>${linesOf(14)}</p>`);
+  flow.open(text, "start");
+  enlarge();
+  Object.defineProperty(frameOf().view, "clientWidth", { value: PAGE.width / 2 });
+  find("[data-reader-text] a").focus();
+  assert.deepEqual(flow.page(), { at: 5, count: 11 });
+});
+
 test("when the browser has moved the text, a whole page is in view again", async (t) => {
   const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
   const { view, text: box } = frameOf();
@@ -363,6 +372,24 @@ test("words that the browser has found are shown, although it has missed their p
 
   getSelection()?.selectAllChildren(document.body);
   assert.equal(flow.page()?.at, 4, "all of the page is no place to go to");
+});
+
+test("words that are still selected do not bring their page back", async (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  const [piece] = text.pieces;
+  assert.ok(piece);
+  const select = (from: number, to: number): void => getSelection()?.setBaseAndExtent(piece.node, from, piece.node, to);
+  flow.open(text, "start");
+  await settle();
+
+  select(10, 14);
+  flow.turn(1);
+  select(10, 14); // Safari tells of them again when the focus has gone elsewhere.
+  document.dispatchEvent(new Event("selectionchange"));
+  assert.equal(flow.page()?.at, 1);
+  getSelection()?.removeAllRanges();
+  select(10, 14);
+  assert.equal(flow.page()?.at, 0, "the browser has found them again");
 });
 
 test("selected words stay in view when the text is laid out again", async (t) => {
@@ -624,6 +651,11 @@ test("keys that mean something else turn no page", (t) => {
   assert.deepEqual(turns, [], "a table that is too wide scrolls");
   press(find("#table"), "PageDown");
   assert.deepEqual(turns.splice(0), [1], "it does not scroll in this direction");
+  find("#table").setAttribute("data-reader-here", "");
+  press(find("#table"), "ArrowRight");
+  press(find("#table"), " ");
+  assert.deepEqual(turns.splice(0), [1, 1], "the focus has only gone along with the reader");
+  find("#table").removeAttribute("data-reader-here");
   resize(find("#table"), { scrollWidth: 300 });
   press(find("#table"), "ArrowRight");
   assert.deepEqual(turns.splice(0), [1]);

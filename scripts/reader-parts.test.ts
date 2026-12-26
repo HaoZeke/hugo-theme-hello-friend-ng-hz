@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
+import { append } from "../assets/js/lib/dom.ts";
 import type { Book } from "../assets/js/lib/reader/book.ts";
 import { mountContents } from "../assets/js/lib/reader/contents.ts";
 import { mountFoot } from "../assets/js/lib/reader/foot.ts";
@@ -51,7 +52,8 @@ function openBook(): { book: Book; texts: string[] } {
 /** Puts a chapter of the book on the page. */
 function show(index: number): OpenChapter {
   const text = showChapter(CHAPTERS[index]?.markup ?? "");
-  return { index, article: find("[data-reader-text] > article"), text };
+  const article = find("[data-reader-text] > article");
+  return { index, article, text, end: append(find("[data-reader-text]"), "p") };
 }
 
 test("books that the reader has opened come first, with how much of them is read", (t) => {

@@ -151,6 +151,8 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   let place = 0;
   /** The selected words, while some of them are in view. */
   let selected: Range | undefined;
+  /** The words that the browser has told of last. They stay selected while the reader goes on. */
+  let known: Range | undefined;
   /** Whether the reader holds the button of the mouse, and whether he uses a finger. */
   let isPressed = false;
   let isTouch = false;
@@ -289,15 +291,22 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     };
     requestAnimationFrame(() => requestAnimationFrame(forget));
   };
+  /** A panel beside the text can have closed. The observer hears of that when the browser draws the page. */
+  const keepUp = (): void => {
+    if (size !== sizeOfView()) refresh();
+  };
   const followFocus = ({ target }: FocusEvent): void => {
     if (target === box) return;
+    keepUp();
     expect(target as Element);
     turnToElement(target as Element);
   };
   const followSelection = (): void => {
     findSelected();
     const words = findWords();
-    if (!words || isPulled()) return;
+    const isKnown = words && known && isSame(words, known); // Safari tells of them again when the focus moves.
+    known = words?.cloneRange();
+    if (!words || isKnown || isPulled()) return;
     expect(words);
     if (isMoved() || nearest(at, words) !== at) align();
   };
@@ -399,8 +408,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     },
     goTo,
     turn(by) {
-      // A panel beside the text can have closed. The observer hears of that when the browser draws the page.
-      if (size !== sizeOfView()) refresh();
+      keepUp();
       const page = at + by;
       if (page < 0 || page >= count) return false;
       turnTo(page);
@@ -423,4 +431,9 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
       view.scrollTo({ left: 0, top: 0, behavior: "instant" });
     },
   };
+}
+
+/** Whether two parts of the page begin and end at the same places. */
+function isSame(one: Range, other: Range): boolean {
+  return [Range.START_TO_START, Range.END_TO_END].every((ends) => one.compareBoundaryPoints(ends, other) === 0);
 }

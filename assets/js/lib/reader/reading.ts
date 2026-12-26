@@ -18,6 +18,7 @@ import { asProgress, measureBook, readProgress, saveProgress, wordsAt } from "./
 import { mountSearch } from "./search-panel.ts";
 import { mountSpeaking } from "./speaking.ts";
 import { type Goal, mountStage, type OpenChapter } from "./stage.ts";
+import { blockAt, blockHere, focusOn, standAt } from "./standing.ts";
 import { elementIn, readText } from "./text.ts";
 
 /** The place is kept when the reader has stayed at it for so long, in milliseconds. */
@@ -29,6 +30,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
   const texts = chapters.map(({ content }) => readText(content).text);
   const { shareAt, placeAt } = measureBook(texts);
   const siteName = document.title.split(" :: ").at(-1);
+  const bar = partOf(frame, "bar");
   const box = partOf(frame, "text");
   const foot = partOf(frame, "foot");
   const stagePart = partOf(frame, "stage");
@@ -44,9 +46,9 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
   mountThemeSwitch(partOf<HTMLInputElement>(frame, "theme"));
   const stage = mountStage(
     frame,
-    { bar: partOf(frame, "bar"), stage: stagePart, view: partOf(frame, "view"), text: box, foot },
+    { bar, stage: stagePart, view: partOf(frame, "view"), text: box, foot },
     { book, name },
-    { onOpen, onMove, onTurn: turn },
+    { onOpen, onMove, onTurn: turn, onGo: (end) => travel(() => stage.show(stage.chapter().index, end)) },
   );
   const contents = mountContents(contentsPanel, name, book);
   const panels = mountPanels(frame, [stagePart, partOf(frame, "line")], (id) => {
@@ -150,25 +152,55 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
     panels.open(notesPanel.id);
   }
 
+  /** The chapter on the page, and what is in view of it: a page, or a place in a text that scrolls. */
+  function findSpot(): { chapter: number; spot: number } {
+    const flow = stage.flow();
+    return { chapter: stage.chapter().index, spot: flow.page()?.at ?? flow.place() };
+  }
+
+  /** Takes a step in the book, and says where it has led. The focus goes along from the text and from the bar. */
+  function travel(step: () => void): void {
+    const from = findSpot();
+    step();
+    const to = findSpot();
+    const isNew = to.chapter !== from.chapter;
+    if (isNew || to.spot !== from.spot) arrive(isNew, [bar, stagePart]);
+  }
+
+  /**
+   * Says what is in view now. The focus goes there from these parts of the page, or when nothing has it. It stays in a
+   * panel, and on the buttons that turn one page after the other.
+   */
+  function arrive(isNew: boolean, parts: HTMLElement[]): void {
+    const { activeElement } = document;
+    const isFree = activeElement === document.body || parts.some((part) => part.contains(activeElement));
+    const block = isFree ? blockHere(stage.chapter(), stage.flow()) : undefined;
+    if (block) standAt(block);
+    const page = stage.flow().page();
+    const title = isNew && chapters[stage.chapter().index]?.title;
+    announce(status, [title, page && `Page ${page.at + 1} of ${page.count}`].filter(Boolean).join(", "));
+  }
+
   /** Goes where an entry of a panel leads. A panel that lies over the text makes way for it. */
   function followPanel({ chapter, from }: { chapter: number; from: number }, isJump: boolean): void {
     const isUncovered = panels.uncover();
-    (isJump ? jump : go)(chapter, from);
-    if (isUncovered) box.focus({ preventScroll: true });
+    travel(() => (isJump ? jump : go)(chapter, from));
+    if (isUncovered) standAt(blockAt(stage.chapter().text, from) ?? box);
   }
 
   /** Turns a page. A text that scrolls has none, so this leads to another chapter. */
   function turn(by: 1 | -1): void {
-    const next = stage.chapter().index + by;
-    let title = "";
-    if (!stage.turn(by)) {
-      if (!chapters[next]) return;
-      title = chapters[next].title;
+    travel(() => {
+      const next = stage.chapter().index + by;
+      if (stage.turn(by) || !chapters[next]) return;
       if (stage.flow().page()) go(next, by > 0 ? "start" : "end");
       else jump(next, "start");
-    }
-    const page = stage.flow().page();
-    announce(status, [title, page && `Page ${page.at + 1} of ${page.count}`].filter(Boolean).join(", "));
+    });
+  }
+
+  /** Goes to the start of the next chapter or of the last one. */
+  function turnChapter(by: 1 | -1): void {
+    travel(() => jump(stage.chapter().index + by, "start"));
   }
 
   function followLink(event: MouseEvent): void {
@@ -180,9 +212,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
     panels.uncover();
     jump(chapter, address.id ? { id: address.id } : "start", address.id);
     const { article } = stage.chapter();
-    const target = elementIn(article, address.id) ?? article.querySelector("h1") ?? box;
-    if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
-    target.focus({ preventScroll: true });
+    focusOn(elementIn(article, address.id) ?? article.querySelector("h1") ?? box);
   }
 
   function chapterCalled(wanted: string): number {
@@ -204,12 +234,13 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
 
   history.scrollRestoration = "manual";
   restore();
-  window.addEventListener("popstate", restore);
+  arrive(true, [stagePart]);
+  window.addEventListener("popstate", () => travel(restore));
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") save();
   });
   frame.addEventListener("click", followLink);
-  partOf(frame, "skip").addEventListener("click", () => box.focus({ preventScroll: true }));
+  partOf(frame, "skip").addEventListener("click", () => standAt(blockHere(stage.chapter(), stage.flow()) ?? box));
   partOf(frame, "print").addEventListener("click", () => window.print());
   mountKeys({
     "/": () => panels.open(searchPanel.id),
@@ -220,8 +251,8 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
     a: marking.write,
     r: () => speaking?.toggle(),
     o: () => void byId("reader-options")?.togglePopover(),
-    n: () => jump(stage.chapter().index + 1, "start"),
-    p: () => jump(stage.chapter().index - 1, "start"),
+    n: () => turnChapter(1),
+    p: () => turnChapter(-1),
     "+": () => options.resize(1),
     "=": () => options.resize(1), // The same key without Shift.
     "-": () => options.resize(-1),

@@ -19,6 +19,8 @@ export interface OpenChapter {
   index: number;
   article: HTMLElement;
   text: ChapterText;
+  /** The line below it, which leads on. */
+  end: HTMLElement;
 }
 
 /** Where to go in a chapter: a place in its text, one of its ends, an element, or where the reader has been. */
@@ -43,8 +45,9 @@ export interface StageEvents {
   /** Another chapter is on the page now. The place in it is shown after this. */
   onOpen(chapter: OpenChapter): void;
   onMove(): void;
-  /** The reader turns a page with a key, the wheel or a finger. */
+  /** The reader turns a page with a key, the wheel or a finger, or goes to an end of the chapter with a key. */
   onTurn(by: 1 | -1): void;
+  onGo(end: "start" | "end"): void;
 }
 
 /** Takes the margin away below the last line of a chapter. It could be all that stands on a last page. */
@@ -59,7 +62,7 @@ export function mountStage(
   frame: HTMLElement,
   parts: StageParts,
   { book, name }: { book: Book; name: string },
-  { onOpen, onMove, onTurn }: StageEvents,
+  { onOpen, onMove, onTurn, onGo }: StageEvents,
 ): Stage {
   const { text: box } = parts;
   const openViewer = imageViewer();
@@ -74,7 +77,7 @@ export function mountStage(
   const startFlow = (): Flow => {
     if (!isPaged()) return scrollingFlow(parts, onMove);
     flowEnds = new AbortController();
-    mountTurning(parts, { turn: onTurn, goTo: (end) => flow.goTo(end) }, flowEnds.signal);
+    mountTurning(parts, { turn: onTurn, goTo: onGo }, flowEnds.signal);
     return pagedFlow(parts, onMove);
   };
   let flow = startFlow();
@@ -92,18 +95,19 @@ export function mountStage(
     mountFootnotes(article, box, signal);
     mountCopyButtons(article, box);
     mountImages(article, openViewer);
-    addNext(index + 1);
+    const end = addNext(index + 1);
     void typeset(box, signal); // The footnotes beside their numbers can have formulas as well.
-    return { index, article, text: readText(article) };
+    return { index, article, text: readText(article), end };
   };
   /** Below a chapter, a link leads on. */
-  const addNext = (index: number): void => {
+  const addNext = (index: number): HTMLElement => {
     const next = book.chapters[index];
     const line = next
       ? append(box, "p", "reader__next", "Next chapter: ")
       : append(box, "p", "reader__last", "This is the end of the book. ");
     const link = append(line, "a", "", next?.title ?? "All books");
     link.href = next ? writeAddress({ book: name, chapter: next.name, id: "" }) : location.pathname;
+    return line;
   };
 
   const targetOf = ({ article, text }: OpenChapter, goal: Goal): Target => {

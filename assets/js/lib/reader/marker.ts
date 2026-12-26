@@ -23,6 +23,8 @@ export interface MarkerActions {
   toggle(): void;
   /** Writes a note for the words. */
   write(): void;
+  /** The buttons go while one of them has the focus. They were for these words. */
+  leave(words: Part): void;
 }
 
 export interface Marker {
@@ -41,7 +43,7 @@ export function highlightAround(highlights: readonly PlacedMark[], { from, to }:
 export function mountMarker(
   frame: HTMLElement,
   { text, highlights }: MarkedChapter,
-  { toggle, write }: MarkerActions,
+  { toggle, write, leave }: MarkerActions,
 ): Marker {
   const buttons = partOf(frame, "marker");
   const add = partOf(buttons, "highlight");
@@ -91,12 +93,11 @@ export function mountMarker(
     buttons.style.setProperty("--left", `${Math.round(x)}px`);
     buttons.style.setProperty("--top", `${Math.round(y)}px`);
   };
-  const follow = (): void => {
+  const follow = (words = shown): void => {
     const lines = shown && !stage.inert ? linesOf(shown) : []; // A panel can lie over the text.
     const [first] = lines;
     const last = lines.at(-1);
-    // The focus would be lost with a button that has it.
-    if (!first && buttons.contains(document.activeElement)) box.focus({ preventScroll: true });
+    if (!first && words && buttons.contains(document.activeElement)) leave(words);
     buttons.hidden = !first;
     if (!shown || !first || !last) return;
     const mark = highlightAround(highlights(), shown)?.mark;
@@ -107,8 +108,9 @@ export function mountMarker(
     place(first, last);
   };
   const show = (part: Part | undefined): void => {
+    const last = shown;
     shown = part;
-    follow();
+    follow(last);
   };
 
   const settle = (): void => {
@@ -149,7 +151,7 @@ export function mountMarker(
     },
     true,
   );
-  window.addEventListener("resize", follow);
+  window.addEventListener("resize", () => follow());
 
   // The text hears the click, not a part of the page around it. Chrome tells screen readers of such a part once it
   // hears clicks, and one that is reading what is in it begins again then.
@@ -174,7 +176,7 @@ export function mountMarker(
       const part = selected() ?? shown;
       return part && linesOf(part).length ? part : undefined;
     },
-    follow,
+    follow: () => follow(),
     hide: () => show(undefined),
   };
 }

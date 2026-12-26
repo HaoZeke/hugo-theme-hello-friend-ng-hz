@@ -268,7 +268,7 @@ test("selected words can be highlighted, and have their color at the next visit"
   assert.deepEqual(colored("reader-mark"), ["0000 text"]);
   assert.equal(getSelection()?.isCollapsed, true, "their own color can be seen");
   assert.deepEqual(buttons(), []);
-  expectElement(document.activeElement, find("[data-reader-text]"));
+  expectElement(document.activeElement, find(".chapter-body > p")); // The words are there.
 
   press(document.body, "ArrowRight");
   select(t, "0003");
@@ -452,7 +452,7 @@ test("an entry of the list leads to its place, and the Back button leads back", 
   assert.equal(find("[data-reader-chapter]").textContent, "Light");
   assert.match(inView(), /0005/);
   assert.equal(panel.hidden, true, "the panel lay over the text");
-  expectElement(document.activeElement, find("[data-reader-text]"));
+  expectElement(document.activeElement, find(".chapter-body > p"));
 });
 
 test("the list has what is no longer in the book, so that no note is lost", async (t) => {

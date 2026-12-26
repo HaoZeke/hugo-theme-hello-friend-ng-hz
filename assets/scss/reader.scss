@@ -1089,8 +1089,9 @@ $over-heading: 0.2em;
     margin-inline: auto;
   }
 
-  // The focus is here for the keys that turn the pages, or that lead to what is in a panel.
-  :is(.reader__view, .reader__text, .reader__panel):focus-visible {
+  // The focus is here for the keys that turn the pages, or that lead to what is in a panel. In the text, it goes along
+  // with the reader from block to block.
+  :is(.reader__view, .reader__text, .reader__panel, [data-reader-here]):focus-visible {
     outline: none;
   }
 
@@ -1389,7 +1390,7 @@ $over-heading: 0.2em;
         }
 
         // A ring would go around this box as well, and through the lines in it.
-        &:focus-visible {
+        &:focus-visible:not([data-reader-here]) {
           outline: none;
           text-decoration: underline;
           text-decoration-color: var(--focus-ring);
@@ -1654,8 +1655,9 @@ $over-heading: 0.2em;
       outline-offset: -2px;
     }
 
-    // Its words are underlined.
-    .reader[data-flow="pages"] .reader__text :is(#{$above}):focus-visible {
+    // The words of a heading are underlined.
+    .reader[data-flow="pages"] .reader__text :is(#{$above}):focus-visible,
+    .reader__text [data-reader-here]:focus-visible {
       outline: none;
     }
 
