@@ -13,8 +13,8 @@ const LONG = 400;
 const SIDE = 0.22;
 /** A wheel or a trackpad that has rested for so long starts another turn, in milliseconds. */
 const REST = 150;
-/** Parts of the text that do something of their own. */
-export const CONTROLS = 'a, button, summary, label, input, [role="button"], [tabindex="0"]';
+/** Parts of the text that do something of their own, or that lie over it. */
+export const CONTROLS = 'a, button, summary, label, input, [role="button"], [tabindex="0"], [popover]';
 /** Parts of the page that scroll with the same keys. */
 const PANELS = "aside, [popover]";
 /** Parts of the page that a tap beside them closes. */

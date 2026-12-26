@@ -388,6 +388,22 @@ test("a click on highlighted words shows their note, and lets the reader remove 
   assert.deepEqual(questions, ["The note is removed as well.", "The note is removed as well."]);
 });
 
+test("a click in an open footnote is not one on the highlighted words behind it", async (t) => {
+  const number = '<sup><a href="#fn:1" class="footnote-ref">1</a></sup>';
+  const body = `<p>0000 text${number}</p><ol><li id="fn:1"><p>A note</p></li></ol>`;
+  const marks = keptMarks({ chapter: "fire", offset: 41, words: "0000 text" });
+  const { colored, popover } = await openReader(t, [{ post: `${SITE}/posts/fire/`, title: "Fire", body }], { marks });
+  const place = { clientX: 10, clientY: 135 };
+  assert.deepEqual(colored("reader-mark"), ["0000 text"]);
+
+  click(find("[data-reader-text] sup button"));
+  await settle();
+  click(find(".footnote-popover__body p", popover()), place);
+  assert.deepEqual(buttons(), []);
+  click(find("[data-reader-text] > article"), place);
+  assert.deepEqual(buttons(), ["Remove the highlight", "Note"]);
+});
+
 test("a bookmark belongs to its page", async (t) => {
   await openReader(t, CHAPTERS);
   press(document.body, "ArrowRight");
