@@ -69,6 +69,7 @@ export function mountFootnotes(text: ParentNode, box: ParentNode, signal?: Abort
         shown = note;
         return;
       }
+      clearTimeout(timer); // The mouse can be on a number, whose footnote would open in a moment.
       if (shown === note) shown = undefined;
       if (pinned === note) pinned = undefined;
     });

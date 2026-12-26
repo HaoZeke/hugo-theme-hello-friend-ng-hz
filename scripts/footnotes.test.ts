@@ -104,6 +104,16 @@ test("Escape leaves the focus alone when only the mouse has been on the number",
   assert.equal(moves, 0);
 });
 
+test("a footnote stays closed after Escape while the mouse is on its number", async (t) => {
+  const { openPopover, first } = await openFootnotes(t);
+  click(first);
+  await settle();
+  point("pointerenter", first);
+  press(document.activeElement ?? document, "Escape");
+  t.mock.timers.tick(1000);
+  expectElement(openPopover(), undefined);
+});
+
 test("the mouse shows a footnote after a moment, and hides it after another", async (t) => {
   const { openPopover, first, firstNote } = await openFootnotes(t);
   point("pointerenter", first);
