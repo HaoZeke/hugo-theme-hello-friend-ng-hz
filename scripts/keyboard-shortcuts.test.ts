@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
 import type {} from "../assets/js/keyboard-shortcuts.ts";
-import { HIDDEN_DIALOGS, click, comeBack, find, openPage, press } from "./test-support/page.ts";
+import { HIDDEN_DIALOGS, click, comeBack, expectElement, find, openPage, press } from "./test-support/page.ts";
+import { addPopovers } from "./test-support/popover.ts";
 
 const MARKUP = `
   <button type="button" class="shortcuts-trigger" data-shortcuts-open hidden>Keyboard shortcuts</button>
@@ -67,6 +68,27 @@ test("the question mark opens the list and closes it", async (t) => {
   assert.equal(dialog().open, true);
   press(dialog(), "?", { shiftKey: true });
   assert.equal(dialog().open, false);
+});
+
+test("a menu closes when the list opens over it, and its button gets the focus back", async (t) => {
+  const menu = '<div id="menu" tabindex="-1" popover autofocus><button data-shortcuts-open hidden>Keys</button></div>';
+  await openShortcuts(t, { markup: `<button id="more" popovertarget="menu">More</button>${menu}` });
+  const openPopover = addPopovers(t);
+  const more = find("#more");
+  const ways = [
+    () => click(find("#menu [data-shortcuts-open]")),
+    () => press(find("#menu"), "?", { shiftKey: true }),
+  ];
+  for (const openList of ways) {
+    more.focus();
+    click(more);
+    expectElement(document.activeElement, find("#menu"));
+    openList();
+    expectElement(openPopover(), undefined);
+    assert.equal(dialog().open, true);
+    dialog().close();
+    expectElement(document.activeElement, more);
+  }
 });
 
 test("the command palette can open the list", async (t) => {

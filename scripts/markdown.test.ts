@@ -27,7 +27,8 @@ function check(expected: Record<string, string>): void {
 test("blocks have an empty line between them, and the lines of a paragraph stay", () => {
   check({
     "<p>One\n   two.</p> <p> Three. </p>": "One\ntwo.\n\nThree.",
-    '<h2 id="a">A  <em>b</em> <a class="heading-anchor" href="#a">#</a></h2><p>One.</p>': "## A *b*\n\nOne.",
+    '<div class="heading-line"><h2 id="a">A  <em>b</em></h2><a class="heading-anchor" href="#a"></a></div><p>One.</p>':
+      "## A *b*\n\nOne.",
     "<p>One.</p><hr><p>Two.</p>": "One.\n\n* * *\n\nTwo.",
     "One <div>two</div> three": "One\n\ntwo\n\nthree",
     "<p>One<br>\ntwo<br><br>Three<br></p>": "One\\\ntwo\n\nThree",

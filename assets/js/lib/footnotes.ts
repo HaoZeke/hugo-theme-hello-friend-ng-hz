@@ -44,6 +44,9 @@ export function mountFootnotes(text: ParentNode, box: ParentNode, signal?: Abort
     const popover = buildPopover(box, label, footnote);
     const number = document.createElement("button");
     number.type = "button";
+    // It is still a link for a screen reader. At a button that opens something, Orca gives the letters and the arrow
+    // keys to the page instead of reading on with them.
+    number.setAttribute("role", "link");
     number.className = "footnote-popover__btn";
     number.textContent = label;
     number.setAttribute("aria-label", `Footnote ${label}`);
@@ -66,6 +69,7 @@ export function mountFootnotes(text: ParentNode, box: ParentNode, signal?: Abort
         shown = note;
         return;
       }
+      clearTimeout(timer); // The mouse can be on a number, whose footnote would open in a moment.
       if (shown === note) shown = undefined;
       if (pinned === note) pinned = undefined;
     });

@@ -27,8 +27,9 @@
 {{- if and $page ($page.Param "rss.quotedLead") -}}
   {{- $html = replaceRE `\A\s*<blockquote>\s*((?:[^<]|<[^b]|<b[^l])*?)\s*(?:</blockquote>|\z)` "$1" $html -}}
 {{- end -}}
-{{- /* Without the theme's styles, every heading ends with a "#", and a line number runs into its code. */ -}}
+{{- /* Without the theme's styles, the link to a heading is an empty one, and a line number runs into its code. */ -}}
 {{- $html = replaceRE `(?s)\s*<a class="heading-anchor"[^>]*>.*?</a>` "" $html -}}
+{{- $html = replaceRE `(?s)<div class="heading-line[^>]*>(<h[23].*?</h[23]>)</div>` "$1" $html -}}
 {{- $html = replaceRE `(?s)<span class="lnt?"[^>]*>.*?</span>` "" $html -}}
 {{- /* The spans that color code need those styles too, and can be most of a feed. With noClasses they have colors of their own. */ -}}
 {{- range findRE `(?s)<pre\b[^>]*>.*?</pre>` $html | uniq -}}

@@ -2,6 +2,7 @@
 
 import { isDialogOpen } from "../dialog.ts";
 import { isEditable, isPlainKey } from "../dom.ts";
+import { HERE } from "./standing.ts";
 
 /** How far a swipe goes at least, and a tap at most, in pixels. A finger never stays quite still. */
 const SWIPE = 40;
@@ -12,8 +13,8 @@ const LONG = 400;
 const SIDE = 0.22;
 /** A wheel or a trackpad that has rested for so long starts another turn, in milliseconds. */
 const REST = 150;
-/** Parts of the text that do something of their own. */
-export const CONTROLS = 'a, button, summary, label, input, [role="button"], [tabindex="0"]';
+/** Parts of the text that do something of their own, or that lie over it. */
+export const CONTROLS = 'a, button, summary, label, input, [role="button"], [tabindex="0"], [popover]';
 /** Parts of the page that scroll with the same keys. */
 const PANELS = "aside, [popover]";
 /** Parts of the page that a tap beside them closes. */
@@ -48,8 +49,10 @@ export function mountTurning({ stage, view }: Pages, { turn, goTo }: Turns, sign
       const { key, shiftKey, target } = event;
       if (!isPlainKey(event) || isDialogOpen() || !(target instanceof Element) || isEditable(target)) return;
       const isSideways = key === "ArrowLeft" || key === "ArrowRight";
-      if (target.closest(PANELS) || isInScrollBox(target, view, isSideways)) return;
-      if (key === " " && !target.closest(CONTROLS)) turn(shiftKey ? -1 : 1);
+      // The reader has not gone to the block himself, so the keys do not scroll it when it is a wide table.
+      const from = target.hasAttribute(HERE) ? view : target;
+      if (target.closest(PANELS) || isInScrollBox(from, view, isSideways)) return;
+      if (key === " " && !from.closest(CONTROLS)) turn(shiftKey ? -1 : 1);
       else if (shiftKey) return; // Selects text.
       else if (key === "Home") goTo("start");
       else if (key === "End") goTo("end");

@@ -7,8 +7,8 @@ import type { Browser, Route } from "playwright";
 import type { Tab as ChromeTab } from "./chrome.ts";
 import { type AnyTab, pointOn, waitIn } from "./driver.ts";
 
-/** What a test can do with a tab of each browser. Chrome can also keep scripts back, and add one. */
-export type Tab = Omit<ChromeTab, "holdScripts" | "runScript" | "collectGarbage">;
+/** What a test can do with a tab of each browser. Chrome can also keep scripts back, add one, and more. */
+export type Tab = Omit<ChromeTab, "holdBooks" | "holdScripts" | "runScript" | "rolesAround" | "collectGarbage">;
 
 export interface Engine {
   /** Opens a tab that shares no storage and no cache with the others. */
@@ -54,9 +54,16 @@ async function openTab(origin: string, browser: Browser, serviceWorkers: "allow"
   });
   const page = await context.newPage();
   const requests: string[] = [];
+  /** The files that the page still waits for. */
+  const awaited = new Set<string>();
   const problems: string[] = [];
   const questions: string[] = [];
-  page.on("request", (request) => requests.push(request.url()));
+  page.on("request", (request) => {
+    requests.push(request.url());
+    awaited.add(request.url());
+  });
+  page.on("requestfinished", (request) => awaited.delete(request.url()));
+  page.on("requestfailed", (request) => awaited.delete(request.url()));
   page.on("pageerror", ({ message, stack }) => problems.push(`${message}\n${stack}`));
   page.on("console", (message) => {
     if (message.type() === "error" && !isExpected(message.text())) problems.push(message.text());
@@ -68,9 +75,11 @@ async function openTab(origin: string, browser: Browser, serviceWorkers: "allow"
 
   const run: AnyTab["run"] = (code, ...args) => page.evaluate<any>(`(${code})(...${JSON.stringify(args)})`);
   const addressOf = (path: string): string => new URL(path, origin).href;
-  const click = async (selector: string): Promise<void> => {
+  const click: Tab["click"] = async (selector, { shiftKey = false } = {}) => {
     const { x, y } = await pointOn(run, selector);
+    if (shiftKey) await page.keyboard.down("Shift");
     await page.mouse.click(x, y);
+    if (shiftKey) await page.keyboard.up("Shift");
     await pause(DELAY);
   };
 
@@ -90,7 +99,10 @@ async function openTab(origin: string, browser: Browser, serviceWorkers: "allow"
     },
     // A page that has loaded has been painted as well.
     go: async (path, stage) => {
-      await page.goto(addressOf(path), { waitUntil: stage === "begun" ? "commit" : "load" });
+      const address = addressOf(path);
+      await page.goto(address, { waitUntil: stage === "begun" ? "commit" : "load" }).catch((cause: unknown) => {
+        throw new Error(`${address} has not loaded. It waits for ${[...awaited].join(", ") || "no file"}`, { cause });
+      });
     },
     back: () => run(() => history.back()),
     press: (key, { ctrlKey = false } = {}) =>
@@ -106,10 +118,11 @@ async function openTab(origin: string, browser: Browser, serviceWorkers: "allow"
       await page.mouse.move(x, y);
       await page.mouse.wheel(0, down);
     },
-    drag: async (from, to) => {
+    drag: async (from, to, whileHeld) => {
       await page.mouse.move(from.x, from.y);
       await page.mouse.down();
-      await page.mouse.move(to.x, to.y);
+      await page.mouse.move(to.x, to.y, { steps: 4 });
+      await whileHeld?.();
       await page.mouse.up();
       await pause(DELAY);
     },

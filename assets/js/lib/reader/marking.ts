@@ -1,5 +1,6 @@
 // What the reader marks in an open book: words with a color, pages with a bookmark, and notes on both.
 
+import { updateAttribute } from "../dom.ts";
 import { announce } from "../status.ts";
 import { writeAddress } from "./address.ts";
 import type { Point } from "./annotations.ts";
@@ -12,6 +13,7 @@ import { mountNotes } from "./notes-panel.ts";
 import { partOf } from "./parts.ts";
 import { percent } from "./progress.ts";
 import type { Stage } from "./stage.ts";
+import { blockAt, blockHere, standAt } from "./standing.ts";
 import type { Part } from "./text.ts";
 
 export interface OpenBook {
@@ -25,7 +27,8 @@ export interface OpenBook {
 }
 
 export interface MarkingActions {
-  openNotes(): void;
+  /** Opens the panel with the notes, to write one for these words or for the page in view. */
+  openNotes(words?: Point): void;
   goTo(place: Point): void;
 }
 
@@ -79,7 +82,7 @@ export function mountMarking(
   const marker = mountMarker(
     frame,
     { text: () => stage.chapter().text, highlights: () => marksHere("words") },
-    { toggle: highlight, write },
+    { toggle: highlight, write, leave },
   );
   notes.update();
   button.addEventListener("click", bookmark);
@@ -102,8 +105,15 @@ export function mountMarking(
     colorParts("reader-note", text, highlights.filter(hasNote));
   }
   function follow(): void {
-    button.setAttribute("aria-pressed", String(bookmarksInView().length > 0));
+    updateAttribute(button, "aria-pressed", String(bookmarksInView().length > 0));
     marker.follow();
+  }
+  /** The focus goes back to the words, or to the page that has come into view. */
+  function leave({ from }: Part): void {
+    const chapter = stage.chapter();
+    const flow = stage.flow();
+    const block = flow.shows(from) ? blockAt(chapter.text, from) : blockHere(chapter, flow);
+    standAt(block ?? partOf(frame, "text"));
   }
   /** Takes the selection and the buttons for it away. The words have their color now. */
   function finish(): void {
@@ -146,7 +156,7 @@ export function mountMarking(
     // The panel can take room from the text.
     if (part && flow.shows(part.from)) flow.hold(part.from);
     finish();
-    openNotes();
+    openNotes(part && { chapter: index, from: part.from });
     notes.edit(mark);
   }
 

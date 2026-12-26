@@ -50,6 +50,7 @@ export function mountNotesFile(
   const save = async (): Promise<string> => {
     const notes = writeAnnotations(await openText(), marks.list(), place());
     download(zipWith(NOTES, JSON.stringify(notes, null, 2)), `${book.title}.annotations`);
+    marks.setFiled();
     return "The file goes to your downloads.";
   };
   const open = async (file: Blob): Promise<string> => {

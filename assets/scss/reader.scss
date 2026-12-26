@@ -1045,6 +1045,17 @@ $over-heading: 0.2em;
       --reader-leading: 1.85;
     }
 
+    // The space between words grows more than the one between letters, or the words would run into each other.
+    &[data-letters="wide"] {
+      --reader-letters: 0.09em;
+      --reader-words: 0.18em;
+    }
+
+    &[data-letters="wider"] {
+      --reader-letters: 0.18em;
+      --reader-words: 0.36em;
+    }
+
     &[data-align="justify"] .reader__text {
       text-align: justify;
 
@@ -1078,8 +1089,9 @@ $over-heading: 0.2em;
     margin-inline: auto;
   }
 
-  // The focus is here for the keys that turn the pages, or that lead to what is in a panel.
-  :is(.reader__view, .reader__text, .reader__panel):focus-visible {
+  // The focus is here for the keys that turn the pages, or that lead to what is in a panel. In the text, it goes along
+  // with the reader from block to block.
+  :is(.reader__view, .reader__text, .reader__panel, [data-reader-here]):focus-visible {
     outline: none;
   }
 
@@ -1087,6 +1099,8 @@ $over-heading: 0.2em;
     margin: 0;
     font-family: var(--reader-font);
     line-height: var(--reader-leading);
+    letter-spacing: var(--reader-letters, normal);
+    word-spacing: var(--reader-words, normal);
 
     h1 {
       margin: 0 0 0.35em;
@@ -1114,6 +1128,12 @@ $over-heading: 0.2em;
         margin-block-start: $margin - $over-heading;
         padding-block-start: $over-heading;
       }
+    }
+
+    // More space between its letters would only break the lines of code.
+    :is(pre, code) {
+      letter-spacing: normal;
+      word-spacing: normal;
     }
 
     // The letters of the code font are wider than those of the text.
@@ -1272,8 +1292,10 @@ $over-heading: 0.2em;
         --quote-margin: 1.5em;
 
         // One column, as wide as the page. Safari before 26.2 makes no columns of a "1" without a width, and would
-        // show only the first page of each chapter.
+        // show only the first page of each chapter. When a column does not have whole pixels, Safari takes what
+        // begins it for a part of the one before, and scrolls there for a screen reader.
         block-size: 100%;
+        block-size: #{"round(down, 100%, 1px)"};
         columns: 1 1em;
         column-gap: 3.5em;
         column-fill: auto;
@@ -1368,7 +1390,7 @@ $over-heading: 0.2em;
         }
 
         // A ring would go around this box as well, and through the lines in it.
-        &:focus-visible {
+        &:focus-visible:not([data-reader-here]) {
           outline: none;
           text-decoration: underline;
           text-decoration-color: var(--focus-ring);
@@ -1611,7 +1633,7 @@ $over-heading: 0.2em;
     }
 
     // The slider below shows it too, and the line has no room for all three.
-    .reader__place-page:not(:empty) + .reader__place-share {
+    .reader__place-page:not(:empty) ~ .reader__place-share {
       display: none;
     }
   }
@@ -1633,8 +1655,9 @@ $over-heading: 0.2em;
       outline-offset: -2px;
     }
 
-    // Its words are underlined.
-    .reader[data-flow="pages"] .reader__text :is(#{$above}):focus-visible {
+    // The words of a heading are underlined.
+    .reader[data-flow="pages"] .reader__text :is(#{$above}):focus-visible,
+    .reader__text [data-reader-here]:focus-visible {
       outline: none;
     }
 

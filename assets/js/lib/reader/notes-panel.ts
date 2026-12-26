@@ -3,6 +3,8 @@
 
 import { copyFor } from "../clipboard.ts";
 import { append, revealIn } from "../dom.ts";
+import { canForget } from "../keeping.ts";
+import { once } from "../once.ts";
 import { clip } from "../text.ts";
 import { groupByChapter } from "./by-chapter.ts";
 import { asMarkdown, type NotedChapter } from "./markdown.ts";
@@ -48,8 +50,19 @@ export function mountNotes(
 ): Notes {
   const list = partOf(panel, "marks");
   const copy = partOf(panel, "copy");
-  const warning = partOf(panel, "unkept");
+  const unkept = partOf(panel, "unkept");
+  const passing = partOf(panel, "passing");
   let entries: Entry[] = [];
+
+  let arePassing = false;
+  const warn = (): void => {
+    unkept.hidden = marks.areKept();
+    passing.hidden = !arePassing || !marks.areKept() || marks.areFiled();
+  };
+  const askToKeep = once(async () => {
+    arePassing = await canForget();
+    warn();
+  });
 
   const writeEntry = (item: HTMLElement, placed: PlacedMark): Entry => {
     const { mark, chapter, isThere } = placed;
@@ -101,7 +114,8 @@ export function mountNotes(
   return {
     update() {
       const placed = marks.list();
-      warning.hidden = marks.areKept();
+      warn();
+      if (placed.length) void askToKeep();
       copy.hidden = !placed.length;
       const isSame = placed.length === entries.length && placed.every(({ mark }, index) => mark.at === entries[index]?.at);
       if (!isSame) writeList(placed);

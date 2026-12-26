@@ -80,6 +80,20 @@ test("larger letters make more pages, and the first words in view stay there", (
   assert.equal(flow.place(), 50);
 });
 
+test("a page that begins with the rest of a formula stays in view", (t) => {
+  const formula = `<span class="reader-tex" data-tex="\\(${"x".repeat(26)}\\)">drawn</span>`;
+  const { flow, text } = openFlow(t, "pages", `<p>${"abcdefghi ".repeat(4)}${formula} ${linesOf(5)}</p>`);
+  flow.open(text, "start");
+  flow.turn(1);
+  flow.refresh();
+  assert.deepEqual(flow.page(), { at: 1, count: 3 });
+  flow.open(text, flow.place());
+  assert.equal(flow.page()?.at, 1, "the chapter opens on this page again");
+  flow.turn(-1);
+  flow.refresh();
+  assert.equal(flow.page()?.at, 0);
+});
+
 test("a chapter is laid out afresh when its letters or its pages have another size", (t) => {
   const { flow, text } = openFlow(t, "pages", `<h2>A title</h2><blockquote>${linesOf(23)}</blockquote>`);
   const { view, text: box } = frameOf();
@@ -240,6 +254,15 @@ test("a page is turned from where the reader is, also right after the view has g
   assert.equal(flow.place(), 75);
 });
 
+test("what gets the focus is in view, also right after the view has got another size", (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(13)}<a href="/">link</a></p><p>${linesOf(14)}</p>`);
+  flow.open(text, "start");
+  enlarge();
+  Object.defineProperty(frameOf().view, "clientWidth", { value: PAGE.width / 2 });
+  find("[data-reader-text] a").focus();
+  assert.deepEqual(flow.page(), { at: 5, count: 11 });
+});
+
 test("when the browser has moved the text, a whole page is in view again", async (t) => {
   const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
   const { view, text: box } = frameOf();
@@ -264,6 +287,142 @@ test("when the browser has moved the text, a whole page is in view again", async
   view.scrollTo({ left: 3.6 * PAGE.width });
   await rest();
   assert.equal(flow.page()?.at, 4);
+});
+
+/** Scrolls the view as a browser does it in one step, to show something. */
+function scrollView(left: number, events = ["scroll", "scrollend"]): void {
+  const { view } = frameOf();
+  view.scrollLeft = left;
+  for (const type of events) view.dispatchEvent(new Event(type));
+}
+/** How much of the view the browser leaves free around what it scrolls to. */
+const padding = (): string => frameOf().view.style.getPropertyValue("scroll-padding-inline");
+
+test("the page that has what a screen reader reads is whole before the browser draws it", (t) => {
+  for (const events of [["scroll", "scrollend"], ["scroll"]]) {
+    const { flow, text, moves } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+    const { view } = frameOf();
+    flow.stop();
+    if (events.length > 1) Object.assign(view, { onscrollend: null }); // Not every browser says when it is done.
+    const pages: Flow = pagedFlow(frameOf(), () => moves.push(pages.place()));
+    pages.open(text, 117);
+    assert.equal(padding(), "calc(50% - 1px)", "the browser scrolls to the middle of the view");
+
+    scrollView(2.4 * PAGE.width, events);
+    assert.equal(view.scrollLeft, 2 * PAGE.width);
+    assert.equal(pages.place(), 117, "the reader has not left this page");
+    scrollView(2.6 * PAGE.width, events);
+    assert.equal(view.scrollLeft, 3 * PAGE.width);
+    assert.equal(pages.place(), 150);
+    scrollView(2.2 * PAGE.width, events); // Back by four fifths of a page, as a screen reader on a phone does it.
+    assert.equal(pages.page()?.at, 2);
+    assert.deepEqual(moves.slice(-3), [117, 150, 100]);
+
+    pages.stop();
+    assert.equal(padding(), "");
+  }
+});
+
+test("the text does not run away from the mouse, or from a finger, that selects words", async (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  const { view, text: box } = frameOf();
+  const [piece] = text.pieces;
+  assert.ok(piece);
+  const select = (from: number, to: number): void => getSelection()?.setBaseAndExtent(piece.node, from, piece.node, to);
+  flow.open(text, "start");
+  await settle();
+
+  point("pointerdown", 10, 60, { pointerType: "mouse" });
+  assert.equal(padding(), "", "the browser scrolls only when the mouse comes to the edge");
+  select(30, 70);
+  scrollView(0.6 * PAGE.width);
+  await rest();
+  assert.equal(view.scrollLeft, 0.6 * PAGE.width, "the text goes along with the mouse");
+  point("pointerup", 10, 60, { pointerType: "mouse" });
+  assert.equal(view.scrollLeft, PAGE.width);
+  assert.equal(padding(), "calc(50% - 1px)");
+  scrollView(1.6 * PAGE.width);
+  assert.equal(flow.page()?.at, 2, "a screen reader goes on, although some of the words are in view");
+
+  for (const init of [{ pointerType: "touch" }, { pointerType: "mouse", button: 2 }]) {
+    point("pointerdown", 10, 60, init);
+    assert.equal(padding(), "calc(50% - 1px)", "this selects nothing yet");
+  }
+
+  // The browser does not tell when the finger has let go of the words.
+  point("pointerdown", 10, 60);
+  select(120, 170);
+  document.dispatchEvent(new Event("selectionchange"));
+  assert.equal(padding(), "");
+  scrollView(2.4 * PAGE.width);
+  assert.equal(view.scrollLeft, 2.4 * PAGE.width);
+  await rest();
+  assert.equal(view.scrollLeft, 2 * PAGE.width);
+  press(box, "ArrowDown");
+  assert.equal(padding(), "calc(50% - 1px)", "a key ends this as well");
+});
+
+test("words that the browser has found are shown, although it has missed their page", async (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  const [piece] = text.pieces;
+  assert.ok(piece);
+  const select = (from: number, to: number): void => getSelection()?.setBaseAndExtent(piece.node, from, piece.node, to);
+  flow.open(text, "start");
+  await settle();
+
+  select(117, 121);
+  assert.equal(flow.page()?.at, 2, "Safari 17 does not always scroll to them");
+  scrollView(1.2 * PAGE.width);
+  assert.equal(flow.page()?.at, 2);
+  await rest();
+  scrollView(3.2 * PAGE.width);
+  assert.equal(flow.page()?.at, 3, "the browser shows something else now, and the words are still selected");
+
+  // With the Shift key, the words can go on to the next page.
+  select(190, 205);
+  assert.equal(flow.page()?.at, 3, "some of them are on this page");
+  scrollView(3.7 * PAGE.width);
+  assert.equal(flow.page()?.at, 4);
+
+  getSelection()?.selectAllChildren(document.body);
+  assert.equal(flow.page()?.at, 4, "all of the page is no place to go to");
+});
+
+test("the browser can scroll to the words that it has found before it tells of them", async (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  const [piece] = text.pieces;
+  assert.ok(piece);
+  const select = (from: number, to: number): void => getSelection()?.setBaseAndExtent(piece.node, from, piece.node, to);
+  flow.open(text, "start");
+  await settle();
+  select(10, 14);
+
+  const { mock } = t.mock.method(document, "dispatchEvent", () => true);
+  select(117, 121);
+  assert.ok(mock.callCount(), "the browser has not told of these");
+  mock.restore();
+  scrollView(1.2 * PAGE.width);
+  assert.equal(flow.page()?.at, 2, "the browser has missed their page");
+  document.dispatchEvent(new Event("selectionchange"));
+  assert.equal(flow.page()?.at, 2);
+});
+
+test("words that are still selected do not bring their page back", async (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  const [piece] = text.pieces;
+  assert.ok(piece);
+  const select = (from: number, to: number): void => getSelection()?.setBaseAndExtent(piece.node, from, piece.node, to);
+  flow.open(text, "start");
+  await settle();
+
+  select(10, 14);
+  flow.turn(1);
+  select(10, 14); // Safari tells of them again when the focus has gone elsewhere.
+  document.dispatchEvent(new Event("selectionchange"));
+  assert.equal(flow.page()?.at, 1);
+  getSelection()?.removeAllRanges();
+  select(10, 14);
+  assert.equal(flow.page()?.at, 0, "the browser has found them again");
 });
 
 test("selected words stay in view when the text is laid out again", async (t) => {
@@ -308,6 +467,57 @@ test("the page with the control that gets the focus is shown", async (t) => {
   flow.goTo(210);
   find("[data-reader-text] pre").focus();
   assert.equal(flow.page()?.at, 4, "a part of the listing is on this page");
+});
+
+test("a footnote that is open over the page does not turn it", async (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  const { text: box } = frameOf();
+  flow.open(text, 100);
+  await settle();
+  box.insertAdjacentHTML("beforeend", '<aside popover tabindex="-1">A note<button>Close</button></aside>');
+  const note = find("[popover]", box);
+  const close = find("button", note);
+  const [words] = note.childNodes;
+  assert.ok(words);
+
+  // It is wider than the page: it begins on the left of it, and has its button on the right of it.
+  const put = (element: Element, left: number, width: number): void => {
+    element.getClientRects = () => [new DOMRect(left, BAR, width, LINE)] as unknown as DOMRectList;
+  };
+  put(note, -5, PAGE.width + 30);
+  put(close, PAGE.width + 5, 20);
+  for (const part of [note, close]) {
+    part.focus();
+    assert.equal(flow.page()?.at, 2, `the focus is on the ${part.localName}`);
+  }
+  getSelection()?.setBaseAndExtent(words, 0, words, 6);
+  assert.equal(flow.page()?.at, 2, "the reader has selected its words");
+});
+
+test("Safari scrolls to the focus a little later, and its page stays in view when that misses it", async (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(13)}<a href="/">link</a></p><p>${linesOf(14)}</p>`);
+  const { view } = frameOf();
+  flow.open(text, "start");
+  await settle();
+  find("[data-reader-text] a").focus();
+  assert.equal(flow.page()?.at, 2);
+  scrollView(3.2 * PAGE.width);
+  assert.equal(view.scrollLeft, 2 * PAGE.width);
+
+  await rest();
+  scrollView(3.2 * PAGE.width);
+  assert.equal(flow.page()?.at, 3, "the browser shows something else now, and the link still has the focus");
+});
+
+test("the page of a wide table is shown when something in it gets the focus that the table hides", async (t) => {
+  const table = `<div class="table-scroll">${linesOf(2)}<a href="/">link</a></div>`;
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(7)}</p>${table}<p>${linesOf(9)}</p>`);
+  flow.open(text, "start");
+  await settle();
+  const link = find("[data-reader-text] a");
+  link.getClientRects = () => [new DOMRect(4.5 * PAGE.width, 60, 40, 20)] as unknown as DOMRectList;
+  link.focus();
+  assert.equal(flow.page()?.at, 1);
 });
 
 test("the images of the next page are loaded before it is turned", (t) => {
@@ -499,6 +709,11 @@ test("keys that mean something else turn no page", (t) => {
   assert.deepEqual(turns, [], "a table that is too wide scrolls");
   press(find("#table"), "PageDown");
   assert.deepEqual(turns.splice(0), [1], "it does not scroll in this direction");
+  find("#table").setAttribute("data-reader-here", "");
+  press(find("#table"), "ArrowRight");
+  press(find("#table"), " ");
+  assert.deepEqual(turns.splice(0), [1, 1], "the focus has only gone along with the reader");
+  find("#table").removeAttribute("data-reader-here");
   resize(find("#table"), { scrollWidth: 300 });
   press(find("#table"), "ArrowRight");
   assert.deepEqual(turns.splice(0), [1]);

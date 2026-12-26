@@ -59,7 +59,8 @@
   h3,
   h4,
   h5,
-  h6 {
+  h6,
+  .heading-line {
     font-family: var(--font-serif);
     line-height: $heading-line-height;
     font-weight: $bold;
@@ -70,11 +71,13 @@
     font-size: clamp(1.75rem, 1.35rem + 1.4vw, 2.35rem);
   }
 
-  h2 {
+  h2,
+  .heading-line--h2 {
     font-size: clamp(1.4rem, 1.18rem + 0.75vw, 1.75rem);
   }
 
-  h3 {
+  h3,
+  .heading-line--h3 {
     font-size: clamp(1.2rem, 1.08rem + 0.4vw, 1.38rem);
   }
 
@@ -90,6 +93,20 @@
     font-size: 1rem;
     letter-spacing: 0.04em;
     text-transform: uppercase;
+  }
+
+  // A heading and the link to it stand on one line, which has the margins that browsers give the heading.
+  .heading-line {
+    margin-block: 0.83em;
+
+    &--h3 {
+      margin-block: 1em;
+    }
+
+    > :is(h2, h3) {
+      display: inline;
+      font-size: inherit;
+    }
   }
 
   code {
@@ -276,7 +293,7 @@
     }
 
     .heading-anchor {
-      margin-inline-start: 0.35em;
+      margin-inline-start: 0.7em;
       font-family: var(--font-sans);
       font-weight: 600;
       font-size: 0.7em;
@@ -287,6 +304,12 @@
       opacity: 0;
       transition: opacity var(--transition);
 
+      // Drawn here, the sign is no part of a copied text. The empty text after "/" is for screen readers.
+      &::before {
+        content: "#";
+        content: "#" / "";
+      }
+
       &:hover,
       &:focus-visible {
         color: var(--link);
@@ -294,7 +317,7 @@
       }
     }
 
-    :is(h2, h3):is(:hover, :focus-within) .heading-anchor {
+    .heading-line:is(:hover, :focus-within) .heading-anchor {
       opacity: 1;
     }
 

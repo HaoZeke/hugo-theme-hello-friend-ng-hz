@@ -10,6 +10,7 @@ import {
   boxAt,
   type ChapterText,
   firstInView,
+  lineOf,
   offsetOf,
   partIn,
   rangeOf,
@@ -119,6 +120,28 @@ test("the first place in view leads back to its line", (t) => {
   assert.equal(placeAfter(9 * LINE), picture);
   assert.equal(boxAt(chapter, picture)?.top, 9 * LINE);
   assert.equal(boxAt(chapter, placeAfter(100 * LINE)), undefined, "the end has no line of its own");
+});
+
+test("each line of a long formula has its share of the places", (t) => {
+  const tex = `\\(${"x".repeat(16)}\\)`;
+  const chapter = openChapter(t, `<p>abcdefghi <span class="reader-tex" data-tex="${tex}">drawn</span> klm</p>`);
+  setInLines(chapter);
+  const lines = [1, 2].map((line) => new DOMRect(0, line * LINE, 100, LINE));
+  Object.assign(find(".reader-tex"), { getClientRects: () => lines });
+  const start = chapter.text.indexOf(tex);
+  const lineAt = (offset: number): number => (boxAt(chapter, offset)?.top ?? 0) / LINE;
+  const placeAfter = (line: number): number => firstInView(chapter, ({ bottom }) => bottom <= line * LINE);
+  assert.deepEqual([start - 1, start, start + 9, start + 10, start + 19, start + 20].map(lineAt), [0, 1, 1, 2, 2, 3]);
+  assert.deepEqual([1, 2, 3].map(placeAfter), [start, start + 10, start + 20]);
+});
+
+test("an element is where its text begins, and the number of a footnote where it stands itself", (t) => {
+  const number = "<sup><button>1</button></sup>";
+  const chapter = openChapter(t, `<p>${"abcdefghi ".repeat(3)}${number}</p><p>klmnopqrs <a href="/">tuv</a></p>`);
+  setInLines(chapter);
+  Object.assign(find("button"), { getClientRects: () => [new DOMRect(90, 2 * LINE, 10, LINE)] });
+  const lines = [...document.querySelectorAll("p, a, button")].map((element) => lineOf(chapter, element)?.top);
+  assert.deepEqual(lines, [0, 2 * LINE, 3 * LINE, 4 * LINE]);
 });
 
 test("what is folded away counts as what comes after it", (t) => {

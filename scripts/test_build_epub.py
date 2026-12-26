@@ -46,7 +46,8 @@ def _write_site(root: Path) -> None:
       <h1 class="post-title p-name"><a href="https://example.com/posts/part-one/">Part One: Basics</a></h1>
       <span class="p-author">Ada Lovelace</span>
       <div class="post-content e-content">
-        <h2 id="overview">Overview <a class="heading-anchor" href="#overview">#</a></h2>
+        <div class="heading-line heading-line--h2"><h2 id="overview">Overview</h2><a class="heading-anchor"
+          href="#overview" aria-label="Permalink: Overview"></a></div>
         <p>Read <a href="/posts/part-two/#details">Part Two</a> or <a href="/about/">About</a>.</p>
         <p>Inline math \\( E = mc^2 \\) and code <code>x &lt; y</code>.</p>
         <pre><code class="language-fortran">subroutine f(x)
@@ -239,6 +240,8 @@ class TestBuildEpub(unittest.TestCase):
                 self.assertNotIn("Series nav chrome", ch1)
                 self.assertNotIn("Cite box", ch1)
                 self.assertNotIn("srcset=", ch1)
+                self.assertIn('<h2 id="overview">Overview</h2>', ch1)
+                self.assertNotIn("heading-", ch1)
                 self.assertIn('href="https://example.com/about/"', ch1)
                 self.assertIn('src="images/plot-', ch1)
 
