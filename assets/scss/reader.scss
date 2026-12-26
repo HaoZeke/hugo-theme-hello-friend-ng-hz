@@ -1291,8 +1291,10 @@ $over-heading: 0.2em;
         --quote-margin: 1.5em;
 
         // One column, as wide as the page. Safari before 26.2 makes no columns of a "1" without a width, and would
-        // show only the first page of each chapter.
+        // show only the first page of each chapter. When a column does not have whole pixels, Safari takes what
+        // begins it for a part of the one before, and scrolls there for a screen reader.
         block-size: 100%;
+        block-size: #{"round(down, 100%, 1px)"};
         columns: 1 1em;
         column-gap: 3.5em;
         column-fill: auto;
