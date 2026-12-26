@@ -5,6 +5,41 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.27.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.26.0..v4.27.0) - 2026-12-26
+#### Features
+- (**reader**) offer more space between letters - ([d67ac38](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d67ac3889a1159757148e5e50433b3fc08f907dd)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) say when the browser can delete the notes - ([43c3b08](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/43c3b085e9727d2078a6af193d5a95c8cd725266)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) say at which match of the search the reader is - ([6edf949](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6edf9497d606bfdd14d9a285e25a1993db08840f)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**a11y**) put the link to a heading beside it, not in it - ([bfd8379](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/bfd83791d968489a146b8f77008b7bfd0e094b9d)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**a11y**) give the focus back after Escape when a screen reader has taken it - ([c36687f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c36687fe16606451301fbc8e8e032a6e4fd268ad)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**a11y**) let a screen reader read on at the number of a footnote - ([e9e8550](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e9e85507509f7f7d6c3f74ee8af9b2c0e58a09eb)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**a11y**) let the focus come back from what opens over a footnote - ([b870b31](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b870b318cb3a41ff254c9eb93c6624d5cbb5419b)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**a11y**) keep a footnote closed after Escape - ([b0b2dac](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b0b2dac08c08f936e6811ecc825408b52815c782)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) let a screen reader read on when a book has opened - ([46c3037](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/46c30379e3a0ba7583c51ec5ee7c76fed3bcf2a8)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) keep to the page that a screen reader reads - ([50bf14c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/50bf14cef22529ebc4544518c2e34a417135ae75)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) let Safari find what begins a page - ([48c40d5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/48c40d558e1cf411a6d083b3f12b5423b9f72b6e)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) show the words that Safari has found but not scrolled to - ([a81811a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a81811a0cb00a880663aa647ef46a4e7c12ba340)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) let the focus go along with the reader - ([28c28e8](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/28c28e89a258291cd77f82c4dd94e030301c46e4)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) say what the buttons below the text lead to - ([9fbec55](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9fbec5599d879fe3a38312c2d81bf1ac7f7d3bea)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) go on in the text where a panel has led to - ([dcbb88f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/dcbb88f937dea59163155dc410d375ff4b865c7d)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) read the book and its chapter as two names - ([68b1db8](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/68b1db8cde72e68dacc79e94288c470d47c69c03)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) go by the words that the browser has found last - ([c4db20e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c4db20e7b0bb804e374d1e4a2884929dc9f7052e)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) stay on the page when a footnote opens over it - ([bdf707a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/bdf707aaf8d9aca48a3e3405d12c80d66d04cb8e)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) leave a click in a footnote to the footnote - ([fe0e6f0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/fe0e6f0584875785b96cc3b0bf31763c019a89c8)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) move the focus into the menu when it opens - ([48645ef](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/48645efe16fbc63594ff905f9ee7acca45a6128b)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) stay on a page that begins with the rest of a formula - ([09d041f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/09d041fcb4d6c541eaa04cc566970d68b680c374)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**reader**) describe the space between letters, and what Safari deletes - ([218966f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/218966f35691e97ccc0dbc288e5e7634252ae346)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) say where the focus goes - ([57c73ac](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/57c73acbc661a1b29b3388a57e364de44152fa1e)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) say where the focus goes when a footnote closes - ([c82e529](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c82e529d8aed94c35b5d940ab613bb6c2a94b97b)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**browser**) name the files that a page waits for when it does not load - ([cddb8ab](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/cddb8ab5a4975a2636581967852c52a0e058382f)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) read letters that stand apart, and look for the warning in every browser - ([5e6f69c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/5e6f69c0cf8db68e869cd341a7106842682b209c)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) follow the focus from page to page and back from the panels - ([ea92cc2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/ea92cc2c1efe00515aa87ba0ac01176a4f6deaf9)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.26.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.25.0..v4.26.0) - 2026-12-25
 #### Features
 - (**lib**) read a file of a whole archive, and write an archive with one file - ([a77d709](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a77d709153e28566f05e1c9593f1af3c0b3407cd)) - [@HaoZeke](https://github.com/HaoZeke)
