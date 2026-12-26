@@ -4,7 +4,7 @@ import { byId, fragmentTarget, scrollBehavior } from "./lib/dom.ts";
 
 const MAX_LINES = 17;
 const LINES_IN_VIEW = 13; // Fewer, so there is always something to unfold.
-const TAB = " ".repeat(8);
+const TAB = " ".repeat(4); // A tab takes no more columns than these.
 
 const target = fragmentTarget(location.hash);
 let number = 0;
@@ -47,9 +47,10 @@ function splitOff(code: Element): HTMLElement {
   part.setAttribute("part", "lines"); // Its name in style sheets.
   part.append(document.createElement("slot"));
   lines.attachShadow({ mode: "open" }).append(part);
-  // While it is hidden it takes the width of its longest line, so the lines above it stay in their place.
+  // While it is hidden it takes the width of the longest line, so the lines above it stay in their place.
+  // The template has counted the columns of a fenced listing. Here they are counted for the others.
   const width = Math.max(...linesOf(lines).map((line) => line.replace(/\t/g, TAB).length));
-  part.style.containIntrinsicInlineSize = `${width}ch`;
+  part.style.containIntrinsicInlineSize = `calc(var(--code-columns, ${width}) * 1ch)`;
   return part;
 }
 
@@ -74,9 +75,9 @@ function mountFold(block: HTMLElement): void {
     const action = open ? "Collapse code" : "Expand code";
     block.toggleAttribute("data-folded", !open);
     for (const part of parts) part.hidden = open ? false : "until-found";
-    button.textContent = action;
     // The room that the browser keeps for the listing while it is far from the view.
     block.style.setProperty("--code-lines", open ? "" : String(LINES_IN_VIEW));
+    button.textContent = action;
     button.setAttribute("aria-expanded", String(open));
     button.setAttribute("aria-label", `${action}, ${name}`);
   };
