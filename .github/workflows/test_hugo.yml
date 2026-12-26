@@ -1151,6 +1151,38 @@ jobs:
           test "$(grep -c 'because static/webr is not there' "$site/build.log")" -eq 3
           if grep -rlE 'data-run=|/run-code\.' "$site/public"; then exit 1; fi
 
+      - name: Verify the size that a page states for a listing
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts"
+          printf '%s\n' 'baseURL = "https://example.com/"' '[markup.highlight]' 'noClasses = false' \
+            'lineNos = true' 'lineNumbersInTable = false' > "$site/hugo.toml"
+          # Writes a listing. The first argument has the options of its fence, and each other one is a line.
+          listing() { printf '%b\n' "\`\`\`text {$1}" "${@:2}" '```' ''; }
+          {
+            printf '%s\n' '---' 'title: Post' 'date: 2026-01-01' '---'
+            listing linenos=true ab abcd
+            listing linenos=false ab abcd
+            listing linenostart=99 ab abcd # The second number has three digits.
+            listing linenos=true 'a\tb' ab # The tab leads from the fifth column to the ninth.
+            listing linenos=false 'a\tb' ab
+            listing linenos=false '日本語' ab
+            listing linenos=true 'A single line wraps, so nobody knows how high it is.'
+            listing linenos=table ab abcd
+          } > "$site/content/posts/post.md"
+          hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
+          node -e '
+            const { deepEqual } = require("node:assert");
+            const page = require("node:fs").readFileSync(`${process.argv[1]}/posts/post/index.html`, "utf8");
+            const blocks = page.match(/<div class="highlight-wrapper[^>]*>/g);
+            const size = (lines, columns) => `--code-lines: ${lines}; --code-columns: ${columns}; --code-visibility: auto`;
+            deepEqual(
+              blocks.map(block => block.match(/ style="([^"]*)"/)?.[1]),
+              [size(2, 7), size(2, 4), size(2, 9), size(2, 9), size(2, 5), size(2, 6), undefined, undefined],
+            );
+          ' "$site/public"
+
       - name: Verify where a page takes MathJax from
         run: |
           set -euo pipefail

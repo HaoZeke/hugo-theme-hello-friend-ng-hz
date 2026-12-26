@@ -35,10 +35,11 @@
       background-color: #313b43;
     }
 
+    /* The space around a number takes two whole columns. The template of listings counts them. */
     .lnt,
     .ln {
-      margin-inline-end: 0.4em;
-      padding-inline: 0.4em;
+      margin-inline-end: 0.6ch;
+      padding-inline: 0.7ch;
       color: #c0c6d0;
       -webkit-user-select: none;
       user-select: none;

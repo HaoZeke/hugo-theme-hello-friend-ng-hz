@@ -47,7 +47,34 @@
   {{- $html := replaceRE `(^|[\s>])(--?[A-Za-z][\w-]{0,27})\b` `${1}<span class="code-flag">${2}</span>` (printf "%s" $highlighted) -}}
   {{- $highlighted = replace $html `style="display:flex;` `style="display:block;` | safeHTML -}}
 {{- end -}}
-{{- $hasHighlight := gt (len (findRE `class="[^"]*\bhl\b[^"]*"` (printf "%s" $highlighted) 1)) 0 -}}
+{{- /*
+  The size of a listing: its lines, and the columns of the longest one. With it, a browser can leave out the
+  words while they are far from the view. A line begins with its number and the space of two columns around it.
+  A tab leads to the next stop, and there is one after every four columns. A letter of a script such as Han is
+  as wide as it is high, which is as much as 1.7 columns.
+*/ -}}
+{{- $size := "" -}}
+{{- $html := printf "%s" $highlighted -}}
+{{- if not (or $isOneLine (strings.Contains $html "lntable")) -}}
+  {{- $square := `[\p{Han}\p{Hangul}\p{Hiragana}\p{Katakana}\x{3000}-\x{303F}\x{FF01}-\x{FF60}\x{1F300}-\x{1FAFF}]` -}}
+  {{- $lines := split (replace (strings.TrimRight "\r\n" .Inner) "\r" "") "\n" -}}
+  {{- $start := 0.0 -}}
+  {{- if findRE `class="ln"|user-select:none` $html 1 -}}
+    {{- $last := add (int (index $options "linenostart" | default 1)) (len $lines) -1 -}}
+    {{- $start = add 2.0 (len (string $last)) -}}
+  {{- end -}}
+  {{- $columns := 0.0 -}}
+  {{- range $line := $lines -}}
+    {{- $width := $start -}}
+    {{- range $index, $part := split $line "\t" -}}
+      {{- if $index -}}{{- $width = mul 4 (add 1 (math.Floor (div $width 4))) -}}{{- end -}}
+      {{- $width = add $width (strings.RuneCount $part) (mul 0.7 (len (findRE $square $part))) -}}
+    {{- end -}}
+    {{- $columns = math.Max $columns $width -}}
+  {{- end -}}
+  {{- $size = printf "--code-lines: %d; --code-columns: %.0f; --code-visibility: auto" (len $lines) (math.Ceil $columns) | safeCSS -}}
+{{- end -}}
+{{- $hasHighlight := gt (len (findRE `class="[^"]*\bhl\b[^"]*"` $html 1)) 0 -}}
 {{- $classes := slice "highlight-wrapper" "code-block" -}}
 {{- if $title -}}{{- $classes = $classes | append "code-block--titled" -}}{{- end -}}
 {{- if $isOneLine -}}{{- $classes = $classes | append "code-block--oneline" -}}{{- end -}}
@@ -55,7 +82,7 @@
 {{- if and $isFocus $hasHighlight -}}{{- $classes = $classes | append "code-block--focus" -}}{{- end -}}
 {{- if $extraClass -}}{{- $classes = $classes | append $extraClass -}}{{- end -}}
 
-<div class="{{ delimit $classes " " }}"{{ with $id }} id="{{ . }}"{{ end }}{{ with $lang }} data-lang="{{ lower . }}"{{ end }}{{ with $run }} data-run="{{ . }}"{{ end }}>
+<div class="{{ delimit $classes " " }}"{{ with $id }} id="{{ . }}"{{ end }}{{ with $lang }} data-lang="{{ lower . }}"{{ end }}{{ with $run }} data-run="{{ . }}"{{ end }}{{ with $size }} style="{{ . }}"{{ end }}>
   {{- if or $title $label }}
   <div class="code-block__header">
     {{- with $title }}<span class="code-block__title">{{ . }}</span> {{ end }}

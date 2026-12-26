@@ -4,6 +4,15 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.27 to 4.28
+
+There is nothing to set. A browser [leaves out the words of listings](features.md#code-blocks-filename-headers--synced-code-tabs) that are far from the view now, so a page with much code answers sooner. The search of Safari 18 also finds words in footnotes, comments, and webmentions now.
+
+- **Your own `layouts/_default/_markup/render-codeblock.html`:** Copy it from the theme again. It counts the lines and columns of a listing. Without that, all listings are laid out at once, as before.
+- **Your own styles for listings:** The space around the code is on `.highlight > pre > code` now, not on `.highlight > pre`. To change it, set `--code-pad-block` and `--code-pad-inline` on `.highlight-wrapper` and `.highlight`. A line number takes two columns more than its digits in every font. If you give `.ln` another space, a listing can get another width once it comes into view.
+
+---
+
 ## From Version 4.26 to 4.27
 
 There is nothing to set. The options of the [reader](features.md#reading-the-books-in-the-browser-layout-reader) have the space between letters now, and its pages follow a screen reader, the Tab key, and the search of the browser. In Safari, the notes of the reader and the page for [reading offline](features.md#reading-offline) say that the browser can delete what it has kept.

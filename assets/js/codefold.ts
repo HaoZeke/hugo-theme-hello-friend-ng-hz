@@ -75,6 +75,8 @@ function mountFold(block: HTMLElement): void {
     block.toggleAttribute("data-folded", !open);
     for (const part of parts) part.hidden = open ? false : "until-found";
     button.textContent = action;
+    // The room that the browser keeps for the listing while it is far from the view.
+    block.style.setProperty("--code-lines", open ? "" : String(LINES_IN_VIEW));
     button.setAttribute("aria-expanded", String(open));
     button.setAttribute("aria-label", `${action}, ${name}`);
   };
