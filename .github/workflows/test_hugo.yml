@@ -1156,8 +1156,8 @@ jobs:
           set -euo pipefail
           site="$(mktemp -d)"
           mkdir -p "$site/content/posts"
-          printf '%s\n' 'baseURL = "https://example.com/"' '[markup.highlight]' 'noClasses = false' 'lineNos = true' \
-            > "$site/hugo.toml"
+          printf '%s\n' 'baseURL = "https://example.com/"' '[markup.highlight]' 'noClasses = false' \
+            'lineNos = true' 'lineNumbersInTable = false' > "$site/hugo.toml"
           # Writes a listing. The first argument has the options of its fence, and each other one is a line.
           listing() { printf '%b\n' "\`\`\`text {$1}" "${@:2}" '```' ''; }
           {
