@@ -80,6 +80,20 @@ test("larger letters make more pages, and the first words in view stay there", (
   assert.equal(flow.place(), 50);
 });
 
+test("a page that begins with the rest of a formula stays in view", (t) => {
+  const formula = `<span class="reader-tex" data-tex="\\(${"x".repeat(26)}\\)">drawn</span>`;
+  const { flow, text } = openFlow(t, "pages", `<p>${"abcdefghi ".repeat(4)}${formula} ${linesOf(5)}</p>`);
+  flow.open(text, "start");
+  flow.turn(1);
+  flow.refresh();
+  assert.deepEqual(flow.page(), { at: 1, count: 3 });
+  flow.open(text, flow.place());
+  assert.equal(flow.page()?.at, 1, "the chapter opens on this page again");
+  flow.turn(-1);
+  flow.refresh();
+  assert.equal(flow.page()?.at, 0);
+});
+
 test("a chapter is laid out afresh when its letters or its pages have another size", (t) => {
   const { flow, text } = openFlow(t, "pages", `<h2>A title</h2><blockquote>${linesOf(23)}</blockquote>`);
   const { view, text: box } = frameOf();

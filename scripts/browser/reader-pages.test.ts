@@ -508,6 +508,44 @@ test("the number of a footnote in a heading is whole at the top of a page", asyn
   assert.ok(top !== undefined && top >= 0 && top < 10, `the number begins ${top} px below the edge of the page`);
 });
 
+test("a page that begins with the rest of a formula stays in view when the chapter is laid out afresh", async (t) => {
+  const tab = await openTab(t, 390, 844);
+  /** Moves a formula down until it begins on one page and ends on the next one. Returns the number of that page. */
+  const splitFormula = (): number => {
+    for (const formula of document.querySelectorAll("[data-reader-text] p .reader-tex")) {
+      if (formula.getClientRects().length < 2) continue; // It is in one line.
+      const room = document.createElement("div");
+      formula.closest("p")?.before(room);
+      for (let height = 0; height < innerHeight; height += 10) {
+        room.style.blockSize = `${height}px`;
+        const columns = [...formula.getClientRects()].map((box) => window.columnOf(box));
+        const last = columns.at(-1) ?? 0;
+        if (last !== columns[0]) return last + 1;
+      }
+      room.remove();
+    }
+    return 0;
+  };
+  const layOut = async (): Promise<number> => {
+    await tab.run(() => document.dispatchEvent(new Event("mathjax:typeset"))); // The pages are counted again then.
+    await tab.run(settle);
+    return (await tab.run(findPlace)).page;
+  };
+  let wanted = 0;
+  const hasSplit = async (): Promise<boolean> => {
+    wanted = await tab.run(splitFormula);
+    return wanted > 0;
+  };
+  if (!(await findChapter(tab, hasSplit))) return skip(t, "formula in two lines");
+  assert.equal(await layOut(), 1);
+  for (let page = 1; page < wanted; page += 1) {
+    await tab.press("ArrowRight");
+    await tab.run(settle);
+  }
+  assert.equal((await tab.run(findPlace)).page, wanted);
+  assert.equal(await layOut(), wanted);
+});
+
 test("a narrow page has a width for its column, without which Safari before 26.2 makes no pages", async (t) => {
   const [book] = books;
   if (!book) return skip(t, "book to read");

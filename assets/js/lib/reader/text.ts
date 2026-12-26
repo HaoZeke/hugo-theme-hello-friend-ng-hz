@@ -77,10 +77,10 @@ export function firstInView({ pieces }: ChapterText, isPast: (box: DOMRect) => b
     return !last || !isPast(last);
   });
   const piece = firstShown(pieces, at)?.piece ?? pieces.at(-1);
-  if (!piece || !isText(piece.node)) return piece?.start ?? 0;
-  const inPiece = firstWhere(piece.node.length, (index) => {
-    const [box] = boxesOf(piece, index);
-    return !box || !isPast(box);
+  if (!piece) return 0;
+  const inPiece = firstWhere(piece.end - piece.start, (index) => {
+    const line = lineIn(piece, index);
+    return !line || !isPast(line);
   });
   return piece.start + inPiece;
 }
@@ -89,8 +89,8 @@ export function firstInView({ pieces }: ChapterText, isPast: (box: DOMRect) => b
 export function boxAt({ pieces }: ChapterText, offset: number): DOMRect | undefined {
   const index = indexAt(pieces, offset);
   const piece = pieces[index];
-  const [box] = piece ? boxesOf(piece, Math.max(0, offset - piece.start)) : [];
-  return box ?? firstShown(pieces, index + 1)?.boxes[0];
+  const line = piece && lineIn(piece, Math.max(0, offset - piece.start));
+  return line ?? firstShown(pieces, index + 1)?.boxes[0];
 }
 
 /** The first line of an element, or the box of one without text of its own, such as the number of a footnote. */
@@ -222,6 +222,16 @@ function boxesOf(piece: Piece, from = 0): DOMRect[] {
   const frame = piece.node.parentElement?.closest(SCROLLS);
   const lines = [...linesOf(piece, from)];
   return frame ? lines.map((line) => scrolledTo(frame, line)) : lines;
+}
+
+/**
+ * The line of a place in a piece. The lines of a long formula have an equal share of its places, because it can begin
+ * on one page and end on the next one.
+ */
+function lineIn(piece: Piece, index: number): DOMRect | undefined {
+  if (isText(piece.node)) return boxesOf(piece, index)[0];
+  const lines = boxesOf(piece);
+  return lines[Math.floor((index * lines.length) / (piece.end - piece.start))];
 }
 
 /** Where a line is once the box around it has been scrolled to it. */
