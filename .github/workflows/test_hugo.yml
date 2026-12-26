@@ -307,6 +307,10 @@ jobs:
           wide() { printf '{{< image src="/img/%s" width="%s" >}}\n\n' "$1" "$2"; }
           {
             printf '%s\n' '---' 'title: Post' 'date: 2026-01-01' '---' '![A picture](/img/points.svg)' '' '![A picture](/img/box.svg)' ''
+            # Hugo has no resource for these. Their size is found in static/.
+            printf '![A picture](/img/%s)\n\n' pixels.svg gif.gif 'gif.gif?v=2' letters.svg tiny.svg missing.png
+            wide gif.gif '100%'
+            wide gif.gif '50%'
             styled points.svg 'height: 100px'
             styled resource.gif 'border-radius: 8px; max-height: 1px'
             styled box.svg 'height: 100px'
@@ -330,6 +334,7 @@ jobs:
           # A small one is an icon: it keeps its size in a table.
           # If a style sets the height of a picture, a stated width would pull it out of shape.
           test "$sizes" = "$(printf '%s\n' 'points 614 461' 'box 321 200 fluid' \
+            'pixels 760 545' 'gif 3 2 icon' 'gif 3 2 icon' 'letters' 'tiny 24 16 fluid' 'missing' 'gif 3 2 fluid' 'gif' \
             'points' 'resource' 'box' 'box 321 200 fluid' 'points 614 461' 'og-base' 'og-base 1200 630' \
             'og-base 1200 630' 'og-base 1200 630' \
             'points 614 461 fluid' 'resource 3 2 fluid' 'none' 'points' \
