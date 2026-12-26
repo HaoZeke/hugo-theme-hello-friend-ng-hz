@@ -455,6 +455,31 @@ test("the page with the control that gets the focus is shown", async (t) => {
   assert.equal(flow.page()?.at, 4, "a part of the listing is on this page");
 });
 
+test("a footnote that is open over the page does not turn it", async (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  const { text: box } = frameOf();
+  flow.open(text, 100);
+  await settle();
+  box.insertAdjacentHTML("beforeend", '<aside popover tabindex="-1">A note<button>Close</button></aside>');
+  const note = find("[popover]", box);
+  const close = find("button", note);
+  const [words] = note.childNodes;
+  assert.ok(words);
+
+  // It is wider than the page: it begins on the left of it, and has its button on the right of it.
+  const put = (element: Element, left: number, width: number): void => {
+    element.getClientRects = () => [new DOMRect(left, BAR, width, LINE)] as unknown as DOMRectList;
+  };
+  put(note, -5, PAGE.width + 30);
+  put(close, PAGE.width + 5, 20);
+  for (const part of [note, close]) {
+    part.focus();
+    assert.equal(flow.page()?.at, 2, `the focus is on the ${part.localName}`);
+  }
+  getSelection()?.setBaseAndExtent(words, 0, words, 6);
+  assert.equal(flow.page()?.at, 2, "the reader has selected its words");
+});
+
 test("Safari scrolls to the focus a little later, and its page stays in view when that misses it", async (t) => {
   const { flow, text } = openFlow(t, "pages", `<p>${linesOf(13)}<a href="/">link</a></p><p>${linesOf(14)}</p>`);
   const { view } = frameOf();

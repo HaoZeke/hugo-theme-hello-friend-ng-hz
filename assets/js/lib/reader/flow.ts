@@ -202,11 +202,16 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
    * let go of them, so that ends with a key or without the words.
    */
   const isPulled = (): boolean => isPressed || (isTouch && selected !== undefined);
+  /** Whether something stands in the columns. A footnote opens over them, wherever it has room. */
+  const isInColumns = (part: Node): boolean => {
+    const element = part instanceof Element ? part : part.parentElement;
+    return box.contains(part) && !element?.closest("[popover]");
+  };
   /** The words of the chapter that are selected. */
   const findWords = (): Range | undefined => {
     const selection = getSelection();
     const range = selection?.isCollapsed === false ? selection.getRangeAt(0) : undefined;
-    return range && box.contains(range.commonAncestorContainer) ? range : undefined;
+    return range && isInColumns(range.commonAncestorContainer) ? range : undefined;
   };
   const findSelected = (): void => {
     const words = findWords();
@@ -293,7 +298,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     if (size !== sizeOfView()) refresh();
   };
   const followFocus = ({ target }: FocusEvent): void => {
-    if (target === box) return;
+    if (target === box || !isInColumns(target as Element)) return;
     keepUp();
     expect(target as Element);
     turnToElement(target as Element);

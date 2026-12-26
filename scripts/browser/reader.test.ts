@@ -471,6 +471,40 @@ test("a footnote opens beside its number, and closes when the reader turns the p
   assert.notDeepEqual(await tab.run(findPlace), place);
 });
 
+test("the page stays while one of its footnotes is open over it", async (t) => {
+  const tab = await openTab(t);
+  /** Turns to the page with this number of a footnote, and gives it an ID. False when the chapter has fewer. */
+  const turnToNumber = (index: number): boolean => {
+    document.querySelector("#number")?.removeAttribute("id");
+    const number = document.querySelectorAll<HTMLElement>("[data-reader-text] article .footnote-popover__btn")[index];
+    if (!number) return false;
+    number.id = "number";
+    number.focus();
+    return true;
+  };
+  const isOpen = (wanted: boolean): boolean => (document.querySelector(":popover-open") !== null) === wanted;
+  const findPage = async (): Promise<number> => {
+    await tab.run(settle);
+    return (await tab.run(findPlace)).page;
+  };
+
+  const chapter = await findChapter(tab, ({ pages }) => pages > 2 && tab.run(turnToNumber, 3));
+  if (!chapter) return skip(t, "chapter with several footnotes");
+  for (const [width, height] of [[1280, 800], [390, 844]] as const) {
+    await tab.resize(width, height);
+    for (let index = 0; index < 12 && (await tab.run(turnToNumber, index)); index += 1) {
+      const page = await findPage();
+      await tab.click("#number");
+      await tab.until(isOpen, true);
+      assert.equal(await findPage(), page, `footnote ${index + 1} at ${width} px`);
+      await tab.run(() => document.querySelector<HTMLElement>(":popover-open button")?.focus());
+      assert.equal(await findPage(), page, `the button of footnote ${index + 1} at ${width} px`);
+      await tab.press("Escape");
+      await tab.until(isOpen, false);
+    }
+  }
+});
+
 test("on a phone, the contents lie over the text until the reader chooses a place or taps beside them", async (t) => {
   const tab = await openTab(t, 390, 844);
   if (!(await findChapter(tab, ({ pages }) => pages > 2))) return skip(t, "chapter of several pages");
