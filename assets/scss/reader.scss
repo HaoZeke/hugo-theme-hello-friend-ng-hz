@@ -1045,6 +1045,17 @@ $over-heading: 0.2em;
       --reader-leading: 1.85;
     }
 
+    // The space between words grows more than the one between letters, or the words would run into each other.
+    &[data-letters="wide"] {
+      --reader-letters: 0.09em;
+      --reader-words: 0.18em;
+    }
+
+    &[data-letters="wider"] {
+      --reader-letters: 0.18em;
+      --reader-words: 0.36em;
+    }
+
     &[data-align="justify"] .reader__text {
       text-align: justify;
 
@@ -1087,6 +1098,8 @@ $over-heading: 0.2em;
     margin: 0;
     font-family: var(--reader-font);
     line-height: var(--reader-leading);
+    letter-spacing: var(--reader-letters, normal);
+    word-spacing: var(--reader-words, normal);
 
     h1 {
       margin: 0 0 0.35em;
@@ -1114,6 +1127,12 @@ $over-heading: 0.2em;
         margin-block-start: $margin - $over-heading;
         padding-block-start: $over-heading;
       }
+    }
+
+    // More space between its letters would only break the lines of code.
+    :is(pre, code) {
+      letter-spacing: normal;
+      word-spacing: normal;
     }
 
     // The letters of the code font are wider than those of the text.

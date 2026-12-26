@@ -439,6 +439,9 @@ other = "Medium"
 [readerLarge]
 other = "Large"
 
+[readerLetters]
+other = "Space between letters"
+
 [readerWidth]
 other = "Length of lines"
 
