@@ -269,6 +269,32 @@ test("the focus comes back to its place in the text from a panel, a menu and a d
   }
 });
 
+const NUMBER = "[data-reader-text] article .footnote-popover__btn";
+const isThere = (selector: string): boolean => document.querySelector(selector) !== null;
+
+/** Gives the focus to a button, and keeps it for hasFocus(). */
+const focusButton = (selector: string): void => {
+  const button = document.querySelector<HTMLElement>(selector);
+  button?.focus();
+  window.found = button ?? undefined;
+};
+
+test("Escape brings the focus back from the options and from a footnote when nothing in them has it", async (t) => {
+  const tab = await openTab(t);
+  if (!(await findChapter(tab, () => tab.run(isThere, NUMBER)))) return skip(t, "chapter with a footnote");
+  // Chrome does this when a screen reader comes to plain words.
+  const loseFocus = (): void => (document.activeElement as HTMLElement).blur();
+  for (const [opener, key] of [["[data-reader-text] article [data-reader-here]", "o"], [NUMBER, "Enter"]] as const) {
+    await tab.run(focusButton, opener);
+    assert.equal(await tab.run(hasFocus), true, opener);
+    await tab.press(key);
+    await tab.until(() => document.activeElement?.closest(":popover-open") !== null);
+    await tab.run(loseFocus);
+    await tab.press("Escape");
+    await tab.until(hasFocus);
+  }
+});
+
 test("the focus goes to the words that the search has found, beside the text and over it", async (t) => {
   for (const [width, height] of [[1280, 800], [390, 844]] as const) {
     const tab = await openTab(t, width, height);

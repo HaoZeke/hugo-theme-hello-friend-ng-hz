@@ -1,5 +1,5 @@
 // happy-dom knows the attributes of popovers, but not how they work. This adds what a browser does
-// with those of the kind "auto": one is open at a time, with its events, its buttons and the focus.
+// with those of the kind "auto": one is open at a time, with its events, its buttons, Escape and the focus.
 
 import type { TestContext } from "node:test";
 
@@ -30,6 +30,7 @@ export function addPopovers(t: TestContext): () => HTMLElement | undefined {
     if (open) hide(open, false);
     focusedBefore = document.activeElement as HTMLElement | null;
     open = popover;
+    (popover.hasAttribute("autofocus") ? popover : popover.querySelector<HTMLElement>("[autofocus]"))?.focus();
     sendToggle(popover, "closed", "open");
   };
   const hide = (popover: HTMLElement, returnsFocus: boolean): void => {
@@ -67,6 +68,9 @@ export function addPopovers(t: TestContext): () => HTMLElement | undefined {
     if (!popover) return;
     if (popover === open && button.popoverTargetAction !== "show") hide(popover, true);
     else if (popover !== open && button.popoverTargetAction !== "hide") show(popover);
+  });
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !event.defaultPrevented && open?.popover === "auto") hide(open, true);
   });
 
   return () => open;

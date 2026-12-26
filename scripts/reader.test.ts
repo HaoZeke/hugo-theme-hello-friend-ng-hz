@@ -385,6 +385,20 @@ test("keys open the parts of the reader, and change the size of the letters", as
   assert.equal(dataset.size, "90");
 });
 
+test("Escape brings the focus back from the options, also when a screen reader has taken it away", async (t) => {
+  const { popover } = await openReader(t, CHAPTERS);
+  press(document.body, "ArrowRight");
+  const block = document.activeElement;
+  for (const isTaken of [false, true]) {
+    press(document.body, "o");
+    expectElement(document.activeElement, find("#reader-size"));
+    if (isTaken) find("#reader-size").blur();
+    press(document.activeElement ?? document, "Escape");
+    expectElement(popover(), undefined);
+    expectElement(document.activeElement, block);
+  }
+});
+
 test("a formula scrolls in a box of its own while it is wider than its line", async (t) => {
   await openReader(t, [{ post: `${SITE}/posts/heat/`, title: "Heat", body: "<p>Let <mjx-container /> be.</p>" }]);
   const formula = find("mjx-container");

@@ -1,5 +1,6 @@
 // The page where the books of the series can be read: a shelf with all of them, or an open book.
 
+import { mountPopovers } from "./lib/popover.ts";
 import { readAddress } from "./lib/reader/address.ts";
 import { loadBook } from "./lib/reader/book.ts";
 import { keepBook } from "./lib/reader/keep.ts";
@@ -37,6 +38,7 @@ async function openBook(frame: HTMLElement, { dataset }: HTMLElement): Promise<v
     const address = requireSameOriginUrl(epub);
     const book = await loadBook(address, name, trustedOrigins(frame.dataset.siteOrigin));
     frame.dataset.state = "open"; // The text can only be measured when it is shown.
+    mountPopovers();
     readBook(frame, book, name);
     keepBook(name, title, { address, text: book.text });
   } catch (error) {

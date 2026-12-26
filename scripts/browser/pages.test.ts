@@ -508,6 +508,14 @@ test("a footnote that the mouse has opened stays open once the reader clicks on 
   await tab.click(number);
   await tab.run(wait, 400);
   assert.equal(await tab.run(isOpen, false), true);
+
+  // Chrome takes the focus away when a screen reader comes to plain words.
+  await tab.click(number);
+  await tab.until(hasFocus, ".footnote-popover");
+  await tab.run(() => (document.activeElement as HTMLElement).blur());
+  await tab.press("Escape");
+  await tab.until(isOpen, false);
+  assert.equal(await tab.run(hasFocus, number), true);
 });
 
 /** Gives the first link in the text that leads to another page of the site an ID. */

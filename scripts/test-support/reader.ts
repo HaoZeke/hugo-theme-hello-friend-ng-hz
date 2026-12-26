@@ -96,11 +96,11 @@ export const READER_PAGE = `
       <button data-reader-write>Note</button>
       <button data-reader-listen hidden>Read aloud</button>
     </div>
-    <div id="reader-options" role="dialog" popover>
+    <div id="reader-options" role="dialog" tabindex="-1" popover>
       <form><input type="checkbox" data-reader-theme></form>
       <form data-reader-form>
         <output for="reader-size"></output>
-        <input id="reader-size" type="range" name="size" min="80" max="220" step="10" value="100">
+        <input id="reader-size" type="range" name="size" min="80" max="220" step="10" value="100" autofocus>
         <input type="radio" name="flow" value="pages" checked>
         <input type="radio" name="flow" value="scroll">
         <input type="checkbox" name="hyphens">
