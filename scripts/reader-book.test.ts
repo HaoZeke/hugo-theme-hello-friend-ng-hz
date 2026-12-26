@@ -2,9 +2,10 @@
 
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
+import { crc32 } from "node:zlib";
 import { type Book, loadBook } from "../assets/js/lib/reader/book.ts";
-import { canUnzip, filesInZip } from "../assets/js/lib/zip.ts";
-import { bookFiles, type TestChapter, zip } from "./test-support/epub.ts";
+import { type Bytes, canUnzip, filesInZip, textInZip, zipWith } from "../assets/js/lib/zip.ts";
+import { bookFiles, SIZE_FOLLOWS, type TestChapter, zip } from "./test-support/epub.ts";
 import { answerFetches } from "./test-support/network.ts";
 import { openPage, textsOf } from "./test-support/page.ts";
 
@@ -68,8 +69,38 @@ test("whoever has the files that he needs can stop the download", async () => {
 test("an archive that cannot be read says so", async () => {
   const bytes = zip({ a: "first", b: "second" });
   await assert.rejects(unzip(bytes.slice(0, 50)), /ends too early/);
-  await assert.rejects(unzip(zip({ a: "first" }, { flags: 0b1000 })), /cannot be read/);
+  await assert.rejects(unzip(zip({ a: "first" }, { flags: SIZE_FOLLOWS })), /cannot be read/);
   await assert.rejects(unzip(zip({ a: "first" }, { method: 12 })), /cannot be read/);
+});
+
+test("one file of a whole archive can be read, also when a stream has written it", async () => {
+  const files = { mimetype: "stored as it is", "text/ä.txt": "Grüße ".repeat(100), empty: "" };
+  for (const options of [{}, { flags: SIZE_FOLLOWS }, { comment: "From another program" }]) {
+    const archive = zip(files, options);
+    for (const [name, text] of Object.entries(files)) assert.equal(await textInZip(archive, name, 1000), text);
+    assert.equal(await textInZip(archive, "other", 1000), undefined);
+  }
+  assert.equal(await textInZip(zip({}), "a", 1000), undefined);
+  await assert.rejects(textInZip(new TextEncoder().encode("Not an archive, but long enough for one"), "a", 9));
+});
+
+test("a file of an archive that is larger than it may be is not unpacked to its end", async () => {
+  const text = "a".repeat(5_000_000);
+  const archive = zip({ a: text });
+  assert.ok(archive.length < 10_000);
+  assert.equal(await textInZip(archive, "a", text.length), text);
+  await assert.rejects(textInZip(archive, "a", text.length - 1), /too large/);
+});
+
+test("an archive with one file has all that other programs look for", async () => {
+  const bytes: Bytes = new Uint8Array(await zipWith("notes.json", "Grüße").arrayBuffer());
+  assert.deepEqual(await unzip(bytes), { "notes.json": "Grüße" });
+  assert.equal(await textInZip(bytes, "notes.json", 7), "Grüße");
+  const view = new DataView(bytes.buffer);
+  const list = bytes.length - 22 - 46 - "notes.json".length;
+  const numbersAt = (...places: number[]): number[] => places.map((at) => view.getUint32(at, true));
+  assert.deepEqual(numbersAt(list + 46, list + 42, bytes.length - 6), [0x65746f6e, 0, list], "note, start and list");
+  assert.deepEqual(numbersAt(14, list + 16), [crc32("Grüße"), crc32("Grüße")]);
 });
 
 test("an old browser is known by what it cannot unpack", (t) => {
@@ -95,7 +126,11 @@ test("a book has a title, authors, chapters and contents", async (t) => {
   ]);
   assert.equal(book.title, "Physics & more");
   assert.deepEqual(book.authors, ["Ada Example", "Ben Example"]);
-  assert.deepEqual(book.chapters.map(({ name, title }) => [name, title]), [["heat", "Heat"], ["light", "Light"]]);
+  assert.equal(book.identifier, "urn:example:18");
+  assert.deepEqual(book.chapters.map(({ name, file, title }) => [name, file, title]), [
+    ["heat", "OEBPS/ch01.xhtml", "Heat"],
+    ["light", "OEBPS/ch02.xhtml", "Light"],
+  ]);
   assert.deepEqual(book.contents, [
     {
       title: "Heat",

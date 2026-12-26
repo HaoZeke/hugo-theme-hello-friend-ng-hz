@@ -1,0 +1,137 @@
+// The notes on a book in the form that programs for e-books exchange: the EPUB Annotations of the W3C.
+// https://www.w3.org/TR/epub-anno-10/
+
+import { isRecord, records, text } from "../json.ts";
+import { lettersOf } from "../text.ts";
+import { uuidFor } from "../uuid.ts";
+import { decoded } from "./address.ts";
+import type { Book } from "./book.ts";
+import { idOf, type Mark, type PlacedMark, withoutBreaks } from "./marks.ts";
+import { wordsAt } from "./progress.ts";
+import type { Place, Selector, Selectors } from "./selectors.ts";
+import { inOneLine } from "./text.ts";
+
+const CONTEXT = "https://www.w3.org/ns/epub-anno.jsonld";
+/** Where the reader is. The format has no field for this, and other programs take no notice of ours. */
+const PLACE = "hf:place";
+
+export interface NotedText {
+  book: Book;
+  /** What the page calls the book. */
+  name: string;
+  /** The texts of its chapters. */
+  texts: readonly string[];
+  selectors: Selectors;
+}
+
+/** A place in a book, without a length. */
+export type Point = Pick<Place, "chapter" | "from">;
+
+/** What a file with notes has for the open book. */
+export interface Notes {
+  /** The title of the book that they are for, or "". */
+  title: string;
+  isSameBook: boolean;
+  marks: Mark[];
+  /** Where the reader was, when the file says so. */
+  place: Point | undefined;
+}
+
+/** Writes the marks of a book, and where the reader is. */
+export function writeAnnotations(
+  { book, name, texts, selectors }: NotedText,
+  marks: readonly PlacedMark[],
+  place: Point,
+): Record<string, unknown> {
+  const sourceOf = (chapter: number): string => encodeURI(book.chapters[chapter]?.file ?? "");
+  const describePoint = ({ chapter, from }: Point): Selector[] =>
+    selectors.describe({ chapter, from, to: from + wordsAt(texts[chapter] ?? "", from).length });
+  const describe = (placed: PlacedMark): Selector[] => {
+    const exact = inOneLine(placed.mark.words).trim();
+    if (!placed.isThere) return exact ? [{ type: "TextQuoteSelector", exact, prefix: "", suffix: "" }] : [];
+    return placed.mark.kind === "page" ? describePoint(placed) : selectors.describe(placed);
+  };
+
+  return {
+    "@context": CONTEXT,
+    id: uuidFor(Date.now(), name),
+    type: "AnnotationSet",
+    generated: timeOf(Date.now()),
+    about: {
+      ...(book.identifier && { "dc:identifier": [book.identifier] }),
+      "dc:title": book.title,
+      "dc:creator": book.authors,
+    },
+    [PLACE]: { source: sourceOf(place.chapter), selector: describePoint(place) },
+    items: marks.map((placed) => {
+      const { mark } = placed;
+      return {
+        id: idOf(name, mark),
+        type: "Annotation",
+        motivation: mark.kind === "page" ? "bookmarking" : "highlighting",
+        created: timeOf(mark.at),
+        ...(mark.changed && { modified: timeOf(mark.changed) }),
+        target: { source: sourceOf(placed.chapter) || mark.chapter, selector: describe(placed) },
+        ...(mark.note.trim() && { body: { type: "TextualBody", value: mark.note } }),
+      };
+    }),
+  };
+}
+
+/** Reads what this reader or another program has written. Throws when it is something else. */
+export function readAnnotations({ book, texts, selectors }: NotedText, content: unknown): Notes {
+  if (!isRecord(content) || !Array.isArray(content.items)) throw new Error("The file has no annotations.");
+  const about = isRecord(content.about) ? content.about : {};
+  const title = textIn(about["dc:title"]);
+  const isNamed = book.identifier !== "" && [about["dc:identifier"]].flat().includes(book.identifier);
+  // Before the standard, everything without a motivation was a highlight. Now it is a bookmark.
+  const isOlder = JSON.stringify(content["@context"] ?? "").includes("/ns/anno.jsonld");
+
+  const chapterAt = (source: string): number => {
+    const path = decoded(source.replace(/[?#].*$/s, "")).replace(/^[./]+/, "");
+    const isSame = (file: string): boolean => `/${file}`.endsWith(`/${path}`) || `/${path}`.endsWith(`/${file}`);
+    return path ? book.chapters.findIndex(({ file, name }) => isSame(file) || path === name) : -1;
+  };
+  const readMark = (item: Record<string, unknown>): Mark => {
+    const target = isRecord(item.target) ? item.target : {};
+    const source = text(target.source);
+    const list = records([target.selector].flat());
+    // Without a selector, the whole chapter is meant.
+    const isPoint = item.motivation === "bookmarking" || (!item.motivation && !isOlder) || !list.length;
+    const named = chapterAt(source);
+    const found = selectors.find(named, list, isPoint);
+    const chapter = found?.chapter ?? named;
+    // Words that are gone stay in the list, about where they were.
+    const valueOf = (type: string, field: string): unknown => list.find((each) => each.type === type)?.[field];
+    const from = found?.from ?? (Number(valueOf("TextPositionSelector", "start")) || 0);
+    const all = texts[chapter] ?? "";
+    const words = isPoint ? wordsAt(all, from) : all.slice(from, found?.to);
+    return {
+      id: text(item.id) || undefined,
+      at: Date.parse(text(item.created)) || Date.now(),
+      changed: Date.parse(text(item.modified)) || undefined,
+      kind: isPoint ? "page" : "words",
+      chapter: book.chapters[chapter]?.name ?? source,
+      offset: from,
+      words: found ? withoutBreaks(words) : inOneLine(text(valueOf("TextQuoteSelector", "exact"))).trim(),
+      note: records([item.body].flat()).map(({ value }) => textIn(value)).filter(Boolean).join("\n\n"),
+    };
+  };
+  const place = isRecord(content[PLACE]) ? content[PLACE] : undefined;
+
+  return {
+    title,
+    isSameBook: isNamed || lettersOf(title) === lettersOf(book.title),
+    marks: records(content.items).map(readMark),
+    place: place && selectors.find(chapterAt(text(place.source)), records(place.selector), true),
+  };
+}
+
+/** A text that can come with its language. */
+function textIn(value: unknown): string {
+  return text(isRecord(value) ? value.text : value);
+}
+
+function timeOf(milliseconds: number): string {
+  return new Date(milliseconds).toISOString();
+}

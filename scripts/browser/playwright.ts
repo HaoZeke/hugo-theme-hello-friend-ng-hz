@@ -55,19 +55,30 @@ async function openTab(origin: string, browser: Browser, serviceWorkers: "allow"
   const page = await context.newPage();
   const requests: string[] = [];
   const problems: string[] = [];
+  const questions: string[] = [];
   page.on("request", (request) => requests.push(request.url()));
   page.on("pageerror", ({ message, stack }) => problems.push(`${message}\n${stack}`));
   page.on("console", (message) => {
     if (message.type() === "error" && !isExpected(message.text())) problems.push(message.text());
   });
+  page.on("dialog", (dialog) => {
+    questions.push(dialog.message());
+    void dialog.accept();
+  });
 
   const run: AnyTab["run"] = (code, ...args) => page.evaluate<any>(`(${code})(...${JSON.stringify(args)})`);
   const addressOf = (path: string): string => new URL(path, origin).href;
+  const click = async (selector: string): Promise<void> => {
+    const { x, y } = await pointOn(run, selector);
+    await page.mouse.click(x, y);
+    await pause(DELAY);
+  };
 
   return {
     requests,
     problems,
     reloads: [], // Only Chrome says why it has not kept a page.
+    questions,
     run,
     until: waitIn(run),
     namesOf: async (role) => {
@@ -85,11 +96,7 @@ async function openTab(origin: string, browser: Browser, serviceWorkers: "allow"
     press: (key, { ctrlKey = false } = {}) =>
       page.keyboard.press(`${ctrlKey ? "Control+" : ""}${key === " " ? "Space" : key}`),
     type: (text) => page.keyboard.insertText(text),
-    click: async (selector) => {
-      const { x, y } = await pointOn(run, selector);
-      await page.mouse.click(x, y);
-      await pause(DELAY);
-    },
+    click,
     hover: async (selector) => {
       const { x, y } = await pointOn(run, selector);
       await page.mouse.move(x, y);
@@ -127,6 +134,14 @@ async function openTab(origin: string, browser: Browser, serviceWorkers: "allow"
         y,
         right,
       );
+    },
+    download: async (selector) => {
+      const [download] = await Promise.all([page.waitForEvent("download"), click(selector)]);
+      return { name: download.suggestedFilename(), path: await download.path() };
+    },
+    chooseFile: async (selector, path) => {
+      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), click(selector)]);
+      await chooser.setFiles(path);
     },
     resize: (width, height = 800) => page.setViewportSize({ width, height }),
     block: async (patterns) => {

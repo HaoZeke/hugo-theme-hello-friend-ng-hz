@@ -51,8 +51,20 @@
         <button type="button" class="reader__close" data-reader-close aria-label="{{ i18n "readerCloseNotes" | default "Close the notes" }}">&times;</button>
       </div>
       <p class="reader__hint">{{ i18n "readerNotesHint" | default "Select words in the text to highlight them or to write a note. Everything stays in this browser." }}</p>
-      <p class="reader__hint reader__hint--warning" data-reader-unkept hidden>{{ i18n "readerNotesUnkept" | default "This browser refuses to keep your notes. They are gone when you leave this page, so copy them before." }}</p>
-      <ol class="reader__matches" role="list" data-reader-marks></ol>
+      <p class="reader__hint reader__hint--warning" data-reader-unkept hidden>{{ i18n "readerNotesUnkept" | default "This browser refuses to keep your notes. They are gone when you leave this page, so copy them or save them as a file before." }}</p>
+      <details class="reader__transfer">
+        <summary>{{ i18n "readerMoveNotes" | default "Take your notes to another device" }}</summary>
+        <p class="reader__hint">{{ i18n "readerMoveNotesHint" | default "Save a file here, and open it in this book on the other device. It has your highlights, bookmarks and notes with their dates, and the place where you are. Nothing is sent anywhere." }}</p>
+        <p class="reader__ways">
+          <button type="button" data-reader-save>{{ i18n "readerSaveNotes" | default "Save as a file" }}</button>
+          <button type="button" data-reader-open>{{ i18n "readerOpenNotes" | default "Open a file" }}</button>
+        </p>
+        {{- /* It accepts every file, because a phone does not offer one whose type it does not know. */}}
+        <input type="file" data-reader-file hidden>
+        <p class="reader__hint" role="status" data-reader-filed></p>
+        <button type="button" class="reader__copy" data-reader-there hidden></button>
+      </details>
+      <ol class="reader__matches reader__marks" role="list" data-reader-marks></ol>
       <button type="button" class="reader__copy" data-reader-copy hidden>{{ i18n "readerCopyNotes" | default "Copy all as Markdown" }}</button>
     </aside>
 

@@ -4,6 +4,15 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.25 to 4.26
+
+There is nothing to set. In the [reader](features.md#reading-the-books-in-the-browser-layout-reader), the panel with the notes can save them as a file now, and open such a file on another device.
+
+- **Your own `layouts/partials/reader-frame.html`:** Copy it from the theme again. The script of the reader needs its new parts.
+- **Your own translations:** The texts `readerMoveNotes`, `readerMoveNotesHint`, `readerSaveNotes`, and `readerOpenNotes` in `i18n/` are new, and `readerNotesUnkept` has other words.
+
+---
+
 ## From Version 4.24 to 4.25
 
 There is nothing to set. ["Cite this page"](features.md#bibtex-citation-box-cite-this-page) can save the citation as a RIS file now, for programs such as EndNote, RefWorks, and Zotero.

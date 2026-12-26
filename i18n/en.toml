@@ -473,7 +473,19 @@ other = "Close the notes"
 other = "Select words in the text to highlight them or to write a note. Everything stays in this browser."
 
 [readerNotesUnkept]
-other = "This browser refuses to keep your notes. They are gone when you leave this page, so copy them before."
+other = "This browser refuses to keep your notes. They are gone when you leave this page, so copy them or save them as a file before."
+
+[readerMoveNotes]
+other = "Take your notes to another device"
+
+[readerMoveNotesHint]
+other = "Save a file here, and open it in this book on the other device. It has your highlights, bookmarks and notes with their dates, and the place where you are. Nothing is sent anywhere."
+
+[readerSaveNotes]
+other = "Save as a file"
+
+[readerOpenNotes]
+other = "Open a file"
 
 [readerCopyNotes]
 other = "Copy all as Markdown"

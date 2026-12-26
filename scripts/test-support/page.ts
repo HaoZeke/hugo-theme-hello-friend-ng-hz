@@ -3,7 +3,7 @@
 
 import type { TestContext } from "node:test";
 import { setImmediate as nextTurn } from "node:timers/promises";
-import { Window } from "happy-dom";
+import { PropertySymbol, Window } from "happy-dom";
 
 const BROWSER_NAMES = [
   "document",
@@ -75,6 +75,20 @@ export function openPage(t: TestContext, markup: string, address = "https://exam
   t.after(async () => {
     await settle(); // What a script has started ends on its own page, and not on that of the next test.
     await window.happyDOM.close();
+  });
+
+  // A range is in the document of its points. happy-dom takes every one for a range of the page, and empties
+  // it when it gets a point of another document.
+  const { Range } = window;
+  Object.assign(window, {
+    Range: class extends Range {
+      constructor() {
+        super();
+        Object.defineProperty(this, PropertySymbol.ownerDocument, {
+          get: () => this.startContainer.ownerDocument ?? this.startContainer,
+        });
+      }
+    },
   });
 
   const setGlobal = (name: string, value: unknown): void => {

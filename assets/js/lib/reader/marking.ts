@@ -2,10 +2,12 @@
 
 import { announce } from "../status.ts";
 import { writeAddress } from "./address.ts";
+import type { Point } from "./annotations.ts";
 import type { Book } from "./book.ts";
 import { colorParts } from "./highlight.ts";
 import { highlightAround, mountMarker } from "./marker.ts";
 import { keepMarks, type Mark, type PlacedMark } from "./marks.ts";
+import { mountNotesFile } from "./notes-file.ts";
 import { mountNotes } from "./notes-panel.ts";
 import { partOf } from "./parts.ts";
 import { percent } from "./progress.ts";
@@ -24,7 +26,7 @@ export interface OpenBook {
 
 export interface MarkingActions {
   openNotes(): void;
-  goTo(mark: PlacedMark): void;
+  goTo(place: Point): void;
 }
 
 export interface Marking {
@@ -49,6 +51,7 @@ export function mountMarking(
 ): Marking {
   const button = partOf(frame, "bookmark");
   const status = partOf(frame, "status");
+  const panel = partOf(frame, "notes");
   const names = book.chapters.map((chapter) => chapter.name);
   const chapters = book.chapters.map((chapter) => ({
     title: chapter.title,
@@ -61,15 +64,17 @@ export function mountMarking(
     color();
     follow();
   });
+  const placeOf = ({ chapter, from }: Point): string => percent(shareAt(chapter, from));
   const notes = mountNotes(
-    partOf(frame, "notes"),
+    panel,
     status,
     { title: book.title, chapters, marks },
-    {
-      goTo,
-      remove: (mark) => void remove([mark]),
-      placeOf: ({ chapter, from }) => percent(shareAt(chapter, from)),
-    },
+    { goTo, remove: (mark) => void remove([mark]), placeOf },
+  );
+  mountNotesFile(
+    panel,
+    { book, name, texts, marks },
+    { place: () => ({ chapter: stage.chapter().index, from: stage.flow().place() }), placeOf, goTo },
   );
   const marker = mountMarker(
     frame,

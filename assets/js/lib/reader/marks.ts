@@ -4,6 +4,7 @@
 import { records, text } from "../json.ts";
 import { onPreferenceChange, readRecord, savePreference } from "../preference.ts";
 import { clip } from "../text.ts";
+import { uuidFor } from "../uuid.ts";
 import { placeIn, wordsAt } from "./progress.ts";
 import { inOneLine, type Part } from "./text.ts";
 
@@ -14,6 +15,10 @@ const PAGE_TEXT = 90;
 export interface Mark {
   /** When it was made, in milliseconds. No other mark of the book has the same time. */
   at: number;
+  /** The name that it had in a file. A mark that was made here gets one when it goes into a file. */
+  id?: string | undefined;
+  /** When its note was written last, in milliseconds. */
+  changed?: number | undefined;
   kind: "words" | "page";
   /** What the address calls the chapter. */
   chapter: string;
@@ -42,8 +47,27 @@ export interface Marks {
   bookmark(chapter: number, offset: number): Mark;
   write(mark: Mark, note: string): void;
   remove(gone: readonly Mark[]): void;
+  /** Adds the marks of a file, and says what has come of it. */
+  merge(others: readonly Mark[]): Merged;
   /** False when the browser refuses to keep them. They are lost with the page then. */
   areKept(): boolean;
+}
+
+/** How many marks were new, how many of these are not in the text, and how many notes have changed. */
+export interface Merged {
+  added: number;
+  gone: number;
+  changed: number;
+}
+
+/** The name of a mark of a book, which is the same on every device. */
+export function idOf(book: string, { id, at, chapter, words }: Mark): string {
+  return id ?? uuidFor(at, [book, chapter, words].join("\n"));
+}
+
+/** A text on one line. A new version of a chapter can break its lines at other places. */
+export function withoutBreaks(content: string): string {
+  return content.replace(/\s/g, " ");
 }
 
 /** Reads the marks of a book, whose chapters have these names and texts. The function runs after every change. */
@@ -54,8 +78,7 @@ export function keepMarks(
   onChange: () => void,
 ): Marks {
   const key = PREFIX + book;
-  // A new version of a chapter can break its lines at other places.
-  const flatTexts = texts.map((content) => content.replace(/\s/g, " "));
+  const flatTexts = texts.map(withoutBreaks);
   let placed: PlacedMark[] = [];
   let areKept = true;
 
@@ -121,15 +144,57 @@ export function keepMarks(
       const words = wordsAt(flatTexts[chapter] ?? "", offset);
       return add(without([]), { kind: "page", chapter: names[chapter] ?? "", offset, words, note: "" });
     },
-    write: (mark, note) => save([...without([mark]), { ...mark, note }]),
+    write: (mark, note) => save([...without([mark]), { ...mark, note, changed: Date.now() }]),
     remove: (gone) => save(without(gone)),
+    merge(others) {
+      read();
+      const all = new Map(placed.map((each) => [idOf(book, each.mark), each]));
+      const times = new Set(placed.map(({ mark }) => mark.at));
+      const count = { added: 0, gone: 0, changed: 0 };
+      for (const other of others) {
+        const id = idOf(book, other);
+        const same = all.get(id);
+        if (same) {
+          if (!hasNewerNote(other, same.mark)) continue;
+          all.set(id, { ...same, mark: { ...same.mark, note: other.note, changed: other.changed } });
+          count.changed += 1;
+          continue;
+        }
+        let at = Math.min(other.at, Date.now());
+        while (times.has(at)) at += 1;
+        times.add(at);
+        const added = place({ ...other, id, at });
+        if ([...all.values()].some((each) => covers(each, added))) continue;
+        for (const [key, each] of all) if (covers(added, each)) all.delete(key);
+        all.set(id, added);
+        count.added += 1;
+        if (!added.isThere) count.gone += 1;
+      }
+      if (count.added || count.changed) save([...all.values()].map(({ mark }) => mark));
+      return count;
+    },
     areKept: () => areKept,
   };
 }
 
-function asMark({ at, kind, chapter, offset, words, note }: Record<string, unknown>): Mark {
+/** Whether the note of the first version of a mark takes the place of the other one. An empty one never does. */
+function hasNewerNote(one: Mark, other: Mark): boolean {
+  const isLater = (one.changed ?? one.at) > (other.changed ?? other.at);
+  return one.note.trim() !== "" && one.note !== other.note && (isLater || !other.note.trim());
+}
+
+/** Whether nothing is lost when only the first of two marks stays. */
+function covers(one: PlacedMark, other: PlacedMark): boolean {
+  const isAround = one.chapter === other.chapter && one.from <= other.from && one.to >= other.to;
+  const isSameKind = one.mark.kind === other.mark.kind && one.isThere && other.isThere;
+  return isSameKind && isAround && one.mark.note.includes(other.mark.note.trim());
+}
+
+function asMark({ at, id, changed, kind, chapter, offset, words, note }: Record<string, unknown>): Mark {
   return {
     at: Number(at) || 0,
+    id: text(id) || undefined,
+    changed: Number(changed) || undefined,
     kind: kind === "page" ? "page" : "words",
     chapter: text(chapter),
     offset: Number(offset) || 0,

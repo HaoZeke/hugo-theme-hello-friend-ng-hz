@@ -20,6 +20,8 @@ export interface Tab extends AnyTab {
   requests: string[];
   /** Why Chrome had not kept a page for the Back button. One entry for each time that it had to load it again. */
   reloads: string[];
+  /** What pages have asked in a dialog of the browser. The answer is always yes. */
+  questions: string[];
   /** Opens a path of the site and waits until the page has loaded, or is painted, or only until it has begun. */
   go(path: string, stage?: "loaded" | "painted" | "begun"): Promise<void>;
   /** Goes back one page. Use until() to wait for it. */
@@ -37,6 +39,10 @@ export interface Tab extends AnyTab {
   drag(from: Point, to: Point): Promise<void>;
   /** Puts a finger on a point of the window, moves it to the right by so many pixels, and lifts it. */
   swipe(from: Point, right: number): Promise<void>;
+  /** Clicks on what saves a file. Returns the name that the page gives it, and where the browser has put it. */
+  download(selector: string): Promise<{ name: string; path: string }>;
+  /** Clicks on what asks for a file, and chooses the one with this path. */
+  chooseFile(selector: string, path: string): Promise<void>;
   /** Changes the size of the window. */
   resize(width: number, height?: number): Promise<void>;
   /** Lets every request fail whose address matches one of the patterns. */
@@ -105,7 +111,7 @@ export async function startChrome(origin: string): Promise<Chrome> {
     (event, params, sessionId) => listeners.get(sessionId)?.(event, params),
   );
   return {
-    openTab: () => openTab(origin, send, listeners),
+    openTab: () => openTab(origin, send, listeners, profile),
     close: async () => {
       const exit = once(program, "exit");
       void send("Browser.close");
@@ -117,7 +123,12 @@ export async function startChrome(origin: string): Promise<Chrome> {
   };
 }
 
-async function openTab(origin: string, send: Send, listeners: Map<string | undefined, Listener>): Promise<Tab> {
+async function openTab(
+  origin: string,
+  send: Send,
+  listeners: Map<string | undefined, Listener>,
+  profile: string,
+): Promise<Tab> {
   const { browserContextId } = await send("Target.createBrowserContext");
   const { targetId } = await send("Target.createTarget", { url: "about:blank", browserContextId });
   const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
@@ -126,10 +137,21 @@ async function openTab(origin: string, send: Send, listeners: Map<string | undef
   const requests: string[] = [];
   const problems: string[] = [];
   const reloads: string[] = [];
-  let onLoad = (): void => {};
+  const questions: string[] = [];
+  const waiting = new Map<string, (params: Fields) => void>();
+  /** The next event with this name that is wanted. */
+  const next = (name: string, isWanted: (params: Fields) => boolean = () => true): Promise<Fields> =>
+    new Promise((resolve) => {
+      waiting.set(name, (params) => {
+        if (!isWanted(params)) return;
+        waiting.delete(name);
+        resolve(params);
+      });
+    });
   let onPause = (_requestId: string, _address: string): void => {};
-  listeners.set(sessionId, (event, { request, requestId, exceptionDetails, entry, notRestoredExplanations }) => {
-    if (event === "Page.loadEventFired") onLoad();
+  listeners.set(sessionId, (event, params) => {
+    waiting.get(event)?.(params);
+    const { request, requestId, exceptionDetails, entry, notRestoredExplanations } = params;
     if (event === "Fetch.requestPaused") onPause(requestId, request.url);
     if (event === "Network.requestWillBeSent") requests.push(request.url);
     if (event === "Runtime.exceptionThrown") {
@@ -139,6 +161,10 @@ async function openTab(origin: string, send: Send, listeners: Map<string | undef
     if (event === "Log.entryAdded" && entry.level === "error" && entry.source !== "network") problems.push(entry.text);
     if (event === "Page.backForwardCacheNotUsed") {
       reloads.push(notRestoredExplanations.map(({ reason }: Fields) => reason).join(", "));
+    }
+    if (event === "Page.javascriptDialogOpening") {
+      questions.push(params.message);
+      void call("Page.handleJavaScriptDialog", { accept: true });
     }
   });
   for (const domain of ["Page", "Network", "Runtime", "Log"]) await call(`${domain}.enable`);
@@ -156,6 +182,12 @@ async function openTab(origin: string, send: Send, listeners: Map<string | undef
   };
   const run: Tab["run"] = (code, ...args) => evaluate(`(${code})(...${JSON.stringify(args)})`);
   const until = waitIn(run);
+  const click = async (selector: string): Promise<void> => {
+    const point = await pointOn(run, selector);
+    for (const type of ["mousePressed", "mouseReleased"]) {
+      await call("Input.dispatchMouseEvent", { type, ...point, button: "left", clickCount: 1 });
+    }
+  };
 
   const hold = async (resourceType: "Font" | "Script", isHeld: (address: string) => boolean) => {
     const held: string[] = [];
@@ -180,6 +212,7 @@ async function openTab(origin: string, send: Send, listeners: Map<string | undef
     requests,
     problems,
     reloads,
+    questions,
     run,
     namesOf: async (role) => {
       const { nodes } = await call("Accessibility.getFullAXTree");
@@ -187,9 +220,7 @@ async function openTab(origin: string, send: Send, listeners: Map<string | undef
     },
     until,
     go: async (path, stage = "loaded") => {
-      const isLoaded = new Promise<void>((resolve) => {
-        onLoad = resolve;
-      });
+      const isLoaded = next("Page.loadEventFired");
       const { errorText } = await call("Page.navigate", { url: new URL(path, origin).href });
       if (errorText) throw new Error(`${path}: ${errorText}`);
       if (stage === "loaded") return isLoaded;
@@ -209,12 +240,7 @@ async function openTab(origin: string, send: Send, listeners: Map<string | undef
       await call("Input.dispatchKeyEvent", { type: "keyUp", ...event });
     },
     type: (text) => call("Input.insertText", { text }),
-    click: async (selector) => {
-      const point = await pointOn(run, selector);
-      for (const type of ["mousePressed", "mouseReleased"]) {
-        await call("Input.dispatchMouseEvent", { type, ...point, button: "left", clickCount: 1 });
-      }
-    },
+    click,
     hover: async (selector) => {
       await call("Input.dispatchMouseEvent", { type: "mouseMoved", ...(await pointOn(run, selector)) });
     },
@@ -236,6 +262,25 @@ async function openTab(origin: string, send: Send, listeners: Map<string | undef
       await touch("touchStart", { x, y });
       for (const share of right ? [0.25, 0.5, 0.75, 1] : []) await touch("touchMove", { x: x + share * right, y });
       await touch("touchEnd");
+    },
+    download: async (selector) => {
+      const downloadPath = mkdtempSync(join(profile, "downloads-"));
+      const settings = { behavior: "allowAndName", downloadPath, eventsEnabled: true };
+      await call("Browser.setDownloadBehavior", { ...settings, browserContextId });
+      const begin = next("Browser.downloadWillBegin");
+      const end = next("Browser.downloadProgress", ({ state }) => state !== "inProgress");
+      await click(selector);
+      const { guid, suggestedFilename: name } = await begin;
+      const { state } = await end;
+      if (state !== "completed") throw new Error(`The download of ${name} was ${state}`);
+      return { name, path: join(downloadPath, guid) };
+    },
+    chooseFile: async (selector, path) => {
+      await call("Page.setInterceptFileChooserDialog", { enabled: true });
+      const asked = next("Page.fileChooserOpened");
+      await click(selector);
+      const { backendNodeId } = await asked;
+      await call("DOM.setFileInputFiles", { files: [path], backendNodeId });
     },
     resize: (width, height = 800) =>
       call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false }),
