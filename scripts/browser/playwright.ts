@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { setTimeout as pause } from "node:timers/promises";
 import type { Browser, Route } from "playwright";
 import type { Tab as ChromeTab } from "./chrome.ts";
-import { type AnyTab, pointOn, waitIn } from "./driver.ts";
+import { type AnyTab, ONLY_REPORTED, pointOn, waitIn } from "./driver.ts";
 
 /** What a test can do with a tab of each browser. Chrome can also keep scripts back, add one, and more. */
 export type Tab = Omit<ChromeTab, "holdBooks" | "holdScripts" | "runScript" | "rolesAround" | "collectGarbage">;
@@ -23,7 +23,8 @@ const EXPECTED = /Failed to load|downloadable font|NetworkError|Cross-Origin Req
 const CHECKSUMS_OF_NOTHING = ["sha256", "sha384", "sha512"].map((name) => createHash(name).digest("base64"));
 
 const isExpected = (message: string): boolean =>
-  EXPECTED.test(message) || CHECKSUMS_OF_NOTHING.some((checksum) => message.includes(checksum));
+  [EXPECTED, ONLY_REPORTED].some((known) => known.test(message)) ||
+  CHECKSUMS_OF_NOTHING.some((checksum) => message.includes(checksum));
 
 /** A page hears of the mouse a little later than of a key, in milliseconds. */
 const DELAY = 60;

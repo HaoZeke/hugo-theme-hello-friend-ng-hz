@@ -35,6 +35,12 @@ export interface Point {
 export type Fields = any;
 export type Send = (method: string, params?: object, sessionId?: string) => Promise<Fields>;
 
+/**
+ * What browsers say about a policy that only reports, and blocks nothing. A site has it from the network in front of
+ * it, on some of its pages, when that keeps a list of the scripts.
+ */
+export const ONLY_REPORTED = /\(Report-Only policy\)|^\[Report Only\]/;
+
 /** How long something in the page can take, in milliseconds. R alone needs some seconds to start. */
 const PATIENCE = 20_000;
 
