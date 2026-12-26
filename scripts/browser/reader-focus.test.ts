@@ -315,6 +315,47 @@ test("the focus comes back from what opens over a menu or a footnote", async (t)
   await tab.until(hasFocus);
 });
 
+/** Gives the focus to what stands before a button, so that the Tab key leads to it, and keeps it for hasFocus(). */
+const focusBefore = (selector: string): void => {
+  const parts = [...document.querySelectorAll<HTMLElement>('a[href], button:enabled, summary, [tabindex="0"]')];
+  const seen = parts.filter((part) => part.checkVisibility());
+  const index = seen.findIndex((part) => part.matches(selector));
+  seen[index - 1]?.focus();
+  window.found = seen[index];
+};
+
+test("what opens has the ring of the focus after a key, and not after a click", async (t) => {
+  const tab = await openTab(t);
+  if (!(await findChapter(tab, () => true))) return skip(t, "book");
+  const isInside = (id: string): boolean => Boolean(document.activeElement?.closest(`#${id}`));
+  const findRing = (): string[] => {
+    const focused = document.activeElement ?? document.body;
+    return [getComputedStyle(focused).outlineStyle, focused.outerHTML.slice(0, 120)];
+  };
+  const expectRing = async (wanted: string, when: string): Promise<void> => {
+    const [ring, focused] = await tab.run(findRing);
+    assert.equal(ring, wanted, `${when}: ${focused}`);
+  };
+  for (const [button, id] of [
+    ['[popovertarget="reader-menu"]', "reader-menu"],
+    ['[popovertarget="reader-options"]', "reader-options"],
+    ['.reader__bar [aria-controls="reader-contents"]', "reader-contents"],
+  ] as const) {
+    await tab.click(button);
+    await tab.until(isInside, id);
+    await expectRing("none", `${id} after a click`);
+    await tab.press("Escape");
+    // Safari 17 leaves the ring away while the last focus that no script has moved came from a click.
+    await tab.run(focusBefore, button);
+    await tab.press("Tab");
+    assert.equal(await tab.run(hasFocus), true, button);
+    await tab.press("Enter");
+    await tab.until(isInside, id);
+    await expectRing("solid", `${id} after a key`);
+    await tab.press("Escape");
+  }
+});
+
 test("Escape brings the focus back from the options and from a footnote when nothing in them has it", async (t) => {
   const tab = await openTab(t);
   if (!(await findChapter(tab, () => tab.run(isThere, NUMBER)))) return skip(t, "chapter with a footnote");
