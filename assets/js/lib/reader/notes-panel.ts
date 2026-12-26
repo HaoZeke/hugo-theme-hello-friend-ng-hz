@@ -114,6 +114,7 @@ export function mountNotes(
       const entry = entries.find((each) => each.at === at);
       if (!entry) return;
       const { item, field } = entry;
+      revealIn(panel, list); // In a low window, the panel scrolls too.
       revealIn(list, item);
       field.focus({ preventScroll: true });
       field.setSelectionRange(field.value.length, field.value.length);

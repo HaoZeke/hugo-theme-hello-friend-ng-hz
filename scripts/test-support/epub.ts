@@ -2,26 +2,44 @@
 
 import { deflateRawSync } from "node:zlib";
 
-/** The signature of the list of all files, which follows the last one. */
-const LIST = 0x02014b50;
+/** An archive that was written as a stream has the size of a file behind it, and not before it. */
+export const SIZE_FOLLOWS = 0b1000;
 
 /** An archive with these files, in their order. */
-export function zip(files: Record<string, string>, { flags = 0, method = 8 } = {}): Uint8Array<ArrayBuffer> {
-  const parts: Uint8Array[] = [];
+export function zip(
+  files: Record<string, string>,
+  { flags = 0, method = 8, comment = "" } = {},
+): Uint8Array<ArrayBuffer> {
+  const parts: Buffer[] = [];
+  const list: Buffer[] = [];
+  let length = 0;
   for (const [name, content] of Object.entries(files)) {
     const isStored = name === "mimetype";
+    const isStream = Boolean(flags & SIZE_FOLLOWS);
     const data = isStored ? Buffer.from(content) : deflateRawSync(content);
     const header = Buffer.alloc(30);
     header.writeUInt32LE(0x04034b50, 0);
     header.writeUInt16LE(flags, 6);
     header.writeUInt16LE(isStored ? 0 : method, 8);
-    header.writeUInt32LE(data.length, 18);
+    header.writeUInt32LE(isStream ? 0 : data.length, 18);
     header.writeUInt16LE(Buffer.byteLength(name), 26);
-    parts.push(header, Buffer.from(name), data);
+    const entry = Buffer.alloc(46);
+    entry.writeUInt32LE(0x02014b50, 0);
+    entry.writeUInt16LE(flags, 8);
+    entry.writeUInt16LE(isStored ? 0 : method, 10);
+    entry.writeUInt32LE(data.length, 20);
+    entry.writeUInt16LE(Buffer.byteLength(name), 28);
+    entry.writeUInt32LE(length, 42);
+    list.push(entry, Buffer.from(name));
+    const file = Buffer.concat([header, Buffer.from(name), data, Buffer.alloc(isStream ? 16 : 0)]);
+    parts.push(file);
+    length += file.length;
   }
-  const list = Buffer.alloc(46);
-  list.writeUInt32LE(LIST, 0);
-  return new Uint8Array(Buffer.concat([...parts, list]));
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(parts.length, 10);
+  end.writeUInt32LE(length, 16);
+  return new Uint8Array(Buffer.concat([...parts, ...list, end, Buffer.from(comment)]));
 }
 
 export interface TestChapter {
@@ -50,6 +68,7 @@ export function bookFiles(title: string, chapters: TestChapter[], images: string
     "OEBPS/content.opf": `<?xml version="1.0" encoding="UTF-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="pub-id">
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:identifier id="pub-id">urn:example:${title.length}</dc:identifier>
     <dc:title>${title}</dc:title>
     <dc:creator>Ada Example</dc:creator>
     <dc:creator>Ben Example</dc:creator>

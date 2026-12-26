@@ -41,7 +41,7 @@ export function mountPanels(frame: HTMLElement, covered: HTMLElement[], onChange
     show(id);
     onChange(id);
     const panel = byId(id);
-    const field = panel?.querySelector("input");
+    const field = panel?.querySelector<HTMLInputElement>('input[type="search"]');
     (field ?? panel?.querySelector<HTMLElement>("[aria-current]") ?? panel)?.focus();
     field?.select(); // The next letter takes the place of the last search.
   };

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { asMarkdown } from "../assets/js/lib/reader/markdown.ts";
-import { keepMarks, type Mark } from "../assets/js/lib/reader/marks.ts";
+import { idOf, keepMarks, type Mark, type Marks } from "../assets/js/lib/reader/marks.ts";
 import type { TestChapter } from "./test-support/epub.ts";
 import { answerFetches } from "./test-support/network.ts";
 import { click, expectElement, find, openPage, press, settle, textsOf, type } from "./test-support/page.ts";
@@ -98,6 +98,76 @@ test("nothing that was marked in another tab is lost", (t) => {
   there.marks.remove([sun]);
   here.marks.write(sun, "The note that I am writing");
   assert.deepEqual(here.marks.list().map(({ mark }) => mark.note), ["The note that I am writing", ""]);
+});
+
+/** The marks as a file has them, where each one has its name. */
+const filed = (marks: Marks): Mark[] => marks.list().map(({ mark }) => ({ ...mark, id: idOf("physics", mark) }));
+
+/** A mark in the first chapter from a file. */
+const fromFile = (words: string, mark: Partial<Mark> = {}): Mark => ({
+  at: 1,
+  id: `urn:example:${words}`,
+  kind: "words",
+  chapter: "heat",
+  offset: 0,
+  words,
+  note: "",
+  ...mark,
+});
+
+test("the marks of a file are added once, and keep their names and times", (t) => {
+  openPage(t, "");
+  const there = openMarks();
+  there.highlight(1, "the moon");
+  there.marks.bookmark(0, 5);
+  const others = filed(there.marks).map((mark) => ({ ...mark, at: mark.at - 1000 })); // No two have the same time.
+
+  openPage(t, "");
+  const { marks, highlight, quotes, state } = openMarks();
+  highlight(0, "the sun");
+  assert.deepEqual(marks.merge(others), { added: 2, gone: 0, changed: 0 });
+  assert.deepEqual(quotes(), ["0: The heat of the sun. It is warm.", "0: the sun", "1: the moon"]);
+  assert.deepEqual(marks.merge(others), { added: 0, gone: 0, changed: 0 });
+  assert.equal(state.changes, 2, "a file with nothing new changes nothing");
+  assert.deepEqual(filed(openMarks().marks).filter(({ words }) => words !== "the sun"), others);
+});
+
+test("of two versions of a note the newer one stays, and an empty one takes no text away", (t) => {
+  openPage(t, "");
+  const { marks, highlight } = openMarks();
+  const sun = highlight(0, "the sun");
+  const noteAfter = (note: string, changed: number): string[] => {
+    marks.merge([{ ...sun, id: idOf("physics", sun), note, changed }]);
+    return marks.list().map(({ mark }) => mark.note);
+  };
+  assert.deepEqual(noteAfter("From a file", 1), ["From a file"], "there was no note");
+  marks.write(sun, "Mine");
+  assert.deepEqual(noteAfter("Older", 1), ["Mine"]);
+  assert.deepEqual(noteAfter(" ", Date.now() + 1000), ["Mine"]);
+  assert.deepEqual(noteAfter("Newer", Date.now() + 1000), ["Newer"]);
+});
+
+test("a mark from a file that says no more than another one is not added", (t) => {
+  openPage(t, "");
+  const { marks, highlight, quotes } = openMarks();
+  highlight(0, "heat of the sun");
+  assert.equal(marks.merge([fromFile("the sun")]).added, 0);
+  assert.equal(marks.merge([fromFile("The heat of the sun")]).added, 1);
+  assert.deepEqual(quotes(), ["0: The heat of the sun"], "the longer one takes its place");
+  assert.equal(marks.merge([fromFile("the sun", { note: "About the sun" })]).added, 1);
+  assert.deepEqual(quotes(), ["0: The heat of the sun", "0: the sun"], "no note is lost");
+  assert.deepEqual(marks.merge([fromFile("It burns", { chapter: "fire" })]), { added: 1, gone: 1, changed: 0 });
+});
+
+test("no two marks have the same time, and none is from the future", (t) => {
+  openPage(t, "");
+  const { marks } = openMarks();
+  const later = Date.now() + 1_000_000;
+  marks.merge([fromFile("sun"), fromFile("warm"), fromFile("Heat", { at: later }), fromFile("heat", { at: later })]);
+  const times = marks.list().map(({ mark }) => mark.at).sort((one, other) => one - other);
+  assert.deepEqual(times.slice(0, 2), [1, 2]);
+  assert.equal(new Set(times).size, 4);
+  assert.ok(times.every((at) => at <= Date.now() + 1));
 });
 
 test("a browser that keeps nothing has the marks until the page is left", (t) => {

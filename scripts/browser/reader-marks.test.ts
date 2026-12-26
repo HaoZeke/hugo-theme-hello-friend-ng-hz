@@ -1,0 +1,285 @@
+// What has a color in the text of a book: the words that the reader marks, with the file that takes his notes to
+// another device, and those that a voice says.
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { Tab } from "./playwright.ts";
+import {
+  addVoices,
+  books,
+  expectNoProblems,
+  findChapter,
+  findPlace,
+  keepLetter,
+  openBook,
+  openTab,
+  scrollText,
+  selectWords,
+  settle,
+} from "./reader-page.ts";
+import { skip } from "./site.ts";
+
+/** Whether the buttons beside the selected words are whole in the window, and leave the words free. */
+const areButtonsFree = (): boolean => {
+  const buttons = document.querySelector("[data-reader-marker]")?.getBoundingClientRect();
+  const words = getSelection()?.getRangeAt(0).getBoundingClientRect();
+  if (!buttons || !words) return false;
+  const isInWindow =
+    buttons.left >= 0 && buttons.top >= 0 && buttons.right <= innerWidth && buttons.bottom <= innerHeight;
+  return isInWindow && (buttons.top >= words.bottom || buttons.bottom <= words.top);
+};
+
+/** The highlighted words of a chapter that have this color, and whether the first of them are in view. */
+const findHighlights = (name: string): { words: string[]; isInView: boolean } => {
+  const ranges = [...(CSS.highlights.get(name) ?? [])] as Range[];
+  return { words: ranges.map(String), isInView: window.isInView(ranges[0]) };
+};
+
+test("selected words can be highlighted, and have their color at the next visit", async (t) => {
+  for (const isScrolled of [false, true]) {
+    const tab = await openTab(t);
+    const book = await findChapter(tab, ({ pages }) => pages > 3);
+    if (!book) return skip(t, "chapter of several pages");
+    if (isScrolled) await scrollText(tab);
+    else await tab.press("ArrowRight");
+    const words = await selectWords(tab);
+    assert.equal(await tab.run(areButtonsFree), true);
+    await tab.click("[data-reader-highlight]");
+    const wanted = { words: [words], isInView: true };
+    assert.deepEqual(await tab.run(findHighlights, "reader-mark"), wanted);
+    assert.equal(await tab.run(() => document.querySelector("[data-reader-marker]")?.checkVisibility()), false);
+
+    await openBook(tab, book.name);
+    assert.deepEqual(await tab.run(findHighlights, "reader-mark"), wanted);
+  }
+});
+
+test("the words stay in view while the reader writes about them, and the list leads back to them", async (t) => {
+  for (const width of [1280, 390]) {
+    const tab = await openTab(t, width);
+    const book = await findChapter(tab, ({ chapter, chapters, pages }) => chapter < chapters && pages > 3);
+    if (!book) return skip(t, "book with several chapters");
+    await tab.press("ArrowRight");
+    await tab.press("ArrowRight");
+    const words = await selectWords(tab);
+    await tab.press("a");
+    await tab.type("I have read this.");
+    await tab.run(settle);
+    const wanted = { words: [words], isInView: true };
+    assert.deepEqual(await tab.run(findHighlights, "reader-note"), wanted, `${width} px, beside or below the notes`);
+    await tab.press("Escape");
+    await tab.run(settle);
+    assert.deepEqual(await tab.run(findHighlights, "reader-note"), wanted, `${width} px, without them`);
+    assert.equal(await tab.run(() => document.querySelector("#reader-notes")?.checkVisibility()), false);
+
+    await tab.press("n");
+    assert.equal((await tab.run(findPlace)).chapter, book.chapter + 1);
+    const next = await tab.run(() => document.querySelector("[data-reader-chapter]")?.textContent ?? "");
+    await tab.press("m");
+    const notes = await tab.run(() => [...document.querySelectorAll("textarea")].map(({ value }) => value));
+    assert.deepEqual(notes, ["I have read this."]);
+    await tab.click(".reader__mark .reader__match");
+    await tab.run(settle);
+    assert.deepEqual(await tab.run(findHighlights, "reader-note"), wanted, `${width} px, from the list`);
+    await tab.back();
+    await tab.until((title) => document.querySelector("[data-reader-chapter]")?.textContent === title, next);
+  }
+});
+
+test("a bookmark belongs to its page, and leads back to it", async (t) => {
+  const tab = await openTab(t);
+  if (!(await findChapter(tab, ({ pages }) => pages > 3))) return skip(t, "chapter of several pages");
+  const isBookmarked = (): boolean =>
+    document.querySelector("[data-reader-bookmark]")?.getAttribute("aria-pressed") === "true";
+  await tab.press("ArrowRight");
+  const words = await tab.run(keepLetter);
+  assert.equal(await tab.run(isBookmarked), false);
+  await tab.press("b");
+  assert.equal(await tab.run(isBookmarked), true);
+  await tab.press("ArrowRight");
+  assert.equal(await tab.run(isBookmarked), false);
+
+  await tab.press("m");
+  await tab.click(".reader__mark .reader__match");
+  await tab.run(settle);
+  assert.equal(await tab.run(() => window.isInView(window.letter)), true, `"${words}" beside the notes`);
+  assert.equal(await tab.run(isBookmarked), true);
+  await tab.press("m");
+  await tab.run(settle);
+  assert.equal(await tab.run(() => window.isInView(window.letter)), true, `"${words}" without them`);
+  assert.equal(await tab.run(isBookmarked), true);
+});
+
+/** Opens the notes, and what takes them to another device. */
+async function openTransfer(tab: Tab): Promise<void> {
+  await tab.press("m");
+  await tab.click(".reader__transfer summary");
+}
+
+/** Opens a file with notes, and waits until the page says what has come of it. */
+async function openNotesFile(tab: Tab, path: string): Promise<string> {
+  await openTransfer(tab);
+  await tab.chooseFile("[data-reader-open]", path);
+  await tab.until(() => Boolean(document.querySelector("[data-reader-filed]")?.textContent));
+  return tab.run(() => document.querySelector("[data-reader-filed]")?.textContent ?? "");
+}
+
+/** Whether an element is in the part of the notes that can be seen. */
+const isInNotes = (selector: string): boolean => {
+  const box = document.querySelector(selector)?.getBoundingClientRect();
+  const notes = document.querySelector("#reader-notes")?.getBoundingClientRect();
+  return Boolean(box?.height && notes && box.top >= notes.top && box.bottom <= notes.bottom);
+};
+
+/** Whether these words begin in view, at one of the places where the chapter has them. */
+const areInView = (words: string): boolean => {
+  const texts = document.createTreeWalker(
+    document.querySelector("[data-reader-text]") ?? document.body,
+    NodeFilter.SHOW_TEXT,
+  );
+  const letter = document.createRange();
+  while (texts.nextNode()) {
+    const { data } = texts.currentNode as Text;
+    for (let at = data.indexOf(words); at >= 0; at = data.indexOf(words, at + 1)) {
+      letter.setStart(texts.currentNode, at);
+      letter.setEnd(texts.currentNode, at + 1);
+      if (window.isInView(letter)) return true;
+    }
+  }
+  return false;
+};
+
+test("the notes and the place in a book go to another device in a file", async (t) => {
+  const here = await openTab(t);
+  const book = await findChapter(here, ({ pages }) => pages > 3);
+  if (!book) return skip(t, "chapter of several pages");
+  await here.press("ArrowRight");
+  const words = await selectWords(here);
+  await here.press("a");
+  await here.type("I have read this.");
+  await here.press("Escape");
+  await here.press("ArrowRight");
+  await here.press("b");
+  const place = await here.run(keepLetter);
+  await openTransfer(here);
+  const { name, path } = await here.download("[data-reader-save]");
+  assert.match(name, /\.annotations$/);
+
+  for (const [width, height] of [[1280, 800], [667, 375]] as const) {
+    const there = await openTab(t, width, height);
+    await openBook(there, book.name);
+    assert.equal(await openNotesFile(there, path), "2 marks added.");
+    await there.until(isInNotes, "[data-reader-there]");
+    const notes = await there.run(() => [...document.querySelectorAll("textarea")].map(({ value }) => value));
+    assert.deepEqual(notes, ["I have read this.", ""]);
+    await there.click("[data-reader-there]");
+    await there.run(settle);
+    assert.equal((await there.run(findPlace)).chapter, book.chapter);
+    assert.equal(await there.run(areInView, place), true, `"${place}" at ${width} px`);
+    assert.deepEqual((await there.run(findHighlights, "reader-note")).words, [words]);
+    assert.deepEqual(there.questions, []);
+  }
+
+  const other = books.find((each) => each.name !== book.name);
+  if (!other) return;
+  const elsewhere = await openTab(t);
+  await openBook(elsewhere, other.name);
+  assert.match(await openNotesFile(elsewhere, path), /^2 marks added\./);
+  assert.equal(elsewhere.questions.length, 1);
+  assert.ok(elsewhere.questions[0]?.includes(book.title), elsewhere.questions[0]);
+});
+
+/**
+ * Lets a voice say everything from the page in view to the end of the book, as fast as the page can
+ * follow. Returns how many sentences that are, and which of them began or ended out of view.
+ */
+const sayAll = async (): Promise<{ count: number; hidden: string[] }> => {
+  const spoken: SpeechSynthesisUtterance[] = [];
+  SpeechSynthesis.prototype.speak = (utterance) => void spoken.push(utterance);
+  document.querySelector<HTMLElement>("[data-reader-aloud]")?.click();
+  const view = document.querySelector("[data-reader-view]");
+  const placeOfView = (): string => `${view?.scrollLeft} ${window.scrollY}`;
+  const isShown = (name: string): boolean => {
+    const [part] = [...(CSS.highlights.get(name) ?? [])] as Range[];
+    return window.isInView(part);
+  };
+  /**
+   * Waits until the browser is about to draw the page. What a frame calls runs before that: formulas can
+   * have moved the text then, and the reader puts it back when the page has its new size.
+   */
+  const drawn = (): Promise<void> =>
+    new Promise((resolve) => {
+      const sizes = new ResizeObserver(() => {
+        sizes.disconnect();
+        resolve();
+      });
+      sizes.observe(document.body);
+    });
+
+  const hidden: string[] = [];
+  let place = placeOfView();
+  const finish = async (utterance: SpeechSynthesisUtterance): Promise<void> => {
+    const { text } = utterance;
+    const say = (type: string, more: Partial<SpeechSynthesisEventInit> = {}): void =>
+      void utterance.dispatchEvent(new SpeechSynthesisEvent(type, { utterance, ...more }));
+    say("start");
+    if (!isShown("reader-spoken")) hidden.push(`the start of "${text}"`);
+    const lastWord = text.search(/\S+$/);
+    say("boundary", { name: "word", charIndex: lastWord, charLength: text.length - lastWord });
+    if (place !== placeOfView()) {
+      place = placeOfView();
+      // The browser tells the page that it has moved with the next frame.
+      for (let frame = 0; frame < 2; frame += 1) await new Promise(requestAnimationFrame);
+      await drawn();
+    }
+    if (!isShown("reader-spoken-word")) hidden.push(`the end of "${text}"`);
+    say("end");
+  };
+  let count = 0;
+  for (let next = spoken.shift(); next; next = spoken.shift()) {
+    count += 1;
+    await finish(next);
+  }
+  return { count, hidden };
+};
+
+test("a voice reads every book to its end, and the page shows what it says", async (t) => {
+  if (!books.length) return skip(t, "book to read");
+  const listen = async (width: number, flow: "pages" | "scroll"): Promise<string[]> => {
+    const tab = await openTab(t, width);
+    await tab.go("/read/");
+    await tab.run((choices) => localStorage.setItem("hf-reader", choices), JSON.stringify({ flow }));
+    const findings: string[] = [];
+    for (const { name, title } of books) {
+      await openBook(tab, name);
+      await tab.run(addVoices);
+      const { count, hidden } = await tab.run(sayAll);
+      const { chapter, chapters } = await tab.run(findPlace);
+      if (chapter !== chapters || count <= chapters) hidden.push(`the end is chapter ${chapter} after ${count} sentences`);
+      findings.push(...hidden.map((words) => `${width} px, ${flow}, ${title}: ${words}`));
+      t.diagnostic(`${width} px, ${flow}, ${title}: ${count} sentences`);
+    }
+    return findings;
+  };
+  const findings = await Promise.all([listen(1280, "pages"), listen(390, "pages"), listen(390, "scroll")]);
+  assert.deepEqual(findings.flat(), []);
+});
+
+test("on a phone, the menu opens the controls of the voice, and the sentence stays in view above them", async (t) => {
+  const [book] = books;
+  if (!book) return skip(t, "book to read");
+  const tab = await openTab(t, 390, 844);
+  await openBook(tab, book.name);
+  await tab.run(addVoices);
+  await tab.press("ArrowRight");
+  await tab.click('[popovertarget="reader-menu"]');
+  await tab.click("#reader-menu [data-reader-aloud]");
+  assert.equal(await tab.run(() => document.activeElement?.matches("[data-reader-play]")), true);
+  await tab.run(settle);
+  assert.equal((await tab.run(findHighlights, "reader-spoken")).isInView, true);
+  await tab.click("[data-reader-stop]");
+  assert.equal(await tab.run(() => document.querySelector("[data-reader-voice]")?.checkVisibility()), false);
+  assert.deepEqual((await tab.run(findHighlights, "reader-spoken")).words, []);
+});
+
+expectNoProblems();
