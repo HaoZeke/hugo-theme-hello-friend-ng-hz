@@ -18,6 +18,8 @@ declare global {
     isInView(place?: Range | Element | null): boolean;
     /** The letter that keepLetter() has found. */
     letter?: Range;
+    /** Selects the next place with these words, as the search of the browser does. */
+    find(words: string): boolean;
   }
 }
 
@@ -225,7 +227,7 @@ export const chooseSize = (size: number): void => {
 };
 
 /** Three words that stand side by side in view, and the points of the window where they begin and end. */
-const findWords = (): { words: string; from: Point; to: Point } => {
+export const findWords = (): { words: string; from: Point; to: Point } => {
   const texts = document.createTreeWalker(
     document.querySelector("[data-reader-text] .chapter-body") ?? document.body,
     NodeFilter.SHOW_TEXT,

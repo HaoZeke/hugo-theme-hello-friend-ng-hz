@@ -37,8 +37,11 @@ export interface Tab extends AnyTab {
   hover(selector: string): Promise<void>;
   /** Turns the wheel of the mouse over an element, down by so many pixels. */
   wheel(selector: string, down: number): Promise<void>;
-  /** Presses the button of the mouse on one point of the window and lets it go on another, as for selecting text. */
-  drag(from: Point, to: Point): Promise<void>;
+  /**
+   * Presses the button of the mouse on one point of the window and lets it go on another, as for selecting text.
+   * It gets there in a few steps: Safari scrolls what the first one is over. `whileHeld` runs before it lets go.
+   */
+  drag(from: Point, to: Point, whileHeld?: () => Promise<void>): Promise<void>;
   /** Puts a finger on a point of the window, moves it to the right by so many pixels, and lifts it. */
   swipe(from: Point, right: number): Promise<void>;
   /** Clicks on what saves a file. Returns the name that the page gives it, and where the browser has put it. */
@@ -259,12 +262,15 @@ async function openTab(
       const point = await pointOn(run, selector);
       await call("Input.dispatchMouseEvent", { type: "mouseWheel", ...point, deltaX: 0, deltaY: down });
     },
-    drag: async (from, to) => {
-      const mouse = (type: string, point: Point, buttons: number): Promise<void> =>
-        call("Input.dispatchMouseEvent", { type, ...point, button: "left", buttons, clickCount: 1 });
-      await mouse("mousePressed", from, 1);
-      await mouse("mouseMoved", to, 1);
-      await mouse("mouseReleased", to, 0);
+    drag: async (from, to, whileHeld) => {
+      const mouse = (type: string, share: number, buttons: number): Promise<void> => {
+        const point = { x: from.x + share * (to.x - from.x), y: from.y + share * (to.y - from.y) };
+        return call("Input.dispatchMouseEvent", { type, ...point, button: "left", buttons, clickCount: 1 });
+      };
+      await mouse("mousePressed", 0, 1);
+      for (const share of [0.25, 0.5, 0.75, 1]) await mouse("mouseMoved", share, 1);
+      await whileHeld?.();
+      await mouse("mouseReleased", 1, 0);
     },
     swipe: async ({ x, y }, right) => {
       const touch = (type: string, ...touchPoints: Point[]): Promise<void> =>

@@ -106,10 +106,11 @@ async function openTab(origin: string, browser: Browser, serviceWorkers: "allow"
       await page.mouse.move(x, y);
       await page.mouse.wheel(0, down);
     },
-    drag: async (from, to) => {
+    drag: async (from, to, whileHeld) => {
       await page.mouse.move(from.x, from.y);
       await page.mouse.down();
-      await page.mouse.move(to.x, to.y);
+      await page.mouse.move(to.x, to.y, { steps: 4 });
+      await whileHeld?.();
       await page.mouse.up();
       await pause(DELAY);
     },

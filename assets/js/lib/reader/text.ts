@@ -13,7 +13,7 @@ const PICTURE = "\uFFFC"; // The sign of Unicode for an object that stands in a 
 const LEFT_OUT =
   "button, .footnote-ref, .footnote-backref, .chapter-meta, .ln, .lnt, .code-block__header, .screen-reader-text";
 /** What scrolls in a box of its own when it is too wide for the page. */
-const SCROLLS = ".table-scroll, .lntable";
+export const SCROLLS = ".table-scroll, .lntable";
 
 /** The part of the text that is in one node: a text node, a picture or a formula. */
 export interface Piece {
