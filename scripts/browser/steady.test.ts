@@ -338,7 +338,8 @@ test("the fonts that stand in for others are loaded only for characters that the
 });
 
 test("the header works while MathJax and the scripts of other hosts have not come", async (t) => {
-  const link = await site.postWith(/<script\b[^>]*\ssrc="?(?:https:|[^\s>]*\/tex-chtml\.js)/);
+  // A script in a template waits for the reader, and nothing waits for it.
+  const link = await site.postWith(/(?<!<template[^>]*>)<script\b[^>]*\ssrc="?(?:https:|[^\s>]*\/tex-chtml\.js)/);
   if (!link) return skip(t, "article with MathJax");
   const tab = await openTab(t, 380);
   await tab.holdScripts((address) => !address.startsWith(site.origin) || address.endsWith("/tex-chtml.js"));

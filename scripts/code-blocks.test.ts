@@ -139,13 +139,17 @@ test("a long block is folded, and the button after it opens and closes it", asyn
   const [button] = foldButtons() as [HTMLElement];
   const [part] = partsBelow("#wrapped") as [HTMLElement];
   const state = () => [button.textContent, button.getAttribute("aria-expanded"), wrapped.dataset.folded, part.hidden];
+  const linesKept = (): string => wrapped.style.getPropertyValue("--code-lines");
   assert.equal(button.getAttribute("aria-controls"), "wrapped");
   assert.equal(button.getAttribute("aria-label"), "Expand code, code example 1");
   assert.deepEqual(state(), ["Expand code", "false", "", true]);
+  assert.equal(linesKept(), "13", "the room that the block has while it is far from the view");
   click(button);
   assert.deepEqual(state(), ["Collapse code", "true", undefined, false]);
+  assert.equal(linesKept(), "", "the block has the lines that the template has counted");
   click(button);
   assert.deepEqual(state(), ["Expand code", "false", "", true]);
+  assert.equal(linesKept(), "13");
 });
 
 test("the block comes back into view when it is closed, together with its header bar", async (t) => {

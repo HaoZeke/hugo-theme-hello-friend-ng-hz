@@ -4,6 +4,7 @@ date: 2026-12-15
 description: "A tour of typography, cascade layers, callouts, Chroma syntax highlighting, MathJax, responsive tables, footnotes, reproducible code panels, and BibTeX citations."
 toc: true
 math: true
+comments: true
 series: ["Getting Started"]
 tags: ["hugo", "css", "tex", "cpp"]
 categories: ["Showcase"]

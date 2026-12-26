@@ -29,6 +29,13 @@ const isExpected = (message: string): boolean =>
 /** A page hears of the mouse a little later than of a key, in milliseconds. */
 const DELAY = 60;
 
+/**
+ * The browsers ask this proxy for everything that is not of the site, and nobody listens there. So the tests do not
+ * depend on other services, and visits are not counted anywhere. Playwright could also hold each request back and
+ * look at its address, but an old WebKit loses one in 500 pages then.
+ */
+const NOWHERE = "http://127.0.0.1:9";
+
 /** Starts "firefox" or "webkit" for one site. The tests see no request that a service worker answers. */
 export async function startEngine(
   name: string,
@@ -37,15 +44,12 @@ export async function startEngine(
 ): Promise<Engine> {
   const engines = await import("playwright"); // The tests in Chrome do without it.
   if (name !== "firefox" && name !== "webkit") throw new Error(`The tests know no engine with the name ${name}`);
-  const browser = await engines[name].launch();
+  const browser = await engines[name].launch({ proxy: { server: NOWHERE, bypass: new URL(origin).hostname } });
   return { openTab: () => openTab(origin, browser, serviceWorkers), close: () => browser.close() };
 }
 
 async function openTab(origin: string, browser: Browser, serviceWorkers: "allow" | "block"): Promise<Tab> {
   const context = await browser.newContext({ hasTouch: true, serviceWorkers });
-  // Nothing but the site can be reached. The tests do not depend on other services, and visits are not
-  // counted anywhere.
-  await context.route((url) => url.protocol.startsWith("http") && url.origin !== origin, (route) => route.abort());
   // While one page fades into the next, a picture of both lies over them and takes the clicks.
   await context.addInitScript(() => {
     window.addEventListener("pagereveal", ({ viewTransition }) => {
@@ -165,8 +169,8 @@ async function openTab(origin: string, browser: Browser, serviceWorkers: "allow"
     holdFonts: async () => {
       const held: Route[] = [];
       let isHolding = true;
-      // The rule for other hosts comes after this one. The page can have given the request up by then.
-      const letGo = (route: Route): Promise<void> => route.fallback().catch(() => {});
+      // The page can have given the request up by then.
+      const letGo = (route: Route): Promise<void> => route.continue().catch(() => {});
       await page.route("**/*.woff2", (route) => {
         if (isHolding) held.push(route);
         else void letGo(route);

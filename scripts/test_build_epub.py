@@ -1249,6 +1249,18 @@ class TestBuildEpub(unittest.TestCase):
             ["".join(el.itertext()) for el in chapter][1:], ["Pixi", "pixi add numpy", "uv", "uv add numpy"]
         )
 
+    def test_a_listing_does_not_have_the_size_that_web_pages_use(self) -> None:
+        size = "--code-lines: 2; --code-columns: 8; --code-visibility: auto"
+        listing = '<div class="highlight"><pre><code>pixi add\nnumpy</code></pre></div>'
+        chapter = self._chapter(
+            f'<div class="code-block" data-lang="sh" style="{size}">{listing}</div>'
+            f'<div class="code-block" style="{size}; color: red">{listing}</div>'
+        )
+        self.assertEqual(
+            [block.attrib for block in chapter],
+            [{"class": "code-block", "data-lang": "sh"}, {"class": "code-block", "style": "color: red"}],
+        )
+
     def test_unknown_tag_names_keep_their_content(self) -> None:
         self.assertEqual("".join(self._chapter("<p>Mail <o:p>me</o:p> now</p>").itertext()), "Mail me now")
 

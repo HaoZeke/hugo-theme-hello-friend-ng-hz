@@ -25,6 +25,7 @@
   {{- $res := false -}}
   {{- $fromPageBundle := false -}}
   {{- $staticSrc := "" -}}
+  {{- $staticPath := "" -}}
   {{- $baseTrim := strings.TrimSuffix "/" ("" | relURL) -}}
   {{- with try (urls.Parse $rawSrc) -}}
     {{- if not .Err -}}
@@ -59,6 +60,7 @@
           {{- end -}}
           {{- $srcReplaced = true -}}
         {{- else if hasPrefix $u.Path "/" -}}
+          {{- $staticPath = $lookupPath -}}
           {{- if $hasBasePrefix -}}
             {{- $src = $u.EscapedPath -}}
           {{- else -}}
@@ -124,6 +126,8 @@
       {{- $size = dict "width" $resWidth "height" $resHeight -}}
     {{- else if and $res (eq $res.MediaType.Type "image/svg+xml") -}}
       {{- $size = partial "svg-size.html" $res.Content -}}
+    {{- else if $staticPath -}}
+      {{- $size = partial "image-size.html" $staticPath -}}
     {{- end -}}
   {{- end -}}
   {{- $fluid := $size.fluid -}}

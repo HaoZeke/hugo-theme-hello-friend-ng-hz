@@ -6,6 +6,7 @@
   {{- $theme := $cfg.theme -}}
   {{- $locale := $cfg.locale -}}
   {{- $mode := $cfg.mode -}}
+  {{- $isLazy := eq $cfg.loading "lazy" -}}
   {{- $version := $cfg.version -}}
   {{- $font := $cfg.font -}}
   {{- $size := $cfg.size -}}
@@ -124,6 +125,7 @@
   data-version="{{ $version }}" data-pagefind-ignore>
   <noscript><p class="ttech-comments__noscript">Comments require JavaScript. <a href="{{ $exportHTML }}" target="_blank" rel="noopener noreferrer">View discussion archive</a>.</p></noscript>
 </div>
+{{ if $isLazy }}<template data-when-near>{{ end -}}
 <script async src="{{ $widgetSrc }}"{{ with $integrity }} integrity="{{ . }}"{{ end }} crossorigin="anonymous" referrerpolicy="strict-origin-when-cross-origin"
   data-site="{{ $siteID }}"
   data-page="{{ $pageURL }}"
@@ -133,6 +135,7 @@
   {{- with $size }} data-size="{{ . }}"{{ end -}}
   {{- with $canvas }} data-canvas="{{ . }}"{{ end }}
   data-version="{{ $version }}"></script>
+      {{- if $isLazy }}</template>{{ end -}}
       {{- end -}}
 
       {{- if or $exports $rss }}

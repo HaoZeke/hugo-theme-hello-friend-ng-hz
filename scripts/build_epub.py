@@ -117,6 +117,8 @@ YOUTUBE_EMBED_RE = re.compile(
 CSS_PART_RE = re.compile(r"""(?:url\((?:"[^"]*"|'[^']*'|[^)"'])*\)|"[^"]*"|'[^']*'|[^;{}])+[;{}]?|[;{}]""", re.I)
 # What loads a file. url(#id) stays inside the page, and a data: URL brings the file along.
 CSS_LOAD_RE = re.compile(r"""@import\b|\burl\((?!\s*["']?(?:#|data:))""", re.I)
+# The size of a listing. With it, a web page leaves out the words that are far from the view.
+CODE_SIZE_RE = re.compile(r"--code-(?:lines|columns|visibility)\s*:[^;]*;?\s*")
 
 XHTML_NS = "http://www.w3.org/1999/xhtml"
 XML_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9._:-]*$")
@@ -882,7 +884,7 @@ def _book_attrs(node: Node) -> list[tuple[str, str | None]]:
             if width and k == "width":
                 styles.insert(0, f"width: {width[1]}{width[2] or 'px'}")
         elif k == "style":
-            styles.append(_local_css(value or ""))
+            styles.append(_local_css(CODE_SIZE_RE.sub("", value or "")))
         elif k == "name":
             # Only a map still has a name. <a name> is an old way to write an id.
             if node.tag == "map" or (node.tag == "a" and not node.has_attr("id")):

@@ -24,6 +24,17 @@ export function applyTheme(theme: ColorTheme): void {
   byId("toggleTheme")?.setAttribute("aria-pressed", String(theme === "dark"));
 }
 
+/** Gives the bars of the browser the color of the site's header. Not every browser colors them. */
+export function colorBrowser(): void {
+  const color = getComputedStyle(document.body).getPropertyValue("--bg-header");
+  for (const tag of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+    // The color can be a light-dark(), which browsers understand in a style, but not in this tag.
+    // What is no color does not get into the style, and the tag keeps what the page came with.
+    tag.style.backgroundColor = color;
+    if (tag.style.backgroundColor) tag.content = getComputedStyle(tag).backgroundColor;
+  }
+}
+
 /** Runs now, and again whenever the page changes to the other theme. */
 export function followTheme(run: (theme: ColorTheme) => void): void {
   let theme = currentTheme();

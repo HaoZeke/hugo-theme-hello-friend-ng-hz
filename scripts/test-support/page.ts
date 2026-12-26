@@ -101,6 +101,7 @@ export function openPage(t: TestContext, markup: string, address = "https://exam
     setGlobal(name, typeof value === "function" && /^[a-z]/.test(name) ? value.bind(window) : value);
   }
   setGlobal("ResizeObserver", SizeObserver);
+  setGlobal("IntersectionObserver", NearObserver);
 
   // happy-dom has no web fonts. Tests let the page wait for some with loadFont().
   fonts = [];
@@ -189,6 +190,35 @@ export function resize(element: Element, sizes: Partial<Record<Size, number>>): 
     Object.defineProperty(element, name, { value, configurable: true });
   }
   for (const observer of SizeObserver.all) observer.report(element);
+}
+
+/** happy-dom cannot work out places, so tests say with comeNear() what the reader has almost reached. */
+class NearObserver {
+  static all = new Set<NearObserver>();
+  #targets = new Set<Element>();
+  #callback: IntersectionObserverCallback;
+
+  constructor(callback: IntersectionObserverCallback) {
+    this.#callback = callback;
+    NearObserver.all.add(this);
+  }
+  observe(target: Element): void {
+    this.#targets.add(target);
+    setImmediate(() => this.report(target, false)); // A browser reports every element once at the start.
+  }
+  disconnect(): void {
+    this.#targets.clear();
+  }
+  report(target: Element, isIntersecting: boolean): void {
+    if (!this.#targets.has(target)) return;
+    const observer = this as unknown as IntersectionObserver;
+    this.#callback([{ target, isIntersecting } as unknown as IntersectionObserverEntry], observer);
+  }
+}
+
+/** Brings the reader near to an element, and tells the scripts that wait for that. */
+export function comeNear(element: Element): void {
+  for (const observer of NearObserver.all) observer.report(element, true);
 }
 
 /** The only element that matches. */
