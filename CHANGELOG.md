@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.27.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.27.0..v4.27.1) - 2026-12-26
+#### Bug Fixes
+- (**a11y**) show the ring of the focus in Safari only after a key - ([5867089](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/586708933e30cc7c70bac958ede5c39b1070c5f0)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**browser**) do not count what a policy only reports - ([e10db7b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e10db7b1c8c70eca7110d3fa0966608caf43c514)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**browser**) look for joined words only within a line - ([062a261](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/062a261683301e1538543b9d51f9474886d2bf53)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**browser**) look for folded words where they stand in their line - ([e0983cf](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e0983cf6f4c003dea640568425f494c84b9415f1)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) judge the page of a found word once the browser has told of it - ([390db8a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/390db8a58f7217d252abdb3ed0ca8db56d6bb1e8)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) do not take a parted paragraph or an indented quote for a mistake - ([2648d3e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2648d3eb1a94d9e462788a6838ce74b6e74138b9)) - [@HaoZeke](https://github.com/HaoZeke)
+#### CI & Automation
+- (**browser**) open a site that is online in a job of its own, in three engines - ([3efe50b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/3efe50bfefc92a5469f19aa4b523a16f3aa5a3cb)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.27.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.26.0..v4.27.0) - 2026-12-26
 #### Features
 - (**reader**) offer more space between letters - ([d67ac38](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d67ac3889a1159757148e5e50433b3fc08f907dd)) - [@HaoZeke](https://github.com/HaoZeke)
