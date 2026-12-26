@@ -13,7 +13,7 @@
       {{- partial "reader-icon.html" "search" }}<span class="reader__label">{{ i18n "search" | default "Search" }}</span></button>
     <button type="button" class="reader__tool" aria-controls="reader-notes" aria-expanded="false">
       {{- partial "reader-icon.html" "notes" }}<span class="reader__label">{{ i18n "readerNotes" | default "Notes" }}</span></button>
-    <p class="reader__title"><span class="reader__book" data-reader-title></span> <span class="reader__chapter" data-reader-chapter></span></p>
+    <p class="reader__title"><span class="reader__book" data-reader-title></span><span class="screen-reader-text">, </span><span class="reader__chapter" data-reader-chapter></span></p>
     <button type="button" class="reader__tool reader__opener" aria-expanded="false" data-reader-aloud hidden>
       {{- partial "reader-icon.html" "aloud" }}<span class="reader__label">{{ i18n "readerAloud" | default "Read aloud" }}</span></button>
     <button type="button" class="reader__tool" aria-pressed="false" data-reader-bookmark>
