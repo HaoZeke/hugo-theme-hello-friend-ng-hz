@@ -23,22 +23,25 @@ interface Look {
   size: number;
   /** The size that the reader chooses then. */
   next?: number;
+  /** The space between the letters, when that is not the usual one. */
+  letters?: "wider";
 }
 
 /**
- * A phone, a window with one column, one with two, the same with larger letters, a phone on its side with
- * larger letters and with the largest, a phone whose reader wants larger letters in every chapter, and a window
- * whose reader wants smaller ones.
+ * A phone, a window with one column, one with two, the same with larger letters that stand apart, a phone on its
+ * side with larger letters and with the largest, a phone whose reader wants larger letters in every chapter, a
+ * window whose reader wants smaller ones, and a phone with letters that stand apart.
  */
 const LOOKS: Look[] = [
   { width: 390, height: 844, size: 100 },
   { width: 900, height: 800, size: 110 },
   { width: 1280, height: 800, size: 100 },
-  { width: 1700, height: 800, size: 160 },
+  { width: 1700, height: 800, size: 160, letters: "wider" },
   { width: 844, height: 390, size: 140 },
   { width: 844, height: 390, size: 220 },
   { width: 390, height: 844, size: 100, next: 160 },
   { width: 1280, height: 800, size: 220, next: 100 },
+  { width: 390, height: 844, size: 100, letters: "wider" },
 ];
 
 /** Opens what is folded away. Some browsers give it a place on a page also when nobody can see it. */
@@ -186,10 +189,10 @@ const lookAtPages = (): { cut: string[]; alone: string[]; last: number } => {
 for (const { name, title } of books) {
   // A long book with large pictures takes up to 2.5 GB in Firefox, for each look.
   test(`every line of "${title}" is whole on one page`, { concurrency: 3 }, async (t) => {
-    const checkLook = async (t: TestContext, { width, height, size, next }: Look): Promise<void> => {
+    const checkLook = async (t: TestContext, { width, height, size, next, letters }: Look): Promise<void> => {
       const tab = await openTab(t, width, height);
       await tab.go("/read/");
-      await tab.run((choices) => localStorage.setItem("hf-reader", choices), JSON.stringify({ size }));
+      await tab.run((choices) => localStorage.setItem("hf-reader", choices), JSON.stringify({ size, letters }));
       await openBook(tab, name);
       const { chapters } = await tab.run(findPlace);
       const findings: string[] = [];
@@ -216,8 +219,9 @@ for (const { name, title } of books) {
       assert.deepEqual(findings, []);
     };
     const checks = LOOKS.map((look) => {
-      const { width, size, next } = look;
-      return t.test(`${width} px, ${size} %${next ? `, then ${next} %` : ""}`, (t) => checkLook(t, look));
+      const { width, size, next, letters } = look;
+      const more = [next && `then ${next} %`, letters && "letters apart"].filter(Boolean);
+      return t.test([`${width} px, ${size} %`, ...more].join(", "), (t) => checkLook(t, look));
     });
     await Promise.all(checks);
   });

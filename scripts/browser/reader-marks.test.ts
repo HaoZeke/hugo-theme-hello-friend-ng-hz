@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Tab } from "./playwright.ts";
 import {
+  ENGINE,
   addVoices,
   books,
   expectNoProblems,
@@ -149,6 +150,10 @@ const areInView = (words: string): boolean => {
   return false;
 };
 
+/** Whether the notes say that the browser can delete them. */
+const isWarned = (wanted: boolean): boolean =>
+  document.querySelector("[data-reader-passing]")?.checkVisibility() === wanted;
+
 test("the notes and the place in a book go to another device in a file", async (t) => {
   const here = await openTab(t);
   const book = await findChapter(here, ({ pages }) => pages > 3);
@@ -162,8 +167,10 @@ test("the notes and the place in a book go to another device in a file", async (
   await here.press("b");
   const place = await here.run(keepLetter);
   await openTransfer(here);
+  await here.until(isWarned, ENGINE === "webkit");
   const { name, path } = await here.download("[data-reader-save]");
   assert.match(name, /\.annotations$/);
+  await here.until(isWarned, false);
 
   for (const [width, height] of [[1280, 800], [667, 375]] as const) {
     const there = await openTab(t, width, height);
@@ -172,6 +179,7 @@ test("the notes and the place in a book go to another device in a file", async (
     await there.until(isInNotes, "[data-reader-there]");
     const notes = await there.run(() => [...document.querySelectorAll("textarea")].map(({ value }) => value));
     assert.deepEqual(notes, ["I have read this.", ""]);
+    assert.equal(await there.run(isWarned, false), true, "all of them are in this file");
     await there.click("[data-reader-there]");
     await there.run(settle);
     assert.equal((await there.run(findPlace)).chapter, book.chapter);

@@ -250,16 +250,21 @@ test("the first words in view stay there when the window, the letters or the flo
   if (!(await findChapter(tab, ({ pages }) => pages > 4))) return skip(t, "chapter of several pages");
   for (let page = 1; page < 4; page += 1) await tab.press("ArrowRight");
   const words = await tab.run(keepLetter);
-  const chooseFlow = (flow: string): Promise<void> =>
-    tab.run((value) => document.querySelector<HTMLElement>(`[name="flow"][value="${value}"]`)?.click(), flow);
+  const choose = (name: string, value: string): Promise<void> =>
+    tab.run((option) => {
+      const choice = document.querySelector<HTMLInputElement>(option);
+      if (!choice) throw new Error(`The reader has no ${option}`);
+      choice.click();
+    }, `[name="${name}"][value="${value}"]`);
   const changes = {
     "on a phone": () => tab.resize(390, 844),
     "on a phone that lies on its side": () => tab.resize(844, 390),
     "in a wide window": () => tab.resize(1700, 900),
     "beside the contents": () => tab.press("c"),
     "in larger letters": () => tab.press("+"),
-    "in a text that scrolls": () => chooseFlow("scroll"),
-    "in pages again": () => chooseFlow("pages"),
+    "in letters that stand apart": () => choose("letters", "wider"),
+    "in a text that scrolls": () => choose("flow", "scroll"),
+    "in pages again": () => choose("flow", "pages"),
   };
   for (const [name, change] of Object.entries(changes)) {
     await change();
