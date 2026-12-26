@@ -51,6 +51,10 @@ export interface Marks {
   merge(others: readonly Mark[]): Merged;
   /** False when the browser refuses to keep them. They are lost with the page then. */
   areKept(): boolean;
+  /** The reader has saved all of them in a file. */
+  setFiled(): void;
+  /** Whether he has files with all of them as they are now, which he has saved or opened. */
+  areFiled(): boolean;
 }
 
 /** How many marks were new, how many of these are not in the text, and how many notes have changed. */
@@ -81,7 +85,11 @@ export function keepMarks(
   const flatTexts = texts.map(withoutBreaks);
   let placed: PlacedMark[] = [];
   let areKept = true;
+  /** Marks that have not changed since this time, in milliseconds, are in a file. */
+  let filed = 0;
 
+  const now = (): number => Math.max(Date.now(), filed + 1);
+  const areFiled = (): boolean => latest(placed.map(({ mark }) => mark)) <= filed;
   const place = (mark: Mark): PlacedMark => {
     const index = names.indexOf(mark.chapter);
     const chapter = index < 0 ? names.length : index;
@@ -96,7 +104,9 @@ export function keepMarks(
     return { mark, chapter, from, to: from + words.length, isThere, quote: inOneLine(words).trim() };
   };
   const read = (): void => {
-    placed = records(readRecord(key).marks)
+    const kept = readRecord(key);
+    filed = Number(kept.filed) || 0;
+    placed = records(kept.marks)
       .map(asMark)
       .map(place)
       .sort((one, other) => one.chapter - other.chapter || one.from - other.from || one.mark.at - other.mark.at);
@@ -106,13 +116,14 @@ export function keepMarks(
     read();
     return placed.map(({ mark }) => mark).filter(({ at }) => gone.every((each) => each.at !== at));
   };
-  const save = (marks: readonly Mark[]): void => {
-    areKept = savePreference(key, JSON.stringify({ marks }));
+  const save = (marks: readonly Mark[], areInFiles = false): void => {
+    if (areInFiles) filed = Math.max(Date.now(), latest(marks));
+    areKept = savePreference(key, JSON.stringify({ marks, filed }));
     read();
     onChange();
   };
   const add = (others: readonly Mark[], mark: Omit<Mark, "at">): Mark => {
-    const added = { at: Math.max(Date.now(), ...placed.map(({ mark: { at } }) => at + 1)), ...mark };
+    const added = { at: Math.max(now(), ...placed.map(({ mark: { at } }) => at + 1)), ...mark };
     save([...others, added]);
     return added;
   };
@@ -144,10 +155,11 @@ export function keepMarks(
       const words = wordsAt(flatTexts[chapter] ?? "", offset);
       return add(without([]), { kind: "page", chapter: names[chapter] ?? "", offset, words, note: "" });
     },
-    write: (mark, note) => save([...without([mark]), { ...mark, note, changed: Date.now() }]),
+    write: (mark, note) => save([...without([mark]), { ...mark, note, changed: now() }]),
     remove: (gone) => save(without(gone)),
     merge(others) {
       read();
+      const wereFiled = areFiled();
       const all = new Map(placed.map((each) => [idOf(book, each.mark), each]));
       const times = new Set(placed.map(({ mark }) => mark.at));
       const count = { added: 0, gone: 0, changed: 0 };
@@ -170,11 +182,18 @@ export function keepMarks(
         count.added += 1;
         if (!added.isThere) count.gone += 1;
       }
-      if (count.added || count.changed) save([...all.values()].map(({ mark }) => mark));
+      if (count.added || count.changed) save([...all.values()].map(({ mark }) => mark), wereFiled);
       return count;
     },
     areKept: () => areKept,
+    setFiled: () => save(without([]), true),
+    areFiled,
   };
+}
+
+/** When one of these marks was made or changed last. The clock of another device can be ahead. */
+function latest(marks: readonly Mark[]): number {
+  return Math.max(0, ...marks.map(({ at, changed = at }) => changed));
 }
 
 /** Whether the note of the first version of a mark takes the place of the other one. An empty one never does. */

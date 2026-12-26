@@ -13,7 +13,7 @@ import { uuidFor } from "../assets/js/lib/uuid.ts";
 import { textInZip } from "../assets/js/lib/zip.ts";
 import { bookFiles, type TestChapter, zip } from "./test-support/epub.ts";
 import { answerFetches } from "./test-support/network.ts";
-import { click, find, openPage, press, settle, textsOf, until } from "./test-support/page.ts";
+import { click, find, openPage, press, setBrowser, settle, textsOf, type, until } from "./test-support/page.ts";
 import { linesOf, openReader, type Visit } from "./test-support/reader.ts";
 
 const SITE = "https://example.com";
@@ -449,6 +449,52 @@ test("the notes and the place go to another device in a file", async (t) => {
   assert.equal(await openFile(bytes), "Everything in this file is already here.");
   assert.equal(there().hidden, true, "the reader is there already");
   assert.equal(await openFile(notes ?? ""), "Everything in this file is already here.", "without an archive around it");
+});
+
+test("a browser that can forget the notes says so until files have all of them", async (t) => {
+  const isWarned = (): boolean => !find("[data-reader-passing]").hidden;
+  let count = (): number => 0;
+  const inBrowser = (vendor: string, marks?: string): Visit => ({
+    marks,
+    prepare: () => void (count = setBrowser(vendor, async () => false)),
+  });
+  const { downloads } = await openDevice(t, inBrowser("Apple Computer, Inc."));
+  assert.equal(isWarned(), false);
+  assert.equal(count(), 0, "there is nothing to keep yet");
+  press(document.body, "b");
+  await settle();
+  assert.equal(isWarned(), true);
+  await save();
+  assert.equal(isWarned(), false);
+  type(find<HTMLTextAreaElement>(".reader__note"), "About the start");
+  assert.equal(isWarned(), true, "the note is not in the file");
+  await save();
+  const kept = localStorage.getItem("hf-marks:physics") ?? "";
+  const file = await (downloads.at(-1)?.content ?? new Blob()).arrayBuffer();
+
+  await openDevice(t, inBrowser("Apple Computer, Inc.", kept));
+  await settle();
+  assert.equal(isWarned(), false, "at the next visit");
+  press(document.body, "ArrowRight");
+  press(document.body, "b");
+  assert.equal(isWarned(), true, "one more is not in the file");
+  assert.equal(count(), 1);
+  Object.assign(window, { confirm: () => true }); // The page asks before a note is gone.
+  for (const cross of document.querySelectorAll("[data-reader-marks] .reader__close")) click(cross);
+  assert.equal(isWarned(), false, "all of them are gone");
+
+  await openFile(file);
+  assert.equal(isWarned(), false, "the reader has this file");
+
+  await openDevice(t, inBrowser("Apple Computer, Inc.", keptMarks({ offset: 111, words: "0007" })));
+  await openFile(file);
+  assert.equal(isWarned(), true, "the one that was here before is in no file");
+
+  await openDevice(t, inBrowser("Google Inc."));
+  press(document.body, "b");
+  await settle();
+  assert.equal(isWarned(), false);
+  assert.equal(count(), 1, "it is asked all the same");
 });
 
 test("the message says what has come of the marks in a file", async (t) => {

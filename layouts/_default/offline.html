@@ -16,6 +16,7 @@
   <section class="directory-group" aria-labelledby="offline-articles" data-offline="list" hidden>
     <h2 id="offline-articles">{{ i18n "offlineList" | default "In this browser" }}</h2>
     <ul class="directory-list" role="list" data-offline="pages" data-book="{{ i18n "offlineBook" | default "Book" }}"></ul>
+    <p data-offline="passing" hidden>{{ i18n "offlinePassing" | default "This browser can delete all of this when you use it for seven days without coming back here." }}</p>
     <button type="button" class="directory-action" data-offline="remove">{{ i18n "offlineRemove" | default "Remove all" }}</button>
   </section>
   <p class="directory-empty" data-offline="empty" hidden>{{ i18n "offlineEmpty" | default "Nothing is in this browser yet." }}</p>

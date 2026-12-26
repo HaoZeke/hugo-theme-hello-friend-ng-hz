@@ -170,6 +170,22 @@ test("no two marks have the same time, and none is from the future", (t) => {
   assert.ok(times.every((at) => at <= Date.now() + 1));
 });
 
+test("the marks are in files until one of them changes, also when the clock of another device is ahead", (t) => {
+  openPage(t, "");
+  const { marks, highlight } = openMarks();
+  const others = [fromFile("sun", { note: "Warm", changed: Date.now() + 1_000_000 })];
+  assert.equal(marks.areFiled(), true, "there are none");
+  marks.merge(others);
+  assert.equal(marks.areFiled(), true, "the reader has this file");
+  highlight(1, "the moon");
+  assert.equal(marks.areFiled(), false, "a change here comes after the file");
+  marks.merge([fromFile("warm")]);
+  assert.equal(marks.areFiled(), false, "the moon is in no file");
+  marks.setFiled();
+  assert.equal(marks.areFiled(), true);
+  assert.equal(openMarks().marks.areFiled(), true, "at the next visit");
+});
+
 test("a browser that keeps nothing has the marks until the page is left", (t) => {
   openPage(t, "");
   Object.defineProperty(globalThis, "localStorage", { get: refuse, configurable: true });
@@ -522,6 +538,7 @@ test("the reader is told when the browser refuses to keep his marks", async (t) 
   select(t, "0000");
   press(document.body, "h");
   assert.equal(warning.hidden, false);
+  assert.equal(find("[data-reader-passing]").hidden, true);
   assert.equal(entries().length, 2);
 });
 

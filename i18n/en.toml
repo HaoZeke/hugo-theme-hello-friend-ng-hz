@@ -478,8 +478,11 @@ other = "Select words in the text to highlight them or to write a note. Everythi
 [readerNotesUnkept]
 other = "This browser refuses to keep your notes. They are gone when you leave this page, so copy them or save them as a file before."
 
+[readerNotesPassing]
+other = "This browser can delete your notes when you use it for seven days without coming back here. Save them as a file to keep them."
+
 [readerMoveNotes]
-other = "Take your notes to another device"
+other = "Save your notes, or take them to another device"
 
 [readerMoveNotesHint]
 other = "Save a file here, and open it in this book on the other device. It has your highlights, bookmarks and notes with their dates, and the place where you are. Nothing is sent anywhere."
@@ -561,6 +564,9 @@ other = "Nothing is in this browser yet."
 
 [offlineRemove]
 other = "Remove all"
+
+[offlinePassing]
+other = "This browser can delete all of this when you use it for seven days without coming back here."
 
 [offlineNeedsScript]
 other = "This list needs JavaScript."
