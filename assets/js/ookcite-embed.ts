@@ -5,6 +5,7 @@ import { copyFor } from "./lib/clipboard.ts";
 import { mountDialog, openDialog } from "./lib/dialog.ts";
 import { mountOokciteFrames } from "./lib/ookcite-frames.ts";
 import { readingList } from "./lib/ookcite-list.ts";
+import { whenNear } from "./lib/when-near.ts";
 
 mountOokciteFrames();
 
@@ -13,7 +14,9 @@ for (const tools of document.querySelectorAll(".ook-tools")) {
   if (!reader) continue;
   const dialog = reader.closest("dialog");
   if (!dialog) {
-    showWhenNear(reader, readingList(reader));
+    const show = readingList(reader);
+    reader.hidden = false;
+    whenNear(reader, "200px", () => void show());
     continue;
   }
   const button = tools.querySelector<HTMLElement>("button[data-ook-open], :scope > button");
@@ -47,18 +50,4 @@ for (const row of document.querySelectorAll(".ook-copy")) {
       },
     });
   });
-}
-
-/** Shows a list when the reader has almost come to its place in the page. */
-function showWhenNear(reader: HTMLElement, show: () => Promise<void>): void {
-  reader.hidden = false;
-  const observer = new IntersectionObserver(
-    (entries) => {
-      if (!entries.some(({ isIntersecting }) => isIntersecting)) return;
-      observer.disconnect();
-      void show();
-    },
-    { rootMargin: "200px" },
-  );
-  observer.observe(reader);
 }
