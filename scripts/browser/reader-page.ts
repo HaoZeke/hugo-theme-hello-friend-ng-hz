@@ -14,12 +14,16 @@ declare global {
     pageStep(): number;
     /** The column that a box stands in, counted from the first page of the chapter. */
     columnOf(box: DOMRect): number;
+    /** The page that is in view, or a fraction while the view stands between two pages. */
+    pageInView(): number;
     /** Whether a place begins in the part of the window that shows a book. While that stands between two pages, none does. */
     isInView(place?: Range | Element | null): boolean;
     /** The letter that keepLetter() has found. */
     letter?: Range;
     /** Selects the next place with these words, as the search of the browser does. */
     find(words: string): boolean;
+    /** What a test has found in the text, to look for it later. */
+    found?: Range | Element;
   }
 }
 
@@ -115,13 +119,16 @@ export async function waitForBook(tab: Tab): Promise<void> {
       if (!table) return true;
       return left > table.left - 2 && left < table.right && top > table.top - 2 && top < table.bottom;
     };
+    window.pageInView = () => {
+      const { scrollLeft } = partOf("view");
+      const step = window.pageStep();
+      const page = Math.round(scrollLeft / step);
+      return Math.abs(scrollLeft - page * step) > 1 ? scrollLeft / step : page;
+    };
     window.isInView = (place) => {
       const box = place?.getClientRects()[0];
-      if (!place || !box || !isInTable(box, place)) return false;
-      const { scrollLeft } = partOf("view");
+      if (!place || !box || !isInTable(box, place) || !Number.isInteger(window.pageInView())) return false;
       const view = partOf("view").getBoundingClientRect();
-      const step = window.pageStep();
-      if (Math.abs(scrollLeft - Math.round(scrollLeft / step) * step) > 1) return false;
       const middle = (box.top + box.bottom) / 2;
       const isBetweenBars =
         middle > partOf("bar").getBoundingClientRect().bottom && middle < partOf("foot").getBoundingClientRect().top;
@@ -246,6 +253,17 @@ export const findWords = (): { words: string; from: Point; to: Point } => {
     }
   }
   throw new Error("No three words stand side by side in view");
+};
+
+/** The word that the paragraphs of a chapter have most often. */
+export const findCommonWord = (): string => {
+  const counts = new Map<string, number>();
+  for (const { textContent } of document.querySelectorAll("[data-reader-text] p")) {
+    for (const word of textContent?.toLowerCase().match(/\b[a-z]{5,}\b/g) ?? []) {
+      counts.set(word, (counts.get(word) ?? 0) + 1);
+    }
+  }
+  return [...counts].sort(([, a], [, b]) => b - a)[0]?.[0] ?? "";
 };
 
 /** Selects words in view with the mouse, and waits for the buttons beside them. */

@@ -68,9 +68,11 @@ async function openTab(origin: string, browser: Browser, serviceWorkers: "allow"
 
   const run: AnyTab["run"] = (code, ...args) => page.evaluate<any>(`(${code})(...${JSON.stringify(args)})`);
   const addressOf = (path: string): string => new URL(path, origin).href;
-  const click = async (selector: string): Promise<void> => {
+  const click: Tab["click"] = async (selector, { shiftKey = false } = {}) => {
     const { x, y } = await pointOn(run, selector);
+    if (shiftKey) await page.keyboard.down("Shift");
     await page.mouse.click(x, y);
+    if (shiftKey) await page.keyboard.up("Shift");
     await pause(DELAY);
   };
 

@@ -31,6 +31,8 @@ export interface Tab extends AnyTab {
   /** The roles of an element and of what lies around it, up to the page, as far as a screen reader hears of them. */
   rolesAround(selector: string): Promise<string[]>;
   press(key: keyof typeof KEYS, options?: { ctrlKey?: boolean }): Promise<void>;
+  /** Clicks on an element. With the Shift key, that selects the text up to there. */
+  click(selector: string, options?: { shiftKey?: boolean }): Promise<void>;
   /** Enters text where the focus is. */
   type(text: string): Promise<void>;
   /** Moves the mouse onto an element. */
@@ -69,6 +71,7 @@ export interface Tab extends AnyTab {
 }
 
 const KEYS = {
+  Tab: { code: "Tab", windowsVirtualKeyCode: 9, text: undefined },
   Enter: { code: "Enter", windowsVirtualKeyCode: 13, text: "\r" },
   Escape: { code: "Escape", windowsVirtualKeyCode: 27, text: undefined },
   " ": { code: "Space", windowsVirtualKeyCode: 32, text: " " },
@@ -79,6 +82,7 @@ const KEYS = {
   ArrowLeft: { code: "ArrowLeft", windowsVirtualKeyCode: 37, text: undefined },
   ArrowRight: { code: "ArrowRight", windowsVirtualKeyCode: 39, text: undefined },
   "/": { code: "Slash", windowsVirtualKeyCode: 191, text: "/" },
+  "?": { code: "Slash", windowsVirtualKeyCode: 191, text: "?" },
   "+": { code: "Equal", windowsVirtualKeyCode: 187, text: "+" },
   a: { code: "KeyA", windowsVirtualKeyCode: 65, text: "a" },
   b: { code: "KeyB", windowsVirtualKeyCode: 66, text: "b" },
@@ -91,6 +95,7 @@ const KEYS = {
   r: { code: "KeyR", windowsVirtualKeyCode: 82, text: "r" },
 };
 const CONTROL = 2;
+const SHIFT = 8;
 
 type Listener = (event: string, params: Fields) => void;
 
@@ -189,11 +194,9 @@ async function openTab(
   };
   const run: Tab["run"] = (code, ...args) => evaluate(`(${code})(...${JSON.stringify(args)})`);
   const until = waitIn(run);
-  const click = async (selector: string): Promise<void> => {
-    const point = await pointOn(run, selector);
-    for (const type of ["mousePressed", "mouseReleased"]) {
-      await call("Input.dispatchMouseEvent", { type, ...point, button: "left", clickCount: 1 });
-    }
+  const click: Tab["click"] = async (selector, { shiftKey = false } = {}) => {
+    const mouse = { ...(await pointOn(run, selector)), button: "left", clickCount: 1, modifiers: shiftKey ? SHIFT : 0 };
+    for (const type of ["mousePressed", "mouseReleased"]) await call("Input.dispatchMouseEvent", { type, ...mouse });
   };
 
   const hold = async (resourceType: "Fetch" | "Font" | "Script", isHeld: (address: string) => boolean) => {
