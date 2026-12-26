@@ -1,11 +1,13 @@
 // The boxes that wide tables and formulas scroll in, what stays beside a formula, the button that copies a post's
-// address, the text field that has the focus when the reader leaves, and the ring of the focus after a click.
+// address, the text field that has the focus when the reader leaves, the ring of the focus after a click, and the
+// parts that wait for the reader.
 
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
 import {
   click,
   comeBack,
+  comeNear,
   expectElement,
   find,
   loadFont,
@@ -283,4 +285,25 @@ test("what gets the focus after a click has no ring until the next key, unless l
     expectElement(document.activeElement, next);
     assert.equal(next.hasAttribute("data-quiet"), isQuiet, kind);
   }
+});
+
+test("a part that waits for the reader comes once, when the reader has almost reached it", async (t) => {
+  await openPage(
+    t,
+    `<div id="comments">
+      <div id="talk"></div>
+      <template data-when-near><script async src="https://talk.example/a.js" data-site="mine"></script></template>
+      <nav>Exports</nav>
+    </div>`,
+  ).run("main.ts");
+  await settle();
+  assert.equal(document.querySelectorAll("script").length, 0);
+
+  comeNear(find("#comments"));
+  const script = find<HTMLScriptElement>("#comments > script");
+  assert.deepEqual([script.src, script.dataset.site], ["https://talk.example/a.js", "mine"]);
+  expectElement(script.nextElementSibling, find("nav"));
+  assert.equal(document.querySelectorAll("template").length, 0);
+  comeNear(find("#comments"));
+  assert.equal(document.querySelectorAll("script").length, 1);
 });

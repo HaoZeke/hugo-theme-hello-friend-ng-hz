@@ -401,6 +401,24 @@ test("a folded listing is whole on paper, and its lines stay in their place when
   }
 });
 
+/** Whether the page has comments that wait for its reader, far below the view. */
+const waitsForReader = (): boolean => {
+  const place = document.querySelector("template[data-when-near]")?.parentElement;
+  return place != null && place.getBoundingClientRect().top > 4 * innerHeight;
+};
+
+test("the comments come when the reader has almost reached them", async (t) => {
+  const tab = await openTab(t);
+  const post = await findInPosts(tab, waitsForReader);
+  if (!post) return skip(t, "comments");
+  assert.equal(await has(tab, "#comments iframe"), false);
+  await tab.run(() => document.querySelector("#comments")?.scrollIntoView());
+  // A page cannot look into a frame that shows a page of another site.
+  await tab.until(() => document.querySelector<HTMLIFrameElement>("#comments iframe")?.contentDocument === null);
+  assert.equal(await has(tab, "template[data-when-near]"), false);
+  t.diagnostic(post.link);
+});
+
 test("the browser keeps the pages that people read for the Back button", async (t) => {
   const tab = await openTab(t);
   for (const page of ["/", "/posts/", "/tags/", post.link]) {

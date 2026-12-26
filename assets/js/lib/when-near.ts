@@ -12,3 +12,12 @@ export function whenNear(place: Element, distance: string, run: () => void): voi
   );
   observer.observe(place);
 }
+
+/** Puts in place what a <template data-when-near> holds. A script in it starts then. */
+export function mountNearParts(): void {
+  for (const part of document.querySelectorAll<HTMLTemplateElement>("template[data-when-near]")) {
+    // A template has no place of its own in the page, so its box stands for it.
+    if (!part.parentElement) continue;
+    whenNear(part.parentElement, "200%", () => part.replaceWith(document.importNode(part.content, true)));
+  }
+}

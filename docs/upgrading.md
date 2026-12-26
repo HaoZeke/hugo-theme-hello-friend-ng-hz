@@ -8,6 +8,7 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 There is nothing to set. A browser [leaves out the words of listings](features.md#code-blocks-filename-headers--synced-code-tabs) that are far from the view now, so a page with much code answers sooner. The search of Safari 18 also finds words in footnotes, comments, and webmentions now.
 
+- **Comments of Babbler:** With `loading = "lazy"` in [`[params.comments.babbler]`](features.md#babbler-paramscommentsbabbler--paramsbabbler--paramsttechcomments), the comments come when a reader has almost reached them. A long article loads about 110 KB less then. Without the setting, they come with the page, as before.
 - **Your own `layouts/_default/_markup/render-codeblock.html`:** Copy it from the theme again. It counts the lines and columns of a listing. Without that, all listings are laid out at once, as before.
 - **Your own styles for listings:** The space around the code is on `.highlight > pre > code` now, not on `.highlight > pre`. To change it, set `--code-pad-block` and `--code-pad-inline` on `.highlight-wrapper` and `.highlight`. A line number takes two columns more than its digits in every font. If you give `.ln` another space, a listing can get another width once it comes into view.
 
