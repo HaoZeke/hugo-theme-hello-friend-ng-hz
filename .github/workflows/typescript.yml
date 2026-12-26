@@ -9,7 +9,9 @@ on:
   workflow_dispatch:
     inputs:
       site:
-        description: Address of a site that is online, to open it in the browsers as well
+        description: Address of a site that is online. Only this one is opened in the browsers then.
+      without:
+        description: What it lacks on purpose, such as "DocSearch, command palette"
 
 permissions:
   contents: read
@@ -21,6 +23,7 @@ concurrency:
 jobs:
   capnp:
     name: Files from capnp-ts
+    if: ${{ !inputs.site }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -67,6 +70,7 @@ jobs:
 
   fonts:
     name: Parts of the fonts
+    if: ${{ !inputs.site }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -84,6 +88,7 @@ jobs:
 
   check:
     name: Node.js ${{ matrix.node }}
+    if: ${{ !inputs.site }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -220,14 +225,9 @@ jobs:
       - name: Open the site with DocSearch in the browsers
         run: SITE=exampleSite/public-docsearch WITHOUT="command palette, covers, formula from the build" npm run test:browser
 
-      - name: Open a site that is online in the browsers
-        if: inputs.site
-        env:
-          SITE: ${{ inputs.site }}
-        run: npm run test:browser
-
   reader:
     name: Reader in ${{ matrix.browser }}
+    if: ${{ !inputs.site }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -275,8 +275,10 @@ jobs:
           echo "${PWD}/node_modules/.bin" >> "${GITHUB_PATH}"
           echo "${PWD}/node_modules/sass-embedded-linux-x64/dart-sass" >> "${GITHUB_PATH}"
 
-      - name: Install the engine, from another mirror when that takes too long
+      - &engine
+        name: Install the engine, from another mirror when that takes too long
         run: |
+          [[ -n "${ENGINE}" ]] || exit 0 # The runner has Chrome.
           for attempt in 1 2 3; do
             timeout --kill-after=10 200 npx playwright install --with-deps "${ENGINE}" && exit
             # The package manager still runs then, and would let nobody else install anything.
@@ -313,3 +315,44 @@ jobs:
 
       - name: Read articles and books without a connection
         run: SITE=exampleSite/public WITHOUT=DocSearch node --test --test-timeout=240000 scripts/browser/offline.test.ts
+
+  online:
+    name: Site that is online, in ${{ matrix.browser }}
+    if: inputs.site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: Chrome
+            tests: scripts/browser/*.test.ts
+          - browser: Firefox
+            engine: firefox
+            tests: scripts/browser/reader*.test.ts
+          - browser: WebKit
+            engine: webkit
+            tests: scripts/browser/reader*.test.ts
+    env:
+      ENGINE: ${{ matrix.engine }}
+      SITE: ${{ inputs.site }}
+      WITHOUT: ${{ inputs.without }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+
+      - name: Install axe-core and Playwright
+        run: npm install --ignore-scripts --no-save axe-core@4.14.1 playwright@1.66.1
+
+      - *engine
+
+      # One test can read all books of the site, and WebKit takes some minutes for a long shelf.
+      - name: Open the site
+        run: node --test --test-timeout=1200000 ${{ matrix.tests }}

@@ -139,6 +139,11 @@ export function isEditable(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(EDITABLE) !== null;
 }
 
+/** Whether letters go into a field. A slider and a switch have the focus as well, but take none. */
+export function takesLetters(target: EventTarget | null): boolean {
+  return isEditable(target) && !(target as Element).matches('[type="range"], [type="radio"], [type="checkbox"]');
+}
+
 /** Not with Shift, which is a shortcut of the browser: Firefox opens its console. */
 export function isCommandK(event: KeyboardEvent): boolean {
   // Filling a form from saved data sends key events that have no key.

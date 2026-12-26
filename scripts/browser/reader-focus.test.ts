@@ -19,10 +19,11 @@ import { skip } from "./site.ts";
 test("a page is whole again after the browser has moved the text, to a place that it shows or to the focus", async (t) => {
   const tab = await openTab(t);
   if (!(await findChapter(tab, ({ pages }) => pages > 2))) return skip(t, "chapter of several pages");
-  /** The last paragraph of the chapter that has a few words. */
+  /** The last paragraph of the chapter that has a few words, all on one page. */
   const findParagraph = (): void => {
     const paragraphs = [...document.querySelectorAll<HTMLElement>("[data-reader-text] p")];
-    const last = paragraphs.filter((each) => each.checkVisibility() && each.innerText.length > 30).at(-1);
+    const isWhole = (each: HTMLElement): boolean => each.checkVisibility() && each.getClientRects().length === 1;
+    const last = paragraphs.filter((each) => isWhole(each) && each.innerText.length > 30).at(-1);
     if (!last) throw new Error("The chapter has no paragraph");
     last.id = "last-paragraph";
     last.tabIndex = -1;
@@ -150,27 +151,36 @@ test("the text stands still below a mouse that selects words, and goes on when t
 });
 
 /**
- * Lets the browser look for a word, as its own search does. Returns the matches that it draws out of view. It can draw
- * the last page once more, before it scrolls to a match and tells of it.
+ * Lets the browser look for a word, as its own search does. Returns the matches that are out of view when it draws the
+ * page. A busy browser can draw the last page a few times more, before it tells of a match or scrolls to it.
  */
 const findUnseen = async (word: string): Promise<{ unseen: string[]; count: number }> => {
   const text = document.querySelector("[data-reader-text] article");
+  const mostFrames = 60;
   const unseen: string[] = [];
   let count = 0;
+  let isTold = false;
   getSelection()?.removeAllRanges();
+  document.addEventListener("selectionchange", () => {
+    isTold = true; // The reader listens for this as well, and hears it first.
+  });
   let page = window.pageInView();
-  while (count < 40 && window.find(word)) {
+  while (count < 40) {
+    isTold = false;
+    if (!window.find(word)) break;
     const match = getSelection()?.getRangeAt(0);
     if (!match || !text?.contains(match.startContainer)) continue;
     count += 1;
     const before = page;
-    for (const frame of [1, 2]) {
+    let frame = 0;
+    do {
       await new Promise(requestAnimationFrame);
       page = window.pageInView();
-      if (window.isInView(match)) break;
-      const words = match.startContainer.textContent?.slice(0, 40);
-      if (frame === 2 || page !== before) unseen.push(`${count}: ${words}, but page ${page + 1} in frame ${frame}`);
-    }
+      frame += 1;
+    } while (!window.isInView(match) && !isTold && page === before && frame < mostFrames);
+    if (window.isInView(match)) continue;
+    const words = match.startContainer.textContent?.slice(0, 40);
+    unseen.push(`${count}: ${words}, but page ${page + 1} in frame ${frame}`);
   }
   return { unseen, count };
 };
@@ -244,7 +254,8 @@ test("words stay selected when the page is turned, and a click with the Shift ke
   const findSelected = (): string => String(getSelection());
   assert.equal(await tab.run(findSelected), words);
   await tab.click("#next-paragraph", { shiftKey: true });
-  const selected = await tab.run(findSelected);
+  // Firefox indents the words of a quote as soon as others after it are selected too.
+  const selected = (await tab.run(findSelected)).trimStart();
   assert.ok(selected.startsWith(words) && selected.length > words.length + 20, selected.slice(0, 80));
   assert.equal((await tab.run(findPlace)).page, 2);
 });
@@ -304,6 +315,47 @@ test("the focus comes back from what opens over a menu or a footnote", async (t)
   await tab.until(isThere, "dialog[open]");
   await tab.press("Escape");
   await tab.until(hasFocus);
+});
+
+/** Gives the focus to what stands before a button, so that the Tab key leads to it, and keeps it for hasFocus(). */
+const focusBefore = (selector: string): void => {
+  const parts = [...document.querySelectorAll<HTMLElement>('a[href], button:enabled, summary, [tabindex="0"]')];
+  const seen = parts.filter((part) => part.checkVisibility());
+  const index = seen.findIndex((part) => part.matches(selector));
+  seen[index - 1]?.focus();
+  window.found = seen[index];
+};
+
+test("what opens has the ring of the focus after a key, and not after a click", async (t) => {
+  const tab = await openTab(t);
+  if (!(await findChapter(tab, () => true))) return skip(t, "book");
+  const isInside = (id: string): boolean => Boolean(document.activeElement?.closest(`#${id}`));
+  const findRing = (): string[] => {
+    const focused = document.activeElement ?? document.body;
+    return [getComputedStyle(focused).outlineStyle, focused.outerHTML.slice(0, 120)];
+  };
+  const expectRing = async (wanted: string, when: string): Promise<void> => {
+    const [ring, focused] = await tab.run(findRing);
+    assert.equal(ring, wanted, `${when}: ${focused}`);
+  };
+  for (const [button, id] of [
+    ['[popovertarget="reader-menu"]', "reader-menu"],
+    ['[popovertarget="reader-options"]', "reader-options"],
+    ['.reader__bar [aria-controls="reader-contents"]', "reader-contents"],
+  ] as const) {
+    await tab.click(button);
+    await tab.until(isInside, id);
+    await expectRing("none", `${id} after a click`);
+    await tab.press("Escape");
+    // Safari 17 leaves the ring away while the last focus that no script has moved came from a click.
+    await tab.run(focusBefore, button);
+    await tab.press("Tab");
+    assert.equal(await tab.run(hasFocus), true, button);
+    await tab.press("Enter");
+    await tab.until(isInside, id);
+    await expectRing("solid", `${id} after a key`);
+    await tab.press("Escape");
+  }
 });
 
 test("Escape brings the focus back from the options and from a footnote when nothing in them has it", async (t) => {

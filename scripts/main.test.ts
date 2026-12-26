@@ -1,5 +1,5 @@
 // The boxes that wide tables and formulas scroll in, what stays beside a formula, the button that copies a post's
-// address, and the text field that has the focus when the reader leaves.
+// address, the text field that has the focus when the reader leaves, and the ring of the focus after a click.
 
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
@@ -10,6 +10,7 @@ import {
   find,
   loadFont,
   openPage,
+  press,
   resize,
   settle,
   textsOf,
@@ -249,4 +250,37 @@ test("a text field has no focus while the reader is away, and has it again on re
   find("input").focus();
   comeBack();
   expectElement(document.activeElement, nothing);
+});
+
+test("what gets the focus after a click has no ring until the next key, unless letters go there", async (t) => {
+  await openPage(
+    t,
+    `<button type="button">Open</button><a href="/a/">A</a><a href="/b/">B</a><input type="range"><input type="search">`,
+  ).run("main.ts");
+  const [first, second] = document.querySelectorAll("a");
+  const button = find("button");
+  let next: HTMLElement | undefined = first;
+  button.addEventListener("click", () => next?.focus());
+  const findQuiet = (): string[] => textsOf("[data-quiet]");
+
+  click(button, { detail: 1 });
+  assert.deepEqual(findQuiet(), ["A"]);
+  second?.focus();
+  assert.deepEqual(findQuiet(), ["B"]);
+  press(document.body, "Tab");
+  assert.deepEqual(findQuiet(), []);
+  first?.focus();
+  assert.deepEqual(findQuiet(), []);
+
+  // The keyboard clicks a button as well.
+  next = second;
+  click(button);
+  assert.deepEqual(findQuiet(), []);
+
+  for (const [kind, isQuiet] of [["range", true], ["search", false]] as const) {
+    next = find(`[type=${kind}]`);
+    click(button, { detail: 1 });
+    expectElement(document.activeElement, next);
+    assert.equal(next.hasAttribute("data-quiet"), isQuiet, kind);
+  }
 });

@@ -290,10 +290,24 @@ const foldedWords = (): string | undefined => {
   return words.find((text) => text && document.body.textContent?.split(text).length === 2);
 };
 
-const isLineInView = (words: string): boolean => {
+/** Whether the middle of these words can be seen. The line can begin outside of a listing that has moved sideways. */
+const areWordsInView = (words: string): boolean => {
   const line = [...document.querySelectorAll(".line")].find(({ textContent }) => textContent?.includes(words));
-  const { left, top, height } = line?.getClientRects()[0] ?? new DOMRect();
-  return line?.contains(document.elementFromPoint(left + 1, top + height / 2)) ?? false;
+  if (!line) return false;
+  const range = document.createRange();
+  range.selectNodeContents(line);
+  const texts = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+  let before = line.textContent?.indexOf(words) ?? 0;
+  for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+    const { length } = text.textContent ?? "";
+    if (before < length) {
+      range.setStart(text, before);
+      break;
+    }
+    before -= length;
+  }
+  const { left, top, width, height } = range.getBoundingClientRect();
+  return line.contains(document.elementFromPoint(left + width / 2, top + height / 2));
 };
 
 test("a link to words that are folded away opens the listing and leads to them", async (t) => {
@@ -303,7 +317,7 @@ test("a link to words that are folded away opens the listing and leads to them",
   t.diagnostic(`${post.link}: ${post.found}`);
   await tab.go("/"); // With another fragment alone, the page would stay as it is.
   await tab.go(`${post.link}#:~:text=${encodeURIComponent(post.found).replaceAll("-", "%2D")}`);
-  await tab.until(isLineInView, post.found);
+  await tab.until(areWordsInView, post.found);
 });
 
 /** How many of the lines below a fold can be seen, and how many there are. */
