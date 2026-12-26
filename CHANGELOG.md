@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.26.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.25.0..v4.26.0) - 2026-12-25
+#### Features
+- (**lib**) read a file of a whole archive, and write an archive with one file - ([a77d709](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a77d709153e28566f05e1c9593f1af3c0b3407cd)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**lib**) give a thing a name that is the same everywhere - ([5c1f71d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/5c1f71d5c73fbaaa69bc837f5a1c90aea3eb0e76)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) keep where the chapters are in the file of a book - ([ea5f551](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/ea5f551e571f0789ce1dd00cf4cc902ccf404675)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) describe a place of a book as other programs do, and find it - ([f4fcc29](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f4fcc29d4764b356277a64cd61a0a4dbbb75d000)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) add marks from elsewhere to those of a book - ([a5c1fee](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a5c1fee3ef7c533187a87709916ddd354e493406)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) write and read notes in the form of the W3C - ([f339f11](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f339f11403d100772b34e60094171c32e46effb5)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) take the notes and the place in a book to another device - ([df15c01](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/df15c013e268db2e10b40106186f4130763bbdd0)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**lib**) read an archive without files to its end - ([0f8d55a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/0f8d55aa56faece6cacdbf7054efbdf8b83fa0b0)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**reader**) describe the file that takes the notes to another device - ([9483a21](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9483a2126f7a8339d3cf556b859cb4ea0e9989d4)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**browser**) save and open a file, and answer what a page asks - ([27b0670](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/27b0670b1e3b53600a86d1b5a985869c4c13dd5b)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**browser**) divide the tests of the reader into three files - ([c330404](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c3304041d3f4987754e869eec60b844043daaad1)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) cover the file that takes the notes to another device - ([5de8b9b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/5de8b9b10fbb0e0dab24e7b8018fbb8f3c9b77ef)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) take the notes and the place from one tab to others in every browser - ([a701486](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a701486e5915a26e840a12ea4cc74d584f743939)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.25.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.24.0..v4.25.0) - 2026-12-25
 #### Features
 - (**citation**) save the citation of a page as a RIS file - ([288311c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/288311c88afe515711b49b13951f9a75d603b94d)) - [@HaoZeke](https://github.com/HaoZeke)
