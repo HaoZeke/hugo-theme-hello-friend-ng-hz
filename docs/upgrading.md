@@ -4,6 +4,15 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.26 to 4.27
+
+There is nothing to set. The options of the [reader](features.md#reading-the-books-in-the-browser-layout-reader) have the space between letters now. In Safari, the notes of the reader and the page for [reading offline](features.md#reading-offline) say that the browser can delete what it has kept.
+
+- **Your own copies of templates:** If your site has its own copy of `reader-frame.html` or `reader-options.html` from `layouts/partials/`, or of `layouts/_default/offline.html`, copy it from the theme again. The script of the reader needs the new part of the first one.
+- **Your own translations:** The texts `readerLetters`, `readerNotesPassing`, and `offlinePassing` in `i18n/` are new, and `readerMoveNotes` has other words.
+
+---
+
 ## From Version 4.25 to 4.26
 
 There is nothing to set. In the [reader](features.md#reading-the-books-in-the-browser-layout-reader), the panel with the notes can save them as a file now, and open such a file on another device.
