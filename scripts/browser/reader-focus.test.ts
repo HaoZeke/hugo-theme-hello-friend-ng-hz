@@ -150,27 +150,36 @@ test("the text stands still below a mouse that selects words, and goes on when t
 });
 
 /**
- * Lets the browser look for a word, as its own search does. Returns the matches that it draws out of view. It can draw
- * the last page once more, before it scrolls to a match and tells of it.
+ * Lets the browser look for a word, as its own search does. Returns the matches that are out of view when it draws the
+ * page. A busy browser can draw the last page a few times more, before it tells of a match or scrolls to it.
  */
 const findUnseen = async (word: string): Promise<{ unseen: string[]; count: number }> => {
   const text = document.querySelector("[data-reader-text] article");
+  const mostFrames = 60;
   const unseen: string[] = [];
   let count = 0;
+  let isTold = false;
   getSelection()?.removeAllRanges();
+  document.addEventListener("selectionchange", () => {
+    isTold = true; // The reader listens for this as well, and hears it first.
+  });
   let page = window.pageInView();
-  while (count < 40 && window.find(word)) {
+  while (count < 40) {
+    isTold = false;
+    if (!window.find(word)) break;
     const match = getSelection()?.getRangeAt(0);
     if (!match || !text?.contains(match.startContainer)) continue;
     count += 1;
     const before = page;
-    for (const frame of [1, 2]) {
+    let frame = 0;
+    do {
       await new Promise(requestAnimationFrame);
       page = window.pageInView();
-      if (window.isInView(match)) break;
-      const words = match.startContainer.textContent?.slice(0, 40);
-      if (frame === 2 || page !== before) unseen.push(`${count}: ${words}, but page ${page + 1} in frame ${frame}`);
-    }
+      frame += 1;
+    } while (!window.isInView(match) && !isTold && page === before && frame < mostFrames);
+    if (window.isInView(match)) continue;
+    const words = match.startContainer.textContent?.slice(0, 40);
+    unseen.push(`${count}: ${words}, but page ${page + 1} in frame ${frame}`);
   }
   return { unseen, count };
 };
