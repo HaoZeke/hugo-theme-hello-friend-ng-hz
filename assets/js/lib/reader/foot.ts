@@ -1,13 +1,12 @@
 // The line below a book: how far the reader is, and the ways to go on, to go back and to jump.
 
-import { append } from "../dom.ts";
+import { append, updateAttribute, updateText } from "../dom.ts";
 import { partOf } from "./parts.ts";
 import { percent } from "./progress.ts";
 
 export interface Position {
-  /** The chapter on the page, counted from 0, and how many there are. */
+  /** The chapter on the page, counted from 0. */
   chapter: number;
-  chapters: number;
   /** The page of the chapter in view, when it stands in pages. */
   page: { at: number; count: number } | null;
   /** How much of the book comes before the place in view, from 0 to 1. */
@@ -22,20 +21,35 @@ export interface FootActions {
   titleAt(share: number): string;
 }
 
-/** Returns a function that shows another position. */
-export function mountFoot(foot: HTMLElement, { turn, goTo, titleAt }: FootActions): (position: Position) => void {
+/** Builds the line for a book whose chapters have these titles. Returns a function that shows another position. */
+export function mountFoot(
+  foot: HTMLElement,
+  titles: readonly string[],
+  { turn, goTo, titleAt }: FootActions,
+): (position: Position) => void {
   const [back, next] = [partOf(foot, "back"), partOf(foot, "next")];
   const slider = partOf<HTMLInputElement>(foot, "slider");
   const place = partOf(foot, "place");
   const ofChapters = append(place, "span", "reader__place-chapter");
+  const pause = append(place, "span", "screen-reader-text");
   const ofPages = append(place, "span", "reader__place-page");
+  append(place, "span", "screen-reader-text", ", ");
   const ofBook = append(place, "span", "reader__place-share");
 
-  const chosen = (): number => Number(slider.value) / Number(slider.max);
-  const showShare = (share: number): void => {
-    ofBook.textContent = percent(share);
-    slider.setAttribute("aria-valuetext", `${percent(share)}, ${titleAt(share)}`);
+  /** Writes the line. Its commas are for a screen reader. */
+  const write = (chapter: string, page: string, share: number): void => {
+    updateText(ofChapters, chapter);
+    updateText(pause, page && ", ");
+    updateText(ofPages, page);
+    updateText(ofBook, percent(share));
+    updateAttribute(slider, "aria-valuetext", `${percent(share)}, ${titleAt(share)}`);
   };
+  /** Says where a button leads: to a page, or to the chapter with this title when there is none in its direction. */
+  const name = (button: HTMLElement, way: string, unit: string, hasPage: boolean, title?: string): void => {
+    updateAttribute(button, "aria-label", hasPage || !title ? `${way} ${unit}` : `${way} chapter: ${title}`);
+    updateAttribute(button, "aria-disabled", String(!hasPage && title === undefined));
+  };
+  const chosen = (): number => Number(slider.value) / Number(slider.max);
 
   back.addEventListener("click", () => turn(-1));
   next.addEventListener("click", () => turn(1));
@@ -45,27 +59,17 @@ export function mountFoot(foot: HTMLElement, { turn, goTo, titleAt }: FootAction
     isFirst = true;
   });
   // While the reader holds the slider, the line says where it leads.
-  slider.addEventListener("input", () => {
-    ofChapters.textContent = titleAt(chosen());
-    ofPages.textContent = "";
-    showShare(chosen());
-  });
+  slider.addEventListener("input", () => write(titleAt(chosen()), "", chosen()));
   slider.addEventListener("change", () => {
     goTo(chosen(), isFirst);
     isFirst = false;
   });
 
-  return ({ chapter, chapters, page, share }) => {
-    ofChapters.textContent = `Chapter ${chapter + 1} of ${chapters}`;
-    ofPages.textContent = page ? `Page ${page.at + 1} of ${page.count}` : "";
+  return ({ chapter, page, share }) => {
     slider.value = String(share * Number(slider.max));
-    showShare(share);
+    write(`Chapter ${chapter + 1} of ${titles.length}`, page ? `Page ${page.at + 1} of ${page.count}` : "", share);
     const unit = page ? "page" : "chapter";
-    const isAtStart = chapter === 0 && !page?.at;
-    const isAtEnd = chapter === chapters - 1 && (!page || page.at === page.count - 1);
-    back.setAttribute("aria-label", `Previous ${unit}`);
-    back.setAttribute("aria-disabled", String(isAtStart));
-    next.setAttribute("aria-label", `Next ${unit}`);
-    next.setAttribute("aria-disabled", String(isAtEnd));
+    name(back, "Previous", unit, page !== null && page.at > 0, titles[chapter - 1]);
+    name(next, "Next", unit, page !== null && page.at < page.count - 1, titles[chapter + 1]);
   };
 }

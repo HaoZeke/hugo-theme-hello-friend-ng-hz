@@ -28,15 +28,22 @@ export interface Tab extends AnyTab {
   back(): Promise<void>;
   /** The names that a screen reader has for the elements with a role, such as "heading". */
   namesOf(role: string): Promise<string[]>;
+  /** The roles of an element and of what lies around it, up to the page, as far as a screen reader hears of them. */
+  rolesAround(selector: string): Promise<string[]>;
   press(key: keyof typeof KEYS, options?: { ctrlKey?: boolean }): Promise<void>;
+  /** Clicks on an element. With the Shift key, that selects the text up to there. */
+  click(selector: string, options?: { shiftKey?: boolean }): Promise<void>;
   /** Enters text where the focus is. */
   type(text: string): Promise<void>;
   /** Moves the mouse onto an element. */
   hover(selector: string): Promise<void>;
   /** Turns the wheel of the mouse over an element, down by so many pixels. */
   wheel(selector: string, down: number): Promise<void>;
-  /** Presses the button of the mouse on one point of the window and lets it go on another, as for selecting text. */
-  drag(from: Point, to: Point): Promise<void>;
+  /**
+   * Presses the button of the mouse on one point of the window and lets it go on another, as for selecting text.
+   * It gets there in a few steps: Safari scrolls what the first one is over. `whileHeld` runs before it lets go.
+   */
+  drag(from: Point, to: Point, whileHeld?: () => Promise<void>): Promise<void>;
   /** Puts a finger on a point of the window, moves it to the right by so many pixels, and lifts it. */
   swipe(from: Point, right: number): Promise<void>;
   /** Clicks on what saves a file. Returns the name that the page gives it, and where the browser has put it. */
@@ -51,6 +58,8 @@ export interface Tab extends AnyTab {
   holdScripts(isHeld: (address: string) => boolean): Promise<() => Promise<void>>;
   /** Keeps all web fonts back. Returns a function that lets them come. A page has not loaded before that. */
   holdFonts(): Promise<() => Promise<void>>;
+  /** Keeps the files of books back. Returns a function that lets them come. */
+  holdBooks(): Promise<() => Promise<void>>;
   /** Runs the text of a script in the page, also when its content security policy lets no such script run. */
   runScript(text: string): Promise<void>;
   /** Frees what no page needs any more. The browser does this now and then. */
@@ -62,6 +71,7 @@ export interface Tab extends AnyTab {
 }
 
 const KEYS = {
+  Tab: { code: "Tab", windowsVirtualKeyCode: 9, text: undefined },
   Enter: { code: "Enter", windowsVirtualKeyCode: 13, text: "\r" },
   Escape: { code: "Escape", windowsVirtualKeyCode: 27, text: undefined },
   " ": { code: "Space", windowsVirtualKeyCode: 32, text: " " },
@@ -72,6 +82,7 @@ const KEYS = {
   ArrowLeft: { code: "ArrowLeft", windowsVirtualKeyCode: 37, text: undefined },
   ArrowRight: { code: "ArrowRight", windowsVirtualKeyCode: 39, text: undefined },
   "/": { code: "Slash", windowsVirtualKeyCode: 191, text: "/" },
+  "?": { code: "Slash", windowsVirtualKeyCode: 191, text: "?" },
   "+": { code: "Equal", windowsVirtualKeyCode: 187, text: "+" },
   a: { code: "KeyA", windowsVirtualKeyCode: 65, text: "a" },
   b: { code: "KeyB", windowsVirtualKeyCode: 66, text: "b" },
@@ -84,6 +95,7 @@ const KEYS = {
   r: { code: "KeyR", windowsVirtualKeyCode: 82, text: "r" },
 };
 const CONTROL = 2;
+const SHIFT = 8;
 
 type Listener = (event: string, params: Fields) => void;
 
@@ -182,14 +194,12 @@ async function openTab(
   };
   const run: Tab["run"] = (code, ...args) => evaluate(`(${code})(...${JSON.stringify(args)})`);
   const until = waitIn(run);
-  const click = async (selector: string): Promise<void> => {
-    const point = await pointOn(run, selector);
-    for (const type of ["mousePressed", "mouseReleased"]) {
-      await call("Input.dispatchMouseEvent", { type, ...point, button: "left", clickCount: 1 });
-    }
+  const click: Tab["click"] = async (selector, { shiftKey = false } = {}) => {
+    const mouse = { ...(await pointOn(run, selector)), button: "left", clickCount: 1, modifiers: shiftKey ? SHIFT : 0 };
+    for (const type of ["mousePressed", "mouseReleased"]) await call("Input.dispatchMouseEvent", { type, ...mouse });
   };
 
-  const hold = async (resourceType: "Font" | "Script", isHeld: (address: string) => boolean) => {
+  const hold = async (resourceType: "Fetch" | "Font" | "Script", isHeld: (address: string) => boolean) => {
     const held: string[] = [];
     let isHolding = true;
     // The page can have given the request up by then.
@@ -217,6 +227,13 @@ async function openTab(
     namesOf: async (role) => {
       const { nodes } = await call("Accessibility.getFullAXTree");
       return nodes.filter((node: Fields) => node.role?.value === role).map((node: Fields) => node.name?.value ?? "");
+    },
+    rolesAround: async (selector) => {
+      await call("Accessibility.enable");
+      const expression = `document.querySelector(${JSON.stringify(selector)})`;
+      const { result } = await call("Runtime.evaluate", { expression });
+      const { nodes } = await call("Accessibility.getAXNodeAndAncestors", { objectId: result.objectId });
+      return nodes.filter((node: Fields) => !node.ignored).map((node: Fields) => node.role?.value ?? "");
     },
     until,
     go: async (path, stage = "loaded") => {
@@ -248,12 +265,15 @@ async function openTab(
       const point = await pointOn(run, selector);
       await call("Input.dispatchMouseEvent", { type: "mouseWheel", ...point, deltaX: 0, deltaY: down });
     },
-    drag: async (from, to) => {
-      const mouse = (type: string, point: Point, buttons: number): Promise<void> =>
-        call("Input.dispatchMouseEvent", { type, ...point, button: "left", buttons, clickCount: 1 });
-      await mouse("mousePressed", from, 1);
-      await mouse("mouseMoved", to, 1);
-      await mouse("mouseReleased", to, 0);
+    drag: async (from, to, whileHeld) => {
+      const mouse = (type: string, share: number, buttons: number): Promise<void> => {
+        const point = { x: from.x + share * (to.x - from.x), y: from.y + share * (to.y - from.y) };
+        return call("Input.dispatchMouseEvent", { type, ...point, button: "left", buttons, clickCount: 1 });
+      };
+      await mouse("mousePressed", 0, 1);
+      for (const share of [0.25, 0.5, 0.75, 1]) await mouse("mouseMoved", share, 1);
+      await whileHeld?.();
+      await mouse("mouseReleased", 1, 0);
     },
     swipe: async ({ x, y }, right) => {
       const touch = (type: string, ...touchPoints: Point[]): Promise<void> =>
@@ -291,6 +311,7 @@ async function openTab(
     },
     holdScripts: (isHeld) => hold("Script", isHeld),
     holdFonts: () => hold("Font", () => true),
+    holdBooks: () => hold("Fetch", (address) => address.endsWith(".epub")),
     runScript: evaluate,
     collectGarbage: () => call("HeapProfiler.collectGarbage"),
     reduceMotion: () =>

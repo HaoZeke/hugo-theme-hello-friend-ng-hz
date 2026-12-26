@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setAddressParams } from "../assets/js/lib/address.ts";
 import { append, fragmentTarget, highlight } from "../assets/js/lib/dom.ts";
+import { canForget } from "../assets/js/lib/keeping.ts";
 import { importModule, once } from "../assets/js/lib/once.ts";
 import { pagesFromJson } from "../assets/js/lib/search-page.ts";
 import { singleKeyShortcutsEnabled } from "../assets/js/lib/shortcuts.ts";
@@ -20,7 +21,26 @@ import {
   webUrl,
 } from "../assets/js/lib/urls.ts";
 import { answerImports } from "./test-support/network.ts";
-import { openPage } from "./test-support/page.ts";
+import { openPage, setBrowser } from "./test-support/page.ts";
+
+const SAFARI = "Apple Computer, Inc.";
+
+test("only Safari can forget a site, and every browser is asked to keep it, unless that is a question to the reader", async (t) => {
+  openPage(t, "");
+  const cases = [
+    { vendor: SAFARI, keeps: async () => false, wanted: true, times: 1 },
+    { vendor: SAFARI, keeps: async () => true, wanted: false, times: 1 },
+    { vendor: SAFARI, keeps: () => Promise.reject(new TypeError("Not here")), wanted: true, times: 1 },
+    { vendor: SAFARI, keeps: undefined, wanted: true, times: 0 },
+    { vendor: "Google Inc.", keeps: async () => false, wanted: false, times: 1 },
+    { vendor: "", keeps: async () => false, wanted: false, times: 0 }, // Firefox
+  ];
+  for (const { vendor, keeps, wanted, times } of cases) {
+    const count = setBrowser(vendor, keeps);
+    assert.equal(await canForget(), wanted, `${vendor} ${keeps}`);
+    assert.equal(count(), times, `${vendor} ${keeps}`);
+  }
+});
 
 test("only an address on this site passes as one", (t) => {
   openPage(t, "", "https://example.com/posts/");

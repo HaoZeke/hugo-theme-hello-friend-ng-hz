@@ -10,6 +10,7 @@ import { partOf } from "./parts.ts";
 import { type Sentence, sentencesOf } from "./sentences.ts";
 import { browserSpeech, type SpeechEvents } from "./speech.ts";
 import type { Goal, OpenChapter, Stage } from "./stage.ts";
+import { blockAt, standAt } from "./standing.ts";
 import { isOnPage, type Part, reveal } from "./text.ts";
 import { mountVoice } from "./voice.ts";
 
@@ -228,7 +229,10 @@ export function mountSpeaking(
     pause();
     forget();
     setOpen(false);
-    if (hadFocus) (openers.find(isShown) ?? partOf(frame, "text")).focus({ preventScroll: true });
+    if (!hadFocus) return;
+    const opener = openers.find(isShown);
+    if (opener) opener.focus({ preventScroll: true });
+    else standAt(blockAt(stage.chapter().text, stage.flow().place()) ?? partOf(frame, "text"));
   };
   /** Falls silent, and goes on with what is in view as soon as the reader stays there. */
   const wait = (): void => {

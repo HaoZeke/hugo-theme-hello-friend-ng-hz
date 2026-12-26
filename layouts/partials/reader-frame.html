@@ -13,7 +13,7 @@
       {{- partial "reader-icon.html" "search" }}<span class="reader__label">{{ i18n "search" | default "Search" }}</span></button>
     <button type="button" class="reader__tool" aria-controls="reader-notes" aria-expanded="false">
       {{- partial "reader-icon.html" "notes" }}<span class="reader__label">{{ i18n "readerNotes" | default "Notes" }}</span></button>
-    <p class="reader__title"><span class="reader__book" data-reader-title></span> <span class="reader__chapter" data-reader-chapter></span></p>
+    <p class="reader__title"><span class="reader__book" data-reader-title></span><span class="screen-reader-text">, </span><span class="reader__chapter" data-reader-chapter></span></p>
     <button type="button" class="reader__tool reader__opener" aria-expanded="false" data-reader-aloud hidden>
       {{- partial "reader-icon.html" "aloud" }}<span class="reader__label">{{ i18n "readerAloud" | default "Read aloud" }}</span></button>
     <button type="button" class="reader__tool" aria-pressed="false" data-reader-bookmark>
@@ -52,8 +52,9 @@
       </div>
       <p class="reader__hint">{{ i18n "readerNotesHint" | default "Select words in the text to highlight them or to write a note. Everything stays in this browser." }}</p>
       <p class="reader__hint reader__hint--warning" data-reader-unkept hidden>{{ i18n "readerNotesUnkept" | default "This browser refuses to keep your notes. They are gone when you leave this page, so copy them or save them as a file before." }}</p>
+      <p class="reader__hint reader__hint--warning" data-reader-passing hidden>{{ i18n "readerNotesPassing" | default "This browser can delete your notes when you use it for seven days without coming back here. Save them as a file to keep them." }}</p>
       <details class="reader__transfer">
-        <summary>{{ i18n "readerMoveNotes" | default "Take your notes to another device" }}</summary>
+        <summary>{{ i18n "readerMoveNotes" | default "Save your notes, or take them to another device" }}</summary>
         <p class="reader__hint">{{ i18n "readerMoveNotesHint" | default "Save a file here, and open it in this book on the other device. It has your highlights, bookmarks and notes with their dates, and the place where you are. Nothing is sent anywhere." }}</p>
         <p class="reader__ways">
           <button type="button" data-reader-save>{{ i18n "readerSaveNotes" | default "Save as a file" }}</button>
@@ -129,10 +130,11 @@
 
   {{ partial "reader-options.html" . }}
 
-  <div class="reader__sheet reader__menu" id="reader-menu" role="dialog" aria-label="{{ i18n "readerMore" | default "More" }}" popover>
+  <div class="reader__sheet reader__menu" id="reader-menu" role="dialog" aria-label="{{ i18n "readerMore" | default "More" }}" tabindex="-1" popover>
     {{- /* A narrow bar has no room for this button. */}}
     <button type="button" class="reader__opener" aria-expanded="false" data-reader-aloud hidden>{{ i18n "readerAloud" | default "Read aloud" }}</button>
-    <a href="{{ .RelPermalink }}" data-reader-epub>{{ i18n "readerDownload" | default "Download as EPUB" }}</a>
+    {{- /* This entry is there in every window. With the focus on it, a screen reader says the name of the menu. */}}
+    <a href="{{ .RelPermalink }}" data-reader-epub autofocus>{{ i18n "readerDownload" | default "Download as EPUB" }}</a>
     <a href="{{ .RelPermalink }}" data-reader-posts>{{ i18n "readerPosts" | default "Read the posts" }}</a>
     {{- if partial "cite-active.html" . }}
     <button type="button" data-reader-cite-open>{{ i18n "readerCite" | default "Cite this chapter" }}</button>

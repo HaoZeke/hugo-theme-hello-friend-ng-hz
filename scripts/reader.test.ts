@@ -6,7 +6,7 @@ import { type TestContext, test } from "node:test";
 import type { Progress } from "../assets/js/lib/reader/progress.ts";
 import type { TestChapter } from "./test-support/epub.ts";
 import { click, expectElement, find, press, resize, settle, textsOf, type } from "./test-support/page.ts";
-import { linesOf, openReader } from "./test-support/reader.ts";
+import { frameOf, linesOf, openReader, PAGE } from "./test-support/reader.ts";
 import { type Browser, addWorker } from "./test-support/worker.ts";
 
 const SITE = "https://example.com";
@@ -27,6 +27,11 @@ const CHAPTERS: TestChapter[] = [
 ];
 
 const chapterOnPage = (): string | null => find("[data-reader-chapter]").textContent;
+/** What a screen reader has heard last about the place in the book. */
+const status = (): string => find("[data-reader-status]").textContent ?? "";
+/** Fails unless a part of the chapter has the focus. */
+const expectFocus = (selector: string): void =>
+  expectElement(document.activeElement, find(`[data-reader-text] article ${selector}`));
 const keptPlace = (): Progress => JSON.parse(localStorage.getItem("hf-book:physics") ?? "{}");
 
 function linkCalled(text: string): HTMLAnchorElement {
@@ -184,28 +189,156 @@ test("the browser follows links that lead out of the book, or into another tab",
 test("the pages of the next chapter follow the last one, and leave no steps for the Back button", async (t) => {
   const { inView } = await openReader(t, CHAPTERS);
   const steps = history.length;
-  const status = find("[data-reader-status]");
   press(document.body, "End");
   const last = inView();
   assert.match(last, /Light\n$/, "the last line leads to the next chapter");
 
   press(document.body, "ArrowRight");
   assert.match(inView(), /^\s*Light/);
-  await settle();
-  assert.match(status.textContent ?? "", /^Light, Page 1 of \d+$/);
   press(document.body, "ArrowRight");
-  await settle();
-  assert.match(status.textContent ?? "", /^Page 2 of \d+$/);
   press(document.body, "ArrowLeft");
   press(document.body, "ArrowLeft");
   assert.equal(inView(), last);
   assert.equal(history.length, steps);
 });
 
+test("the focus goes along with the reader, and a screen reader hears where he is", async (t) => {
+  await openReader(t, CHAPTERS);
+  const [first, last] = [".chapter-body > p:first-child", ".chapter-body > p:last-child"];
+  const go = async (...keys: string[]): Promise<string> => {
+    for (const key of keys) press(document.body, key);
+    await settle();
+    return status();
+  };
+  expectFocus("h1");
+  assert.equal(status(), "Heat, Page 1 of 6");
+  assert.equal(await go("ArrowRight"), "Page 2 of 6");
+  expectFocus(first);
+  assert.equal(await go("ArrowRight", "ArrowRight", "ArrowRight"), "Page 5 of 6");
+  expectFocus("#sun");
+  assert.equal(await go("End"), "Page 6 of 6");
+  expectFocus(last);
+  assert.equal(await go("Home"), "Page 1 of 6");
+  expectFocus("h1");
+  assert.match(await go("n"), /^Light, Page 1 of \d$/);
+  expectFocus("h1");
+  await goBack();
+  assert.equal(status(), "Heat, Page 1 of 6");
+  expectFocus("h1");
+
+  const next = find("[data-reader-next]");
+  next.focus();
+  click(next);
+  await settle();
+  assert.equal(status(), "Page 2 of 6");
+  expectElement(document.activeElement, next); // It turns one page after the other.
+  find("[data-reader-bookmark]").focus();
+  await go("ArrowRight");
+  expectFocus(first);
+});
+
+test("the focus goes on from where the reader is when he closes a panel", async (t) => {
+  await openReader(t, CHAPTERS);
+  const words = ".chapter-body > p:first-child";
+  press(document.body, "ArrowRight");
+  press(document.body, "c");
+  expectElement(document.activeElement, find("#reader-contents [aria-current]"));
+  press(document.body, "Escape");
+  expectFocus(words); // He was there before.
+
+  press(document.body, "c");
+  press(document.body, "End");
+  expectElement(document.activeElement?.closest("aside"), find("#reader-contents"));
+  press(document.body, "c");
+  expectFocus(".chapter-body > p:last-child"); // This page is in view now.
+
+  linkCalled("the moon").focus();
+  press(document.body, "m");
+  press(document.body, "m");
+  expectElement(document.activeElement, linkCalled("the moon"));
+
+  const next = find("[data-reader-next]");
+  next.focus();
+  press(document.body, "m");
+  press(document.body, "n");
+  press(document.body, "m");
+  expectElement(document.activeElement, next); // It is for every chapter.
+
+  click(find("[data-reader-skip]"));
+  press(document.body, "m");
+  press(document.body, "p");
+  press(document.body, "m");
+  assert.equal(chapterOnPage(), "Heat");
+  expectFocus("h1"); // The one that had the focus before is gone.
+});
+
+test("the focus goes back to a block that an open panel has moved to another page", async (t) => {
+  const { inView } = await openReader(t, CHAPTERS, { panelsTakeRoom: true });
+  for (let page = 1; page < 5; page += 1) press(document.body, "ArrowRight");
+  expectFocus("#sun");
+  const lines = inView();
+  press(document.body, "c");
+  resize(frameOf().view, {}); // The browser tells of the room that the panel has left.
+  assert.doesNotMatch(inView(), /The sun/);
+  press(document.body, "Escape");
+  assert.equal(inView(), lines);
+  expectFocus("#sun");
+});
+
+test("the focus goes to what the reader has found when he closes the search", async (t) => {
+  const { inView } = await openReader(t, CHAPTERS);
+  const field = find<HTMLInputElement>("[data-reader-query]");
+  const search = (words: string): void => {
+    press(document.body, "/");
+    type(field, words);
+    press(field, "Enter");
+  };
+  search("bright");
+  assert.equal(find("#reader-search").hidden, false);
+  expectElement(document.activeElement, field);
+  press(field, "Escape");
+  assert.match(inView(), /bright/);
+  expectFocus("#moon + p");
+
+  search("0001");
+  assert.equal(chapterOnPage(), "Heat");
+  press(document.body, "End");
+  press(field, "Escape");
+  expectFocus(".chapter-body > p:last-child"); // He has turned the pages since.
+});
+
+test("nothing is written around the text while the browser scrolls within a page", async (t) => {
+  await openReader(t, CHAPTERS);
+  const { bar, foot, view } = frameOf();
+  let changes = 0;
+  const observer = new MutationObserver((records) => (changes += records.length));
+  for (const part of [bar, foot]) observer.observe(part, { attributes: true, childList: true, subtree: true });
+  const countChanges = async (scrollBy: number): Promise<number> => {
+    changes = 0;
+    view.scrollLeft += scrollBy;
+    view.dispatchEvent(new Event("scroll"));
+    await settle();
+    return changes + observer.takeRecords().length;
+  };
+  assert.equal(await countChanges(40), 0); // As for each part of it that a screen reader reads.
+  assert.equal(view.scrollLeft, 0);
+  assert.ok(await countChanges(PAGE.width - 40));
+  assert.equal(view.scrollLeft, PAGE.width);
+  observer.disconnect();
+});
+
+test("a reader who is somewhere else on the page when the book opens stays there", async (t) => {
+  await openReader(t, CHAPTERS, { prepare: () => find("[data-reader-skip]").focus() });
+  expectElement(document.activeElement, find("[data-reader-skip]"));
+  await openReader(t, CHAPTERS, { query: "?book=physics&chapter=light#moon", prepare: () => frameOf().view.focus() });
+  expectFocus("#moon");
+});
+
 test("the book ends on its last page, which leads to the shelf", async (t) => {
   const { inView } = await openReader(t, CHAPTERS, { query: "?book=physics&chapter=light" });
   press(document.body, "End");
   assert.equal(find(".reader__place-share").textContent, "100 %");
+  expectElement(document.activeElement, find(".reader__last")); // This page has nothing else.
   const last = inView();
   click(find("[data-reader-next]"));
   assert.equal(inView(), last);
@@ -250,6 +383,43 @@ test("keys open the parts of the reader, and change the size of the letters", as
   press(document.body, "-");
   press(document.body, "-");
   assert.equal(dataset.size, "90");
+});
+
+test("the focus comes back from what has opened over a footnote or a menu", async (t) => {
+  const body = `<p>It burns.<sup><a href="#fn:1" class="footnote-ref">1</a></sup></p><ol><li id="fn:1">Hot.</li></ol>`;
+  const { popover, inView } = await openReader(t, [{ post: `${SITE}/posts/fire/`, title: "Fire", body }]);
+  assert.match(inView(), /It burns\.$/, "the text after the number is on the next page");
+  const options = find("#reader-options");
+  const [footnote, epub] = [find(".footnote-popover"), find("#reader-menu [data-reader-epub]")];
+  for (const [opener, first] of [
+    [find("[data-reader-text] sup button"), footnote],
+    [find('[popovertarget="reader-menu"]'), epub],
+  ] as const) {
+    for (const key of ["o", "c", "/", "m"]) {
+      opener.focus();
+      click(opener);
+      await settle();
+      expectElement(document.activeElement, first);
+      press(document.activeElement ?? document, key);
+      expectElement(popover(), key === "o" ? options : undefined);
+      press(document.activeElement ?? document, "Escape");
+      expectElement(document.activeElement, opener);
+    }
+  }
+});
+
+test("Escape brings the focus back from the options, also when a screen reader has taken it away", async (t) => {
+  const { popover } = await openReader(t, CHAPTERS);
+  press(document.body, "ArrowRight");
+  const block = document.activeElement;
+  for (const isTaken of [false, true]) {
+    press(document.body, "o");
+    expectElement(document.activeElement, find("#reader-size"));
+    if (isTaken) find("#reader-size").blur();
+    press(document.activeElement ?? document, "Escape");
+    expectElement(popover(), undefined);
+    expectElement(document.activeElement, block);
+  }
 });
 
 test("a formula scrolls in a box of its own while it is wider than its line", async (t) => {
@@ -310,7 +480,7 @@ test("on a phone, the match that the reader has chosen takes the place of the se
   press(field, "Enter");
   assert.equal(find("#reader-search").hidden, true);
   assert.match(inView(), /bright/);
-  expectElement(document.activeElement, find("[data-reader-text]"));
+  expectFocus("#moon + p");
   await goBack();
   assert.match(inView(), /^\s*Heat/);
 });
@@ -342,8 +512,9 @@ test("an image that is open closes when the Back button leads to another place",
 
 test("the reader can skip the bar, and print a chapter", async (t) => {
   await openReader(t, CHAPTERS);
+  find("[data-reader-skip]").focus();
   click(find("[data-reader-skip]"));
-  expectElement(document.activeElement, find("[data-reader-text]"));
+  expectFocus("h1");
   let prints = 0;
   Object.assign(window, { print: () => (prints += 1) });
   click(find("[data-reader-print]"));

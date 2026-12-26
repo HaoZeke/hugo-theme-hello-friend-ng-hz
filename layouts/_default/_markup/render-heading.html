@@ -1,10 +1,9 @@
 {{- $hasLink := and .Anchor (ge .Level 2) (le .Level 3) -}}
-{{- /* The link is part of the heading. Without the label, a screen reader adds its name to every heading. */ -}}
-<h{{ .Level }} id="{{ .Anchor }}"{{ if $hasLink }} aria-labelledby="{{ .Anchor }}:text"{{ end }}{{ with .Attributes.class }} class="{{ . }}"{{ end }}>
-  {{- if $hasLink -}}
-  <span id="{{ .Anchor }}:text">{{ .Text }}</span>
-  <a class="heading-anchor" href="#{{ .Anchor }}" aria-label="Permalink: {{ partial "search-text.html" .Text }}" data-pagefind-ignore><span aria-hidden="true">#</span></a>
-  {{- else -}}
-  {{ .Text }}
-  {{- end -}}
-</h{{ .Level }}>
+{{- /*
+  The link stands beside the heading. In it, a screen reader would say the name of the link with every heading. A
+  heading with a label of its own is no way out: Orca passes over it once it is scrolled out of the window, and NVDA
+  reads the label only, without the links and the formulas in the heading.
+*/ -}}
+{{- if $hasLink }}<div class="heading-line heading-line--h{{ .Level }}">{{ end -}}
+<h{{ .Level }} id="{{ .Anchor }}"{{ with .Attributes.class }} class="{{ . }}"{{ end }}>{{ .Text }}</h{{ .Level }}>
+{{- if $hasLink }}<a class="heading-anchor" href="#{{ .Anchor }}" aria-label="Permalink: {{ partial "search-text.html" .Text }}" data-pagefind-ignore></a></div>{{ end }}

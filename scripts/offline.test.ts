@@ -3,7 +3,17 @@
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
 import { type KeptPage, listKey, storeName } from "../assets/js/lib/offline-store.ts";
-import { click, comeBack, expectElement, find, openPage, settle, textsOf, until } from "./test-support/page.ts";
+import {
+  click,
+  comeBack,
+  expectElement,
+  find,
+  openPage,
+  setBrowser,
+  settle,
+  textsOf,
+  until,
+} from "./test-support/page.ts";
 import { type Browser, type Stores, WORKER, addWorker, openStores } from "./test-support/worker.ts";
 
 const SITE = "https://example.com";
@@ -109,7 +119,8 @@ const PARTS = `
   <main id="main-content" tabindex="-1">
     <div data-offline="notice" hidden><button data-offline="retry">Try again</button></div>
     <section data-offline="list" hidden>
-      <ul data-offline="pages" data-book="Book"></ul><button data-offline="remove">Remove</button>
+      <ul data-offline="pages" data-book="Book"></ul><p data-offline="passing" hidden>Not for ever</p>
+      <button data-offline="remove">Remove</button>
     </section>
     <p data-offline="empty" hidden>Nothing</p>
   </main>`;
@@ -176,6 +187,19 @@ test("the reader can remove all articles", async (t) => {
   assert.equal(find('[data-offline="list"]').hidden, true);
   // The button is hidden now, so the focus moves to the text around it.
   expectElement(document.activeElement, find("#main-content"));
+});
+
+test("a browser that can forget the articles says so, as long as it has some", async (t) => {
+  await openList(t, []);
+  const count = setBrowser("Apple Computer, Inc.", async () => false);
+  comeBack();
+  await settle();
+  assert.equal(find('[data-offline="passing"]').hidden, true);
+  assert.equal(count(), 0);
+  await store([pageOf("/posts/a/", "A")]);
+  comeBack();
+  await until(() => !find('[data-offline="passing"]').hidden);
+  assert.deepEqual(shownParts(), ["retry", "list", "pages", "passing", "remove"]);
 });
 
 test("in place of another page it says why, and loads that one when there is a connection again", async (t) => {

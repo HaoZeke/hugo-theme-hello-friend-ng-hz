@@ -967,6 +967,9 @@ def _serialize_xhtml_node(
     # Unwrap <picture>: drop <source> candidates and keep the raster fallback <img>
     if tag == "picture":
         return render(c for c in node.children if isinstance(c, Node) or c.strip())
+    # A heading stands on one line with the link to it, which a book does not have.
+    if "heading-line" in classes:
+        return render(node.children)
     # A name with a colon or another odd character is no element XHTML knows; keep what it holds.
     if not TAG_NAME_RE.match(tag):
         return render(node.children)

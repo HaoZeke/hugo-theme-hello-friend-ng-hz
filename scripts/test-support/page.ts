@@ -248,6 +248,23 @@ export function comeBack(whileAway?: () => void): void {
 }
 
 /**
+ * Gives the browser a name, and an answer for a site that asks it to keep its data. Without one, it has no such
+ * thing. Returns how often a site has asked.
+ */
+export function setBrowser(vendor: string, keeps?: () => Promise<boolean>): () => number {
+  let count = 0;
+  const persist = (): Promise<boolean> => {
+    count += 1;
+    return keeps?.() ?? Promise.resolve(false);
+  };
+  Object.defineProperties(navigator, {
+    vendor: { value: vendor, configurable: true },
+    storage: { value: keeps && { persist }, configurable: true },
+  });
+  return () => count;
+}
+
+/**
  * Lets the page wait for one more web font, which comes or fails later. Only the font itself tells the page of
  * that, as in Safari, where it has the status "error" while other letters stand in for it. The other browsers
  * also send an event, for which there is endLoading().

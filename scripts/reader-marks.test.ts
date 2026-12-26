@@ -170,6 +170,22 @@ test("no two marks have the same time, and none is from the future", (t) => {
   assert.ok(times.every((at) => at <= Date.now() + 1));
 });
 
+test("the marks are in files until one of them changes, also when the clock of another device is ahead", (t) => {
+  openPage(t, "");
+  const { marks, highlight } = openMarks();
+  const others = [fromFile("sun", { note: "Warm", changed: Date.now() + 1_000_000 })];
+  assert.equal(marks.areFiled(), true, "there are none");
+  marks.merge(others);
+  assert.equal(marks.areFiled(), true, "the reader has this file");
+  highlight(1, "the moon");
+  assert.equal(marks.areFiled(), false, "a change here comes after the file");
+  marks.merge([fromFile("warm")]);
+  assert.equal(marks.areFiled(), false, "the moon is in no file");
+  marks.setFiled();
+  assert.equal(marks.areFiled(), true);
+  assert.equal(openMarks().marks.areFiled(), true, "at the next visit");
+});
+
 test("a browser that keeps nothing has the marks until the page is left", (t) => {
   openPage(t, "");
   Object.defineProperty(globalThis, "localStorage", { get: refuse, configurable: true });
@@ -252,7 +268,7 @@ test("selected words can be highlighted, and have their color at the next visit"
   assert.deepEqual(colored("reader-mark"), ["0000 text"]);
   assert.equal(getSelection()?.isCollapsed, true, "their own color can be seen");
   assert.deepEqual(buttons(), []);
-  expectElement(document.activeElement, find("[data-reader-text]"));
+  expectElement(document.activeElement, find(".chapter-body > p")); // The words are there.
 
   press(document.body, "ArrowRight");
   select(t, "0003");
@@ -372,6 +388,22 @@ test("a click on highlighted words shows their note, and lets the reader remove 
   assert.deepEqual(questions, ["The note is removed as well.", "The note is removed as well."]);
 });
 
+test("a click in an open footnote is not one on the highlighted words behind it", async (t) => {
+  const number = '<sup><a href="#fn:1" class="footnote-ref">1</a></sup>';
+  const body = `<p>0000 text${number}</p><ol><li id="fn:1"><p>A note</p></li></ol>`;
+  const marks = keptMarks({ chapter: "fire", offset: 41, words: "0000 text" });
+  const { colored, popover } = await openReader(t, [{ post: `${SITE}/posts/fire/`, title: "Fire", body }], { marks });
+  const place = { clientX: 10, clientY: 135 };
+  assert.deepEqual(colored("reader-mark"), ["0000 text"]);
+
+  click(find("[data-reader-text] sup button"));
+  await settle();
+  click(find(".footnote-popover__body p", popover()), place);
+  assert.deepEqual(buttons(), []);
+  click(find("[data-reader-text] > article"), place);
+  assert.deepEqual(buttons(), ["Remove the highlight", "Note"]);
+});
+
 test("a bookmark belongs to its page", async (t) => {
   await openReader(t, CHAPTERS);
   press(document.body, "ArrowRight");
@@ -406,6 +438,7 @@ test("a key writes a note for the selected words, or for the page", async (t) =>
   assert.equal(isBookmarked(), false, "the keys write letters");
   press(field, "Escape");
   assert.equal(panel.hidden, true);
+  expectElement(document.activeElement, find(".chapter-body > p")); // The words are there.
 
   press(document.body, "ArrowRight");
   press(document.body, "a");
@@ -436,7 +469,7 @@ test("an entry of the list leads to its place, and the Back button leads back", 
   assert.equal(find("[data-reader-chapter]").textContent, "Light");
   assert.match(inView(), /0005/);
   assert.equal(panel.hidden, true, "the panel lay over the text");
-  expectElement(document.activeElement, find("[data-reader-text]"));
+  expectElement(document.activeElement, find(".chapter-body > p"));
 });
 
 test("the list has what is no longer in the book, so that no note is lost", async (t) => {
@@ -522,6 +555,7 @@ test("the reader is told when the browser refuses to keep his marks", async (t) 
   select(t, "0000");
   press(document.body, "h");
   assert.equal(warning.hidden, false);
+  assert.equal(find("[data-reader-passing]").hidden, true);
   assert.equal(entries().length, 2);
 });
 

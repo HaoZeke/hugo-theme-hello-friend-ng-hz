@@ -14,6 +14,10 @@
     (slice "tight" (i18n "readerSmall" | default "Small"))
     (slice "normal" (i18n "readerMedium" | default "Medium"))
     (slice "loose" (i18n "readerLarge" | default "Large"))))
+  (dict "name" "letters" "title" (i18n "readerLetters" | default "Space between letters") "usual" "normal" "values" (slice
+    (slice "normal" (i18n "readerSmall" | default "Small"))
+    (slice "wide" (i18n "readerMedium" | default "Medium"))
+    (slice "wider" (i18n "readerLarge" | default "Large"))))
   (dict "name" "width" "title" (i18n "readerWidth" | default "Length of lines") "usual" "normal" "values" (slice
     (slice "narrow" (i18n "readerShort" | default "Short"))
     (slice "normal" (i18n "readerMedium" | default "Medium"))
@@ -22,7 +26,7 @@
     (slice "start" (i18n "readerAlignStart" | default "Left"))
     (slice "justify" (i18n "readerAlignJustify" | default "Justified"))))
 -}}
-<div class="reader__sheet" id="reader-options" role="dialog" aria-label="{{ i18n "readerOptionsTitle" | default "Reading options" }}" popover>
+<div class="reader__sheet" id="reader-options" role="dialog" aria-label="{{ i18n "readerOptionsTitle" | default "Reading options" }}" tabindex="-1" popover>
   {{- /* The form keeps the browser from putting back how the switch stood on an earlier visit. */}}
   <form autocomplete="off">
     <label class="reader__switch"><input type="checkbox" role="switch" data-reader-theme><span>{{ i18n "readerDark" | default "Dark theme" }}</span></label>

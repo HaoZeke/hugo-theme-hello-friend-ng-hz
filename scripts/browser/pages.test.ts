@@ -119,16 +119,23 @@ test("the main pages and the latest posts have no text with entity codes or with
   }
 });
 
-/** The words of the headings that have a link to themselves. */
+/** The words of the headings that have a link beside them. */
 const headingsWithLink = (): string[] =>
-  [...document.querySelectorAll("main .heading-anchor")].map(({ previousElementSibling: text }) =>
-    (text?.textContent ?? "").replace(/\s+/g, " ").trim(),
+  [...document.querySelectorAll("main .heading-anchor")].map(({ previousElementSibling: heading }) =>
+    (heading?.textContent ?? "").replace(/\s+/g, " ").trim(),
+  );
+
+/** The headings with a name of their own. Orca passes over some of them, and NVDA leaves out the links in them. */
+const namedHeadings = (): string[] =>
+  [...document.querySelectorAll("main :is(h1, h2, h3, h4, h5, h6):is([aria-label], [aria-labelledby])")].map(
+    ({ outerHTML }) => outerHTML,
   );
 
 test("a screen reader has each heading without its link, and each link with its heading", async (t) => {
   const tab = await openTab(t);
   const post = await findInPosts(tab, () => document.querySelector(".heading-anchor") !== null);
   if (!post) return skip(t, "headings");
+  assert.deepEqual(await tab.run(namedHeadings), []);
   const headings = await tab.run(headingsWithLink);
   const [names, links] = [await tab.namesOf("heading"), await tab.namesOf("link")];
   assert.deepEqual(headings.filter((text) => !names.includes(text)), []);
@@ -501,6 +508,14 @@ test("a footnote that the mouse has opened stays open once the reader clicks on 
   await tab.click(number);
   await tab.run(wait, 400);
   assert.equal(await tab.run(isOpen, false), true);
+
+  // Chrome takes the focus away when a screen reader comes to plain words.
+  await tab.click(number);
+  await tab.until(hasFocus, ".footnote-popover");
+  await tab.run(() => (document.activeElement as HTMLElement).blur());
+  await tab.press("Escape");
+  await tab.until(isOpen, false);
+  assert.equal(await tab.run(hasFocus, number), true);
 });
 
 /** Gives the first link in the text that leads to another page of the site an ID. */

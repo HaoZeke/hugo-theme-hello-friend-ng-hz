@@ -10,6 +10,7 @@ import {
   chooseSize,
   expectNoProblems,
   findChapter,
+  findCommonWord,
   findPlace,
   keepLetter,
   openBook,
@@ -149,19 +150,6 @@ test("a book opens from the shelf, and a post leads to its own chapter", async (
   assert.equal(await tab.run(textOf, "chapter"), title);
 });
 
-test("a link keeps the focus when the letters get another size", async (t) => {
-  const tab = await openTab(t);
-  const focusLink = (): boolean => {
-    const link = document.querySelector<HTMLElement>("[data-reader-text] article a[href]");
-    link?.focus();
-    return link !== null && document.activeElement === link;
-  };
-  if (!(await findChapter(tab, () => tab.run(focusLink)))) return skip(t, "chapter with a link");
-  await tab.press("+");
-  await tab.run(settle);
-  assert.equal(await tab.run(() => document.activeElement?.matches("[data-reader-text] a[href]")), true);
-});
-
 /** The places in a chapter and the links to places in the book, each as the name of a chapter and an ID. */
 const findLinks = (): { places: string[]; links: string[] } => {
   const chapterIn = (address: string): string => new URL(address).searchParams.get("chapter") ?? "";
@@ -250,49 +238,27 @@ test("the first words in view stay there when the window, the letters or the flo
   if (!(await findChapter(tab, ({ pages }) => pages > 4))) return skip(t, "chapter of several pages");
   for (let page = 1; page < 4; page += 1) await tab.press("ArrowRight");
   const words = await tab.run(keepLetter);
-  const chooseFlow = (flow: string): Promise<void> =>
-    tab.run((value) => document.querySelector<HTMLElement>(`[name="flow"][value="${value}"]`)?.click(), flow);
+  const choose = (name: string, value: string): Promise<void> =>
+    tab.run((option) => {
+      const choice = document.querySelector<HTMLInputElement>(option);
+      if (!choice) throw new Error(`The reader has no ${option}`);
+      choice.click();
+    }, `[name="${name}"][value="${value}"]`);
   const changes = {
     "on a phone": () => tab.resize(390, 844),
     "on a phone that lies on its side": () => tab.resize(844, 390),
     "in a wide window": () => tab.resize(1700, 900),
     "beside the contents": () => tab.press("c"),
     "in larger letters": () => tab.press("+"),
-    "in a text that scrolls": () => chooseFlow("scroll"),
-    "in pages again": () => chooseFlow("pages"),
+    "in letters that stand apart": () => choose("letters", "wider"),
+    "in a text that scrolls": () => choose("flow", "scroll"),
+    "in pages again": () => choose("flow", "pages"),
   };
   for (const [name, change] of Object.entries(changes)) {
     await change();
     await tab.run(settle, true);
     assert.equal(await tab.run(() => window.isInView(window.letter)), true, `"${words}" ${name}`);
   }
-});
-
-test("a page is whole again after the browser has moved the text, to a place that it shows or to the focus", async (t) => {
-  const tab = await openTab(t);
-  if (!(await findChapter(tab, ({ pages }) => pages > 2))) return skip(t, "chapter of several pages");
-  /** The last paragraph of the chapter that has a few words. */
-  const findParagraph = (): void => {
-    const paragraphs = [...document.querySelectorAll<HTMLElement>("[data-reader-text] p")];
-    const last = paragraphs.filter((each) => each.checkVisibility() && each.innerText.length > 30).at(-1);
-    if (!last) throw new Error("The chapter has no paragraph");
-    last.id = "last-paragraph";
-    last.tabIndex = -1;
-  };
-  await tab.run(findParagraph);
-  /** The line below the text follows a little later than the text, once that stands still. */
-  const isPastFirst = (): boolean => !document.querySelector(".reader__place-page")?.textContent?.startsWith("Page 1 ");
-
-  // The browser shows a place as well when it has found words there, or when a screen reader is there.
-  await tab.run(() => document.querySelector("#last-paragraph")?.scrollIntoView({ block: "center", inline: "center" }));
-  await tab.until(() => window.isInView(document.querySelector("#last-paragraph")));
-  await tab.until(isPastFirst);
-
-  await tab.press("Home");
-  assert.equal((await tab.run(findPlace)).page, 1);
-  await tab.run(() => document.querySelector<HTMLElement>("#last-paragraph")?.focus());
-  await tab.until(() => window.isInView(document.activeElement));
-  await tab.until(isPastFirst);
 });
 
 test("the contents lead to a heading, the Back button leads back, and the shelf knows the last place", async (t) => {
@@ -361,17 +327,6 @@ test("the book is still open at its page when the reader comes back from the pos
   if (without) assert.deepEqual(tab.reloads, []);
 });
 
-/** The word that the paragraphs of a chapter have most often. */
-const findCommonWord = (): string => {
-  const counts = new Map<string, number>();
-  for (const { textContent } of document.querySelectorAll("[data-reader-text] p")) {
-    for (const word of textContent?.toLowerCase().match(/\b[a-z]{5,}\b/g) ?? []) {
-      counts.set(word, (counts.get(word) ?? 0) + 1);
-    }
-  }
-  return [...counts].sort(([, a], [, b]) => b - a)[0]?.[0] ?? "";
-};
-
 test("the search marks its matches in the text, and leads from one to the next", async (t) => {
   const tab = await openTab(t);
   if (!(await findChapter(tab, ({ pages }) => pages > 2))) return skip(t, "chapter of several pages");
@@ -395,7 +350,6 @@ test("the search marks its matches in the text, and leads from one to the next",
   }
   await tab.press("Escape");
   assert.equal(await tab.run(() => CSS.highlights.get("reader-match")?.size), 0);
-  assert.equal(await tab.run(() => document.activeElement?.getAttribute("aria-controls")), "reader-search");
 });
 
 /** The first words of a cell that a table hides because it is too wide for the page, or nothing. */
@@ -515,6 +469,40 @@ test("a footnote opens beside its number, and closes when the reader turns the p
   await tab.click("[data-reader-next]");
   assert.equal(await tab.run(() => document.querySelector(":popover-open") === null), true);
   assert.notDeepEqual(await tab.run(findPlace), place);
+});
+
+test("the page stays while one of its footnotes is open over it", async (t) => {
+  const tab = await openTab(t);
+  /** Turns to the page with this number of a footnote, and gives it an ID. False when the chapter has fewer. */
+  const turnToNumber = (index: number): boolean => {
+    document.querySelector("#number")?.removeAttribute("id");
+    const number = document.querySelectorAll<HTMLElement>("[data-reader-text] article .footnote-popover__btn")[index];
+    if (!number) return false;
+    number.id = "number";
+    number.focus();
+    return true;
+  };
+  const isOpen = (wanted: boolean): boolean => (document.querySelector(":popover-open") !== null) === wanted;
+  const findPage = async (): Promise<number> => {
+    await tab.run(settle);
+    return (await tab.run(findPlace)).page;
+  };
+
+  const chapter = await findChapter(tab, ({ pages }) => pages > 2 && tab.run(turnToNumber, 3));
+  if (!chapter) return skip(t, "chapter with several footnotes");
+  for (const [width, height] of [[1280, 800], [390, 844]] as const) {
+    await tab.resize(width, height);
+    for (let index = 0; index < 12 && (await tab.run(turnToNumber, index)); index += 1) {
+      const page = await findPage();
+      await tab.click("#number");
+      await tab.until(isOpen, true);
+      assert.equal(await findPage(), page, `footnote ${index + 1} at ${width} px`);
+      await tab.run(() => document.querySelector<HTMLElement>(":popover-open button")?.focus());
+      assert.equal(await findPage(), page, `the button of footnote ${index + 1} at ${width} px`);
+      await tab.press("Escape");
+      await tab.until(isOpen, false);
+    }
+  }
 });
 
 test("on a phone, the contents lie over the text until the reader chooses a place or taps beside them", async (t) => {

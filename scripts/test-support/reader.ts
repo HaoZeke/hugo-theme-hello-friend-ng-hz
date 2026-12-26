@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
-import { type ChapterText, readText } from "../../assets/js/lib/reader/text.ts";
+import { type ChapterText, type Piece, readText } from "../../assets/js/lib/reader/text.ts";
 import { bookFiles, type TestChapter, zip } from "./epub.ts";
 import { answerFetches, type Fetched } from "./network.ts";
 import { find, openPage, settle, type TestPage, until } from "./page.ts";
@@ -48,8 +48,9 @@ export const READER_PAGE = `
       <aside id="reader-notes" tabindex="-1" data-reader-notes hidden>
         <button data-reader-close>Close the notes</button>
         <p data-reader-unkept hidden>This browser refuses to keep your notes.</p>
+        <p data-reader-passing hidden>This browser can delete your notes.</p>
         <details>
-          <summary>Take your notes to another device</summary>
+          <summary>Save your notes, or take them to another device</summary>
           <button data-reader-save>Save as a file</button>
           <button data-reader-open>Open a file</button>
           <input type="file" data-reader-file hidden>
@@ -95,20 +96,20 @@ export const READER_PAGE = `
       <button data-reader-write>Note</button>
       <button data-reader-listen hidden>Read aloud</button>
     </div>
-    <div id="reader-options" role="dialog" popover>
+    <div id="reader-options" role="dialog" tabindex="-1" popover>
       <form><input type="checkbox" data-reader-theme></form>
       <form data-reader-form>
         <output for="reader-size"></output>
-        <input id="reader-size" type="range" name="size" min="80" max="220" step="10" value="100">
+        <input id="reader-size" type="range" name="size" min="80" max="220" step="10" value="100" autofocus>
         <input type="radio" name="flow" value="pages" checked>
         <input type="radio" name="flow" value="scroll">
         <input type="checkbox" name="hyphens">
         <button type="reset">Back to the usual look</button>
       </form>
     </div>
-    <div id="reader-menu" role="dialog" popover>
+    <div id="reader-menu" role="dialog" tabindex="-1" popover>
       <button aria-expanded="false" data-reader-aloud hidden>Read aloud</button>
-      <a href="/read/" data-reader-epub>Download as EPUB</a>
+      <a href="/read/" data-reader-epub autofocus>Download as EPUB</a>
       <a href="/read/" data-reader-posts>Read the posts</a>
       <button data-reader-cite-open>Cite this chapter</button>
       <button data-reader-print>Print this chapter</button>
@@ -144,26 +145,38 @@ export const linesOf = (count: number): string =>
 
 /**
  * Sets the text of the reader in lines of ten characters. There are fewer when the reader has chosen
- * larger letters. Five lines are a page, when the frame says that the text stands in pages. No page cuts
- * a figure in two, or parts a heading from the box below its words. Each page begins so many pixels after
- * the one before. Returns a function that gives the text of the page in view, or of the lines that the
- * window has room for.
+ * larger letters, and half as many beside a panel that takes room from the text. Five lines are a page,
+ * when the frame says that the text stands in pages. No page cuts a figure in two, or parts a heading from
+ * the box below its words. Each page begins so many pixels after the one before. Returns a function that
+ * gives the text of the page in view, or of the lines that the window has room for.
  */
-export function setInLines(step = PAGE.width): () => string {
+export function setInLines(step = PAGE.width, panelsTakeRoom = false): () => string {
   const frame = find("[data-reader]");
   const { bar, view, text: box, foot } = frameOf();
   const root = document.documentElement;
 
   const isPaged = (): boolean => frame.dataset.flow === "pages";
+  const panels = panelsTakeRoom ? [...frame.querySelectorAll("aside")] : [];
+  const share = (): number => (panels.some(({ hidden }) => !hidden) ? 0.5 : 1);
   const lettersInLine = (): number =>
-    Math.floor(10 / (Number(frame.style.getPropertyValue("--reader-size")) || 1));
+    Math.floor((10 * share()) / (Number(frame.style.getPropertyValue("--reader-size")) || 1));
+  if (panelsTakeRoom) Object.defineProperty(view, "clientWidth", { get: () => PAGE.width * share() });
   const lineAt = (offset: number): number => Math.floor(offset / lettersInLine());
+  /** The word before the number of a footnote. The text leaves the number out, but it stands in the same line. */
+  const wordBefore = (node: Node, pieces: readonly Piece[]): Piece | undefined => {
+    if (!(node as Element).matches?.(".footnote-popover__btn")) return undefined;
+    return pieces.filter((piece) => node.compareDocumentPosition(piece.node) & Node.DOCUMENT_POSITION_PRECEDING).at(-1);
+  };
   /** The first line of an element, or of a part of the text in one node, and how many lines it has. */
   const linesIn = (node: Node, from = 0, to?: number): { first: number; count: number } => {
-    const pieces = readText(box).pieces.filter((piece) => piece.node === node || node.contains(piece.node));
-    const [piece] = pieces;
-    if (!piece) return { first: 0, count: 0 };
-    const end = to === undefined ? (pieces.at(-1) ?? piece).end : piece.start + to;
+    const { pieces } = readText(box);
+    const inside = pieces.filter((piece) => piece.node === node || node.contains(piece.node));
+    const [piece] = inside;
+    if (!piece) {
+      const word = wordBefore(node, pieces);
+      return word ? { first: lineAt(word.end - 1), count: 1 } : { first: 0, count: 0 };
+    }
+    const end = to === undefined ? (inside.at(-1) ?? piece).end : piece.start + to;
     const first = lineAt(piece.start + from);
     return { first, count: lineAt(end - 1) - first + 1 };
   };
@@ -316,6 +329,8 @@ export interface Visit {
   kept?: string;
   marks?: string;
   answer?: () => Response;
+  /** Whether the text has shorter lines beside an open panel. */
+  panelsTakeRoom?: boolean;
   /** Runs before the scripts of the page, and adds what else the browser has. */
   prepare?: () => void;
 }
@@ -327,7 +342,7 @@ export interface Visit {
 export async function openReader(
   t: TestContext,
   chapters: TestChapter[],
-  { query = "?book=physics", kept, marks, answer, prepare }: Visit = {},
+  { query = "?book=physics", kept, marks, answer, panelsTakeRoom, prepare }: Visit = {},
 ): Promise<OpenReader> {
   const page = openPage(t, READER_PAGE, `${SITE}/read/${query}`);
   if (kept) localStorage.setItem("hf-book:physics", kept);
@@ -337,7 +352,7 @@ export async function openReader(
   document.title = "Read :: Example — A site";
   const popover = addPopovers(t);
   const requests = answerFetches(t, answer ?? (() => new Response(zip(bookFiles("Physics", chapters)))));
-  const inView = setInLines();
+  const inView = setInLines(PAGE.width, panelsTakeRoom);
   const colored = addHighlights(t);
   prepare?.();
   await page.run("reader-init.ts");
