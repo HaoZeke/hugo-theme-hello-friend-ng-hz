@@ -154,7 +154,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   let place = 0;
   /** The selected words, while some of them are in view. */
   let selected: Range | undefined;
-  /** The words that the browser has told of last. They stay selected while the reader goes on. */
+  /** The words that were selected last. They stay so while the reader goes on. */
   let known: Range | undefined;
   /** Whether the reader holds the button of the mouse, and whether he uses a finger. */
   let isPressed = false;
@@ -281,11 +281,6 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     if (isMoved()) alignSoon();
     else clearTimeout(timer);
   };
-  const settle = (): void => {
-    if (!isMoved() || isPulled()) return;
-    if (wanted instanceof Element) turnToElement(wanted);
-    else align();
-  };
   /** Keeps something in view for a moment. Safari can scroll to it a little later, and miss it by a page. */
   const expect = (part: Element | Range): void => {
     wanted = part;
@@ -311,6 +306,12 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     if (!words || isKnown || isPulled()) return;
     expect(words);
     if (isMoved() || nearest(at, words) !== at) align();
+  };
+  const settle = (): void => {
+    followSelection(); // The browser can scroll to words that it has found, and tell of them only later.
+    if (!isMoved() || isPulled()) return;
+    if (wanted instanceof Element) turnToElement(wanted);
+    else align();
   };
 
   /**

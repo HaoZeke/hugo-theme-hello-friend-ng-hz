@@ -374,6 +374,25 @@ test("words that the browser has found are shown, although it has missed their p
   assert.equal(flow.page()?.at, 4, "all of the page is no place to go to");
 });
 
+test("the browser can scroll to the words that it has found before it tells of them", async (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  const [piece] = text.pieces;
+  assert.ok(piece);
+  const select = (from: number, to: number): void => getSelection()?.setBaseAndExtent(piece.node, from, piece.node, to);
+  flow.open(text, "start");
+  await settle();
+  select(10, 14);
+
+  const { mock } = t.mock.method(document, "dispatchEvent", () => true);
+  select(117, 121);
+  assert.ok(mock.callCount(), "the browser has not told of these");
+  mock.restore();
+  scrollView(1.2 * PAGE.width);
+  assert.equal(flow.page()?.at, 2, "the browser has missed their page");
+  document.dispatchEvent(new Event("selectionchange"));
+  assert.equal(flow.page()?.at, 2);
+});
+
 test("words that are still selected do not bring their page back", async (t) => {
   const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
   const [piece] = text.pieces;
