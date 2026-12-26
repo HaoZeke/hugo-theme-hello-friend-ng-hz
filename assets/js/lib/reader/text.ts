@@ -93,6 +93,12 @@ export function boxAt({ pieces }: ChapterText, offset: number): DOMRect | undefi
   return box ?? firstShown(pieces, index + 1)?.boxes[0];
 }
 
+/** The first line of an element, or the box of one without text of its own, such as the number of a footnote. */
+export function lineOf({ pieces }: ChapterText, element: Element): DOMRect | undefined {
+  const piece = pieces.find(({ node }) => element.contains(node));
+  return boxesOf(piece ?? { node: element, start: 0, end: 0 })[0];
+}
+
 /** Whether the text at a place has a line on the page. It has none while it is folded away. */
 export function isOnPage({ pieces }: ChapterText, offset: number): boolean {
   const piece = pieces[indexAt(pieces, offset)];

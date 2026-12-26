@@ -5,6 +5,7 @@ import { byId, isPlainClick } from "../dom.ts";
 import { updateFormulas } from "../scroll-regions.ts";
 import { announce } from "../status.ts";
 import { readAddress, writeAddress } from "./address.ts";
+import type { Point } from "./annotations.ts";
 import type { Book } from "./book.ts";
 import { mountCitation } from "./cite.ts";
 import { mountContents } from "./contents.ts";
@@ -51,10 +52,15 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
     { onOpen, onMove, onTurn: turn, onGo: (end) => travel(() => stage.show(stage.chapter().index, end)) },
   );
   const contents = mountContents(contentsPanel, name, book);
-  const panels = mountPanels(frame, [stagePart, partOf(frame, "line")], (id) => {
-    updateFormulas(); // A panel beside the text makes its lines shorter.
-    search.showMatches(id === searchPanel.id);
-    marking.follow();
+  const panels = mountPanels(frame, [stagePart, partOf(frame, "line")], {
+    onChange(id) {
+      updateFormulas(); // A panel beside the text makes its lines shorter.
+      if (id) found = undefined;
+      else stage.flow().keepUp(); // The reader goes on at what is in view without the panel.
+      search.showMatches(id === searchPanel.id);
+      marking.follow();
+    },
+    goesOnAt: blockWithoutPanel,
   });
   const search = mountSearch(searchPanel, book, texts, {
     goTo: followPanel,
@@ -83,6 +89,8 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
 
   /** The element that the reader has jumped to last, and its place. It is in the address until he goes on. */
   let named = { id: "", place: 0 };
+  /** Where an entry of the open panel has led to last, or what the reader writes about there. */
+  let found: Point | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function onOpen(chapter: OpenChapter): void {
@@ -143,9 +151,10 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
     go(chapter, goal, id);
   }
 
-  function openNotes(): void {
+  function openNotes(words?: Point): void {
     speaking?.pause(); // Nobody can write and listen.
     panels.open(notesPanel.id);
+    found = words;
   }
 
   /** The chapter on the page, and what is in view of it: a page, or a place in a text that scrolls. */
@@ -178,10 +187,26 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
   }
 
   /** Goes where an entry of a panel leads. A panel that lies over the text makes way for it. */
-  function followPanel({ chapter, from }: { chapter: number; from: number }, isJump: boolean): void {
+  function followPanel({ chapter, from }: Point, isJump: boolean): void {
     const isUncovered = panels.uncover();
     travel(() => (isJump ? jump : go)(chapter, from));
+    found = { chapter, from };
     if (isUncovered) standAt(blockAt(stage.chapter().text, from) ?? box);
+  }
+
+  /**
+   * Where the reader goes on in the text when he closes a panel: at what he has found with it, or where he was before,
+   * unless he has turned the page since. None when he was not in the text, or at a link that can have the focus again.
+   */
+  function blockWithoutPanel(before: HTMLElement | undefined): HTMLElement | undefined {
+    const chapter = stage.chapter();
+    const { index, text } = chapter;
+    const flow = stage.flow();
+    if (found?.chapter === index && flow.shows(found.from)) return blockAt(text, found.from);
+    if (!before?.isConnected || before === box) return blockHere(chapter, flow);
+    if (!box.contains(before)) return undefined;
+    if (!flow.shows(before)) return blockHere(chapter, flow);
+    return before.tabIndex < 0 ? before : undefined;
   }
 
   /** Turns a page. A text that scrolls has none, so this leads to another chapter. */

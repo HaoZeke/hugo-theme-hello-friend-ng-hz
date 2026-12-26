@@ -422,6 +422,7 @@ test("a key writes a note for the selected words, or for the page", async (t) =>
   assert.equal(isBookmarked(), false, "the keys write letters");
   press(field, "Escape");
   assert.equal(panel.hidden, true);
+  expectElement(document.activeElement, find(".chapter-body > p")); // The words are there.
 
   press(document.body, "ArrowRight");
   press(document.body, "a");

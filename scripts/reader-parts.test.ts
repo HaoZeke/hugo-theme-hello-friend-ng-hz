@@ -210,7 +210,13 @@ function openPanels(t: TestContext) {
   const page = openPage(t, READER_PAGE);
   const covered = [find("[data-reader-stage]"), find("[data-reader-line]")];
   const changes: string[] = [];
-  const panels = mountPanels(find("[data-reader]"), covered, (id) => changes.push(id));
+  /** Where the reader goes on in the text. The panel no longer takes room from it when he is asked. */
+  const place: { block?: HTMLElement } = {};
+  const goesOnAt = (): HTMLElement | undefined => {
+    assert.deepEqual([open(), changes.at(-1)], [[], ""]);
+    return place.block;
+  };
+  const panels = mountPanels(find("[data-reader]"), covered, { onChange: (id) => changes.push(id), goesOnAt });
   /** The panels that are open, which their buttons have to say too. */
   const open = (): string[] =>
     ["reader-contents", "reader-search", "reader-notes"].filter((id) => {
@@ -218,7 +224,7 @@ function openPanels(t: TestContext) {
       assert.equal(find(`[aria-controls="${id}"]`).getAttribute("aria-expanded"), String(isOpen));
       return isOpen;
     });
-  return { ...page, panels, changes, open, isCovered: () => covered.map(({ inert }) => inert) };
+  return { ...page, panels, changes, place, open, isCovered: () => covered.map(({ inert }) => inert) };
 }
 
 test("one panel is open at a time, and has the focus", (t) => {
@@ -249,6 +255,34 @@ test("Escape closes a panel, but not what lies above it", (t) => {
   find("dialog[open]").remove();
   press(document.body, "Escape");
   assert.deepEqual(open(), []);
+});
+
+test("a panel that is closed gives the focus back, or passes it on into the text", (t) => {
+  const { panels, place } = openPanels(t);
+  showChapter("<p>Text</p>");
+  const bookmark = find("[data-reader-bookmark]");
+  bookmark.focus();
+  panels.open("reader-contents");
+  panels.open("reader-search"); // From the one to the other.
+  panels.toggle("reader-search");
+  expectElement(document.activeElement, bookmark);
+
+  panels.open("reader-contents");
+  find("[data-reader-view]").focus();
+  press(document.body, "Escape");
+  expectElement(document.activeElement, find("[data-reader-view]")); // The reader has gone there himself.
+
+  place.block = find("[data-reader-text] p");
+  panels.open("reader-notes");
+  press(document.body, "Escape");
+  expectElement(document.activeElement, place.block);
+
+  delete place.block;
+  bookmark.focus();
+  panels.open("reader-notes");
+  bookmark.style.display = "none";
+  press(document.body, "Escape");
+  expectElement(document.activeElement, find('[aria-controls="reader-notes"]'));
 });
 
 test("in a narrow window, a panel lies over the text until the reader goes on", (t) => {

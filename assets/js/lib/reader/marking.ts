@@ -27,7 +27,8 @@ export interface OpenBook {
 }
 
 export interface MarkingActions {
-  openNotes(): void;
+  /** Opens the panel with the notes, to write one for these words or for the page in view. */
+  openNotes(words?: Point): void;
   goTo(place: Point): void;
 }
 
@@ -155,7 +156,7 @@ export function mountMarking(
     // The panel can take room from the text.
     if (part && flow.shows(part.from)) flow.hold(part.from);
     finish();
-    openNotes();
+    openNotes(part && { chapter: index, from: part.from });
     notes.edit(mark);
   }
 

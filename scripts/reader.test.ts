@@ -232,12 +232,79 @@ test("the focus goes along with the reader, and a screen reader hears where he i
   await settle();
   assert.equal(status(), "Page 2 of 6");
   expectElement(document.activeElement, next); // It turns one page after the other.
-  await go("c", "ArrowRight");
-  expectElement(document.activeElement, find("#reader-contents [aria-current]"));
-  assert.equal(await go("c"), "Page 3 of 6");
-  expectElement(document.activeElement, find('[aria-controls="reader-contents"]'));
+  find("[data-reader-bookmark]").focus();
   await go("ArrowRight");
   expectFocus(first);
+});
+
+test("the focus goes on from where the reader is when he closes a panel", async (t) => {
+  await openReader(t, CHAPTERS);
+  const words = ".chapter-body > p:first-child";
+  press(document.body, "ArrowRight");
+  press(document.body, "c");
+  expectElement(document.activeElement, find("#reader-contents [aria-current]"));
+  press(document.body, "Escape");
+  expectFocus(words); // He was there before.
+
+  press(document.body, "c");
+  press(document.body, "End");
+  expectElement(document.activeElement?.closest("aside"), find("#reader-contents"));
+  press(document.body, "c");
+  expectFocus(".chapter-body > p:last-child"); // This page is in view now.
+
+  linkCalled("the moon").focus();
+  press(document.body, "m");
+  press(document.body, "m");
+  expectElement(document.activeElement, linkCalled("the moon"));
+
+  const next = find("[data-reader-next]");
+  next.focus();
+  press(document.body, "m");
+  press(document.body, "n");
+  press(document.body, "m");
+  expectElement(document.activeElement, next); // It is for every chapter.
+
+  click(find("[data-reader-skip]"));
+  press(document.body, "m");
+  press(document.body, "p");
+  press(document.body, "m");
+  assert.equal(chapterOnPage(), "Heat");
+  expectFocus("h1"); // The one that had the focus before is gone.
+});
+
+test("the focus goes back to a block that an open panel has moved to another page", async (t) => {
+  const { inView } = await openReader(t, CHAPTERS, { panelsTakeRoom: true });
+  for (let page = 1; page < 5; page += 1) press(document.body, "ArrowRight");
+  expectFocus("#sun");
+  const lines = inView();
+  press(document.body, "c");
+  resize(frameOf().view, {}); // The browser tells of the room that the panel has left.
+  assert.doesNotMatch(inView(), /The sun/);
+  press(document.body, "Escape");
+  assert.equal(inView(), lines);
+  expectFocus("#sun");
+});
+
+test("the focus goes to what the reader has found when he closes the search", async (t) => {
+  const { inView } = await openReader(t, CHAPTERS);
+  const field = find<HTMLInputElement>("[data-reader-query]");
+  const search = (words: string): void => {
+    press(document.body, "/");
+    type(field, words);
+    press(field, "Enter");
+  };
+  search("bright");
+  assert.equal(find("#reader-search").hidden, false);
+  expectElement(document.activeElement, field);
+  press(field, "Escape");
+  assert.match(inView(), /bright/);
+  expectFocus("#moon + p");
+
+  search("0001");
+  assert.equal(chapterOnPage(), "Heat");
+  press(document.body, "End");
+  press(field, "Escape");
+  expectFocus(".chapter-body > p:last-child"); // He has turned the pages since.
 });
 
 test("nothing is written around the text while the browser scrolls within a page", async (t) => {

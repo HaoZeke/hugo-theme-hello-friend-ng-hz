@@ -6,7 +6,7 @@ import { fontWaiter } from "../fonts.ts";
 import { updateFormulas } from "../scroll-regions.ts";
 import { freeBoxes, measureBoxes, movePartedBoxes } from "./boxes.ts";
 import { freeHeadings, keepHeadings } from "./headings.ts";
-import { boxAt, type ChapterText, firstInView, reveal, SCROLLS } from "./text.ts";
+import { boxAt, type ChapterText, firstInView, lineOf, reveal, SCROLLS } from "./text.ts";
 
 /** A place in the text of a chapter, or one of its ends. */
 export type Target = number | "start" | "end";
@@ -19,8 +19,8 @@ export interface Flow {
   turn(by: 1 | -1): boolean;
   /** The first place in view. */
   place(): number;
-  /** Whether the line at a place is in view. */
-  shows(place: number): boolean;
+  /** Whether the line at a place is in view, or the first one of an element. */
+  shows(wanted: number | Element): boolean;
   /** Keeps a place that is in view there when the text gets another size. */
   hold(place: number): void;
   /** The page in view, when there are pages. */
@@ -29,6 +29,8 @@ export interface Flow {
   isAtEnd(): boolean;
   /** Lays the text out for another size of the letters or of the window. */
   refresh(): void;
+  /** Does so at once when the view has got another size. The browser tells of that only when it draws the page. */
+  keepUp(): void;
   stop(): void;
 }
 
@@ -121,7 +123,7 @@ export function scrollingFlow({ bar, text: box, foot }: Frame, onMove: () => voi
     turn: () => false,
     place: () => place,
     shows(wanted) {
-      const line = boxAt(text, wanted);
+      const line = lineAt(text, wanted);
       return line !== undefined && middleOf(line) >= edge() && middleOf(line) < foot.getBoundingClientRect().top;
     },
     hold(wanted) {
@@ -131,6 +133,7 @@ export function scrollingFlow({ bar, text: box, foot }: Frame, onMove: () => voi
     page: () => null,
     isAtEnd,
     refresh: follow,
+    keepUp: follow,
     stop() {
       stop.abort();
       sizes.disconnect();
@@ -234,8 +237,8 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     const left = start();
     return firstInView(text, (line) => line.left < left - TOLERANCE);
   };
-  const shows = (wanted: number): boolean => {
-    const line = boxAt(text, wanted);
+  const shows = (wanted: number | Element): boolean => {
+    const line = lineAt(text, wanted);
     return line !== undefined && pageOf(line) === at;
   };
   /** Shows a page. The place stays the same when it is there. */
@@ -291,7 +294,6 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     };
     requestAnimationFrame(() => requestAnimationFrame(forget));
   };
-  /** A panel beside the text can have closed. The observer hears of that when the browser draws the page. */
   const keepUp = (): void => {
     if (size !== sizeOfView()) refresh();
   };
@@ -422,6 +424,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     page: () => ({ at, count }),
     isAtEnd: () => at === count - 1,
     refresh,
+    keepUp,
     stop() {
       stop.abort();
       clearTimeout(timer);
@@ -431,6 +434,11 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
       view.scrollTo({ left: 0, top: 0, behavior: "instant" });
     },
   };
+}
+
+/** The line at a place, or the first one of an element. */
+function lineAt(text: ChapterText, wanted: number | Element): DOMRect | undefined {
+  return typeof wanted === "number" ? boxAt(text, wanted) : lineOf(text, wanted);
 }
 
 /** Whether two parts of the page begin and end at the same places. */
