@@ -77,6 +77,9 @@
     {{- $rawMode := lower (strings.TrimSpace (printf "%v" (index $raw "mode" | default "widget"))) -}}
     {{- $mode := cond (eq $rawMode "iframe") "iframe" "widget" -}}
 
+    {{- $rawLoading := lower (strings.TrimSpace (printf "%v" (index $raw "loading" | default "eager"))) -}}
+    {{- $loading := cond (eq $rawLoading "lazy") "lazy" "eager" -}}
+
     {{- $rss := false -}}
     {{- if isset $raw "rss" -}}
       {{- $v := index $raw "rss" -}}
@@ -158,6 +161,7 @@
       "theme" $theme
       "locale" $locale
       "mode" $mode
+      "loading" $loading
       "rss" $rss
       "exports" $exports
       "counts" $counts

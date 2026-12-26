@@ -135,8 +135,7 @@
   }
 
   .post-series-bottom {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 240px;
+    @include out-of-view(auto 240px);
   }
 
   .pagination {

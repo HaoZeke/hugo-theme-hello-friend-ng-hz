@@ -67,6 +67,30 @@ const coveredListings = (): string[] =>
     }).map((pre) => pre.innerText.slice(0, 60));
   });
 
+/**
+ * Listings that have one size when the browser leaves out their words, and another one with them. The browser leaves
+ * them out while they are far from the view, so the page would move when they come closer.
+ */
+const unsteadySizes = (): string[] => {
+  const listings = [...document.querySelectorAll<HTMLElement>(".highlight > pre > code")].filter(
+    (code) => getComputedStyle(code).contentVisibility === "auto",
+  );
+  const sizesWhen = (visibility: string): [number, number][] => {
+    for (const code of listings) code.style.contentVisibility = visibility;
+    return listings.map((code) => {
+      const block = code.closest(".code-block") ?? code;
+      return [code.getBoundingClientRect().width, block.getBoundingClientRect().height];
+    });
+  };
+  const leftOut = sizesWhen("hidden");
+  const inView = sizesWhen("visible");
+  return listings.flatMap((code, index) => {
+    const [[width, height], [newWidth, newHeight]] = [leftOut[index] ?? [0, 0], inView[index] ?? [0, 0]];
+    const isSteady = Math.abs(newWidth - width) < 2 && Math.abs(newHeight - height) < 1;
+    return isSteady ? [] : [`${width} x ${height} -> ${newWidth} x ${newHeight}: ${code.innerText.slice(0, 60)}`];
+  });
+};
+
 /** The files of the site's own index that a tab has downloaded. */
 function indexFiles(tab: Tab): string[] {
   const names = tab.requests.map((address) => address.split("/").at(-1) ?? "");
@@ -210,7 +234,7 @@ test("the examples in empty fields can be read in both themes", async (t) => {
   }
 });
 
-test("no Copy button lies on code, on phones and on wide screens", async (t) => {
+test("no Copy button lies on code, and no listing changes its size when it comes into view", async (t) => {
   const tab = await openTab(t);
   const posts = rows.filter(({ section }) => section === "posts").slice(0, 10);
   let count = 0;
@@ -219,10 +243,11 @@ test("no Copy button lies on code, on phones and on wide screens", async (t) => 
     for (const { link } of posts) {
       await tab.go(link);
       assert.deepEqual(await tab.run(coveredListings), [], `${link} at ${width} px`);
+      assert.deepEqual(await tab.run(unsteadySizes), [], `${link} at ${width} px`);
       count += await tab.run(() => document.querySelectorAll(".copy-code-button").length);
     }
   }
-  t.diagnostic(`${count} buttons looked at`);
+  t.diagnostic(`${count} listings looked at`);
 });
 
 test("a formula that is wider than its line scrolls, and the page does not", async (t) => {
@@ -273,18 +298,24 @@ test("a formula and the number of a footnote stay beside what belongs to them, w
 });
 
 /** Goes through the latest posts until a look at one finds something. */
-async function findInPosts<Found>(tab: Tab, look: () => Found | undefined) {
+async function findInPosts<Args extends unknown[], Found>(
+  tab: Tab,
+  look: (...args: Args) => Found | undefined,
+  ...args: Args
+) {
   for (const { link } of rows.filter(({ section }) => section === "posts").slice(0, 30)) {
     await tab.go(link);
-    const found = await tab.run(look);
+    const found = await tab.run(look, ...args);
     if (found) return { link, found };
   }
   return undefined;
 }
 
-/** Words that the page has only once, in a line that is folded away. */
-const foldedWords = (): string | undefined => {
-  const lines = [...document.querySelectorAll(".highlight[data-folded] .code-below .line")];
+/** Words that the page has only once, in one of these lines that begins at least so many windows below the view. */
+const rareWords = (selector: string, windows: number): string | undefined => {
+  const lines = [...document.querySelectorAll(selector)].filter(
+    (line) => line.getBoundingClientRect().top >= windows * innerHeight,
+  );
   // The first word can stand right behind the number of the line, and is no word of its own then.
   const words = lines.map((line) => / ([a-z].{7,})$/i.exec(line.textContent?.trim() ?? "")?.[1] ?? "");
   return words.find((text) => text && document.body.textContent?.split(text).length === 2);
@@ -312,11 +343,21 @@ const areWordsInView = (words: string): boolean => {
 
 test("a link to words that are folded away opens the listing and leads to them", async (t) => {
   const tab = await openTab(t);
-  const post = await findInPosts(tab, foldedWords);
+  const post = await findInPosts(tab, rareWords, ".highlight[data-folded] .code-below .line", 0);
   if (!post) return skip(t, "long listing");
   t.diagnostic(`${post.link}: ${post.found}`);
   await tab.go("/"); // With another fragment alone, the page would stay as it is.
   await tab.go(`${post.link}#:~:text=${encodeURIComponent(post.found).replaceAll("-", "%2D")}`);
+  await tab.until(areWordsInView, post.found);
+});
+
+test("the search of the browser finds words in a listing that is far from the view", async (t) => {
+  const tab = await openTab(t);
+  const lines = ".code-block:not(.code-block--oneline) > .highlight:not([data-folded]) .line";
+  const post = await findInPosts(tab, rareWords, lines, 3);
+  if (!post) return skip(t, "listing below the first windows");
+  t.diagnostic(`${post.link}: ${post.found}`);
+  assert.equal(await tab.run((words) => window.find(words), post.found), true);
   await tab.until(areWordsInView, post.found);
 });
 
@@ -360,6 +401,26 @@ test("a folded listing is whole on paper, and its lines stay in their place when
   }
 });
 
+/** The script of comments that wait for the reader far below the view. */
+const waitingScript = (): string | undefined => {
+  const template = document.querySelector<HTMLTemplateElement>("template[data-when-near]");
+  const isFar = (template?.parentElement?.getBoundingClientRect().top ?? 0) > 4 * innerHeight;
+  return isFar ? template?.content.querySelector("script")?.src : undefined;
+};
+
+/** Whether the page has asked for a file, which comes from another site and cannot be reached here. */
+const hasAskedFor = (address: string): boolean => performance.getEntriesByName(address).length > 0;
+
+test("the comments come when the reader has almost reached them", async (t) => {
+  const tab = await openTab(t);
+  const post = await findInPosts(tab, waitingScript);
+  if (!post) return skip(t, "comments");
+  t.diagnostic(post.link);
+  assert.equal(await tab.run(hasAskedFor, post.found), false);
+  await tab.run(() => document.querySelector("#comments")?.scrollIntoView());
+  await tab.until(hasAskedFor, post.found);
+});
+
 test("the browser keeps the pages that people read for the Back button", async (t) => {
   const tab = await openTab(t);
   for (const page of ["/", "/posts/", "/tags/", post.link]) {
@@ -380,6 +441,23 @@ test("a page to which the reader goes back takes over the theme that was chosen 
     assert.equal(await tab.run(hasTheme, chosen), true);
   });
   await tab.until(hasTheme, chosen);
+});
+
+test("the browser gets the color of the header for its own bars, in both themes", async (t) => {
+  const tab = await openTab(t);
+  await tab.resize(1280);
+  await tab.go("/");
+  const colorOfHeader = (): string =>
+    getComputedStyle(document.querySelector(".header") ?? document.body).backgroundColor;
+  const hasNewColor = (old: string): boolean => {
+    const color = getComputedStyle(document.querySelector(".header") ?? document.body).backgroundColor;
+    const tags = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
+    return color !== old && tags.length > 0 && tags.every(({ content }) => content === color);
+  };
+  await tab.until(hasNewColor, "");
+  const old = await tab.run(colorOfHeader);
+  await tab.click("#toggleTheme");
+  await tab.until(hasNewColor, old);
 });
 
 test("a new theme for a widget adds no step to the Back button", async (t) => {

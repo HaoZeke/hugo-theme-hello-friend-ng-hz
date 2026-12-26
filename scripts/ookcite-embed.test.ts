@@ -3,7 +3,17 @@
 
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
-import { type TestPage, click, expectElement, find, openPage, press, settle, textsOf } from "./test-support/page.ts";
+import {
+  type TestPage,
+  click,
+  comeNear,
+  expectElement,
+  find,
+  openPage,
+  press,
+  settle,
+  textsOf,
+} from "./test-support/page.ts";
 
 const HOST = "https://ookcite-api.turtletech.us";
 const FILE = `${HOST}/api/v1/embed/collection.js`;
@@ -226,21 +236,11 @@ test("no script comes from another host without a checksum, or for a token that 
 });
 
 test("a list in the page itself comes when the reader is almost there", async (t) => {
-  let report: IntersectionObserverCallback = () => {};
-  const observer = { observe: () => {}, disconnect: () => {} } as unknown as IntersectionObserver;
-  Object.defineProperty(globalThis, "IntersectionObserver", {
-    configurable: true,
-    value: function (callback: IntersectionObserverCallback) {
-      report = callback;
-      return observer;
-    },
-  });
   const site = await openSite(t, `<div class="ook-tools" data-mode="inline">${reader("hidden")}</div>`);
-  const see = (isIntersecting: boolean): void => report([{ isIntersecting } as IntersectionObserverEntry], observer);
   assert.equal(find(".ook-reader").hidden, false);
-  see(false);
+  await settle();
   assert.deepEqual(site.files, []);
-  see(true);
+  comeNear(find(".ook-reader"));
   await answer(site);
   assert.deepEqual(site.requests, [TOKEN]);
 });

@@ -177,9 +177,12 @@ jobs:
       - name: Fetch R for the browser, for the article with code that readers can run
         run: node scripts/fetch-webr.ts exampleSite/static/webr --lock exampleSite/webr.lock.json
 
-      - name: Build exampleSite with packed data files, a line for each sentence, and formulas that need no script
+      - name: Build exampleSite with packed data files, a line for each sentence, comments, and formulas that need no script
         env:
           HUGO_ENVIRONMENT: production
+          HUGO_PARAMS_BABBLER_ENABLED: "true"
+          HUGO_PARAMS_BABBLER_LOADING: lazy
+          HUGO_PARAMS_BABBLER_SITEID: example
           HUGO_PARAMS_DATAFORMAT: capnp
           HUGO_PARAMS_SNAPPER_DEFAULT: "on"
         run: |
@@ -223,7 +226,7 @@ jobs:
         run: SITE=exampleSite/public WITHOUT="DocSearch, article with MathJax" npm run test:browser
 
       - name: Open the site with DocSearch in the browsers
-        run: SITE=exampleSite/public-docsearch WITHOUT="command palette, covers, formula from the build" npm run test:browser
+        run: SITE=exampleSite/public-docsearch WITHOUT="command palette, covers, formula from the build, comments" npm run test:browser
 
   reader:
     name: Reader in ${{ matrix.browser }}

@@ -1,4 +1,6 @@
 // Code surface, copy button and fold control. Header bars, modifiers and tabs are in _code_tabs.scss.
+@use "config" as *;
+
 @layer components {
   .highlight-wrapper {
     display: block;
@@ -27,7 +29,6 @@
 
     > :is(pre, .chroma) {
       margin: 0;
-      padding: var(--code-pad-block) var(--code-pad-inline);
       border-radius: 0;
       color: var(--fg-code);
       background-color: var(--surface-code);
@@ -39,12 +40,15 @@
     }
 
     > pre {
-      // As wide as the longest line, so tints and end padding follow a sideways scroll.
+      padding: 0;
+
+      // As wide as the longest line, so tints and the space around the code follow a sideways scroll.
       > code {
         display: block;
         inline-size: max-content;
         min-inline-size: 100%;
-        padding-inline-start: var(--code-indent, 0px);
+        padding: var(--code-pad-block) var(--code-pad-inline);
+        padding-inline-start: calc(var(--code-pad-inline) + var(--code-indent, 0px));
         text-indent: calc(-1 * var(--code-indent, 0px));
       }
 
@@ -65,6 +69,10 @@
     }
 
     // Line numbers in a table: [markup.highlight] lineNumbersInTable = true.
+    > .chroma:not(pre) {
+      padding: var(--code-pad-block) var(--code-pad-inline);
+    }
+
     .lntable {
       scrollbar-width: thin;
     }
@@ -87,6 +95,14 @@
         overflow: visible;
       }
     }
+  }
+
+  // Most of the boxes on a page with code are words in listings far from the view, and each font that arrives
+  // makes the browser lay them out again. The template has counted the lines and columns of a listing, so the
+  // browser can leave out its words and still knows its size. This is on the code, not on the element that
+  // scrolls, because a scroller without its contents has no scroll bar.
+  .code-block > .highlight > pre > code {
+    @include out-of-view(calc(var(--code-columns) * 1ch) calc(var(--code-lines) * 1lh), var(--code-visibility, visible));
   }
 
   // Copy, and the buttons of code that readers can run.
