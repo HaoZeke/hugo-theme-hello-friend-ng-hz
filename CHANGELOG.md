@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.28.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.27.1..v4.28.0) - 2026-12-26
+#### Features
+- (**comments**) let the comments of Babbler wait for the reader - ([2226bc1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2226bc148703e666dc2ba6daccb58dc3768f68cf)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**code**) give a folded listing the width of the open one - ([6fb9f6d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6fb9f6dc5a18663939d86062371db620b85ca2a9)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**code**) indent a line of code with a tab, also behind a number of one digit - ([d1a68ed](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d1a68eda8b170a7c5ac22f9b8da3e06120a1cc77)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**images**) state the size of pictures in static/ - ([3b8c1a2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/3b8c1a25ccdfd8a4a2b1f0f79e333b5f74b7d4aa)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**search**) let Safari 18 find words in footnotes, comments and webmentions - ([268b260](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/268b26074375bcf44a0ec383c315378c85ea94b3)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**theme**) give the bars of the browser the color of the header again - ([b66fab5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b66fab56b0b80e50d13455ce3aec3767b1f63067)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Performance
+- (**code**) leave out the words of listings that are far from the view - ([89d3b0c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/89d3b0c97f1d6742343b98e2df05afe069d9193c)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Refactoring
+- (**ookcite**) share the code that waits until the reader is near - ([b87d11d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b87d11d9ea9c61e9194871cfe96d4c76b1f748cb)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**browser**) keep other hosts away from Firefox and WebKit with a proxy - ([946fb20](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/946fb209cec797d4bbc79fe215f149bf57cbc3a6)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.27.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.27.0..v4.27.1) - 2026-12-26
 #### Bug Fixes
 - (**a11y**) show the ring of the focus in Safari only after a key - ([5867089](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/586708933e30cc7c70bac958ede5c39b1070c5f0)) - [@HaoZeke](https://github.com/HaoZeke)
