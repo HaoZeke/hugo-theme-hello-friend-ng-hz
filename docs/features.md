@@ -931,7 +931,7 @@ Interactive hover/click footnote popovers are powered by the zero-CDN **native H
 - `assets/js/footnotes.ts` loads **only** on pages whose rendered HTML contains `footnote-ref`, keeps `<sup id="fnref:...">` intact for Snapper parity, supports keyboard Escape / light-dismiss / hover reveal, and positions via CSS custom properties (`--fn-left`, `--fn-top`) for strict CSP compliance.
 - No line begins with the number of a footnote, or with a mark that follows it. `layouts/partials/footnote-numbers.html` puts both into one element when the site is built.
 - The number of a footnote in a heading is no part of the contents, of a book's contents, or of the search index. Hugo has it in the ID that it makes for the heading, so give the heading an ID of its own: `## Ice[^1] {#ice}`.
-- The number of a footnote is a link to the list until its script makes it a button. Both have the same box, so the text around it stays in its place. The style sheet knows the mode from `data-footnote-mode` on `<html>`.
+- The number of a footnote is a link to the list until its script makes it a button. Both have the same box, so the text around it stays in its place. A screen reader calls both a link, and says of the button whether the footnote is open. When that closes, the number has the focus again. The style sheet knows the mode from `data-footnote-mode` on `<html>`.
 - Setting `mode = "littlefoot"` opts back into Littlefoot 4.1.2 from jsDelivr with SHA-384 SRI. Setting `mode = "none"` (or omitting `littlefoot`) uses plain accessible anchor jumps.
 
 ---

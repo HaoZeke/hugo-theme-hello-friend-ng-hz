@@ -43,6 +43,7 @@ test("a footnote opens as a copy of its entry in the list", async (t) => {
   const { first, firstNote } = await openFootnotes(t);
   assert.equal(first.closest("sup")?.id, "fnref:1");
   assert.equal(first.getAttribute("aria-label"), "Footnote 1");
+  assert.equal(first.getAttribute("role"), "link");
   const copy = find(".footnote-popover__body", firstNote).innerHTML.trim().replace(/\s+/g, " ");
   assert.equal(copy, "<p>At <em>one</em> atmosphere. </p>");
   assert.equal(textsOf("#pressure").length, 1);
