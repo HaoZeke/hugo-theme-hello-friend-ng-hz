@@ -385,6 +385,23 @@ test("keys open the parts of the reader, and change the size of the letters", as
   assert.equal(dataset.size, "90");
 });
 
+test("the focus comes back from what has opened over a footnote", async (t) => {
+  const body = `<p>It burns.<sup><a href="#fn:1" class="footnote-ref">1</a></sup></p><ol><li id="fn:1">Hot.</li></ol>`;
+  const { popover, inView } = await openReader(t, [{ post: `${SITE}/posts/fire/`, title: "Fire", body }]);
+  assert.match(inView(), /It burns\.$/, "the text after the number is on the next page");
+  const options = find("#reader-options");
+  const number = find("[data-reader-text] sup button");
+  for (const key of ["o", "c", "/", "m"]) {
+    click(number);
+    await settle();
+    expectElement(document.activeElement, popover());
+    press(document.activeElement ?? document, key);
+    expectElement(popover(), key === "o" ? options : undefined);
+    press(document.activeElement ?? document, "Escape");
+    expectElement(document.activeElement, number);
+  }
+});
+
 test("Escape brings the focus back from the options, also when a screen reader has taken it away", async (t) => {
   const { popover } = await openReader(t, CHAPTERS);
   press(document.body, "ArrowRight");

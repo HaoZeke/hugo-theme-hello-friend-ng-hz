@@ -2,6 +2,7 @@
 // narrow window they lie over the text.
 
 import { byId, isShown } from "../dom.ts";
+import { leavePopover } from "../popover.ts";
 import { isEscape } from "./keys.ts";
 import { standAt } from "./standing.ts";
 
@@ -58,6 +59,7 @@ export function mountPanels(frame: HTMLElement, covered: HTMLElement[], { onChan
   };
 
   const open = (id: string): void => {
+    leavePopover();
     before = findFocus() ?? (shown ? before : undefined);
     show(id);
     onChange(id);

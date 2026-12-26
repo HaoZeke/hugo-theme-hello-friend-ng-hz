@@ -1,6 +1,7 @@
 // Dialogs. The browser keeps the focus inside an open one, and gives it back afterwards.
 
 import { isCommandK, isEditable, isShown, isSlash } from "./dom.ts";
+import { leavePopover } from "./popover.ts";
 
 /** Lets its close buttons and a press on the backdrop close a dialog. No search opens around it. */
 export function mountDialog(dialog: HTMLDialogElement): void {
@@ -34,6 +35,7 @@ export function mountDialog(dialog: HTMLDialogElement): void {
 export function openDialog(dialog: HTMLDialogElement, opener?: HTMLElement): void {
   if (dialog.open) return;
   opener?.focus({ preventScroll: true }); // Safari does not do this for a button that is clicked.
+  leavePopover();
   dialog.showModal();
 }
 

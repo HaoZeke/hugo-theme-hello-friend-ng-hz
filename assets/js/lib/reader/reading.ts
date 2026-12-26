@@ -2,6 +2,7 @@
 // keeps all follow the reader.
 
 import { byId, isPlainClick } from "../dom.ts";
+import { leavePopover } from "../popover.ts";
 import { updateFormulas } from "../scroll-regions.ts";
 import { announce } from "../status.ts";
 import { readAddress, writeAddress } from "./address.ts";
@@ -224,6 +225,13 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
     travel(() => jump(stage.chapter().index + by, "start"));
   }
 
+  /** Opens the options, or closes them. A footnote or a menu that has the focus closes before they open. */
+  function toggleOptions(): void {
+    const sheet = byId("reader-options");
+    if (!sheet?.contains(document.activeElement)) leavePopover();
+    sheet?.togglePopover();
+  }
+
   function followLink(event: MouseEvent): void {
     const link = isPlainClick(event) && (event.target as Element).closest<HTMLAnchorElement>("a[href]");
     const address = link ? readAddress(link.href) : null;
@@ -271,7 +279,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
     h: marking.highlight,
     a: marking.write,
     r: () => speaking?.toggle(),
-    o: () => void byId("reader-options")?.togglePopover(),
+    o: toggleOptions,
     n: () => turnChapter(1),
     p: () => turnChapter(-1),
     "+": () => options.resize(1),

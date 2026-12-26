@@ -1,5 +1,5 @@
 // Popovers that the browser closes, such as a footnote or a menu. It gives the focus back to what had it before one
-// opened, but only while the focus is inside.
+// opened, but only while the focus is inside, and not when something else opens in its place.
 
 /** One of the kind "manual" is closed by its own script. */
 const POPOVER = '[popover]:not([popover="manual"])';
@@ -28,4 +28,12 @@ export function mountPopovers(): void {
     },
     true,
   );
+}
+
+/**
+ * Closes the popover that has the focus before something else opens. That will give the focus back to what has it then:
+ * the opener of the popover, and not something hidden in it.
+ */
+export function leavePopover(): void {
+  document.activeElement?.closest<HTMLElement>(POPOVER)?.hidePopover();
 }
