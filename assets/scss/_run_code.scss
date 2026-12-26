@@ -64,7 +64,7 @@
 
     &__note {
       padding: 0.2rem var(--code-pad-inline);
-      color: color-mix(in oklch, var(--fg-code) 78%, var(--surface-code));
+      color: var(--code-label);
       font-family: var(--font-sans);
     }
 
@@ -78,7 +78,7 @@
       color: inherit;
 
       &--message {
-        color: color-mix(in oklch, var(--fg-code) 78%, var(--surface-code));
+        color: var(--code-label);
       }
 
       &--error {

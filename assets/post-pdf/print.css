@@ -256,11 +256,11 @@ html, body {
 .pdf-page .alert > :last-child { margin-bottom: 0; }
 .pdf-page .alert a { color: inherit; text-decoration: underline; }
 .pdf-page .alert :not(pre) > code { background: color-mix(in srgb, currentColor 7%, transparent); }
-.info-alert { color: light-dark(#059, #c8e8ff); background: light-dark(#bef, #142a3a); }
-.success-alert { color: light-dark(#1b5e00, #d1f2c4); background: light-dark(#dff2bf, #1a2f18); }
-.important-alert { color: light-dark(#5b21b6, #e2ccff); background: light-dark(#f3ebff, #2a1a3d); }
-.warning-alert { color: light-dark(#7a4700, #ffe399); background: light-dark(#feefb3, #382b0c); }
-.error-alert { color: light-dark(#8a0008, #ffc7ca); background: light-dark(#ffbaba, #3c1619); }
+.info-alert { color: light-dark(#00447b, #c8e8ff); background: light-dark(#bef, #142a3a); }
+.success-alert { color: light-dark(#175100, #d1f2c4); background: light-dark(#dff2bf, #1a2f18); }
+.important-alert { color: light-dark(#5920b3, #e2ccff); background: light-dark(#f3ebff, #2a1a3d); }
+.warning-alert { color: light-dark(#6b3e00, #ffe399); background: light-dark(#feefb3, #382b0c); }
+.error-alert { color: light-dark(#6a0006, #ffc7ca); background: light-dark(#ffbaba, #3c1619); }
 .note-alert { color: light-dark(#243342, #d5e2f0); background: light-dark(#e8eff6, #222b36); }
 
 .pdf-page .footnotes {

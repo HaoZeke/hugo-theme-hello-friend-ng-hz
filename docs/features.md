@@ -36,7 +36,7 @@ Every built-in feature of Hello Friend NG-HZ with copy-pasteable TOML, Markdown,
 
 ## Alerts & Callouts
 
-Five WCAG 2.2 AA (`>= 4.5:1`) alert styles are defined in `assets/scss/_alerts.scss` using CSS `light-dark()` and `oklch` `color-mix()` borders so they adapt automatically across light and dark modes.
+Six alert styles are defined in `assets/scss/_alerts.scss` using CSS `light-dark()` and `oklch` `color-mix()` borders so they adapt automatically across light and dark modes. Their text has a contrast of at least 7:1 in both, as WCAG 2.2 asks for at its level AAA.
 
 Ensure `[markup.goldmark.renderer] unsafe = true` is set in `hugo.toml` when embedding raw HTML blocks in Markdown:
 
