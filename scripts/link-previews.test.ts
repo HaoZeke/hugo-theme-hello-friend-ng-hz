@@ -12,10 +12,11 @@ const ARTICLE = `
   </div></article>
   <dialog><input type="checkbox" id="link-previews-enabled" checked></dialog>`;
 
-/** A heading as the theme renders it, with a link to itself. */
-const heading = (id: string, text: string): string =>
-  `<h2 id="${id}" aria-labelledby="${id}:text"><span id="${id}:text">${text}</span>
-    <a class="heading-anchor" href="#${id}">#</a></h2>`;
+/** A heading as the theme renders it, beside the link to it. */
+const heading = (id: string, text: string, level = 2): string => {
+  const link = `<a class="heading-anchor" href="#${id}"></a>`;
+  return `<div class="heading-line"><h${level} id="${id}">${text}</h${level}>${link}</div>`;
+};
 
 const ICE = `
   <main class="post"><article>
@@ -29,9 +30,9 @@ const ICE = `
       <p data-snapper-done>At 273 K<sup id="fnref:1"><a href="#fn:1">1</a></sup>, see
         <a href="#table--points">Table 1</a>. <span class="snapper-br"></span>It melts
         fast&nbsp;<span class="footnote-tie"><sup id="fnref:2"><a href="#fn:2">2</a></sup>.</span></p>
-      <h3 id="salt">With salt</h3>
+      ${heading("salt", "With salt", 3)}
       <p>Lower. <img src="salt.png" role="button" tabindex="0"></p>
-      ${heading("numbers", "Numbers")}
+      <h2 id="numbers">Numbers</h2>
       <p><a id="table--points"></a></p>
       <div class="table-caption">Table 1</div>
       <table><tbody><tr><td>Ice</td><td>273 K</td></tr></tbody></table>
@@ -41,6 +42,9 @@ const ICE = `
       <div class="highlight"><button>Copy</button><pre tabindex="0"><code>melt(ice)</code></pre></div>
       <div class="src-block-caption">Code Snippet 1</div>
       <ul><li id="cold">It is <b id="very">very</b> cold.</li></ul>
+      <p><a id="slippery"></a></p>
+      ${heading("skating", "Skating")}
+      <p>A skate melts it.</p>
       ${heading("references", "References")}
       <div class="references"><div id="ref-pauling" class="csl-entry">Pauling, L. 1935.</div></div>
     </div>
@@ -261,6 +265,7 @@ test("a link to a part of a page shows that part, without what belongs to its pa
     },
     cold: { content: "It is <b>very</b> cold." },
     very: { content: "It is <b>very</b> cold." },
+    slippery: { title: "Skating", details: "Ice", content: "<p>A skate melts it.</p>" },
     "ref-pauling": { content: '<div class="csl-entry">Pauling, L. 1935.</div>' },
     references: START_OF_ICE, // Of a whole bibliography, nothing is shown.
     "no-such-part": START_OF_ICE,
@@ -350,7 +355,7 @@ test("a formula that was drawn with the site is shown from any page, once its st
 test("a link within the page has a preview only while its target is out of view", async (t) => {
   const markup = articleWith(`${linkTo("#end")}${heading("end", "The end")}<p>We went home.</p>`);
   const { pass, rest, preview, loaded } = await openArticle(t, { markup });
-  const [title, text] = [find("#end"), find("#end + p")];
+  const [title, text] = [find("#end"), find(".heading-line + p")];
   const end = { place: "On this page", title: "The end", details: "", content: "<p>We went home.</p>" };
   const places: [top: number, bottom: number, isShown: boolean][] = [
     [100, 400, false],

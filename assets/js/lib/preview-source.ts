@@ -31,6 +31,8 @@ interface Page {
 }
 
 const HEADING = "h1, h2, h3, h4, h5, h6";
+/** A heading and the link to it. */
+const HEADING_LINE = ".heading-line";
 /** Elements that are only a part of a text. Someone who links to one means the text around it. */
 const INLINE = "a, abbr, b, cite, code, dfn, em, i, img, kbd, mark, q, s, small, span, strong, sub, sup, u, var";
 const BLOCK = "p, li, dt, dd, th, td, blockquote, figure, pre, .csl-entry, mjx-container";
@@ -177,25 +179,33 @@ function partOf({ page, address }: Page, fragment: string): Preview | undefined 
 function blocksAt(page: Document, fragment: string): Element[] {
   const target = fragment.length > 1 ? fragmentTarget(fragment, page) : null;
   if (!target?.closest(".post-content")) return [];
-  const heading = target.closest(HEADING);
-  if (heading) return [heading, ...sectionBelow(heading)];
-
-  let block: Element | null = target.matches(INLINE) ? (target.closest(BLOCK) ?? target) : target;
+  let block = target.closest(HEADING) ?? (target.matches(INLINE) ? target.closest(BLOCK) : null) ?? target;
   // An empty anchor, or a paragraph with nothing else in it, marks what follows.
-  while (block && isEmpty(block)) block = block.nextElementSibling;
-  if (!block) return [];
+  while (isEmpty(block)) {
+    if (!block.nextElementSibling) return [];
+    block = block.nextElementSibling;
+  }
+  const heading = headingOf(block);
+  if (heading) return [heading, ...sectionBelow(heading)];
   const next = block.nextElementSibling;
   const isCaptioned = block.matches(".table-caption") || next?.matches(".src-block-caption");
   return next && isCaptioned ? [block, next] : [block];
 }
 
+/** The heading that a block is, or that stands in it beside its link. */
+const headingOf = (block: Element): Element | null =>
+  block.matches(HEADING_LINE) ? block.querySelector(HEADING) : block.closest(HEADING);
+
 /** What follows a heading, up to the next one that does not belong to it. */
 function sectionBelow(heading: Element): Element[] {
   const blocks: Element[] = [];
   let length = 0;
-  for (let block = heading.nextElementSibling; block; block = block.nextElementSibling) {
-    const isOver = block.matches(HEADING) && block.localName <= heading.localName; // "h2" comes before "h3".
-    if (isOver || length >= ENOUGH || block.matches(".footnotes, .references")) break;
+  let next = (heading.closest(HEADING_LINE) ?? heading).nextElementSibling;
+  for (; next; next = next.nextElementSibling) {
+    const title = headingOf(next);
+    const isOver = title !== null && title.localName <= heading.localName; // "h2" comes before "h3".
+    if (isOver || length >= ENOUGH || next.matches(".footnotes, .references")) break;
+    const block = title ?? next;
     blocks.push(block);
     length += lengthOf(block);
   }

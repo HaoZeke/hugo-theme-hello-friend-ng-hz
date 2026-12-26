@@ -8,7 +8,8 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 There is nothing to set. The options of the [reader](features.md#reading-the-books-in-the-browser-layout-reader) have the space between letters now. In Safari, the notes of the reader and the page for [reading offline](features.md#reading-offline) say that the browser can delete what it has kept.
 
-- **Your own copies of templates:** If your site has its own copy of `reader-frame.html` or `reader-options.html` from `layouts/partials/`, or of `layouts/_default/offline.html`, copy it from the theme again. The script of the reader needs the new part of the first one.
+- **Your own styles for headings:** In an article, an `h2` or `h3` stands beside the link to it now, and a `<div class="heading-line heading-line--h2">` or `--h3` holds both. Screen readers passed over some headings when the link was a part of them. Set the margins and the size on this line. A color or a font for `h2` and `h3` works as before, but selectors such as `.post-content > h2` or `h2 + p` do not find these headings.
+- **Your own copies of templates:** If your site has its own copy of one of these, copy it from the theme again: `layouts/_default/_markup/render-heading.html`, `layouts/_default/offline.html`, and `feed-abs-html.html`, `reader-frame.html`, and `reader-options.html` in `layouts/partials/`. The script of the reader needs the new part of `reader-frame.html`.
 - **Your own translations:** The texts `readerLetters`, `readerNotesPassing`, and `offlinePassing` in `i18n/` are new, and `readerMoveNotes` has other words.
 
 ---
