@@ -1183,6 +1183,7 @@ jobs:
             listing linenos=true ab abcd
             listing linenos=false ab abcd
             listing linenostart=99 ab abcd # The second number has three digits.
+            listing linenos=true '\tab' ab # With a tab in a listing, each number has the room of two digits.
             listing linenos=true 'a\tb' ab # The tab leads from the fifth column to the ninth.
             listing linenos=false 'a\tb' ab
             listing linenos=false '日本語' ab
@@ -1197,8 +1198,13 @@ jobs:
             const size = (lines, columns) => `--code-lines: ${lines}; --code-columns: ${columns}; --code-visibility: auto`;
             deepEqual(
               blocks.map(block => block.match(/ style="([^"]*)"/)?.[1]),
-              [size(2, 7), size(2, 4), size(2, 9), size(2, 9), size(2, 5), size(2, 6), undefined, undefined],
+              [
+                size(2, 7), size(2, 4), size(2, 9), size(2, 10), size(2, 9), size(2, 5), size(2, 6), undefined, undefined,
+              ],
             );
+            const parts = page.split("<div class=\"highlight-wrapper").slice(1);
+            const numbers = parts.map(part => part.match(/(?<=<span class="ln">)[^<]+/g));
+            deepEqual(numbers.slice(0, 5), [["1", "2"], null, [" 99", "100"], [" 1", " 2"], [" 1", " 2"]]);
           ' "$site/public"
 
       - name: Verify where a page takes MathJax from

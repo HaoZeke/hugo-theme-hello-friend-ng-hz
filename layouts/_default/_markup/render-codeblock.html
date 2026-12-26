@@ -48,10 +48,19 @@
   {{- $highlighted = replace $html `style="display:flex;` `style="display:block;` | safeHTML -}}
 {{- end -}}
 {{- /*
+  A tab leads to the next stop, and there is one after every four columns, counted from the start of the line. A
+  number of one digit takes three columns with the space around it, so a tab behind it would be one column wide.
+  Such a number gets the room of two digits, as in a listing with more lines.
+*/ -}}
+{{- $hasTabs := strings.Contains .Inner "\t" -}}
+{{- if $hasTabs -}}
+  {{- $number := `(<span (?:class="ln"|style="[^"]*user-select:none)[^>]*>(?:<a [^>]*>)?)(\d<)` -}}
+  {{- $highlighted = replaceRE $number `${1} ${2}` (printf "%s" $highlighted) | safeHTML -}}
+{{- end -}}
+{{- /*
   The size of a listing: its lines, and the columns of the longest one. With it, a browser can leave out the
   words while they are far from the view. A line begins with its number and the space of two columns around it.
-  A tab leads to the next stop, and there is one after every four columns. A letter of a script such as Han is
-  as wide as it is high, which is as much as 1.7 columns.
+  A letter of a script such as Han is as wide as it is high, which is as much as 1.7 columns.
 */ -}}
 {{- $size := "" -}}
 {{- $html := printf "%s" $highlighted -}}
@@ -61,7 +70,7 @@
   {{- $start := 0.0 -}}
   {{- if findRE `class="ln"|user-select:none` $html 1 -}}
     {{- $last := add (int (index $options "linenostart" | default 1)) (len $lines) -1 -}}
-    {{- $start = add 2.0 (len (string $last)) -}}
+    {{- $start = add 2.0 (math.Max (len (string $last)) (cond $hasTabs 2 1)) -}}
   {{- end -}}
   {{- $columns := 0.0 -}}
   {{- range $line := $lines -}}
