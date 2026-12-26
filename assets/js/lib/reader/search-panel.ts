@@ -55,8 +55,13 @@ export function mountSearch(panel: HTMLElement, { chapters }: Book, texts: reado
     current = -1;
     writeList();
     color();
+    count();
+  };
+  /** Says how many matches there are, or at which one the reader is. */
+  const count = (): void => {
     const { length } = matches;
     let message = length === 1 ? "1 match" : `${length || "No"} matches`;
+    if (current >= 0) message = `Match ${current + 1} of ${length}`;
     if (length > LIST_LIMIT) message += `, the first ${LIST_LIMIT} are listed`;
     if (!length && query.trim().length < 2) message = "";
     report(message, !message);
@@ -86,6 +91,7 @@ export function mountSearch(panel: HTMLElement, { chapters }: Book, texts: reado
     if (button) revealIn(list, button);
     reader.goTo(match, isFirst);
     color();
+    count();
   };
   /** Goes from match to match. The ends of the book are joined. */
   const step = (by: 1 | -1): void => {

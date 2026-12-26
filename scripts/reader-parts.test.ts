@@ -314,13 +314,17 @@ function openSearch(t: TestContext, place = { chapter: 0, offset: 0 }) {
     place: () => place,
   });
   const field = find<HTMLInputElement>("[data-reader-query]");
-  const look = (query: string): string => {
-    type(field, query);
-    t.mock.timers.tick(150);
+  /** How many matches there are, or at which one the reader is. This comes when he pauses. */
+  const count = (): string => {
     t.mock.timers.tick(250);
     return find("[data-reader-count]").textContent ?? "";
   };
-  return { search, field, look, visits, texts };
+  const look = (query: string): string => {
+    type(field, query);
+    t.mock.timers.tick(150);
+    return count();
+  };
+  return { search, field, look, count, visits, texts };
 }
 
 test("the search lists what it finds, chapter by chapter", (t) => {
@@ -340,16 +344,18 @@ test("the search lists what it finds, chapter by chapter", (t) => {
 
 test("Enter goes from match to match, starting where the reader is", (t) => {
   const place = { chapter: 0, offset: 20 };
-  const { look, field, visits, texts } = openSearch(t, place);
-  look("it is");
+  const { look, count, field, visits, texts } = openSearch(t, place);
+  assert.equal(look("it is"), "3 matches");
   assert.deepEqual(["It is warm", "It is hot"].map((words) => (texts[0] ?? "").indexOf(words) < place.offset), [true, false]);
   const current = (): number =>
     [...document.querySelectorAll("[data-reader-matches] button")].findIndex((button) => button.hasAttribute("aria-current"));
   press(field, "Enter");
   assert.equal(current(), 1);
+  assert.equal(count(), "Match 2 of 3");
   press(field, "Enter");
   press(field, "Enter");
   assert.equal(current(), 0, "the first match follows the last one");
+  assert.equal(count(), "Match 1 of 3");
   press(field, "Enter", { shiftKey: true });
   assert.equal(current(), 2);
   assert.deepEqual(visits.map(([chapter, , isFirst]) => [chapter, isFirst]), [[0, true], [1, false], [0, false], [1, false]]);
@@ -435,6 +441,8 @@ test("a search with very many matches lists the first ones", (t) => {
   assert.equal(document.querySelectorAll("[data-reader-matches] button").length, 500);
   press(field, "Enter");
   assert.equal(visits[0]?.from, 5 * 550, "the keys lead to the others as well");
+  t.mock.timers.tick(250);
+  assert.equal(find("[data-reader-count]").textContent, "Match 551 of 600, the first 500 are listed");
 });
 
 function openFoot(t: TestContext) {
