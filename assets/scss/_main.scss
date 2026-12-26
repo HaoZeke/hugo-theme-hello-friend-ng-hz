@@ -286,6 +286,11 @@
     }
   }
 
+  // Safari alone shows this ring. js/lib/quiet-focus.ts says when it means nothing.
+  [data-quiet]:focus-visible {
+    outline: none;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     html,
     html:focus-within {

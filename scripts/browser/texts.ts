@@ -13,8 +13,15 @@ export function escapedTwice(): string[] {
  * hidden from it. For the others, it was at the end of a text in a flex box, which drops it there.
  */
 export const joinedWords = (): string[] => {
+  /** Whether a part has lines of its own, as a figure has. What stands before and after it is read apart then. */
+  const isBlock = (part: Node | null): boolean =>
+    part instanceof Element &&
+    !/^(?:inline|contents|none)/.test(getComputedStyle(part).display) &&
+    !/flex|grid/.test(getComputedStyle(part.parentElement ?? part).display);
   const heard = [...document.querySelectorAll('main [aria-hidden="true"]')].flatMap((mark) => {
-    const [before, after] = [mark.previousSibling?.textContent ?? "", mark.nextSibling?.textContent ?? ""];
+    const beside = [mark.previousSibling, mark.nextSibling];
+    if ([mark, ...beside].some(isBlock)) return [];
+    const [before = "", after = ""] = beside.map((node) => node?.textContent ?? "");
     return /\w$/.test(before) && /^\w/.test(after) ? [`${before.slice(-20)}${after.slice(0, 20)}`] : [];
   });
   const range = document.createRange();

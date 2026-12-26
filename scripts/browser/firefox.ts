@@ -6,7 +6,7 @@ import { once } from "node:events";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type AnyTab, type Fields, type Send, addressIn, connect, pointOn, waitIn } from "./driver.ts";
+import { type AnyTab, type Fields, ONLY_REPORTED, type Send, addressIn, connect, pointOn, waitIn } from "./driver.ts";
 
 export interface Firefox {
   /** Opens a tab that shares no storage and no cache with the others. */
@@ -74,7 +74,7 @@ async function openTab(origin: string, send: Send, listeners: Map<string, Listen
   await send("browsingContext.setViewport", { context, viewport: VIEWPORT });
   const problems: string[] = [];
   listeners.set(context, ({ level, text }) => {
-    const isExpected = ABOUT_THE_NETWORK.test(text) || ABOUT_HALF_A_FORMULA.test(text);
+    const isExpected = [ABOUT_THE_NETWORK, ABOUT_HALF_A_FORMULA, ONLY_REPORTED].some((known) => known.test(text));
     if (level === "error" && !isExpected) problems.push(text);
   });
 
