@@ -149,13 +149,13 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   const end = append(view, "div", "reader__end");
   let text = NOTHING;
   let place = 0;
-  /** The selected words, while some of them are in view. The search of the browser selects what it finds. */
+  /** The selected words, while some of them are in view. */
   let selected: Range | undefined;
   /** Whether the reader holds the button of the mouse, and whether he uses a finger. */
   let isPressed = false;
   let isTouch = false;
-  /** What has just got the focus. Safari scrolls to it a little later, and can miss it by a page. */
-  let focused: Element | undefined;
+  /** What has just got the focus, or has just been selected. The search of the browser selects what it finds. */
+  let wanted: Element | Range | undefined;
   let at = 0;
   let count = 1;
   let step = 1;
@@ -197,20 +197,25 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
    * let go of them, so that ends with a key or without the words.
    */
   const isPulled = (): boolean => isPressed || (isTouch && selected !== undefined);
-  const findSelected = (): void => {
+  /** The words of the chapter that are selected. */
+  const findWords = (): Range | undefined => {
     const selection = getSelection();
     const range = selection?.isCollapsed === false ? selection.getRangeAt(0) : undefined;
+    return range && box.contains(range.commonAncestorContainer) ? range : undefined;
+  };
+  const findSelected = (): void => {
+    const words = findWords();
     const left = start();
     const isInView = (line: DOMRect): boolean => line.right > left && line.left < left + step;
-    selected = range && [...range.getClientRects()].some(isInView) ? range : undefined;
+    selected = words && [...words.getClientRects()].some(isInView) ? words : undefined;
     // With the padding, the text would run away below the mouse.
     view.style.setProperty("scroll-padding-inline", isPulled() ? "" : TO_MIDDLE);
   };
-  /** The nearest page with selected words, or the nearest one of all when no words are selected. */
-  const nearSelected = (page: number): number => {
-    const pages = [...(selected?.getClientRects() ?? [])].map(pageOf);
-    const isNearer = (one: number, other: number): boolean => Math.abs(one - page) < Math.abs(other - page);
-    return pages.reduce((best, next) => (isNearer(next, best) ? next : best), pages[0] ?? Math.round(page));
+  /** The nearest page to a place between the pages, of those that have some of an element or of some words. */
+  const nearest = (to: number, part: Element | Range | undefined): number => {
+    const pages = [...(part?.getClientRects() ?? [])].map(pageOf);
+    const isNearer = (one: number, other: number): boolean => Math.abs(one - to) < Math.abs(other - to);
+    return pages.reduce((best, next) => (isNearer(next, best) ? next : best), pages[0] ?? Math.round(to));
   };
   const show = (page: number): void => {
     clearTimeout(timer);
@@ -254,17 +259,14 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     measure();
     const line = boxAt(text, place);
     const page = line ? pageOf(line) : count - 1;
-    show(nearSelected(page));
+    show(nearest(page, selected));
     if (at !== page) place = findPlace();
     onMove(); // The page can have another number now.
   };
 
   // The browser moves the text as well: to a word that it has found, or to the one that a screen reader is at. That
   // ends between two pages. It is put right before the browser draws the page, unless the reader selects words.
-  const align = (): void => {
-    const page = view.scrollLeft / step;
-    turnTo(isPulled() ? nearSelected(page) : Math.round(page));
-  };
+  const align = (): void => turnTo(nearest(view.scrollLeft / step, isPulled() ? selected : wanted));
   const alignSoon = (): void => {
     clearTimeout(timer);
     if (!isPressed) timer = setTimeout(align, 100);
@@ -276,18 +278,28 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   };
   const settle = (): void => {
     if (!isMoved() || isPulled()) return;
-    if (focused) turnToElement(focused);
+    if (wanted instanceof Element) turnToElement(wanted);
     else align();
+  };
+  /** Keeps something in view for a moment. Safari can scroll to it a little later, and miss it by a page. */
+  const expect = (part: Element | Range): void => {
+    wanted = part;
+    const forget = (): void => {
+      if (wanted === part) wanted = undefined;
+    };
+    requestAnimationFrame(() => requestAnimationFrame(forget));
   };
   const followFocus = ({ target }: FocusEvent): void => {
     if (target === box) return;
-    const element = target as Element;
-    focused = element;
-    turnToElement(element);
-    const forget = (): void => {
-      if (focused === element) focused = undefined;
-    };
-    requestAnimationFrame(() => requestAnimationFrame(forget)); // Safari has scrolled by then.
+    expect(target as Element);
+    turnToElement(target as Element);
+  };
+  const followSelection = (): void => {
+    findSelected();
+    const words = findWords();
+    if (!words || isPulled()) return;
+    expect(words);
+    if (isMoved() || nearest(at, words) !== at) align();
   };
 
   /**
@@ -364,8 +376,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     updateFormulas(); // A formula can fit into its line now, or need a box to scroll in.
     refresh();
   }, signal);
-  // The words that the browser has found stay in view while its search bar takes room from the page.
-  document.addEventListener("selectionchange", findSelected, { signal });
+  document.addEventListener("selectionchange", followSelection, { signal });
   view.addEventListener("scroll", followScroll, { passive: true, signal });
   // Safari before 26.2 does not say when it has come to an end. It scrolls in one step.
   view.addEventListener("onscrollend" in view ? "scrollend" : "scroll", settle, { passive: true, signal });

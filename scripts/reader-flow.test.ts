@@ -339,6 +339,32 @@ test("the text does not run away from the mouse, or from a finger, that selects 
   assert.equal(padding(), "calc(50% - 1px)", "a key ends this as well");
 });
 
+test("words that the browser has found are shown, although it has missed their page", async (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  const [piece] = text.pieces;
+  assert.ok(piece);
+  const select = (from: number, to: number): void => getSelection()?.setBaseAndExtent(piece.node, from, piece.node, to);
+  flow.open(text, "start");
+  await settle();
+
+  select(117, 121);
+  assert.equal(flow.page()?.at, 2, "Safari 17 does not always scroll to them");
+  scrollView(1.2 * PAGE.width);
+  assert.equal(flow.page()?.at, 2);
+  await rest();
+  scrollView(3.2 * PAGE.width);
+  assert.equal(flow.page()?.at, 3, "the browser shows something else now, and the words are still selected");
+
+  // With the Shift key, the words can go on to the next page.
+  select(190, 205);
+  assert.equal(flow.page()?.at, 3, "some of them are on this page");
+  scrollView(3.7 * PAGE.width);
+  assert.equal(flow.page()?.at, 4);
+
+  getSelection()?.selectAllChildren(document.body);
+  assert.equal(flow.page()?.at, 4, "all of the page is no place to go to");
+});
+
 test("selected words stay in view when the text is laid out again", async (t) => {
   const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
   const [piece] = text.pieces;
