@@ -269,6 +269,12 @@ Name only fonts that are on the first screen of every page, and of a font in two
   site_url = "example.com"
 ```
 
+The underline in a post distinguishes links to this site from links to other hosts.
+Leave `site_url` out to use the base URL. A host such as `example.com` also
+matches `//example.com/notes/` and `https://example.com?lang=en`. Subdomains,
+different ports and a copy of the address in someone else's query stay external.
+If the site lives under a path, include it in the base, as in `https://example.com/notes/`.
+
 Compile-time Sass variables in `assets/scss/_variables.scss`:
 
 - **Colors**: `$logo-cursor-color` (`#002f46`), `$link-color` (`#095699`), `$external-link-color` (`#7434a8`), `$light-background`, `$light-background-secondary`, `$light-color`, `$light-color-secondary`, `$light-border-color`, `$light-highlight`, `$dark-background`, `$dark-background-secondary`, `$dark-color`, `$dark-color-secondary`, `$dark-border-color`, `$dark-highlight`
