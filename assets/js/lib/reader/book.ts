@@ -11,6 +11,8 @@ export interface Book {
   authors: string[];
   /** Publication date of the book (YYYY-MM-DD), or "". */
   date?: string | undefined;
+  /** Primary BCP-47 language tag of the book (from dc:language or its chapters), or "". */
+  language?: string | undefined;
   /** The name that the file has for itself, or "". A new version of the book has another one. */
   identifier: string;
   chapters: Chapter[];
@@ -47,6 +49,7 @@ interface Outline {
   title: string;
   authors: string[];
   date: string;
+  language: string;
   identifier: string;
   contents: string;
   chapters: string[];
@@ -76,26 +79,34 @@ export async function loadBook(address: string, name: string, origins: ReadonlyS
     return localizedUrl(href, origins)?.href ?? (/^(?:https?|mailto|tel):/i.test(href) ? href : "");
   };
 
+  const chapters = [...documents].map(([file, document]) => {
+    const content = contentOf(document);
+    const chapterLang =
+      document.documentElement.getAttribute("lang") ||
+      document.documentElement.getAttribute("xml:lang") ||
+      outline.language;
+    content.setAttribute("lang", chapterLang);
+    const meta = chapterMeta(content);
+    prepareChapter(content, (href) => addressFor(href, file));
+    return {
+      name: names.get(file) ?? "",
+      file,
+      title: textOf(document.querySelector("h1")),
+      ...(meta.author && { author: meta.author }),
+      ...(meta.date && { date: meta.date }),
+      content,
+    };
+  });
+  const language = outline.language || chapters[0]?.content.getAttribute("lang") || "";
+
   return {
     title: outline.title,
     authors: outline.authors,
     ...(outline.date && { date: outline.date }),
+    ...(language && { language }),
     identifier: outline.identifier,
     contents: readContents(parse(outline.contents), outline),
-    chapters: [...documents].map(([file, document]) => {
-      const content = contentOf(document);
-      content.setAttribute("lang", document.documentElement.getAttribute("lang") ?? "");
-      const meta = chapterMeta(content);
-      prepareChapter(content, (href) => addressFor(href, file));
-      return {
-        name: names.get(file) ?? "",
-        file,
-        title: textOf(document.querySelector("h1")),
-        ...(meta.author && { author: meta.author }),
-        ...(meta.date && { date: meta.date }),
-        content,
-      };
-    }),
+    chapters,
     text: new Blob(parts),
   };
 }
@@ -162,6 +173,7 @@ function readOutline(texts: ReadonlyMap<string, string>): Outline | undefined {
     title: valuesOf("title")[0] ?? "",
     authors: valuesOf("creator"),
     date: (valuesOf("date")[0] || textOf(modified ?? null)).slice(0, 10),
+    language: valuesOf("language")[0] ?? "",
     identifier: valuesOf("identifier")[0] ?? "",
     contents,
     // What is not linear, such as the page with the cover, stands outside of the text.

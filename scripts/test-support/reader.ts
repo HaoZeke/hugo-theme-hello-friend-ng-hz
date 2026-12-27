@@ -145,6 +145,7 @@ export const READER_PAGE = `
       <button data-reader-make-card>Card</button>
       <button data-reader-copy-link>Copy link</button>
       <button data-reader-copy-source>Copy with source</button>
+      <a data-reader-lookup hidden>Look up</a>
       <button data-reader-listen hidden>Read aloud</button>
     </div>
     <div id="reader-options" role="dialog" tabindex="-1" popover>
