@@ -16,7 +16,7 @@
 
 {{- $known := newScratch -}}
 {{- $byBaseName := newScratch -}}
-{{- $allPages := site.RegularPages.ByDate.Reverse -}}
+{{- $allPages := sort site.RegularPages "Date" "desc" -}}
 {{- range $allPages -}}
   {{- $rel := .RelPermalink -}}
   {{- with try (urls.Parse $rel) -}}

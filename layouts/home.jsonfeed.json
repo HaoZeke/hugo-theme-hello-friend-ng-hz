@@ -12,7 +12,7 @@
   {{- /* Each entry has its full text here, so there are only 20, unless "fullTextItems" asks for all of them with 0. */ -}}
   {{- $limit = cond (eq (printf "%v" (.Param "rss.fullTextItems")) "0") (len $pages) 20 -}}
 {{- end -}}
-{{- range first $limit $pages.ByDate.Reverse -}}
+{{- range first $limit (sort $pages "Date" "desc") -}}
   {{- $items = $items | append (partial "jsonfeed-item.html" (dict "page" . "origin" $origin)) -}}
 {{- end -}}
 {{- $feed := dict

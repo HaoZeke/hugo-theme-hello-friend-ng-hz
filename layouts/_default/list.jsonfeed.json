@@ -6,7 +6,7 @@
   {{- end -}}
 {{- end -}}
 {{- $pages := cond .IsSection .RegularPagesRecursive .Pages -}}
-{{- $pages = $pages.ByDate.Reverse -}}
+{{- $pages = sort $pages "Date" "desc" -}}
 {{- $limit := site.Config.Services.RSS.Limit -}}
 {{- if lt $limit 1 -}}
   {{- /* Each entry has its full text here, so there are only 20, unless "fullTextItems" asks for all of them with 0. */ -}}

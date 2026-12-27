@@ -68,7 +68,7 @@
 {{- if gt (len $articles) 0 }}
 
 ## Recent Articles
-{{- range first $limit $articles.ByDate.Reverse }}
+{{- range first $limit (sort $articles "Date" "desc") }}
   {{- $title := .Title | markdownify | plainify | htmlUnescape | replaceRE `[\r\n]+` " " | strings.TrimSpace -}}
   {{- $title = replace (replace $title `[` `\[`) `]` `\]` -}}
   {{- $summary := partial "plain-text.html" (dict "html" (or .Description .Summary) "length" 160 "lead" true) -}}
