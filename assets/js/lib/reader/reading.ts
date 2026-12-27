@@ -19,6 +19,13 @@ import { mountPanels } from "./panels.ts";
 import { partOf } from "./parts.ts";
 import { asProgress, measureBook, readProgress, saveProgress, wordsAt } from "./progress.ts";
 import { mountSearch } from "./search-panel.ts";
+import {
+  decodeQuoteHash,
+  decodeSharedNotesHash,
+  findQuoteInBook,
+  NOTES_PREFIX,
+  QUOTE_PREFIX,
+} from "./share.ts";
 import { mountSpeaking } from "./speaking.ts";
 import { type Goal, mountStage, type OpenChapter } from "./stage.ts";
 import { blockAt, blockHere, focusOn, standAt } from "./standing.ts";
@@ -65,7 +72,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
     onChange(id) {
       updateFormulas(); // A panel beside the text makes its lines shorter.
       if (id) found = undefined;
-      else stage.flow().keepUp(); // The reader goes on at what is in view without the panel.
+      stage.flow().keepUp(); // The reader goes on at what is in view with or without the panel.
       search.showMatches(id === searchPanel.id);
       marking.follow();
     },
@@ -78,7 +85,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
   const marking = mountMarking(
     frame,
     { book, name, texts, shareAt, stage },
-    { openNotes, goTo: (mark) => followPanel(mark, true) },
+    { openNotes, goTo: (mark) => followPanel(mark, true), clearSharedHash },
   );
   const speaking = mountSpeaking(
     frame,
@@ -98,6 +105,8 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
 
   /** The element that the reader has jumped to last, and its place. It is in the address until he goes on. */
   let named = { id: "", place: 0 };
+  /** A "#notes=..." fragment kept in the address until the reader adds or dismisses the shared notes. */
+  let sharedHash = "";
   /** Where an entry of the open panel has led to last, or what the reader writes about there. */
   let found: Point | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -135,8 +144,31 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
     const offset = stage.flow().place();
     const progress = { chapter, offset, words: wordsAt(text.text, offset), share: shareNow(), at: Date.now() };
     saveProgress(name, progress);
-    const id = offset === named.place ? named.id : "";
+    const id = sharedHash || (offset === named.place ? named.id : "");
     changeHistory("replaceState", progress, writeAddress({ book: name, chapter, id }));
+  }
+
+  function clearSharedHash(): void {
+    if (!sharedHash && !named.id.startsWith(NOTES_PREFIX)) return;
+    sharedHash = "";
+    if (named.id.startsWith(NOTES_PREFIX)) named = { id: "", place: 0 };
+    save();
+  }
+
+  async function openSharedNotes(hash: string): Promise<void> {
+    const decoded = await decodeSharedNotesHash(hash);
+    // Yield to the next animation frame so panel layout never runs inside a ResizeObserver microtask checkpoint.
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    if (sharedHash !== hash) return;
+    if (!decoded || !decoded.marks.length) {
+      sharedHash = "";
+      save();
+      announce(status, "The shared notes link could not be read.");
+      return;
+    }
+    const count = marking.showShared(decoded);
+    panels.open(notesPanel.id);
+    announce(status, `${count} shared ${count === 1 ? "mark" : "marks"} opened`);
   }
 
   /** Shows a place, which can have an ID for the address. */
@@ -246,6 +278,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
     const chapter = address?.book === name ? chapterCalled(address.chapter) : -1;
     if (!address || chapter < 0) return; // Leads out of the book.
     event.preventDefault();
+    marking.showLinked(undefined);
     panels.uncover();
     jump(chapter, address.id ? { id: address.id } : "start", address.id);
     const { article } = stage.chapter();
@@ -257,22 +290,51 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
   }
 
   /** Shows the place that the history or the address names, or else the one that the reader has left last. */
-  function restore(): void {
+  function restore(): boolean {
     const { chapter = "", id = "" } = readAddress(location.href) ?? {};
     const index = chapterCalled(chapter);
+    const isNotes = id.startsWith(NOTES_PREFIX);
+    if (!isNotes && sharedHash) {
+      sharedHash = "";
+      marking.clearShared();
+    }
+    if (id.startsWith(QUOTE_PREFIX)) {
+      const anchor = decodeQuoteHash(id);
+      const linked = anchor ? findQuoteInBook(texts, index, anchor) : undefined;
+      if (linked) {
+        go(linked.chapter, linked.from, id);
+        marking.showLinked(linked);
+        standAt(blockAt(stage.chapter().text, linked.from) ?? box);
+        announce(status, "Linked passage shown");
+        return true;
+      }
+      const fallback = Math.max(index, 0);
+      go(fallback, "start", "");
+      marking.showLinked(undefined);
+      announce(status, "The linked words are no longer in this book.");
+      return true;
+    }
+    const elementId = isNotes ? "" : id;
+    const needOpenShared = isNotes && id !== sharedHash;
+    if (isNotes) sharedHash = id;
     let kept = asProgress(history.state);
-    if (!kept && !id) {
+    if (!kept && !elementId) {
       const last = readProgress(name);
       if (index < 0 || last?.chapter === chapter) kept = last;
     }
-    if (kept && chapterCalled(kept.chapter) >= 0) go(chapterCalled(kept.chapter), kept, id);
-    else go(Math.max(index, 0), id ? { id } : "start", id);
+    if (kept && chapterCalled(kept.chapter) >= 0) go(chapterCalled(kept.chapter), kept, elementId);
+    else go(Math.max(index, 0), elementId ? { id: elementId } : "start", elementId);
+    marking.showLinked(undefined);
+    if (isNotes) {
+      if (needOpenShared) void openSharedNotes(id);
+      return true;
+    }
+    return false;
   }
 
   history.scrollRestoration = "manual";
-  restore();
-  arrive(true, [stagePart]);
-  window.addEventListener("popstate", () => travel(restore));
+  if (!restore()) arrive(true, [stagePart]);
+  window.addEventListener("popstate", () => travel(() => void restore()));
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") save();
   });

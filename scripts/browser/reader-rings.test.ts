@@ -129,6 +129,7 @@ for (const [width, height] of WINDOWS) {
     await tab.until(isThere, "dialog[open]");
     await look("list of keys", "dialog[open]");
     await tab.press("Escape");
+    await tab.until(isClosed);
 
     await tab.run(addVoices);
     await tab.press("r");

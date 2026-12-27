@@ -9,6 +9,8 @@ import { prepareChapter } from "./chapter.ts";
 export interface Book {
   title: string;
   authors: string[];
+  /** Publication date of the book (YYYY-MM-DD), or "". */
+  date?: string | undefined;
   /** The name that the file has for itself, or "". A new version of the book has another one. */
   identifier: string;
   chapters: Chapter[];
@@ -23,6 +25,10 @@ export interface Chapter {
   /** Where it is in the file of the book. */
   file: string;
   title: string;
+  /** The author(s) of the chapter, when its metadata names them. */
+  author?: string | undefined;
+  /** The publication date of the chapter (YYYY-MM-DD), when its metadata names one. */
+  date?: string | undefined;
   /** What is copied into the page to show the chapter. */
   content: Element;
 }
@@ -40,6 +46,7 @@ export interface Entry {
 interface Outline {
   title: string;
   authors: string[];
+  date: string;
   identifier: string;
   contents: string;
   chapters: string[];
@@ -72,13 +79,22 @@ export async function loadBook(address: string, name: string, origins: ReadonlyS
   return {
     title: outline.title,
     authors: outline.authors,
+    ...(outline.date && { date: outline.date }),
     identifier: outline.identifier,
     contents: readContents(parse(outline.contents), outline),
     chapters: [...documents].map(([file, document]) => {
       const content = contentOf(document);
       content.setAttribute("lang", document.documentElement.getAttribute("lang") ?? "");
+      const meta = chapterMeta(content);
       prepareChapter(content, (href) => addressFor(href, file));
-      return { name: names.get(file) ?? "", file, title: textOf(document.querySelector("h1")), content };
+      return {
+        name: names.get(file) ?? "",
+        file,
+        title: textOf(document.querySelector("h1")),
+        ...(meta.author && { author: meta.author }),
+        ...(meta.date && { date: meta.date }),
+        content,
+      };
     }),
     text: new Blob(parts),
   };
@@ -139,9 +155,13 @@ function readOutline(texts: ReadonlyMap<string, string>): Outline | undefined {
     return (href && insideBook(href, file)?.file) || "";
   };
   const contents = fileOf(items.find((item) => item.getAttribute("properties")?.split(/\s+/).includes("nav")));
+  const modified = details.find(
+    (detail) => detail.localName === "meta" && detail.getAttribute("property") === "dcterms:modified",
+  );
   return {
     title: valuesOf("title")[0] ?? "",
     authors: valuesOf("creator"),
+    date: (valuesOf("date")[0] || textOf(modified ?? null)).slice(0, 10),
     identifier: valuesOf("identifier")[0] ?? "",
     contents,
     // What is not linear, such as the page with the cover, stands outside of the text.
@@ -199,4 +219,20 @@ function parseXml(text: string): Document {
 
 function textOf(element: Element | null): string {
   return collapse(element?.textContent ?? "");
+}
+
+/** Reads the author and ISO publication date from a chapter's metadata line, when present. */
+function chapterMeta(content: Element): { author: string; date: string } {
+  const line = [...content.querySelectorAll(".chapter-meta")].find((el) => !el.querySelector("a"));
+  if (!line) return { author: "", date: "" };
+  const parts = textOf(line)
+    .split(/\s*·\s*/)
+    .filter(Boolean);
+  let date = "";
+  const authors: string[] = [];
+  for (const part of parts) {
+    if (!date && /^\d{4}-\d{2}-\d{2}$/.test(part)) date = part;
+    else authors.push(part);
+  }
+  return { author: authors.join(", "), date };
 }

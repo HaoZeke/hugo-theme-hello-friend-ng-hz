@@ -27,6 +27,10 @@ export interface MarkerActions {
   remove(): void;
   /** Writes a note for the words. */
   write(): void;
+  /** Copies a direct link to the selected or highlighted words. */
+  copyLink(button: HTMLElement): void;
+  /** Copies the selected or highlighted words with their author, title, date, and direct link. */
+  copySource(button: HTMLElement): void;
   /** The buttons go while one of them has the focus. They were for these words. */
   leave(words: Part): void;
 }
@@ -47,7 +51,7 @@ export function highlightAround(highlights: readonly PlacedMark[], { from, to }:
 export function mountMarker(
   frame: HTMLElement,
   { text, highlights, colors }: MarkedChapter,
-  { highlight, remove: removeHighlight, write, leave }: MarkerActions,
+  { highlight, remove: removeHighlight, write, copyLink, copySource, leave }: MarkerActions,
 ): Marker {
   const buttons = partOf(frame, "marker");
   const add = partOf(buttons, "highlight");
@@ -97,6 +101,7 @@ export function mountMarker(
     let y = last.bottom + GAP;
     if (y > lowest) y = first.top - GAP - height;
     if (isTouch || y < bar.getBoundingClientRect().bottom + GAP) y = lowest;
+    y = Math.max(GAP, y);
     const middle = isTouch ? left + room / 2 : last.left + last.width / 2;
     const x = Math.max(GAP, Math.min(middle - width / 2, window.innerWidth - GAP - width));
     buttons.style.setProperty("--left", `${Math.round(x)}px`);
@@ -186,6 +191,10 @@ export function mountMarker(
   remove.addEventListener("click", removeHighlight);
   for (const { color, button } of swatches) button.addEventListener("click", () => highlight(color));
   partOf(buttons, "write").addEventListener("click", write);
+  const linkButton = partOf(buttons, "copy-link");
+  const sourceButton = partOf(buttons, "copy-source");
+  linkButton.addEventListener("click", () => copyLink(linkButton));
+  sourceButton.addEventListener("click", () => copySource(sourceButton));
   // The words stay selected, and the focus stays where it is.
   buttons.addEventListener("mousedown", (event) => event.preventDefault());
 

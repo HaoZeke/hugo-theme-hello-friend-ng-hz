@@ -13,7 +13,8 @@ export interface Address {
 export function writeAddress({ book, chapter, id }: Address): string {
   const query = new URLSearchParams({ book });
   if (chapter) query.set("chapter", chapter);
-  return `?${query}${id && `#${encodeURIComponent(id)}`}`;
+  const hash = id && (id.startsWith("quote=") || id.startsWith("notes=") ? id : encodeURIComponent(id));
+  return `?${query}${hash && `#${hash}`}`;
 }
 
 /** What an address says, or null when it leads to another page or to no book. */

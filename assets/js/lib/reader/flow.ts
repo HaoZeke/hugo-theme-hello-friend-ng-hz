@@ -380,7 +380,15 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     window.addEventListener(type, release, { capture: true, signal });
   }
   window.addEventListener("keydown", followKey, { capture: true, signal });
-  const sizes = new ResizeObserver(refresh);
+  let resizePending = false;
+  const sizes = new ResizeObserver(() => {
+    if (resizePending || size === sizeOfView()) return;
+    resizePending = true;
+    requestAnimationFrame(() => {
+      resizePending = false;
+      if (!stop.signal.aborted) keepUp();
+    });
+  });
   sizes.observe(view);
   box.addEventListener("click", findTitle, { capture: true, signal });
   box.addEventListener("toggle", followFold, { capture: true, signal });

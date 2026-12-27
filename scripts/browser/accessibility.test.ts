@@ -250,6 +250,28 @@ for (const width of WIDTHS) {
     await tab.drag(from, to);
     await tab.until(isShown, "[data-reader-marker]");
     found.push(...(await look(tab, "the buttons for selected words")));
+    await tab.press("Escape");
+
+    await tab.run(() => {
+      Object.assign(window, { __shared: "" });
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: {
+          writeText: async (text: string): Promise<void> => {
+            Object.assign(window, { __shared: text });
+          },
+        },
+      });
+    });
+    await tab.press("m");
+    await tab.click("[data-reader-share]");
+    await tab.until(() => Boolean((window as unknown as { __shared?: string }).__shared));
+    const sharedUrl = await tab.run(() => (window as unknown as { __shared?: string }).__shared ?? "");
+    const parsed = new URL(sharedUrl);
+    const sharedTab = await openTab(t, width);
+    await sharedTab.go(`${parsed.pathname}${parsed.search}${parsed.hash}`);
+    await sharedTab.until(isShown, "[data-reader-shared]");
+    found.push(...(await look(sharedTab, "the shared notes")));
 
     await tab.block(["*.epub"]);
     await tab.go(address);

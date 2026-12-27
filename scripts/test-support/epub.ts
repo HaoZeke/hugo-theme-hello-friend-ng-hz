@@ -47,6 +47,8 @@ export interface TestChapter {
   post: string;
   title: string;
   body: string;
+  /** Optional ISO publication date (YYYY-MM-DD) for chapter metadata. */
+  date?: string;
   /** The lines below the chapter in the contents: the IDs and the texts of its headings. */
   headings?: Record<string, string>;
 }
@@ -89,14 +91,14 @@ export function bookFiles(title: string, chapters: TestChapter[], images: string
     ),
     "OEBPS/style.css": "body { margin: 5%; }",
     ...Object.fromEntries(
-      files.map(({ id, title, post, body }) => [
+      files.map(({ id, title, post, body, date }) => [
         `OEBPS/${id}.xhtml`,
         xhtml(
           title,
           `<article epub:type="chapter">
     <header class="chapter-header">
       <h1>${title}</h1>
-      <p class="chapter-meta">Ada Example</p>
+      <p class="chapter-meta">Ada Example${date ? ` · ${date}` : ""}</p>
       <p class="chapter-meta"><a href="${post}">${post}</a></p>
     </header>
     <div class="chapter-body">${body}</div>

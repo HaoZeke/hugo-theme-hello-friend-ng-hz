@@ -98,8 +98,20 @@
           </select>
         </div>
         <p class="reader__hint" role="status" data-reader-filter-empty hidden>{{ i18n "readerFilterEmpty" | default "No marks in this view." }}</p>
+        <section class="reader__shared" aria-labelledby="reader-shared-title" data-reader-shared hidden>
+          <h3 class="reader__shared-title" id="reader-shared-title" data-reader-shared-title></h3>
+          <p class="reader__hint">{{ i18n "readerSharedHint" | default "Opened from a link. These stay separate from your own notes until you add them." }}</p>
+          <p class="reader__ways">
+            <button type="button" data-reader-shared-add>{{ i18n "readerSharedAddAll" | default "Add all to my notes" }}</button>
+            <button type="button" data-reader-shared-dismiss>{{ i18n "readerSharedDismiss" | default "Dismiss" }}</button>
+          </p>
+          <ol class="reader__matches reader__marks reader__shared-marks" role="list" data-reader-shared-list></ol>
+        </section>
         <ol class="reader__matches reader__marks" role="list" data-reader-marks></ol>
-        <button type="button" class="reader__copy" data-reader-copy data-label-all="{{ i18n "readerCopyNotes" | default "Copy all as Markdown" }}" data-label-shown="{{ i18n "readerCopyShownNotes" | default "Copy shown as Markdown" }}" hidden>{{ i18n "readerCopyNotes" | default "Copy all as Markdown" }}</button>
+        <div class="reader__notes-actions">
+          <button type="button" class="reader__copy" data-reader-copy data-label-all="{{ i18n "readerCopyNotes" | default "Copy all as Markdown" }}" data-label-shown="{{ i18n "readerCopyShownNotes" | default "Copy shown as Markdown" }}" hidden>{{ i18n "readerCopyNotes" | default "Copy all as Markdown" }}</button>
+          <button type="button" class="reader__copy" data-reader-share hidden>{{ i18n "readerShareNotes" | default "Copy link to notes" }}</button>
+        </div>
       </div>
     </aside>
 
@@ -170,6 +182,8 @@
     <button type="button" data-reader-highlight>{{ i18n "readerHighlight" | default "Highlight" }}</button>
     <button type="button" data-reader-remove hidden>{{ i18n "readerRemoveHighlight" | default "Remove the highlight" }}</button>
     <button type="button" data-reader-write>{{ i18n "readerNote" | default "Note" }}</button>
+    <button type="button" data-reader-copy-link>{{ i18n "readerCopyLink" | default "Copy link" }}</button>
+    <button type="button" data-reader-copy-source>{{ i18n "readerCopySource" | default "Copy with source" }}</button>
     <button type="button" data-reader-listen hidden>{{ i18n "readerAloud" | default "Read aloud" }}</button>
   </div>
 

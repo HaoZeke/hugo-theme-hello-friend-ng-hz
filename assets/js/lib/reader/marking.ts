@@ -1,5 +1,6 @@
 // What the reader marks in an open book: words with a color, pages with a bookmark, and notes on both.
 
+import { copyFor } from "../clipboard.ts";
 import { updateAttribute } from "../dom.ts";
 import { announce } from "../status.ts";
 import { writeAddress } from "./address.ts";
@@ -13,6 +14,14 @@ import { mountNotesFile } from "./notes-file.ts";
 import { mountNotes } from "./notes-panel.ts";
 import { partOf } from "./parts.ts";
 import { percent } from "./progress.ts";
+import type { Place } from "./selectors.ts";
+import {
+  encodeQuoteHash,
+  encodeSharedNotesHash,
+  formatQuoteWithSource,
+  placeSharedMarks,
+  type SharedNotes,
+} from "./share.ts";
 import type { Stage } from "./stage.ts";
 import { blockAt, blockHere, standAt } from "./standing.ts";
 import type { Part } from "./text.ts";
@@ -31,6 +40,8 @@ export interface MarkingActions {
   /** Opens the panel with the notes, to write one for these words or for the page in view. */
   openNotes(words?: Point): void;
   goTo(place: Point): void;
+  /** Removes a "#notes=..." fragment once shared notes have been added or dismissed. */
+  clearSharedHash(): void;
 }
 
 export interface Marking {
@@ -44,6 +55,12 @@ export interface Marking {
   highlight(color?: HighlightColor): void;
   /** Writes a note for the selected words, or else for the page in view. */
   write(): void;
+  /** Highlights a passage opened from a "#quote=..." link, or clears it when undefined. */
+  showLinked(place: Place | undefined): void;
+  /** Shows highlights and notes opened from a "#notes=..." link, separate from the reader's own. */
+  showShared(shared: SharedNotes): number;
+  /** Clears shared highlights and notes without touching the address. */
+  clearShared(): void;
   /** The selected words. They are no longer selected after this. */
   take(): Part | undefined;
 }
@@ -51,7 +68,7 @@ export interface Marking {
 export function mountMarking(
   frame: HTMLElement,
   { book, name, texts, shareAt, stage }: OpenBook,
-  { openNotes, goTo }: MarkingActions,
+  { openNotes, goTo, clearSharedHash }: MarkingActions,
 ): Marking {
   const button = partOf(frame, "bookmark");
   const status = partOf(frame, "status");
@@ -63,6 +80,10 @@ export function mountMarking(
   }));
   chapters.push({ title: "No longer in this book", address: "" });
 
+  let linked: Place | undefined;
+  let sharedMarks: PlacedMark[] = [];
+  let sharedColors: Partial<Record<HighlightColor, string>> = {};
+
   const colors = keepColors(() => {
     notes.update();
     marker.follow();
@@ -73,11 +94,56 @@ export function mountMarking(
     follow();
   });
   const placeOf = ({ chapter, from }: Point): string => percent(shareAt(chapter, from));
+  const shareLink = async (): Promise<string> => {
+    const hash = await encodeSharedNotesHash(names, texts, marks.list(), colors.customNames());
+    return new URL(writeAddress({ book: name, chapter: "", id: hash }), location.href).href;
+  };
+  const syncShared = (): void => {
+    notes.showShared(sharedMarks, sharedColors);
+    color();
+    if (!sharedMarks.length) clearSharedHash();
+  };
+  const addShared = (placed: PlacedMark): void => {
+    const merged = marks.merge([placed.mark]);
+    if (placed.mark.kind === "words") {
+      const shade = displayColor(placed.mark.color);
+      const custom = sharedColors[shade];
+      if (custom) colors.merge({ [shade]: custom });
+    }
+    sharedMarks = sharedMarks.filter((each) => each !== placed);
+    if (!sharedMarks.length) sharedColors = {};
+    syncShared();
+    announce(status, merged.added || merged.changed ? "Mark added to your notes" : "Already in your notes");
+  };
+  const addAllShared = (): void => {
+    if (!sharedMarks.length) return;
+    const merged = marks.merge(sharedMarks.map(({ mark }) => mark));
+    const namedColors = colors.merge(sharedColors);
+    sharedMarks = [];
+    sharedColors = {};
+    syncShared();
+    const parts = [
+      merged.added && `${merged.added} ${merged.added === 1 ? "mark" : "marks"} added`,
+      merged.changed && `${merged.changed} ${merged.changed === 1 ? "note" : "notes"} updated`,
+    ].filter(Boolean);
+    announce(
+      status,
+      parts.length ? `${parts.join(", ")}.` : namedColors ? "Color names updated." : "All shared marks were already here.",
+    );
+  };
+  const dismissShared = (): void => {
+    if (!sharedMarks.length) return;
+    sharedMarks = [];
+    sharedColors = {};
+    syncShared();
+    announce(status, "Shared notes dismissed");
+  };
+
   const notes = mountNotes(
     panel,
     status,
     { title: book.title, chapters, marks, colors },
-    { goTo, remove: (mark) => void remove([mark]), placeOf },
+    { goTo, remove: (mark) => void remove([mark]), placeOf, shareLink, addShared, addAllShared, dismissShared },
   );
   mountNotesFile(
     panel,
@@ -87,7 +153,7 @@ export function mountMarking(
   const marker = mountMarker(
     frame,
     { text: () => stage.chapter().text, highlights: () => marksHere("words"), colors },
-    { highlight, remove: removeSelected, write, leave },
+    { highlight, remove: removeSelected, write, copyLink, copySource, leave },
   );
   notes.update();
   button.addEventListener("click", bookmark);
@@ -103,7 +169,7 @@ export function mountMarking(
   }
 
   function color(): void {
-    const { text } = stage.chapter();
+    const { index, text } = stage.chapter();
     const highlights = marksHere("words");
     const hasNote = ({ mark }: PlacedMark): boolean => mark.note.trim() !== "";
     for (const shade of HIGHLIGHT_COLORS) {
@@ -111,6 +177,50 @@ export function mountMarking(
       colorParts(highlightName(shade, false), text, ofShade.filter((each) => !hasNote(each)));
       colorParts(highlightName(shade, true), text, ofShade.filter(hasNote));
     }
+    const sharedHere = sharedMarks.filter(
+      ({ mark, chapter, isThere }) => isThere && mark.kind === "words" && chapter === index,
+    );
+    colorParts("reader-shared", text, sharedHere, 1);
+    colorParts("reader-linked", text, linked && linked.chapter === index ? [linked] : [], 3);
+  }
+  function quoteLinkFor(part: Part): string {
+    const { index } = stage.chapter();
+    const chapterName = names[index] ?? "";
+    const hash = encodeQuoteHash(texts[index] ?? "", part);
+    return hash ? new URL(writeAddress({ book: name, chapter: chapterName, id: hash }), location.href).href : "";
+  }
+  function copyLink(target: HTMLElement): void {
+    const part = marker.part();
+    const link = part && quoteLinkFor(part);
+    if (!link) return;
+    void copyFor(target, {
+      text: link,
+      status,
+      copied: "Link to selected words copied",
+      refused: () => ({ label: "Not copied", message: "The browser did not copy the link" }),
+    });
+  }
+  function copySource(target: HTMLElement): void {
+    const part = marker.part();
+    const link = part && quoteLinkFor(part);
+    if (!part || !link) return;
+    const { index } = stage.chapter();
+    const chapter = book.chapters[index];
+    const words = (texts[index] ?? "").slice(part.from, part.to);
+    const formatted = formatQuoteWithSource({
+      words,
+      author: chapter?.author ?? book.authors.join(", "),
+      chapter: chapter?.title ?? "",
+      book: book.title,
+      date: chapter?.date ?? book.date ?? "",
+      link,
+    });
+    void copyFor(target, {
+      text: formatted,
+      status,
+      copied: "Quotation with source copied",
+      refused: () => ({ label: "Not copied", message: "The browser did not copy the quotation" }),
+    });
   }
   function follow(): void {
     updateAttribute(button, "aria-pressed", String(bookmarksInView().length > 0));
@@ -198,6 +308,25 @@ export function mountMarking(
     bookmark,
     highlight,
     write,
+    showLinked(place) {
+      if (linked === place) return;
+      linked = place;
+      color();
+    },
+    showShared(shared) {
+      sharedMarks = placeSharedMarks(shared, names, texts);
+      sharedColors = shared.colors;
+      notes.showShared(sharedMarks, sharedColors);
+      color();
+      return sharedMarks.length;
+    },
+    clearShared() {
+      if (!sharedMarks.length) return;
+      sharedMarks = [];
+      sharedColors = {};
+      notes.showShared([], {});
+      color();
+    },
     take() {
       const part = marker.part();
       if (part) finish();

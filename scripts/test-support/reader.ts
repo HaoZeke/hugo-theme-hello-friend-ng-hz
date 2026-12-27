@@ -76,8 +76,15 @@ export const READER_PAGE = `
           </select>
         </div>
         <p data-reader-filter-empty hidden>No marks in this view.</p>
+        <section data-reader-shared hidden>
+          <h3 data-reader-shared-title></h3>
+          <button data-reader-shared-add>Add all to my notes</button>
+          <button data-reader-shared-dismiss>Dismiss</button>
+          <ol data-reader-shared-list></ol>
+        </section>
         <ol data-reader-marks></ol>
         <button data-reader-copy data-label-all="Copy all as Markdown" data-label-shown="Copy shown as Markdown" hidden>Copy all as Markdown</button>
+        <button data-reader-share hidden>Copy link to notes</button>
       </aside>
       <div data-reader-stage>
         <div tabindex="-1" data-reader-view>
@@ -119,6 +126,8 @@ export const READER_PAGE = `
       <button data-reader-highlight>Highlight</button>
       <button data-reader-remove hidden>Remove the highlight</button>
       <button data-reader-write>Note</button>
+      <button data-reader-copy-link>Copy link</button>
+      <button data-reader-copy-source>Copy with source</button>
       <button data-reader-listen hidden>Read aloud</button>
     </div>
     <div id="reader-options" role="dialog" tabindex="-1" popover>

@@ -260,12 +260,13 @@ const entries = () =>
 const labels = (): (string | null)[] => entries().map(({ link }) => link.textContent);
 
 const SWATCHES = ["Green", "Yellow", "Blue", "Pink"];
+const SHARE = ["Copy link", "Copy with source"];
 
 test("selected words can be highlighted, and have their color at the next visit", async (t) => {
   const { colored } = await openReader(t, CHAPTERS);
   assert.deepEqual(buttons(), []);
   select(t, "0000 text");
-  assert.deepEqual(buttons(), [...SWATCHES, "Highlight", "Note"]);
+  assert.deepEqual(buttons(), [...SWATCHES, "Highlight", "Note", ...SHARE]);
   const add = find("[data-reader-highlight]");
   add.focus();
   click(add);
@@ -319,7 +320,7 @@ test("the buttons come only for words that the reader has selected himself", asy
   selectWords("0000 text");
   assert.deepEqual(buttons(), [], "he can still be selecting");
   t.mock.timers.tick(250);
-  assert.deepEqual(buttons(), [...SWATCHES, "Highlight", "Note"]);
+  assert.deepEqual(buttons(), [...SWATCHES, "Highlight", "Note", ...SHARE]);
 });
 
 test("a tap on a button counts for the words, even when it clears the selection", async (t) => {
@@ -343,13 +344,13 @@ test("the buttons go with the words, and when the reader presses Escape or click
   press(document.body, "ArrowRight");
   assert.deepEqual(buttons(), []);
   press(document.body, "ArrowLeft");
-  assert.deepEqual(buttons(), [...SWATCHES, "Highlight", "Note"]);
+  assert.deepEqual(buttons(), [...SWATCHES, "Highlight", "Note", ...SHARE]);
   press(document.body, "Escape");
   assert.deepEqual(buttons(), []);
   assert.equal(find("#reader-contents").hidden, false, "Escape closes one thing at a time");
 
   select(t, "0000");
-  assert.deepEqual(buttons(), [...SWATCHES, "Highlight", "Note"]);
+  assert.deepEqual(buttons(), [...SWATCHES, "Highlight", "Note", ...SHARE]);
   point("pointerdown", find("[data-reader-bar]"));
   assert.deepEqual(buttons(), []);
 });
@@ -361,7 +362,7 @@ test("in a narrow window, the buttons make way for a panel", async (t) => {
   press(document.body, "c");
   assert.deepEqual(buttons(), []);
   press(document.body, "c");
-  assert.deepEqual(buttons(), [...SWATCHES, "Highlight", "Note"]);
+  assert.deepEqual(buttons(), [...SWATCHES, "Highlight", "Note", ...SHARE]);
 });
 
 test("a click on highlighted words shows their note, and lets the reader remove both", async (t) => {
@@ -373,7 +374,7 @@ test("a click on highlighted words shows their note, and lets the reader remove 
   click(article, { clientX: 10, clientY: 100 });
   assert.deepEqual(buttons(), []);
   click(article, { clientX: 10, clientY: 135 });
-  assert.deepEqual(buttons(), [...SWATCHES, "Remove the highlight", "Note"]);
+  assert.deepEqual(buttons(), [...SWATCHES, "Remove the highlight", "Note", ...SHARE]);
   assert.equal(find("[data-reader-marked-note]").textContent, "About zero");
 
   const questions: string[] = [];
@@ -385,7 +386,7 @@ test("a click on highlighted words shows their note, and lets the reader remove 
   Object.assign(window, { confirm });
   click(find("[data-reader-remove]"));
   assert.deepEqual(colored("reader-note"), ["0000 text"]);
-  assert.deepEqual(buttons(), [...SWATCHES, "Remove the highlight", "Note"]);
+  assert.deepEqual(buttons(), [...SWATCHES, "Remove the highlight", "Note", ...SHARE]);
   click(find("[data-reader-remove]"));
   await settle();
   assert.deepEqual(colored("reader-note"), []);
@@ -407,7 +408,7 @@ test("a click in an open footnote is not one on the highlighted words behind it"
   click(find(".footnote-popover__body p", popover()), place);
   assert.deepEqual(buttons(), []);
   click(find("[data-reader-text] > article"), place);
-  assert.deepEqual(buttons(), [...SWATCHES, "Remove the highlight", "Note"]);
+  assert.deepEqual(buttons(), [...SWATCHES, "Remove the highlight", "Note", ...SHARE]);
 });
 
 test("a bookmark belongs to its page", async (t) => {
