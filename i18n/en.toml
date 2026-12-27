@@ -135,6 +135,9 @@ other = "Set or remove a bookmark"
 [shortcutHighlight]
 other = "Highlight the selected words"
 
+[shortcutHighlightColor]
+other = "Highlight in color 1 to 4"
+
 [shortcutWriteNote]
 other = "Write a note"
 
@@ -510,6 +513,36 @@ other = "Open a file"
 
 [readerCopyNotes]
 other = "Copy all as Markdown"
+
+[readerCopyShownNotes]
+other = "Copy shown as Markdown"
+
+[readerNameColors]
+other = "Name the highlight colors"
+
+[readerHighlightColor]
+other = "Highlight color"
+
+[readerColorGreen]
+other = "Green"
+
+[readerColorYellow]
+other = "Yellow"
+
+[readerColorBlue]
+other = "Blue"
+
+[readerColorPink]
+other = "Pink"
+
+[readerShowMarks]
+other = "Show"
+
+[readerBookmarks]
+other = "Bookmarks"
+
+[readerFilterEmpty]
+other = "No marks in this view."
 
 [readerBookmark]
 other = "Bookmark"

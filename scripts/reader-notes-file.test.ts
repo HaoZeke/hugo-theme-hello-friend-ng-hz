@@ -235,7 +235,7 @@ test("the file has the marks with their notes and times, and where the reader is
     created: new Date(air.at).toISOString(),
     modified: new Date(marks.list()[0]?.mark.changed ?? 0).toISOString(),
     target: { source: "OEBPS/ch01.xhtml", selector: [] },
-    body: { type: "TextualBody", value: "It is *hot*" },
+    body: { type: "TextualBody", value: "It is *hot*", color: "green" },
   });
   assert.equal(only(first.target.selector, "TextQuoteSelector").exact, "air");
   assert.deepEqual([second.motivation, second.target.source, "body" in second, "modified" in second], [
@@ -323,7 +323,7 @@ test("the notes of another program are read", async (t) => {
   const wave = { at, changed: undefined, kind: "words", chapter: "light", offset: from, words: "a wave", note: "" };
   assert.deepEqual(marks.slice(0, 3), [
     { ...wave, id: "urn:uuid:a" },
-    { ...wave, id: "urn:uuid:b", changed: Date.parse("2026-12-02T10:00:00Z"), note: "Is it?\n\nYes" },
+    { ...wave, id: "urn:uuid:b", changed: Date.parse("2026-12-02T10:00:00Z"), note: "Is it?\n\nYes", color: "yellow" },
     { ...wave, id: "urn:uuid:c", at: marks[2]?.at, kind: "page", words: "a wave. It is also a particle, and nobod" },
   ]);
   assert.deepEqual(marks.slice(3).map(({ id, kind, chapter, offset }) => [id, kind, chapter, offset]), [
@@ -549,4 +549,77 @@ test("a file without notes says so, and so does a browser that cannot write one"
     },
   });
   assert.equal(await save(), "This browser could not write the file.");
+});
+
+test("highlight colors and custom names round-trip, and Thorium colors survive unchanged", async (t) => {
+  const text = await openText(t);
+  const targetFor = (words: string, chapter = 0) => ({
+    source: chapter === 0 ? "OEBPS/ch01.xhtml" : "OEBPS/ch02.xhtml",
+    selector: [quote(words)],
+  });
+  const thorium = foreign([
+    {
+      id: "urn:uuid:t-orange",
+      motivation: "highlighting",
+      created: "2026-12-01T10:00:00Z",
+      body: { type: "TextualBody", value: "Orange note", color: "#FAD0C3" },
+      target: targetFor("Cold air"),
+    },
+    {
+      id: "urn:uuid:t-purple",
+      motivation: "highlighting",
+      created: "2026-12-01T10:01:00Z",
+      body: { type: "TextualBody", value: "", color: "purple" },
+      target: targetFor("a wave", 1),
+    },
+    {
+      id: "urn:uuid:t-pink",
+      motivation: "highlighting",
+      created: "2026-12-01T10:02:00Z",
+      body: { type: "TextualBody", value: "Pink", color: "#EB9694" },
+      target: targetFor("a particle", 1),
+    },
+  ]);
+  const read = readAnnotations(text, thorium);
+  assert.deepEqual(read.marks.map((mark) => mark.color), ["orange", "purple", "pink"]);
+  const marks = marksIn(text);
+  marks.merge(read.marks);
+  const exported = JSON.parse(
+    JSON.stringify(writeAnnotations(text, marks.list(), text.placeOf("Cold air"), { yellow: "Important", pink: "Ask" })),
+  );
+  assert.deepEqual(exported["hf:colors"], { yellow: "Important", pink: "Ask" });
+  assert.deepEqual(
+    exported.items.map((item: { body?: { color?: string } }) => item.body?.color),
+    ["orange", "purple", "pink"],
+  );
+  const reRead = readAnnotations(text, exported);
+  assert.deepEqual(reRead.colors, { yellow: "Important", pink: "Ask" });
+
+  // End-to-end file transfer between devices carries colors and custom color names without clobbering local names.
+  const here = await openDevice(t, {
+    marks: keptMarks(
+      { offset: 41, words: "0000", color: "yellow" },
+      { offset: 61, words: "0002", color: "orange" },
+      { offset: 81, words: "0004", color: "purple" },
+    ),
+    prepare: () => localStorage.setItem("hf-colors", JSON.stringify({ names: { yellow: "Key", pink: "Follow up" } })),
+  });
+  await save();
+  const bytes = new Uint8Array(await (here.downloads[0]?.content ?? new Blob()).arrayBuffer());
+
+  const there = await openDevice(t);
+  assert.equal(await openFile(bytes), "3 marks added.");
+  assert.deepEqual(there.colored("reader-mark-yellow"), ["0000", "0002"]);
+  assert.deepEqual(there.colored("reader-mark-pink"), ["0004"]);
+  assert.equal(find<HTMLInputElement>('[data-reader-color-name="yellow"]').value, "Key");
+  assert.equal(find<HTMLInputElement>('[data-reader-color-name="pink"]').value, "Follow up");
+  assert.equal(await openFile(bytes), "Everything in this file is already here.");
+
+  // Existing local custom names are kept while missing ones are adopted from the file.
+  await openDevice(t, {
+    prepare: () => localStorage.setItem("hf-colors", JSON.stringify({ names: { yellow: "Mine" } })),
+  });
+  assert.equal(await openFile(bytes), "3 marks added.");
+  assert.equal(find<HTMLInputElement>('[data-reader-color-name="yellow"]').value, "Mine");
+  assert.equal(find<HTMLInputElement>('[data-reader-color-name="pink"]').value, "Follow up");
 });

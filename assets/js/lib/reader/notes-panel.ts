@@ -7,6 +7,7 @@ import { canForget } from "../keeping.ts";
 import { once } from "../once.ts";
 import { clip } from "../text.ts";
 import { groupByChapter } from "./by-chapter.ts";
+import { type Colors, displayColor, HIGHLIGHT_COLORS } from "./colors.ts";
 import { asMarkdown, type NotedChapter } from "./markdown.ts";
 import type { Mark, Marks, PlacedMark } from "./marks.ts";
 import { partOf } from "./parts.ts";
@@ -19,6 +20,7 @@ export interface NotedBook {
   /** The chapters, and an entry without an address for the marks whose chapter is gone. */
   chapters: readonly NotedChapter[];
   marks: Marks;
+  colors: Colors;
 }
 
 export interface NotesActions {
@@ -29,7 +31,7 @@ export interface NotesActions {
 }
 
 export interface Notes {
-  /** The marks have changed. */
+  /** The marks or color names have changed. */
   update(): void;
   /** Puts the cursor into the note of a mark. */
   edit(mark: Mark): void;
@@ -37,6 +39,7 @@ export interface Notes {
 
 interface Entry {
   at: number;
+  key: string;
   item: HTMLElement;
   field: HTMLTextAreaElement;
 }
@@ -45,13 +48,25 @@ interface Entry {
 export function mountNotes(
   panel: HTMLElement,
   status: HTMLElement,
-  { title, chapters, marks }: NotedBook,
+  { title, chapters, marks, colors }: NotedBook,
   { goTo, remove, placeOf }: NotesActions,
 ): Notes {
   const list = partOf(panel, "marks");
   const copy = partOf(panel, "copy");
   const unkept = partOf(panel, "unkept");
   const passing = partOf(panel, "passing");
+  const filterBar = partOf(panel, "filter-bar");
+  const filter = partOf<HTMLSelectElement>(panel, "filter");
+  const filterEmpty = partOf(panel, "filter-empty");
+  const nameFields = HIGHLIGHT_COLORS.map((color) => {
+    const field = panel.querySelector<HTMLInputElement>(`[data-reader-color-name="${color}"]`);
+    if (!field) throw new Error(`The page has no data-reader-color-name="${color}".`);
+    field.addEventListener("input", () => colors.rename(color, field.value));
+    field.addEventListener("blur", () => {
+      field.value = colors.customName(color);
+    });
+    return { color, field };
+  });
   let entries: Entry[] = [];
 
   let arePassing = false;
@@ -64,15 +79,41 @@ export function mountNotes(
     warn();
   });
 
+  const syncColors = (): void => {
+    for (const { color, field } of nameFields) {
+      const custom = colors.customName(color);
+      if (document.activeElement !== field && field.value !== custom) field.value = custom;
+      const option = filter.querySelector<HTMLOptionElement>(`option[value="${color}"]`);
+      if (option) option.textContent = colors.nameOf(color);
+    }
+  };
+  const matchesFilter = ({ mark }: PlacedMark): boolean => {
+    const shown = filter.value;
+    if (shown === "all") return true;
+    if (shown === "page") return mark.kind === "page";
+    return mark.kind === "words" && displayColor(mark.color) === shown;
+  };
+  const keyOf = (mark: Mark): string =>
+    mark.kind === "page" ? "page" : `${displayColor(mark.color)}:${colors.nameOf(mark.color)}`;
+
   const writeEntry = (item: HTMLElement, placed: PlacedMark): Entry => {
     const { mark, chapter, isThere } = placed;
     const quote = clip(placed.quote, QUOTE);
     const kind = mark.kind === "page" ? "Bookmark" : "Highlight";
+    const where = isThere ? placeOf(placed) : "no longer in the text";
 
     const button = append(item, "button", "reader__match");
     button.type = "button";
     button.disabled = !chapters[chapter]?.address;
-    append(button, "span", "reader__mark-place", `${kind} · ${isThere ? placeOf(placed) : "no longer in the text"}`);
+    if (mark.kind === "page") {
+      append(button, "span", "reader__mark-place", `${kind} · ${where}`);
+    } else {
+      const place = append(button, "span", "reader__mark-place");
+      const swatch = append(place, "span", "reader__swatch");
+      swatch.dataset.color = displayColor(mark.color);
+      swatch.setAttribute("aria-hidden", "true");
+      place.append(`${kind} · ${colors.nameOf(mark.color)} · ${where}`);
+    }
     button.append(" ", quote);
     button.addEventListener("click", () => goTo(placed));
 
@@ -86,7 +127,7 @@ export function mountNotes(
     field.placeholder = "Add a note";
     field.setAttribute("aria-label", `Note: ${quote}`);
     field.addEventListener("input", () => marks.write(mark, field.value));
-    return { at: mark.at, item, field };
+    return { at: mark.at, key: keyOf(mark), item, field };
   };
   const writeList = (placed: readonly PlacedMark[]): void => {
     const focused = entries.findIndex(({ item }) => item.contains(document.activeElement));
@@ -102,9 +143,37 @@ export function mountNotes(
     ((target as HTMLElement | undefined) ?? panel).focus({ preventScroll: true });
   };
 
+  const update = (): void => {
+    const placed = marks.list();
+    syncColors();
+    warn();
+    if (placed.length) void askToKeep();
+    filterBar.hidden = !placed.length;
+    if (!placed.length) filter.value = "all";
+    const visible = placed.filter(matchesFilter);
+    filterEmpty.hidden = !placed.length || visible.length > 0;
+    copy.hidden = !visible.length;
+    if (!copy.dataset.copied) {
+      copy.textContent =
+        filter.value === "all"
+          ? (copy.dataset.labelAll ?? "Copy all as Markdown")
+          : (copy.dataset.labelShown ?? "Copy shown as Markdown");
+    }
+    const isSame =
+      visible.length === entries.length &&
+      visible.every(({ mark }, index) => mark.at === entries[index]?.at && keyOf(mark) === entries[index]?.key);
+    if (!isSame) writeList(visible);
+    for (const [index, { mark }] of visible.entries()) {
+      const field = entries[index]?.field;
+      if (field && field.value !== mark.note) field.value = mark.note; // The cursor stays while he writes.
+    }
+  };
+
+  filter.addEventListener("change", update);
   copy.addEventListener("click", () => {
+    const visible = marks.list().filter(matchesFilter);
     void copyFor(copy, {
-      text: asMarkdown(title, chapters, marks.list()),
+      text: asMarkdown(title, chapters, visible, (color) => colors.nameOf(color)),
       status,
       copied: "The notes are copied",
       refused: () => ({ label: "Not copied", message: "The browser did not copy the notes" }),
@@ -112,20 +181,14 @@ export function mountNotes(
   });
 
   return {
-    update() {
-      const placed = marks.list();
-      warn();
-      if (placed.length) void askToKeep();
-      copy.hidden = !placed.length;
-      const isSame = placed.length === entries.length && placed.every(({ mark }, index) => mark.at === entries[index]?.at);
-      if (!isSame) writeList(placed);
-      for (const [index, { mark }] of placed.entries()) {
-        const field = entries[index]?.field;
-        if (field && field.value !== mark.note) field.value = mark.note; // The cursor stays while he writes.
-      }
-    },
+    update,
     edit({ at }) {
-      const entry = entries.find((each) => each.at === at);
+      let entry = entries.find((each) => each.at === at);
+      if (!entry && filter.value !== "all") {
+        filter.value = "all";
+        update();
+        entry = entries.find((each) => each.at === at);
+      }
       if (!entry) return;
       const { item, field } = entry;
       revealIn(panel, item);

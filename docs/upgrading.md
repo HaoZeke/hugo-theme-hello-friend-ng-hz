@@ -4,6 +4,15 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.30 to 4.31
+
+There is nothing to set. Highlights in the [reader](features.md#reading-the-books-in-the-browser-layout-reader) come in four colors now, each with a name that the reader can change. The notes panel filters by color or bookmarks, and both the Markdown copy and the `.annotations` file keep the colors and custom names.
+
+- **Your own `layouts/partials/reader-frame.html` or `layouts/partials/keyboard-shortcuts.html`:** Copy them from the theme again. The script of the reader needs the new color buttons, color name fields, and filter control in `reader-frame.html`.
+- **Your own translations:** The texts `shortcutHighlightColor`, `readerCopyShownNotes`, `readerNameColors`, `readerHighlightColor`, `readerColorGreen`, `readerColorYellow`, `readerColorBlue`, `readerColorPink`, `readerShowMarks`, `readerBookmarks`, and `readerFilterEmpty` in `i18n/` are new.
+
+---
+
 ## From Version 4.29 to 4.30
 
 There is nothing to set. The options of the [reader](features.md#reading-the-books-in-the-browser-layout-reader) have two more fonts now, one for readers with low vision and one for readers with dyslexia. The pages of a book can also be sepia or have a high contrast. In the usual colors, links and secondary texts of an open book have a little more contrast than on the other pages.

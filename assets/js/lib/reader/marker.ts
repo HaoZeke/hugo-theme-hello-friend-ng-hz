@@ -1,6 +1,7 @@
 // The buttons beside words that the reader has selected, or that he has highlighted before.
 
-import { isPlainClick } from "../dom.ts";
+import { isPlainClick, updateAttribute } from "../dom.ts";
+import { type Colors, displayColor, HIGHLIGHT_COLORS, type HighlightColor } from "./colors.ts";
 import { isEscape } from "./keys.ts";
 import type { PlacedMark } from "./marks.ts";
 import { partOf } from "./parts.ts";
@@ -16,11 +17,14 @@ export interface MarkedChapter {
   /** The text of the chapter on the page, and what is highlighted in it. */
   text(): ChapterText;
   highlights(): readonly PlacedMark[];
+  colors: Colors;
 }
 
 export interface MarkerActions {
-  /** Highlights the words, or takes the highlight that they lie in away. */
-  toggle(): void;
+  /** Highlights the words in this color (or the chosen color), or recolors an existing highlight. */
+  highlight(color?: HighlightColor): void;
+  /** Removes the highlight that the words lie in. */
+  remove(): void;
   /** Writes a note for the words. */
   write(): void;
   /** The buttons go while one of them has the focus. They were for these words. */
@@ -42,13 +46,18 @@ export function highlightAround(highlights: readonly PlacedMark[], { from, to }:
 
 export function mountMarker(
   frame: HTMLElement,
-  { text, highlights }: MarkedChapter,
-  { toggle, write, leave }: MarkerActions,
+  { text, highlights, colors }: MarkedChapter,
+  { highlight, remove: removeHighlight, write, leave }: MarkerActions,
 ): Marker {
   const buttons = partOf(frame, "marker");
   const add = partOf(buttons, "highlight");
   const remove = partOf(buttons, "remove");
   const note = partOf(buttons, "marked-note");
+  const swatches = HIGHLIGHT_COLORS.map((color) => {
+    const button = buttons.querySelector<HTMLButtonElement>(`[data-reader-color="${color}"]`);
+    if (!button) throw new Error(`The page has no data-reader-color="${color}".`);
+    return { color, button };
+  });
   const bar = partOf(frame, "bar");
   const stage = partOf(frame, "stage");
   const view = partOf(frame, "view");
@@ -103,6 +112,14 @@ export function mountMarker(
     const mark = highlightAround(highlights(), shown)?.mark;
     add.hidden = mark !== undefined;
     remove.hidden = mark === undefined;
+    const active = mark ? displayColor(mark.color) : colors.chosen();
+    for (const { color, button } of swatches) {
+      const label = colors.nameOf(color);
+      updateAttribute(button, "aria-pressed", String(color === active));
+      button.title = label;
+      const name = button.querySelector(".screen-reader-text");
+      if (name) name.textContent = label;
+    }
     note.textContent = mark?.note.trim() ?? "";
     note.hidden = !note.textContent;
     place(first, last);
@@ -159,14 +176,15 @@ export function mountMarker(
     if (!isPlainClick(event) || (event.target as Element).closest(CONTROLS) || selected()) return;
     const { clientX: x, clientY: y } = event;
     const isHere = ({ left, right, top, bottom }: DOMRect): boolean => left <= x && x <= right && top <= y && y <= bottom;
-    const highlight = highlights().find((each) => linesOf(each).some(isHere));
-    if (!highlight) return;
+    const found = highlights().find((each) => linesOf(each).some(isHere));
+    if (!found) return;
     isSelection = false;
-    show(highlight);
+    show(found);
   });
 
-  add.addEventListener("click", toggle);
-  remove.addEventListener("click", toggle);
+  add.addEventListener("click", () => highlight());
+  remove.addEventListener("click", removeHighlight);
+  for (const { color, button } of swatches) button.addEventListener("click", () => highlight(color));
   partOf(buttons, "write").addEventListener("click", write);
   // The words stay selected, and the focus stays where it is.
   buttons.addEventListener("mousedown", (event) => event.preventDefault());

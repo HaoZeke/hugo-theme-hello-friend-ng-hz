@@ -3,6 +3,7 @@
 // open. The other attributes of the reader are the choices in its options, which start with the
 // markup in partials/reader-options.html.
 
+@use "sass:list";
 @use "mixins/book-cover" as *;
 @use "mixins/highlighted" as *;
 
@@ -30,6 +31,15 @@ $under-page: calc($ring + 0.15em);
 // Behind the words that the search has found, in the text and in the list. The second one is for the current match.
 $match: #ffdf6b;
 $current-match: #ff9d3c;
+
+// Four highlight colors: (light text, light bg, dark text, dark bg, light swatch, dark swatch).
+// Every text pair reaches at least 7.5:1 contrast in both themes; every swatch reaches at least 4.3:1 on all papers.
+$highlight-colors: (
+  "green": (#1b1b1b, #c5ecc9, #f2fbf4, #2b5a43, #2b7a4b, #7cd99b),
+  "yellow": (#1b1b1b, #f7e58c, #fefbe8, #634f10, #8f6b00, #f0cc5c),
+  "blue": (#1b1b1b, #c6e2ff, #edf6ff, #254d7a, #1d5fa8, #84bfff),
+  "pink": (#1b1b1b, #fccfd9, #fff1f5, #732e4a, #a82d5c, #f79ab8),
+);
 
 // An empty box over the start of what comes next, as high as js/lib/reader/headings.ts says.
 @mixin room-below {
@@ -755,6 +765,72 @@ $current-match: #ff9d3c;
     }
   }
 
+  .reader__swatch {
+    display: inline-block;
+    flex: none;
+    inline-size: 0.75em;
+    block-size: 0.75em;
+    background: var(--swatch);
+    border: 1px solid color-mix(in oklch, var(--fg) 25%, transparent);
+    border-radius: 50%;
+    vertical-align: -0.08em;
+  }
+
+  @each $key, $values in $highlight-colors {
+    .reader__swatch[data-color="#{$key}"] {
+      --swatch: light-dark(#{list.nth($values, 5)}, #{list.nth($values, 6)});
+    }
+  }
+
+  .reader__color-fields {
+    display: grid;
+    gap: 0.45rem;
+    padding: $ring 1rem 0.75rem;
+  }
+
+  .reader__color-row {
+    display: grid;
+    grid-template-columns: auto minmax(3.2rem, auto) minmax(0, 1fr);
+    align-items: center;
+    gap: 0.45rem;
+    font-weight: 600;
+
+    input {
+      inline-size: 100%;
+      min-block-size: var(--touch-target);
+      padding: 0.35rem 0.6rem;
+      color: var(--fg);
+      background: var(--bg);
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-sm);
+      font: 1rem/1.3 var(--font-sans); // Safari zooms the page for a smaller one.
+    }
+  }
+
+  .reader__filter {
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    padding: $ring 1rem 0.4rem;
+    font-weight: 600;
+
+    &:not([hidden]) {
+      display: flex;
+    }
+
+    select {
+      flex: 1;
+      min-inline-size: 0;
+      min-block-size: var(--touch-target);
+      padding: 0 0.5rem;
+      color: var(--fg);
+      background: var(--bg);
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-sm);
+      font: 1rem/1.3 var(--font-sans); // Safari zooms the page for a smaller one.
+    }
+  }
+
   // A part of the list is always there. When the window is too low for that, all of the notes scroll.
   .reader__marks:not(:empty) {
     min-block-size: 9rem;
@@ -795,6 +871,10 @@ $current-match: #ff9d3c;
     display: block;
     font-size: 0.92em;
     font-weight: 600;
+
+    .reader__swatch {
+      margin-inline-end: 0.35em;
+    }
   }
 
   .reader__note {
@@ -874,24 +954,63 @@ $current-match: #ff9d3c;
     overscroll-behavior: contain;
   }
 
-  @each $name in "reader-mark", "reader-note" {
-    @include colored($name) {
-      color: #1b1b1b;
-      background-color: #c5ecc9;
+  .reader__colors {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.15rem;
+    margin-block-end: 0.15rem;
+    padding-block-end: 0.15rem;
+    border-block-end: 1px solid var(--border);
+  }
+
+  .reader__marker .reader__color {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: var(--touch-target);
+    min-block-size: var(--touch-target);
+    padding: 0;
+
+    .reader__swatch {
+      inline-size: 1.25rem;
+      block-size: 1.25rem;
+      vertical-align: 0;
     }
 
-    @include in-dark-theme {
-      @include colored($name) {
-        color: #f2fbf4;
-        background-color: #2b5a43;
-      }
+    &[aria-pressed="true"] .reader__swatch {
+      box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--fg);
     }
   }
 
-  // A highlight with a note
-  .reader__text ::highlight(reader-note) {
-    text-decoration: underline dotted;
-    text-underline-offset: 0.2em;
+  @each $key, $values in $highlight-colors {
+    $suffix: "";
+
+    @if $key != "green" {
+      $suffix: "-#{$key}";
+    }
+
+    @each $name in "reader-mark#{$suffix}", "reader-note#{$suffix}" {
+      @include colored($name) {
+        color: list.nth($values, 1);
+        background-color: list.nth($values, 2);
+      }
+
+      @include in-dark-theme {
+        @include colored($name) {
+          color: list.nth($values, 3);
+          background-color: list.nth($values, 4);
+        }
+      }
+    }
+
+    // A highlight with a note
+    .reader__text ::highlight(reader-note#{$suffix}) {
+      text-decoration: underline dotted;
+      text-underline-offset: 0.2em;
+    }
   }
 
   // What a voice says is seen over the highlights: the sentence, and the word in it.
@@ -1290,7 +1409,14 @@ $current-match: #ff9d3c;
       --font-sans: var(--reader-font);
       --font-serif: var(--reader-font);
 
-      :is(.footnote-ref, .footnote-popover__btn, .footnote-popover__head, .code-block__header) {
+      :is(
+        .footnote-ref,
+        .footnote-popover__btn,
+        .footnote-popover__head,
+        .footnote-popover__body,
+        .footnote-popover__body p,
+        .code-block__header
+      ) {
         font-family: inherit;
       }
     }
@@ -1911,7 +2037,43 @@ $current-match: #ff9d3c;
       outline: none;
     }
 
-    @each $name in "reader-mark", "reader-note", "reader-spoken", "reader-match" {
+    .reader__marker .reader__color {
+      padding: 0 0.55rem;
+
+      .reader__swatch {
+        display: none;
+      }
+
+      .screen-reader-text {
+        position: static;
+        inline-size: auto;
+        block-size: auto;
+        overflow: visible;
+        clip-path: none;
+        white-space: normal;
+      }
+
+      &[aria-pressed="true"] {
+        @include highlighted;
+      }
+    }
+
+    @each $key, $_ in $highlight-colors {
+      $suffix: "";
+
+      @if $key != "green" {
+        $suffix: "-#{$key}";
+      }
+
+      @each $name in "reader-mark#{$suffix}", "reader-note#{$suffix}" {
+        @include colored($name) {
+          color: MarkText;
+          background-color: Mark;
+        }
+      }
+    }
+
+    @each $name in "reader-spoken", "reader-match" {
       @include colored($name) {
         color: MarkText;
         background-color: Mark;
@@ -1956,10 +2118,22 @@ $current-match: #ff9d3c;
     }
 
     // The letters of the dark theme do not suit paper. Most browsers print no backgrounds.
-    @each $name in "reader-mark", "reader-note" {
-      @include colored($name) {
-        color: #1b1b1b;
-        background-color: #c5ecc9;
+    @each $key, $values in $highlight-colors {
+      $suffix: "";
+
+      @if $key != "green" {
+        $suffix: "-#{$key}";
+      }
+
+      @each $name in "reader-mark#{$suffix}", "reader-note#{$suffix}" {
+        @include colored($name) {
+          color: list.nth($values, 1);
+          background-color: list.nth($values, 2);
+        }
+      }
+
+      .reader__text ::highlight(reader-mark#{$suffix}) {
+        text-decoration: underline;
       }
     }
 
@@ -1968,10 +2142,6 @@ $current-match: #ff9d3c;
         color: #1b1b1b;
         background-color: transparent;
       }
-    }
-
-    .reader__text ::highlight(reader-mark) {
-      text-decoration: underline;
     }
   }
 }

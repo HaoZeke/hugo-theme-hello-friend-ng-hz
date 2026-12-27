@@ -1,5 +1,6 @@
 // Writes the marks of a book down as Markdown, for a program that keeps notes.
 
+import { DEFAULT_COLOR_NAMES, displayColor } from "./colors.ts";
 import type { PlacedMark } from "./marks.ts";
 
 export interface NotedChapter {
@@ -13,6 +14,7 @@ export function asMarkdown(
   book: string,
   chapters: readonly NotedChapter[],
   marks: readonly PlacedMark[],
+  nameOfColor: (color: string | undefined) => string = (color) => DEFAULT_COLOR_NAMES[displayColor(color)],
 ): string {
   const blocks = [`# Notes on ${literal(book)}`];
   let last: number | undefined;
@@ -20,7 +22,8 @@ export function asMarkdown(
     const { title = "", address = "" } = chapters[chapter] ?? {};
     if (chapter !== last) blocks.push(`## ${literal(title)}`, address && `<${address}>`);
     last = chapter;
-    blocks.push(mark.kind === "page" ? `Bookmark: ${literal(quote)}` : `> ${literal(quote)}`, mark.note.trim());
+    if (mark.kind === "page") blocks.push(`Bookmark: ${literal(quote)}`, mark.note.trim());
+    else blocks.push(`Highlight (${literal(nameOfColor(mark.color))}):`, `> ${literal(quote)}`, mark.note.trim());
   }
   return `${blocks.filter(Boolean).join("\n\n")}\n`;
 }

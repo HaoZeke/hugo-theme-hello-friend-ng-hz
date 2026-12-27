@@ -11,6 +11,8 @@ import {
   expectNoProblems,
   findChapter,
   findPlace,
+  findWords,
+  isShown,
   keepLetter,
   openBook,
   openTab,
@@ -53,6 +55,68 @@ test("selected words can be highlighted, and have their color at the next visit"
     await openBook(tab, book.name);
     assert.deepEqual(await tab.run(findHighlights, "reader-mark"), wanted);
   }
+});
+
+test("highlights in several colors can be recolored, renamed, filtered, and transferred", async (t) => {
+  const here = await openTab(t);
+  const book = await findChapter(here, ({ pages }) => pages > 3);
+  if (!book) return skip(t, "chapter of several pages");
+  await here.press("ArrowRight");
+  const first = await selectWords(here);
+  await here.click('[data-reader-color="yellow"]');
+  assert.deepEqual(await here.run(findHighlights, "reader-mark-yellow"), { words: [first], isInView: true });
+
+  // Clicking the highlighted words lets the reader recolor them to blue.
+  const { from } = await here.run(findWords);
+  await here.drag(from, from);
+  await here.until(isShown, "[data-reader-marker]");
+  await here.click('[data-reader-color="blue"]');
+  assert.deepEqual((await here.run(findHighlights, "reader-mark-yellow")).words, []);
+  assert.deepEqual(await here.run(findHighlights, "reader-mark-blue"), { words: [first], isInView: true });
+
+  // A second highlight on the next page in pink via key 4.
+  await here.press("ArrowRight");
+  const second = await selectWords(here);
+  await here.press("4");
+  assert.deepEqual(await here.run(findHighlights, "reader-mark-pink"), { words: [second], isInView: true });
+
+  // Rename blue to "Key idea", filter to blue, verify only the blue highlight is shown, then save.
+  await here.press("m");
+  await here.click(".reader__color-names summary");
+  await here.click('[data-reader-color-name="blue"]');
+  await here.type("Key idea");
+  await here.run((value) => {
+    const filter = document.querySelector<HTMLSelectElement>("[data-reader-filter]");
+    if (!filter) return;
+    filter.value = value;
+    filter.dispatchEvent(new Event("change"));
+  }, "blue");
+  const shown = await here.run(() => ({
+    places: [...document.querySelectorAll("[data-reader-marks] .reader__mark-place")].map((el) => el.textContent),
+    copy: document.querySelector("[data-reader-copy]")?.textContent,
+  }));
+  assert.equal(shown.places.length, 1);
+  assert.match(shown.places[0] ?? "", /^Highlight · Key idea · /);
+  assert.equal(shown.copy, "Copy shown as Markdown");
+
+  await here.click(".reader__transfer summary");
+  const { path } = await here.download("[data-reader-save]");
+
+  // Import into a fresh tab and confirm both colors and the custom name transferred.
+  const there = await openTab(t);
+  await openBook(there, book.name);
+  assert.equal(await openNotesFile(there, path), "2 marks added.");
+  const imported = await there.run(() => ({
+    blueName: document.querySelector<HTMLInputElement>('[data-reader-color-name="blue"]')?.value,
+    places: [...document.querySelectorAll("[data-reader-marks] .reader__mark-place")].map((el) => el.textContent),
+  }));
+  assert.equal(imported.blueName, "Key idea");
+  assert.equal(imported.places.length, 2);
+  assert.match(imported.places[0] ?? "", /^Highlight · Key idea · /);
+  assert.match(imported.places[1] ?? "", /^Highlight · Pink · /);
+  await there.click("[data-reader-marks] .reader__match");
+  await there.run(settle);
+  assert.deepEqual((await there.run(findHighlights, "reader-mark-blue")).words, [first]);
 });
 
 test("the words stay in view while the reader writes about them, and the list leads back to them", async (t) => {
