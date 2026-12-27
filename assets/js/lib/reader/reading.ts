@@ -9,6 +9,8 @@ import { announce } from "../status.ts";
 import { readAddress, writeAddress } from "./address.ts";
 import type { Point } from "./annotations.ts";
 import type { Book } from "./book.ts";
+import { type DeckBook, openDeck } from "./cards.ts";
+import { mountCardsDialogs } from "./cards-ui.ts";
 import { mountCitation } from "./cite.ts";
 import { mountContents } from "./contents.ts";
 import { mountFoot } from "./foot.ts";
@@ -35,7 +37,7 @@ import { elementIn, readText } from "./text.ts";
 const PAUSE = 500;
 
 /** Shows a book in the frame, which the page calls by this name. */
-export function readBook(frame: HTMLElement, book: Book, name: string): void {
+export function readBook(frame: HTMLElement, book: Book, name: string, shelfBooks: readonly DeckBook[] = []): void {
   const { chapters } = book;
   const texts = chapters.map(({ content }) => readText(content).text);
   const { shareAt, placeAt } = measureBook(texts);
@@ -82,10 +84,23 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
     goTo: followPanel,
     place: () => ({ chapter: stage.chapter().index, offset: stage.flow().place() }),
   });
+  const deckBooks = shelfBooks.length ? shelfBooks : [{ name, title: book.title }];
+  const deck = openDeck(deckBooks, () => {});
+  const cardsDialogs = mountCardsDialogs(document, deck, {
+    status,
+    currentBook: name,
+    chapterTitleOf: (bookName, chapterName) =>
+      bookName === name ? (chapters.find((chapter) => chapter.name === chapterName)?.title ?? chapterName) : chapterName,
+  });
   const marking = mountMarking(
     frame,
-    { book, name, texts, shareAt, stage },
-    { openNotes, goTo: (mark) => followPanel(mark, true), clearSharedHash },
+    { book, name, texts, shareAt, stage, cardsDialogs },
+    {
+      openNotes,
+      goTo: (mark) => followPanel(mark, true),
+      clearSharedHash,
+      pauseSpeaking: () => speaking?.pause(),
+    },
   );
   const speaking = mountSpeaking(
     frame,
@@ -352,6 +367,8 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
     "3": () => marking.highlight("blue"),
     "4": () => marking.highlight("pink"),
     a: marking.write,
+    f: marking.makeCard,
+    v: marking.openReview,
     r: () => speaking?.toggle(),
     o: toggleOptions,
     n: () => turnChapter(1),

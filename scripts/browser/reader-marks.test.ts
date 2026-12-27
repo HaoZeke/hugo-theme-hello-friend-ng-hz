@@ -251,7 +251,9 @@ test("the words stay in view while the reader writes about them, and the list le
     assert.equal((await tab.run(findPlace)).chapter, book.chapter + 1);
     const next = await tab.run(() => document.querySelector("[data-reader-chapter]")?.textContent ?? "");
     await tab.press("m");
-    const notes = await tab.run(() => [...document.querySelectorAll("textarea")].map(({ value }) => value));
+    const notes = await tab.run(() =>
+      [...document.querySelectorAll<HTMLTextAreaElement>("[data-reader-marks] textarea")].map(({ value }) => value),
+    );
     assert.deepEqual(notes, ["I have read this."]);
     await tab.click(".reader__mark .reader__match");
     await tab.run(settle);
@@ -351,7 +353,9 @@ test("the notes and the place in a book go to another device in a file", async (
     await openBook(there, book.name);
     assert.equal(await openNotesFile(there, path), "2 marks added.");
     await there.until(isInNotes, "[data-reader-there]");
-    const notes = await there.run(() => [...document.querySelectorAll("textarea")].map(({ value }) => value));
+    const notes = await there.run(() =>
+      [...document.querySelectorAll<HTMLTextAreaElement>("[data-reader-marks] textarea")].map(({ value }) => value),
+    );
     assert.deepEqual(notes, ["I have read this.", ""]);
     assert.equal(await there.run(isWarned, false), true, "all of them are in this file");
     await there.click("[data-reader-there]");

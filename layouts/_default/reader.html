@@ -34,6 +34,14 @@
     {{- end }}
     <noscript><p>{{ i18n "readerNeedsScript" | default "To read a book here, turn on JavaScript. Every e-reader can open the EPUB files." }}</p></noscript>
     <p role="status" data-reader-unknown hidden>{{ i18n "readerUnknown" | default "This book is not here. These are the books of this site." }}</p>
+    <div class="reader-shelf__cards" data-reader-cards-shelf hidden>
+      <p class="reader-shelf__cards-summary" data-reader-cards-shelf-summary></p>
+      <p class="reader__ways">
+        <button type="button" class="reader__btn-primary" data-reader-cards-shelf-review>{{ i18n "readerReviewCards" | default "Review flashcards" }}</button>
+        <button type="button" data-reader-cards-shelf-export>{{ i18n "readerExportAnki" | default "Export for Anki" }}</button>
+      </p>
+    </div>
+    <p class="screen-reader-text" role="status" data-reader-cards-status></p>
     <ul class="reader-shelf__books" role="list">
       {{- range sort $books "updated" "desc" }}
       <li class="reader-book" data-reader-book="{{ .name }}" data-title="{{ .title }}" data-epub="{{ .epub }}" data-posts="{{ .posts }}">
@@ -57,5 +65,94 @@
     </ul>
   </div>
   {{ partial "reader-frame.html" . }}
+
+  <dialog class="reader__dialog" id="reader-card-dialog" aria-labelledby="reader-card-dialog-title" data-reader-card-dialog data-pagefind-ignore>
+    <div class="reader__panel-head">
+      <h2 id="reader-card-dialog-title" data-reader-card-dialog-title>{{ i18n "readerNewCard" | default "New flashcard" }}</h2>
+      <button type="button" class="reader__close" data-dialog-close aria-label="{{ i18n "readerCloseCard" | default "Close flashcard editor" }}">&times;</button>
+    </div>
+    <form class="reader__dialog-body" data-reader-card-form novalidate>
+      <p class="reader__card-context" data-reader-card-context hidden></p>
+      <div class="reader__field">
+        <label for="reader-card-front">{{ i18n "readerCardFront" | default "Front" }}</label>
+        <textarea id="reader-card-front" name="front" rows="3" required data-reader-card-front></textarea>
+      </div>
+      <div class="reader__field">
+        <label for="reader-card-back">{{ i18n "readerCardBack" | default "Back" }}</label>
+        <textarea id="reader-card-back" name="back" rows="4" required data-reader-card-back></textarea>
+      </div>
+      <p class="reader__hint reader__hint--warning" role="alert" data-reader-card-error hidden></p>
+      <div class="reader__dialog-actions">
+        <button type="submit" class="reader__btn-primary" data-reader-card-save>{{ i18n "readerSaveCard" | default "Save card" }}</button>
+        <button type="button" data-reader-card-swap>{{ i18n "readerSwapCard" | default "Swap front and back" }}</button>
+        <button type="button" data-reader-card-delete hidden>{{ i18n "readerDeleteCard" | default "Delete card" }}</button>
+        <button type="button" data-dialog-close>{{ i18n "readerCancel" | default "Cancel" }}</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="reader__dialog reader__dialog--review" id="reader-review-dialog" aria-labelledby="reader-review-title" data-reader-review-dialog data-pagefind-ignore>
+    <div class="reader__panel-head">
+      <h2 id="reader-review-title">{{ i18n "readerReviewCards" | default "Review flashcards" }}</h2>
+      <button type="button" class="reader__close" data-dialog-close aria-label="{{ i18n "readerCloseReview" | default "Close flashcard review" }}">&times;</button>
+    </div>
+    <div class="reader__dialog-body">
+      <div class="reader-review__bar">
+        <div class="reader-review__filter">
+          <label for="reader-review-book">{{ i18n "readerCardDeck" | default "Deck" }}</label>
+          <select id="reader-review-book" autocomplete="off" data-reader-review-book>
+            <option value="">{{ i18n "readerAllBooks" | default "All books" }}</option>
+          </select>
+        </div>
+        <p class="reader-review__progress" data-reader-review-progress></p>
+      </div>
+
+      <div class="reader-review__card" data-reader-review-card hidden>
+        <p class="reader-review__meta" data-reader-review-meta></p>
+        <div class="reader-review__face">
+          <p class="reader-review__label">{{ i18n "readerCardFront" | default "Front" }}</p>
+          <p class="reader-review__text" data-reader-review-front></p>
+        </div>
+        <button type="button" class="reader__btn-primary reader-review__reveal" data-reader-review-show>{{ i18n "readerShowAnswer" | default "Show answer" }}</button>
+        <div class="reader-review__answer" data-reader-review-answer hidden>
+          <div class="reader-review__face reader-review__face--back">
+            <p class="reader-review__label">{{ i18n "readerCardBack" | default "Back" }}</p>
+            <p class="reader-review__text" data-reader-review-back></p>
+          </div>
+          <div class="reader-review__ratings" role="group" aria-label="{{ i18n "readerRateMemory" | default "Rate how well you remembered" }}">
+            {{- range slice
+              (dict "id" "1" "key" "readerRateAgain" "fallback" "Again")
+              (dict "id" "2" "key" "readerRateHard" "fallback" "Hard")
+              (dict "id" "3" "key" "readerRateGood" "fallback" "Good")
+              (dict "id" "4" "key" "readerRateEasy" "fallback" "Easy")
+            }}
+            <button type="button" class="reader-review__rate" data-reader-rate="{{ .id }}">
+              <span class="reader-review__rate-key" aria-hidden="true">{{ .id }}</span>
+              <span class="reader-review__rate-name">{{ i18n .key | default .fallback }}</span>
+              <span class="reader-review__rate-due" data-reader-rate-due="{{ .id }}"></span>
+            </button>
+            {{- end }}
+          </div>
+        </div>
+        <div class="reader-review__card-actions">
+          <button type="button" data-reader-review-edit>{{ i18n "readerEditCard" | default "Edit card" }}</button>
+          <button type="button" data-reader-review-export>{{ i18n "readerExportAnki" | default "Export for Anki" }}</button>
+        </div>
+      </div>
+
+      <div class="reader-review__done" data-reader-review-done hidden>
+        <p class="reader-review__done-title" data-reader-review-done-title></p>
+        <p class="reader__hint" data-reader-review-done-detail></p>
+        <div class="reader__dialog-actions">
+          <button type="button" class="reader__btn-primary" data-reader-review-ahead hidden>{{ i18n "readerPracticeAhead" | default "Practice ahead" }}</button>
+          <button type="button" data-reader-review-new hidden>{{ i18n "readerNewCardShort" | default "New card" }}</button>
+          <button type="button" data-reader-review-export-done hidden>{{ i18n "readerExportAnki" | default "Export for Anki" }}</button>
+          <button type="button" data-dialog-close data-reader-review-done-close>{{ i18n "readerClose" | default "Close" }}</button>
+        </div>
+      </div>
+
+      <p class="screen-reader-text" role="status" data-reader-review-status></p>
+    </div>
+  </dialog>
 </main>
 {{ end }}

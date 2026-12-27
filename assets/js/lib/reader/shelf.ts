@@ -2,10 +2,37 @@
 // front, and show how much of them is read.
 
 import { onReturn } from "../dom.ts";
+import { openDeck } from "./cards.ts";
+import { mountCardsDialogs } from "./cards-ui.ts";
+import { partOf } from "./parts.ts";
 import { percent, readProgress } from "./progress.ts";
 
 export function mountShelf(shelf: HTMLElement): void {
   const books = [...shelf.querySelectorAll<HTMLElement>("[data-reader-book]")];
+  const deckBooks = books
+    .map(({ dataset }) => ({ name: dataset.readerBook ?? "", title: dataset.title ?? "" }))
+    .filter(({ name }) => name !== "");
+  const cardsBar = partOf(shelf, "cards-shelf");
+  const cardsSummary = partOf(cardsBar, "cards-shelf-summary");
+  const reviewButton = partOf<HTMLButtonElement>(cardsBar, "cards-shelf-review");
+  const exportButton = partOf<HTMLButtonElement>(cardsBar, "cards-shelf-export");
+  const cardsStatus = partOf(shelf, "cards-status");
+
+  const updateCards = (): void => {
+    const all = deck.all();
+    cardsBar.hidden = all.length === 0;
+    if (!all.length) return;
+    const due = deck.due();
+    const bookCount = deck.books().length;
+    const cardsLabel = `${all.length} ${all.length === 1 ? "card" : "cards"}`;
+    const scope = bookCount > 1 ? ` across ${bookCount} books` : "";
+    const statusLabel = due.length ? `${due.length} due` : "all caught up";
+    cardsSummary.textContent = `Flashcards: ${cardsLabel}${scope} · ${statusLabel}`;
+  };
+  const deck = openDeck(deckBooks, updateCards);
+  const dialogs = mountCardsDialogs(document, deck, { status: cardsStatus });
+  reviewButton.addEventListener("click", () => dialogs.openReview("", reviewButton));
+  exportButton.addEventListener("click", () => void dialogs.exportAnki());
 
   const update = (): void => {
     const opened = books.flatMap((book) => {
@@ -21,6 +48,7 @@ export function mountShelf(shelf: HTMLElement): void {
     }
     // A link that is moved loses the focus.
     if (focused instanceof HTMLElement && shelf.contains(focused)) focused.focus({ preventScroll: true });
+    updateCards();
   };
   update();
   onReturn(update);

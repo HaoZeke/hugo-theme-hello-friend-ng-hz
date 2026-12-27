@@ -58,7 +58,7 @@
         <p class="reader__hint reader__hint--warning" data-reader-passing hidden>{{ i18n "readerNotesPassing" | default "This browser can delete your notes when you use it for seven days without coming back here. Save them as a file to keep them." }}</p>
         <details class="reader__transfer">
           <summary>{{ i18n "readerMoveNotes" | default "Save your notes, or take them to another device" }}</summary>
-          <p class="reader__hint">{{ i18n "readerMoveNotesHint" | default "Save a file here, and open it in this book on the other device. It has your highlights, bookmarks and notes with their dates, and the place where you are. Nothing is sent anywhere." }}</p>
+          <p class="reader__hint">{{ i18n "readerMoveNotesHint" | default "Save a file here, and open it in this book on the other device. It has your highlights, bookmarks, notes, and flashcards with their dates and schedules, and the place where you are. Nothing is sent anywhere." }}</p>
           <p class="reader__ways">
             <button type="button" data-reader-save>{{ i18n "readerSaveNotes" | default "Save as a file" }}</button>
             <button type="button" data-reader-open>{{ i18n "readerOpenNotes" | default "Open a file" }}</button>
@@ -68,6 +68,19 @@
           <p class="reader__hint" role="status" data-reader-filed></p>
           <button type="button" class="reader__copy" data-reader-there hidden></button>
         </details>
+        <section class="reader__cards" aria-labelledby="reader-cards-title" data-reader-cards-panel>
+          <h3 class="reader__cards-title" id="reader-cards-title">{{ i18n "readerFlashcards" | default "Flashcards" }}</h3>
+          <p class="reader__hint" data-reader-cards-count></p>
+          <p class="reader__ways">
+            <button type="button" data-reader-cards-new>{{ i18n "readerNewCardShort" | default "New card" }}</button>
+            <button type="button" class="reader__btn-primary" data-reader-cards-review hidden>{{ i18n "readerReviewCardsShort" | default "Review" }}</button>
+            <button type="button" data-reader-cards-export hidden>{{ i18n "readerExportAnki" | default "Export for Anki" }}</button>
+          </p>
+          <details class="reader__transfer reader__cards-fold" data-reader-cards-fold hidden>
+            <summary>{{ i18n "readerListCards" | default "Cards in this book" }}</summary>
+            <ol class="reader__matches reader__cards-list" role="list" data-reader-cards-list></ol>
+          </details>
+        </section>
         <details class="reader__transfer reader__color-names">
           <summary>{{ i18n "readerNameColors" | default "Name the highlight colors" }}</summary>
           <div class="reader__color-fields">
@@ -182,6 +195,7 @@
     <button type="button" data-reader-highlight>{{ i18n "readerHighlight" | default "Highlight" }}</button>
     <button type="button" data-reader-remove hidden>{{ i18n "readerRemoveHighlight" | default "Remove the highlight" }}</button>
     <button type="button" data-reader-write>{{ i18n "readerNote" | default "Note" }}</button>
+    <button type="button" data-reader-make-card>{{ i18n "readerCard" | default "Card" }}</button>
     <button type="button" data-reader-copy-link>{{ i18n "readerCopyLink" | default "Copy link" }}</button>
     <button type="button" data-reader-copy-source>{{ i18n "readerCopySource" | default "Copy with source" }}</button>
     <button type="button" data-reader-listen hidden>{{ i18n "readerAloud" | default "Read aloud" }}</button>
@@ -198,6 +212,7 @@
     {{- if partial "cite-active.html" . }}
     <button type="button" data-reader-cite-open>{{ i18n "readerCite" | default "Cite this chapter" }}</button>
     {{- end }}
+    <button type="button" data-reader-menu-review>{{ i18n "readerReviewCards" | default "Review flashcards" }}</button>
     <button type="button" data-reader-print>{{ i18n "readerPrint" | default "Print this chapter" }}</button>
     <button type="button" data-shortcuts-open hidden>{{ i18n "keyboardShortcuts" | default "Keyboard shortcuts" }}</button>
   </div>

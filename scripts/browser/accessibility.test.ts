@@ -250,7 +250,25 @@ for (const width of WIDTHS) {
     await tab.drag(from, to);
     await tab.until(isShown, "[data-reader-marker]");
     found.push(...(await look(tab, "the buttons for selected words")));
+    await tab.click("[data-reader-make-card]");
+    await tab.until(isShown, "#reader-card-dialog");
+    found.push(...(await look(tab, "the flashcard editor")));
+    await tab.click("[data-reader-card-front]");
+    await tab.type("Accessibility card front");
+    await tab.click("[data-reader-card-save]");
+    await tab.until((selector) => !(document.querySelector(selector)?.checkVisibility() ?? false), "#reader-card-dialog");
+
+    await tab.press("v");
+    await tab.until(isShown, "#reader-review-dialog");
+    found.push(...(await look(tab, "flashcard review front")));
+    await tab.click("[data-reader-review-show]");
+    await tab.until(isShown, "[data-reader-review-answer]");
+    found.push(...(await look(tab, "flashcard review answer")));
+    await tab.click('[data-reader-rate="4"]');
+    await tab.until(isShown, "[data-reader-review-done]");
+    found.push(...(await look(tab, "flashcard review done")));
     await tab.press("Escape");
+    await tab.until((selector) => !(document.querySelector(selector)?.checkVisibility() ?? false), "#reader-review-dialog");
 
     await tab.run(() => {
       Object.assign(window, { __shared: "" });
@@ -272,6 +290,10 @@ for (const width of WIDTHS) {
     await sharedTab.go(`${parsed.pathname}${parsed.search}${parsed.hash}`);
     await sharedTab.until(isShown, "[data-reader-shared]");
     found.push(...(await look(sharedTab, "the shared notes")));
+
+    await tab.go("/read/");
+    await tab.until(isShown, "[data-reader-cards-shelf]");
+    found.push(...(await look(tab, "the shelf with flashcards")));
 
     await tab.block(["*.epub"]);
     await tab.go(address);

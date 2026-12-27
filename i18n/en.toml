@@ -141,6 +141,12 @@ other = "Highlight in color 1 to 4"
 [shortcutWriteNote]
 other = "Write a note"
 
+[shortcutMakeCard]
+other = "Make a flashcard"
+
+[shortcutReviewCards]
+other = "Review flashcards"
+
 [shortcutReadAloud]
 other = "Read aloud, pause and go on"
 
@@ -503,7 +509,88 @@ other = "This browser can delete your notes when you use it for seven days witho
 other = "Save your notes, or take them to another device"
 
 [readerMoveNotesHint]
-other = "Save a file here, and open it in this book on the other device. It has your highlights, bookmarks and notes with their dates, and the place where you are. Nothing is sent anywhere."
+other = "Save a file here, and open it in this book on the other device. It has your highlights, bookmarks, notes, and flashcards with their dates and schedules, and the place where you are. Nothing is sent anywhere."
+
+[readerFlashcards]
+other = "Flashcards"
+
+[readerCard]
+other = "Card"
+
+[readerNewCard]
+other = "New flashcard"
+
+[readerNewCardShort]
+other = "New card"
+
+[readerEditCard]
+other = "Edit card"
+
+[readerCloseCard]
+other = "Close flashcard editor"
+
+[readerCardFront]
+other = "Front"
+
+[readerCardBack]
+other = "Back"
+
+[readerSaveCard]
+other = "Save card"
+
+[readerSwapCard]
+other = "Swap front and back"
+
+[readerDeleteCard]
+other = "Delete card"
+
+[readerCancel]
+other = "Cancel"
+
+[readerReviewCards]
+other = "Review flashcards"
+
+[readerReviewCardsShort]
+other = "Review"
+
+[readerCloseReview]
+other = "Close flashcard review"
+
+[readerCardDeck]
+other = "Deck"
+
+[readerAllBooks]
+other = "All books"
+
+[readerShowAnswer]
+other = "Show answer"
+
+[readerRateMemory]
+other = "Rate how well you remembered"
+
+[readerRateAgain]
+other = "Again"
+
+[readerRateHard]
+other = "Hard"
+
+[readerRateGood]
+other = "Good"
+
+[readerRateEasy]
+other = "Easy"
+
+[readerExportAnki]
+other = "Export for Anki"
+
+[readerPracticeAhead]
+other = "Practice ahead"
+
+[readerClose]
+other = "Close"
+
+[readerListCards]
+other = "Cards in this book"
 
 [readerSaveNotes]
 other = "Save as a file"

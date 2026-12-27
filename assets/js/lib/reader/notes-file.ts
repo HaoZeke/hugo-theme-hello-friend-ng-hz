@@ -7,6 +7,7 @@ import { announce } from "../status.ts";
 import { textInZip, zipWith } from "../zip.ts";
 import { type NotedText, type Point, readAnnotations, writeAnnotations } from "./annotations.ts";
 import { type Book, openOriginals } from "./book.ts";
+import type { Cards, MergedCards } from "./cards.ts";
 import type { Colors } from "./colors.ts";
 import type { Marks, Merged } from "./marks.ts";
 import { partOf } from "./parts.ts";
@@ -25,6 +26,7 @@ export interface FiledBook {
   texts: readonly string[];
   marks: Marks;
   colors: Colors;
+  cards?: Cards | undefined;
 }
 
 export interface FileActions {
@@ -37,7 +39,7 @@ export interface FileActions {
 
 export function mountNotesFile(
   panel: HTMLElement,
-  { book, name, texts, marks, colors }: FiledBook,
+  { book, name, texts, marks, colors, cards }: FiledBook,
   { place, placeOf, goTo }: FileActions,
 ): void {
   const field = partOf<HTMLInputElement>(panel, "file");
@@ -50,9 +52,16 @@ export function mountNotesFile(
   });
 
   const save = async (): Promise<string> => {
-    const notes = writeAnnotations(await openText(), marks.list(), place(), colors.customNames());
+    const notes = writeAnnotations(
+      await openText(),
+      marks.list(),
+      place(),
+      colors.customNames(),
+      cards?.list() ?? [],
+    );
     download(zipWith(NOTES, JSON.stringify(notes, null, 2)), `${book.title}.annotations`);
     marks.setFiled();
+    cards?.setFiled();
     return "The file goes to your downloads.";
   };
   const open = async (file: Blob): Promise<string> => {
@@ -63,10 +72,11 @@ export function mountNotesFile(
     if (!isWanted) return "Nothing was added.";
     const merged = marks.merge(notes.marks);
     const namedColors = colors.merge(notes.colors);
+    const mergedCards = cards ? cards.merge(notes.cards) : { added: 0, changed: 0 };
     left = notes.place;
     link.hidden = !left || placeOf(left) === placeOf(place());
     if (left) link.textContent = `Go to ${placeOf(left)}, the place in the file`;
-    return summaryOf(merged, namedColors);
+    return summaryOf(merged, namedColors, mergedCards);
   };
   const show = (work: Promise<string>, failure: string): void => {
     void work.catch(() => failure).then((message) => {
@@ -95,11 +105,19 @@ async function contentOf(file: Blob): Promise<unknown> {
   return JSON.parse(content ?? "");
 }
 
-function summaryOf({ added, gone, changed }: Merged, namedColors: boolean): string {
-  if (!added && !changed) return namedColors ? "Color names updated." : "Everything in this file is already here.";
+function summaryOf(
+  { added, gone, changed }: Merged,
+  namedColors: boolean,
+  { added: cardsAdded, changed: cardsChanged }: MergedCards,
+): string {
+  if (!added && !changed && !cardsAdded && !cardsChanged) {
+    return namedColors ? "Color names updated." : "Everything in this file is already here.";
+  }
   const counts = [
     added && `${added} ${added === 1 ? "mark" : "marks"} added`,
     changed && `${changed} ${changed === 1 ? "note" : "notes"} updated`,
+    cardsAdded && `${cardsAdded} ${cardsAdded === 1 ? "flashcard" : "flashcards"} added`,
+    cardsChanged && `${cardsChanged} ${cardsChanged === 1 ? "flashcard" : "flashcards"} updated`,
   ];
   const lost = gone && ` ${gone} ${gone === 1 ? "mark is" : "marks are"} for words that this book no longer has.`;
   return `${counts.filter(Boolean).join(", ")}.${lost || ""}`;

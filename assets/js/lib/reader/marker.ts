@@ -27,6 +27,8 @@ export interface MarkerActions {
   remove(): void;
   /** Writes a note for the words. */
   write(): void;
+  /** Opens the flashcard editor prefilled from the selected or highlighted words. */
+  makeCard(button: HTMLElement): void;
   /** Copies a direct link to the selected or highlighted words. */
   copyLink(button: HTMLElement): void;
   /** Copies the selected or highlighted words with their author, title, date, and direct link. */
@@ -51,7 +53,7 @@ export function highlightAround(highlights: readonly PlacedMark[], { from, to }:
 export function mountMarker(
   frame: HTMLElement,
   { text, highlights, colors }: MarkedChapter,
-  { highlight, remove: removeHighlight, write, copyLink, copySource, leave }: MarkerActions,
+  { highlight, remove: removeHighlight, write, makeCard, copyLink, copySource, leave }: MarkerActions,
 ): Marker {
   const buttons = partOf(frame, "marker");
   const add = partOf(buttons, "highlight");
@@ -191,6 +193,8 @@ export function mountMarker(
   remove.addEventListener("click", removeHighlight);
   for (const { color, button } of swatches) button.addEventListener("click", () => highlight(color));
   partOf(buttons, "write").addEventListener("click", write);
+  const cardButton = partOf(buttons, "make-card");
+  cardButton.addEventListener("click", () => makeCard(cardButton));
   const linkButton = partOf(buttons, "copy-link");
   const sourceButton = partOf(buttons, "copy-source");
   linkButton.addEventListener("click", () => copyLink(linkButton));
