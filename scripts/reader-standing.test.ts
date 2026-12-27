@@ -120,7 +120,13 @@ test("the focus can come back to a block from a panel, a menu, a dialog and anot
     [one, two].map((each) => ["tabindex", HERE].filter((name) => each.hasAttribute(name)).join(" "));
 
   standAt(one);
-  for (const away of ["[data-reader-query]", "#reader-size", "[data-dialog-close]"]) {
+  for (const away of [
+    "[data-reader-query]",
+    "#reader-size",
+    "[data-reader-cite] [data-dialog-close]",
+    "[data-reader-card-front]",
+    "[data-reader-review-done-close]",
+  ]) {
     find(away).focus();
     assert.deepEqual(look(), ["tabindex data-reader-here", ""], away);
     one.focus(); // The browser does this when a dialog closes.

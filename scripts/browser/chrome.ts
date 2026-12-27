@@ -91,6 +91,8 @@ const KEYS = {
   a: { code: "KeyA", windowsVirtualKeyCode: 65, text: "a" },
   b: { code: "KeyB", windowsVirtualKeyCode: 66, text: "b" },
   c: { code: "KeyC", windowsVirtualKeyCode: 67, text: "c" },
+  e: { code: "KeyE", windowsVirtualKeyCode: 69, text: "e" },
+  f: { code: "KeyF", windowsVirtualKeyCode: 70, text: "f" },
   h: { code: "KeyH", windowsVirtualKeyCode: 72, text: "h" },
   k: { code: "KeyK", windowsVirtualKeyCode: 75, text: "k" },
   l: { code: "KeyL", windowsVirtualKeyCode: 76, text: "l" },
@@ -98,6 +100,7 @@ const KEYS = {
   n: { code: "KeyN", windowsVirtualKeyCode: 78, text: "n" },
   o: { code: "KeyO", windowsVirtualKeyCode: 79, text: "o" },
   r: { code: "KeyR", windowsVirtualKeyCode: 82, text: "r" },
+  v: { code: "KeyV", windowsVirtualKeyCode: 86, text: "v" },
 };
 const CONTROL = 2;
 const SHIFT = 8;

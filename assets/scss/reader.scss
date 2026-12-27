@@ -174,6 +174,33 @@ $highlight-colors: (
 @layer components {
   // The shelf
 
+  .reader-shelf__cards {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    margin: 1.25rem 0 0;
+    padding: 0.85rem 1rem;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+
+    &:not([hidden]) {
+      display: flex;
+    }
+
+    .reader__ways {
+      justify-content: flex-start;
+      margin: 0;
+    }
+  }
+
+  .reader-shelf__cards-summary {
+    margin: 0;
+    font: 600 0.95rem/1.4 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+
   .reader-shelf__books {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 45%), 1fr));
@@ -765,6 +792,49 @@ $highlight-colors: (
     }
   }
 
+  .reader__cards {
+    flex: none;
+    margin: 0 0 0.5rem;
+    padding: 0.5rem 0 0.65rem;
+    border-block: 1px solid var(--border);
+
+    .reader__ways {
+      justify-content: flex-start;
+      margin: 0 1rem 0.5rem;
+    }
+  }
+
+  .reader__cards-title {
+    margin: 0 1rem 0.35rem;
+    font-size: 0.95rem;
+  }
+
+  .reader__cards-fold {
+    margin-block-start: 0.2rem;
+  }
+
+  .reader__cards-list {
+    max-block-size: 12rem;
+    padding-block-end: 0.25rem;
+  }
+
+  .reader__btn-primary {
+    color: var(--bg);
+    background: var(--fg);
+    border-color: var(--fg);
+    font-weight: 600;
+
+    &:hover {
+      color: var(--bg);
+      background: color-mix(in oklch, var(--fg) 88%, var(--bg));
+      border-color: var(--fg);
+    }
+
+    @media (forced-colors: active) {
+      @include highlighted;
+    }
+  }
+
   .reader__swatch {
     display: inline-block;
     flex: none;
@@ -859,11 +929,32 @@ $highlight-colors: (
 
   .reader__mark {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: start;
 
     + .reader__mark {
       margin-block-start: 0.6rem;
+    }
+  }
+
+  .reader__shared-mark {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .reader__mark-card {
+    min-inline-size: var(--touch-target);
+    min-block-size: var(--touch-target);
+    margin: 0;
+    padding: 0 0.6rem;
+    color: var(--fg);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+    font-weight: 600;
+
+    &:hover {
+      background: var(--highlight);
     }
   }
 
@@ -1350,11 +1441,12 @@ $highlight-colors: (
     }
   }
 
-  // The citation of a chapter, in a window of its own
+  // The citation of a chapter and the flashcard dialogs, each in a window of its own
 
-  .reader__cite {
+  .reader__cite,
+  .reader__dialog {
     inline-size: min(34rem, calc(100vw - 1.5rem));
-    max-block-size: calc(100dvh - 3rem);
+    max-block-size: calc(100dvh - 1.5rem);
     margin: auto;
     padding: 0;
     color: var(--fg);
@@ -1377,6 +1469,218 @@ $highlight-colors: (
     .reader__panel-head {
       border-block-end: 1px solid var(--border);
     }
+  }
+
+  .reader__dialog--review {
+    inline-size: min(38rem, calc(100vw - 1.5rem));
+  }
+
+  .reader__dialog-body {
+    min-block-size: 0;
+    padding: 0.9rem 1rem 1rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding: 1rem;
+
+    .reader__hint {
+      margin-inline: 0;
+    }
+  }
+
+  .reader__card-context {
+    margin: 0 0 0.75rem;
+    color: var(--fg-secondary);
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+
+  .reader__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin-block-end: 0.85rem;
+
+    label {
+      font-weight: 600;
+    }
+
+    textarea {
+      inline-size: 100%;
+      min-block-size: 4.5rem;
+      padding: 0.55rem 0.7rem;
+      color: var(--fg);
+      background: var(--bg);
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-sm);
+      font: 1rem/1.45 var(--font-sans); // Safari zooms the page for a smaller one.
+      resize: vertical;
+    }
+  }
+
+  .reader__dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin-block-start: 0.85rem;
+
+    > button {
+      min-block-size: var(--touch-target);
+      margin: 0;
+    }
+  }
+
+  .reader-review__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-block-end: 0.9rem;
+    padding-block-end: 0.75rem;
+    border-block-end: 1px solid var(--border);
+  }
+
+  .reader-review__filter {
+    display: flex;
+    flex: 1 1 12rem;
+    align-items: center;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    font-weight: 600;
+
+    select {
+      flex: 1;
+      min-inline-size: 0;
+      min-block-size: var(--touch-target);
+      padding: 0 0.5rem;
+      color: var(--fg);
+      background: var(--bg);
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-sm);
+      font: 1rem/1.3 var(--font-sans); // Safari zooms the page for a smaller one.
+    }
+  }
+
+  .reader-review__progress {
+    margin: 0;
+    color: var(--fg-secondary);
+    font-size: 0.88rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .reader-review__meta {
+    margin: 0 0 0.5rem;
+    color: var(--fg-secondary);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .reader-review__face {
+    margin-block-end: 0.85rem;
+    padding: 0.85rem 1rem;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+
+  .reader-review__face--back {
+    border-inline-start: 3px solid var(--border-control);
+  }
+
+  .reader-review__label {
+    margin: 0 0 0.35rem;
+    color: var(--fg-secondary);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .reader-review__text {
+    margin: 0;
+    color: var(--fg);
+    font: 1.05rem/1.55 var(--font-serif);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .reader-review__reveal {
+    inline-size: 100%;
+    min-block-size: var(--touch-target);
+    margin: 0 0 0.85rem;
+  }
+
+  .reader-review__ratings {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(7rem, 45%), 1fr));
+    gap: 0.55rem;
+    margin-block-end: 0.9rem;
+  }
+
+  .reader-review__rate {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1rem;
+    min-block-size: 3.4rem;
+    margin: 0;
+    padding: 0.45rem 0.5rem;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-sm);
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--highlight);
+    }
+
+    &[data-reader-rate="3"] {
+      border-width: 2px;
+    }
+  }
+
+  .reader-review__rate-key {
+    color: var(--fg-secondary);
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .reader-review__rate-name {
+    font-weight: 700;
+  }
+
+  .reader-review__rate-due {
+    color: var(--fg-secondary);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .reader-review__card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    padding-block-start: 0.75rem;
+    border-block-start: 1px solid var(--border);
+
+    > button {
+      min-block-size: var(--touch-target);
+      margin: 0;
+    }
+  }
+
+  .reader-review__done {
+    padding-block: 0.5rem;
+  }
+
+  .reader-review__done-title {
+    margin: 0 0 0.4rem;
+    font-size: 1.05rem;
+    font-weight: 700;
   }
 
   .reader__citation {
@@ -2130,7 +2434,10 @@ $highlight-colors: (
   @media (forced-colors: active) {
     .reader__tool,
     .reader__close,
-    .reader__marker button {
+    .reader__mark-card,
+    .reader__marker button,
+    .reader__dialog button,
+    .reader-review__rate {
       border-color: ButtonBorder;
     }
 
@@ -2210,6 +2517,7 @@ $highlight-colors: (
     .reader__marker,
     .reader__sheet,
     .reader__cite,
+    .reader__dialog,
     .reader__end,
     .reader__next,
     .reader__last,

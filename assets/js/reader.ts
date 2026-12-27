@@ -3,6 +3,7 @@
 import { mountPopovers } from "./lib/popover.ts";
 import { readAddress } from "./lib/reader/address.ts";
 import { loadBook } from "./lib/reader/book.ts";
+import type { DeckBook } from "./lib/reader/cards.ts";
 import { keepBook } from "./lib/reader/keep.ts";
 import { partOf } from "./lib/reader/parts.ts";
 import { readBook } from "./lib/reader/reading.ts";
@@ -15,8 +16,11 @@ const frame = document.querySelector<HTMLElement>("[data-reader]");
 if (shelf && frame) {
   const name = readAddress(location.href)?.book;
   const books = [...shelf.querySelectorAll<HTMLElement>("[data-reader-book]")];
+  const deckBooks: DeckBook[] = books
+    .map(({ dataset }) => ({ name: dataset.readerBook ?? "", title: dataset.title ?? "" }))
+    .filter(({ name: bookName }) => bookName !== "");
   const book = books.find(({ dataset }) => dataset.readerBook === name);
-  if (book) void openBook(frame, book);
+  if (book) void openBook(frame, book, deckBooks);
   else {
     delete document.documentElement.dataset.reading;
     partOf(shelf, "unknown").hidden = !name;
@@ -26,7 +30,7 @@ if (shelf && frame) {
 }
 
 /** Opens a book of the shelf in the frame, or says why that does not work. */
-async function openBook(frame: HTMLElement, { dataset }: HTMLElement): Promise<void> {
+async function openBook(frame: HTMLElement, { dataset }: HTMLElement, deckBooks: readonly DeckBook[]): Promise<void> {
   const { readerBook: name = "", title = "", epub = "", posts = "" } = dataset;
   partOf(frame, "title").textContent = title;
   for (const link of frame.querySelectorAll<HTMLAnchorElement>("a[data-reader-epub]")) {
@@ -39,7 +43,7 @@ async function openBook(frame: HTMLElement, { dataset }: HTMLElement): Promise<v
     const book = await loadBook(address, name, trustedOrigins(frame.dataset.siteOrigin));
     frame.dataset.state = "open"; // The text can only be measured when it is shown.
     mountPopovers();
-    readBook(frame, book, name);
+    readBook(frame, book, name, deckBooks);
     keepBook(name, title, { address, text: book.text });
   } catch (error) {
     frame.dataset.state = "failed";

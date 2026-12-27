@@ -260,7 +260,7 @@ const entries = () =>
 const labels = (): (string | null)[] => entries().map(({ link }) => link.textContent);
 
 const SWATCHES = ["Green", "Yellow", "Blue", "Pink"];
-const SHARE = ["Copy link", "Copy with source"];
+const SHARE = ["Card", "Copy link", "Copy with source"];
 
 test("selected words can be highlighted, and have their color at the next visit", async (t) => {
   const { colored } = await openReader(t, CHAPTERS);

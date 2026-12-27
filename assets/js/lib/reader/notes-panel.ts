@@ -7,7 +7,9 @@ import { canForget } from "../keeping.ts";
 import { once } from "../once.ts";
 import { clip } from "../text.ts";
 import { groupByChapter } from "./by-chapter.ts";
+import type { Cards, Flashcard } from "./cards.ts";
 import { type Colors, displayColor, HIGHLIGHT_COLORS, type HighlightColor } from "./colors.ts";
+import { CARD_STATE, formatInterval } from "./fsrs.ts";
 import { asMarkdown, type NotedChapter } from "./markdown.ts";
 import type { Mark, Marks, PlacedMark } from "./marks.ts";
 import { partOf } from "./parts.ts";
@@ -21,6 +23,7 @@ export interface NotedBook {
   chapters: readonly NotedChapter[];
   marks: Marks;
   colors: Colors;
+  cards: Cards;
 }
 
 export interface NotesActions {
@@ -33,6 +36,11 @@ export interface NotesActions {
   addShared(mark: PlacedMark): void;
   addAllShared(): void;
   dismissShared(): void;
+  makeCardFromMark(mark: PlacedMark, opener: HTMLElement): void;
+  newCard(opener: HTMLElement): void;
+  reviewCards(opener: HTMLElement): void;
+  editCard(card: Flashcard, opener: HTMLElement): void;
+  exportAnki(): void;
 }
 
 export interface Notes {
@@ -55,8 +63,21 @@ interface Entry {
 export function mountNotes(
   panel: HTMLElement,
   status: HTMLElement,
-  { title, chapters, marks, colors }: NotedBook,
-  { goTo, remove, placeOf, shareLink, addShared, addAllShared, dismissShared }: NotesActions,
+  { title, chapters, marks, colors, cards }: NotedBook,
+  {
+    goTo,
+    remove,
+    placeOf,
+    shareLink,
+    addShared,
+    addAllShared,
+    dismissShared,
+    makeCardFromMark,
+    newCard,
+    reviewCards,
+    editCard,
+    exportAnki,
+  }: NotesActions,
 ): Notes {
   const list = partOf(panel, "marks");
   const copy = partOf(panel, "copy");
@@ -69,6 +90,12 @@ export function mountNotes(
   const filterBar = partOf(panel, "filter-bar");
   const filter = partOf<HTMLSelectElement>(panel, "filter");
   const filterEmpty = partOf(panel, "filter-empty");
+  const cardsCount = partOf(panel, "cards-count");
+  const cardsNew = partOf<HTMLButtonElement>(panel, "cards-new");
+  const cardsReview = partOf<HTMLButtonElement>(panel, "cards-review");
+  const cardsExport = partOf<HTMLButtonElement>(panel, "cards-export");
+  const cardsFold = partOf<HTMLDetailsElement>(panel, "cards-fold");
+  const cardsList = partOf(panel, "cards-list");
   const nameFields = HIGHLIGHT_COLORS.map((color) => {
     const field = panel.querySelector<HTMLInputElement>(`[data-reader-color-name="${color}"]`);
     if (!field) throw new Error(`The page has no data-reader-color-name="${color}".`);
@@ -79,6 +106,7 @@ export function mountNotes(
     return { color, field };
   });
   let entries: Entry[] = [];
+  let cardsSignature = "";
   let shareGeneration = 0;
   let preparedShare = "";
   let pendingShare: Promise<string> | undefined;
@@ -99,8 +127,10 @@ export function mountNotes(
 
   let arePassing = false;
   const warn = (): void => {
-    unkept.hidden = marks.areKept();
-    passing.hidden = !arePassing || !marks.areKept() || marks.areFiled();
+    const kept = marks.areKept() && cards.areKept();
+    const filed = marks.areFiled() && cards.areFiled();
+    unkept.hidden = kept;
+    passing.hidden = !arePassing || !kept || filed;
   };
   const askToKeep = once(async () => {
     arePassing = await canForget();
@@ -145,6 +175,10 @@ export function mountNotes(
     button.append(" ", quote);
     button.addEventListener("click", () => goTo(placed));
 
+    const makeCard = append(item, "button", "reader__mark-card", "Card");
+    makeCard.type = "button";
+    makeCard.setAttribute("aria-label", `Card: ${quote}`);
+
     const cross = append(item, "button", "reader__close", "×");
     cross.type = "button";
     cross.setAttribute("aria-label", `Remove the ${kind.toLowerCase()}: ${quote}`);
@@ -155,6 +189,10 @@ export function mountNotes(
     field.placeholder = "Add a note";
     field.setAttribute("aria-label", `Note: ${quote}`);
     field.addEventListener("input", () => marks.write(mark, field.value));
+    makeCard.addEventListener("click", () => {
+      const current = marks.list().find((each) => each.mark.at === mark.at) ?? placed;
+      makeCardFromMark({ ...current, mark: { ...current.mark, note: field.value } }, makeCard);
+    });
     return { at: mark.at, key: keyOf(mark), item, field };
   };
   const writeList = (placed: readonly PlacedMark[]): void => {
@@ -212,11 +250,48 @@ export function mountNotes(
     }
   };
 
+  const syncCards = (): void => {
+    const allCards = cards.list();
+    const now = Date.now();
+    const dueCards = cards.due(now);
+    if (!allCards.length) {
+      cardsCount.textContent = "No flashcards in this book yet.";
+    } else if (dueCards.length) {
+      cardsCount.textContent = `${allCards.length} ${allCards.length === 1 ? "card" : "cards"} · ${dueCards.length} due`;
+    } else {
+      cardsCount.textContent = `${allCards.length} ${allCards.length === 1 ? "card" : "cards"} · all caught up`;
+    }
+    cardsReview.hidden = !allCards.length;
+    cardsExport.hidden = !allCards.length;
+    cardsFold.hidden = !allCards.length;
+    const signature = allCards
+      .map((card) => `${card.id}\0${card.front}\0${card.back}\0${card.fsrs.dueAt}\0${card.fsrs.reps}`)
+      .join("\n");
+    if (signature === cardsSignature) return;
+    cardsSignature = signature;
+    cardsList.replaceChildren();
+    for (const card of allCards) {
+      const row = append(cardsList, "li", "reader__card-row");
+      const btn = append(row, "button", "reader__match reader__card-item");
+      btn.type = "button";
+      const when =
+        card.fsrs.dueAt <= now
+          ? card.fsrs.state === CARD_STATE.New
+            ? "New · due now"
+            : "Due now"
+          : `Due in ${formatInterval((card.fsrs.dueAt - now) / 86_400_000)}`;
+      append(btn, "span", "reader__mark-place", when);
+      btn.append(" ", clip(card.front, 120));
+      btn.addEventListener("click", () => editCard(card, btn));
+    }
+  };
+
   const update = (): void => {
     const placed = marks.list();
     syncColors();
+    syncCards();
     warn();
-    if (placed.length) void askToKeep();
+    if (placed.length || cards.list().length) void askToKeep();
     filterBar.hidden = !placed.length;
     if (!placed.length) filter.value = "all";
     const visible = placed.filter(matchesFilter);
@@ -241,6 +316,9 @@ export function mountNotes(
   };
 
   filter.addEventListener("change", update);
+  cardsNew.addEventListener("click", () => newCard(cardsNew));
+  cardsReview.addEventListener("click", () => reviewCards(cardsReview));
+  cardsExport.addEventListener("click", () => exportAnki());
   partOf(panel, "shared-add").addEventListener("click", addAllShared);
   partOf(panel, "shared-dismiss").addEventListener("click", dismissShared);
   copy.addEventListener("click", () => {

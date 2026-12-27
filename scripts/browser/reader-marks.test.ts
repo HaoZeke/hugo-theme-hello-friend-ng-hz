@@ -251,7 +251,9 @@ test("the words stay in view while the reader writes about them, and the list le
     assert.equal((await tab.run(findPlace)).chapter, book.chapter + 1);
     const next = await tab.run(() => document.querySelector("[data-reader-chapter]")?.textContent ?? "");
     await tab.press("m");
-    const notes = await tab.run(() => [...document.querySelectorAll("textarea")].map(({ value }) => value));
+    const notes = await tab.run(() =>
+      [...document.querySelectorAll<HTMLTextAreaElement>("[data-reader-marks] textarea")].map(({ value }) => value),
+    );
     assert.deepEqual(notes, ["I have read this."]);
     await tab.click(".reader__mark .reader__match");
     await tab.run(settle);
@@ -351,7 +353,9 @@ test("the notes and the place in a book go to another device in a file", async (
     await openBook(there, book.name);
     assert.equal(await openNotesFile(there, path), "2 marks added.");
     await there.until(isInNotes, "[data-reader-there]");
-    const notes = await there.run(() => [...document.querySelectorAll("textarea")].map(({ value }) => value));
+    const notes = await there.run(() =>
+      [...document.querySelectorAll<HTMLTextAreaElement>("[data-reader-marks] textarea")].map(({ value }) => value),
+    );
     assert.deepEqual(notes, ["I have read this.", ""]);
     assert.equal(await there.run(isWarned, false), true, "all of them are in this file");
     await there.click("[data-reader-there]");
@@ -425,27 +429,30 @@ const sayAll = async (): Promise<{ count: number; hidden: string[] }> => {
   return { count, hidden };
 };
 
-test("a voice reads every book to its end, and the page shows what it says", async (t) => {
-  if (!books.length) return skip(t, "book to read");
-  const listen = async (width: number, flow: "pages" | "scroll"): Promise<string[]> => {
-    const tab = await openTab(t, width);
-    await tab.go("/read/");
-    await tab.run((choices) => localStorage.setItem("hf-reader", choices), JSON.stringify({ flow }));
-    const findings: string[] = [];
-    for (const { name, title } of books) {
-      await openBook(tab, name);
-      await tab.run(addVoices);
-      const { count, hidden } = await tab.run(sayAll);
-      const { chapter, chapters } = await tab.run(findPlace);
-      if (chapter !== chapters || count <= chapters) hidden.push(`the end is chapter ${chapter} after ${count} sentences`);
-      findings.push(...hidden.map((words) => `${width} px, ${flow}, ${title}: ${words}`));
-      t.diagnostic(`${width} px, ${flow}, ${title}: ${count} sentences`);
-    }
-    return findings;
-  };
-  const findings = await Promise.all([listen(1280, "pages"), listen(390, "pages"), listen(390, "scroll")]);
-  assert.deepEqual(findings.flat(), []);
-});
+if (!books.length) {
+  test("a voice reads every book to its end, and the page shows what it says", (t) => skip(t, "book to read"));
+} else {
+  for (const { name, title } of books) {
+    test(`a voice reads "${title}" to its end, and the page shows what it says`, async (t) => {
+      const listen = async (width: number, flow: "pages" | "scroll"): Promise<string[]> => {
+        const tab = await openTab(t, width);
+        await tab.go("/read/");
+        await tab.run((choices) => localStorage.setItem("hf-reader", choices), JSON.stringify({ flow }));
+        await openBook(tab, name);
+        await tab.run(addVoices);
+        const { count, hidden } = await tab.run(sayAll);
+        const { chapter, chapters } = await tab.run(findPlace);
+        if (chapter !== chapters || count <= chapters) {
+          hidden.push(`the end is chapter ${chapter} after ${count} sentences`);
+        }
+        t.diagnostic(`${width} px, ${flow}, ${title}: ${count} sentences`);
+        return hidden.map((words) => `${width} px, ${flow}, ${title}: ${words}`);
+      };
+      const findings = await Promise.all([listen(1280, "pages"), listen(390, "pages"), listen(390, "scroll")]);
+      assert.deepEqual(findings.flat(), []);
+    });
+  }
+}
 
 test("on a phone, the menu opens the controls of the voice, and the sentence stays in view above them", async (t) => {
   const [book] = books;
