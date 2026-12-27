@@ -900,6 +900,81 @@ $highlight-colors: (
     margin: 0.5rem 1rem 0.75rem;
   }
 
+  .reader__notes-actions {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem 0.75rem;
+
+    &:not(:has(> :not([hidden]))) {
+      display: none;
+    }
+
+    .reader__copy {
+      flex: 1 1 auto;
+      margin: 0;
+    }
+  }
+
+  .reader__shared {
+    flex: none;
+    margin: 0 0 0.75rem;
+    padding: 0.5rem 0 0.65rem;
+    background: var(--bg-secondary);
+    border-block: 1px solid var(--border);
+
+    .reader__hint {
+      color: var(--fg);
+    }
+
+    .reader__group {
+      background: var(--bg-secondary);
+    }
+
+    .reader__match {
+      color: var(--fg);
+    }
+
+    .reader__ways {
+      justify-content: flex-start;
+      margin: 0 1rem 0.6rem;
+    }
+  }
+
+  .reader__shared-title {
+    margin: 0 1rem 0.35rem;
+    font-size: 0.95rem;
+  }
+
+  .reader__shared-marks {
+    max-block-size: 16rem;
+    margin-block-end: 0;
+    padding-block-end: 0.25rem;
+  }
+
+  .reader__shared-one {
+    min-block-size: var(--touch-target);
+    min-inline-size: var(--touch-target);
+    margin: 0;
+    padding: 0 0.75rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .reader__shared-note {
+    grid-column: 1 / -1;
+    margin: 0.25rem 0.5rem 0.15rem;
+    padding: 0.45rem 0.7rem;
+    color: var(--fg);
+    background: var(--bg);
+    border-inline-start: 3px solid var(--border-control);
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
   // The buttons beside selected words. js/lib/reader/marker.ts finds the place for them.
   .reader__marker {
     position: fixed;
@@ -908,8 +983,11 @@ $highlight-colors: (
     display: flex;
     flex-wrap: wrap;
     inline-size: max-content;
-    max-inline-size: min(24rem, calc(100vw - 1rem));
-    padding: 0.2rem;
+    max-inline-size: min(26rem, calc(100vw - 1rem));
+    max-block-size: calc(100dvh - 1rem);
+    overflow-y: auto;
+    scroll-padding: 0.4rem;
+    padding: 0.4rem;
     color: var(--fg);
     background: var(--bg);
     border: 1px solid var(--border-control);
@@ -923,7 +1001,7 @@ $highlight-colors: (
       flex: 1 0 auto;
       min-block-size: var(--touch-target);
       margin: 0;
-      padding: 0 0.9rem;
+      padding: 0 0.65rem;
       background: transparent;
       border-color: transparent;
       border-radius: var(--radius-sm);
@@ -1011,6 +1089,42 @@ $highlight-colors: (
       text-decoration: underline dotted;
       text-underline-offset: 0.2em;
     }
+  }
+
+  // Highlights opened from a shared notes link, visually distinct from the reader's own.
+  @include colored("reader-shared") {
+    color: #1b1b1b;
+    background-color: #d4e4f4;
+  }
+
+  @include in-dark-theme {
+    @include colored("reader-shared") {
+      color: #edf5ff;
+      background-color: #2d4660;
+    }
+  }
+
+  .reader__text ::highlight(reader-shared) {
+    text-decoration: underline dashed;
+    text-underline-offset: 0.2em;
+  }
+
+  // A passage opened from a direct quote link.
+  @include colored("reader-linked") {
+    color: #1b1b1b;
+    background-color: #ffe699;
+  }
+
+  @include in-dark-theme {
+    @include colored("reader-linked") {
+      color: #fff8e0;
+      background-color: #5e4406;
+    }
+  }
+
+  .reader__text ::highlight(reader-linked) {
+    text-decoration: underline double;
+    text-underline-offset: 0.2em;
   }
 
   // What a voice says is seen over the highlights: the sentence, and the word in it.

@@ -517,6 +517,24 @@ other = "Copy all as Markdown"
 [readerCopyShownNotes]
 other = "Copy shown as Markdown"
 
+[readerShareNotes]
+other = "Copy link to notes"
+
+[readerSharedHint]
+other = "Opened from a link. These stay separate from your own notes until you add them."
+
+[readerSharedAddAll]
+other = "Add all to my notes"
+
+[readerSharedDismiss]
+other = "Dismiss"
+
+[readerCopyLink]
+other = "Copy link"
+
+[readerCopySource]
+other = "Copy with source"
+
 [readerNameColors]
 other = "Name the highlight colors"
 

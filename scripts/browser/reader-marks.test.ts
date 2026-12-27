@@ -19,6 +19,7 @@ import {
   scrollText,
   selectWords,
   settle,
+  waitForBook,
 } from "./reader-page.ts";
 import { skip } from "./site.ts";
 
@@ -117,6 +118,115 @@ test("highlights in several colors can be recolored, renamed, filtered, and tran
   await there.click("[data-reader-marks] .reader__match");
   await there.run(settle);
   assert.deepEqual((await there.run(findHighlights, "reader-mark-blue")).words, [first]);
+});
+
+/** Captures what copy buttons pass to the clipboard without needing OS clipboard permissions. */
+const catchCopies = (): void => {
+  const copied: string[] = [];
+  Object.assign(window, { __copied: copied });
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: {
+      writeText: async (text: string): Promise<void> => {
+        copied.push(text);
+      },
+    },
+  });
+};
+
+const readCopied = (): string[] => (window as unknown as { __copied?: string[] }).__copied ?? [];
+
+test("selected words can be shared as a direct link or a quotation with source", async (t) => {
+  const here = await openTab(t);
+  const book = await findChapter(here, ({ pages }) => pages > 3);
+  if (!book) return skip(t, "chapter of several pages");
+  await here.run(catchCopies);
+  await here.press("ArrowRight");
+  const words = await selectWords(here);
+
+  await here.click("[data-reader-copy-link]");
+  await here.until(() => ((window as unknown as { __copied?: string[] }).__copied?.length ?? 0) >= 1);
+  await here.click("[data-reader-copy-source]");
+  await here.until(() => ((window as unknown as { __copied?: string[] }).__copied?.length ?? 0) >= 2);
+  const [link = "", quoted = ""] = await here.run(readCopied);
+  assert.match(link, /#quote=[A-Za-z0-9_-]+$/);
+  assert.ok(quoted.includes(words), quoted);
+  assert.ok(quoted.includes(book.title), quoted);
+  assert.ok(quoted.includes(link), quoted);
+
+  const parsed = new URL(link);
+  const there = await openTab(t);
+  await there.go(`${parsed.pathname}${parsed.search}${parsed.hash}`);
+  await waitForBook(there);
+  assert.deepEqual(await there.run(findHighlights, "reader-linked"), { words: [words], isInView: true });
+});
+
+test("all highlights and notes of a book can be shared in a link after #, viewed separately, and added", async (t) => {
+  const here = await openTab(t);
+  const book = await findChapter(here, ({ pages }) => pages > 3);
+  if (!book) return skip(t, "chapter of several pages");
+  await here.run(catchCopies);
+
+  await here.press("ArrowRight");
+  const first = await selectWords(here);
+  await here.click('[data-reader-color="yellow"]');
+  await here.press("ArrowRight");
+  const second = await selectWords(here);
+  await here.press("4");
+  await here.press("a");
+  await here.type("Shared bookmark note");
+  await here.press("Escape");
+
+  await here.press("m");
+  await here.click(".reader__color-names summary");
+  await here.click('[data-reader-color-name="yellow"]');
+  await here.type("Evidence");
+  await here.run(settle);
+  await here.click("[data-reader-share]");
+  await here.until(() => ((window as unknown as { __copied?: string[] }).__copied?.length ?? 0) >= 1);
+  const [sharedUrl = ""] = await here.run(readCopied);
+  assert.match(sharedUrl, /#notes=[A-Za-z0-9_-]+$/);
+
+  const parsed = new URL(sharedUrl);
+  const there = await openTab(t);
+  await there.go(`${parsed.pathname}${parsed.search}${parsed.hash}`);
+  await waitForBook(there);
+  await there.until(isShown, "[data-reader-shared]");
+
+  const beforeAdd = await there.run((name) => ({
+    shared: document.querySelectorAll("[data-reader-shared-list] .reader__shared-mark").length,
+    own: document.querySelectorAll("[data-reader-marks] .reader__mark").length,
+    stored: localStorage.getItem(`hf-marks:${name}`),
+    notes: [...document.querySelectorAll("[data-reader-shared-list] .reader__shared-note")].map((el) => el.textContent),
+  }), book.name);
+  assert.equal(beforeAdd.shared, 3);
+  assert.equal(beforeAdd.own, 0);
+  assert.equal(beforeAdd.stored, null);
+  assert.deepEqual(beforeAdd.notes, ["Shared bookmark note"]);
+
+  await there.click("[data-reader-shared-list] .reader__match");
+  await there.run(settle);
+  assert.equal((await there.run(findHighlights, "reader-shared")).words.includes(first), true);
+  assert.equal((await there.run(findHighlights, "reader-shared")).isInView, true);
+
+  await there.click("[data-reader-shared-list] .reader__shared-one");
+  await there.run(settle);
+  assert.equal(await there.run(() => document.querySelectorAll("[data-reader-marks] .reader__mark").length), 1);
+  assert.equal(await there.run(() => document.querySelectorAll("[data-reader-shared-list] .reader__shared-mark").length), 2);
+  assert.deepEqual((await there.run(findHighlights, "reader-mark-yellow")).words, [first]);
+
+  await there.click("[data-reader-shared-add]");
+  await there.until((selector) => !(document.querySelector(selector)?.checkVisibility() ?? false), "[data-reader-shared]");
+  const afterAdd = await there.run(() => ({
+    own: document.querySelectorAll("[data-reader-marks] .reader__mark").length,
+    yellowName: document.querySelector<HTMLInputElement>('[data-reader-color-name="yellow"]')?.value,
+    hash: location.hash,
+  }));
+  assert.equal(afterAdd.own, 3);
+  assert.equal(afterAdd.yellowName, "Evidence");
+  assert.equal(afterAdd.hash, "");
+  assert.equal((await there.run(findHighlights, "reader-shared")).words.length, 0);
+  assert.ok(second.length > 0);
 });
 
 test("the words stay in view while the reader writes about them, and the list leads back to them", async (t) => {

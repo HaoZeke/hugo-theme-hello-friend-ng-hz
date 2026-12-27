@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.31.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.30.0..v4.31.0) - 2026-12-27
+#### Features
+- (**reader**) add four highlight colors with custom names and filtering - ([9b41566](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9b4156616c3b2b189f99d2f3ee8fdc292ca22993)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**reader**) inherit chosen reader font inside footnote popovers - ([f813818](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f81381832df0968959a1388eda9f8fc0624d186b)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.30.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.29.1..v4.30.0) - 2026-12-27
 #### Features
 - (**reader**) offer a font for low vision and one for dyslexia - ([bd08d24](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/bd08d247fe10937be89e8dc9fae254e3fcd732a7)) - [@HaoZeke](https://github.com/HaoZeke)

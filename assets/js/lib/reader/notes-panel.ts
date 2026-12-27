@@ -7,7 +7,7 @@ import { canForget } from "../keeping.ts";
 import { once } from "../once.ts";
 import { clip } from "../text.ts";
 import { groupByChapter } from "./by-chapter.ts";
-import { type Colors, displayColor, HIGHLIGHT_COLORS } from "./colors.ts";
+import { type Colors, displayColor, HIGHLIGHT_COLORS, type HighlightColor } from "./colors.ts";
 import { asMarkdown, type NotedChapter } from "./markdown.ts";
 import type { Mark, Marks, PlacedMark } from "./marks.ts";
 import { partOf } from "./parts.ts";
@@ -28,11 +28,18 @@ export interface NotesActions {
   remove(mark: Mark): void;
   /** Says where a mark is in the book, such as "42 %". */
   placeOf(mark: PlacedMark): string;
+  /** Builds a link carrying all highlights and notes in the fragment after "#". */
+  shareLink(): Promise<string>;
+  addShared(mark: PlacedMark): void;
+  addAllShared(): void;
+  dismissShared(): void;
 }
 
 export interface Notes {
   /** The marks or color names have changed. */
   update(): void;
+  /** Shows highlights and notes opened from a shared link, apart from the reader's own. */
+  showShared(marks: readonly PlacedMark[], colors: Partial<Record<HighlightColor, string>>): void;
   /** Puts the cursor into the note of a mark. */
   edit(mark: Mark): void;
 }
@@ -49,10 +56,14 @@ export function mountNotes(
   panel: HTMLElement,
   status: HTMLElement,
   { title, chapters, marks, colors }: NotedBook,
-  { goTo, remove, placeOf }: NotesActions,
+  { goTo, remove, placeOf, shareLink, addShared, addAllShared, dismissShared }: NotesActions,
 ): Notes {
   const list = partOf(panel, "marks");
   const copy = partOf(panel, "copy");
+  const share = partOf(panel, "share");
+  const sharedBox = partOf(panel, "shared");
+  const sharedTitle = partOf(panel, "shared-title");
+  const sharedList = partOf(panel, "shared-list");
   const unkept = partOf(panel, "unkept");
   const passing = partOf(panel, "passing");
   const filterBar = partOf(panel, "filter-bar");
@@ -68,6 +79,23 @@ export function mountNotes(
     return { color, field };
   });
   let entries: Entry[] = [];
+  let shareGeneration = 0;
+  let preparedShare = "";
+  let pendingShare: Promise<string> | undefined;
+
+  const prepareShare = (hasMarks: boolean): void => {
+    shareGeneration += 1;
+    const generation = shareGeneration;
+    preparedShare = "";
+    if (!hasMarks) {
+      pendingShare = undefined;
+      return;
+    }
+    pendingShare = shareLink().then((url) => {
+      if (generation === shareGeneration) preparedShare = url;
+      return url;
+    });
+  };
 
   let arePassing = false;
   const warn = (): void => {
@@ -143,6 +171,47 @@ export function mountNotes(
     ((target as HTMLElement | undefined) ?? panel).focus({ preventScroll: true });
   };
 
+  const showShared = (
+    sharedMarks: readonly PlacedMark[],
+    sharedColors: Partial<Record<HighlightColor, string>>,
+  ): void => {
+    sharedList.replaceChildren();
+    sharedBox.hidden = !sharedMarks.length;
+    if (!sharedMarks.length) return;
+    sharedTitle.textContent = `Shared notes (${sharedMarks.length})`;
+    const groupFor = groupByChapter(sharedList, (chapter) => chapters[chapter]?.title ?? "");
+    for (const placed of sharedMarks) {
+      const { mark, chapter, isThere } = placed;
+      const item = append(groupFor(chapter), "li", "reader__mark reader__shared-mark");
+      const quote = clip(placed.quote, QUOTE);
+      const kind = mark.kind === "page" ? "Bookmark" : "Highlight";
+      const where = isThere ? placeOf(placed) : "no longer in the text";
+
+      const button = append(item, "button", "reader__match");
+      button.type = "button";
+      button.disabled = !chapters[chapter]?.address;
+      if (mark.kind === "page") {
+        append(button, "span", "reader__mark-place", `${kind} · ${where}`);
+      } else {
+        const place = append(button, "span", "reader__mark-place");
+        const shade = displayColor(mark.color);
+        const swatch = append(place, "span", "reader__swatch");
+        swatch.dataset.color = shade;
+        swatch.setAttribute("aria-hidden", "true");
+        place.append(`${kind} · ${sharedColors[shade] ?? colors.nameOf(mark.color)} · ${where}`);
+      }
+      button.append(" ", quote);
+      button.addEventListener("click", () => goTo(placed));
+
+      const addOne = append(item, "button", "reader__shared-one", "Add");
+      addOne.type = "button";
+      addOne.setAttribute("aria-label", `Add the ${kind.toLowerCase()}: ${quote}`);
+      addOne.addEventListener("click", () => addShared(placed));
+
+      if (mark.note.trim()) append(item, "p", "reader__shared-note", mark.note.trim());
+    }
+  };
+
   const update = (): void => {
     const placed = marks.list();
     syncColors();
@@ -153,6 +222,8 @@ export function mountNotes(
     const visible = placed.filter(matchesFilter);
     filterEmpty.hidden = !placed.length || visible.length > 0;
     copy.hidden = !visible.length;
+    share.hidden = !placed.length;
+    prepareShare(placed.length > 0);
     if (!copy.dataset.copied) {
       copy.textContent =
         filter.value === "all"
@@ -170,6 +241,8 @@ export function mountNotes(
   };
 
   filter.addEventListener("change", update);
+  partOf(panel, "shared-add").addEventListener("click", addAllShared);
+  partOf(panel, "shared-dismiss").addEventListener("click", dismissShared);
   copy.addEventListener("click", () => {
     const visible = marks.list().filter(matchesFilter);
     void copyFor(copy, {
@@ -179,9 +252,22 @@ export function mountNotes(
       refused: () => ({ label: "Not copied", message: "The browser did not copy the notes" }),
     });
   });
+  share.addEventListener("click", () => {
+    const runCopy = (url: string): void => {
+      void copyFor(share, {
+        text: url,
+        status,
+        copied: "Link to notes copied",
+        refused: () => ({ label: "Not copied", message: "The browser did not copy the link" }),
+      });
+    };
+    if (preparedShare) return runCopy(preparedShare);
+    void (pendingShare ?? shareLink()).then(runCopy);
+  });
 
   return {
     update,
+    showShared,
     edit({ at }) {
       let entry = entries.find((each) => each.at === at);
       if (!entry && filter.value !== "all") {
