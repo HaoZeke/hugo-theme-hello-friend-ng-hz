@@ -216,6 +216,14 @@ export const keepLetter = (): string => {
   throw new Error("No text is in view");
 };
 
+/**
+ * Opens what is folded away. Some browsers give it a place on a page also when nobody can see it, or call it visible
+ * and tell a color that it does not have.
+ */
+export const openFolds = (): void => {
+  for (const fold of document.querySelectorAll("details")) fold.open = true;
+};
+
 /** Lets the text scroll, and scrolls it a little. */
 export async function scrollText(tab: Tab): Promise<void> {
   await tab.press("o");

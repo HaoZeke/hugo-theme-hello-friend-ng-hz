@@ -21,6 +21,10 @@ $over-heading: 0.2em;
 // Accents on capitals are higher than a line in some fonts. So much of what reaches over a page can still be seen.
 $over-page: 0.65em;
 
+// Behind the words that the search has found, in the text and in the list. The second one is for the current match.
+$match: #ffdf6b;
+$current-match: #ff9d3c;
+
 // An empty box over the start of what comes next, as high as js/lib/reader/headings.ts says.
 @mixin room-below {
   display: block;
@@ -79,6 +83,65 @@ $over-page: 0.65em;
     font-weight: $weight;
     src: url("fonts/opendyslexic/OpenDyslexic-#{$ending}.woff2") format("woff2");
     size-adjust: 90%; // Its small letters are as high as those of the other fonts then.
+  }
+}
+
+// Colors of the pages that a reader chooses. They hold for <body> as well, and stand outside of the layers. So they win
+// also where a site has colors of its own.
+@mixin paper($name) {
+  html[data-reading][data-paper="#{$name}"] {
+    &,
+    > body {
+      @content;
+    }
+  }
+}
+
+// In an open book, a text in one of these colors has a contrast of at least 7 to 1 with each of the backgrounds, in the
+// light and in the dark theme. Paper has its own colors, and so has a system that forces them on all pages.
+@media screen and (forced-colors: none) {
+  // The usual colors, with a little more contrast than on the other pages.
+  @layer tokens {
+    html[data-reading] {
+      --fg-secondary: light-dark(#4b4c55, #cecfd9);
+      --link: light-dark(#084e8c, #a4d5ff);
+      --link-external: light-dark(#692e98, #dec5ff);
+    }
+  }
+
+  @include paper("sepia") {
+    --bg: light-dark(#f8f0e0, #2a2118);
+    --bg-secondary: light-dark(#ece0c8, #3b3022);
+    --bg-header: light-dark(#f3e9d5, #251d15);
+    --bg-blockquote: light-dark(#f3e9d4, #33291e);
+    --highlight: light-dark(#f1e6cf, #342a1f);
+    --fg: light-dark(#38281a, #ecdcc1);
+    --fg-secondary: light-dark(#523e2a, #d3c09d);
+    --link: light-dark(#0a4479, #a3cfff);
+    --link-external: light-dark(#61268f, #dabfff);
+    --border: light-dark(#d9c8a9, #4f4231);
+    --border-control: light-dark(#85704f, #a08a68);
+    --border-blockquote: var(--border-control);
+
+    @media (prefers-contrast: more) {
+      --border: light-dark(#85704f, #a08a68);
+      --border-control: light-dark(#5a4530, #cdb995);
+    }
+  }
+
+  @include paper("contrast") {
+    --bg: light-dark(#fff, #000);
+    --bg-secondary: light-dark(#ededed, #1f1f1f);
+    --bg-header: light-dark(#fff, #000);
+    --bg-blockquote: light-dark(#fff, #000);
+    --highlight: light-dark(#ededed, #1f1f1f);
+    --fg: light-dark(#000, #fff);
+    --fg-secondary: light-dark(#1f1f1f, #e6e6e6);
+    --link: light-dark(#003a80, #9fd3ff);
+    --link-external: light-dark(#5a0f96, #dcc2ff);
+    --border: light-dark(#5a5a5a, #9a9a9a);
+    --border-control: light-dark(#000, #fff);
+    --border-blockquote: var(--border-control);
   }
 }
 
@@ -614,10 +677,14 @@ $over-page: 0.65em;
 
     mark {
       padding: 0 0.1em;
-      color: var(--fg);
-      background: color-mix(in oklch, var(--link) 25%, transparent);
+      color: #1b1b1b;
+      background: $match;
       border-radius: 2px;
       font-weight: 600;
+    }
+
+    &[aria-current] mark {
+      background: $current-match;
     }
   }
 
@@ -789,12 +856,12 @@ $over-page: 0.65em;
   // What the search has found is seen over both.
   @include colored("reader-match") {
     color: #1b1b1b;
-    background-color: #ffdf6b;
+    background-color: $match;
   }
 
   @include colored("reader-match-current") {
     color: #1b1b1b;
-    background-color: #ff9d3c;
+    background-color: $current-match;
   }
 
   // The options, and what else there is to do with a book

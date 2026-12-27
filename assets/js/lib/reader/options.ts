@@ -1,11 +1,12 @@
-// How a book looks: the font and the size of its letters, the length of its lines, and whether it
-// scrolls or stands in pages. The choice holds for every book.
+// How a book looks: the colors of its pages, the font and the size of its letters, the length of its
+// lines, and whether it scrolls or stands in pages. The choice holds for every book.
 
 import { followTheme } from "../color-theme.ts";
 import { byId } from "../dom.ts";
 import { onPreferenceChange, readRecord, savePreference } from "../preference.ts";
 
-const PREFERENCE = "hf-reader";
+/** The name by which the browser keeps the choices. */
+export const LOOK = "hf-reader";
 
 export interface Options {
   /** Makes the letters one step larger or smaller. */
@@ -35,12 +36,12 @@ export function mountOptions(form: HTMLFormElement, frame: HTMLElement, onChange
   const change = (): void => {
     show();
     const choices = controls.map(({ name }) => [name, frame.dataset[name]]);
-    savePreference(PREFERENCE, JSON.stringify(Object.fromEntries(choices)));
+    savePreference(LOOK, JSON.stringify(Object.fromEntries(choices)));
     onChange();
   };
   /** The form says what is usual. A choice that it does not know any more has no effect. */
   const restore = (): void => {
-    const choices = readRecord(PREFERENCE);
+    const choices = readRecord(LOOK);
     for (const control of controls) {
       control.checked = control.defaultChecked;
       control.value = control.defaultValue;
@@ -58,7 +59,7 @@ export function mountOptions(form: HTMLFormElement, frame: HTMLElement, onChange
   form.addEventListener("input", change);
   form.addEventListener("reset", () => setTimeout(change)); // The controls change after this event.
   form.addEventListener("submit", (event) => event.preventDefault()); // Enter in a control.
-  onPreferenceChange(PREFERENCE, () => {
+  onPreferenceChange(LOOK, () => {
     restore();
     onChange();
   });

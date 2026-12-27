@@ -6,10 +6,11 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ## From Version 4.29 to 4.30
 
-There is nothing to set. The options of the [reader](features.md#reading-the-books-in-the-browser-layout-reader) have two more fonts now, one for readers with low vision and one for readers with dyslexia.
+There is nothing to set. The options of the [reader](features.md#reading-the-books-in-the-browser-layout-reader) have two more fonts now, one for readers with low vision and one for readers with dyslexia. The pages of a book can also be sepia or have a high contrast. In the usual colors, links and secondary texts of an open book have a little more contrast than on the other pages.
 
 - **Your own `layouts/partials/reader-options.html`:** Copy it from the theme again to offer the new choices.
 - **Your own `layouts/partials/head.html`:** Copy it from the theme again. It publishes the files of the fonts.
+- **Your own translations:** The texts `readerPaper`, `readerPaperUsual`, `readerPaperSepia`, and `readerPaperContrast` in `i18n/` are new.
 
 ---
 

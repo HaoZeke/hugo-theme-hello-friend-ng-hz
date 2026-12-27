@@ -34,7 +34,7 @@ The theme declares its canonical layer order at the top of `assets/scss/css/mode
 | `components` | Alerts, buttons, code copy & fold buttons, code that readers can run, figures/plots, footnotes, link previews, archive lists, logo, maintained packages catalog, Meerkat rollups/projects/contributions, OokCite collections/works/reading lists & BibTeX rows, Antics & Babbler widgets/exports, PDF export controls, `.post-code`, search page, series, sharing links, single-post layout & sticky TOC, Chroma syntax, tags/topics, webmentions |
 | `utilities` | Visibility helpers (`.hidden`, `.hide-on-phone`, `.hide-on-tablet`), Snapper `[data-sembr="on"]` rules, `.screen-reader-text`, `@media (prefers-reduced-motion: reduce)`, `@media print` |
 
-The theme contains **zero `!important` declarations**. Only three small vendor-integration blocks sit outside `@layer` so they can cleanly style third-party stylesheets without `!important`: Littlefoot (`_footnotes.scss`), DocSearch (`_search.scss`), and IntenseDebate (`_layout.scss`).
+The theme contains **zero `!important` declarations**. Only three small vendor-integration blocks sit outside `@layer` so they can cleanly style third-party stylesheets without `!important`: Littlefoot (`_footnotes.scss`), DocSearch (`_search.scss`), and IntenseDebate (`_layout.scss`). The colors that a reader can choose for the [pages of a book](features.md#reading-the-books-in-the-browser-layout-reader) (`reader.scss`) are outside as well, so the choice also holds on a site with colors of its own.
 
 ### Overriding Without `!important`
 

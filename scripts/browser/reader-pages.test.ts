@@ -9,6 +9,7 @@ import {
   findChapter,
   findPlace,
   openBook,
+  openFolds,
   openTab,
   settle,
   waitForBook,
@@ -48,11 +49,6 @@ const LOOKS: Look[] = [
   { width: 1280, height: 800, size: 100, font: "hyperlegible" },
   { width: 390, height: 844, size: 100, font: "opendyslexic" },
 ];
-
-/** Opens what is folded away. Some browsers give it a place on a page also when nobody can see it. */
-const openFolds = (): void => {
-  for (const fold of document.querySelectorAll<HTMLDetailsElement>("[data-reader-text] details")) fold.open = true;
-};
 
 /**
  * The lines and pictures that are not whole on one page, the headings that stand alone at the end of

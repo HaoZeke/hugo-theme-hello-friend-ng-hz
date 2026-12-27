@@ -409,6 +409,18 @@ other = "Dark theme"
 [readerSize]
 other = "Size of the text"
 
+[readerPaper]
+other = "Colors of the pages"
+
+[readerPaperUsual]
+other = "Usual"
+
+[readerPaperSepia]
+other = "Sepia"
+
+[readerPaperContrast]
+other = "High contrast"
+
 [readerFlow]
 other = "Reading flow"
 

@@ -1,11 +1,25 @@
 // What a reader can choose about the look of a book. Only a browser knows which fonts it has loaded, where their
-// letters end, and what has room in the options.
+// letters end, which colors lie on each other, and what has room in the options.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Tab } from "./playwright.ts";
-import { books, chooseSize, chooseValue, expectNoProblems, openBook, openTab, settle } from "./reader-page.ts";
+import {
+  addVoices,
+  books,
+  chooseSize,
+  chooseValue,
+  expectNoProblems,
+  findCommonWord,
+  findPlace,
+  openBook,
+  openFolds,
+  openTab,
+  selectWords,
+  settle,
+} from "./reader-page.ts";
 import { skip } from "./site.ts";
+import { faintTexts } from "./texts.ts";
 
 /** The fonts that a site has only for readers who choose them, by their names in the options. */
 const FONTS = { hyperlegible: "Atkinson Hyperlegible Next", opendyslexic: "OpenDyslexic" };
@@ -21,6 +35,10 @@ async function choose(tab: Tab, name: string, value: string): Promise<void> {
   await tab.press("Escape");
   await tab.run(settle);
 }
+
+/** What the options have to choose from for something. */
+const valuesOf = (name: string): string[] =>
+  [...document.querySelectorAll<HTMLInputElement>(`[data-reader-form] [name="${name}"]`)].map(({ value }) => value);
 
 /** The words of a chapter that stand in another font. Code and formulas have fonts of their own. */
 const wordsInOtherFonts = (family: string): string[] => {
@@ -68,11 +86,8 @@ test("a font of the options comes when a reader chooses it, and all words of a c
   assert.deepEqual(await tab.run(wordsInOtherFonts, FONTS.opendyslexic), []);
 });
 
-/**
- * Puts capitals with accents into the title of a chapter, and into a line at the top of another page. Returns the
- * fonts that a reader can choose.
- */
-const addAccents = (): string[] => {
+/** Puts capitals with accents into the title of a chapter, and into a line at the top of another page. */
+const addAccents = (): void => {
   const text = document.querySelector("[data-reader-text]");
   const title = text?.querySelector("h1");
   if (!text || !title) throw new Error("The chapter has no title");
@@ -82,8 +97,6 @@ const addAccents = (): string[] => {
     `<div style="block-size: ${text.clientHeight}px; margin: 0; break-inside: avoid"></div>
      <p id="next" style="margin: 0">Ångström, École, Über <strong>Ångström, École, Über</strong></p>`,
   );
-  const choices = document.querySelectorAll<HTMLInputElement>('[data-reader-form] [name="font"]');
-  return [...choices].map(({ value }) => value);
 };
 
 /**
@@ -129,8 +142,9 @@ test("the edge of a page leaves the accents on all letters, in every font", asyn
     await openBook(tab, book.name);
     await tab.run(chooseSize, size);
     await tab.run(settle);
-    const fonts = await tab.run(addAccents);
-    assert.ok(fonts.length > 2, "The reader has fonts to choose from");
+    await tab.run(addAccents);
+    const fonts = await tab.run(valuesOf, "font");
+    assert.ok(fonts.length > 2, "the reader has fonts to choose from");
     for (const lines of ["normal", "tight"]) {
       await tab.run(chooseValue, "lines", lines);
       for (const font of fonts) {
@@ -154,6 +168,114 @@ test("the edge of a page leaves the accents on all letters, in every font", asyn
     }
   }
   assert.deepEqual(cut, []);
+});
+
+test("every text of an open book can be read well in all colors of its pages", async (t) => {
+  const [book] = books;
+  if (!book) return skip(t, "book to read");
+  const tab = await openTab(t);
+  await tab.reduceMotion(); // No color is on its way to another one.
+  await openBook(tab, book.name);
+  const papers = await tab.run(valuesOf, "paper");
+  const showLook = (theme: string, paper: string): void => {
+    const control = document.querySelector<HTMLInputElement>("[data-reader-theme]");
+    if (control?.checked !== (theme === "dark")) control?.click();
+    document.documentElement.dataset.paper = paper;
+  };
+  const faint: string[] = [];
+  const checkLooks = async (place: string): Promise<void> => {
+    await tab.run(openFolds);
+    for (const theme of ["light", "dark"]) {
+      for (const paper of papers) {
+        await tab.run(showLook, theme, paper);
+        const texts = await tab.run(faintTexts, 7, 4.5);
+        faint.push(...texts.map((text) => `${place}, ${theme}, ${paper}: ${text}`));
+      }
+    }
+  };
+  const { chapters } = await tab.run(findPlace);
+  for (let chapter = 1; chapter <= chapters; chapter += 1) {
+    await checkLooks(`chapter ${chapter}`);
+    await tab.press("n");
+    await tab.run(settle);
+  }
+
+  const word = await tab.run(findCommonWord);
+  await tab.press("b"); // The notes have an entry then.
+  const parts = {
+    contents: () => tab.press("c"),
+    search: async () => {
+      await tab.press("/");
+      await tab.type(word);
+      await tab.until(() => document.querySelector(".reader__match") !== null);
+      await tab.press("Enter"); // One of them is the current match then, and has another background.
+      await tab.until(() => document.querySelector(".reader__match[aria-current]") !== null);
+    },
+    notes: () => tab.press("m"),
+    options: () => tab.press("o"),
+    menu: () => tab.click('[popovertarget="reader-menu"]'),
+  };
+  for (const [name, open] of Object.entries(parts)) {
+    await open();
+    await checkLooks(name);
+    await tab.press("Escape");
+  }
+  if (await tab.run(() => document.querySelector("[data-reader-cite]") !== null)) {
+    await tab.click('[popovertarget="reader-menu"]');
+    await tab.click("[data-reader-cite-open]");
+    await tab.until(() => document.querySelector(".cite-this-page__copy")?.checkVisibility() === true);
+    await checkLooks("citation");
+    await tab.press("Escape");
+  }
+  await tab.run(addVoices);
+  await tab.press("r");
+  await selectWords(tab);
+  await checkLooks("voice and selected words");
+  assert.deepEqual(faint, []);
+});
+
+test("the colors of the pages hold for the whole window, and neither for paper nor for forced colors", async (t) => {
+  const [book] = books;
+  if (!book) return skip(t, "book to read");
+  const tab = await openTab(t);
+  await openBook(tab, book.name);
+  const colorsOfPage = (): string => {
+    const styles = getComputedStyle(document.body);
+    return ["--bg", "--bg-header", "--fg", "--link", "--border"].map((name) => styles.getPropertyValue(name)).join(" ");
+  };
+  const papers = await tab.run(valuesOf, "paper");
+  /** How many different looks the papers have. */
+  const countLooks = async (): Promise<number> => {
+    const looks = new Set<string>();
+    for (const paper of papers) {
+      await tab.run(chooseValue, "paper", paper);
+      looks.add(await tab.run(colorsOfPage));
+    }
+    return looks.size;
+  };
+  assert.ok(papers.length > 1, "the reader has colors to choose from");
+  assert.equal(await countLooks(), papers.length);
+
+  await choose(tab, "paper", "sepia");
+  const sepia = await tab.run(colorsOfPage);
+  await tab.go("/read/");
+  assert.notEqual(await tab.run(colorsOfPage), sepia, "the shelf has the colors of the site");
+  await openBook(tab, book.name);
+  assert.equal(await tab.run(colorsOfPage), sepia, "the choice holds on the next visit");
+  const { bar, tags, isKnown } = await tab.run(() => ({
+    bar: getComputedStyle(document.querySelector("[data-reader-bar]") ?? document.body).backgroundColor,
+    tags: [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map(({ content }) => content),
+    isKnown: CSS.supports("color", "light-dark(red, blue)"),
+  }));
+  // The bars of the browser go along. Safari before 17.5 does not know a color that has one for each theme.
+  if (isKnown) assert.deepEqual(tags, [bar, bar]);
+
+  await tab.showAsPrinted(true);
+  assert.equal(await countLooks(), 1);
+  await tab.showAsPrinted(false);
+  await tab.forceColors();
+  // The engine of Safari cannot be told to force colors.
+  if (await tab.run(() => matchMedia("(forced-colors: active)").matches)) assert.equal(await countLooks(), 1);
 });
 
 test("every choice in the options has room for its name", async (t) => {

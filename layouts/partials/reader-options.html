@@ -1,8 +1,13 @@
 {{- /*
   How a book looks. The markup holds what is usual, and js/lib/reader/options.ts keeps the choice of
-  the reader. Every name here is a "data-*" attribute of the reader in scss/reader.scss.
+  the reader. Every name here is a "data-*" attribute of the reader in scss/reader.scss. The whole
+  document has the one with the colors, from its first moment on (js/reader-init.ts).
 */ -}}
 {{- $choices := slice
+  (dict "name" "paper" "title" (i18n "readerPaper" | default "Colors of the pages") "usual" "usual" "values" (slice
+    (slice "usual" (i18n "readerPaperUsual" | default "Usual"))
+    (slice "sepia" (i18n "readerPaperSepia" | default "Sepia"))
+    (slice "contrast" (i18n "readerPaperContrast" | default "High contrast"))))
   (dict "name" "flow" "title" (i18n "readerFlow" | default "Reading flow") "usual" "pages" "values" (slice
     (slice "pages" (i18n "readerFlowPages" | default "Pages"))
     (slice "scroll" (i18n "readerFlowScroll" | default "Scroll"))))

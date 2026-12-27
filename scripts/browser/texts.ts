@@ -100,6 +100,79 @@ export const brokenFormulas = (): string[] => {
   });
 };
 
+/**
+ * The texts of some elements whose contrast with what is behind them is too low. Code has colors of its own, and can
+ * need less. Each pair of colors comes once, with its contrast and the first words that have it.
+ */
+export const faintTexts = (least: number, leastInCode = least, selector = "*"): string[] => {
+  const pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  if (!pen) throw new Error("This browser cannot draw");
+  const mixed = new Map<string, string>();
+  /** What one sees of a color that lies on another one. */
+  const mix = (below: string, above: string, opacity: number): string => {
+    const name = [below, above, opacity].join(" ");
+    let color = mixed.get(name);
+    if (!color) {
+      for (const [layer, share] of [[below, 1], [above, opacity]] as const) {
+        pen.globalAlpha = share;
+        pen.fillStyle = layer;
+        pen.fillRect(0, 0, 1, 1);
+      }
+      color = `rgb(${pen.getImageData(0, 0, 1, 1).data.slice(0, 3).join(", ")})`;
+      mixed.set(name, color);
+    }
+    return color;
+  };
+  const luminanceOf = (color: string): number => {
+    const [red = 0, green = 0, blue = 0] = (color.match(/\d+/g) ?? []).map((part) => {
+      const share = Number(part) / 255;
+      return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+
+  const sample = document.body.appendChild(document.createElement("div"));
+  sample.style.backgroundColor = "Canvas";
+  const { backgroundColor: canvas } = getComputedStyle(sample);
+  sample.remove();
+  const places = new Map<Element, { back: string; opacity: number }>();
+  /** The color behind the text of an element, and how much of that the element lets through. */
+  const placeOf = (element: Element | null): { back: string; opacity: number } => {
+    if (!element) return { back: canvas, opacity: 1 };
+    let place = places.get(element);
+    if (!place) {
+      const below = placeOf(element.parentElement);
+      const { backgroundColor, opacity } = getComputedStyle(element);
+      const share = below.opacity * Number(opacity);
+      place = { back: mix(below.back, backgroundColor, share), opacity: share };
+      places.set(element, place);
+    }
+    return place;
+  };
+
+  const faint = new Map<string, string>();
+  const check = (element: Element, color: string, words: string): void => {
+    const { back, opacity } = placeOf(element);
+    const front = mix(back, color, opacity);
+    const [dark = 0, light = 0] = [back, front].map(luminanceOf).sort((a, b) => a - b);
+    const contrast = (light + 0.05) / (dark + 0.05);
+    const pair = `${contrast.toFixed(2)}, ${front} on ${back}`;
+    if (contrast >= (element.closest("pre") ? leastInCode : least) || faint.has(pair)) return;
+    faint.set(pair, `${pair}: ${words.slice(0, 60)}`);
+  };
+  for (const element of document.querySelectorAll(selector)) {
+    const isSeen = element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    if (!isSeen || element.closest("svg, .screen-reader-text, mjx-assistive-mml")) continue;
+    const texts = [...element.childNodes].filter((node) => node instanceof Text);
+    const words = texts.map(({ data }) => data.trim()).join(" ").trim();
+    if (words) check(element, getComputedStyle(element).color, words);
+    if (element instanceof HTMLInputElement && element.placeholder) {
+      check(element, getComputedStyle(element, "::placeholder").color, element.placeholder);
+    }
+  }
+  return [...faint.values()];
+};
+
 /** Text that vanishes in forced colors, because it has the color of the box that the browser puts behind it. */
 export const lostTexts = (): string[] => {
   const sample = document.body.appendChild(document.createElement("div"));
