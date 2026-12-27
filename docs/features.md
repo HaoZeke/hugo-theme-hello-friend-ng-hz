@@ -1610,6 +1610,7 @@ Cookieless analytics rendered by `layouts/partials/antics.html`, with optional e
   script = "/antics.js?v=2026-04-19-attention"     # default script path (overridden when hash is set)
   errors = false                                   # emit data-errors="true" (alias: trackErrors; overrides errors if both set)
   outboundLinks = false                            # default false; loads assets/js/antics-outbound.ts (respects GPC & __anticsOptOut)
+  readerChapters = false                           # count a chapter by the path of its post
   optOutGlobal = false                             # default false; true sets __anticsOptOut and leaves the tracker out, so nothing is requested from host
   # token = "your_site_token"                      # optional [A-Za-z0-9_-]{1,128} -> data-token
   # api = "https://antics-api.example.com/ingest"  # optional https:// ingest endpoint override -> data-api
@@ -1622,6 +1623,18 @@ Cookieless analytics rendered by `layouts/partials/antics.html`, with optional e
   badge = true                                     # show Antics in the footer service badges bar
   url = "https://antics.turtletech.us/"            # footer attribution & badge link
 ```
+
+With `readerChapters = true`, the browser reports a chapter when the book opens it. For the article at `/posts/a/`, the event names in the Antics export have these meanings.
+
+| Event | Meaning |
+| --- | --- |
+| `Book /posts/a/` | The chapter opened from the shelf, a direct link or another chapter. |
+| `Switch /posts/a/` | The visitor came from that article. Its page view already counts the visit. |
+| `Return /posts/a/` | The visit to the article continued from its chapter, including a return to the cached article after opening the reader. |
+
+For views across formats, take the page views of the post, add **Book** and subtract **Return**. Leave out the shelf and **Switch**. The counts describe views. They cannot identify distinct readers. The browser needs a same-site referrer to recognise a direct change of format. A missing referrer can make the count too high.
+
+The event property `post` is a path from the published series. A page turn within a chapter, a change of font and an annotation send no chapter event. The label contains no search, fragment or position in the text.
 
 #### `antics-badge` (Trailing 24-Hour SVG Visitor Badge)
 
