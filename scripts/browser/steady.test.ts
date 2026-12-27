@@ -256,7 +256,7 @@ test("the row of a series has as many lines in the stand-in for its font as in t
 const unusedPreloads = async (): Promise<string[]> => {
   await document.fonts.ready;
   const keyOf = (family: string, style: string, weight: string): string =>
-    [family.replaceAll('"', ""), style || "normal", weight].join(" ");
+    [family.replaceAll('"', ""), style || "normal", weight || "normal"].join(" ");
   const loaded = [...document.fonts].filter(({ status }) => status === "loaded");
   const keys = new Set(loaded.map(({ family, style, weight }) => keyOf(family, style, weight)));
   const files = [...document.styleSheets]

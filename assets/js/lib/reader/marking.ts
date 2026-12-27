@@ -5,6 +5,7 @@ import { announce } from "../status.ts";
 import { writeAddress } from "./address.ts";
 import type { Point } from "./annotations.ts";
 import type { Book } from "./book.ts";
+import { displayColor, HIGHLIGHT_COLORS, type HighlightColor, highlightName, keepColors } from "./colors.ts";
 import { colorParts } from "./highlight.ts";
 import { highlightAround, mountMarker } from "./marker.ts";
 import { keepMarks, type Mark, type PlacedMark } from "./marks.ts";
@@ -39,8 +40,8 @@ export interface Marking {
   follow(): void;
   /** Sets a bookmark for the page in view, or removes the ones that it has. */
   bookmark(): void;
-  /** Highlights the selected words, or takes the highlight that they lie in away. */
-  highlight(): void;
+  /** Highlights the selected words in this color (or toggles the highlight they lie in when no color is given). */
+  highlight(color?: HighlightColor): void;
   /** Writes a note for the selected words, or else for the page in view. */
   write(): void;
   /** The selected words. They are no longer selected after this. */
@@ -62,6 +63,10 @@ export function mountMarking(
   }));
   chapters.push({ title: "No longer in this book", address: "" });
 
+  const colors = keepColors(() => {
+    notes.update();
+    marker.follow();
+  });
   const marks = keepMarks(name, names, texts, () => {
     notes.update();
     color();
@@ -71,18 +76,18 @@ export function mountMarking(
   const notes = mountNotes(
     panel,
     status,
-    { title: book.title, chapters, marks },
+    { title: book.title, chapters, marks, colors },
     { goTo, remove: (mark) => void remove([mark]), placeOf },
   );
   mountNotesFile(
     panel,
-    { book, name, texts, marks },
+    { book, name, texts, marks, colors },
     { place: () => ({ chapter: stage.chapter().index, from: stage.flow().place() }), placeOf, goTo },
   );
   const marker = mountMarker(
     frame,
-    { text: () => stage.chapter().text, highlights: () => marksHere("words") },
-    { toggle: highlight, write, leave },
+    { text: () => stage.chapter().text, highlights: () => marksHere("words"), colors },
+    { highlight, remove: removeSelected, write, leave },
   );
   notes.update();
   button.addEventListener("click", bookmark);
@@ -101,8 +106,11 @@ export function mountMarking(
     const { text } = stage.chapter();
     const highlights = marksHere("words");
     const hasNote = ({ mark }: PlacedMark): boolean => mark.note.trim() !== "";
-    colorParts("reader-mark", text, highlights.filter((each) => !hasNote(each)));
-    colorParts("reader-note", text, highlights.filter(hasNote));
+    for (const shade of HIGHLIGHT_COLORS) {
+      const ofShade = highlights.filter(({ mark }) => displayColor(mark.color) === shade);
+      colorParts(highlightName(shade, false), text, ofShade.filter((each) => !hasNote(each)));
+      colorParts(highlightName(shade, true), text, ofShade.filter(hasNote));
+    }
   }
   function follow(): void {
     updateAttribute(button, "aria-pressed", String(bookmarksInView().length > 0));
@@ -129,20 +137,41 @@ export function mountMarking(
     announce(status, gone[0]?.kind === "page" ? "Bookmark removed" : "Highlight removed");
     return true;
   }
+  function removeSelected(): void {
+    const part = marker.part();
+    const old = part && highlightAround(marksHere("words"), part);
+    if (!old || !remove([old.mark])) return;
+    finish();
+  }
   function bookmark(): void {
     const inView = bookmarksInView();
     if (inView.length) return void remove(inView);
     marks.bookmark(stage.chapter().index, stage.flow().place());
     announce(status, "Bookmark set");
   }
-  function highlight(): void {
+  function highlight(shade?: HighlightColor): void {
+    if (shade) colors.choose(shade);
     const part = marker.part();
-    if (!part) return announce(status, "Select words in the text first");
+    if (!part) {
+      if (shade) announce(status, `Highlight color set to ${colors.nameOf(shade)}`);
+      else announce(status, "Select words in the text first");
+      return;
+    }
     const old = highlightAround(marksHere("words"), part);
-    if (old && !remove([old.mark])) return;
-    if (!old) {
-      marks.highlight(stage.chapter().index, part);
-      announce(status, "Highlighted");
+    if (old) {
+      if (shade) {
+        if (old.mark.color !== shade) {
+          marks.recolor(old.mark, shade);
+          announce(status, `Highlight color set to ${colors.nameOf(shade)}`);
+        }
+        finish();
+        return;
+      }
+      if (!remove([old.mark])) return;
+    } else {
+      const chosen = shade ?? colors.chosen();
+      marks.highlight(stage.chapter().index, part, chosen);
+      announce(status, `Highlighted in ${colors.nameOf(chosen)}`);
     }
     finish();
   }
@@ -151,7 +180,7 @@ export function mountMarking(
     const flow = stage.flow();
     const part = marker.part();
     const mark = part
-      ? (highlightAround(marksHere("words"), part)?.mark ?? marks.highlight(index, part))
+      ? (highlightAround(marksHere("words"), part)?.mark ?? marks.highlight(index, part, colors.chosen()))
       : (bookmarksInView()[0] ?? marks.bookmark(index, flow.place()));
     // The panel can take room from the text.
     if (part && flow.shows(part.from)) flow.hold(part.from);

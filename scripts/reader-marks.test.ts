@@ -214,9 +214,13 @@ test("the marks become Markdown, in which the text of the book has no meaning of
 
 <https://example.com/read/?book=physics&chapter=heat>
 
+Highlight (Green):
+
 > \\# 1 of \\\`sun\\\` and \\*moon\\*
 
 It is *important*.
+
+Highlight (Green):
 
 > \\- warm \\<b>
 
@@ -255,16 +259,18 @@ const entries = () =>
   }));
 const labels = (): (string | null)[] => entries().map(({ link }) => link.textContent);
 
+const SWATCHES = ["Green", "Yellow", "Blue", "Pink"];
+
 test("selected words can be highlighted, and have their color at the next visit", async (t) => {
   const { colored } = await openReader(t, CHAPTERS);
   assert.deepEqual(buttons(), []);
   select(t, "0000 text");
-  assert.deepEqual(buttons(), ["Highlight", "Note"]);
+  assert.deepEqual(buttons(), [...SWATCHES, "Highlight", "Note"]);
   const add = find("[data-reader-highlight]");
   add.focus();
   click(add);
   await settle();
-  assert.equal(message(), "Highlighted");
+  assert.equal(message(), "Highlighted in Green");
   assert.deepEqual(colored("reader-mark"), ["0000 text"]);
   assert.equal(getSelection()?.isCollapsed, true, "their own color can be seen");
   assert.deepEqual(buttons(), []);
@@ -313,7 +319,7 @@ test("the buttons come only for words that the reader has selected himself", asy
   selectWords("0000 text");
   assert.deepEqual(buttons(), [], "he can still be selecting");
   t.mock.timers.tick(250);
-  assert.deepEqual(buttons(), ["Highlight", "Note"]);
+  assert.deepEqual(buttons(), [...SWATCHES, "Highlight", "Note"]);
 });
 
 test("a tap on a button counts for the words, even when it clears the selection", async (t) => {
@@ -337,13 +343,13 @@ test("the buttons go with the words, and when the reader presses Escape or click
   press(document.body, "ArrowRight");
   assert.deepEqual(buttons(), []);
   press(document.body, "ArrowLeft");
-  assert.deepEqual(buttons(), ["Highlight", "Note"]);
+  assert.deepEqual(buttons(), [...SWATCHES, "Highlight", "Note"]);
   press(document.body, "Escape");
   assert.deepEqual(buttons(), []);
   assert.equal(find("#reader-contents").hidden, false, "Escape closes one thing at a time");
 
   select(t, "0000");
-  assert.deepEqual(buttons(), ["Highlight", "Note"]);
+  assert.deepEqual(buttons(), [...SWATCHES, "Highlight", "Note"]);
   point("pointerdown", find("[data-reader-bar]"));
   assert.deepEqual(buttons(), []);
 });
@@ -355,7 +361,7 @@ test("in a narrow window, the buttons make way for a panel", async (t) => {
   press(document.body, "c");
   assert.deepEqual(buttons(), []);
   press(document.body, "c");
-  assert.deepEqual(buttons(), ["Highlight", "Note"]);
+  assert.deepEqual(buttons(), [...SWATCHES, "Highlight", "Note"]);
 });
 
 test("a click on highlighted words shows their note, and lets the reader remove both", async (t) => {
@@ -367,7 +373,7 @@ test("a click on highlighted words shows their note, and lets the reader remove 
   click(article, { clientX: 10, clientY: 100 });
   assert.deepEqual(buttons(), []);
   click(article, { clientX: 10, clientY: 135 });
-  assert.deepEqual(buttons(), ["Remove the highlight", "Note"]);
+  assert.deepEqual(buttons(), [...SWATCHES, "Remove the highlight", "Note"]);
   assert.equal(find("[data-reader-marked-note]").textContent, "About zero");
 
   const questions: string[] = [];
@@ -379,7 +385,7 @@ test("a click on highlighted words shows their note, and lets the reader remove 
   Object.assign(window, { confirm });
   click(find("[data-reader-remove]"));
   assert.deepEqual(colored("reader-note"), ["0000 text"]);
-  assert.deepEqual(buttons(), ["Remove the highlight", "Note"]);
+  assert.deepEqual(buttons(), [...SWATCHES, "Remove the highlight", "Note"]);
   click(find("[data-reader-remove]"));
   await settle();
   assert.deepEqual(colored("reader-note"), []);
@@ -401,7 +407,7 @@ test("a click in an open footnote is not one on the highlighted words behind it"
   click(find(".footnote-popover__body p", popover()), place);
   assert.deepEqual(buttons(), []);
   click(find("[data-reader-text] > article"), place);
-  assert.deepEqual(buttons(), ["Remove the highlight", "Note"]);
+  assert.deepEqual(buttons(), [...SWATCHES, "Remove the highlight", "Note"]);
 });
 
 test("a bookmark belongs to its page", async (t) => {
@@ -480,8 +486,8 @@ test("the list has what is no longer in the book, so that no note is lost", asyn
   const { colored } = await openReader(t, CHAPTERS, { marks });
   assert.deepEqual(textsOf("[data-reader-marks] .reader__group"), ["Heat", "No longer in this book"]);
   assert.deepEqual(labels(), [
-    "Highlight · no longer in the text 9999",
-    "Highlight · no longer in the text It burns",
+    "Highlight · Green · no longer in the text 9999",
+    "Highlight · Green · no longer in the text It burns",
   ]);
   assert.deepEqual(entries().map(({ link }) => link.disabled), [false, true]);
   assert.deepEqual(entries().map(({ field }) => field.value), ["About nines", "About fire"]);
@@ -522,7 +528,7 @@ test("everything can be copied as Markdown", async (t) => {
   assert.equal(message(), "The notes are copied");
   assert.equal(
     await navigator.clipboard.readText(),
-    `# Notes on Physics\n\n## Heat\n\n<${SITE}/read/?book=physics&chapter=heat>\n\n> 0000 text\n\nIt is *hot*\n`,
+    `# Notes on Physics\n\n## Heat\n\n<${SITE}/read/?book=physics&chapter=heat>\n\nHighlight (Green):\n\n> 0000 text\n\nIt is *hot*\n`,
   );
   t.mock.timers.tick(2500);
   assert.equal(copy.textContent, "Copy all as Markdown");
@@ -557,6 +563,126 @@ test("the reader is told when the browser refuses to keep his marks", async (t) 
   assert.equal(warning.hidden, false);
   assert.equal(find("[data-reader-passing]").hidden, true);
   assert.equal(entries().length, 2);
+});
+
+test("highlights come in four colors, can be recolored, renamed, and filtered", async (t) => {
+  const { colored } = await openReader(t, CHAPTERS);
+  const filterBar = find("[data-reader-filter-bar]");
+  const filter = find<HTMLSelectElement>("[data-reader-filter]");
+  const empty = find("[data-reader-filter-empty]");
+  const copy = find("[data-reader-copy]");
+  assert.equal(filterBar.hidden, true);
+
+  // Keys 1-4 switch the active color even without a selection.
+  press(document.body, "2");
+  await settle();
+  assert.equal(message(), "Highlight color set to Yellow");
+
+  // Selecting words and pressing h uses the active color (yellow).
+  select(t, "0000 text");
+  assert.equal(find('[data-reader-color="yellow"]').getAttribute("aria-pressed"), "true");
+  press(document.body, "h");
+  await settle();
+  assert.equal(message(), "Highlighted in Yellow");
+  assert.deepEqual(colored("reader-mark-yellow"), ["0000 text"]);
+  assert.equal(filterBar.hidden, false);
+
+  // Clicking a swatch highlights immediately in that color, and keys 1-4 do the same.
+  press(document.body, "ArrowRight");
+  select(t, "0001");
+  click(find('[data-reader-color="blue"]'));
+  await settle();
+  assert.deepEqual(colored("reader-mark-blue"), ["0001"]);
+  select(t, "0003");
+  press(document.body, "4");
+  await settle();
+  assert.deepEqual(colored("reader-mark-pink"), ["0003"]);
+  press(document.body, "b");
+
+  // Clicking an existing highlight shows its color pressed and lets the reader recolor it without losing its note.
+  press(document.body, "ArrowLeft");
+  type(entries()[0]?.field ?? find("textarea"), "Keep this note");
+  assert.deepEqual(colored("reader-note-yellow"), ["0000 text"]);
+  click(find("[data-reader-text] > article"), { clientX: 10, clientY: 135 });
+  assert.equal(find('[data-reader-color="yellow"]').getAttribute("aria-pressed"), "true");
+  assert.equal(find('[data-reader-color="blue"]').getAttribute("aria-pressed"), "false");
+  click(find('[data-reader-color="yellow"]')); // Clicking the current color keeps the highlight.
+  assert.deepEqual(colored("reader-note-yellow"), ["0000 text"]);
+  click(find("[data-reader-text] > article"), { clientX: 10, clientY: 135 });
+  click(find('[data-reader-color="green"]'));
+  await settle();
+  assert.equal(message(), "Highlight color set to Green");
+  assert.deepEqual(colored("reader-note-yellow"), []);
+  assert.deepEqual(colored("reader-note"), ["0000 text"]);
+  assert.equal(entries()[0]?.field.value, "Keep this note");
+
+  // Renaming a color updates the list, filter options, marker labels, and Markdown copy.
+  const pinkInput = find<HTMLInputElement>('[data-reader-color-name="pink"]');
+  type(pinkInput, "*Questions*");
+  assert.equal(find<HTMLOptionElement>('[data-reader-filter] option[value="pink"]').textContent, "*Questions*");
+  assert.equal(labels().some((label) => label?.includes("Highlight · *Questions* ·")), true);
+
+  // Filtering narrows the list and the Markdown copy, and shows an empty message when nothing matches.
+  filter.value = "yellow";
+  filter.dispatchEvent(new Event("change"));
+  assert.equal(entries().length, 0);
+  assert.equal(empty.hidden, false);
+  assert.equal(copy.hidden, true);
+
+  filter.value = "pink";
+  filter.dispatchEvent(new Event("change"));
+  assert.equal(entries().length, 1);
+  assert.equal(empty.hidden, true);
+  assert.equal(copy.hidden, false);
+  assert.equal(copy.textContent, "Copy shown as Markdown");
+  click(copy);
+  await settle();
+  assert.match(await navigator.clipboard.readText(), /Highlight \(\\\*Questions\\\*\):\n\n> 0003/);
+  assert.doesNotMatch(await navigator.clipboard.readText(), /0000 text/);
+
+  filter.value = "page";
+  filter.dispatchEvent(new Event("change"));
+  assert.equal(entries().length, 1);
+  assert.match(labels()[0] ?? "", /^Bookmark · /);
+
+  // Starting a note on a hidden highlight resets the filter so the new note field gets focus.
+  select(t, "0000 text");
+  press(document.body, "a");
+  assert.equal(filter.value, "all");
+  expectElement(document.activeElement, entries()[0]?.field);
+
+  // Custom names survive a reload and can be cleared back to default.
+  const savedColors = localStorage.getItem("hf-colors") ?? "";
+  const savedMarks = localStorage.getItem("hf-marks:physics") ?? "";
+  await openReader(t, CHAPTERS, {
+    marks: savedMarks,
+    prepare: () => localStorage.setItem("hf-colors", savedColors),
+  });
+  assert.equal(find<HTMLInputElement>('[data-reader-color-name="pink"]').value, "*Questions*");
+  assert.equal(find<HTMLOptionElement>('[data-reader-filter] option[value="pink"]').textContent, "*Questions*");
+  type(find<HTMLInputElement>('[data-reader-color-name="pink"]'), "   ");
+  assert.equal(find<HTMLOptionElement>('[data-reader-filter] option[value="pink"]').textContent, "Pink");
+});
+
+test("merging colored marks keeps newer colors and does not drop a differently-colored inner highlight", (t) => {
+  openPage(t, "");
+  const { marks, highlight } = openMarks();
+  const sun = marks.highlight(0, { from: 5, to: 24 }, "green");
+  const inner = fromFile("the sun", { offset: 17, color: "yellow" });
+  assert.equal(marks.merge([inner]).added, 1, "different color is not covered");
+  marks.recolor(sun, "blue");
+  const olderYellow = { ...sun, id: idOf("physics", sun), color: "yellow", changed: 1 };
+  assert.equal(marks.merge([olderYellow]).changed, 0, "older color does not overwrite newer");
+  const newerPink = { ...sun, id: idOf("physics", sun), color: "pink", changed: Date.now() + 10_000 };
+  assert.equal(marks.merge([newerPink]).changed, 1);
+  assert.equal(marks.list().find(({ mark }) => mark.at === sun.at)?.mark.color, "pink");
+  const backToGreen = { ...sun, id: idOf("physics", sun), color: "green", changed: Date.now() + 20_000 };
+  assert.equal(marks.merge([backToGreen]).changed, 1);
+  assert.equal(marks.list().find(({ mark }) => mark.at === sun.at)?.mark.color, "green");
+  // Old marks without a color field display as green and are not considered changed when merging green.
+  const old = highlight(1, "the moon");
+  assert.equal(old.color, undefined);
+  assert.equal(marks.merge([{ ...old, id: idOf("physics", old), color: "green", changed: Date.now() + 5000 }]).changed, 0);
 });
 
 /** The page of a post. "Cite this page" stands at its end. */

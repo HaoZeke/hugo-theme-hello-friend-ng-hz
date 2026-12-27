@@ -6,6 +6,14 @@ import { lettersOf } from "../text.ts";
 import { uuidFor } from "../uuid.ts";
 import { decoded } from "./address.ts";
 import type { Book } from "./book.ts";
+import {
+  DEFAULT_COLOR,
+  DEFAULT_COLOR_NAMES,
+  HIGHLIGHT_COLORS,
+  type HighlightColor,
+  normalizeColor,
+  sanitizeColorName,
+} from "./colors.ts";
 import { idOf, type Mark, type PlacedMark, withoutBreaks } from "./marks.ts";
 import { wordsAt } from "./progress.ts";
 import type { Place, Selector, Selectors } from "./selectors.ts";
@@ -14,6 +22,8 @@ import { inOneLine } from "./text.ts";
 const CONTEXT = "https://www.w3.org/ns/epub-anno.jsonld";
 /** Where the reader is. The format has no field for this, and other programs take no notice of ours. */
 const PLACE = "hf:place";
+/** Custom names that the reader gave to the highlight colors. */
+const COLORS = "hf:colors";
 
 export interface NotedText {
   book: Book;
@@ -35,6 +45,8 @@ export interface Notes {
   marks: Mark[];
   /** Where the reader was, when the file says so. */
   place: Point | undefined;
+  /** Custom names for highlight colors stored in the file. */
+  colors: Partial<Record<HighlightColor, string>>;
 }
 
 /** Writes the marks of a book, and where the reader is. */
@@ -42,6 +54,7 @@ export function writeAnnotations(
   { book, name, texts, selectors }: NotedText,
   marks: readonly PlacedMark[],
   place: Point,
+  colors: Partial<Record<HighlightColor, string>> = {},
 ): Record<string, unknown> {
   const sourceOf = (chapter: number): string => encodeURI(book.chapters[chapter]?.file ?? "");
   const describePoint = ({ chapter, from }: Point): Selector[] =>
@@ -51,6 +64,7 @@ export function writeAnnotations(
     if (!placed.isThere) return exact ? [{ type: "TextQuoteSelector", exact, prefix: "", suffix: "" }] : [];
     return placed.mark.kind === "page" ? describePoint(placed) : selectors.describe(placed);
   };
+  const customColors = Object.keys(colors).length ? { [COLORS]: colors } : {};
 
   return {
     "@context": CONTEXT,
@@ -63,8 +77,15 @@ export function writeAnnotations(
       "dc:creator": book.authors,
     },
     [PLACE]: { source: sourceOf(place.chapter), selector: describePoint(place) },
+    ...customColors,
     items: marks.map((placed) => {
       const { mark } = placed;
+      const body =
+        mark.kind === "words"
+          ? { type: "TextualBody", value: mark.note, color: mark.color ?? DEFAULT_COLOR }
+          : mark.note.trim() || mark.color
+            ? { type: "TextualBody", value: mark.note, ...(mark.color && { color: mark.color }) }
+            : undefined;
       return {
         id: idOf(name, mark),
         type: "Annotation",
@@ -72,7 +93,7 @@ export function writeAnnotations(
         created: timeOf(mark.at),
         ...(mark.changed && { modified: timeOf(mark.changed) }),
         target: { source: sourceOf(placed.chapter) || mark.chapter, selector: describe(placed) },
-        ...(mark.note.trim() && { body: { type: "TextualBody", value: mark.note } }),
+        ...(body && { body }),
       };
     }),
   };
@@ -106,6 +127,8 @@ export function readAnnotations({ book, texts, selectors }: NotedText, content: 
     const from = found?.from ?? (Number(valueOf("TextPositionSelector", "start")) || 0);
     const all = texts[chapter] ?? "";
     const words = isPoint ? wordsAt(all, from) : all.slice(from, found?.to);
+    const bodies = records([item.body].flat());
+    const color = bodies.map(({ color: shade }) => normalizeColor(shade)).find(Boolean);
     return {
       id: text(item.id) || undefined,
       at: Date.parse(text(item.created)) || Date.now(),
@@ -114,16 +137,25 @@ export function readAnnotations({ book, texts, selectors }: NotedText, content: 
       chapter: book.chapters[chapter]?.name ?? source,
       offset: from,
       words: found ? withoutBreaks(words) : inOneLine(text(valueOf("TextQuoteSelector", "exact"))).trim(),
-      note: records([item.body].flat()).map(({ value }) => textIn(value)).filter(Boolean).join("\n\n"),
+      note: bodies.map(({ value }) => textIn(value)).filter(Boolean).join("\n\n"),
+      ...(color && { color }),
     };
   };
   const place = isRecord(content[PLACE]) ? content[PLACE] : undefined;
+  const colors: Partial<Record<HighlightColor, string>> = {};
+  if (isRecord(content[COLORS])) {
+    for (const color of HIGHLIGHT_COLORS) {
+      const label = sanitizeColorName(content[COLORS][color]);
+      if (label && label !== DEFAULT_COLOR_NAMES[color]) colors[color] = label;
+    }
+  }
 
   return {
     title,
     isSameBook: isNamed || lettersOf(title) === lettersOf(book.title),
     marks: records(content.items).map(readMark),
     place: place && selectors.find(chapterAt(text(place.source)), records(place.selector), true),
+    colors,
   };
 }
 

@@ -7,6 +7,7 @@ import { announce } from "../status.ts";
 import { textInZip, zipWith } from "../zip.ts";
 import { type NotedText, type Point, readAnnotations, writeAnnotations } from "./annotations.ts";
 import { type Book, openOriginals } from "./book.ts";
+import type { Colors } from "./colors.ts";
 import type { Marks, Merged } from "./marks.ts";
 import { partOf } from "./parts.ts";
 import { openSelectors } from "./selectors.ts";
@@ -23,6 +24,7 @@ export interface FiledBook {
   /** The texts of its chapters. */
   texts: readonly string[];
   marks: Marks;
+  colors: Colors;
 }
 
 export interface FileActions {
@@ -35,7 +37,7 @@ export interface FileActions {
 
 export function mountNotesFile(
   panel: HTMLElement,
-  { book, name, texts, marks }: FiledBook,
+  { book, name, texts, marks, colors }: FiledBook,
   { place, placeOf, goTo }: FileActions,
 ): void {
   const field = partOf<HTMLInputElement>(panel, "file");
@@ -48,7 +50,7 @@ export function mountNotesFile(
   });
 
   const save = async (): Promise<string> => {
-    const notes = writeAnnotations(await openText(), marks.list(), place());
+    const notes = writeAnnotations(await openText(), marks.list(), place(), colors.customNames());
     download(zipWith(NOTES, JSON.stringify(notes, null, 2)), `${book.title}.annotations`);
     marks.setFiled();
     return "The file goes to your downloads.";
@@ -60,10 +62,11 @@ export function mountNotesFile(
     );
     if (!isWanted) return "Nothing was added.";
     const merged = marks.merge(notes.marks);
+    const namedColors = colors.merge(notes.colors);
     left = notes.place;
     link.hidden = !left || placeOf(left) === placeOf(place());
     if (left) link.textContent = `Go to ${placeOf(left)}, the place in the file`;
-    return summaryOf(merged);
+    return summaryOf(merged, namedColors);
   };
   const show = (work: Promise<string>, failure: string): void => {
     void work.catch(() => failure).then((message) => {
@@ -92,8 +95,8 @@ async function contentOf(file: Blob): Promise<unknown> {
   return JSON.parse(content ?? "");
 }
 
-function summaryOf({ added, gone, changed }: Merged): string {
-  if (!added && !changed) return "Everything in this file is already here.";
+function summaryOf({ added, gone, changed }: Merged, namedColors: boolean): string {
+  if (!added && !changed) return namedColors ? "Color names updated." : "Everything in this file is already here.";
   const counts = [
     added && `${added} ${added === 1 ? "mark" : "marks"} added`,
     changed && `${changed} ${changed === 1 ? "note" : "notes"} updated`,
