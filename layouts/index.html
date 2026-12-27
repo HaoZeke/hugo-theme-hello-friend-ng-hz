@@ -31,7 +31,7 @@
         </div>
         {{- if .Site.Params.showLatestPost }}
             {{- $sections := site.Params.latestPostSections | default (partial "content-sections.html" .) -}}
-            {{- range first 1 (where site.RegularPages.ByDate.Reverse "Section" "in" $sections) }}
+            {{- range first 1 (where (sort site.RegularPages "Date" "desc") "Section" "in" $sections) }}
                 <section class="home-latest" aria-labelledby="latest-post">
                     <h2 id="latest-post">{{ i18n "latestPost" | default "Latest post" }}</h2>
                     <p class="home-latest-title"><a href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a></p>

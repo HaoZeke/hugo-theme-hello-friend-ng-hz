@@ -12,7 +12,7 @@
       {{- range .Pages }}{{ $totalMin = add $totalMin .ReadingTime }}{{ end -}}
       {{- if gt $totalMin 0 }}{{ $hasMinutes = true }}{{ end -}}
     {{- end -}}
-    {{- $latest := index .Pages.ByDate.Reverse 0 -}}
+    {{- $latest := index (sort .Pages "Date" "desc") 0 -}}
     {{- $updated := 0 -}}
     {{- if and $latest (not $latest.Date.IsZero) }}{{ $updated = $latest.Date.Unix }}{{ end -}}
     {{- $item := cond $series (index .Pages.ByDate 0) $latest -}}

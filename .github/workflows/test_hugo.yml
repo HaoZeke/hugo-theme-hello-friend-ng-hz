@@ -493,6 +493,33 @@ jobs:
           grep -q 'The latest 2 entries in full' "$site/public/feeds/index.html"
           test "$(count 'params.rss.fullText = false')" -eq 0
 
+      - name: Keep parts released together in reading order
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts"
+          printf '%s\n' 'baseURL = "https://example.com/"' 'params.showLatestPost = true' \
+            'taxonomies.series = "series"' 'outputs.home = ["html", "rss", "jsonfeed"]' \
+            'outputs.section = ["html", "rss", "jsonfeed"]' 'outputs.term = ["html", "rss", "jsonfeed"]' > "$site/hugo.toml"
+          for part in II I; do
+            printf '%s\n' '---' "title: Part $part" 'date: 2025-12-27T00:52:00Z' 'series: [Paths]' '---' 'Text.' \
+              > "$site/content/posts/$part.md"
+          done
+          printf '%s\n' '---' 'title: An older article' 'date: 2025-12-26' '---' 'Text.' > "$site/content/posts/older.md"
+          hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
+          node -e '
+            const assert = require("node:assert/strict");
+            const read = name => require("node:fs").readFileSync(process.argv[1] + "/" + name, "utf8");
+            const parts = ["Part I", "Part II"];
+            assert.match(read("index.html"), /class="home-latest-title">\s*<a [^>]+>Part I<\/a>/);
+            for (const dir of ["", "posts/", "series/paths/"]) {
+              const expected = dir.startsWith("series") ? parts : parts.concat("An older article");
+              const items = read(dir + "index.xml").split("<item ").slice(1);
+              assert.deepEqual(items.map(item => item.match(/<title>(.*?)<\/title>/)[1]), expected);
+              assert.deepEqual(JSON.parse(read(dir + "feed.json")).items.map(item => item.title), expected);
+            }
+          ' "$site/public"
+
       - name: Verify the titles and descriptions of feeds
         run: |
           set -euo pipefail
