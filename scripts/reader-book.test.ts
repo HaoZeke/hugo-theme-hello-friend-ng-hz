@@ -127,6 +127,7 @@ test("a book has a title, authors, chapters and contents", async (t) => {
   assert.equal(book.title, "Physics & more");
   assert.deepEqual(book.authors, ["Ada Example", "Ben Example"]);
   assert.equal(book.identifier, "urn:example:18");
+  assert.equal(book.language, "en-us");
   assert.deepEqual(book.chapters.map(({ name, file, title }) => [name, file, title]), [
     ["heat", "OEBPS/ch01.xhtml", "Heat"],
     ["light", "OEBPS/ch02.xhtml", "Light"],

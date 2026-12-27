@@ -1103,16 +1103,19 @@ $highlight-colors: (
     -webkit-user-select: none;
     user-select: none;
 
-    button {
+    button,
+    a {
       flex: 1 0 auto;
       min-block-size: var(--touch-target);
       margin: 0;
       padding: 0 0.65rem;
+      color: inherit;
       background: transparent;
-      border-color: transparent;
+      border: 1px solid transparent;
       border-radius: var(--radius-sm);
       font: inherit;
       font-weight: 600;
+      text-decoration: none;
 
       &:hover {
         background: var(--highlight);
@@ -1122,6 +1125,12 @@ $highlight-colors: (
       &:focus-visible {
         z-index: 1;
       }
+    }
+
+    a:not([hidden]) {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
   }
 
@@ -2479,6 +2488,7 @@ $highlight-colors: (
     .reader__close,
     .reader__mark-card,
     .reader__marker button,
+    .reader__marker a,
     .reader__dialog button,
     .reader-review__rate {
       border-color: ButtonBorder;

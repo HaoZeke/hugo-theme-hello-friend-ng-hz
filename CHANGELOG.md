@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.34.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.33.0..v4.34.0) - 2026-12-27
+#### Features
+- (**reader**) show adaptive reading time left in chapter and book - ([0da192d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/0da192d39afe9a3a4819f405cf17f35473d93b1a)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.33.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.32.0..v4.33.0) - 2026-12-27
 #### Features
 - (**reader**) add FSRS-6 flashcards and spaced-repetition review - ([4ca60fd](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/4ca60fd56c2a5ad732fd2eb6143235ae99f8d93a)) - [@HaoZeke](https://github.com/HaoZeke)

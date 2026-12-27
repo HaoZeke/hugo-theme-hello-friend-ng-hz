@@ -54,7 +54,12 @@ export interface TestChapter {
 }
 
 /** The files of a book with a cover. The page with it and the images come last, as in every book of the site. */
-export function bookFiles(title: string, chapters: TestChapter[], images: string[] = []): Record<string, string> {
+export function bookFiles(
+  title: string,
+  chapters: TestChapter[],
+  images: string[] = [],
+  language = "en-us",
+): Record<string, string> {
   const files = chapters.map((chapter, index) => ({ ...chapter, id: `ch0${index + 1}` }));
   const items = files.map(({ id }) => `<item id="${id}" href="${id}.xhtml" media-type="application/xhtml+xml" />`);
   const lines = files.map(({ id, title, headings = {} }) => {
@@ -72,6 +77,7 @@ export function bookFiles(title: string, chapters: TestChapter[], images: string
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
     <dc:identifier id="pub-id">urn:example:${title.length}</dc:identifier>
     <dc:title>${title}</dc:title>
+    <dc:language>${language}</dc:language>
     <dc:creator>Ada Example</dc:creator>
     <dc:creator>Ben Example</dc:creator>
   </metadata>
@@ -88,6 +94,7 @@ export function bookFiles(title: string, chapters: TestChapter[], images: string
       <nav epub:type="landmarks" hidden=""><ol>
         <li><a href="cover.xhtml">Cover</a></li><li><a href="ch01.xhtml">Start</a></li>
       </ol></nav>`,
+      language,
     ),
     "OEBPS/style.css": "body { margin: 5%; }",
     ...Object.fromEntries(
@@ -103,18 +110,19 @@ export function bookFiles(title: string, chapters: TestChapter[], images: string
     </header>
     <div class="chapter-body">${body}</div>
   </article>`,
+          language,
         ),
       ]),
     ),
-    "OEBPS/cover.xhtml": xhtml(title, '<img role="doc-cover" src="images/cover.png" alt="Cover" />'),
+    "OEBPS/cover.xhtml": xhtml(title, '<img role="doc-cover" src="images/cover.png" alt="Cover" />', language),
     ...Object.fromEntries(images.map((name) => [`OEBPS/images/${name}`, "not a real image"])),
   };
 }
 
-function xhtml(title: string, body: string): string {
+function xhtml(title: string, body: string, language = "en-us"): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="en-us" lang="en-us">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${language}" lang="${language}">
 <head>
   <title>${title}</title>
 </head>
