@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.30.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.29.1..v4.30.0) - 2026-12-27
+#### Features
+- (**reader**) offer a font for low vision and one for dyslexia - ([bd08d24](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/bd08d247fe10937be89e8dc9fae254e3fcd732a7)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) offer sepia pages, and pages with a high contrast - ([7e66f25](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7e66f25f5edbd5132ac9f2988147a4e3b4b1c9a4)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**focus**) show the whole ring on the other pages too - ([00cffe8](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/00cffe891b172dd8ecefb6d07e42aa68035e58e2)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) show the whole ring around what has the focus - ([3efc443](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/3efc443ed3b3187d2a1918036492559de4e94926)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) keep all buttons of the bar in a very narrow window - ([960096d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/960096d48fdb6878b04ecd27a08a2c48485be29e)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**series**) let the series list below a post keep its own height - ([eb94dee](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/eb94dee95b2048c1cd491025def8a7913e6731db)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.29.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.29.0..v4.29.1) - 2026-12-27
 #### Bug Fixes
 - (**links**) distinguish the site from addresses that contain its name - ([d736782](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d736782d1e6f77ca0225080bb43c6e0d7c23572e)) - [@HaoZeke](https://github.com/HaoZeke)
