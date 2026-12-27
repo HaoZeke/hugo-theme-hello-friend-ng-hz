@@ -20,6 +20,12 @@ export const READER_PAGE = `
   <button id="toggleTheme">Theme</button>
   <div data-reader-shelf>
     <p data-reader-unknown hidden>This book is not here.</p>
+    <div data-reader-cards-shelf hidden>
+      <p data-reader-cards-shelf-summary></p>
+      <button data-reader-cards-shelf-review>Review flashcards</button>
+      <button data-reader-cards-shelf-export>Export for Anki</button>
+    </div>
+    <p role="status" data-reader-cards-status></p>
     <ul>${book("physics", "Physics")}${book("music", "Music")}${book("art", "Art")}</ul>
   </div>
   <div data-reader data-state="loading" data-site-origin="${SITE}/">
@@ -57,6 +63,16 @@ export const READER_PAGE = `
           <p data-reader-filed></p>
           <button data-reader-there hidden></button>
         </details>
+        <section data-reader-cards-panel>
+          <p data-reader-cards-count></p>
+          <button data-reader-cards-new>New card</button>
+          <button data-reader-cards-review hidden>Review</button>
+          <button data-reader-cards-export hidden>Export for Anki</button>
+          <details data-reader-cards-fold hidden>
+            <summary>Cards in this book</summary>
+            <ol data-reader-cards-list></ol>
+          </details>
+        </section>
         <details>
           <summary>Name the highlight colors</summary>
           <label>Green <input type="text" maxlength="40" data-reader-color-name="green"></label>
@@ -126,6 +142,7 @@ export const READER_PAGE = `
       <button data-reader-highlight>Highlight</button>
       <button data-reader-remove hidden>Remove the highlight</button>
       <button data-reader-write>Note</button>
+      <button data-reader-make-card>Card</button>
       <button data-reader-copy-link>Copy link</button>
       <button data-reader-copy-source>Copy with source</button>
       <button data-reader-listen hidden>Read aloud</button>
@@ -146,6 +163,7 @@ export const READER_PAGE = `
       <a href="/read/" data-reader-epub autofocus>Download as EPUB</a>
       <a href="/read/" data-reader-posts>Read the posts</a>
       <button data-reader-cite-open>Cite this chapter</button>
+      <button data-reader-menu-review>Review flashcards</button>
       <button data-reader-print>Print this chapter</button>
     </div>
     <dialog data-reader-cite>
@@ -154,7 +172,49 @@ export const READER_PAGE = `
     </dialog>
     <span data-reader-status></span>
     <template data-reader-math></template>
-  </div>`;
+  </div>
+  <dialog id="reader-card-dialog" data-reader-card-dialog>
+    <h2 data-reader-card-dialog-title>New flashcard</h2>
+    <button data-dialog-close>Close flashcard editor</button>
+    <form data-reader-card-form novalidate>
+      <p data-reader-card-context hidden></p>
+      <textarea name="front" data-reader-card-front></textarea>
+      <textarea name="back" data-reader-card-back></textarea>
+      <p role="alert" data-reader-card-error hidden></p>
+      <button type="submit" data-reader-card-save>Save card</button>
+      <button type="button" data-reader-card-swap>Swap front and back</button>
+      <button type="button" data-reader-card-delete hidden>Delete card</button>
+      <button type="button" data-dialog-close>Cancel</button>
+    </form>
+  </dialog>
+  <dialog id="reader-review-dialog" data-reader-review-dialog>
+    <button data-dialog-close>Close flashcard review</button>
+    <select data-reader-review-book><option value="">All books</option></select>
+    <p data-reader-review-progress></p>
+    <div data-reader-review-card hidden>
+      <p data-reader-review-meta></p>
+      <p data-reader-review-front></p>
+      <button type="button" data-reader-review-show>Show answer</button>
+      <div data-reader-review-answer hidden>
+        <p data-reader-review-back></p>
+        <button type="button" data-reader-rate="1">Again <span data-reader-rate-due="1"></span></button>
+        <button type="button" data-reader-rate="2">Hard <span data-reader-rate-due="2"></span></button>
+        <button type="button" data-reader-rate="3">Good <span data-reader-rate-due="3"></span></button>
+        <button type="button" data-reader-rate="4">Easy <span data-reader-rate-due="4"></span></button>
+      </div>
+      <button type="button" data-reader-review-edit>Edit card</button>
+      <button type="button" data-reader-review-export>Export for Anki</button>
+    </div>
+    <div data-reader-review-done hidden>
+      <p data-reader-review-done-title></p>
+      <p data-reader-review-done-detail></p>
+      <button type="button" data-reader-review-ahead hidden>Practice ahead</button>
+      <button type="button" data-reader-review-new hidden>New card</button>
+      <button type="button" data-reader-review-export-done hidden>Export for Anki</button>
+      <button type="button" data-dialog-close data-reader-review-done-close>Close</button>
+    </div>
+    <p role="status" data-reader-review-status></p>
+  </dialog>`;
 
 /** The parts of the page that a text stands in. */
 export const frameOf = () => ({

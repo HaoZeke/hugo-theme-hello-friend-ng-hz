@@ -100,6 +100,29 @@ for (const [width, height] of WINDOWS) {
     await look("search with a match", "#reader-search");
     await tab.press("Escape");
 
+    // Create a flashcard, then check the editor, review states, and notes panel with flashcards populated.
+    await tab.press("f");
+    await tab.until(isShown, "#reader-card-dialog");
+    await look("flashcard editor", "#reader-card-dialog");
+    await tab.click("[data-reader-card-front]");
+    await tab.type("Ring check prompt");
+    await tab.click("[data-reader-card-back]");
+    await tab.type("Ring check answer");
+    await tab.click("[data-reader-card-save]");
+    await tab.until(isClosed);
+
+    await tab.press("v");
+    await tab.until(isShown, "#reader-review-dialog");
+    await look("flashcard review front", "#reader-review-dialog");
+    await pressOn("[data-reader-review-show]");
+    await tab.until(isShown, "[data-reader-review-answer]");
+    await look("flashcard review answer", "#reader-review-dialog");
+    await tab.press("4");
+    await tab.until(isShown, "[data-reader-review-done]");
+    await look("flashcard review done", "#reader-review-dialog");
+    await tab.press("Escape");
+    await tab.until(isClosed);
+
     // Two bookmarks, in two chapters if there is a next one.
     await tab.press("b");
     await tab.press("n");

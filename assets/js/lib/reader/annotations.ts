@@ -6,6 +6,7 @@ import { lettersOf } from "../text.ts";
 import { uuidFor } from "../uuid.ts";
 import { decoded } from "./address.ts";
 import type { Book } from "./book.ts";
+import { type Flashcard, parseCards, serializeCards } from "./cards.ts";
 import {
   DEFAULT_COLOR,
   DEFAULT_COLOR_NAMES,
@@ -24,6 +25,8 @@ const CONTEXT = "https://www.w3.org/ns/epub-anno.jsonld";
 const PLACE = "hf:place";
 /** Custom names that the reader gave to the highlight colors. */
 const COLORS = "hf:colors";
+/** Flashcards and their FSRS-6 scheduling state for this book. */
+const CARDS = "hf:cards";
 
 export interface NotedText {
   book: Book;
@@ -47,6 +50,8 @@ export interface Notes {
   place: Point | undefined;
   /** Custom names for highlight colors stored in the file. */
   colors: Partial<Record<HighlightColor, string>>;
+  /** Flashcards stored in the file for this book. */
+  cards: Flashcard[];
 }
 
 /** Writes the marks of a book, and where the reader is. */
@@ -55,6 +60,7 @@ export function writeAnnotations(
   marks: readonly PlacedMark[],
   place: Point,
   colors: Partial<Record<HighlightColor, string>> = {},
+  cards: readonly Flashcard[] = [],
 ): Record<string, unknown> {
   const sourceOf = (chapter: number): string => encodeURI(book.chapters[chapter]?.file ?? "");
   const describePoint = ({ chapter, from }: Point): Selector[] =>
@@ -65,6 +71,7 @@ export function writeAnnotations(
     return placed.mark.kind === "page" ? describePoint(placed) : selectors.describe(placed);
   };
   const customColors = Object.keys(colors).length ? { [COLORS]: colors } : {};
+  const savedCards = cards.length ? { [CARDS]: serializeCards(cards) } : {};
 
   return {
     "@context": CONTEXT,
@@ -78,6 +85,7 @@ export function writeAnnotations(
     },
     [PLACE]: { source: sourceOf(place.chapter), selector: describePoint(place) },
     ...customColors,
+    ...savedCards,
     items: marks.map((placed) => {
       const { mark } = placed;
       const body =
@@ -100,7 +108,7 @@ export function writeAnnotations(
 }
 
 /** Reads what this reader or another program has written. Throws when it is something else. */
-export function readAnnotations({ book, texts, selectors }: NotedText, content: unknown): Notes {
+export function readAnnotations({ book, name, texts, selectors }: NotedText, content: unknown): Notes {
   if (!isRecord(content) || !Array.isArray(content.items)) throw new Error("The file has no annotations.");
   const about = isRecord(content.about) ? content.about : {};
   const title = textIn(about["dc:title"]);
@@ -156,6 +164,7 @@ export function readAnnotations({ book, texts, selectors }: NotedText, content: 
     marks: records(content.items).map(readMark),
     place: place && selectors.find(chapterAt(text(place.source)), records(place.selector), true),
     colors,
+    cards: parseCards(content[CARDS], name),
   };
 }
 

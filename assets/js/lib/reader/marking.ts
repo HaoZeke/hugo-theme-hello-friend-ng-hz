@@ -6,6 +6,8 @@ import { announce } from "../status.ts";
 import { writeAddress } from "./address.ts";
 import type { Point } from "./annotations.ts";
 import type { Book } from "./book.ts";
+import { keepCards } from "./cards.ts";
+import type { CardsDialogs } from "./cards-ui.ts";
 import { displayColor, HIGHLIGHT_COLORS, type HighlightColor, highlightName, keepColors } from "./colors.ts";
 import { colorParts } from "./highlight.ts";
 import { highlightAround, mountMarker } from "./marker.ts";
@@ -24,7 +26,7 @@ import {
 } from "./share.ts";
 import type { Stage } from "./stage.ts";
 import { blockAt, blockHere, standAt } from "./standing.ts";
-import type { Part } from "./text.ts";
+import { inOneLine, type Part } from "./text.ts";
 
 export interface OpenBook {
   book: Book;
@@ -34,6 +36,7 @@ export interface OpenBook {
   texts: readonly string[];
   shareAt(chapter: number, offset: number): number;
   stage: Pick<Stage, "chapter" | "flow">;
+  cardsDialogs: CardsDialogs;
 }
 
 export interface MarkingActions {
@@ -42,6 +45,8 @@ export interface MarkingActions {
   goTo(place: Point): void;
   /** Removes a "#notes=..." fragment once shared notes have been added or dismissed. */
   clearSharedHash(): void;
+  /** Pauses read-aloud before opening a flashcard dialog. */
+  pauseSpeaking?(): void;
 }
 
 export interface Marking {
@@ -55,6 +60,10 @@ export interface Marking {
   highlight(color?: HighlightColor): void;
   /** Writes a note for the selected words, or else for the page in view. */
   write(): void;
+  /** Opens the flashcard editor, prefilled from the selected words or current highlight when present. */
+  makeCard(): void;
+  /** Opens the FSRS-6 flashcard review dialog for this book. */
+  openReview(): void;
   /** Highlights a passage opened from a "#quote=..." link, or clears it when undefined. */
   showLinked(place: Place | undefined): void;
   /** Shows highlights and notes opened from a "#notes=..." link, separate from the reader's own. */
@@ -67,12 +76,13 @@ export interface Marking {
 
 export function mountMarking(
   frame: HTMLElement,
-  { book, name, texts, shareAt, stage }: OpenBook,
-  { openNotes, goTo, clearSharedHash }: MarkingActions,
+  { book, name, texts, shareAt, stage, cardsDialogs }: OpenBook,
+  { openNotes, goTo, clearSharedHash, pauseSpeaking }: MarkingActions,
 ): Marking {
   const button = partOf(frame, "bookmark");
   const status = partOf(frame, "status");
   const panel = partOf(frame, "notes");
+  const menu = frame.querySelector<HTMLElement>('[popovertarget="reader-menu"]') ?? undefined;
   const names = book.chapters.map((chapter) => chapter.name);
   const chapters = book.chapters.map((chapter) => ({
     title: chapter.title,
@@ -92,6 +102,9 @@ export function mountMarking(
     notes.update();
     color();
     follow();
+  });
+  const cards = keepCards(name, () => {
+    notes.update();
   });
   const placeOf = ({ chapter, from }: Point): string => percent(shareAt(chapter, from));
   const shareLink = async (): Promise<string> => {
@@ -142,21 +155,63 @@ export function mountMarking(
   const notes = mountNotes(
     panel,
     status,
-    { title: book.title, chapters, marks, colors },
-    { goTo, remove: (mark) => void remove([mark]), placeOf, shareLink, addShared, addAllShared, dismissShared },
+    { title: book.title, chapters, marks, colors, cards },
+    {
+      goTo,
+      remove: (mark) => void remove([mark]),
+      placeOf,
+      shareLink,
+      addShared,
+      addAllShared,
+      dismissShared,
+      makeCardFromMark(placed, opener) {
+        pauseSpeaking?.();
+        cardsDialogs.openCreate(
+          {
+            book: name,
+            chapter: placed.mark.chapter,
+            chapterTitle: chapters[placed.chapter]?.title,
+            quote: placed.quote,
+            front: placed.mark.note.trim(),
+            back: placed.quote,
+          },
+          opener,
+        );
+      },
+      newCard(opener) {
+        pauseSpeaking?.();
+        const { index } = stage.chapter();
+        cardsDialogs.openCreate({ book: name, chapter: names[index], chapterTitle: chapters[index]?.title }, opener);
+      },
+      reviewCards(opener) {
+        pauseSpeaking?.();
+        cardsDialogs.openReview(name, opener);
+      },
+      editCard(card, opener) {
+        pauseSpeaking?.();
+        cardsDialogs.openEdit(card, opener);
+      },
+      exportAnki() {
+        cardsDialogs.exportAnki(name);
+      },
+    },
   );
   mountNotesFile(
     panel,
-    { book, name, texts, marks, colors },
+    { book, name, texts, marks, colors, cards },
     { place: () => ({ chapter: stage.chapter().index, from: stage.flow().place() }), placeOf, goTo },
   );
   const marker = mountMarker(
     frame,
     { text: () => stage.chapter().text, highlights: () => marksHere("words"), colors },
-    { highlight, remove: removeSelected, write, copyLink, copySource, leave },
+    { highlight, remove: removeSelected, write, makeCard: () => makeCard(), copyLink, copySource, leave },
   );
   notes.update();
   button.addEventListener("click", bookmark);
+  partOf(frame, "menu-review").addEventListener("click", () => {
+    pauseSpeaking?.();
+    cardsDialogs.openReview("", menu);
+  });
 
   /** The marks of one kind in the chapter on the page. */
   function marksHere(kind: Mark["kind"]): PlacedMark[] {
@@ -298,6 +353,28 @@ export function mountMarking(
     openNotes(part && { chapter: index, from: part.from });
     notes.edit(mark);
   }
+  function makeCard(): void {
+    pauseSpeaking?.();
+    const { index } = stage.chapter();
+    const part = marker.part();
+    const existing = part && highlightAround(marksHere("words"), part);
+    const words = part ? inOneLine((texts[index] ?? "").slice(part.from, part.to)).trim() : "";
+    if (part) {
+      finish();
+      leave(part);
+    }
+    cardsDialogs.openCreate({
+      book: name,
+      chapter: names[index],
+      chapterTitle: chapters[index]?.title,
+      ...(words && { quote: words, back: words }),
+      front: existing?.mark.note.trim() ?? "",
+    });
+  }
+  function openReview(): void {
+    pauseSpeaking?.();
+    cardsDialogs.openReview(name);
+  }
 
   return {
     open() {
@@ -308,6 +385,8 @@ export function mountMarking(
     bookmark,
     highlight,
     write,
+    makeCard,
+    openReview,
     showLinked(place) {
       if (linked === place) return;
       linked = place;
