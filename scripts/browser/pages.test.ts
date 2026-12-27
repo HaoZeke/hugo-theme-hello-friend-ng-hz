@@ -143,6 +143,48 @@ test("the main pages and the latest posts have no text with entity codes or with
   }
 });
 
+/** Links that received the underline of a different destination. */
+const misplacedLinks = (theme: string): string[] => {
+  document.documentElement.dataset.theme = theme;
+  document.body.classList.toggle("dark-theme", theme === "dark");
+  const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  const content = document.querySelector(".post-content");
+  if (!canonical || !content) throw new Error("The post needs an address and a body");
+  const { host, hostname, href } = new URL(canonical.href);
+  const root = "https://" + host;
+  const sample = document.createElement("p");
+  content.append(sample);
+  const underline = (address: string): string => {
+    const link = document.createElement("a");
+    link.setAttribute("href", address);
+    link.textContent = address;
+    sample.append(link);
+    return getComputedStyle(link).textDecorationColor;
+  };
+  const local = underline("/posts/");
+  const away = underline("https://outside.invalid/");
+  if (local === away) throw new Error("Both destinations have the same underline");
+  const here = ["../", "#note", href, root, root + "#note", root + "?page=1", "//" + host + "/", root.toUpperCase() + "/"];
+  const elsewhere = [
+    "https://other." + host + "/",
+    root + ".invalid/",
+    "https://outside.invalid/?next=" + href,
+    "https://outside.invalid/" + hostname,
+    "//outside.invalid/",
+    "HTTP://OUTSIDE.INVALID/",
+  ];
+  const wrong = [...here.filter((url) => underline(url) !== local), ...elsewhere.filter((url) => underline(url) !== away)];
+  sample.remove();
+  return wrong;
+};
+
+test("the underline follows the destination even when a link contains this site's address", async (t) => {
+  const tab = await openTab(t);
+  await tab.reduceMotion();
+  await tab.go(post.link);
+  for (const theme of ["light", "dark"]) assert.deepEqual(await tab.run(misplacedLinks, theme), [], theme);
+});
+
 /** The words of the headings that have a link beside them. */
 const headingsWithLink = (): string[] =>
   [...document.querySelectorAll("main .heading-anchor")].map(({ previousElementSibling: heading }) =>
