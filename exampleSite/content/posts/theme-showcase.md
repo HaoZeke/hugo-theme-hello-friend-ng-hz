@@ -99,7 +99,7 @@ The stylesheet organizes design tokens, base typography, grid layout, and compon
 
 @layer components {
   .info-alert {
-    color: light-dark(#059, #c8e8ff);
+    color: light-dark(#00447b, #c8e8ff);
     background-color: light-dark(#bef, #142a3a);
     border: 1px solid color-mix(in oklch, currentColor 25%, transparent);
     border-inline-start-width: 4px;

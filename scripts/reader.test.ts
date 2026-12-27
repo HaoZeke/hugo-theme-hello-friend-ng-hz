@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
 import type { Progress } from "../assets/js/lib/reader/progress.ts";
-import type { TestChapter } from "./test-support/epub.ts";
+import { bookFiles, type TestChapter, zip } from "./test-support/epub.ts";
 import { click, expectElement, find, press, resize, settle, textsOf, type } from "./test-support/page.ts";
 import { frameOf, linesOf, openReader, PAGE } from "./test-support/reader.ts";
 import { type Browser, addWorker } from "./test-support/worker.ts";
@@ -49,6 +49,7 @@ async function goBack(): Promise<void> {
 test("without a book in the address, the page shows its shelf", async (t) => {
   const { requests } = await openReader(t, CHAPTERS, { query: "" });
   assert.equal(document.documentElement.dataset.reading, undefined);
+  assert.equal(document.documentElement.dataset.paper, undefined);
   assert.equal(find("[data-reader-unknown]").hidden, true);
   assert.deepEqual(requests, []);
 });
@@ -89,6 +90,43 @@ async function openWithWorker(t: TestContext, query: string, settings: string): 
   return browser;
 }
 const KEEPS_BOOKS = 'data-worker="/sw.js" data-list-page="/offline/" data-max-pages="60" data-keeps-books';
+
+test("the whole page has the colors that the reader has chosen, before the book has come", async (t) => {
+  const styles = `<style>
+      body { --bg-header: #fafafa; }
+      html[data-paper="sepia"] > body { --bg-header: #f3e9d5; }
+    </style>
+    <meta name="theme-color" content="#111">`;
+  const choices = `<input type="radio" name="paper" value="usual" checked>
+    <input type="radio" name="paper" value="sepia">`;
+  const paper = (): string | undefined => document.documentElement.dataset.paper;
+  const open = async (kept: string): Promise<string | undefined> => {
+    let before: string | undefined;
+    await openReader(t, CHAPTERS, {
+      prepare: () => {
+        document.head.insertAdjacentHTML("beforeend", styles);
+        find("[data-reader-form]").insertAdjacentHTML("beforeend", choices);
+        localStorage.setItem("hf-reader", JSON.stringify({ paper: kept }));
+      },
+      answer: () => {
+        before = paper();
+        return new Response(zip(bookFiles("Physics", CHAPTERS)));
+      },
+    });
+    return before;
+  };
+  const colorOfBars = (): string => find<HTMLMetaElement>('meta[name="theme-color"]').content;
+
+  assert.equal(await open("sepia"), "sepia");
+  assert.deepEqual([paper(), colorOfBars()], ["sepia", "#f3e9d5"]);
+  const usual = find<HTMLInputElement>('[name="paper"][value="usual"]');
+  usual.checked = true;
+  usual.dispatchEvent(new Event("input", { bubbles: true }));
+  assert.deepEqual([paper(), colorOfBars()], ["usual", "#fafafa"]);
+
+  await open("gone");
+  assert.deepEqual([paper(), colorOfBars()], ["usual", "#fafafa"], "colors that the site does not have");
+});
 
 test("the browser can keep an open book, with what has come of its file", async (t) => {
   const { visits, load } = await openWithWorker(t, "?book=physics&chapter=light#moon", KEEPS_BOOKS);

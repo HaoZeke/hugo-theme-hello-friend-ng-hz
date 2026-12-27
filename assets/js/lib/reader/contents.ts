@@ -50,7 +50,7 @@ export function mountContents(panel: HTMLElement, name: string, { chapters, cont
       marked?.removeAttribute("aria-current");
       link?.setAttribute("aria-current", "location");
       marked = link;
-      if (link && !panel.hidden) revealIn(box, link);
+      if (link && !panel.hidden) revealIn(panel, link);
     },
   };
 }

@@ -8,6 +8,7 @@
     color: var(--fg-secondary);
     border-block-start: 1px solid var(--border);
     padding-block-start: 1.5rem;
+    padding-inline-end: 4px; // Room for the ring around a link at the edge.
 
     @include out-of-view(auto 200px);
 
@@ -80,6 +81,20 @@
     &::before {
       content: "\2060";
     }
+  }
+
+  // A number stands above the line, so it is drawn after the text around it. The ring around a link or a formula that
+  // ends right before it, or around the number before it, is drawn over it.
+  :is(a, mjx-container):focus-visible {
+    &:has(+ :is(.footnote-tie, sup)),
+    :has(+ :is(.footnote-tie, sup)) > &:last-child {
+      position: relative;
+      z-index: 1;
+    }
+  }
+
+  .footnote-tie sup:focus-within {
+    z-index: 1;
   }
 
   .footnote-popover {

@@ -181,9 +181,7 @@
   }
 
   #comments {
-    inline-size: 100%;
-
-    @include out-of-view(auto 320px);
+    @include out-of-view(auto 320px, $over: 4px);
   }
 
   #ttech-comments,

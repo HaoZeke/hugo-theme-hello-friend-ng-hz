@@ -18,6 +18,19 @@ $boxes: ".code-block, blockquote, .alert, .sidenote";
 // would cut the number off. This upper padding has room for both. The margin above it is smaller by as much.
 $over-heading: 0.2em;
 
+// Accents on capitals are higher than a line in some fonts. So much of what reaches over a page can still be seen.
+$over-page: 0.65em;
+
+// The ring of the focus reaches so far over what has it. _main.scss draws the ring.
+$ring: 4px;
+
+// The same for the words in the last line of a page, whose box can be a little higher than the line.
+$under-page: calc($ring + 0.15em);
+
+// Behind the words that the search has found, in the text and in the list. The second one is for the current match.
+$match: #ffdf6b;
+$current-match: #ff9d3c;
+
 // An empty box over the start of what comes next, as high as js/lib/reader/headings.ts says.
 @mixin room-below {
   display: block;
@@ -47,6 +60,94 @@ $over-heading: 0.2em;
     :where(html[data-theme="auto"]) {
       @content;
     }
+  }
+}
+
+// Two fonts that a reader can choose. The first is made for eyes that see little, the second for readers with dyslexia.
+// Their files are in assets/fonts, and partials/head.html puts them beside this sheet. A browser loads only those that
+// the text on the page needs.
+@each $ending, $style in ("": normal, "-Italic": italic) {
+  @font-face {
+    font-family: "Atkinson Hyperlegible Next";
+    font-style: $style;
+    font-display: swap;
+    font-weight: 200 800;
+    src: url("fonts/hyperlegible/AtkinsonHyperlegibleNext#{$ending}.woff2") format("woff2");
+  }
+}
+
+@each $ending, $style, $weight in
+  ("Regular", normal, 400),
+  ("Italic", italic, 400),
+  ("Bold", normal, 700 800),
+  ("BoldItalic", italic, 700 800)
+{
+  @font-face {
+    font-family: "OpenDyslexic";
+    font-style: $style;
+    font-display: swap;
+    font-weight: $weight;
+    src: url("fonts/opendyslexic/OpenDyslexic-#{$ending}.woff2") format("woff2");
+    size-adjust: 90%; // Its small letters are as high as those of the other fonts then.
+  }
+}
+
+// Colors of the pages that a reader chooses. They hold for <body> as well, and stand outside of the layers. So they win
+// also where a site has colors of its own.
+@mixin paper($name) {
+  html[data-reading][data-paper="#{$name}"] {
+    &,
+    > body {
+      @content;
+    }
+  }
+}
+
+// In an open book, a text in one of these colors has a contrast of at least 7 to 1 with each of the backgrounds, in the
+// light and in the dark theme. Paper has its own colors, and so has a system that forces them on all pages.
+@media screen and (forced-colors: none) {
+  // The usual colors, with a little more contrast than on the other pages.
+  @layer tokens {
+    html[data-reading] {
+      --fg-secondary: light-dark(#4b4c55, #cecfd9);
+      --link: light-dark(#084e8c, #a4d5ff);
+      --link-external: light-dark(#692e98, #dec5ff);
+    }
+  }
+
+  @include paper("sepia") {
+    --bg: light-dark(#f8f0e0, #2a2118);
+    --bg-secondary: light-dark(#ece0c8, #3b3022);
+    --bg-header: light-dark(#f3e9d5, #251d15);
+    --bg-blockquote: light-dark(#f3e9d4, #33291e);
+    --highlight: light-dark(#f1e6cf, #342a1f);
+    --fg: light-dark(#38281a, #ecdcc1);
+    --fg-secondary: light-dark(#523e2a, #d3c09d);
+    --link: light-dark(#0a4479, #a3cfff);
+    --link-external: light-dark(#61268f, #dabfff);
+    --border: light-dark(#d9c8a9, #4f4231);
+    --border-control: light-dark(#85704f, #a08a68);
+    --border-blockquote: var(--border-control);
+
+    @media (prefers-contrast: more) {
+      --border: light-dark(#85704f, #a08a68);
+      --border-control: light-dark(#5a4530, #cdb995);
+    }
+  }
+
+  @include paper("contrast") {
+    --bg: light-dark(#fff, #000);
+    --bg-secondary: light-dark(#ededed, #1f1f1f);
+    --bg-header: light-dark(#fff, #000);
+    --bg-blockquote: light-dark(#fff, #000);
+    --highlight: light-dark(#ededed, #1f1f1f);
+    --fg: light-dark(#000, #fff);
+    --fg-secondary: light-dark(#1f1f1f, #e6e6e6);
+    --link: light-dark(#003a80, #9fd3ff);
+    --link-external: light-dark(#5a0f96, #dcc2ff);
+    --border: light-dark(#5a5a5a, #9a9a9a);
+    --border-control: light-dark(#000, #fff);
+    --border-blockquote: var(--border-control);
   }
 }
 
@@ -181,7 +282,8 @@ $over-heading: 0.2em;
     --reader-foot: 3.5rem;
 
     overflow-anchor: none; // js/lib/reader/flow.ts keeps the text in its place.
-    scroll-padding-block: var(--reader-bar) var(--reader-foot);
+    // What the browser scrolls to does not lie below them. On this element, Safari takes a "rem" for 16 pixels.
+    scroll-padding-block: 3.5em;
 
     body > a.screen-reader-text,
     .header,
@@ -256,6 +358,8 @@ $over-heading: 0.2em;
   @media (min-height: 30em) {
     html[data-reading]:has(.reader__voice:not([hidden])) {
       --reader-foot: 7rem;
+
+      scroll-padding-block-end: 7em;
     }
   }
 
@@ -292,6 +396,11 @@ $over-heading: 0.2em;
       color: color-mix(in oklch, var(--fg-secondary) 55%, transparent);
       background: transparent;
       cursor: default;
+    }
+
+    // The ring is drawn over the button beside it.
+    &:focus-visible {
+      z-index: 1;
     }
 
     &[aria-pressed="true"] .reader__icon {
@@ -362,6 +471,10 @@ $over-heading: 0.2em;
   }
 
   .reader__voice {
+    > :focus-visible {
+      z-index: 1;
+    }
+
     .reader__icon {
       fill: currentColor;
     }
@@ -427,8 +540,9 @@ $over-heading: 0.2em;
     background: var(--bg);
     border-inline-end: 1px solid var(--border);
     font: 0.9rem/1.45 var(--font-sans);
-    overflow: auto; // Only the notes need this, and only in a low window. Every list scrolls by itself.
+    overflow: auto; // Only a very low window needs this.
     overscroll-behavior: contain;
+    scroll-padding-block: 1.25rem; // Safari scrolls to the cursor in a field, which leaves the edge of the field out.
 
     // js/lib/reader/panels.ts has the same width.
     @media (max-width: 60em) {
@@ -441,15 +555,11 @@ $over-heading: 0.2em;
   }
 
   .reader__panel-head {
-    position: sticky;
-    inset-block-start: 0;
-    z-index: 2;
     display: flex;
     flex: none;
     align-items: center;
     justify-content: space-between;
     padding: 0.35rem 0.5rem 0.35rem 1rem;
-    background: inherit;
 
     h2 {
       margin: 0;
@@ -475,20 +585,43 @@ $over-heading: 0.2em;
     }
   }
 
+  // What scrolls below the head: a list, or all of it when a list has too little room to scroll by itself.
+  .reader__panel-body,
   .reader__entries,
   .reader__matches {
     flex: 1;
     min-block-size: 0;
-    margin: 0;
-    padding: 0.25rem 0.5rem 1rem; // The box cuts off what lies outside, such as the ring around a link.
     overflow: auto;
     overscroll-behavior: contain;
+    scroll-padding-block: 1rem;
+  }
+
+  .reader__panel-body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .reader__entries,
+  .reader__matches {
+    margin: 0;
+    padding: 0.25rem 0.5rem 1rem;
 
     :is(ol, li) {
       margin: 0;
       padding: 0;
       list-style: none;
     }
+  }
+
+  // The title of a chapter covers the start of the list, also when it has two lines.
+  .reader__matches {
+    scroll-padding-block-start: 3.5rem;
+  }
+
+  // The ring is inside of an entry. Around it, the entry beside it, the title above it or the edge of the panel would
+  // cover some of it.
+  :is(.reader__contents a, .reader__matches button, .reader__transfer summary, .reader__menu > *):focus-visible {
+    outline-offset: -2px;
   }
 
   .reader__contents {
@@ -527,7 +660,7 @@ $over-heading: 0.2em;
 
   .reader__query {
     flex: none;
-    padding-inline: 1rem;
+    padding: $ring 1rem 0; // The edge of what scrolls would cut off the ring of the field.
 
     input {
       inline-size: 100%;
@@ -582,10 +715,14 @@ $over-heading: 0.2em;
 
     mark {
       padding: 0 0.1em;
-      color: var(--fg);
-      background: color-mix(in oklch, var(--link) 25%, transparent);
+      color: #1b1b1b;
+      background: $match;
       border-radius: 2px;
       font-weight: 600;
+    }
+
+    &[aria-current] mark {
+      background: $current-match;
     }
   }
 
@@ -618,9 +755,30 @@ $over-heading: 0.2em;
     }
   }
 
-  // A part of the list is always there. When the window is too low for that, all of the panel scrolls.
+  // A part of the list is always there. When the window is too low for that, all of the notes scroll.
   .reader__marks:not(:empty) {
     min-block-size: 9rem;
+  }
+
+  // An entry of three lines, and the title of its chapter, have no room in a list of a low window.
+  @media not all and (min-height: 30em) {
+    .reader__matches {
+      flex: none;
+      overflow: visible;
+    }
+
+    .reader__group {
+      position: static;
+    }
+  }
+
+  // With very large letters, a window can be so low that the head of a panel has to scroll as well.
+  @media not all and (min-height: 20em) {
+    .reader__panel-body,
+    .reader__entries {
+      flex: none;
+      overflow: visible;
+    }
   }
 
   .reader__mark {
@@ -645,7 +803,7 @@ $over-heading: 0.2em;
     inline-size: calc(100% - 1rem);
     min-block-size: var(--touch-target);
     max-block-size: 16rem;
-    margin: 0.15rem 0.5rem 0.25rem;
+    margin: $ring 0.5rem;
     padding: 0.5rem 0.7rem;
     color: var(--fg);
     background: var(--bg);
@@ -694,6 +852,11 @@ $over-heading: 0.2em;
 
       &:hover {
         background: var(--highlight);
+      }
+
+      // The ring is drawn over the buttons beside it and below it.
+      &:focus-visible {
+        z-index: 1;
       }
     }
   }
@@ -757,12 +920,12 @@ $over-heading: 0.2em;
   // What the search has found is seen over both.
   @include colored("reader-match") {
     color: #1b1b1b;
-    background-color: #ffdf6b;
+    background-color: $match;
   }
 
   @include colored("reader-match-current") {
     color: #1b1b1b;
-    background-color: #ff9d3c;
+    background-color: $current-match;
   }
 
   // The options, and what else there is to do with a book
@@ -781,6 +944,7 @@ $over-heading: 0.2em;
     font: 0.9rem/1.4 var(--font-sans);
     overflow: auto;
     overscroll-behavior: contain;
+    scroll-padding-block: 0.5rem;
 
     button {
       min-block-size: var(--touch-target);
@@ -897,6 +1061,38 @@ $over-heading: 0.2em;
     }
   }
 
+  // More than three values stand in two rows: three in the first one, and two in the second.
+  .reader__choice--rows {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+
+    label {
+      grid-column: span 2;
+
+      &:nth-of-type(n + 4) {
+        grid-column: span 3;
+        margin-block-start: -1px;
+      }
+
+      &:first-of-type {
+        border-end-start-radius: 0;
+      }
+
+      &:nth-of-type(3) {
+        margin-inline-end: 0;
+        border-start-end-radius: var(--radius-sm);
+      }
+
+      &:nth-of-type(4) {
+        border-end-start-radius: var(--radius-sm);
+      }
+
+      &:last-of-type {
+        border-start-end-radius: 0;
+      }
+    }
+  }
+
   .reader__menu {
     inline-size: min(17rem, calc(100vw - 1rem));
     padding: 0.35rem;
@@ -936,6 +1132,11 @@ $over-heading: 0.2em;
     font: 0.9rem/1.45 var(--font-sans);
     overscroll-behavior: contain;
 
+    &[open] {
+      display: flex;
+      flex-direction: column;
+    }
+
     &::backdrop {
       background: rgb(15 17 21 / 62%);
     }
@@ -946,7 +1147,11 @@ $over-heading: 0.2em;
   }
 
   .reader__citation {
+    min-block-size: 0;
     padding: 0.9rem 1rem 1rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 1rem;
 
     .cite-this-page {
       margin: 0;
@@ -1029,6 +1234,14 @@ $over-heading: 0.2em;
       --reader-font: system-ui, sans-serif;
     }
 
+    &[data-font="hyperlegible"] {
+      --reader-font: "Atkinson Hyperlegible Next", var(--font-sans);
+    }
+
+    &[data-font="opendyslexic"] {
+      --reader-font: "OpenDyslexic", var(--font-sans);
+    }
+
     &[data-width="narrow"] {
       --reader-measure: 29em;
     }
@@ -1072,8 +1285,14 @@ $over-heading: 0.2em;
       }
     }
 
-    &[data-font="system"] .reader__text :is(h1, h2, h3, h4, h5, h6) {
-      font-family: inherit;
+    // Such a choice holds for all words of a chapter, also for its headings, captions and labels. Code keeps its font.
+    &:is([data-font="system"], [data-font="hyperlegible"], [data-font="opendyslexic"]) .reader__text {
+      --font-sans: var(--reader-font);
+      --font-serif: var(--reader-font);
+
+      :is(.footnote-ref, .footnote-popover__btn, .footnote-popover__head, .code-block__header) {
+        font-family: inherit;
+      }
     }
   }
 
@@ -1266,7 +1485,7 @@ $over-heading: 0.2em;
 
       .reader__stage {
         container: stage / size;
-        padding-block: clamp(0.75rem, 4dvh, 2.25rem) clamp(0.5rem, 3dvh, 1.5rem);
+        padding-block: max($over-page, clamp(0.75rem, 4dvh, 2.25rem)) clamp(0.5rem, 3dvh, 1.5rem);
       }
 
       // A finger that moves sideways turns the page.
@@ -1274,11 +1493,18 @@ $over-heading: 0.2em;
         touch-action: pan-y pinch-zoom;
       }
 
-      // The search of a browser moves only what a reader can scroll, so this is such a box, without
-      // its bar. It has no padding, since what stands there could be seen from the pages beside it.
+      // The search of a browser moves only what a reader can scroll, so this is such a box, without its bar. Its
+      // edges cut off what reaches over them, so it is a little larger than the text on every side. The pages beside
+      // this one are further away.
       .reader__view {
+        --reader-width: var(--reader-measure);
+
         position: relative;
-        block-size: 100%;
+        block-size: calc(100% + $over-page + $under-page);
+        max-inline-size: none;
+        margin-block-start: -$over-page;
+        margin-inline: calc(max(0px, (100% - var(--reader-width)) / 2) - $ring);
+        padding: $over-page $ring $under-page;
         overflow: auto hidden;
         scrollbar-width: none;
 
@@ -1306,7 +1532,7 @@ $over-heading: 0.2em;
       // Two pages side by side, as in an open book.
       @container stage (min-width: 58em) {
         .reader__view {
-          max-inline-size: calc(2 * var(--reader-measure) + 3.5em);
+          --reader-width: calc(2 * var(--reader-measure) + 3.5em);
         }
 
         .reader__text {
@@ -1629,12 +1855,35 @@ $over-heading: 0.2em;
     .reader__voice,
     .reader__line {
       gap: 0;
-      padding-inline: 0;
+      padding-inline: $ring;
+    }
+
+    .reader__voice select {
+      margin: 0;
+    }
+
+    .reader__speed + .reader__voices {
+      margin-inline-start: 2px;
     }
 
     // The slider below shows it too, and the line has no room for all three.
     .reader__place-page:not(:empty) ~ .reader__place-share {
       display: none;
+    }
+  }
+
+  // In a window of less than 320 pixels, such as a folded phone, these buttons get narrower, and the words
+  // below the text smaller.
+  @media not all and (min-width: 20em) {
+    .reader__bar .reader__tool,
+    .reader__voice button {
+      flex: 0 1 var(--touch-target);
+      min-inline-size: 2rem;
+    }
+
+    .reader__place {
+      gap: 0.5em;
+      font-size: 0.85em;
     }
   }
 
@@ -1650,8 +1899,9 @@ $over-heading: 0.2em;
       border-color: GrayText;
     }
 
-    :is(.reader__contents a, .reader__match)[aria-current] {
-      outline: 2px solid Highlight;
+    // The ring of the focus has no gaps.
+    :is(.reader__contents a, .reader__match)[aria-current]:not(:focus-visible) {
+      outline: 2px dashed Highlight;
       outline-offset: -2px;
     }
 

@@ -5,6 +5,7 @@
     accent-color: var(--link);
     scrollbar-color: var(--border-control) transparent;
     scrollbar-width: thin;
+    scroll-padding-block: 1.25em; // Safari scrolls to the cursor in a field, and takes a "rem" here for 16 px.
   }
 
   ::selection {
@@ -162,9 +163,19 @@
     block-size: 0;
   }
 
-  :where(a, button, summary, input, select, textarea, [tabindex]):focus-visible {
-    outline: 2px solid var(--focus-ring);
-    outline-offset: 2px;
+  // Browsers scroll just to the edge of what gets the focus, and to whole pixels. Its ring needs this much more.
+  :where(a, button, summary, input, select, textarea, [tabindex]) {
+    scroll-margin-block: 6px;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  // Of a part that scrolls by itself, Chrome brings only the text into view, and not the bar below it.
+  :where([tabindex]) {
+    scroll-margin-block-end: 1.25rem;
   }
 
   @supports (interpolate-size: allow-keywords) {

@@ -397,8 +397,12 @@ test("the search shows a word that a wide table hides", async (t) => {
   assert.equal(found, true, words);
 });
 
-/** The controls around the text that are not whole in the window, too small for a finger, or lie over another one. */
+/**
+ * The controls around the text that are not whole in the window, too small for a finger, or lie over another one. The
+ * narrowest phones have no room for buttons of the usual width, but a finger still finds them.
+ */
 const findMisplaced = (): string[] => {
+  const least = innerWidth < 320 ? 33.5 : 43.5;
   const controls = [...document.querySelectorAll(".reader__tool, .reader__voice :is(select, .reader__close)")];
   const tools = controls
     .filter((control) => control.checkVisibility())
@@ -411,7 +415,7 @@ const findMisplaced = (): string[] => {
   return tools
     .filter(({ box }, index) => {
       const isWhole = box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
-      const isLarge = Math.min(box.width, box.height) >= 43.5;
+      const isLarge = box.width >= least && box.height >= 43.5;
       return !isWhole || !isLarge || tools.slice(0, index).some((other) => isOver(box, other.box));
     })
     .map(({ name }) => name);
@@ -430,7 +434,7 @@ test("the controls around the text, and the line below it, have room in a window
   await openBook(tab, book.name);
   await tab.run(addVoices);
   for (const look of ["silent", "with a voice"]) {
-    for (const width of [1700, 1280, 1000, 844, 768, 480, 390, 360, 320]) {
+    for (const width of [1700, 1280, 1000, 844, 768, 480, 390, 360, 320, 280]) {
       await tab.resize(width, width === 844 ? 390 : 800); // A phone that lies on its side.
       await tab.run(settle);
       assert.deepEqual(await tab.run(findMisplaced), [], `${width} px, ${look}`);

@@ -95,6 +95,8 @@
 {{- if eq .Layout "reader" }}
   {{- $reader := resources.Get "scss/reader.scss" | css.Sass (merge $options (dict "targetPath" "reader.css")) | css.PostCSS (dict "use" "autoprefixer" "noMap" true) | resources.Minify | resources.Fingerprint }}
 <link rel="stylesheet" href="{{ $reader.RelPermalink }}" integrity="{{ $reader.Data.Integrity }}">
+  {{- /* The fonts that only a reader of the books can choose, with their licenses. No other site has these files. */}}
+  {{- range resources.Match "fonts/{hyperlegible,opendyslexic}/*" }}{{ .Publish }}{{ end }}
   {{- /* Not deferred, so that nobody sees the shelf before an open book. */}}
   {{- $readerInit := resources.Get "js/reader-init.ts" | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
 <script src="{{ $readerInit.RelPermalink }}" integrity="{{ $readerInit.Data.Integrity }}"></script>
