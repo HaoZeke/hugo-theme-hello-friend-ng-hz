@@ -266,6 +266,9 @@ other = "Next part, {{ .Title }}"
 [readBook]
 other = "Read"
 
+[readChapter]
+other = "Open in book reader"
+
 [readBooks]
 other = "Read as books"
 

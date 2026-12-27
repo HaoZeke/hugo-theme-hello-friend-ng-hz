@@ -9,6 +9,9 @@
       <nav class="series-position" aria-label="{{ i18n "seriesReadingOrder" (dict "Title" $termPlain) | default (printf "Reading order for %s" $termPlain) }}" data-pagefind-ignore>
         <a href="{{ $term.RelPermalink }}">{{ $term.Title | markdownify }}</a>
         <span>{{ i18n "seriesPartOf" (dict "Current" $partNum "Total" $partTotal) | default (printf "Part %d of %d" $partNum $partTotal) }}</span>
+        {{- with partial "reader-href.html" (dict "term" $term "page" $) }}
+          <a class="series-position__reader" href="{{ . }}">{{ i18n "readChapter" | default "Open in book reader" }}<span class="screen-reader-text">, {{ $termPlain }}, {{ i18n "seriesPartOf" (dict "Current" $partNum "Total" $partTotal) | default (printf "Part %d of %d" $partNum $partTotal) }}</span></a>
+        {{- end }}
         {{- if gt $i 0 }}
           {{- with index $parts (sub $i 1) }}
             {{- $prevTitle := .Title | markdownify | plainify | htmlUnescape -}}
