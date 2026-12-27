@@ -19,6 +19,10 @@ function followReader(contents: HTMLElement): void {
     if (heading) links.set(heading, link);
   }
   let marked: HTMLElement | undefined;
+  const showMark = (): void => {
+    // The table does not move away from a reader who goes through it with the keyboard.
+    if (marked && !contents.querySelector(":focus-visible")) revealIn(contents, marked);
+  };
 
   const update = (): void => {
     const heading = currentHeading([...links.keys()].filter(isShown));
@@ -27,7 +31,7 @@ function followReader(contents: HTMLElement): void {
     marked?.removeAttribute("aria-current");
     link?.setAttribute("aria-current", "location");
     marked = link;
-    if (link) revealIn(contents, link);
+    showMark();
   };
   update();
   document.addEventListener("scroll", update, { passive: true });
@@ -37,6 +41,9 @@ function followReader(contents: HTMLElement): void {
   // The mark can break a link into two lines, so it waits until the page has been measured.
   window.addEventListener("resize", update);
   new ResizeObserver(() => requestAnimationFrame(update)).observe(document.body);
+  contents.addEventListener("focusout", ({ relatedTarget }) => {
+    if (relatedTarget && !contents.contains(relatedTarget as Node)) showMark();
+  });
 }
 
 /** The first heading in the upper part of the window, or else the last one above it. */

@@ -188,9 +188,9 @@ export const lookAtRings = async (parts: string, look: Look = {}): Promise<Rings
     count += 1;
     const label = control.closest("label");
     const words = (control.getAttribute("aria-label") ?? (label ?? control).textContent ?? "").replace(/\s+/g, " ");
-    // A choice in a form has the ring around its label, and a plot that opens larger has it around its figure. The
-    // title of a fold in a book is underlined instead.
-    const around = [label, control.closest("figure"), control];
+    // A choice in a form has the ring around its label, a plot that opens larger has it around its figure, and a field
+    // can have it around its form. The title of a fold in a book is underlined instead.
+    const around = [label, control, control.closest("figure"), control.closest("form")];
     const ringed = around.find((part) => part && getComputedStyle(part).outlineStyle !== "none");
     const isUnderlined = control.matches("summary") && getComputedStyle(control).textDecorationLine === "underline";
     const flaws = ringed ? flawsOf(ringed) : isUnderlined ? [] : ["no ring"];

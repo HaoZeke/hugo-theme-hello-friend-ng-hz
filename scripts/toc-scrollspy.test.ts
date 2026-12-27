@@ -142,6 +142,21 @@ test("the table scrolls further when the styles say that its edges are covered",
   ]);
 });
 
+test("the table stays while the keyboard is in it, and shows the mark when the focus leaves it", async (t) => {
+  await openArticle(t);
+  const steps = followSteps(find("#toc"));
+  put(find('[href="#two"]'), () => ({ top: 400, bottom: 420 }));
+  const heading = find("#two");
+  heading.tabIndex = -1;
+
+  find('[href="#one"]').focus();
+  assert.equal(markedAt(990), "Two");
+  find('[href="#missing"]').focus();
+  assert.deepEqual(steps, []);
+  heading.focus();
+  assert.deepEqual(steps, [{ top: 120, behavior: "smooth" }]);
+});
+
 test("the table is open while the window is wide", async (t) => {
   const page = await openArticle(t);
   assert.equal(find<HTMLDetailsElement>("#toc").open, true);

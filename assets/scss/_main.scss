@@ -5,6 +5,7 @@
     accent-color: var(--link);
     scrollbar-color: var(--border-control) transparent;
     scrollbar-width: thin;
+    scroll-padding-block: 1.25em; // Safari scrolls to the cursor in a field, and takes a "rem" here for 16 px.
   }
 
   ::selection {

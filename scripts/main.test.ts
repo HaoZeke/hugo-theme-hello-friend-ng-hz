@@ -274,10 +274,16 @@ test("what gets the focus after a click has no ring until the next key, unless l
   first?.focus();
   assert.deepEqual(findQuiet(), []);
 
-  // The keyboard clicks a button as well.
+  // The keyboard clicks as well. Firefox counts such a click when it is on a link.
   next = second;
   click(button);
   assert.deepEqual(findQuiet(), []);
+  for (const [pointerType, quiet] of [["mouse", ["A"]], ["", []]] as const) {
+    next = first;
+    second?.focus();
+    button.dispatchEvent(new PointerEvent("click", { bubbles: true, detail: 1, pointerType }));
+    assert.deepEqual(findQuiet(), quiet, pointerType);
+  }
 
   for (const [kind, isQuiet] of [["range", true], ["search", false]] as const) {
     next = find(`[type=${kind}]`);
