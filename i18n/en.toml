@@ -622,6 +622,9 @@ other = "Copy link"
 [readerCopySource]
 other = "Copy with source"
 
+[readerLookup]
+other = "Look up"
+
 [readerNameColors]
 other = "Name the highlight colors"
 

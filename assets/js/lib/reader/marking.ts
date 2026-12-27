@@ -203,7 +203,12 @@ export function mountMarking(
   );
   const marker = mountMarker(
     frame,
-    { text: () => stage.chapter().text, highlights: () => marksHere("words"), colors },
+    {
+      text: () => stage.chapter().text,
+      highlights: () => marksHere("words"),
+      colors,
+      language: () => stage.chapter().article.getAttribute("lang") || book.language || document.documentElement.lang || "en",
+    },
     { highlight, remove: removeSelected, write, makeCard: () => makeCard(), copyLink, copySource, leave },
   );
   notes.update();

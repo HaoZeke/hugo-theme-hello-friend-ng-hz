@@ -3,6 +3,7 @@
 import { isPlainClick, updateAttribute } from "../dom.ts";
 import { type Colors, displayColor, HIGHLIGHT_COLORS, type HighlightColor } from "./colors.ts";
 import { isEscape } from "./keys.ts";
+import { wiktionaryUrl } from "./lookup.ts";
 import type { PlacedMark } from "./marks.ts";
 import { partOf } from "./parts.ts";
 import { type ChapterText, type Part, partIn, rangeOf } from "./text.ts";
@@ -18,6 +19,8 @@ export interface MarkedChapter {
   text(): ChapterText;
   highlights(): readonly PlacedMark[];
   colors: Colors;
+  /** BCP-47 language tag of the book or open chapter, used for Wiktionary links. */
+  language?(): string;
 }
 
 export interface MarkerActions {
@@ -52,13 +55,14 @@ export function highlightAround(highlights: readonly PlacedMark[], { from, to }:
 
 export function mountMarker(
   frame: HTMLElement,
-  { text, highlights, colors }: MarkedChapter,
+  { text, highlights, colors, language }: MarkedChapter,
   { highlight, remove: removeHighlight, write, makeCard, copyLink, copySource, leave }: MarkerActions,
 ): Marker {
   const buttons = partOf(frame, "marker");
   const add = partOf(buttons, "highlight");
   const remove = partOf(buttons, "remove");
   const note = partOf(buttons, "marked-note");
+  const lookup = partOf<HTMLAnchorElement>(buttons, "lookup");
   const swatches = HIGHLIGHT_COLORS.map((color) => {
     const button = buttons.querySelector<HTMLButtonElement>(`[data-reader-color="${color}"]`);
     if (!button) throw new Error(`The page has no data-reader-color="${color}".`);
@@ -115,7 +119,15 @@ export function mountMarker(
     const last = lines.at(-1);
     if (!first && words && buttons.contains(document.activeElement)) leave(words);
     buttons.hidden = !first;
-    if (!shown || !first || !last) return;
+    if (!shown || !first || !last) {
+      if (!shown) {
+        lookup.hidden = true;
+        lookup.removeAttribute("href");
+        lookup.removeAttribute("hreflang");
+        lookup.removeAttribute("aria-label");
+      }
+      return;
+    }
     const mark = highlightAround(highlights(), shown)?.mark;
     add.hidden = mark !== undefined;
     remove.hidden = mark === undefined;
@@ -129,6 +141,21 @@ export function mountMarker(
     }
     note.textContent = mark?.note.trim() ?? "";
     note.hidden = !note.textContent;
+    const entry = wiktionaryUrl(text().text.slice(shown.from, shown.to), language?.() || document.documentElement.lang);
+    if (entry) {
+      lookup.href = entry.href;
+      lookup.hreflang = entry.language;
+      lookup.target = "_blank";
+      lookup.rel = "noopener noreferrer";
+      lookup.setAttribute("aria-label", `Look up "${entry.word}" in Wiktionary`);
+      lookup.hidden = false;
+    } else {
+      if (document.activeElement === lookup) (add.hidden ? remove : add).focus();
+      lookup.hidden = true;
+      lookup.removeAttribute("href");
+      lookup.removeAttribute("hreflang");
+      lookup.removeAttribute("aria-label");
+    }
     place(first, last);
   };
   const show = (part: Part | undefined): void => {

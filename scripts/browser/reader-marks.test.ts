@@ -12,6 +12,8 @@ import {
   findChapter,
   findPlace,
   findWords,
+  focusBefore,
+  hasFocus,
   isShown,
   keepLetter,
   openBook,
@@ -21,6 +23,7 @@ import {
   settle,
   waitForBook,
 } from "./reader-page.ts";
+import { lookAtRings } from "./rings.ts";
 import { skip } from "./site.ts";
 
 /** Whether the buttons beside the selected words are whole in the window, and leave the words free. */
@@ -56,6 +59,95 @@ test("selected words can be highlighted, and have their color at the next visit"
     await openBook(tab, book.name);
     assert.deepEqual(await tab.run(findHighlights, "reader-mark"), wanted);
   }
+});
+
+/** One word in view, and the points of the window where it begins and ends. */
+const findSingleWord = (): { word: string; from: { x: number; y: number }; to: { x: number; y: number } } => {
+  const texts = document.createTreeWalker(
+    document.querySelector("[data-reader-text] .chapter-body") ?? document.body,
+    NodeFilter.SHOW_TEXT,
+  );
+  const range = document.createRange();
+  while (texts.nextNode()) {
+    const text = texts.currentNode as Text;
+    if (!text.parentElement?.matches("p, li, dd")) continue;
+    for (const { 0: word, index } of text.data.matchAll(/\b[A-Za-z]{5,}\b/g)) {
+      range.setStart(text, index);
+      range.setEnd(text, index + word.length);
+      const [box, ...others] = range.getClientRects();
+      if (!box || others.length || !window.isInView(range)) continue;
+      const y = (box.top + box.bottom) / 2;
+      return { word, from: { x: box.left + 1, y }, to: { x: box.right - 1, y } };
+    }
+  }
+  throw new Error("No single word stands in view");
+};
+
+test("one selected word shows a Wiktionary link in the book language without asking the network first", async (t) => {
+  const tab = await openTab(t);
+  const book = await findChapter(tab, ({ pages }) => pages > 3);
+  if (!book) return skip(t, "chapter of several pages");
+  await tab.press("ArrowRight");
+
+  const { word, from, to } = await tab.run(findSingleWord);
+  await tab.drag(from, to);
+  await tab.until(isShown, "[data-reader-marker]");
+  assert.equal(await tab.run(areButtonsFree), true);
+
+  const single = await tab.run(() => {
+    const link = document.querySelector<HTMLAnchorElement>("[data-reader-lookup]");
+    const articleLang = document.querySelector("[data-reader-text] article")?.getAttribute("lang") || document.documentElement.lang || "en";
+    const externalHits = performance
+      .getEntriesByType("resource")
+      .map((entry) => entry.name)
+      .filter((name) => name.includes("wiktionary.org"));
+    return {
+      shown: link?.checkVisibility() ?? false,
+      href: link?.getAttribute("href"),
+      hreflang: link?.getAttribute("hreflang"),
+      target: link?.getAttribute("target"),
+      rel: link?.getAttribute("rel"),
+      ariaLabel: link?.getAttribute("aria-label"),
+      articleLang,
+      externalHits,
+    };
+  });
+  const expectedLang = single.articleLang.toLowerCase().split(/[-_]/)[0] || "en";
+  assert.equal(single.shown, true);
+  assert.equal(
+    single.href,
+    `https://${expectedLang}.wiktionary.org/w/index.php?search=${encodeURIComponent(word)}&go=Go`,
+  );
+  assert.equal(single.hreflang, expectedLang);
+  assert.equal(single.target, "_blank");
+  assert.equal(single.rel, "noopener noreferrer");
+  assert.equal(single.ariaLabel, `Look up "${word}" in Wiktionary`);
+  assert.deepEqual(single.externalHits, []);
+
+  // Verify focus ring around the lookup link is whole when the single-word highlight is active.
+  await tab.click("[data-reader-highlight]");
+  await tab.drag(from, from);
+  await tab.until(isShown, "[data-reader-marker]");
+  assert.equal(await tab.run(isShown, "[data-reader-lookup]"), true);
+  await tab.run(focusBefore, "[data-reader-marker] button");
+  await tab.press("Tab");
+  assert.equal(await tab.run(hasFocus), true, "The Tab key does not lead to the buttons beside a highlight");
+  const rings = await tab.run(lookAtRings, "[data-reader-marker]", {
+    frames: ENGINE === "webkit" ? 3 : 1,
+    leavesParts: ENGINE === "firefox",
+  });
+  assert.ok(rings.count > 0);
+  assert.deepEqual(rings.flaws, []);
+  await tab.press("Escape");
+
+  // Multiple selected words hide the lookup link.
+  await selectWords(tab);
+  const multi = await tab.run(() => {
+    const link = document.querySelector<HTMLAnchorElement>("[data-reader-lookup]");
+    return { shown: link?.checkVisibility() ?? false, href: link?.getAttribute("href") };
+  });
+  assert.equal(multi.shown, false);
+  assert.equal(multi.href, null);
 });
 
 test("highlights in several colors can be recolored, renamed, filtered, and transferred", async (t) => {
