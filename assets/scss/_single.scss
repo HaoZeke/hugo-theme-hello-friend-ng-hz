@@ -134,10 +134,6 @@
     }
   }
 
-  .post-series-bottom {
-    @include out-of-view(auto 240px, $over: 4px);
-  }
-
   .pagination {
     min-inline-size: 0;
 
