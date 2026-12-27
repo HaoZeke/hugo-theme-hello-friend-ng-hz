@@ -347,6 +347,8 @@ title = "Your Name"
 - `homeSubtitle` renders as plain text beneath the `<h1>`.
 - `homeAddl` renders inline Markdown (through the theme's safe link render hook) below the social icon row.
 - `showLatestPost = true` displays a "Latest post" section pulling the most recent entry from the configured content sections with its publication date and any series links.
+  If several articles share a date and time, the first in the archive comes first on the home page and in the feeds.
+  For example, a series published in one instalment can start with "Part I" in all three places.
 - [`[params.hCard]`](features.md#the-card-of-the-home-page-paramshcard) says to services who the site is. Readers do not see it.
 
 ---

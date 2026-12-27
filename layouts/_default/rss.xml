@@ -20,11 +20,11 @@
 {{- /* How many of the latest entries have their full text. All of them, when it is 0. */}}
 {{- $fullTextItems := int (.Param "rss.fullTextItems" | default 0) }}
 {{- if or (eq $sortMode "lastmod") (eq $sortMode "bylastmod") }}
-{{- $pages = $pages.ByLastmod.Reverse }}
+{{- $pages = sort $pages "Lastmod" "desc" }}
 {{- else if or (eq $sortMode "date") (eq $sortMode "bydate") }}
-{{- $pages = $pages.ByDate.Reverse }}
+{{- $pages = sort $pages "Date" "desc" }}
 {{- else }}
-{{- $pages = $pages.ByPublishDate.Reverse }}
+{{- $pages = sort $pages "PublishDate" "desc" }}
 {{- end }}
 {{- $limit := .Site.Config.Services.RSS.Limit }}
 {{- if ge $limit 1 }}
