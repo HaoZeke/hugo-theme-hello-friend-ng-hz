@@ -429,27 +429,30 @@ const sayAll = async (): Promise<{ count: number; hidden: string[] }> => {
   return { count, hidden };
 };
 
-test("a voice reads every book to its end, and the page shows what it says", async (t) => {
-  if (!books.length) return skip(t, "book to read");
-  const listen = async (width: number, flow: "pages" | "scroll"): Promise<string[]> => {
-    const tab = await openTab(t, width);
-    await tab.go("/read/");
-    await tab.run((choices) => localStorage.setItem("hf-reader", choices), JSON.stringify({ flow }));
-    const findings: string[] = [];
-    for (const { name, title } of books) {
-      await openBook(tab, name);
-      await tab.run(addVoices);
-      const { count, hidden } = await tab.run(sayAll);
-      const { chapter, chapters } = await tab.run(findPlace);
-      if (chapter !== chapters || count <= chapters) hidden.push(`the end is chapter ${chapter} after ${count} sentences`);
-      findings.push(...hidden.map((words) => `${width} px, ${flow}, ${title}: ${words}`));
-      t.diagnostic(`${width} px, ${flow}, ${title}: ${count} sentences`);
-    }
-    return findings;
-  };
-  const findings = await Promise.all([listen(1280, "pages"), listen(390, "pages"), listen(390, "scroll")]);
-  assert.deepEqual(findings.flat(), []);
-});
+if (!books.length) {
+  test("a voice reads every book to its end, and the page shows what it says", (t) => skip(t, "book to read"));
+} else {
+  for (const { name, title } of books) {
+    test(`a voice reads "${title}" to its end, and the page shows what it says`, async (t) => {
+      const listen = async (width: number, flow: "pages" | "scroll"): Promise<string[]> => {
+        const tab = await openTab(t, width);
+        await tab.go("/read/");
+        await tab.run((choices) => localStorage.setItem("hf-reader", choices), JSON.stringify({ flow }));
+        await openBook(tab, name);
+        await tab.run(addVoices);
+        const { count, hidden } = await tab.run(sayAll);
+        const { chapter, chapters } = await tab.run(findPlace);
+        if (chapter !== chapters || count <= chapters) {
+          hidden.push(`the end is chapter ${chapter} after ${count} sentences`);
+        }
+        t.diagnostic(`${width} px, ${flow}, ${title}: ${count} sentences`);
+        return hidden.map((words) => `${width} px, ${flow}, ${title}: ${words}`);
+      };
+      const findings = await Promise.all([listen(1280, "pages"), listen(390, "pages"), listen(390, "scroll")]);
+      assert.deepEqual(findings.flat(), []);
+    });
+  }
+}
 
 test("on a phone, the menu opens the controls of the voice, and the sentence stays in view above them", async (t) => {
   const [book] = books;
