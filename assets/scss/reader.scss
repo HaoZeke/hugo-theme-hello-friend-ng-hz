@@ -1872,6 +1872,21 @@ $current-match: #ff9d3c;
     }
   }
 
+  // In a window of less than 320 pixels, such as a folded phone, these buttons get narrower, and the words
+  // below the text smaller.
+  @media not all and (min-width: 20em) {
+    .reader__bar .reader__tool,
+    .reader__voice button {
+      flex: 0 1 var(--touch-target);
+      min-inline-size: 2rem;
+    }
+
+    .reader__place {
+      gap: 0.5em;
+      font-size: 0.85em;
+    }
+  }
+
   @media (forced-colors: active) {
     .reader__tool,
     .reader__close,
