@@ -36,6 +36,8 @@ export interface Speaking {
   /** Lets the voice speak from the page in view or from the selected words, or lets it pause. */
   toggle(): void;
   pause(): void;
+  /** Whether the voice is actively speaking right now. */
+  isActive(): boolean;
   /** The text in view has moved. */
   follow(): void;
   /** The reader has gone to another place in the book. */
@@ -265,6 +267,7 @@ export function mountSpeaking(
   return {
     toggle,
     pause,
+    isActive: () => isSpeaking,
     follow() {
       if (isOwnMove || !isSpeaking || isCovered()) return; // The options can change the pages.
       const flow = stage.flow();

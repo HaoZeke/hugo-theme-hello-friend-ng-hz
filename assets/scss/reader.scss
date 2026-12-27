@@ -383,7 +383,12 @@ $highlight-colors: (
     border-block-start: 1px solid var(--border);
   }
 
-  .reader__voice,
+  .reader__voice {
+    flex: 0 0 3.5rem;
+    justify-content: center;
+    min-block-size: 0;
+  }
+
   .reader__line {
     flex: 1;
     justify-content: center;
@@ -401,6 +406,10 @@ $highlight-colors: (
   }
 
   @media not all and (min-height: 30em) {
+    .reader__voice {
+      flex: 1;
+    }
+
     .reader__voice:not([hidden]) + .reader__line {
       display: none;
     }
@@ -496,6 +505,12 @@ $highlight-colors: (
 
   // The title of a chapter stands here while the reader moves the slider.
   .reader__place-chapter {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .reader__place-time {
+    min-inline-size: 0;
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -2381,6 +2396,34 @@ $highlight-colors: (
   @media not all and (max-width: 40em) {
     .reader__menu .reader__opener {
       display: none;
+    }
+  }
+
+  @media (max-width: 52em) {
+    html[data-reading] {
+      --reader-foot: 4.75rem;
+
+      scroll-padding-block-end: 4.75em;
+    }
+
+    .reader__place {
+      flex-wrap: wrap;
+      row-gap: 0.15em;
+    }
+
+    .reader__place-time {
+      flex: 1 0 100%;
+      order: 4;
+      font-size: 0.88em;
+      text-align: center;
+    }
+  }
+
+  @media (max-width: 52em) and (min-height: 30em) {
+    html[data-reading]:has(.reader__voice:not([hidden])) {
+      --reader-foot: 8.25rem;
+
+      scroll-padding-block-end: 8.25em;
     }
   }
 
