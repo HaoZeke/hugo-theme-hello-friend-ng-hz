@@ -5,11 +5,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setTimeout as pause } from "node:timers/promises";
 import {
+  NUMBER,
   expectNoProblems,
   findChapter,
   findCommonWord,
   findPlace,
   findWords,
+  focusBefore,
+  focusButton,
+  hasFocus,
+  isThere,
   openTab,
   selectWords,
   settle,
@@ -208,8 +213,6 @@ const findNextLink = (): boolean => {
   return next?.localName === "a" && window.isInView(next);
 };
 
-const hasFocus = (): boolean => window.found !== undefined && document.activeElement === window.found;
-
 test("the Tab key goes on from the page in view", async (t) => {
   const tab = await openTab(t);
   const countLinks = (): number => document.querySelectorAll("[data-reader-text] article a[href]").length;
@@ -280,16 +283,6 @@ test("the focus comes back to its place in the text from a panel, a menu and a d
   }
 });
 
-const NUMBER = "[data-reader-text] article .footnote-popover__btn";
-const isThere = (selector: string): boolean => document.querySelector(selector) !== null;
-
-/** Gives the focus to a button, and keeps it for hasFocus(). */
-const focusButton = (selector: string): void => {
-  const button = document.querySelector<HTMLElement>(selector);
-  button?.focus();
-  window.found = button ?? undefined;
-};
-
 test("the focus comes back from what opens over a menu or a footnote", async (t) => {
   const tab = await openTab(t);
   if (!(await findChapter(tab, () => tab.run(isThere, NUMBER)))) return skip(t, "chapter with a footnote");
@@ -316,15 +309,6 @@ test("the focus comes back from what opens over a menu or a footnote", async (t)
   await tab.press("Escape");
   await tab.until(hasFocus);
 });
-
-/** Gives the focus to what stands before a button, so that the Tab key leads to it, and keeps it for hasFocus(). */
-const focusBefore = (selector: string): void => {
-  const parts = [...document.querySelectorAll<HTMLElement>('a[href], button:enabled, summary, [tabindex="0"]')];
-  const seen = parts.filter((part) => part.checkVisibility());
-  const index = seen.findIndex((part) => part.matches(selector));
-  seen[index - 1]?.focus();
-  window.found = seen[index];
-};
 
 test("what opens has the ring of the focus after a key, and not after a click", async (t) => {
   const tab = await openTab(t);

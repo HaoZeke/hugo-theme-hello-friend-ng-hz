@@ -88,7 +88,7 @@ export function mountSearch(panel: HTMLElement, { chapters }: Book, texts: reado
     current = at;
     const button = buttons[at];
     button?.setAttribute("aria-current", "true");
-    if (button) revealIn(list, button);
+    if (button) revealIn(panel, button);
     reader.goTo(match, isFirst);
     color();
     count();

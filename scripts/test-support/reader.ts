@@ -235,7 +235,9 @@ export function setInLines(step = PAGE.width, panelsTakeRoom = false): () => str
       if (this === foot) return { top: BAR + PAGE.lines * LINE };
       if (this === view) return { left: 0, width: PAGE.width };
       if (this.matches("[data-reader-marker]")) return MARKER;
-      return boxesOf(this)[0] ?? { left: 0, right: 0, width: 0, top: 0, bottom: 0, height: 0 };
+      // The box of the text is as wide as a page, also when it has no words.
+      const width = this === box ? PAGE.width : 0;
+      return boxesOf(this)[0] ?? { left: 0, right: width, width, top: 0, bottom: 0, height: 0 };
     },
   });
 

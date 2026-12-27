@@ -49,16 +49,27 @@ export function scrollBehavior(): ScrollBehavior {
   return matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
 }
 
-/** What stays free above and below an element that a box scrolls to. */
+/** What stays free above and below an element that a box scrolls to, unless the styles of the box say it. */
 const SPACE = 16;
 
-/** Scrolls a box, and not the page around it, until an element is well inside it. */
-export function revealIn(box: Element, element: Element): void {
-  const { top, bottom } = element.getBoundingClientRect();
-  const { top: start, bottom: end } = box.getBoundingClientRect();
-  const above = top - SPACE - start;
-  const distance = above < 0 ? above : Math.max(bottom + SPACE - end, 0);
-  if (distance) box.scrollBy({ top: distance, behavior: scrollBehavior() });
+/** Scrolls the boxes around an element, up to this one, until it is well inside them. The page stays where it is. */
+export function revealIn(outer: Element, element: Element): void {
+  let { top, bottom } = element.getBoundingClientRect();
+  for (let box = element.parentElement; box && outer.contains(box); box = box.parentElement) {
+    const { overflowY, scrollPaddingTop, scrollPaddingBottom } = getComputedStyle(box);
+    if (overflowY === "visible") continue;
+    const { top: start, bottom: end } = box.getBoundingClientRect();
+    const above = top - (Number.parseFloat(scrollPaddingTop) || SPACE) - start;
+    const below = bottom + (Number.parseFloat(scrollPaddingBottom) || SPACE) - end;
+    const wanted = above < 0 ? above : Math.max(below, 0);
+    // A box stops at its ends. The one around it goes the rest of the way.
+    const { scrollTop, scrollHeight, clientHeight } = box;
+    const distance = Math.max(-scrollTop, Math.min(wanted, scrollHeight - clientHeight - scrollTop));
+    if (!distance) continue;
+    box.scrollBy({ top: distance, behavior: scrollBehavior() });
+    top -= distance;
+    bottom -= distance;
+  }
 }
 
 /** Adds a child element. The text is set as text, never as markup. */

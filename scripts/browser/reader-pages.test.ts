@@ -55,15 +55,15 @@ const LOOKS: Look[] = [
  * a column, and the number of the last page that has something.
  */
 const lookAtPages = (): { cut: string[]; alone: string[]; last: number } => {
-  const view = document.querySelector("[data-reader-view]");
   const text = document.querySelector("[data-reader-text]");
-  if (!view || !text) throw new Error("No book is open");
-  const page = view.getBoundingClientRect();
+  const view = document.querySelector("[data-reader-view]")?.getBoundingClientRect();
+  if (!text || !view) throw new Error("No book is open");
+  const page = text.getBoundingClientRect(); // The first page of the chapter, wherever the view is.
   const { columnCount, columnGap } = getComputedStyle(text);
   const columns = Number.parseInt(columnCount, 10);
   const gap = Number.parseFloat(columnGap);
   const step = window.pageStep() / columns; // From one column to the next one.
-  const leftOf = (box: DOMRect): number => box.left - page.left + view.scrollLeft;
+  const leftOf = (box: DOMRect): number => box.left - page.left;
   const columnOf = (box: DOMRect): number => Math.floor((leftOf(box) + 1) / step);
 
   const cut: string[] = [];
@@ -74,11 +74,11 @@ const lookAtPages = (): { cut: string[]; alone: string[]; last: number } => {
     last = Math.max(last, Math.floor(column / columns) + 1);
     const over = {
       right: leftOf(box) + box.width - ((column + 1) * step - gap),
-      top: page.top - box.top,
+      top: view.top - box.top, // Above the text is some room for letters that are higher than their line.
       bottom: box.bottom - page.bottom,
     };
-    // The letters of some fonts are a little higher than their line.
-    const isWhole = over.right < 1 && Math.max(over.top, over.bottom) < 1 + box.height / 10;
+    // The box of a word can be a little higher than its line, with nothing of a letter at its lower edge.
+    const isWhole = over.right < 1 && over.top < 1 && over.bottom < 1 + box.height / 10;
     const sides = Object.entries(over).map(([side, pixels]) => `${side} ${pixels.toFixed(1)}`);
     if (!isWhole) cut.push(`${name} (${sides.join(", ")})`);
   };
@@ -609,7 +609,7 @@ test("the title of a fold stays in view when it moves because the reader opens o
   const putAtEnd = (index: number): string => {
     const title = document.querySelectorAll<HTMLElement>("[data-reader-text] summary")[index];
     const fold = title?.closest("details");
-    const page = document.querySelector("[data-reader-view]")?.getBoundingClientRect();
+    const page = document.querySelector("[data-reader-text]")?.getBoundingClientRect();
     if (!title || !fold || !page) throw new Error("The chapter has no such fold");
     // The empty element that keeps the start of a note in one column stays right before the note.
     const room = fold.previousElementSibling;

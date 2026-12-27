@@ -199,6 +199,17 @@
       overflow-y: hidden;
     }
 
+    // The box around a wide formula would cut off a ring that reaches over it.
+    mjx-container[display="true"],
+    :is(mjx-container, .katex).is-wide {
+      outline-offset: -2px;
+    }
+
+    // Safari scrolls to the first letter of a formula in a line, which can be a good deal lower than the ring.
+    mjx-container:not([display="true"]) {
+      scroll-margin-block: 1em;
+    }
+
     // MathJax hides a MathML copy in each formula, for screen readers. The copy can be larger
     // than the formula, which would then scroll to nothing. This cuts it to the formula's size.
     mjx-assistive-mml {
