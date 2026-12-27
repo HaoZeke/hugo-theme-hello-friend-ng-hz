@@ -1,3 +1,4 @@
+@use "sass:string";
 @use "config" as *;
 
 @layer base {
@@ -273,13 +274,26 @@
       text-decoration-skip-ink: auto;
     }
 
-    @if $site-url != "" {
-      :where(a[href^="http"]:not(.heading-anchor, [href*="#{$site-url}"]):not(:has(img))) {
-        text-decoration-color: var(--link-external-border);
-      }
-    } @else {
-      :where(a[href^="http"]:not(.heading-anchor):not(:has(img))) {
-        text-decoration-color: var(--link-external-border);
+    :where(a:is([href^="https://" i], [href^="http://" i], [href^="//"]):not(.heading-anchor):not(:has(img))) {
+      text-decoration-color: var(--link-external-border);
+    }
+
+    // Accept a host or a full base URL. A hostname in a query or a longer hostname belongs to another link.
+    $root: $site-url;
+    $separator: string.index($root, "//");
+    @if $separator {
+      $root: string.slice($root, $separator + 2);
+    }
+    @if string.slice($root, -1) == "/" {
+      $root: string.slice($root, 1, -2);
+    }
+
+    @if $root != "" {
+      @each $scheme in "https://", "http://", "//" {
+        $base: "#{$scheme}#{$root}";
+        :where(a:is([href="#{$base}" i], [href^="#{$base}/" i], [href^="#{$base}?" i], [href^="#{$base}#" i]):not(.heading-anchor):not(:has(img))) {
+          text-decoration-color: var(--link-border);
+        }
       }
     }
 
