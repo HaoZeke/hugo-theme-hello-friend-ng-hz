@@ -57,8 +57,27 @@ export const READER_PAGE = `
           <p data-reader-filed></p>
           <button data-reader-there hidden></button>
         </details>
+        <details>
+          <summary>Name the highlight colors</summary>
+          <label>Green <input type="text" maxlength="40" data-reader-color-name="green"></label>
+          <label>Yellow <input type="text" maxlength="40" data-reader-color-name="yellow"></label>
+          <label>Blue <input type="text" maxlength="40" data-reader-color-name="blue"></label>
+          <label>Pink <input type="text" maxlength="40" data-reader-color-name="pink"></label>
+        </details>
+        <div data-reader-filter-bar hidden>
+          <label for="reader-notes-filter">Show</label>
+          <select id="reader-notes-filter" data-reader-filter>
+            <option value="all">All</option>
+            <option value="green">Green</option>
+            <option value="yellow">Yellow</option>
+            <option value="blue">Blue</option>
+            <option value="pink">Pink</option>
+            <option value="page">Bookmarks</option>
+          </select>
+        </div>
+        <p data-reader-filter-empty hidden>No marks in this view.</p>
         <ol data-reader-marks></ol>
-        <button data-reader-copy hidden>Copy all as Markdown</button>
+        <button data-reader-copy data-label-all="Copy all as Markdown" data-label-shown="Copy shown as Markdown" hidden>Copy all as Markdown</button>
       </aside>
       <div data-reader-stage>
         <div tabindex="-1" data-reader-view>
@@ -91,6 +110,12 @@ export const READER_PAGE = `
     </div>
     <div data-reader-marker hidden>
       <p data-reader-marked-note hidden></p>
+      <div role="group" aria-label="Highlight color">
+        <button data-reader-color="green" aria-pressed="false"><span class="screen-reader-text">Green</span></button>
+        <button data-reader-color="yellow" aria-pressed="false"><span class="screen-reader-text">Yellow</span></button>
+        <button data-reader-color="blue" aria-pressed="false"><span class="screen-reader-text">Blue</span></button>
+        <button data-reader-color="pink" aria-pressed="false"><span class="screen-reader-text">Pink</span></button>
+      </div>
       <button data-reader-highlight>Highlight</button>
       <button data-reader-remove hidden>Remove the highlight</button>
       <button data-reader-write>Note</button>

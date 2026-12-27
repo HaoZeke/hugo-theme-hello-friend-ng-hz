@@ -229,7 +229,10 @@ for (const width of WIDTHS) {
     const panels = { c: "the contents", "/": "the search", m: "the notes", o: "the options" } as const;
     for (const key of ["c", "/", "m", "o"] as const) {
       await tab.press(key);
-      if (key === "m") await tab.click(".reader__transfer summary");
+      if (key === "m") {
+        await tab.click(".reader__transfer summary");
+        await tab.click(".reader__color-names summary");
+      }
       found.push(...(await look(tab, panels[key])));
       await tab.press("Escape");
     }

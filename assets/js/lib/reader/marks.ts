@@ -5,6 +5,7 @@ import { records, text } from "../json.ts";
 import { onPreferenceChange, readRecord, savePreference } from "../preference.ts";
 import { clip } from "../text.ts";
 import { uuidFor } from "../uuid.ts";
+import { DEFAULT_COLOR, type HighlightColor, normalizeColor } from "./colors.ts";
 import { placeIn, wordsAt } from "./progress.ts";
 import { inOneLine, type Part } from "./text.ts";
 
@@ -17,7 +18,7 @@ export interface Mark {
   at: number;
   /** The name that it had in a file. A mark that was made here gets one when it goes into a file. */
   id?: string | undefined;
-  /** When its note was written last, in milliseconds. */
+  /** When its note or color was changed last, in milliseconds. */
   changed?: number | undefined;
   kind: "words" | "page";
   /** What the address calls the chapter. */
@@ -26,6 +27,8 @@ export interface Mark {
   offset: number;
   words: string;
   note: string;
+  /** The highlight color name. Absent on bookmarks and on highlights kept before colors existed. */
+  color?: string | undefined;
 }
 
 /** A mark with its place in the book as it is now. */
@@ -43,9 +46,10 @@ export interface Marks {
   /** All marks in the order of the book. */
   list(): readonly PlacedMark[];
   /** Highlights a part of a chapter. Highlights that are in it already become a part of the new one. */
-  highlight(chapter: number, part: Part): Mark;
+  highlight(chapter: number, part: Part, color?: HighlightColor): Mark;
   bookmark(chapter: number, offset: number): Mark;
   write(mark: Mark, note: string): void;
+  recolor(mark: Mark, color: HighlightColor): void;
   remove(gone: readonly Mark[]): void;
   /** Adds the marks of a file, and says what has come of it. */
   merge(others: readonly Mark[]): Merged;
@@ -136,19 +140,21 @@ export function keepMarks(
 
   return {
     list: () => placed,
-    highlight(chapter, { from, to }) {
+    highlight(chapter, { from, to }, color) {
       read();
       const old = placed.filter(
         (each) => each.mark.kind === "words" && each.isThere && each.chapter === chapter && each.from < to && each.to > from,
       );
       const offset = Math.min(from, ...old.map((each) => each.from));
       const end = Math.max(to, ...old.map((each) => each.to));
+      const keptColor = color ?? old[0]?.mark.color;
       return add(without(old.map(({ mark }) => mark)), {
         kind: "words",
         chapter: names[chapter] ?? "",
         offset,
         words: (flatTexts[chapter] ?? "").slice(offset, end),
         note: old.map(({ mark }) => mark.note.trim()).filter(Boolean).join("\n\n"),
+        ...(keptColor && { color: keptColor }),
       });
     },
     bookmark(chapter, offset) {
@@ -156,6 +162,7 @@ export function keepMarks(
       return add(without([]), { kind: "page", chapter: names[chapter] ?? "", offset, words, note: "" });
     },
     write: (mark, note) => save([...without([mark]), { ...mark, note, changed: now() }]),
+    recolor: (mark, color) => save([...without([mark]), { ...mark, color, changed: now() }]),
     remove: (gone) => save(without(gone)),
     merge(others) {
       read();
@@ -167,8 +174,19 @@ export function keepMarks(
         const id = idOf(book, other);
         const same = all.get(id);
         if (same) {
-          if (!hasNewerNote(other, same.mark)) continue;
-          all.set(id, { ...same, mark: { ...same.mark, note: other.note, changed: other.changed } });
+          const noteUpdates = hasNewerNote(other, same.mark);
+          const colorUpdates = hasNewerColor(other, same.mark);
+          if (!noteUpdates && !colorUpdates) continue;
+          const changed = Math.max(same.mark.changed ?? 0, other.changed ?? 0) || undefined;
+          all.set(id, {
+            ...same,
+            mark: {
+              ...same.mark,
+              ...(noteUpdates && { note: other.note }),
+              ...(colorUpdates && other.color && { color: other.color }),
+              changed,
+            },
+          });
           count.changed += 1;
           continue;
         }
@@ -202,14 +220,23 @@ function hasNewerNote(one: Mark, other: Mark): boolean {
   return one.note.trim() !== "" && one.note !== other.note && (isLater || !other.note.trim());
 }
 
+/** Whether the color of the first version of a mark takes the place of the other one. */
+function hasNewerColor(one: Mark, other: Mark): boolean {
+  if (!one.color || one.color === (other.color ?? DEFAULT_COLOR)) return false;
+  const isLater = (one.changed ?? one.at) > (other.changed ?? other.at);
+  return isLater || !other.color;
+}
+
 /** Whether nothing is lost when only the first of two marks stays. */
 function covers(one: PlacedMark, other: PlacedMark): boolean {
   const isAround = one.chapter === other.chapter && one.from <= other.from && one.to >= other.to;
   const isSameKind = one.mark.kind === other.mark.kind && one.isThere && other.isThere;
-  return isSameKind && isAround && one.mark.note.includes(other.mark.note.trim());
+  const isSameColor = (one.mark.color ?? DEFAULT_COLOR) === (other.mark.color ?? DEFAULT_COLOR);
+  return isSameKind && isAround && isSameColor && one.mark.note.includes(other.mark.note.trim());
 }
 
-function asMark({ at, id, changed, kind, chapter, offset, words, note }: Record<string, unknown>): Mark {
+function asMark({ at, id, changed, kind, chapter, offset, words, note, color }: Record<string, unknown>): Mark {
+  const keptColor = normalizeColor(color);
   return {
     at: Number(at) || 0,
     id: text(id) || undefined,
@@ -219,5 +246,6 @@ function asMark({ at, id, changed, kind, chapter, offset, words, note }: Record<
     offset: Number(offset) || 0,
     words: text(words),
     note: text(note),
+    ...(keptColor && { color: keptColor }),
   };
 }

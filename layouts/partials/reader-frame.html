@@ -68,8 +68,38 @@
           <p class="reader__hint" role="status" data-reader-filed></p>
           <button type="button" class="reader__copy" data-reader-there hidden></button>
         </details>
+        <details class="reader__transfer reader__color-names">
+          <summary>{{ i18n "readerNameColors" | default "Name the highlight colors" }}</summary>
+          <div class="reader__color-fields">
+            {{- range slice
+              (dict "id" "green" "key" "readerColorGreen" "fallback" "Green")
+              (dict "id" "yellow" "key" "readerColorYellow" "fallback" "Yellow")
+              (dict "id" "blue" "key" "readerColorBlue" "fallback" "Blue")
+              (dict "id" "pink" "key" "readerColorPink" "fallback" "Pink")
+            }}
+            {{- $label := i18n .key | default .fallback }}
+            <label class="reader__color-row">
+              <span class="reader__swatch" data-color="{{ .id }}" aria-hidden="true"></span>
+              <span class="reader__color-base">{{ $label }}</span>
+              <input type="text" maxlength="40" autocomplete="off" placeholder="{{ $label }}" data-reader-color-name="{{ .id }}">
+            </label>
+            {{- end }}
+          </div>
+        </details>
+        <div class="reader__filter" data-reader-filter-bar hidden>
+          <label for="reader-notes-filter">{{ i18n "readerShowMarks" | default "Show" }}</label>
+          <select id="reader-notes-filter" autocomplete="off" data-reader-filter>
+            <option value="all">{{ i18n "filterAll" | default "All" }}</option>
+            <option value="green">{{ i18n "readerColorGreen" | default "Green" }}</option>
+            <option value="yellow">{{ i18n "readerColorYellow" | default "Yellow" }}</option>
+            <option value="blue">{{ i18n "readerColorBlue" | default "Blue" }}</option>
+            <option value="pink">{{ i18n "readerColorPink" | default "Pink" }}</option>
+            <option value="page">{{ i18n "readerBookmarks" | default "Bookmarks" }}</option>
+          </select>
+        </div>
+        <p class="reader__hint" role="status" data-reader-filter-empty hidden>{{ i18n "readerFilterEmpty" | default "No marks in this view." }}</p>
         <ol class="reader__matches reader__marks" role="list" data-reader-marks></ol>
-        <button type="button" class="reader__copy" data-reader-copy hidden>{{ i18n "readerCopyNotes" | default "Copy all as Markdown" }}</button>
+        <button type="button" class="reader__copy" data-reader-copy data-label-all="{{ i18n "readerCopyNotes" | default "Copy all as Markdown" }}" data-label-shown="{{ i18n "readerCopyShownNotes" | default "Copy shown as Markdown" }}" hidden>{{ i18n "readerCopyNotes" | default "Copy all as Markdown" }}</button>
       </div>
     </aside>
 
@@ -126,6 +156,17 @@
 
   <div class="reader__marker" role="group" aria-label="{{ i18n "readerMarker" | default "Selected words" }}" data-reader-marker hidden>
     <p class="reader__marked-note" data-reader-marked-note hidden></p>
+    <div class="reader__colors" role="group" aria-label="{{ i18n "readerHighlightColor" | default "Highlight color" }}">
+      {{- range slice
+        (dict "id" "green" "key" "readerColorGreen" "fallback" "Green")
+        (dict "id" "yellow" "key" "readerColorYellow" "fallback" "Yellow")
+        (dict "id" "blue" "key" "readerColorBlue" "fallback" "Blue")
+        (dict "id" "pink" "key" "readerColorPink" "fallback" "Pink")
+      }}
+      {{- $label := i18n .key | default .fallback }}
+      <button type="button" class="reader__color" data-reader-color="{{ .id }}" aria-pressed="false" title="{{ $label }}"><span class="reader__swatch" data-color="{{ .id }}" aria-hidden="true"></span><span class="screen-reader-text">{{ $label }}</span></button>
+      {{- end }}
+    </div>
     <button type="button" data-reader-highlight>{{ i18n "readerHighlight" | default "Highlight" }}</button>
     <button type="button" data-reader-remove hidden>{{ i18n "readerRemoveHighlight" | default "Remove the highlight" }}</button>
     <button type="button" data-reader-write>{{ i18n "readerNote" | default "Note" }}</button>
