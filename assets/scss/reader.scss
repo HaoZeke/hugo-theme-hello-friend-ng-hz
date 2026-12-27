@@ -1409,7 +1409,14 @@ $highlight-colors: (
       --font-sans: var(--reader-font);
       --font-serif: var(--reader-font);
 
-      :is(.footnote-ref, .footnote-popover__btn, .footnote-popover__head, .code-block__header) {
+      :is(
+        .footnote-ref,
+        .footnote-popover__btn,
+        .footnote-popover__head,
+        .footnote-popover__body,
+        .footnote-popover__body p,
+        .code-block__header
+      ) {
         font-family: inherit;
       }
     }
