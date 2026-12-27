@@ -145,7 +145,19 @@ test("a book opens from the shelf, and a post leads to its own chapter", async (
   if (!post) return skip(t, "post in a series");
   await tab.go(post);
   const title = await tab.run(() => document.querySelector("main h1")?.textContent?.trim());
-  await tab.click('a[href*="/read/?book="]');
+  const links = await tab.run(() =>
+    [...document.querySelectorAll<HTMLAnchorElement>(".series-position__reader")].map((link) => ({
+      href: link.href,
+      chapter: new URL(link.href).searchParams.get("chapter"),
+      repeated: [...document.querySelectorAll<HTMLAnchorElement>(".series-index a")].some((a) => a.href === link.href),
+    })),
+  );
+  assert.ok(links.length);
+  for (const link of links) {
+    assert.ok(link.chapter);
+    assert.ok(link.repeated, link.href);
+  }
+  await tab.click(".series-position__reader");
   await waitForBook(tab);
   assert.equal(await tab.run(textOf, "chapter"), title);
 });

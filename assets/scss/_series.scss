@@ -48,6 +48,10 @@
         margin-inline: 0;
       }
 
+      > .series-position__reader {
+        grid-column: 1 / -1;
+      }
+
       > [rel="next"] {
         grid-column: 2;
       }

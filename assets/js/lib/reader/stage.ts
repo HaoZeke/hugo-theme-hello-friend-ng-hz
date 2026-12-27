@@ -129,6 +129,7 @@ export function mountStage(
       open = build(index);
       onOpen(open);
       flow.open(open.text, targetOf(open, goal));
+      open.article.dispatchEvent(new window.Event("reader:chapter", { bubbles: true }));
     },
     turn(by) {
       closeAll();

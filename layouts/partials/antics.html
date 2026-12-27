@@ -131,6 +131,29 @@
       {{- warnf "Custom params.antics.host (%s) has no params.antics.integrity SRI hash set." $validHost -}}
     {{- end }}
 <script defer{{ if $errors }} data-errors="true"{{ end }}{{ with $token }} data-token="{{ . }}"{{ end }}{{ with $api }} data-api="{{ . }}"{{ end }} src="{{ $src }}"{{ with $integrity }} integrity="{{ . }}"{{ end }}{{ if or $isCrossOrigin $integrity }} crossorigin="anonymous"{{ end }} referrerpolicy="strict-origin-when-cross-origin"></script>
+    {{- if and (reflect.IsMap $cfg) (eq (index $cfg "readerchapters") true) -}}
+      {{- $paths := slice -}}
+      {{- $post := "" -}}
+      {{- if eq .Layout "reader" -}}
+        {{- range site.Taxonomies.series -}}
+          {{- range .Pages -}}
+            {{- $paths = $paths | append .RelPermalink -}}
+          {{- end -}}
+        {{- end -}}
+      {{- else if .IsPage -}}
+        {{- range .GetTerms "series" -}}
+          {{- if partial "reader-href.html" (dict "term" . "page" $) -}}
+            {{- $post = $.RelPermalink -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+      {{- if or $paths $post -}}
+        {{- with resources.Get "js/antics-chapters.ts" -}}
+          {{- $chapters := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $chapters.RelPermalink }}" integrity="{{ $chapters.Data.Integrity }}"{{ with $paths }} data-chapter-paths="{{ delimit (. | uniq) " " }}"{{ end }}{{ with $post }} data-series-post="{{ . }}"{{ end }}></script>
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
     {{- if $outbound -}}
       {{- with resources.Get "js/antics-outbound.ts" -}}
         {{- $outboundJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
