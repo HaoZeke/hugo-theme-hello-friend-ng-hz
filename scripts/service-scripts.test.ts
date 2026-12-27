@@ -283,6 +283,65 @@ test("a formula can link to a website or a mail address, and to nothing else", a
   );
 });
 
+test("chapter counts distinguish a change of format from a new article", async (t) => {
+  const seen: string[] = [];
+  await start(t, "antics-chapters.ts", {
+    markup: '<article><div class="chapter-meta"><a href="/posts/a/">Open</a></div></article>',
+    address: "https://example.org/read/?book=one&chapter=other#private",
+    settings: { chapterPaths: "/posts/a/ /posts/b/" },
+    before() {
+      Object.defineProperty(document, "referrer", { value: "https://example.org/posts/a/?q=private" });
+      window.antics = { event: (name, props) => seen.push(name + " " + JSON.stringify(props)) };
+    },
+  });
+  const open = (href: string): void => {
+    find<HTMLAnchorElement>("article a").href = href;
+    find("article").dispatchEvent(new window.Event("reader:chapter", { bubbles: true }));
+  };
+  assert.equal(seen.length, 0);
+  open("/posts/a/");
+  open("/posts/a/?q=private#paragraph");
+  open("https://other.example/posts/b/");
+  open("/other/");
+  open("/posts/b/#reading-place");
+  open("/posts/a/");
+  window.__anticsOptOut = true;
+  open("/posts/b/");
+  assert.deepEqual(seen, [
+    'Switch /posts/a/ {"post":"/posts/a/"}',
+    'Book /posts/b/ {"post":"/posts/b/"}',
+    'Book /posts/a/ {"post":"/posts/a/"}',
+  ]);
+});
+
+test("a link back to the post of the open chapter is a return", async (t) => {
+  const seen: string[] = [];
+  await start(t, "antics-chapters.ts", {
+    markup: '<a class="series-position__reader" href="/read/?book=one&amp;chapter=a">Read</a>',
+    address: "https://example.org/posts/a/",
+    settings: { seriesPost: "/posts/a/" },
+    before() {
+      Object.defineProperty(document, "referrer", { value: "https://example.org/read/?chapter=a&book=one#notes" });
+      window.antics = { event: (name) => seen.push(name) };
+    },
+  });
+  assert.deepEqual(seen, ["Return /posts/a/"]);
+});
+
+test("an unrelated chapter does not discount an article", async (t) => {
+  const seen: string[] = [];
+  await start(t, "antics-chapters.ts", {
+    markup: '<a class="series-position__reader" href="/read/?book=one&amp;chapter=a">Read</a>',
+    address: "https://example.org/posts/a/",
+    settings: { seriesPost: "/posts/a/" },
+    before() {
+      Object.defineProperty(document, "referrer", { value: "https://example.org/read/?book=one&chapter=b" });
+      window.antics = { event: (name) => seen.push(name) };
+    },
+  });
+  assert.equal(seen.length, 0);
+});
+
 test("Antics finds the opt-out when it loads", async (t) => {
   await start(t, "antics-optout.ts");
   assert.equal(window.__anticsOptOut, true);

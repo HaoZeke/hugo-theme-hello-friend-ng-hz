@@ -879,7 +879,7 @@ description: "Read each series as a book in the browser, or download it as an EP
 Every series on this site is also a book.
 ```
 
-The page is a shelf with the book of every series and its [cover](#covers-for-the-books-paramsepubcovers), and a book opens in the same place. As soon as the page exists, `/series/` links to the shelf, and every series and every post in one gets a **Read** pill beside **EPUB**. The pill of a post opens the book at this post. Without the page, nothing of this appears.
+The shelf shows the [cover](#covers-for-the-books-paramsepubcovers) of each book. The series index links to the shelf. A series has a **Read** link beside **EPUB**. On each post, **Open in book reader** beside the part number and below the article leads straight to its chapter. A post in two books has a link for each. These links need both the reader page and a book for the series.
 
 - **Pages or one long text:** A wide window shows two pages side by side. The arrow keys, Page Up, Page Down, the space bar, the wheel, a swipe, a tap beside the text, and the buttons below it turn the page. A slider leads to any place in the book. A heading, a caption, and the title of a fold or a note stay on one page with the first lines below them, unless the page is too low for that. A figure, a short quote or note, and code of less than ten lines stay in one piece, unless they are higher than a page.
 - **Reading options:** The size of the text (80 % to 220 %), the font, the space between lines and between letters, the length of lines and their alignment, hyphens, and the dark theme. The widest space between letters is 0.18 em, as in [a study](https://doi.org/10.1073/pnas.1205566109) in which children with dyslexia read faster and with fewer mistakes when the letters stood apart.
@@ -1610,6 +1610,7 @@ Cookieless analytics rendered by `layouts/partials/antics.html`, with optional e
   script = "/antics.js?v=2026-04-19-attention"     # default script path (overridden when hash is set)
   errors = false                                   # emit data-errors="true" (alias: trackErrors; overrides errors if both set)
   outboundLinks = false                            # default false; loads assets/js/antics-outbound.ts (respects GPC & __anticsOptOut)
+  readerChapters = false                           # count a chapter by the path of its post
   optOutGlobal = false                             # default false; true sets __anticsOptOut and leaves the tracker out, so nothing is requested from host
   # token = "your_site_token"                      # optional [A-Za-z0-9_-]{1,128} -> data-token
   # api = "https://antics-api.example.com/ingest"  # optional https:// ingest endpoint override -> data-api
@@ -1622,6 +1623,18 @@ Cookieless analytics rendered by `layouts/partials/antics.html`, with optional e
   badge = true                                     # show Antics in the footer service badges bar
   url = "https://antics.turtletech.us/"            # footer attribution & badge link
 ```
+
+With `readerChapters = true`, the browser reports a chapter when the book opens it. For the article at `/posts/a/`, the event names in the Antics export have these meanings.
+
+| Event | Meaning |
+| --- | --- |
+| `Book /posts/a/` | The chapter opened from the shelf, a direct link or another chapter. |
+| `Switch /posts/a/` | The visitor came from that article. Its page view already counts the visit. |
+| `Return /posts/a/` | The visit to the article continued from its chapter, including a return to the cached article after opening the reader. |
+
+For views across formats, take the page views of the post, add **Book** and subtract **Return**. Leave out the shelf and **Switch**. The counts describe views. They cannot identify distinct readers. The browser needs a same-site referrer to recognise a direct change of format. A missing referrer can make the count too high.
+
+The event property `post` is a path from the published series. A page turn within a chapter, a change of font and an annotation send no chapter event. The label contains no search, fragment or position in the text.
 
 #### `antics-badge` (Trailing 24-Hour SVG Visitor Badge)
 

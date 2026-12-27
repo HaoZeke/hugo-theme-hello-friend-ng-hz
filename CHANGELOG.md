@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.28.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.28.0..v4.28.1) - 2026-12-27
+#### Bug Fixes
+- (**feeds**) keep articles released together in reading order - ([9e38871](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9e388717fe27ca1af9716ef00630eb308a696040)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.28.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.27.1..v4.28.0) - 2026-12-26
 #### Features
 - (**comments**) let the comments of Babbler wait for the reader - ([2226bc1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2226bc148703e666dc2ba6daccb58dc3768f68cf)) - [@HaoZeke](https://github.com/HaoZeke)
