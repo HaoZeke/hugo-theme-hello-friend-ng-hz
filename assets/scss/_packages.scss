@@ -1351,7 +1351,7 @@
 @layer utilities {
   @media (min-width: 72rem) {
     html:has(.packages-catalog) {
-      scroll-padding-block-start: 5.5rem;
+      scroll-padding-block-start: 5.5em; // On this element, Safari takes a "rem" for 16 pixels.
     }
   }
 

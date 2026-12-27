@@ -319,6 +319,16 @@ button.DocSearch.DocSearch-Button {
   }
 }
 
+// DocSearch takes the ring of the focus away from these. The frame of its field gets wider instead.
+.DocSearch-Form:focus-within {
+  outline: 2px solid var(--focus-ring);
+}
+
+:is(.DocSearch-Cancel, .DocSearch-Prefill):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 @layer utilities {
   @media (forced-colors: active) {
     .search-page .search-pill,

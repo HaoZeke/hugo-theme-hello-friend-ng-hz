@@ -42,29 +42,29 @@
     margin: 0;
   }
 
-  /* WCAG 2.2 AA (>= 4.5:1) in both light and dark color schemes */
+  /* At least 7:1 in both color schemes (WCAG 2.2 AAA), also for code in the text. */
   .info-alert {
-    color: light-dark(#059, #c8e8ff);
+    color: light-dark(#00447b, #c8e8ff);
     background-color: light-dark(#bef, #142a3a);
   }
 
   .success-alert {
-    color: light-dark(#1b5e00, #d1f2c4);
+    color: light-dark(#175100, #d1f2c4);
     background-color: light-dark(#dff2bf, #1a2f18);
   }
 
   .important-alert {
-    color: light-dark(#5b21b6, #e2ccff);
+    color: light-dark(#5920b3, #e2ccff);
     background-color: light-dark(#f3ebff, #2a1a3d);
   }
 
   .warning-alert {
-    color: light-dark(#7a4700, #ffe399);
+    color: light-dark(#6b3e00, #ffe399);
     background-color: light-dark(#feefb3, #382b0c);
   }
 
   .error-alert {
-    color: light-dark(#8a0008, #ffc7ca);
+    color: light-dark(#6a0006, #ffc7ca);
     background-color: light-dark(#ffbaba, #3c1619);
   }
 

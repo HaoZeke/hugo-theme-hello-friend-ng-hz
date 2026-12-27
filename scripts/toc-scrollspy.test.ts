@@ -37,6 +37,16 @@ function put(element: Element, rect: () => Partial<DOMRect>): void {
   element.getBoundingClientRect = () => rect() as DOMRect;
 }
 
+/** Shows 300 of the 600 pixels of the table, from the middle. Returns the list of steps by which it scrolls. */
+function followSteps(contents: Element): unknown[] {
+  const steps: unknown[] = [];
+  put(contents, () => ({ top: 16, bottom: 316 }));
+  resize(contents, { scrollHeight: 600, clientHeight: 300 });
+  contents.scrollTop = 150;
+  contents.scrollBy = (options) => void steps.push(options);
+  return steps;
+}
+
 /** The section that the table marks. */
 const marked = () => textsOf('#toc [aria-current="location"]').join();
 
@@ -101,10 +111,7 @@ test("a heading that is not shown does not count", async (t) => {
 
 test("the table scrolls when the marked link is not well inside it", async (t) => {
   const page = await openArticle(t);
-  const contents = find("#toc");
-  const steps: unknown[] = [];
-  contents.scrollBy = (options) => void steps.push(options);
-  put(contents, () => ({ top: 16, bottom: 316 }));
+  const steps = followSteps(find("#toc"));
   put(find('[href="#one"]'), () => ({ top: 100, bottom: 120 }));
   put(find('[href="#two"]'), () => ({ top: 400, bottom: 420 }));
   put(find('[href="#two-a"]'), () => ({ top: 10, bottom: 30 }));
@@ -117,6 +124,37 @@ test("the table scrolls when the marked link is not well inside it", async (t) =
   page.change({ prefersReducedMotion: "reduce" });
   markedAt(1010);
   assert.deepEqual(steps.slice(1), [{ top: -22, behavior: "auto" }]);
+});
+
+test("the table scrolls further when the styles say that its edges are covered", async (t) => {
+  await openArticle(t);
+  const contents = find("#toc");
+  const steps = followSteps(contents);
+  Object.assign(contents.style, { scrollPaddingTop: "60px", scrollPaddingBottom: "40px" });
+  put(find('[href="#one"]'), () => ({ top: 70, bottom: 90 }));
+  put(find('[href="#two"]'), () => ({ top: 290, bottom: 310 }));
+
+  markedAt(300);
+  markedAt(990);
+  assert.deepEqual(steps, [
+    { top: -6, behavior: "smooth" },
+    { top: 34, behavior: "smooth" },
+  ]);
+});
+
+test("the table stays while the keyboard is in it, and shows the mark when the focus leaves it", async (t) => {
+  await openArticle(t);
+  const steps = followSteps(find("#toc"));
+  put(find('[href="#two"]'), () => ({ top: 400, bottom: 420 }));
+  const heading = find("#two");
+  heading.tabIndex = -1;
+
+  find('[href="#one"]').focus();
+  assert.equal(markedAt(990), "Two");
+  find('[href="#missing"]').focus();
+  assert.deepEqual(steps, []);
+  heading.focus();
+  assert.deepEqual(steps, [{ top: 120, behavior: "smooth" }]);
 });
 
 test("the table is open while the window is wide", async (t) => {

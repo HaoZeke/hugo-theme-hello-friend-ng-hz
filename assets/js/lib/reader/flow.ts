@@ -180,7 +180,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     const { columnCount, columnGap } = getComputedStyle(box);
     const perPage = Number.parseInt(columnCount, 10) || 1;
     const gap = Number.parseFloat(columnGap) || 0;
-    step = view.getBoundingClientRect().width + gap;
+    step = box.getBoundingClientRect().width + gap;
     // The browser rounds the width of a column, which adds up over many pages. The chapter has a box
     // in each column, and these tell how far the columns really are from each other.
     const boxes = [...(box.firstElementChild?.getClientRects() ?? [])];
@@ -192,7 +192,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     const columns = Math.round((view.scrollWidth + gap) / (step / perPage));
     end.hidden = false;
     count = Math.max(1, Math.ceil(columns / perPage));
-    end.style.insetInlineStart = `${count * step - gap - 1}px`;
+    end.style.insetInlineStart = `${(count - 1) * step + view.getBoundingClientRect().width - 1}px`;
     awaitFonts();
   };
   const start = (): number => view.getBoundingClientRect().left;

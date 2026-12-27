@@ -34,7 +34,7 @@ The theme declares its canonical layer order at the top of `assets/scss/css/mode
 | `components` | Alerts, buttons, code copy & fold buttons, code that readers can run, figures/plots, footnotes, link previews, archive lists, logo, maintained packages catalog, Meerkat rollups/projects/contributions, OokCite collections/works/reading lists & BibTeX rows, Antics & Babbler widgets/exports, PDF export controls, `.post-code`, search page, series, sharing links, single-post layout & sticky TOC, Chroma syntax, tags/topics, webmentions |
 | `utilities` | Visibility helpers (`.hidden`, `.hide-on-phone`, `.hide-on-tablet`), Snapper `[data-sembr="on"]` rules, `.screen-reader-text`, `@media (prefers-reduced-motion: reduce)`, `@media print` |
 
-The theme contains **zero `!important` declarations**. Only three small vendor-integration blocks sit outside `@layer` so they can cleanly style third-party stylesheets without `!important`: Littlefoot (`_footnotes.scss`), DocSearch (`_search.scss`), and IntenseDebate (`_layout.scss`).
+The theme contains **zero `!important` declarations**. Only three small vendor-integration blocks sit outside `@layer` so they can cleanly style third-party stylesheets without `!important`: Littlefoot (`_footnotes.scss`), DocSearch (`_search.scss`), and IntenseDebate (`_layout.scss`). The colors that a reader can choose for the [pages of a book](features.md#reading-the-books-in-the-browser-layout-reader) (`reader.scss`) are outside as well, so the choice also holds on a site with colors of its own.
 
 ### Overriding Without `!important`
 
@@ -202,6 +202,8 @@ The theme ships self-hosted font files under `static/fonts/`, declared in `asset
 | Code (`--font-mono`) | `Cascadia` (primary), `Hack` (fallback) | Cascadia 400, 600, 700–800 (WOFF2); Hack 400, 700–800 (normal & italic, WOFF2) |
 
 Each weight of `Cascadia` is in two parts. Nearly every page needs only the first one (`CascadiaCodePL-Regular-latin.woff2`, 32 KB), which has the letters of Western Europe, the usual signs, and the lines, arrows and check marks of a listing. A browser loads the second one (`CascadiaCodePL-Regular-rest.woff2`, 67 KB) when a page has another character of the font, for example a Greek or a Cyrillic letter. The whole fonts are in the same folder, for rules of your own.
+
+Two more fonts are in `assets/fonts/`, for readers who choose them in the [options of a book](features.md#reading-the-books-in-the-browser-layout-reader): `Atkinson Hyperlegible Next` and `OpenDyslexic`. Only the page of the reader has them.
 
 `Inter UI` and `Hack` stand in for characters that the font before them lacks, and a browser loads them only for a character that they have. For arrows, check marks, and other signs, a small part of `Inter UI` is enough (`Inter-UI-Regular-signs.woff2`, 13 KB, in place of 86 KB). On Android, whose own font has no arrows, most pages need it.
 

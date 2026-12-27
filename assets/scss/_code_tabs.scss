@@ -74,7 +74,7 @@
 
   .code-block__lang {
     flex: none;
-    color: color-mix(in oklch, var(--fg-code) 78%, var(--surface-code));
+    color: var(--code-label);
     font-size: 0.72rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;

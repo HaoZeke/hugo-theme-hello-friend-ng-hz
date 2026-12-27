@@ -134,10 +134,6 @@
     }
   }
 
-  .post-series-bottom {
-    @include out-of-view(auto 240px);
-  }
-
   .pagination {
     min-inline-size: 0;
 
@@ -414,7 +410,7 @@
         margin-inline: 1rem 0;
         inline-size: min(16rem, calc(20vw - 2rem));
         max-block-size: calc(100dvh - 2rem);
-        padding-inline: 0.35rem;
+        padding: 4px 0.35rem; // The ring around its title needs so much.
         overflow: auto;
         overscroll-behavior: contain;
         scrollbar-gutter: stable;

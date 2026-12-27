@@ -14,6 +14,7 @@
     --code-pad-inline: 1rem;
     --code-bar: color-mix(in oklch, var(--surface-code) 92%, var(--fg-code));
     --code-rule: color-mix(in oklch, var(--fg-code) 18%, transparent);
+    --code-label: color-mix(in oklch, var(--fg-code) 82%, var(--surface-code)); // 7:1 on the bar
   }
 
   .highlight {

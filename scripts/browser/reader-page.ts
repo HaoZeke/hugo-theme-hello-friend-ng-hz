@@ -102,7 +102,7 @@ export async function waitForBook(tab: Tab): Promise<void> {
       const [first] = boxes;
       const last = boxes.at(-1);
       if (!first || !last || boxes.length < 2) {
-        return partOf("view").getBoundingClientRect().width + (Number.parseFloat(columnGap) || 0);
+        return partOf("text").getBoundingClientRect().width + (Number.parseFloat(columnGap) || 0);
       }
       return ((last.left - first.left) / (boxes.length - 1)) * Number.parseInt(columnCount, 10);
     };
@@ -216,6 +216,14 @@ export const keepLetter = (): string => {
   throw new Error("No text is in view");
 };
 
+/**
+ * Opens what is folded away. Some browsers give it a place on a page also when nobody can see it, or call it visible
+ * and tell a color that it does not have.
+ */
+export const openFolds = (): void => {
+  for (const fold of document.querySelectorAll("details")) fold.open = true;
+};
+
 /** Lets the text scroll, and scrolls it a little. */
 export async function scrollText(tab: Tab): Promise<void> {
   await tab.press("o");
@@ -232,6 +240,38 @@ export const chooseSize = (size: number): void => {
   slider.value = String(size);
   slider.dispatchEvent(new Event("input", { bubbles: true }));
 };
+
+/** Chooses something in the options that has a button for each value. */
+export const chooseValue = (name: string, value: string): void => {
+  const button = document.querySelector<HTMLInputElement>(`[data-reader-form] [name="${name}"][value="${value}"]`);
+  if (!button) throw new Error(`The options have no ${value} for ${name}`);
+  button.checked = true;
+  button.dispatchEvent(new Event("input", { bubbles: true }));
+};
+
+/** The number of a footnote in a chapter. */
+export const NUMBER = "[data-reader-text] article .footnote-popover__btn";
+
+export const isThere = (selector: string): boolean => document.querySelector(selector) !== null;
+export const isShown = (selector: string): boolean => document.querySelector(selector)?.checkVisibility() ?? false;
+
+/** Gives the focus to a button, and keeps it for hasFocus(). */
+export const focusButton = (selector: string): void => {
+  const button = document.querySelector<HTMLElement>(selector);
+  button?.focus();
+  window.found = button ?? undefined;
+};
+
+/** Gives the focus to what stands before a button, so that the Tab key leads to it, and keeps it for hasFocus(). */
+export const focusBefore = (selector: string): void => {
+  const parts = [...document.querySelectorAll<HTMLElement>('a[href], button:enabled, summary, [tabindex="0"]')];
+  const seen = parts.filter((part) => part.checkVisibility());
+  const index = seen.findIndex((part) => part.matches(selector));
+  seen[index - 1]?.focus();
+  window.found = seen[index];
+};
+
+export const hasFocus = (): boolean => window.found !== undefined && document.activeElement === window.found;
 
 /** Three words that stand side by side in view, and the points of the window where they begin and end. */
 export const findWords = (): { words: string; from: Point; to: Point } => {
@@ -255,6 +295,15 @@ export const findWords = (): { words: string; from: Point; to: Point } => {
   throw new Error("No three words stand side by side in view");
 };
 
+/** Turns pages until three words stand side by side in view. In a low window, a page can have a formula only. */
+export async function turnToWords(tab: Tab): Promise<void> {
+  for (let page = 0; page < 20; page += 1) {
+    if (await tab.run(findWords).then(() => true, () => false)) return;
+    await tab.press("ArrowRight");
+    await tab.run(settle);
+  }
+}
+
 /** The word that the paragraphs of a chapter have most often. */
 export const findCommonWord = (): string => {
   const counts = new Map<string, number>();
@@ -270,7 +319,7 @@ export const findCommonWord = (): string => {
 export async function selectWords(tab: Tab): Promise<string> {
   const { words, from, to } = await tab.run(findWords);
   await tab.drag(from, to);
-  await tab.until(() => document.querySelector("[data-reader-marker]")?.checkVisibility() ?? false);
+  await tab.until(isShown, "[data-reader-marker]");
   assert.equal(await tab.run(() => String(getSelection())), words);
   return words;
 }

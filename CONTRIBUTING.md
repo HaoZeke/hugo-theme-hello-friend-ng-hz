@@ -59,6 +59,7 @@ All theme styles must participate in the canonical cascade layer order declared 
 - Only minimal third-party vendor integration blocks (such as Littlefoot or DocSearch) may live outside `@layer`, with a brief comment explaining why.
 - Use CSS custom properties from `assets/scss/_variables.scss` (`--bg`, `--fg`, `--fg-secondary`, `--link`, `--border`, `--border-control`, `--touch-target`, `--radius-*`, etc.) instead of hard-coding colors or magic pixels.
 - Prefer CSS logical properties (`inline-size`, `block-size`, `margin-block`, `padding-inline`, `border-inline-start`, `inset-block-start`).
+- Write lengths in `em` on `<html>` itself, except for the font size. Safari takes a `rem` for 16 pixels there.
 - `scripts/split_fonts.py` cuts the fonts in `static/fonts/Cascadia/` into two parts and the signs out of those in `static/fonts/Inter-UI/`, and writes `assets/scss/_font_ranges.scss`. Run `uv run scripts/split_fonts.py` after a change of a font, or of the characters that a part has. The workflow `typescript.yml` cuts them as well, and compares the files.
 
 ### Accessibility (WCAG 2.2 AA)
@@ -66,8 +67,9 @@ All theme styles must participate in the canonical cascade layer order declared 
 - Maintain **>= 4.5:1** contrast for normal text and **>= 3:1** contrast for UI controls, borders, and focus indicators in **both** light and dark themes.
 - Keep interactive controls at `>= 44px` (`var(--touch-target)`).
 - Preserve semantic landmarks (`header`, `nav`, `main#main-content`, `footer`), the `.screen-reader-text` skip link, visible `:focus-visible` outlines, and keyboard interaction (`Tab`, `Enter`, `Escape`).
+- The ring of the focus reaches 4 pixels over a control. A box with `overflow` or `content-visibility` cuts it off, so leave that room in the box, or draw the ring inside of the control with `outline-offset: -2px`.
 - Respect `prefers-reduced-motion`, `prefers-contrast: more`, and `forced-colors: active`.
-- `scripts/browser/accessibility.test.ts` looks at the pages with [axe-core](https://github.com/dequelabs/axe-core), in both themes, on a phone and on a wide screen. It opens everything that is folded away, each dialog, and the panels of the reader. Add what is new to its lists. axe-core finds what can be measured, such as contrast, missing names, and small targets. Try the rest with the keyboard and with a screen reader.
+- `scripts/browser/accessibility.test.ts` looks at the pages with [axe-core](https://github.com/dequelabs/axe-core), in both themes, on a phone and on a wide screen. It opens everything that is folded away, each dialog, and the panels of the reader, and checks that the ring of the focus is whole. Add what is new to its lists. axe-core finds what can be measured, such as contrast, missing names, and small targets. Try the rest with the keyboard and with a screen reader.
 - `npm run test:html -- exampleSite/public` reads the HTML of every page with the [Nu Html Checker](https://validator.github.io/validator/), which needs Java 17 or later. It finds the roles, names and attributes that the standard does not allow for an element. It does not know the rule `@view-transition`, so the command leaves that message out.
 
 ### Performance & Progressive Enhancement

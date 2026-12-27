@@ -11,8 +11,12 @@ export function mountQuietFocus(): void {
     delete quiet?.dataset.quiet;
     quiet = undefined;
   };
-  // The Enter key clicks a button too, but counts no clicks.
-  window.addEventListener("click", ({ detail }) => (isPointed = detail > 0), true);
+  // The keyboard clicks too, but counts no clicks. Firefox counts one for a link, and names no pointer then.
+  window.addEventListener(
+    "click",
+    ({ detail, pointerType }) => (isPointed = detail > 0 && pointerType !== ""),
+    true,
+  );
   window.addEventListener("focusin", ({ target }) => {
     showRing();
     if (!isPointed || takesLetters(target)) return; // A field shows where the next letter goes.

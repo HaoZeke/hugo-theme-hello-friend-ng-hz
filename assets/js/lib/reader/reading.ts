@@ -1,6 +1,7 @@
 // An open book. The address, the contents, the line below the text and the place that the browser
 // keeps all follow the reader.
 
+import { colorBrowser } from "../color-theme.ts";
 import { byId, isPlainClick } from "../dom.ts";
 import { leavePopover } from "../popover.ts";
 import { updateFormulas } from "../scroll-regions.ts";
@@ -41,10 +42,17 @@ export function readBook(frame: HTMLElement, book: Book, name: string): void {
   const notesPanel = partOf(frame, "notes");
   const status = partOf(frame, "status");
 
+  /** Gives the colors of the pages to the whole document, with its canvas, its dialogs and the bars of the browser. */
+  const colorDocument = (): void => {
+    document.documentElement.dataset.paper = frame.dataset.paper ?? "usual";
+    colorBrowser();
+  };
   const options = mountOptions(partOf<HTMLFormElement>(frame, "form"), frame, () => {
+    colorDocument();
     updateFormulas();
     stage.refresh();
   });
+  colorDocument();
   mountThemeSwitch(partOf<HTMLInputElement>(frame, "theme"));
   const stage = mountStage(
     frame,

@@ -1,15 +1,22 @@
 {{- /*
   How a book looks. The markup holds what is usual, and js/lib/reader/options.ts keeps the choice of
-  the reader. Every name here is a "data-*" attribute of the reader in scss/reader.scss.
+  the reader. Every name here is a "data-*" attribute of the reader in scss/reader.scss. The whole
+  document has the one with the colors, from its first moment on (js/reader-init.ts).
 */ -}}
 {{- $choices := slice
+  (dict "name" "paper" "title" (i18n "readerPaper" | default "Colors of the pages") "usual" "usual" "values" (slice
+    (slice "usual" (i18n "readerPaperUsual" | default "Usual"))
+    (slice "sepia" (i18n "readerPaperSepia" | default "Sepia"))
+    (slice "contrast" (i18n "readerPaperContrast" | default "High contrast"))))
   (dict "name" "flow" "title" (i18n "readerFlow" | default "Reading flow") "usual" "pages" "values" (slice
     (slice "pages" (i18n "readerFlowPages" | default "Pages"))
     (slice "scroll" (i18n "readerFlowScroll" | default "Scroll"))))
   (dict "name" "font" "title" (i18n "readerFont" | default "Font") "usual" "serif" "values" (slice
     (slice "serif" (i18n "readerFontSerif" | default "Serif"))
     (slice "sans" (i18n "readerFontSans" | default "Sans"))
-    (slice "system" (i18n "readerFontSystem" | default "System"))))
+    (slice "system" (i18n "readerFontSystem" | default "System"))
+    (slice "hyperlegible" "Hyperlegible")
+    (slice "opendyslexic" "OpenDyslexic")))
   (dict "name" "lines" "title" (i18n "readerLines" | default "Space between lines") "usual" "normal" "values" (slice
     (slice "tight" (i18n "readerSmall" | default "Small"))
     (slice "normal" (i18n "readerMedium" | default "Medium"))
@@ -39,7 +46,7 @@
     </div>
     {{- range $choices }}
     {{- $choice := . }}
-    <fieldset class="reader__choice">
+    <fieldset class="reader__choice{{ if gt (len .values) 3 }} reader__choice--rows{{ end }}">
       <legend>{{ .title }}</legend>
       {{- range .values }}
       {{- $value := index . 0 }}

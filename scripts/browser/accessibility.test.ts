@@ -1,12 +1,14 @@
 // The rules of WCAG 2.2 A and AA that a program can check, such as contrast, names, roles, and the size
-// of targets. axe-core checks them on the pages, on what opens on them, and in the reader. Whether a
-// name says the right thing, only a person can tell. Chrome itself says what a screen reader hears of.
-// These tests fit any site with this theme.
+// of targets. axe-core checks them on the pages, on what opens on them, and in the reader. It does not
+// check that a reader with a keyboard sees what has the focus (2.4.7 and 2.4.11), so this file does. For
+// the reader, "reader-rings.test.ts" does it. Whether a name says the right thing, only a person can tell.
+// Chrome itself says what a screen reader hears of. These tests fit any site with this theme.
 
 import assert from "node:assert/strict";
 import { type TestContext, after, test } from "node:test";
 import axe from "axe-core";
 import { type Point, type Tab, startChrome } from "./chrome.ts";
+import { lookAtRings } from "./rings.ts";
 import { openSite, skip } from "./site.ts";
 
 declare global {
@@ -55,6 +57,7 @@ const findFaults = async (rules: string[]): Promise<string[]> => {
       }
     }
   }
+  document.adoptedStyleSheets = [];
   return found;
 };
 
@@ -70,6 +73,15 @@ async function look(tab: Tab, name: string): Promise<string[]> {
     await tab.run(allowKeyAsPicture);
   }
   return (await tab.run(findFaults, RULES)).map((fault) => `${name}, ${fault}`);
+}
+
+/** The same, and where the ring of the focus is not whole while it goes through some parts of the page. */
+async function lookWithKeyboard(tab: Tab, name: string, parts: string): Promise<string[]> {
+  const found = await look(tab, name);
+  await tab.press("Tab"); // After a click, there is no ring.
+  const { count, flaws } = await tab.run(lookAtRings, parts, { most: 60 });
+  assert.ok(count, `${name}: nothing got the focus`);
+  return [...found, ...flaws.map((flaw) => `${name}, ${flaw}`)];
 }
 
 const openFolds = (): void => {
@@ -89,7 +101,7 @@ for (const width of WIDTHS) {
     for (const page of pages) {
       await tab.go(page);
       await tab.run(openFolds);
-      found.push(...(await look(tab, page)));
+      found.push(...(await lookWithKeyboard(tab, page, "body")));
     }
     assert.deepEqual(found, []);
     t.diagnostic(`Looked at ${[...pages].join(", ")}`);
@@ -107,6 +119,8 @@ interface Opening {
   text?: string;
   /** What can be seen at the end. */
   result: string;
+  /** Where the focus can go then, when that is more than the result. */
+  parts?: string;
 }
 
 const OPENINGS: Opening[] = [
@@ -118,6 +132,7 @@ const OPENINGS: Opening[] = [
     clicks: ["a[data-command-palette-open]"],
     text: post?.title,
     result: "#command-palette-opt-0",
+    parts: "dialog[open]",
   },
   { name: "DocSearch", pages: ["/"], clicks: ["a[data-quick-search]"], result: ".DocSearch-Modal" },
   {
@@ -126,6 +141,7 @@ const OPENINGS: Opening[] = [
     clicks: ["#search-query"],
     text: post?.title,
     result: "#search-results a.search-link",
+    parts: "main",
   },
   { name: "footnotes", pages: posts, clicks: [".footnote-popover__btn"], result: ".footnote-popover:popover-open" },
   { name: "image viewer", pages: posts, clicks: ["[data-lightbox-ready]"], result: "dialog.lightbox" },
@@ -134,10 +150,11 @@ const OPENINGS: Opening[] = [
     pages: ["/packages/"],
     clicks: ["[data-write-access] > summary", "[data-wa-orgs] button"],
     result: "[data-wa-repos]",
+    parts: "[data-write-access]",
   },
 ];
 
-for (const { name, pages, clicks, text, result } of OPENINGS) {
+for (const { name, pages, clicks, text, result, parts = result } of OPENINGS) {
   test(`the ${name} breaks no rule when it is open`, async (t) => {
     const found: string[] = [];
     let count = 0;
@@ -154,7 +171,7 @@ for (const { name, pages, clicks, text, result } of OPENINGS) {
         }
         if (text) await tab.type(text);
         await tab.until(isShown, result);
-        found.push(...(await look(tab, `${page} at ${width} px`)));
+        found.push(...(await lookWithKeyboard(tab, `${page} at ${width} px`, parts)));
         count += 1;
         break;
       }

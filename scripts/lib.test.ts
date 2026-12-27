@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setAddressParams } from "../assets/js/lib/address.ts";
-import { append, fragmentTarget, highlight } from "../assets/js/lib/dom.ts";
+import { append, fragmentTarget, highlight, revealIn } from "../assets/js/lib/dom.ts";
 import { canForget } from "../assets/js/lib/keeping.ts";
 import { importModule, once } from "../assets/js/lib/once.ts";
 import { pagesFromJson } from "../assets/js/lib/search-page.ts";
@@ -21,7 +21,7 @@ import {
   webUrl,
 } from "../assets/js/lib/urls.ts";
 import { answerImports } from "./test-support/network.ts";
-import { openPage, setBrowser } from "./test-support/page.ts";
+import { find, openPage, resize, setBrowser } from "./test-support/page.ts";
 
 const SAFARI = "Apple Computer, Inc.";
 
@@ -156,6 +156,36 @@ test("a fragment finds its element whether it is encoded or not", (t) => {
   const other = new DOMParser().parseFromString('<p id="elsewhere"></p>', "text/html");
   assert.equal(fragmentTarget("#elsewhere"), null);
   assert.equal(fragmentTarget("#elsewhere", other)?.id, "elsewhere");
+});
+
+test("an element comes well inside of every box around it, and each box stops at its ends", (t) => {
+  openPage(t, '<div id="outer"><div id="plain" style="overflow-y: visible"><div id="inner"><p></p></div></div></div>');
+  const [outer, plain, inner, line] = [find("#outer"), find("#plain"), find("#inner"), find("p")];
+  let place = 0; // Where the line stands in the inner box. That one begins 200 pixels below the start of the outer one.
+  const layOut = (element: Element, height: number, contents: number, start: () => number): void => {
+    element.getBoundingClientRect = () => ({ top: start(), bottom: start() + height }) as DOMRect;
+    resize(element, { scrollHeight: contents, clientHeight: height });
+    const scrollBy = ({ top = 0 }: ScrollToOptions): void => {
+      element.scrollTop += top;
+    };
+    Object.assign(element, { scrollBy });
+  };
+  layOut(outer, 300, 500, () => 0);
+  layOut(plain, 100, 500, () => -outer.scrollTop); // It does not scroll, although its contents are higher.
+  layOut(inner, 200, 1000, () => 200 - outer.scrollTop);
+  layOut(line, 20, 20, () => 200 - outer.scrollTop + place - inner.scrollTop);
+  /** Shows the line. Returns how far down each box is then. */
+  const reveal = (at: number): number[] => {
+    place = at;
+    revealIn(outer, line);
+    return [plain, inner, outer].map(({ scrollTop }) => scrollTop);
+  };
+
+  assert.deepEqual(reveal(20), [0, 0, 0]);
+  assert.deepEqual(reveal(100), [0, 0, 36], "the outer box is enough");
+  assert.deepEqual(reveal(500), [0, 336, 100], "both boxes scroll");
+  assert.deepEqual(reveal(980), [0, 800, 116], "the inner box is at its end, and the outer one goes on");
+  assert.deepEqual(reveal(0), [0, 0, 116], "the outer box shows the start of the inner one already");
 });
 
 test("the choice about short keys holds for a page, even when the browser does not keep it", (t) => {
