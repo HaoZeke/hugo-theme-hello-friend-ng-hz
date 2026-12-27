@@ -506,6 +506,44 @@ test("the slider shows where it leads, and goes there when it is let go", (t) =>
   assert.deepEqual(calls, [["goTo", 0.75, true], ["goTo", 0.25, false], ["goTo", 0.25, true]]);
 });
 
+test("the line below the text shows time left in the chapter and book, and previews it on the slider", (t) => {
+  openPage(t, READER_PAGE);
+  const showPosition = mountFoot(find("[data-reader-foot]"), ["Heat", "Light", "Sound"], {
+    turn: () => {},
+    goTo: () => {},
+    titleAt: (share) => (share < 0.5 ? "Heat" : "Light"),
+    timeAt: (share) => ({
+      chapter: share < 0.5 ? "8 min left in chapter" : "4 min left in chapter",
+      book: share < 0.5 ? "24 min in book" : "10 min in book",
+      bookSpoken: share < 0.5 ? "24 min left in book" : "10 min left in book",
+    }),
+  });
+  const slider = find<HTMLInputElement>("[data-reader-slider]");
+  const whole = (): string => find("[data-reader-place]").textContent ?? "";
+
+  showPosition({
+    chapter: 0,
+    page: { at: 0, count: 9 },
+    share: 0,
+    timeLeft: { chapter: "8 min left in chapter", book: "24 min in book", bookSpoken: "24 min left in book" },
+  });
+  assert.equal(find("[data-reader-time]").textContent, "8 min left in chapter · 24 min in book");
+  assert.equal(whole(), "Chapter 1 of 3, Page 1 of 9, 8 min left in chapter · 24 min in book, 0 %");
+
+  showPosition({
+    chapter: 2,
+    page: { at: 3, count: 9 },
+    share: 0.85,
+    timeLeft: { chapter: "3 min left in chapter", book: "", bookSpoken: "" },
+  });
+  assert.equal(find("[data-reader-time]").textContent, "3 min left in chapter");
+  assert.equal(whole(), "Chapter 3 of 3, Page 4 of 9, 3 min left in chapter, 85 %");
+
+  slider.focus();
+  type(slider, "750");
+  assert.equal(find("[data-reader-time]").textContent, "4 min left in chapter · 10 min in book");
+});
+
 test("a key of a book does not reach the site, and none is taken from a reader who writes", (t) => {
   openPage(t, READER_PAGE);
   const keys: string[] = [];

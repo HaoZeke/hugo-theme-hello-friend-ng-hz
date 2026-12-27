@@ -17,6 +17,7 @@ import { mountFoot } from "./foot.ts";
 import { mountKeys } from "./keys.ts";
 import { mountMarking } from "./marking.ts";
 import { mountOptions, mountThemeSwitch } from "./options.ts";
+import { createPaceTracker } from "./pace.ts";
 import { mountPanels } from "./panels.ts";
 import { partOf } from "./parts.ts";
 import { asProgress, measureBook, readProgress, saveProgress, wordsAt } from "./progress.ts";
@@ -41,6 +42,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
   const { chapters } = book;
   const texts = chapters.map(({ content }) => readText(content).text);
   const { shareAt, placeAt } = measureBook(texts);
+  const pace = createPaceTracker(texts);
   const siteName = document.title.split(" :: ").at(-1);
   const bar = partOf(frame, "bar");
   const box = partOf(frame, "text");
@@ -67,7 +69,21 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
     frame,
     { bar, stage: stagePart, view: partOf(frame, "view"), text: box, foot },
     { book, name },
-    { onOpen, onMove, onTurn: turn, onGo: (end) => travel(() => stage.show(stage.chapter().index, end)) },
+    {
+      onOpen,
+      onMove,
+      onTurn: turn,
+      onGo: (end) =>
+        travel(() => {
+          const wasJumping = isJumping;
+          isJumping = true;
+          try {
+            stage.show(stage.chapter().index, end);
+          } finally {
+            isJumping = wasJumping;
+          }
+        }),
+    },
   );
   const contents = mountContents(contentsPanel, name, book);
   const panels = mountPanels(frame, [stagePart, partOf(frame, "line")], {
@@ -116,6 +132,10 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
       (isFirst ? jump : go)(chapter, offset);
     },
     titleAt: (share) => titles[placeAt(share).chapter] ?? "",
+    timeAt: (share) => {
+      const { chapter, offset } = placeAt(share);
+      return pace.format(chapter, offset);
+    },
   });
 
   /** The element that the reader has jumped to last, and its place. It is in the address until he goes on. */
@@ -124,6 +144,10 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
   let sharedHash = "";
   /** Where an entry of the open panel has led to last, or what the reader writes about there. */
   let found: Point | undefined;
+  /** True while performing a non-reading jump (restore, TOC, search, slider, link, Back/Forward). */
+  let isJumping = false;
+  /** Last paged position seen by onMove so same-page reflows do not count as page turns. */
+  let lastPagedSpot: { chapter: number; page: number } | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function onOpen(chapter: OpenChapter): void {
@@ -137,10 +161,25 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
 
   function onMove(): void {
     const flow = stage.flow();
-    contents.follow(flow.place());
+    const index = stage.chapter().index;
+    const offset = flow.place();
+    const page = flow.page();
+    if (isJumping || speaking?.isActive()) {
+      pace.reset(index, offset);
+      lastPagedSpot = page ? { chapter: index, page: page.at } : null;
+    } else if (page) {
+      if (!lastPagedSpot || lastPagedSpot.chapter !== index || lastPagedSpot.page !== page.at) {
+        pace.advance(index, offset, true);
+        lastPagedSpot = { chapter: index, page: page.at };
+      }
+    } else {
+      lastPagedSpot = null;
+      pace.advance(index, offset, false);
+    }
+    contents.follow(offset);
     marking.follow();
     speaking?.follow();
-    showPosition({ chapter: stage.chapter().index, page: flow.page(), share: shareNow() });
+    showPosition({ chapter: index, page, share: shareNow(), timeLeft: pace.format(index, offset) });
     clearTimeout(timer);
     timer = setTimeout(save, PAUSE);
   }
@@ -187,14 +226,20 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
   }
 
   /** Shows a place, which can have an ID for the address. */
-  function move(chapter: number, goal: Goal, id = ""): void {
-    stage.show(chapter, goal);
+  function move(chapter: number, goal: Goal, id = "", isStep = false): void {
+    const wasJumping = isJumping;
+    if (!isStep) isJumping = true;
+    try {
+      stage.show(chapter, goal);
+    } finally {
+      isJumping = wasJumping;
+    }
     named = { id, place: stage.flow().place() };
   }
 
   /** Goes to a place where the reader wants to be. */
-  function go(chapter: number, goal: Goal, id = ""): void {
-    move(chapter, goal, id);
+  function go(chapter: number, goal: Goal, id = "", isStep = false): void {
+    move(chapter, goal, id, isStep);
     save(); // A link such as "#fn:1" in the text adds to this address.
     speaking?.jump();
   }
@@ -270,7 +315,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
     travel(() => {
       const next = stage.chapter().index + by;
       if (stage.turn(by) || !chapters[next]) return;
-      if (stage.flow().page()) go(next, by > 0 ? "start" : "end");
+      if (stage.flow().page()) go(next, by > 0 ? "start" : "end", "", by > 0);
       else jump(next, "start");
     });
   }
@@ -351,7 +396,12 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
   if (!restore()) arrive(true, [stagePart]);
   window.addEventListener("popstate", () => travel(() => void restore()));
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") save();
+    if (document.visibilityState === "hidden") {
+      pace.pause();
+      save();
+    } else {
+      pace.resume();
+    }
   });
   frame.addEventListener("click", followLink);
   partOf(frame, "skip").addEventListener("click", () => standAt(blockHere(stage.chapter(), stage.flow()) ?? box));
