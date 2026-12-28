@@ -4,6 +4,16 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.36 to 4.37
+
+There is nothing to set. The texts that the scripts of the theme write (search results, filters, the command palette, footnotes, code blocks, the lightbox, reading shelves, and the reader) now come from `i18n/` in the language of the site. `layouts/partials/script-i18n.html` writes them into a single non-executable `<script type="application/json" id="site-i18n">` element, so strict Content Security Policy headers stay unchanged. All seven bundled translation files (`en`, `de`, `es`, `fr`, `hi`, `it`, `pt-br`) carry the full set of 585 keys.
+
+- **Your own `layouts/_default/baseof.html`:** Copy it from the theme again, or include `{{ partial "script-i18n.html" . }}` inside `<body>`. Without it, scripts fall back to English.
+- **Your own copies of partials:** If your site overrides `archive-search.html`, `archive-year.html`, `collections.html`, `command-palette.html`, `footer.html`, `meerkat-contributions.html`, `meerkat-rollup.html`, `ookcite-reading-list.html`, `layouts/_default/_markup/render-table.html`, or `layouts/shortcodes/sembr-toggle.html`, copy them from the theme again so template-rendered strings stay aligned with the script catalog.
+- **Your own translations:** Add the new keys from `i18n/en.toml` (see `layouts/partials/script-i18n.html` for the keys passed to scripts).
+
+---
+
 ## From Version 4.30 to 4.31
 
 There is nothing to set. Highlights in the [reader](features.md#reading-the-books-in-the-browser-layout-reader) come in four colors now, each with a name that the reader can change. The notes panel filters by color or bookmarks, and both the Markdown copy and the `.annotations` file keep the colors and custom names.
