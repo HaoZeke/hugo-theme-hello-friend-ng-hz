@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.38.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.37.1..v4.38.0) - 2026-12-28
+#### Features
+- (**reader**) pair devices from the bookshelf by code or QR - ([462b8d4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/462b8d46a64ceb439b8ee07afeb9e19ac6accdd0)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) pair an existing shelf without replacing local exports - ([b03e088](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b03e0887d4e3dfb25d5396809c137d4046a78e5a)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) keep an encrypted reading record on the site - ([0ec1f39](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/0ec1f39d7908add4d5b75e01ddacfb8c5a891e4e)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) merge offline notes and reviews across devices - ([e2ab265](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e2ab265ea15e0c6978ef292fdabb78bf6d7b35bd)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**reader**) keep closed pairing controls out of the tab order - ([df9d78b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/df9d78b674b61b64a0269509a153773b03c6a0d2)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Performance
+- (**reader**) reuse unchanged reading data between checks - ([4b18725](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/4b18725475fcf68be807bc84c87459924f287ef3)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**reader**) explain pairing, expiry and local backups - ([9957a64](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9957a64706ff1b8ffd05aff6af05af7c5aa62ffe)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**reader**) keep the place reached in a second tab - ([0f0b65c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/0f0b65c0b3fc4fcd61f61ff78fb29348a9cdc4c9)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) scan the pairing image and reconnect three devices - ([676484b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/676484b50a322005901a2986dc085f7a7b8f9689)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.37.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.37.0..v4.37.1) - 2026-12-27
 #### Bug Fixes
 - (**reader**) refresh paged layout when view resizes before a jump or voice open - ([8d3a109](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/8d3a109ca6a02992ca678002cc536d59b6d5a974)) - [@HaoZeke](https://github.com/HaoZeke)
