@@ -18,14 +18,17 @@ export function typesetter(template: HTMLTemplateElement | null): Typeset {
   let last: Promise<void> = Promise.resolve();
   return (chapter, signal) => {
     const formulas = [...chapter.querySelectorAll(".reader-tex")];
-    if (!formulas.length) return last;
+    if (!formulas.length || signal.aborted || !chapter.isConnected) return last;
     const draw = async (): Promise<void> => {
       await load();
-      if (signal.aborted) return;
+      if (signal.aborted || !chapter.isConnected) return;
+      await window.MathJax?.startup.recoverDynamicFiles?.().catch(() => {});
+      if (signal.aborted || !chapter.isConnected) return;
       // The numbers of the equations start anew in every chapter, as they do in every post.
       window.MathJax?.typesetClear?.();
       window.MathJax?.texReset?.();
       await window.MathJax?.typesetPromise?.(formulas);
+      if (signal.aborted || !chapter.isConnected) return;
       document.dispatchEvent(new CustomEvent("mathjax:typeset"));
     };
     // MathJax can only work on one chapter at a time.

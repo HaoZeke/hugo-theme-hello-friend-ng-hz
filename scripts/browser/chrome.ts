@@ -99,6 +99,7 @@ const KEYS = {
   m: { code: "KeyM", windowsVirtualKeyCode: 77, text: "m" },
   n: { code: "KeyN", windowsVirtualKeyCode: 78, text: "n" },
   o: { code: "KeyO", windowsVirtualKeyCode: 79, text: "o" },
+  p: { code: "KeyP", windowsVirtualKeyCode: 80, text: "p" },
   r: { code: "KeyR", windowsVirtualKeyCode: 82, text: "r" },
   v: { code: "KeyV", windowsVirtualKeyCode: 86, text: "v" },
 };
