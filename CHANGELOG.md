@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.39.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.38.5..v4.39.0) - 2026-12-28
+#### Features
+- (**feeds**) add RFC 4287 Atom 1.0 output format, hub publishing, and site checks - ([9473feb](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9473feb15e60b5989c22ed4177eb4c1c5ed6e899)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**images**) add opt-in LCP fetchpriority=high hint for first inline article image - ([5bf585f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/5bf585f587eea733e9e96b2249f2daf734939664)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**meta**) emit fediverse:creator, Highwire Press citation_*, and rich Schema.org JSON-LD - ([e14e104](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e14e10479f281b9ac77309b0f2121a6780ccd1a7)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**reader**) guard MathJax dynamic font loads across rapid chapter changes and navigation - ([63d99ce](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/63d99ce8b2ac89907bb37c740c17ace0d456f1f5)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**upgrading**) document v4.39 Atom feeds, scholarly metadata, and LCP priority - ([f915180](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f915180f269b5f7e2b966c9786ef0b935a1d7613)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**site**) verify scholarly metadata, rich JSON-LD, Atom 1.0, and LCP image priority - ([7c1716e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7c1716e0240fa9fbeb3c97bf4ab004786bf42301)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.38.5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.38.4..v4.38.5) - 2026-12-28
 #### Bug Fixes
 - (**reader**) announce page, bookmark and search changes in full - ([73fb00a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/73fb00a1945ad4b4a4a9a93806b79f44941ca67a)) - [@HaoZeke](https://github.com/HaoZeke)
