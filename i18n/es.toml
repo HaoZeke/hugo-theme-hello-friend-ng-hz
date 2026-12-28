@@ -1998,3 +1998,24 @@ other = "Salir de pantalla completa"
 
 [shortcutImmerse]
 other = "Alternar modo sin distracciones"
+
+[readerJumpBackRegion]
+other = "Volver atrás"
+
+[readerJumpBackDismiss]
+other = "Descartar volver atrás"
+
+[readerJumpBackToPage]
+other = "Volver a {chapter}, página {page}"
+
+[readerJumpBackToChapter]
+other = "Volver a {chapter}"
+
+[readerJumpBackReturned]
+other = "De vuelta en {chapter}"
+
+[readerJumpBackReturnedPage]
+other = "De vuelta en {chapter}, página {page}"
+
+[readerJumpBackDismissed]
+other = "Volver atrás descartado"

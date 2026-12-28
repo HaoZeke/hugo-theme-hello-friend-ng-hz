@@ -1999,3 +1999,24 @@ other = "Exit fullscreen"
 
 [shortcutImmerse]
 other = "Toggle distraction-free mode"
+
+[readerJumpBackRegion]
+other = "Jump back"
+
+[readerJumpBackDismiss]
+other = "Dismiss jump back"
+
+[readerJumpBackToPage]
+other = "Back to {chapter}, page {page}"
+
+[readerJumpBackToChapter]
+other = "Back to {chapter}"
+
+[readerJumpBackReturned]
+other = "Returned to {chapter}"
+
+[readerJumpBackReturnedPage]
+other = "Returned to {chapter}, page {page}"
+
+[readerJumpBackDismissed]
+other = "Jump back dismissed"

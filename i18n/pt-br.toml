@@ -1998,3 +1998,24 @@ other = "Sair da tela cheia"
 
 [shortcutImmerse]
 other = "Alternar modo sem distrações"
+
+[readerJumpBackRegion]
+other = "Voltar"
+
+[readerJumpBackDismiss]
+other = "Dispensar voltar"
+
+[readerJumpBackToPage]
+other = "Voltar para {chapter}, página {page}"
+
+[readerJumpBackToChapter]
+other = "Voltar para {chapter}"
+
+[readerJumpBackReturned]
+other = "Retornou para {chapter}"
+
+[readerJumpBackReturnedPage]
+other = "Retornou para {chapter}, página {page}"
+
+[readerJumpBackDismissed]
+other = "Voltar dispensado"

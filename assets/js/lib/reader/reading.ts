@@ -16,6 +16,7 @@ import { mountCitation } from "./cite.ts";
 import { mountContents } from "./contents.ts";
 import { mountFoot } from "./foot.ts";
 import { type Immersion, mountImmersion } from "./immersion.ts";
+import { mountJumpBack } from "./jump-back.ts";
 import { mountKeys } from "./keys.ts";
 import { mountMarking } from "./marking.ts";
 import { mountOptions, mountThemeSwitch } from "./options.ts";
@@ -100,6 +101,26 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
     stage.flow().keepUp();
     ruler?.sync();
   });
+  const jumpBack = mountJumpBack(
+    {
+      box: partOf(frame, "jump-back"),
+      go: partOf<HTMLButtonElement>(frame, "jump-back-go"),
+      dismiss: partOf<HTMLButtonElement>(frame, "jump-back-dismiss"),
+      status,
+    },
+    {
+      onReturn(origin) {
+        go(origin.chapter, origin.offset);
+        if (!isTouch) standAt(blockAt(stage.chapter().text, origin.offset) ?? box);
+      },
+      onDismiss() {
+        if (!isTouch) standAt(blockHere(stage.chapter(), stage.flow()) ?? box);
+      },
+      onVisibilityChange() {
+        ruler?.sync();
+      },
+    },
+  );
   const contents = mountContents(contentsPanel, name, book);
   const panels = mountPanels(frame, [stagePart, partOf(frame, "line")], {
     onChange(id) {
@@ -295,12 +316,32 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
     speaking?.jump();
   }
 
-  /** Goes to another part of the book. The Back button leads back to this one. */
+  /** Goes to another part of the book. The Back button and jump-back chip lead back to this one. */
   function jump(chapter: number, goal: Goal, id = ""): void {
     if (!chapters[chapter]) return;
+    const beforeChapter = stage.chapter().index;
+    const beforeFlow = stage.flow();
+    const beforeOffset = beforeFlow.place();
+    const beforePage = beforeFlow.page()?.at ?? null;
     save();
     changeHistory("pushState", null);
     go(chapter, goal, id);
+    const afterChapter = stage.chapter().index;
+    const afterFlow = stage.flow();
+    const afterOffset = afterFlow.place();
+    const afterPage = afterFlow.page()?.at ?? null;
+    const movedFar =
+      afterChapter !== beforeChapter ||
+      (beforePage !== null && afterPage !== null && afterPage !== beforePage) ||
+      Math.abs(afterOffset - beforeOffset) >= 120;
+    if (movedFar) {
+      jumpBack.push({
+        chapter: beforeChapter,
+        offset: beforeOffset,
+        title: chapters[beforeChapter]?.title ?? "",
+        page: beforePage !== null ? beforePage + 1 : null,
+      });
+    }
   }
 
   function openNotes(words?: Point): void {
@@ -451,7 +492,10 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
 
   history.scrollRestoration = "manual";
   if (!restore()) arrive(true, [stagePart]);
-  window.addEventListener("popstate", () => travel(() => void restore()));
+  window.addEventListener("popstate", () => {
+    jumpBack.drop();
+    travel(() => void restore());
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") {
       pace.pause();

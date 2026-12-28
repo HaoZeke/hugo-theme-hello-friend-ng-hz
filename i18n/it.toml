@@ -1998,3 +1998,24 @@ other = "Esci da schermo intero"
 
 [shortcutImmerse]
 other = "Attiva o disattiva la modalità senza distrazioni"
+
+[readerJumpBackRegion]
+other = "Torna indietro"
+
+[readerJumpBackDismiss]
+other = "Nascondi torna indietro"
+
+[readerJumpBackToPage]
+other = "Torna a {chapter}, pagina {page}"
+
+[readerJumpBackToChapter]
+other = "Torna a {chapter}"
+
+[readerJumpBackReturned]
+other = "Tornato a {chapter}"
+
+[readerJumpBackReturnedPage]
+other = "Tornato a {chapter}, pagina {page}"
+
+[readerJumpBackDismissed]
+other = "Torna indietro nascosto"

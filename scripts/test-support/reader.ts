@@ -117,6 +117,10 @@ export const READER_PAGE = `
           <div class="post-content" tabindex="-1" data-reader-text>Opening the book</div>
         </div>
         <div aria-hidden="true" data-reader-ruler hidden></div>
+        <div role="region" aria-label="Jump back" data-reader-jump-back hidden>
+          <button type="button" data-reader-jump-back-go></button>
+          <button type="button" aria-label="Dismiss jump back" data-reader-jump-back-dismiss>&times;</button>
+        </div>
       </div>
     </div>
     <p data-reader-reason></p>

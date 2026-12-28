@@ -137,6 +137,10 @@
         </div>
       </div>
       <div class="reader__ruler" aria-hidden="true" data-reader-ruler hidden></div>
+      <div class="reader__jump-back" role="region" aria-label="{{ i18n "readerJumpBackRegion" | default "Jump back" }}" data-reader-jump-back hidden>
+        <button type="button" class="reader__jump-back-go" data-reader-jump-back-go></button>
+        <button type="button" class="reader__jump-back-dismiss" aria-label="{{ i18n "readerJumpBackDismiss" | default "Dismiss jump back" }}" data-reader-jump-back-dismiss>&times;</button>
+      </div>
     </div>
   </div>
 

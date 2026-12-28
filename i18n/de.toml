@@ -1998,3 +1998,24 @@ other = "Vollbild beenden"
 
 [shortcutImmerse]
 other = "Ablenkungsfreien Modus umschalten"
+
+[readerJumpBackRegion]
+other = "Zurückspringen"
+
+[readerJumpBackDismiss]
+other = "Zurückspringen ausblenden"
+
+[readerJumpBackToPage]
+other = "Zurück zu {chapter}, Seite {page}"
+
+[readerJumpBackToChapter]
+other = "Zurück zu {chapter}"
+
+[readerJumpBackReturned]
+other = "Zurückgekehrt zu {chapter}"
+
+[readerJumpBackReturnedPage]
+other = "Zurückgekehrt zu {chapter}, Seite {page}"
+
+[readerJumpBackDismissed]
+other = "Zurückspringen ausgeblendet"

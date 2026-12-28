@@ -467,6 +467,31 @@ test("keys lead from chapter to chapter", async (t) => {
   assert.equal(chapterOnPage(), "Light");
 });
 
+test("jumping to another part shows a jump-back chip that returns to the prior place or dismisses", async (t) => {
+  await openReader(t, CHAPTERS);
+  const chip = find("[data-reader-jump-back]");
+  const go = find<HTMLButtonElement>("[data-reader-jump-back-go]");
+  const dismiss = find<HTMLButtonElement>("[data-reader-jump-back-dismiss]");
+  assert.equal(chip.hidden, true);
+
+  press(document.body, "ArrowRight");
+  press(document.body, "n");
+  assert.equal(chapterOnPage(), "Light");
+  assert.equal(chip.hidden, false);
+  assert.equal(go.textContent, "Back to Heat, page 2");
+
+  click(go);
+  assert.equal(chapterOnPage(), "Heat");
+  assert.equal(chip.hidden, true);
+  assert.equal(status(), "Returned to Heat, page 2");
+
+  press(document.body, "n");
+  assert.equal(chip.hidden, false);
+  click(dismiss);
+  assert.equal(chip.hidden, true);
+  assert.equal(status(), "Jump back dismissed");
+});
+
 test("keys open the parts of the reader, and change the size of the letters", async (t) => {
   const { popover } = await openReader(t, CHAPTERS);
   const contents = find("#reader-contents");

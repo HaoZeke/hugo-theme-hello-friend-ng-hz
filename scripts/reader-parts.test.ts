@@ -8,6 +8,7 @@ import { mountContents } from "../assets/js/lib/reader/contents.ts";
 import { mountFoot } from "../assets/js/lib/reader/foot.ts";
 import { colorParts } from "../assets/js/lib/reader/highlight.ts";
 import { mountImmersion } from "../assets/js/lib/reader/immersion.ts";
+import { type JumpOrigin, mountJumpBack } from "../assets/js/lib/reader/jump-back.ts";
 import { mountKeys } from "../assets/js/lib/reader/keys.ts";
 import { typesetter } from "../assets/js/lib/reader/math.ts";
 import { mountOptions, mountThemeSwitch } from "../assets/js/lib/reader/options.ts";
@@ -298,6 +299,61 @@ test("immersion mode toggles chrome, peeks on edge/focus/panel, exits on Escape 
   assert.equal(fullExits, 1);
   assert.equal(fullscreenBtn.getAttribute("aria-pressed"), "false");
   assert.equal(fullscreenBtn.textContent, "Fullscreen");
+});
+
+test("jump-back chip stacks origins, returns on click, dismisses cleanly, and drops silently on popstate", (t) => {
+  openPage(t, READER_PAGE);
+  const box = find("[data-reader-jump-back]");
+  const go = find<HTMLButtonElement>("[data-reader-jump-back-go]");
+  const dismiss = find<HTMLButtonElement>("[data-reader-jump-back-dismiss]");
+  const status = find("[data-reader-status]");
+  const returned: JumpOrigin[] = [];
+  let dismissed = 0;
+  let visChanges = 0;
+
+  const jumpBack = mountJumpBack(
+    { box, go, dismiss, status },
+    {
+      onReturn: (origin) => returned.push(origin),
+      onDismiss: () => (dismissed += 1),
+      onVisibilityChange: () => (visChanges += 1),
+    },
+  );
+  assert.equal(box.hidden, true);
+  assert.equal(jumpBack.depth(), 0);
+
+  jumpBack.push({ chapter: 0, offset: 15, title: "Heat", page: 2 });
+  assert.equal(box.hidden, false);
+  assert.equal(go.textContent, "Back to Heat, page 2");
+  assert.equal(visChanges, 1);
+
+  // Near-duplicate origin at the same spot does not bloat the stack.
+  jumpBack.push({ chapter: 0, offset: 18, title: "Heat", page: 2 });
+  assert.equal(jumpBack.depth(), 1);
+
+  jumpBack.push({ chapter: 1, offset: 40, title: "Light", page: null });
+  assert.equal(jumpBack.depth(), 2);
+  assert.equal(go.textContent, "Back to Light");
+
+  click(go);
+  assert.equal(returned.length, 1);
+  assert.deepEqual(returned[0], { chapter: 1, offset: 40, title: "Light", page: null });
+  assert.equal(status.textContent, "Returned to Light");
+  assert.equal(jumpBack.depth(), 1);
+  assert.equal(go.textContent, "Back to Heat, page 2");
+
+  // drop() removes the top entry silently without overwriting status.
+  status.textContent = "Heat, Page 1 of 6";
+  jumpBack.drop();
+  assert.equal(box.hidden, true);
+  assert.equal(status.textContent, "Heat, Page 1 of 6");
+  assert.equal(visChanges, 2);
+
+  jumpBack.push({ chapter: 0, offset: 100, title: "Heat", page: 4 });
+  click(dismiss);
+  assert.equal(box.hidden, true);
+  assert.equal(dismissed, 1);
+  assert.equal(status.textContent, "Jump back dismissed");
 });
 
 test("a book looks as the reader has left it, also after a change in another tab", (t) => {

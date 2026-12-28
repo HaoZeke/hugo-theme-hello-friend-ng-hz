@@ -1998,3 +1998,24 @@ other = "Quitter le plein écran"
 
 [shortcutImmerse]
 other = "Basculer le mode sans distraction"
+
+[readerJumpBackRegion]
+other = "Revenir en arrière"
+
+[readerJumpBackDismiss]
+other = "Masquer le retour"
+
+[readerJumpBackToPage]
+other = "Retour à {chapter}, page {page}"
+
+[readerJumpBackToChapter]
+other = "Retour à {chapter}"
+
+[readerJumpBackReturned]
+other = "Revenu à {chapter}"
+
+[readerJumpBackReturnedPage]
+other = "Revenu à {chapter}, page {page}"
+
+[readerJumpBackDismissed]
+other = "Retour masqué"

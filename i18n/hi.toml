@@ -1998,3 +1998,24 @@ other = "पूर्ण स्क्रीन से बाहर निकल�
 
 [shortcutImmerse]
 other = "ध्यानमग्न मोड चालू या बंद करें"
+
+[readerJumpBackRegion]
+other = "वापस जाएँ"
+
+[readerJumpBackDismiss]
+other = "वापसी बटन बंद करें"
+
+[readerJumpBackToPage]
+other = "{chapter}, पृष्ठ {page} पर वापस"
+
+[readerJumpBackToChapter]
+other = "{chapter} पर वापस"
+
+[readerJumpBackReturned]
+other = "{chapter} पर लौट आए"
+
+[readerJumpBackReturnedPage]
+other = "{chapter}, पृष्ठ {page} पर लौट आए"
+
+[readerJumpBackDismissed]
+other = "वापसी बटन बंद किया गया"
