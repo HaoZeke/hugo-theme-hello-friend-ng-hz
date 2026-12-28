@@ -82,7 +82,7 @@
                 {{- end }}
                 {{- $snapperOn := partial "integration-enabled.html" .Site.Params.Snapper -}}
                 {{- if partial "snapper-active.html" . }}
-                <button type="button" hidden class="sembr-toggle" aria-pressed="false" title="Toggle semantic line breaks (one sentence per line)">One sentence per line <span aria-hidden="true" class="sembr-state">off</span></button>
+                <button type="button" hidden class="sembr-toggle" aria-pressed="false" title="{{ i18n "sembrTitle" | default "Toggle semantic line breaks (one sentence per line)" }}">{{ i18n "sembrLabel" | default "One sentence per line" }} <span aria-hidden="true" class="sembr-state">{{ i18n "sembrOff" | default "off" }}</span></button>
                 {{- end }}
             </div>
         </div>

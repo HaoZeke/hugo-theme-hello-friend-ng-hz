@@ -1,6 +1,7 @@
 // R in the page. webR runs it in a worker, with the files that scripts/fetch-webr.ts has put into
 // the site: https://docs.r-wasm.org/webr/latest/
 
+import { t, tn } from "./i18n.ts";
 import { importModule, once, withTimeout } from "./once.ts";
 import { type PackedFolder, type RFile, type RIndex, type RPackageFile, unpack } from "./r-files.ts";
 import { type Piece, type Report, type StartEngine, StoppedError } from "./run-engine.ts";
@@ -94,19 +95,26 @@ export function rEngine(folder: string, always: readonly string[]): StartEngine 
     let r: Running | undefined;
 
     async function prepare(code: string, report: Report): Promise<void> {
-      if (!r) report("Loading R");
+      if (!r) report(t("codeBlockLoadingR", "Loading R"));
       const index = await loadIndex();
       const core = r ? [] : index.r.files;
       const wanted = withNeeds([...always, ...namesIn(code)], index.packages);
       const missing = [...wanted].filter(([name]) => !mounted.has(name));
 
-      const what = [r ? "" : "R", countOf(missing)].filter(Boolean).join(" and ");
+      const what = [r ? "" : "R", countOf(missing)].filter(Boolean).join(` ${t("codeBlockAnd", "and")} `);
       const size = [...core, ...missing.map(([, file]) => file)].reduce((sum, file) => sum + file.size, 0);
       let loaded = 0;
       const load = ({ file, size: part, length = part }: RFile): Promise<Blob> =>
         download(new URL(file, folder), signal, (bytes) => {
           loaded += bytes * (part / length);
-          report(`Loading ${what}: ${megabytes(loaded, size)} of ${megabytes(size, size)} MB`, loaded / size);
+          report(
+            t("codeBlockLoadingProgress", "Loading {what}: {loaded} of {size} MB", {
+              what,
+              loaded: megabytes(loaded, size),
+              size: megabytes(size, size),
+            }),
+            loaded / size,
+          );
         });
 
       // The worker says nothing when a file of R does not come. So the page loads them all, and can tell
@@ -116,7 +124,7 @@ export function rEngine(folder: string, always: readonly string[]): StartEngine 
       starting.catch(() => undefined);
       const packageLoads = missing.map(async ([name, file]) => ({ name, packed: await load(file) }));
       const [packages] = await Promise.all([Promise.all(packageLoads), coreLoads]);
-      if (!r) report("Starting R");
+      if (!r) report(t("codeBlockStartingR", "Starting R"));
       r = await starting;
       for (const { name, packed } of packages) {
         const path = `${LIBRARY}/${name}`;
@@ -162,7 +170,7 @@ function withNeeds(names: readonly string[], packages: Packages): Packages {
 
 function countOf(packages: unknown[]): string {
   if (!packages.length) return "";
-  return packages.length === 1 ? "1 package" : `${packages.length} packages`;
+  return tn("codeBlockPackageCount", packages.length, { one: "1 package", other: "{count} packages" });
 }
 
 /** Small downloads have a digit more, so that readers see them move. */

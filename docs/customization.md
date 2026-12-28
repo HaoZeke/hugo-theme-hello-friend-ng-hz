@@ -470,7 +470,8 @@ Any file you place in your site's `layouts/` or `i18n/` directory overrides the 
 | `layouts/robots.txt` | Customize `robots.txt` directives beyond `[params.robots]` |
 | `layouts/index.llmstxt.txt` | Customize the index that the output format `LLMsTxt` writes |
 | `layouts/_default/rss.xml` | Customize RSS feed sorting or item elements |
-| `i18n/en.toml` (or `de`, `es`, `fr`, `hi`, `it`, `pt-br`) | Customize UI strings (`readingTime`, `tableOfContents`, `wordCount`, `notFound`, `archives`, `home`, `postAvailable`) |
+| `layouts/partials/script-i18n.html` | Non-executable JSON block (`#site-i18n`) that supplies `i18n/*.toml` strings to client scripts |
+| `i18n/en.toml` (or `de`, `es`, `fr`, `hi`, `it`, `pt-br`) | Customize template and client-script UI strings (`readingTime`, `tableOfContents`, `wordCount`, `notFound`, `archives`, `home`, `postAvailable`, and all script-written labels, status messages, and reader texts) |
 
 A template or partial that loads a script from `assets/js/` has to build it with `js.Build`, as the theme's own files do. All of these scripts end in `.ts`. A copy from an older version still asks for the `.js` file, and a script of your own that replaces one of the theme's needs the new name as well. [Upgrading](upgrading.md) says what to change.
 

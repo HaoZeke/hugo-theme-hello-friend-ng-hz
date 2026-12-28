@@ -1,6 +1,7 @@
 // The line below a book: how far the reader is, and the ways to go on, to go back and to jump.
 
 import { append, updateAttribute, updateText } from "../dom.ts";
+import { t } from "../i18n.ts";
 import type { FormattedTimeLeft } from "./pace.ts";
 import { partOf } from "./parts.ts";
 import { percent } from "./progress.ts";
@@ -68,8 +69,26 @@ export function mountFoot(
     updateAttribute(slider, "aria-valuetext", `${percent(share)}, ${titleAt(share)}`);
   };
   /** Says where a button leads: to a page, or to the chapter with this title when there is none in its direction. */
-  const name = (button: HTMLElement, way: string, unit: string, hasPage: boolean, title?: string): void => {
-    updateAttribute(button, "aria-label", hasPage || !title ? `${way} ${unit}` : `${way} chapter: ${title}`);
+  const name = (
+    button: HTMLElement,
+    direction: "previous" | "next",
+    isPaged: boolean,
+    hasPage: boolean,
+    title?: string,
+  ): void => {
+    const label =
+      hasPage || !title
+        ? isPaged
+          ? direction === "previous"
+            ? t("previousPage", "Previous page")
+            : t("nextPage", "Next page")
+          : direction === "previous"
+            ? t("readerPreviousChapter", "Previous chapter")
+            : t("readerNextChapter", "Next chapter")
+        : direction === "previous"
+          ? t("readerPreviousChapterTitle", "Previous chapter: {title}", { title })
+          : t("readerNextChapterTitle", "Next chapter: {title}", { title });
+    updateAttribute(button, "aria-label", label);
     updateAttribute(button, "aria-disabled", String(!hasPage && title === undefined));
   };
   const chosen = (): number => Number(slider.value) / Number(slider.max);
@@ -91,13 +110,13 @@ export function mountFoot(
   return ({ chapter, page, share, timeLeft }) => {
     slider.value = String(share * Number(slider.max));
     write(
-      `Chapter ${chapter + 1} of ${titles.length}`,
-      page ? `Page ${page.at + 1} of ${page.count}` : "",
+      t("readerChapterOf", "Chapter {current} of {total}", { current: chapter + 1, total: titles.length }),
+      page ? t("readerPageOf", "Page {current} of {total}", { current: page.at + 1, total: page.count }) : "",
       share,
       timeLeft,
     );
-    const unit = page ? "page" : "chapter";
-    name(back, "Previous", unit, page !== null && page.at > 0, titles[chapter - 1]);
-    name(next, "Next", unit, page !== null && page.at < page.count - 1, titles[chapter + 1]);
+    const isPaged = page !== null;
+    name(back, "previous", isPaged, isPaged && page.at > 0, titles[chapter - 1]);
+    name(next, "next", isPaged, isPaged && page.at < page.count - 1, titles[chapter + 1]);
   };
 }

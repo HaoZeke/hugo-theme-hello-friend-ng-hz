@@ -2,6 +2,7 @@
 // where a line starts, and the style sheet makes a new line of it. scripts/prepare-snapper.ts
 // can put the marks into the pages of a built site. Paragraphs without them get them here.
 
+import { t } from "./lib/i18n.ts";
 import {
   type NodeReader,
   NO_TEXT,
@@ -93,15 +94,16 @@ function show(): void {
 
 /** Makes the buttons and the paragraphs that are on the page now fit the choice. */
 function update(): void {
-  const state = root.sembr === "on" ? "on" : "off";
+  const isOn = root.sembr === "on";
+  const text = isOn ? t("sembrOn", "on") : t("sembrOff", "off");
   for (const button of document.querySelectorAll<HTMLElement>(BUTTONS)) {
     button.hidden = false;
-    button.setAttribute("aria-pressed", String(state === "on"));
+    button.setAttribute("aria-pressed", String(isOn));
     const label = button.querySelector(".sembr-state");
     // Every new text would be another change of the page.
-    if (label && label.textContent !== state) label.textContent = state;
+    if (label && label.textContent !== text) label.textContent = text;
   }
-  if (state === "on") void markLines();
+  if (isOn) void markLines();
 }
 
 /** Puts the marks into the paragraphs that have none yet. */

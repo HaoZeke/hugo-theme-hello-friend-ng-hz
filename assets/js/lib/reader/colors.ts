@@ -1,5 +1,6 @@
 // The four colors of highlights, with the names that the reader can give them.
 
+import { t } from "../i18n.ts";
 import { isRecord, text } from "../json.ts";
 import { onPreferenceChange, readRecord, savePreference } from "../preference.ts";
 
@@ -14,6 +15,22 @@ export const DEFAULT_COLOR_NAMES: Readonly<Record<HighlightColor, string>> = {
   blue: "Blue",
   pink: "Pink",
 };
+
+const COLOR_KEYS: Readonly<Record<HighlightColor, string>> = {
+  green: "readerColorGreen",
+  yellow: "readerColorYellow",
+  blue: "readerColorBlue",
+  pink: "readerColorPink",
+};
+
+/** The localized default name for one of the four colors. */
+export function defaultColorName(color: HighlightColor): string {
+  return t(COLOR_KEYS[color], DEFAULT_COLOR_NAMES[color]);
+}
+
+function isDefaultColorName(color: HighlightColor, label: string): boolean {
+  return label === DEFAULT_COLOR_NAMES[color] || label === defaultColorName(color);
+}
 
 const STORAGE_KEY = "hf-colors";
 const MAX_NAME = 40;
@@ -92,7 +109,7 @@ export function keepColors(onChange: () => void): Colors {
     if (isRecord(kept.names)) {
       for (const color of HIGHLIGHT_COLORS) {
         const label = sanitizeColorName(kept.names[color]);
-        if (label && label !== DEFAULT_COLOR_NAMES[color]) nextNames[color] = label;
+        if (label && !isDefaultColorName(color, label)) nextNames[color] = label;
       }
     }
     names = nextNames;
@@ -122,13 +139,13 @@ export function keepColors(onChange: () => void): Colors {
     },
     nameOf(color) {
       const shown = displayColor(color);
-      return names[shown] ?? DEFAULT_COLOR_NAMES[shown];
+      return names[shown] ?? defaultColorName(shown);
     },
     customName: (color) => names[color] ?? "",
     rename(color, name) {
       read();
       const cleaned = sanitizeColorName(name);
-      const next = cleaned && cleaned !== DEFAULT_COLOR_NAMES[color] ? cleaned : undefined;
+      const next = cleaned && !isDefaultColorName(color, cleaned) ? cleaned : undefined;
       if (names[color] === next) return;
       if (next) names = { ...names, [color]: next };
       else {
@@ -145,7 +162,7 @@ export function keepColors(onChange: () => void): Colors {
       for (const color of HIGHLIGHT_COLORS) {
         if (next[color]) continue;
         const label = sanitizeColorName(others[color]);
-        if (!label || label === DEFAULT_COLOR_NAMES[color]) continue;
+        if (!label || isDefaultColorName(color, label)) continue;
         next[color] = label;
         changed = true;
       }

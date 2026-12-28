@@ -2,6 +2,7 @@
 // <sup> that the link back from the list of footnotes leads to.
 
 import { append, fragmentTarget } from "./dom.ts";
+import { t } from "./i18n.ts";
 
 const SHOW_AFTER = 220;
 const HIDE_AFTER = 280;
@@ -49,7 +50,7 @@ export function mountFootnotes(text: ParentNode, box: ParentNode, signal?: Abort
     number.setAttribute("role", "link");
     number.className = "footnote-popover__btn";
     number.textContent = label;
-    number.setAttribute("aria-label", `Footnote ${label}`);
+    number.setAttribute("aria-label", numbered("footnote", "Footnote", label));
     number.setAttribute("aria-expanded", "false");
     number.popoverTargetElement = popover;
     link.replaceWith(number);
@@ -104,18 +105,25 @@ export function mountFootnotes(text: ParentNode, box: ParentNode, signal?: Abort
   }
 }
 
+function numbered(key: string, fallback: string, label: string): string {
+  const template = t(key, fallback);
+  if (!label) return template.replace(/\s*\{label\}/g, "");
+  return template.includes("{label}") ? template.replace(/\{label\}/g, label) : `${template} ${label}`;
+}
+
 function buildPopover(box: ParentNode, label: string, footnote: HTMLElement): HTMLElement {
+  const title = numbered("footnote", "Footnote", label);
   const popover = append(box, "aside", "footnote-popover");
   popover.popover = "auto";
   popover.tabIndex = -1;
   popover.setAttribute("role", "note");
-  popover.setAttribute("aria-label", `Footnote ${label}`);
+  popover.setAttribute("aria-label", title);
 
   const head = append(popover, "div", "footnote-popover__head");
-  append(head, "span", "footnote-popover__title", `Footnote ${label}`);
+  append(head, "span", "footnote-popover__title", title);
   const close = append(head, "button", "footnote-popover__close", "×");
   close.type = "button";
-  close.setAttribute("aria-label", `Close footnote ${label}`);
+  close.setAttribute("aria-label", numbered("closeFootnote", "Close footnote", label));
   close.popoverTargetElement = popover;
   close.popoverTargetAction = "hide";
 

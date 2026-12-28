@@ -2,6 +2,8 @@
 // Matches ts-fsrs 6.0.1 DefaultScheduler({ version: "FSRS-6", enableFuzz: false }) with standard
 // 21-parameter defaults, 90 % desired retention, and 1m / 10m learning and 10m relearning steps.
 
+import { t, tn } from "../i18n.ts";
+
 /** Rating chosen by the reader after seeing the answer. */
 export const RATING = {
   Again: 1,
@@ -161,23 +163,23 @@ export function reviewCard(card: FsrsCard, rating: Rating, now = Date.now()): Fs
 
 /** Human-readable short interval for rating buttons and announcements, such as "1 min", "6 min", or "4 days". */
 export function formatInterval(days: number): string {
-  if (!Number.isFinite(days) || days <= 0) return "now";
+  if (!Number.isFinite(days) || days <= 0) return t("readerIntervalNow", "now");
   if (days < 1) {
     const minutes = Math.max(1, Math.round(days * MINUTES_PER_DAY));
-    if (minutes < 60) return `${minutes} min`;
+    if (minutes < 60) return t("readerIntervalMinutes", "{minutes} min", { minutes });
     const hours = Math.round(minutes / 60);
-    return hours === 1 ? "1 hour" : `${hours} hours`;
+    return tn("readerIntervalHours", hours, { one: "1 hour", other: "{count} hours" });
   }
   const wholeDays = Math.round(days);
-  if (wholeDays < 30) return wholeDays === 1 ? "1 day" : `${wholeDays} days`;
+  if (wholeDays < 30) return tn("readerIntervalDays", wholeDays, { one: "1 day", other: "{count} days" });
   if (wholeDays < 365) {
     const months = Math.round((wholeDays / 30) * 10) / 10;
     const text = Number.isInteger(months) ? String(months) : months.toFixed(1);
-    return text === "1" ? "1 month" : `${text} months`;
+    return tn("readerIntervalMonths", months, { one: "1 month", other: "{count} months" }, { count: text });
   }
   const years = Math.round((wholeDays / 365) * 10) / 10;
   const text = Number.isInteger(years) ? String(years) : years.toFixed(1);
-  return text === "1" ? "1 year" : `${text} years`;
+  return tn("readerIntervalYears", years, { one: "1 year", other: "{count} years" }, { count: text });
 }
 
 function nextMemoryState(card: FsrsCard, elapsedDays: number, grade: Rating): MemoryState {

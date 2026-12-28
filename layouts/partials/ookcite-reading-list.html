@@ -378,15 +378,15 @@
     <label class="ook-shelf__field ook-shelf__field--sort" for="{{ $idPrefix }}-sort">
       <span class="ook-shelf__label">Sort by</span>
       <select id="{{ $idPrefix }}-sort" class="ook-shelf__select" data-ook-shelf-sort>
-        <option value="order" selected>Default order</option>
+        <option value="order" selected>{{ i18n "sortDefaultOrder" | default "Default order" }}</option>
         {{- if $hasYear }}
-        <option value="year-desc">Newest first</option>
-        <option value="year-asc">Oldest first</option>
+        <option value="year-desc">{{ i18n "sortNewestFirst" | default "Newest first" }}</option>
+        <option value="year-asc">{{ i18n "sortOldestFirst" | default "Oldest first" }}</option>
         {{- end }}
-        <option value="title-asc">Title (A–Z)</option>
+        <option value="title-asc">{{ i18n "sortTitleAlpha" | default "Title (A–Z)" }}</option>
       </select>
     </label>
-    <span class="ook-shelf__count" data-ook-shelf-count role="status" aria-live="polite" aria-atomic="true">{{ len $prepared }} works</span>
+    <span class="ook-shelf__count" data-ook-shelf-count role="status" aria-live="polite" aria-atomic="true">{{ len $prepared }} {{ i18n "pluralWorks" | default "works" }}</span>
   </div>
   <div class="ook-shelf__filter-empty" data-ook-shelf-empty data-pagefind-ignore hidden>
     <p class="ook-shelf__filter-empty-msg" data-ook-shelf-empty-msg></p>

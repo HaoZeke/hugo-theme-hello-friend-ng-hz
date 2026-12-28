@@ -3,6 +3,7 @@
 
 import { copyFor } from "./lib/clipboard.ts";
 import { mountDialog, openDialog } from "./lib/dialog.ts";
+import { t } from "./lib/i18n.ts";
 import { mountOokciteFrames } from "./lib/ookcite-frames.ts";
 import { readingList } from "./lib/ookcite-list.ts";
 import { whenNear } from "./lib/when-near.ts";
@@ -40,13 +41,13 @@ for (const row of document.querySelectorAll(".ook-copy")) {
       text: field.value,
       status: row.querySelector('[role="status"]'),
       label: null,
-      copied: "Copied",
+      copied: t("copied", "Copied"),
       refused: () => {
         const details = row.querySelector("details");
         if (details) details.open = true;
         field.focus();
         field.select();
-        return { message: "Selected for manual copying" };
+        return { message: t("selectedManualCopy", "Selected for manual copying") };
       },
     });
   });

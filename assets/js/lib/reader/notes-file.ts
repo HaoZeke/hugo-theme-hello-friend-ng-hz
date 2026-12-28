@@ -2,6 +2,7 @@
 
 import { revealIn } from "../dom.ts";
 import { download } from "../download.ts";
+import { t, tn } from "../i18n.ts";
 import { once } from "../once.ts";
 import { announce } from "../status.ts";
 import { textInZip, zipWith } from "../zip.ts";
@@ -62,20 +63,28 @@ export function mountNotesFile(
     download(zipWith(NOTES, JSON.stringify(notes, null, 2)), `${book.title}.annotations`);
     marks.setFiled();
     cards?.setFiled();
-    return "The file goes to your downloads.";
+    return t("readerFileToDownloads", "The file goes to your downloads.");
   };
   const open = async (file: Blob): Promise<string> => {
     const notes = readAnnotations(await openText(), await contentOf(file));
-    const isWanted = notes.isSameBook || window.confirm(
-      `The notes in this file are for another book${notes.title && `, “${notes.title}”`}. Add them to this one?`,
-    );
-    if (!isWanted) return "Nothing was added.";
+    const isWanted =
+      notes.isSameBook ||
+      window.confirm(
+        notes.title
+          ? t(
+              "readerConfirmOtherBookNamed",
+              "The notes in this file are for another book, “{title}”. Add them to this one?",
+              { title: notes.title },
+            )
+          : t("readerConfirmOtherBook", "The notes in this file are for another book. Add them to this one?"),
+      );
+    if (!isWanted) return t("readerNothingAdded", "Nothing was added.");
     const merged = marks.merge(notes.marks);
     const namedColors = colors.merge(notes.colors);
     const mergedCards = cards ? cards.merge(notes.cards) : { added: 0, changed: 0 };
     left = notes.place;
     link.hidden = !left || placeOf(left) === placeOf(place());
-    if (left) link.textContent = `Go to ${placeOf(left)}, the place in the file`;
+    if (left) link.textContent = t("readerGoToFilePlace", "Go to {place}, the place in the file", { place: placeOf(left) });
     return summaryOf(merged, namedColors, mergedCards);
   };
   const show = (work: Promise<string>, failure: string): void => {
@@ -86,12 +95,14 @@ export function mountNotesFile(
     });
   };
 
-  partOf(panel, "save").addEventListener("click", () => show(save(), "This browser could not write the file."));
+  partOf(panel, "save").addEventListener("click", () =>
+    show(save(), t("readerCouldNotWriteFile", "This browser could not write the file.")),
+  );
   partOf(panel, "open").addEventListener("click", () => field.click());
   field.addEventListener("change", () => {
     const file = field.files?.[0];
     field.value = ""; // The same file can be opened once more.
-    if (file) show(open(file), "This is not a file with notes.");
+    if (file) show(open(file), t("readerNotNotesFile", "This is not a file with notes."));
   });
   link.addEventListener("click", () => left && goTo(left));
 }
@@ -111,14 +122,23 @@ function summaryOf(
   { added: cardsAdded, changed: cardsChanged }: MergedCards,
 ): string {
   if (!added && !changed && !cardsAdded && !cardsChanged) {
-    return namedColors ? "Color names updated." : "Everything in this file is already here.";
+    return namedColors
+      ? t("readerColorNamesUpdated", "Color names updated.")
+      : t("readerFileAlreadyHere", "Everything in this file is already here.");
   }
   const counts = [
-    added && `${added} ${added === 1 ? "mark" : "marks"} added`,
-    changed && `${changed} ${changed === 1 ? "note" : "notes"} updated`,
-    cardsAdded && `${cardsAdded} ${cardsAdded === 1 ? "flashcard" : "flashcards"} added`,
-    cardsChanged && `${cardsChanged} ${cardsChanged === 1 ? "flashcard" : "flashcards"} updated`,
+    added && tn("readerMarksAddedCount", added, { one: "1 mark added", other: "{count} marks added" }),
+    changed && tn("readerNotesUpdatedCount", changed, { one: "1 note updated", other: "{count} notes updated" }),
+    cardsAdded &&
+      tn("readerCardsAddedCount", cardsAdded, { one: "1 flashcard added", other: "{count} flashcards added" }),
+    cardsChanged &&
+      tn("readerCardsUpdatedCount", cardsChanged, { one: "1 flashcard updated", other: "{count} flashcards updated" }),
   ];
-  const lost = gone && ` ${gone} ${gone === 1 ? "mark is" : "marks are"} for words that this book no longer has.`;
+  const lost =
+    gone &&
+    ` ${tn("readerLostMarksCount", gone, {
+      one: "1 mark is for words that this book no longer has.",
+      other: "{count} marks are for words that this book no longer has.",
+    })}`;
   return `${counts.filter(Boolean).join(", ")}.${lost || ""}`;
 }

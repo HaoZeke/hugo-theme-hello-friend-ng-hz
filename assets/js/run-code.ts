@@ -4,6 +4,7 @@
 
 import { type CodeResult, codeResult } from "./lib/code-result.ts";
 import { append } from "./lib/dom.ts";
+import { t, tn } from "./lib/i18n.ts";
 import { codeIn, textOf } from "./lib/listing.ts";
 import { rEngine } from "./lib/r-engine.ts";
 import { type Engine, type Piece, StoppedError } from "./lib/run-engine.ts";
@@ -38,14 +39,14 @@ function mount(wrapper: HTMLElement): void {
   const header = wrapper.querySelector(".code-block__header");
   const code = codeIn(wrapper);
   if (!header || !code) return;
-  const name = `block ${blocks.length + 1}`;
+  const name = t("codeBlockName", "block {number}", { number: blocks.length + 1 });
   const addButton = (action: string): HTMLButtonElement => {
     const button = append(header, "button", "code-block__button");
     button.type = "button";
     label(button, action, name);
     return button;
   };
-  const [runButton, editButton] = [addButton("Run"), addButton("Edit")];
+  const [runButton, editButton] = [addButton(t("runCodeAction", "Run")), addButton(t("editCodeAction", "Edit"))];
   const block: Block = { name, code, runButton, editButton, result: codeResult(wrapper, name) };
   blocks.push(block);
   runButton.addEventListener("click", ({ detail }) => {
@@ -59,7 +60,7 @@ function mount(wrapper: HTMLElement): void {
 /** The text says what the button does. Its name also says for which block, because a page has many of them. */
 function label(button: HTMLButtonElement, action: string, name: string): void {
   button.textContent = action;
-  button.setAttribute("aria-label", `${action} ${name}`);
+  button.setAttribute("aria-label", t("codeBlockButtonLabel", "{action} {name}", { action, name }));
 }
 
 /** Lets the reader change the code. The listing always has the code as it is now, also while it is hidden. */
@@ -78,7 +79,7 @@ function mountEditor(block: Block, wrapper: HTMLElement): void {
     editor.spellcheck = false;
     editor.autocapitalize = "off";
     editor.setAttribute("autocomplete", "off");
-    editor.setAttribute("aria-label", `Code of ${name}`);
+    editor.setAttribute("aria-label", t("codeBlockEditorLabel", "Code of {name}", { name }));
     editor.setAttribute("aria-keyshortcuts", "Control+Enter Meta+Enter");
     fit(editor);
     editor.addEventListener("input", onInput);
@@ -86,7 +87,7 @@ function mountEditor(block: Block, wrapper: HTMLElement): void {
     listing.before(editor);
     listing.hidden = true;
     wrapper.dataset.edited = "";
-    label(editButton, "Reset", name);
+    label(editButton, t("resetCodeAction", "Reset"), name);
     editor.setSelectionRange(0, 0);
     editor.focus({ preventScroll: true });
   };
@@ -96,7 +97,7 @@ function mountEditor(block: Block, wrapper: HTMLElement): void {
     code.replaceChildren(...original);
     listing.hidden = false;
     delete wrapper.dataset.edited;
-    label(editButton, "Edit", name);
+    label(editButton, t("editCodeAction", "Edit"), name);
     result.clear(); // It came from the code of the reader.
   };
   const onInput = ({ currentTarget }: Event): void => {
@@ -119,10 +120,10 @@ function fit(field: HTMLTextAreaElement): void {
 
 function ask(block: Block): void {
   queue.push(block);
-  label(block.runButton, "Stop", block.name);
+  label(block.runButton, t("stopCodeAction", "Stop"), block.name);
   block.editButton.disabled = true;
   if (queue.length === 1) void workThroughQueue();
-  else block.result.report("Waiting for the block that runs now");
+  else block.result.report(t("codeBlockWaiting", "Waiting for the block that runs now"));
 }
 
 function stop(block: Block): void {
@@ -146,7 +147,7 @@ async function workThroughQueue(): Promise<void> {
 
 /** The block does not run or wait any more. */
 function finish({ name, runButton, editButton, result }: Block): void {
-  label(runButton, "Run", name);
+  label(runButton, t("runCodeAction", "Run"), name);
   editButton.disabled = false;
   result.settle();
 }
@@ -162,27 +163,39 @@ async function runWithThoseAbove(block: Block): Promise<void> {
   while (done < before.length && before[done] === ran[done]) done += 1;
   const above = before.slice(done);
   let failed = 0;
-  announce(status, `Running ${name}`);
+  announce(status, t("codeBlockRunningName", "Running {name}", { name }));
   try {
     engine ??= startEngine();
     await engine.prepare([...above, code].join("\n"), result.report);
     for (const [index, other] of above.entries()) {
-      result.report(`Running the blocks above: ${index + 1} of ${above.length}`, index / above.length);
+      result.report(
+        t("codeBlockRunningAbove", "Running the blocks above: {current} of {total}", {
+          current: index + 1,
+          total: above.length,
+        }),
+        index / above.length,
+      );
       const pieces = await run(engine, done + index, other);
       if (hasFailed(pieces)) failed += 1;
       pieces.forEach(discard);
     }
-    result.report("Running");
+    result.report(t("codeBlockRunning", "Running"));
     const pieces = await run(engine, before.length, code);
     const note = noteOn(above.length, failed, !pieces.length);
     result.show(note, pieces);
-    announce(status, `${hasFailed(pieces) ? "An error ended" : "Finished"} ${name}. ${note}`.trimEnd());
+    const doneMessage = hasFailed(pieces)
+      ? t("codeBlockFailedName", "An error ended {name}.", { name })
+      : t("codeBlockFinishedName", "Finished {name}.", { name });
+    announce(status, note ? `${doneMessage} ${note}` : doneMessage);
   } catch (error) {
     engine?.stop();
     engine = undefined;
     ran.length = 0;
-    const why = error instanceof StoppedError ? "Stopped." : `R has failed: ${messageOf(error)}.`;
-    const note = `${why} The next run starts R again.`;
+    const why =
+      error instanceof StoppedError
+        ? t("codeBlockStopped", "Stopped.")
+        : t("codeBlockRFailed", "R has failed: {message}.", { message: messageOf(error) });
+    const note = t("codeBlockNextRunRestartsR", "{reason} The next run starts R again.", { reason: why });
     result.show(note);
     announce(status, note);
   }
@@ -207,8 +220,21 @@ const messageOf = (error: unknown): string => (error instanceof Error ? error.me
 /** Says what else has run. An error in it can be the reason for one in the block itself. */
 function noteOn(above: number, failed: number, isEmpty: boolean): string {
   const notes: string[] = [];
-  if (above) notes.push(`Ran ${above === 1 ? "the block" : `the ${above} blocks`} above first.`);
-  if (failed) notes.push(`${above === 1 ? "It" : `${failed} of them`} ended with an error.`);
-  if (isEmpty) notes.push("No output.");
+  if (above) {
+    notes.push(
+      tn("codeBlockRanAbove", above, {
+        one: "Ran the block above first.",
+        other: "Ran the {count} blocks above first.",
+      }),
+    );
+  }
+  if (failed) {
+    notes.push(
+      above === 1
+        ? t("codeBlockAboveOneFailed", "It ended with an error.")
+        : t("codeBlockAboveSomeFailed", "{failed} of them ended with an error.", { failed }),
+    );
+  }
+  if (isEmpty) notes.push(t("codeBlockNoOutput", "No output."));
   return notes.join(" ");
 }

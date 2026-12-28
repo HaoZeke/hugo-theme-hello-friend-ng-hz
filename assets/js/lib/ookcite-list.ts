@@ -4,6 +4,7 @@
 
 import { copyFor } from "./clipboard.ts";
 import { currentTheme } from "./color-theme.ts";
+import { t } from "./i18n.ts";
 import { fileLoader } from "./load-file.ts";
 import { once, withTimeout } from "./once.ts";
 import { addStatus, announce } from "./status.ts";
@@ -15,7 +16,6 @@ export const OOKCITE = "https://ookcite-api.turtletech.us";
 const ELEMENT = "ookcite-collection";
 const TOKEN = /^[\w-]{6,64}$/;
 const PATIENCE = 15_000;
-const UNAVAILABLE = "The embedded list is unavailable. Use the link above to open it in OokCite.";
 
 const BOOLEAN = /^(?:true|false)$/;
 /** Attributes of the element: the setting that each comes from, the values it can have, and what is usual here. */
@@ -58,7 +58,13 @@ export function readingList(reader: HTMLElement): () => Promise<void> {
     // The element asks for its list when it comes into the page, and again for every new token.
     list.setAttribute("token", token);
   });
-  return () => show().catch(() => announce(waiting, UNAVAILABLE));
+  return () =>
+    show().catch(() =>
+      announce(
+        waiting,
+        t("ookciteUnavailable", "The embedded list is unavailable. Use the link above to open it in OokCite."),
+      ),
+    );
 }
 
 /** Loads the script that defines the element. One from another host has to have a checksum. */
@@ -113,13 +119,26 @@ function mountButtons(root: ShadowRoot, status: Element): void {
     } else {
       const text = part?.textContent ?? copyUrl ?? "";
       const refused = (): { message: string } => {
-        if (!part) return { message: `The browser has refused. The address is ${text}` };
+        if (!part) {
+          return {
+            message: t("ookciteCopyRefusedAddress", "The browser has refused. The address is {address}", {
+              address: text,
+            }),
+          };
+        }
         part.classList.add("open");
         describe();
         select(part, root);
-        return { message: "Opened BibTeX for manual copying" };
+        return { message: t("ookciteOpenedBibtex", "Opened BibTeX for manual copying") };
       };
-      void copyFor(button, { text, status, copied: part ? "BibTeX copied" : "Address copied", refused });
+      void copyFor(button, {
+        text,
+        status,
+        copied: part
+          ? t("ookciteBibtexCopied", "BibTeX copied")
+          : t("ookciteAddressCopied", "Address copied"),
+        refused,
+      });
     }
   };
   root.addEventListener("click", act, true);

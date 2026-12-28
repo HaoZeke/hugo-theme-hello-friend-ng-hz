@@ -2,6 +2,7 @@
 
 import { append, FOOTNOTE_NUMBER, fragmentTarget, isShown, removeFootnoteNumbers } from "./dom.ts";
 import { addFormulaStyles } from "./formula-styles.ts";
+import { t } from "./i18n.ts";
 import { once } from "./once.ts";
 import { collapse, headingText } from "./text.ts";
 import { localizedUrl, trustedOrigins, webUrl } from "./urls.ts";
@@ -130,7 +131,13 @@ function startOf({ page }: Page): Preview | undefined {
   const details = facts.flatMap((selector) => textsOf(main, selector).slice(0, 1)).join(" · ");
   const content = (isList && firstEntries(main)) || description(page);
   if (!details && !content) return undefined;
-  return { place: "On this site", title, details, content: content ? [content] : [], lang: page.documentElement.lang };
+  return {
+    place: t("linkPreviewOnSite", "On this site"),
+    title,
+    details,
+    content: content ? [content] : [],
+    lang: page.documentElement.lang,
+  };
 }
 
 function firstEntries(main: Element): Node | undefined {
@@ -139,8 +146,8 @@ function firstEntries(main: Element): Node | undefined {
   const list = document.createElement("ul");
   for (const title of titles.slice(0, MAX_ENTRIES)) append(list, "li", "", title);
   const others = titles.length - MAX_ENTRIES;
-  if (main.querySelector(".navPagi")) append(list, "li", "", "and more");
-  else if (others > 0) append(list, "li", "", `and ${others} more`);
+  if (main.querySelector(".navPagi")) append(list, "li", "", t("linkPreviewAndMore", "and more"));
+  else if (others > 0) append(list, "li", "", t("linkPreviewAndCountMore", "and {count} more", { count: others }));
   return list;
 }
 
@@ -167,7 +174,7 @@ function partOf({ page, address }: Page, fragment: string): Preview | undefined 
   if (!content.length || (!isHere && content.some(hasTeX))) return undefined;
   const pageTitle = isHere ? "" : titleOf(page);
   return {
-    place: isHere ? "On this page" : "On this site",
+    place: isHere ? t("linkPreviewOnPage", "On this page") : t("linkPreviewOnSite", "On this site"),
     title: heading ? headingText(heading.textContent ?? "") : pageTitle,
     details: heading ? pageTitle : "",
     content,

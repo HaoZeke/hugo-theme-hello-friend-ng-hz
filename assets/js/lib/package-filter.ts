@@ -3,6 +3,7 @@
 import { setAddressParams, textInAddress } from "./address.ts";
 import { fragmentTarget, onReturn } from "./dom.ts";
 import { mountFilterField } from "./filter-field.ts";
+import { t, tn } from "./i18n.ts";
 import { listStatus } from "./status.ts";
 import { wordsOf } from "./text.ts";
 
@@ -51,9 +52,9 @@ export function mountPackageFilter(catalog: HTMLElement, usesAddress: boolean): 
     wasFiltered ||= query !== "";
     let message = "";
     if (query) message = describe(matches, ecosystems);
-    else if (wasFiltered) message = "Showing all packages";
+    else if (wasFiltered) message = t("packagesShowingAll", "Showing all packages");
     say(message, isImmediate);
-    if (emptyMessage) emptyMessage.textContent = `No packages match “${query}”.`;
+    if (emptyMessage) emptyMessage.textContent = t("packagesNoMatch", "No packages match “{query}”.", { query });
     if (empty) empty.hidden = !query || matches > 0;
   };
 
@@ -81,7 +82,9 @@ function searchText({ dataset }: HTMLElement): string {
 }
 
 function describe(matches: number, ecosystems: number): string {
-  if (!matches) return "No matching packages";
-  const found = `${matches} ${matches === 1 ? "match" : "matches"}`;
-  return ecosystems > 1 ? `${found} across ${ecosystems} ecosystems` : found;
+  if (!matches) return t("packagesNoMatching", "No matching packages");
+  const found = tn("matchCount", matches, { one: "1 match", other: "{count} matches" });
+  return ecosystems > 1
+    ? t("packagesAcrossEcosystems", "{matches} across {ecosystems} ecosystems", { matches: found, ecosystems })
+    : found;
 }

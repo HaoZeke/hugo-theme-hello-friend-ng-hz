@@ -3,6 +3,7 @@
 
 import { colorBrowser } from "../color-theme.ts";
 import { byId, isPlainClick } from "../dom.ts";
+import { t, tn } from "../i18n.ts";
 import { leavePopover } from "../popover.ts";
 import { updateFormulas } from "../scroll-regions.ts";
 import { announce } from "../status.ts";
@@ -217,12 +218,15 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
     if (!decoded || !decoded.marks.length) {
       sharedHash = "";
       save();
-      announce(status, "The shared notes link could not be read.");
+      announce(status, t("readerSharedLinkUnreadable", "The shared notes link could not be read."));
       return;
     }
     const count = marking.showShared(decoded);
     panels.open(notesPanel.id);
-    announce(status, `${count} shared ${count === 1 ? "mark" : "marks"} opened`);
+    announce(
+      status,
+      tn("readerSharedMarksOpened", count, { one: "1 shared mark opened", other: "{count} shared marks opened" }),
+    );
   }
 
   /** Shows a place, which can have an ID for the address. */
@@ -284,7 +288,12 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
     if (block) standAt(block);
     const page = stage.flow().page();
     const title = isNew && chapters[stage.chapter().index]?.title;
-    announce(status, [title, page && `Page ${page.at + 1} of ${page.count}`].filter(Boolean).join(", "));
+    announce(
+      status,
+      [title, page && t("readerPageOf", "Page {current} of {total}", { current: page.at + 1, total: page.count })]
+        .filter(Boolean)
+        .join(", "),
+    );
   }
 
   /** Goes where an entry of a panel leads. A panel that lies over the text makes way for it. */
@@ -365,13 +374,13 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
         go(linked.chapter, linked.from, id);
         marking.showLinked(linked);
         standAt(blockAt(stage.chapter().text, linked.from) ?? box);
-        announce(status, "Linked passage shown");
+        announce(status, t("readerLinkedPassageShown", "Linked passage shown"));
         return true;
       }
       const fallback = Math.max(index, 0);
       go(fallback, "start", "");
       marking.showLinked(undefined);
-      announce(status, "The linked words are no longer in this book.");
+      announce(status, t("readerLinkedWordsGone", "The linked words are no longer in this book."));
       return true;
     }
     const elementId = isNotes ? "" : id;

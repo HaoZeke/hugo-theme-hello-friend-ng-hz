@@ -3,6 +3,7 @@
 
 import { isDialogOpen } from "../dialog.ts";
 import { isShown } from "../dom.ts";
+import { t } from "../i18n.ts";
 import { announce } from "../status.ts";
 import { screenLock } from "./awake.ts";
 import { colorParts } from "./highlight.ts";
@@ -166,8 +167,11 @@ export function mountSpeaking(
     onFail(reason) {
       pause();
       if (reason === "interrupted" || reason === "canceled") return; // Something else has stopped it.
-      const missing = "This browser has no voice for reading aloud. On Linux, voices come with speech-dispatcher.";
-      announce(message, speech.voices().length ? "This voice does not work here." : missing);
+      const missing = t(
+        "readerNoVoice",
+        "This browser has no voice for reading aloud. On Linux, voices come with speech-dispatcher.",
+      );
+      announce(message, speech.voices().length ? t("readerVoiceBroken", "This voice does not work here.") : missing);
     },
   });
   /** Goes to the first sentence from this one on, in this chapter or in one of the next. */
@@ -184,7 +188,7 @@ export function mountSpeaking(
     }
     pause();
     forget();
-    announce(message, "This is the end of the book.");
+    announce(message, t("readerEndOfBook", "This is the end of the book."));
   };
   /** Follows a wish of the reader, who sees where it leads. */
   const goTo = (index: number): void => {

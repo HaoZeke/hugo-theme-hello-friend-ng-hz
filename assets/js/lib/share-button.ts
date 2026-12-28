@@ -1,6 +1,7 @@
 // The button that copies the address of a post.
 
 import { copyFor } from "./clipboard.ts";
+import { t } from "./i18n.ts";
 
 export function mountShareButtons(): void {
   for (const button of document.querySelectorAll<HTMLButtonElement>("button[data-share-copy]")) {
@@ -12,8 +13,8 @@ export function mountShareButtons(): void {
         text: button.dataset.url || location.href,
         label,
         status,
-        copied: "Link copied to clipboard",
-        refused: () => ({ message: "Could not copy link" }),
+        copied: t("linkCopiedToClipboard", "Link copied to clipboard"),
+        refused: () => ({ message: t("couldNotCopyLink", "Could not copy link") }),
       }),
     );
   }

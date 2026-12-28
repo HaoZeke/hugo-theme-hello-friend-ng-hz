@@ -3,7 +3,7 @@
 
 import { isDeepStrictEqual } from "node:util";
 import { type Target, targetOf } from "./addresses.ts";
-import { type Element, attribute, elementsIn, labelOf, linksIn, withClass, withTag } from "../elements.ts";
+import { type Element, attribute, elementsIn, labelOf, linksIn, withClass, withTag, wordsOf } from "../elements.ts";
 import type { Site } from "./site.ts";
 
 /** What a page says about series. A series has the path of its archive. */
@@ -18,10 +18,22 @@ export interface SeriesLinks {
 }
 
 interface Position {
-  /** Such as "Part 2 of 3". */
+  /** Normalised "current/total" from the localized position label (e.g. "Part 2 of 3", "Partie 2 sur 3"). */
   label?: string;
   previous: string;
   next: string;
+}
+
+function positionLabel(place: Element): string | undefined {
+  const directSpans = ("childNodes" in place ? place.childNodes : []).filter(
+    (node): node is Element => "tagName" in node && node.tagName === "span",
+  );
+  for (const span of directSpans) {
+    const numbers = labelOf(span).match(/(\d+)\D+(\d+)/);
+    if (numbers) return `${numbers[1]}/${numbers[2]}`;
+  }
+  const english = labelOf(place).match(/Part (\d+) of (\d+)/);
+  return english ? `${english[1]}/${english[2]}` : undefined;
 }
 
 export function readSeries(elements: Element[], name: string, isArchive: boolean, site: Site): SeriesLinks {
@@ -31,13 +43,20 @@ export function readSeries(elements: Element[], name: string, isArchive: boolean
   for (const place of withClass(elements, "series-position")) {
     const links = linksIn(place);
     const series = target(links[0]);
-    const neighbour = (label: string): string =>
-      links.filter((link) => attribute(link, "aria-label")?.startsWith(label)).map(target).join();
+    const neighbour = (rel: string, prefix: string): string =>
+      links
+        .filter((link) => {
+          const aria = attribute(link, "aria-label")?.trim() ?? "";
+          if (wordsOf(link, "rel").includes(rel)) return Boolean(aria);
+          return aria.startsWith(prefix);
+        })
+        .map(target)
+        .join();
     if (!series || positions.has(series)) site.report(name, "invalid series navigation");
     positions.set(series, {
-      label: labelOf(place).match(/Part \d+ of \d+/)?.[0],
-      previous: neighbour("Previous part,"),
-      next: neighbour("Next part,"),
+      label: positionLabel(place),
+      previous: neighbour("prev", "Previous part,"),
+      next: neighbour("next", "Next part,"),
     });
   }
 
@@ -65,7 +84,7 @@ export function checkSeries({ pages, report }: Site): void {
     for (const [at, part] of parts.entries()) {
       const position = pages.get(part ?? "")?.series.positions.get(path);
       const expected = {
-        label: `Part ${at + 1} of ${parts.length}`,
+        label: `${at + 1}/${parts.length}`,
         previous: parts[at - 1] ?? "",
         next: parts[at + 1] ?? "",
       };

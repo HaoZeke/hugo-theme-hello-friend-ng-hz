@@ -1,6 +1,7 @@
 // The search of a book: the places where the words stand, as a list and as colors in the text.
 
 import { append, isPlainKey, revealIn } from "../dom.ts";
+import { t, tn } from "../i18n.ts";
 import { listStatus } from "../status.ts";
 import type { Book } from "./book.ts";
 import { groupByChapter } from "./by-chapter.ts";
@@ -60,9 +61,18 @@ export function mountSearch(panel: HTMLElement, { chapters }: Book, texts: reado
   /** Says how many matches there are, or at which one the reader is. */
   const count = (): void => {
     const { length } = matches;
-    let message = length === 1 ? "1 match" : `${length || "No"} matches`;
-    if (current >= 0) message = `Match ${current + 1} of ${length}`;
-    if (length > LIST_LIMIT) message += `, the first ${LIST_LIMIT} are listed`;
+    let message = length
+      ? tn("matchCount", length, { one: "1 match", other: "{count} matches" })
+      : t("readerSearchNoMatches", "No matches");
+    if (current >= 0) {
+      message = t("readerSearchMatchOf", "Match {current} of {total}", { current: current + 1, total: length });
+    }
+    if (length > LIST_LIMIT) {
+      message = t("readerSearchFirstListed", "{message}, the first {limit} are listed", {
+        message,
+        limit: LIST_LIMIT,
+      });
+    }
     if (!length && query.trim().length < 2) message = "";
     report(message, !message);
   };

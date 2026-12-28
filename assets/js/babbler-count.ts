@@ -2,6 +2,7 @@
 // hidden until its number is there, and when there are no comments.
 
 import { onReturn } from "./lib/dom.ts";
+import { tn } from "./lib/i18n.ts";
 import { fetchJson, StatusError } from "./lib/service.ts";
 import { httpsOrigin, serviceId, serviceUrl } from "./lib/urls.ts";
 
@@ -72,7 +73,7 @@ async function countAt(address: string): Promise<number> {
 function show(badge: HTMLElement, count: number): void {
   badge.dataset.babblerCountLoaded = "1";
   if (count < 1) return;
-  badge.textContent = count === 1 ? "1 comment" : `${count} comments`;
+  badge.textContent = tn("commentCount", count, { one: "1 comment", other: "{count} comments" });
   badge.hidden = false;
 }
 
