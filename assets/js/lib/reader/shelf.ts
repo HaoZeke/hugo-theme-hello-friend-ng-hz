@@ -2,6 +2,7 @@
 // front, and show how much of them is read.
 
 import { onReturn } from "../dom.ts";
+import { t, tn } from "../i18n.ts";
 import { openDeck } from "./cards.ts";
 import { mountCardsDialogs } from "./cards-ui.ts";
 import { partOf } from "./parts.ts";
@@ -26,10 +27,21 @@ export function mountShelf(shelf: HTMLElement, origins: ReadonlySet<string> = ne
     if (!all.length) return;
     const due = deck.due();
     const bookCount = deck.books().length;
-    const cardsLabel = `${all.length} ${all.length === 1 ? "card" : "cards"}`;
-    const scope = bookCount > 1 ? ` across ${bookCount} books` : "";
-    const statusLabel = due.length ? `${due.length} due` : "all caught up";
-    cardsSummary.textContent = `Flashcards: ${cardsLabel}${scope} · ${statusLabel}`;
+    const cardsLabel = tn("readerCardCount", all.length, { one: "1 card", other: "{count} cards" });
+    const statusLabel = due.length
+      ? t("readerCardsDue", "{count} due", { count: due.length })
+      : t("readerCardsAllCaughtUp", "all caught up");
+    cardsSummary.textContent =
+      bookCount > 1
+        ? t("readerShelfCardsSummaryMulti", "Flashcards: {cards} across {books} books · {status}", {
+            cards: cardsLabel,
+            books: bookCount,
+            status: statusLabel,
+          })
+        : t("readerShelfCardsSummary", "Flashcards: {cards} · {status}", {
+            cards: cardsLabel,
+            status: statusLabel,
+          });
   };
   const deck = openDeck(deckBooks, updateCards);
   const dialogs = mountCardsDialogs(document, deck, { status: cardsStatus });
@@ -60,7 +72,7 @@ export function mountShelf(shelf: HTMLElement, origins: ReadonlySet<string> = ne
 function showShare(book: HTMLElement, share: number): void {
   const label = book.querySelector<HTMLElement>("[data-reader-progress]");
   if (!label) return;
-  label.textContent = `${percent(share)} read`;
+  label.textContent = t("readerPercentRead", "{percent} read", { percent: percent(share) });
   label.style.setProperty("--share", String(share));
   label.hidden = false;
 }

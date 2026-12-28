@@ -61,7 +61,7 @@ other = "Attention"
 other = "Note de bas de page"
 
 [closeFootnote]
-other = "Fermer la note"
+other = "Fermer la note {label}"
 
 
 # 404.html
@@ -123,6 +123,50 @@ other = "Afficher un aperçu quand la souris s'arrête sur un lien"
 [enableSingleKeyShortcuts]
 other = "Activer les raccourcis à touche unique"
 
+[shortcutTurnPage]
+other = "Tourner la page"
+
+[shortcutTurnChapter]
+other = "Chapitre précédent / suivant"
+
+[shortcutBookmark]
+other = "Placer ou retirer un marque-page"
+
+[shortcutHighlight]
+other = "Surligner les mots sélectionnés"
+
+[shortcutHighlightColor]
+other = "Surligner dans la couleur 1 à 4"
+
+[shortcutWriteNote]
+other = "Écrire une note"
+
+[shortcutMakeCard]
+other = "Créer une carte mémoire"
+
+[shortcutReviewCards]
+other = "Réviser les cartes mémoire"
+
+[shortcutReadAloud]
+other = "Lire à voix haute, mettre en pause et reprendre"
+
+
+# posts/single.html
+#
+[readingTime]
+one   = "Une minute"
+other = "{{ .Count }} minutes"
+
+[tableOfContents]
+other = "Table des matières"
+
+[wordCount]
+one   = "Un Mot"
+other = "{{ .Count }} Mots"
+
+[license]
+other = "Licence"
+
 [relatedPosts]
 other = "Articles connexes"
 
@@ -150,22 +194,516 @@ other = "Filtrer par titre ou étiquette…"
 [undated]
 other = "Sans date"
 
+[filterByType]
+other = "Filtrer par type"
 
-# posts/single.html
+[filterEmpty]
+other = "Aucune entrée correspondante sur cette page."
+
+[filterNoMatches]
+other = "Aucun résultat"
+
+[filterShowing]
+other = "{visible} sur {total} affichés"
+
+[filterShowingAll]
+other = "Toutes les {total} entrées affichées"
+
+[allItems]
+other = "Tout {{ .Title }}"
+
+
+# Pagination
 #
-[readingTime]
-one   = "Une minute"
-other = "{{ .Count }} minutes"
+[pagination]
+other = "Pagination"
 
-[tableOfContents]
-other = "Table des matières"
+[newerPosts]
+other = "Articles plus récents"
 
-[wordCount]
-one   = "Un Mot"
-other = "{{ .Count }} Mots"
+[olderPosts]
+other = "Articles plus anciens"
 
-[license]
-other = "Licence"
+[archivePages]
+other = "Pages d'archives"
+
+[previousPage]
+other = "Page précédente"
+
+[nextPage]
+other = "Page suivante"
+
+[page]
+other = "Page"
+
+
+# Series
+#
+[youAreHere]
+other = "Vous êtes ici"
+
+[readingTimeShort]
+other = "{{ .Count }} min"
+
+[codeLabel]
+other = "Code"
+
+[codeFor]
+other = "Code pour {{ .Title }}"
+
+[seriesReadingOrder]
+other = "Ordre de lecture pour {{ .Title }}"
+
+[seriesPartOf]
+other = "Partie {{ .Current }} sur {{ .Total }}"
+
+[previousPart]
+other = "Partie précédente"
+
+[previousPartLabel]
+other = "Partie précédente, {{ .Title }}"
+
+[nextPart]
+other = "Partie suivante"
+
+[nextPartLabel]
+other = "Partie suivante, {{ .Title }}"
+
+
+# Books of the series
+#
+[readBook]
+other = "Lire"
+
+[readChapter]
+other = "Ouvrir dans la liseuse"
+
+[readBooks]
+other = "Lire en livres"
+
+[chapterCount]
+one   = "1 chapitre"
+other = "{{ .Count }} chapitres"
+
+[posts]
+other = "Articles"
+
+[postsOf]
+other = "Articles de {{ .Title }}"
+
+[cover]
+other = "Couverture"
+
+[coverArches]
+other = "Des arches, l'une derrière l'autre."
+
+[coverBeliefs]
+other = "Ce que l'on sait de la part d'eau sur un globe, avant le premier lancer et après chacun des neuf."
+
+[coverBridge]
+other = "Un pont suspendu à ses câbles. Chaque pylône porte un câble de chaque côté pour chaque article."
+
+[coverCompass]
+other = "Les vents d'une ancienne carte marine, et les lignes qui les relient."
+
+[coverCopies]
+other = "La couverture elle-même, encore et encore."
+
+[coverEnvelope]
+other = "Une lettre cachetée. Son rabat n'est fait que de lignes droites."
+
+[coverHypercube]
+other = "Un réseau où chaque machine a six voisines, et un chemin de six pas qui le traverse."
+
+[coverLayers]
+other = "Les couches d'un clavier, une par article. La même touche fait autre chose dans chacune."
+
+[coverLeaves]
+other = "Un livre ouvert, vu d'en haut. Un feuillet se tourne."
+
+[coverLetterPairs]
+other = "La rangée de repos de Colemak. Plus un arc est large, plus souvent une lettre suit l'autre dans ces articles."
+
+[coverMoons]
+other = "Les lunes d'un mois. Un article est paru sous chacune des lunes colorées."
+
+[coverPatterns]
+other = "Ce qu'il advient de deux substances qui réagissent et se diffusent, selon Gray et Scott."
+
+[coverPunchedCard]
+other = "Une carte perforée portant le titre. Il y a une carte par article."
+
+[coverSentences]
+other = "Des vagues faites des phrases des articles. Plus une phrase est longue, plus elle s'élève."
+
+[coverSnowflakes]
+other = "Des flocons de Koch, l'un dans l'autre, chacun avec une étape de plus que le précédent."
+
+[coverSquares]
+other = "La droite pour laquelle ces carrés sont les plus petits."
+
+[coverStrokes]
+other = "Les trois traits qui ouvrent un commentaire Doxygen. Plus un article est long, plus un trait compte de lignes."
+
+[coverSun]
+other = "Le soleil d'un été, avec un rayon par article, long comme le temps de lecture."
+
+[coverTilde]
+other = "Un tilde, le nom court du dossier personnel."
+
+[coverTunnel]
+other = "Un tunnel vers une autre machine."
+
+[coverValleys]
+other = "La surface d'énergie de Müller et Brown, et le chemin de moindre énergie entre deux de ses vallées."
+
+[readerNeedsScript]
+other = "Pour lire un livre ici, activez JavaScript. Toute liseuse peut ouvrir les fichiers EPUB."
+
+[readerUnknown]
+other = "Ce livre n'est pas ici. Voici les livres de ce site."
+
+[readerBooks]
+other = "Tous les livres"
+
+[readerSkip]
+other = "Aller au texte"
+
+[readerContents]
+other = "Sommaire"
+
+[readerCloseContents]
+other = "Fermer le sommaire"
+
+[readerSearch]
+other = "Rechercher dans ce livre"
+
+[readerCloseSearch]
+other = "Fermer la recherche"
+
+[readerShelfSearch]
+other = "Rechercher dans tous les livres"
+
+[readerShelfSearchPlaceholder]
+other = "Rechercher dans le texte de tous les livres…"
+
+[readerClearSearch]
+other = "Effacer"
+
+[readerPlace]
+other = "Position dans le livre"
+
+[readerMore]
+other = "Plus"
+
+[readerDownload]
+other = "Télécharger en EPUB"
+
+[readerPosts]
+other = "Lire les articles"
+
+[readerPrint]
+other = "Imprimer ce chapitre"
+
+[readerOpening]
+other = "Ouverture du livre…"
+
+[readerFailed]
+other = "Ce livre n'a pas pu être ouvert ici"
+
+[readerRetry]
+other = "Réessayer"
+
+[readerOptions]
+other = "Options"
+
+[readerOptionsTitle]
+other = "Options de lecture"
+
+[readerDark]
+other = "Thème sombre"
+
+[readerSize]
+other = "Taille du texte"
+
+[readerPaper]
+other = "Couleurs des pages"
+
+[readerPaperUsual]
+other = "Habituel"
+
+[readerPaperSepia]
+other = "Sépia"
+
+[readerPaperContrast]
+other = "Contraste élevé"
+
+[readerFlow]
+other = "Défilement de lecture"
+
+[readerFlowPages]
+other = "Pages"
+
+[readerFlowScroll]
+other = "Défilement"
+
+[readerFont]
+other = "Police"
+
+[readerFontSerif]
+other = "Sérif"
+
+[readerFontSans]
+other = "Sans sérif"
+
+[readerFontSystem]
+other = "Système"
+
+[readerLines]
+other = "Interligne"
+
+[readerSmall]
+other = "Petit"
+
+[readerMedium]
+other = "Moyen"
+
+[readerLarge]
+other = "Grand"
+
+[readerLetters]
+other = "Espacement des lettres"
+
+[readerWidth]
+other = "Longueur des lignes"
+
+[readerShort]
+other = "Courte"
+
+[readerLong]
+other = "Longue"
+
+[readerAlign]
+other = "Alignement"
+
+[readerAlignStart]
+other = "À gauche"
+
+[readerAlignJustify]
+other = "Justifié"
+
+[readerHyphens]
+other = "Couper les mots longs"
+
+[readerReset]
+other = "Revenir à l'apparence habituelle"
+
+[readerNotes]
+other = "Notes"
+
+[readerCloseNotes]
+other = "Fermer les notes"
+
+[readerNotesHint]
+other = "Sélectionnez des mots dans le texte pour les surligner ou écrire une note. Tout reste dans ce navigateur."
+
+[readerNotesUnkept]
+other = "Ce navigateur refuse de conserver vos notes. Elles disparaîtront lorsque vous quitterez cette page ; copiez-les ou enregistrez-les dans un fichier avant."
+
+[readerNotesPassing]
+other = "Ce navigateur peut supprimer vos notes si vous l'utilisez sept jours sans revenir ici. Enregistrez-les dans un fichier pour les conserver."
+
+[readerMoveNotes]
+other = "Enregistrer vos notes ou les emporter sur un autre appareil"
+
+[readerMoveNotesHint]
+other = "Enregistrez un fichier ici et ouvrez-le dans ce livre sur l'autre appareil. Il contient vos surlignages, marque-pages, notes et cartes mémoire avec leurs dates et échéances, ainsi que votre position. Rien n'est envoyé nulle part."
+
+[readerFlashcards]
+other = "Cartes mémoire"
+
+[readerCard]
+other = "Carte"
+
+[readerNewCard]
+other = "Nouvelle carte mémoire"
+
+[readerNewCardShort]
+other = "Nouvelle carte"
+
+[readerEditCard]
+other = "Modifier la carte"
+
+[readerCloseCard]
+other = "Fermer l'éditeur de carte mémoire"
+
+[readerCardFront]
+other = "Recto"
+
+[readerCardBack]
+other = "Verso"
+
+[readerSaveCard]
+other = "Enregistrer la carte"
+
+[readerSwapCard]
+other = "Inverser recto et verso"
+
+[readerDeleteCard]
+other = "Supprimer la carte"
+
+[readerCancel]
+other = "Annuler"
+
+[readerReviewCards]
+other = "Réviser les cartes mémoire"
+
+[readerReviewCardsShort]
+other = "Réviser"
+
+[readerCloseReview]
+other = "Fermer la révision des cartes mémoire"
+
+[readerCardDeck]
+other = "Paquet"
+
+[readerAllBooks]
+other = "Tous les livres"
+
+[readerShowAnswer]
+other = "Afficher la réponse"
+
+[readerRateMemory]
+other = "Évaluez votre mémorisation"
+
+[readerRateAgain]
+other = "À revoir"
+
+[readerRateHard]
+other = "Difficile"
+
+[readerRateGood]
+other = "Bien"
+
+[readerRateEasy]
+other = "Facile"
+
+[readerExportAnki]
+other = "Exporter pour Anki"
+
+[readerPracticeAhead]
+other = "S'entraîner en avance"
+
+[readerClose]
+other = "Fermer"
+
+[readerListCards]
+other = "Cartes dans ce livre"
+
+[readerSaveNotes]
+other = "Enregistrer dans un fichier"
+
+[readerOpenNotes]
+other = "Ouvrir un fichier"
+
+[readerCopyNotes]
+other = "Tout copier en Markdown"
+
+[readerCopyShownNotes]
+other = "Copier l'affichage en Markdown"
+
+[readerShareNotes]
+other = "Copier le lien vers les notes"
+
+[readerSharedHint]
+other = "Ouvert depuis un lien. Ces éléments restent séparés de vos propres notes tant que vous ne les ajoutez pas."
+
+[readerSharedAddAll]
+other = "Tout ajouter à mes notes"
+
+[readerSharedDismiss]
+other = "Ignorer"
+
+[readerCopyLink]
+other = "Copier le lien"
+
+[readerCopySource]
+other = "Copier avec la source"
+
+[readerLookup]
+other = "Chercher"
+
+[readerNameColors]
+other = "Nommer les couleurs de surlignage"
+
+[readerHighlightColor]
+other = "Couleur de surlignage"
+
+[readerColorGreen]
+other = "Vert"
+
+[readerColorYellow]
+other = "Jaune"
+
+[readerColorBlue]
+other = "Bleu"
+
+[readerColorPink]
+other = "Rose"
+
+[readerShowMarks]
+other = "Afficher"
+
+[readerBookmarks]
+other = "Marque-pages"
+
+[readerFilterEmpty]
+other = "Aucune marque dans cette vue."
+
+[readerBookmark]
+other = "Marque-page"
+
+[readerMarker]
+other = "Mots sélectionnés"
+
+[readerHighlight]
+other = "Surligner"
+
+[readerRemoveHighlight]
+other = "Retirer le surlignage"
+
+[readerNote]
+other = "Note"
+
+[readerCite]
+other = "Citer ce chapitre"
+
+[readerCloseCite]
+other = "Fermer la citation"
+
+[readerAloud]
+other = "Lire à voix haute"
+
+[readerPlay]
+other = "Lecture"
+
+[readerPreviousSentence]
+other = "Phrase précédente"
+
+[readerNextSentence]
+other = "Phrase suivante"
+
+[readerSpeed]
+other = "Vitesse"
+
+[readerVoice]
+other = "Voix"
+
+[readerUsualVoice]
+other = "Voix habituelle"
+
+[readerStop]
+other = "Arrêter la lecture à voix haute"
 
 
 # Reading without a connection
@@ -191,5 +729,1104 @@ other = "Il n'y a encore rien dans ce navigateur."
 [offlineRemove]
 other = "Tout supprimer"
 
+[offlinePassing]
+other = "Ce navigateur peut supprimer tout cela si vous l'utilisez sept jours sans revenir ici."
+
 [offlineNeedsScript]
 other = "Cette liste nécessite JavaScript."
+
+
+# Archives, tags and authors
+#
+[collectionStartWith]
+other = "Commencer par"
+
+[collectionLatest]
+other = "Dernier"
+
+[entryCountUnit]
+one   = "entrée"
+other = "entrées"
+
+[filterTags]
+one   = "Filtrer {{ .Count }} étiquette"
+other = "Filtrer {{ .Count }} étiquettes"
+
+[selectedTags]
+other = "Étiquettes sélectionnées"
+
+[jumpToLetter]
+other = "Aller à une lettre"
+
+[taxonomy]
+other = "Catégories et étiquettes"
+
+[authorBio]
+other = "Biographie"
+
+
+# Feeds and blogroll
+#
+[feed]
+other = "Flux"
+
+[feedFor]
+other = "Flux pour {{ .Title }}"
+
+[feedsFor]
+other = "Flux pour {{ .Title }}"
+
+[feedsAndDownloads]
+other = "Flux et téléchargements"
+
+[feedsAndDownloadsFor]
+other = "Flux et téléchargements pour {{ .Title }}"
+
+[blogroll]
+other = "Blogoliste"
+
+[downloadOpml]
+other = "Télécharger l'OPML"
+
+[siteCountUnit]
+one   = "site"
+other = "sites"
+
+
+# Notes on a post
+#
+[lastUpdated]
+other = "Mis à jour"
+
+[backlinksMore]
+other = "et {{ .Count }} de plus"
+
+[postContext]
+other = "Contexte de l'article"
+
+[inReplyTo]
+other = "En réponse à"
+
+[bookmarkOf]
+other = "Marque-page de"
+
+[liked]
+other = "Aimé"
+
+[reposted]
+other = "Republié"
+
+[freshnessNotice]
+other = "Avis de fraîcheur"
+
+[freshnessUpdatedHeading]
+other = "Guide mis à jour disponible :"
+
+[freshnessSupersededPrefix]
+other = "Cet article a été remplacé par"
+
+[freshnessNewerPost]
+other = "un article plus récent"
+
+[freshnessArchivalHeading]
+other = "Note d'archive :"
+
+[freshnessArchivalBody]
+other = "Cet article a été mis à jour pour la dernière fois en {{ .Year }} (il y a {{ .Years }} {{ if eq .Years 1 }}an{{ else }}ans{{ end }}) ; certaines commandes, API ou liens externes peuvent avoir changé."
+
+
+# Controls, lists and scripts
+#
+[sembrLabel]
+other = "Une phrase par ligne"
+
+[sembrTitle]
+other = "Basculer les retours à la ligne sémantiques (une phrase par ligne)"
+
+[sembrOn]
+other = "activé"
+
+[sembrOff]
+other = "désactivé"
+
+[tableNumber]
+other = "Tableau {{ .Number }}"
+
+[closeSearch]
+other = "Fermer la recherche"
+
+[searchResults]
+other = "Résultats de recherche"
+
+[commandPaletteNavigate]
+other = "naviguer"
+
+[commandPaletteOpen]
+other = "ouvrir"
+
+[commandPaletteHeadings]
+other = "titres"
+
+[commandPaletteClose]
+other = "fermer"
+
+[fullSearch]
+other = "Recherche complète"
+
+[pluralCollections]
+other = "collections"
+
+[pluralSeries]
+other = "séries"
+
+[pluralCategories]
+other = "catégories"
+
+[pluralAuthors]
+other = "auteurs"
+
+[pluralProjects]
+other = "projets"
+
+[pluralRepositories]
+other = "dépôts"
+
+[pluralWorks]
+other = "travaux"
+
+[sortLatestUpdated]
+other = "Dernière mise à jour"
+
+[sortMostEntries]
+other = "Plus d'entrées"
+
+[sortLongestRead]
+other = "Lecture la plus longue"
+
+[sortDefaultOrder]
+other = "Ordre par défaut"
+
+[sortNewestFirst]
+other = "Plus récents d'abord"
+
+[sortOldestFirst]
+other = "Plus anciens d'abord"
+
+[sortTitleAlpha]
+other = "Titre (A–Z)"
+
+[sortNameAlpha]
+other = "Nom (A–Z)"
+
+[sortDownloads]
+other = "Téléchargements"
+
+[sortStars]
+other = "Étoiles"
+
+[sortCitations]
+other = "Citations"
+
+[sortViews30d]
+other = "Vues (30 j)"
+
+[sortLinesOfCode]
+other = "Lignes de code"
+
+[sortDependents]
+other = "Dépendants"
+
+[sortOpenSSF]
+other = "Score OpenSSF"
+
+[sortFairChecks]
+other = "Contrôles FAIR"
+
+[sortMergedPRs]
+other = "PR fusionnées"
+
+[sortReviewedPRs]
+other = "PR relues"
+
+[sortCommits]
+other = "Commits"
+
+[sortUpstreamStars]
+other = "Étoiles en amont"
+
+[sortUpstreamDownloads]
+other = "Téléchargements en amont"
+
+[copied]
+other = "Copié"
+
+[copy]
+other = "Copier"
+
+[copyCodeLabel]
+other = "Copier le code dans le presse-papiers"
+
+[copiedToClipboard]
+other = "Copié dans le presse-papiers"
+
+[copyManually]
+other = "Copier manuellement"
+
+[textSelectedCopyManually]
+other = "Texte sélectionné ; copiez manuellement"
+
+[linkCopiedToClipboard]
+other = "Lien copié dans le presse-papiers"
+
+[couldNotCopyLink]
+other = "Impossible de copier le lien"
+
+[codeExample]
+other = "exemple de code {number}"
+
+[collapseCode]
+other = "Replier le code"
+
+[expandCode]
+other = "Déplier le code"
+
+[codeFoldLabel]
+other = "{action}, {name}"
+
+[codeBlockName]
+other = "bloc {number}"
+
+[runCodeAction]
+other = "Exécuter"
+
+[editCodeAction]
+other = "Modifier"
+
+[resetCodeAction]
+other = "Réinitialiser"
+
+[stopCodeAction]
+other = "Arrêter"
+
+[codeBlockButtonLabel]
+other = "{action} {name}"
+
+[codeBlockEditorLabel]
+other = "Code de {name}"
+
+[codeBlockWaiting]
+other = "En attente du bloc en cours d'exécution"
+
+[codeBlockRunningName]
+other = "Exécution de {name}"
+
+[codeBlockRunningAbove]
+other = "Exécution des blocs précédents : {current} sur {total}"
+
+[codeBlockRunning]
+other = "Exécution en cours"
+
+[codeBlockFailedName]
+other = "Une erreur a interrompu {name}."
+
+[codeBlockFinishedName]
+other = "{name} terminé."
+
+[codeBlockStopped]
+other = "Arrêté."
+
+[codeBlockRFailed]
+other = "R a échoué : {message}."
+
+[codeBlockNextRunRestartsR]
+other = "{reason} La prochaine exécution redémarrera R."
+
+[codeBlockRanAbove]
+one   = "Le bloc précédent a d'abord été exécuté."
+other = "Les {count} blocs précédents ont d'abord été exécutés."
+
+[codeBlockAboveOneFailed]
+other = "Il s'est terminé sur une erreur."
+
+[codeBlockAboveSomeFailed]
+other = "{failed} d'entre eux se sont terminés sur une erreur."
+
+[codeBlockNoOutput]
+other = "Aucune sortie."
+
+[codeBlockResultLabel]
+other = "Résultat de {name}"
+
+[codeBlockPlotLabel]
+other = "Graphique {number} de {name}"
+
+[codeBlockLoadingR]
+other = "Chargement de R"
+
+[codeBlockStartingR]
+other = "Démarrage de R"
+
+[codeBlockLoadingProgress]
+other = "Chargement de {what} : {loaded} sur {size} Mo"
+
+[codeBlockAnd]
+other = "et"
+
+[codeBlockPackageCount]
+one   = "1 paquet"
+other = "{count} paquets"
+
+[linkPreviewLabel]
+other = "Aperçu du lien"
+
+[linkPreviewTurnOff]
+other = "Désactiver"
+
+[linkPreviewTurnOffLabel]
+other = "Désactiver l'aperçu des liens"
+
+[linkPreviewsOn]
+other = "L'aperçu des liens est activé."
+
+[linkPreviewsOff]
+other = "L'aperçu des liens est désactivé."
+
+[linkPreviewsWayBackKey]
+other = "Appuyez sur L pour le réactiver."
+
+[linkPreviewsWayBackShortcuts]
+other = "La liste des raccourcis clavier comporte une case pour le réactiver."
+
+[linkPreviewOnSite]
+other = "Sur ce site"
+
+[linkPreviewOnPage]
+other = "Sur cette page"
+
+[linkPreviewAndMore]
+other = "et d'autres"
+
+[linkPreviewAndCountMore]
+other = "et {count} de plus"
+
+[imageViewerLabel]
+other = "Visionneuse d'images"
+
+[imageViewerOriginalColors]
+other = "Couleurs d'origine"
+
+[imageViewerOpenOriginal]
+other = "Ouvrir l'original"
+
+[imageViewerClose]
+other = "Fermer la visionneuse d'images"
+
+[imageViewerPrevious]
+other = "Image précédente"
+
+[imageViewerNext]
+other = "Image suivante"
+
+[imageViewerImage]
+other = "Image"
+
+[imageEnlargeNamed]
+other = "Agrandir l'image : {name}"
+
+[imageEnlarge]
+other = "Agrandir l'image"
+
+[paletteNoSections]
+other = "Aucune section sur cette page."
+
+[paletteSectionCount]
+one   = "1 section sur cette page"
+other = "{count} sections sur cette page"
+
+[paletteNoSectionsMatch]
+other = "Aucune section ne correspond à « {query} »."
+
+[searching]
+other = "Recherche…"
+
+[paletteSearchFullArchive]
+other = "Rechercher « {query} » dans toute l'archive"
+
+[matchCount]
+one   = "1 correspondance"
+other = "{count} correspondances"
+
+[resultCount]
+one   = "1 résultat"
+other = "{count} résultats"
+
+[paletteQuickCommandsUnavailable]
+other = "Commandes rapides (index de recherche indisponible)"
+
+[paletteIndexUnavailable]
+other = "Index de recherche indisponible."
+
+[paletteQuickCommandsAndRecent]
+other = "Commandes rapides et articles récents"
+
+[paletteNoDirectMatches]
+other = "Aucune correspondance directe pour « {query} » — appuyez sur Entrée pour la recherche complète"
+
+[paletteNoMatches]
+other = "Aucune correspondance pour « {query} »."
+
+[paletteToggleTheme]
+other = "Changer le thème de couleur"
+
+[paletteShortcut]
+other = "Raccourci : {key}"
+
+[paletteTogglePreviews]
+other = "Basculer l'aperçu des liens"
+
+[paletteJumpToc]
+other = "Aller à la table des matières"
+
+[paletteNavigate]
+other = "Naviguer"
+
+[paletteJumpCode]
+other = "Aller au code source"
+
+[paletteCitePage]
+other = "Citer cette page (BibTeX)"
+
+[paletteAction]
+other = "Action"
+
+[paletteJumpDiscussion]
+other = "Aller à la discussion"
+
+[paletteNextInSeries]
+other = "Suivant dans la série : {title}"
+
+[paletteSeries]
+other = "Série"
+
+[palettePreviousInSeries]
+other = "Précédent dans la série : {title}"
+
+[paletteCopyUrl]
+other = "Copier l'adresse de la page"
+
+[paletteCopiedUrl]
+other = "Adresse de la page copiée dans le presse-papiers."
+
+[paletteCouldNotCopyUrl]
+other = "Impossible de copier l'adresse de la page."
+
+[palettePrint]
+other = "Imprimer ou enregistrer en PDF"
+
+[paletteFullSearchPage]
+other = "Page de recherche complète"
+
+[paletteOnThisPage]
+other = "Sur cette page"
+
+[docsearchPlaceholder]
+other = "Rechercher des articles et des extraits"
+
+[docsearchMissingText]
+other = "Pas encore dans Algolia ?"
+
+[docsearchMissingLink]
+other = "Rechercher dans l'archive locale hors ligne"
+
+[docsearchErrorTitle]
+other = "Impossible de joindre Algolia"
+
+[docsearchErrorHelp]
+other = "Vous êtes peut-être hors ligne ou bloqué. Utilisez l'archive locale sur /search/."
+
+[searchOfflineLabel]
+other = "(index hors ligne)"
+
+[searchNoMatches]
+other = "Aucun résultat pour « {query} »."
+
+[searchShowingOf]
+other = "{shown} sur {total} résultats affichés"
+
+[searchShowMoreRemaining]
+other = "Afficher plus de résultats ({count} restants)"
+
+[searchShowMore]
+other = "Afficher plus de résultats"
+
+[searchLoadMoreFailed]
+other = "Impossible de charger plus de résultats. Réessayez."
+
+[searchHostedFallback]
+other = "(La recherche hébergée est indisponible ; l'index {index} a été utilisé.)"
+
+[searchHostedFallbackNoComments]
+other = "(La recherche hébergée est indisponible ; l'index {index} a été utilisé sans les commentaires.)"
+
+[searchIndexOffline]
+other = "hors ligne"
+
+[searchIndexLocal]
+other = "local"
+
+[searchPagefindFallback]
+other = "(L'index Pagefind est indisponible ; l'index local a été utilisé.)"
+
+[searchQuickFallback]
+other = "(L'index propre du site est indisponible ; la recherche rapide sur les titres et le texte a été utilisée.)"
+
+[searchIndexFailed]
+other = "Impossible de charger l'index de recherche. Réessayez ou parcourez les archives ci-dessus."
+
+[searchMinChars]
+other = "Saisissez au moins deux caractères."
+
+[searchChooseSection]
+other = "Choisissez une section où rechercher."
+
+[searchCommentBy]
+other = "Commentaire de {author}"
+
+[searchReadingMinutes]
+other = "{minutes} min"
+
+[listEmptyAll]
+other = "Aucun élément ({noun})."
+
+[listEmptyCategory]
+other = "Aucun élément ({noun}) dans « {category} »."
+
+[listEmptyQuery]
+other = "Aucun élément ({noun}) ne correspond à « {query} »."
+
+[listEmptyCategoryQuery]
+other = "Aucun élément ({noun}) dans « {category} » ne correspond à « {query} »."
+
+[listShowingOf]
+other = "{shown} sur {total} {noun}"
+
+[listNoMatching]
+other = "Aucun résultat ({noun})"
+
+[listTotalOrdered]
+other = "{total} {noun} · {order}"
+
+[listTotal]
+other = "{total} {noun}"
+
+[listTotalSortedBy]
+other = "{total} {noun} · trié par {order}"
+
+[tagsNoMatch]
+other = "Aucune étiquette ne correspond à « {query} »."
+
+[tagsMatchingCount]
+one   = "1 étiquette correspondante"
+other = "{count} étiquettes correspondantes"
+
+[tagsNoMatching]
+other = "Aucune étiquette correspondante"
+
+[tagsSortedByEntries]
+other = "Trié par nombre d'entrées"
+
+[tagsShowingCount]
+one   = "1 étiquette affichée"
+other = "Toutes les {count} étiquettes affichées"
+
+[packagesShowingAll]
+other = "Tous les paquets affichés"
+
+[packagesNoMatch]
+other = "Aucun paquet ne correspond à « {query} »."
+
+[packagesNoMatching]
+other = "Aucun paquet correspondant"
+
+[packagesAcrossEcosystems]
+other = "{matches} dans {ecosystems} écosystèmes"
+
+[writeAccessNoHighlights]
+other = "Aucun élément mis en avant pour cette forge."
+
+[writeAccessOrgSingular]
+other = "organisation"
+
+[writeAccessOrgPlural]
+other = "organisations"
+
+[writeAccessNoOrgsMatch]
+other = "Aucune organisation ne correspond à « {query} »."
+
+[loading]
+other = "Chargement…"
+
+[writeAccessLoadFailed]
+other = "Impossible de charger la liste ({reason})."
+
+[writeAccessRepoCount]
+one   = "1 dépôt"
+other = "{count} dépôts"
+
+[writeAccessPublicPrivate]
+other = "{publicCount} publics · {privateCount} privés (non listés)"
+
+[writeAccessPrivateRepoCount]
+one   = "1 dépôt privé (noms non listés)."
+other = "{count} dépôts privés (noms non listés)."
+
+[suggestedPageCount]
+one   = "1 page suggérée trouvée"
+other = "{count} pages suggérées trouvées"
+
+[webmentionsShowingPage]
+other = "Webmentions page {current} sur {total}"
+
+[webmentionsNewer]
+other = "← Plus récentes"
+
+[webmentionsNewerLabel]
+other = "Webmentions plus récentes"
+
+[webmentionsOlder]
+other = "Plus anciennes →"
+
+[webmentionsOlderLabel]
+other = "Webmentions plus anciennes"
+
+[webmentionsPageLabel]
+other = "Page {page}"
+
+[commentCount]
+one   = "1 commentaire"
+other = "{count} commentaires"
+
+[selectedManualCopy]
+other = "Sélectionné pour copie manuelle"
+
+[ookciteUnavailable]
+other = "La liste intégrée est indisponible. Utilisez le lien ci-dessus pour l'ouvrir dans OokCite."
+
+[ookciteCopyRefusedAddress]
+other = "Le navigateur a refusé la copie. L'adresse est {address}"
+
+[ookciteOpenedBibtex]
+other = "BibTeX ouvert pour copie manuelle"
+
+[ookciteBibtexCopied]
+other = "BibTeX copié"
+
+[ookciteAddressCopied]
+other = "Adresse copiée"
+
+
+# Reader messages from scripts
+#
+[readerNeedsNewerBrowser]
+other = "Un navigateur plus récent est nécessaire."
+
+[readerServerUnreachable]
+other = "Le serveur n'a pas pu être joint."
+
+[readerServerStatus]
+other = "Le serveur a répondu {status}."
+
+[readerIncompleteBook]
+other = "Ce fichier n'est pas un livre complet."
+
+[readerDamagedBook]
+other = "Une partie du livre est endommagée."
+
+[readerOpenPost]
+other = "Ouvrir l'article"
+
+[readerLoadingCitation]
+other = "Chargement de la citation…"
+
+[readerCitationFailed]
+other = "La citation n'a pas pu être chargée."
+
+[readerNextChapterPrefix]
+other = "Chapitre suivant :"
+
+[readerEndOfBook]
+other = "C'est la fin du livre."
+
+[readerEndOfBookPrefix]
+other = "C'est la fin du livre."
+
+[readerMarkdownTitle]
+other = "Notes sur {book}"
+
+[readerMarkdownBookmark]
+other = "Marque-page : {quote}"
+
+[readerMarkdownHighlight]
+other = "Surlignage ({color}) :"
+
+[readerPercentRead]
+other = "{percent} lu"
+
+[readerCardCount]
+one   = "1 carte"
+other = "{count} cartes"
+
+[readerShelfCardsSummary]
+other = "Cartes mémoire : {cards} · {status}"
+
+[readerShelfCardsSummaryMulti]
+other = "Cartes mémoire : {cards} dans {books} livres · {status}"
+
+[readerCardsDue]
+other = "{count} à revoir"
+
+[readerCardsAllCaughtUp]
+other = "tout est à jour"
+
+[readerShelfMatchesCapped]
+other = "{count} correspondances (les {limit} premières affichées)"
+
+[readerShelfShowAllListed]
+other = "Afficher les {listed} correspondances listées dans {book}"
+
+[readerShelfShowAll]
+other = "Afficher les {listed} correspondances dans {book}"
+
+[readerShelfSearchProgressMatches]
+other = "{matches} dans {books} ({searched} sur {total} parcourus)…"
+
+[readerShelfSearchProgress]
+other = "Recherche dans les livres ({searched} sur {total})…"
+
+[readerShelfSearchSummaryMatches]
+other = "{matches} dans {books}"
+
+[readerShelfSearchSummaryEmpty]
+other = "Aucune correspondance dans {books}"
+
+[readerBookCount]
+one   = "1 livre"
+other = "{count} livres"
+
+[readerBooksFailedCount]
+one   = "1 livre n'a pas pu être parcouru"
+other = "{count} livres n'ont pas pu être parcourus"
+
+[readerChapterOf]
+other = "Chapitre {current} sur {total}"
+
+[readerPageOf]
+other = "Page {current} sur {total}"
+
+[readerPreviousChapter]
+other = "Chapitre précédent"
+
+[readerNextChapter]
+other = "Chapitre suivant"
+
+[readerPreviousChapterTitle]
+other = "Chapitre précédent : {title}"
+
+[readerNextChapterTitle]
+other = "Chapitre suivant : {title}"
+
+[readerDurationUnderMinute]
+other = "< 1 min"
+
+[readerDurationMinutes]
+other = "{minutes} min"
+
+[readerDurationHours]
+other = "{hours} h"
+
+[readerDurationHoursMinutes]
+other = "{hours} h {minutes} min"
+
+[readerTimeLeftChapter]
+other = "{duration} restantes dans le chapitre"
+
+[readerTimeInBook]
+other = "{duration} dans le livre"
+
+[readerTimeLeftBook]
+other = "{duration} restantes dans le livre"
+
+[readerLookupWord]
+other = "Chercher « {word} » dans le Wiktionnaire"
+
+[readerNoLongerInBook]
+other = "Ne figure plus dans ce livre"
+
+[readerMarkAdded]
+other = "Marque ajoutée à vos notes"
+
+[readerMarkAlreadyThere]
+other = "Déjà dans vos notes"
+
+[readerMarksAddedCount]
+one   = "1 marque ajoutée"
+other = "{count} marques ajoutées"
+
+[readerNotesUpdatedCount]
+one   = "1 note mise à jour"
+other = "{count} notes mises à jour"
+
+[readerColorNamesUpdated]
+other = "Noms des couleurs mis à jour."
+
+[readerSharedAllAlreadyHere]
+other = "Toutes les marques partagées étaient déjà présentes."
+
+[readerSharedDismissed]
+other = "Notes partagées ignorées"
+
+[readerNotCopied]
+other = "Non copié"
+
+[readerQuoteLinkCopied]
+other = "Lien vers les mots sélectionnés copié"
+
+[readerLinkNotCopied]
+other = "Le navigateur n'a pas copié le lien"
+
+[readerQuoteSourceCopied]
+other = "Citation avec source copiée"
+
+[readerQuoteNotCopied]
+other = "Le navigateur n'a pas copié la citation"
+
+[readerConfirmRemoveWithNote]
+other = "La note sera également supprimée."
+
+[readerBookmarkRemoved]
+other = "Marque-page retiré"
+
+[readerHighlightRemoved]
+other = "Surlignage retiré"
+
+[readerBookmarkSet]
+other = "Marque-page placé"
+
+[readerHighlightColorSet]
+other = "Couleur de surlignage réglée sur {color}"
+
+[readerSelectWordsFirst]
+other = "Sélectionnez d'abord des mots dans le texte"
+
+[readerHighlightedIn]
+other = "Surligné en {color}"
+
+[readerSharedLinkUnreadable]
+other = "Le lien vers les notes partagées n'a pas pu être lu."
+
+[readerSharedMarksOpened]
+one   = "1 marque partagée ouverte"
+other = "{count} marques partagées ouvertes"
+
+[readerLinkedPassageShown]
+other = "Passage lié affiché"
+
+[readerLinkedWordsGone]
+other = "Les mots liés ne figurent plus dans ce livre."
+
+[readerNoVoice]
+other = "Ce navigateur n'a aucune voix pour la lecture à voix haute. Sous Linux, speech-dispatcher fournit des voix."
+
+[readerVoiceBroken]
+other = "Cette voix ne fonctionne pas ici."
+
+[readerFileToDownloads]
+other = "Le fichier est enregistré dans vos téléchargements."
+
+[readerConfirmOtherBookNamed]
+other = "Les notes de ce fichier concernent un autre livre, « {title} ». Les ajouter à celui-ci ?"
+
+[readerConfirmOtherBook]
+other = "Les notes de ce fichier concernent un autre livre. Les ajouter à celui-ci ?"
+
+[readerNothingAdded]
+other = "Rien n'a été ajouté."
+
+[readerGoToFilePlace]
+other = "Aller à {place}, l'endroit enregistré dans le fichier"
+
+[readerCouldNotWriteFile]
+other = "Ce navigateur n'a pas pu écrire le fichier."
+
+[readerNotNotesFile]
+other = "Ce fichier ne contient pas de notes."
+
+[readerFileAlreadyHere]
+other = "Tout ce que contient ce fichier est déjà présent."
+
+[readerCardsAddedCount]
+one   = "1 carte mémoire ajoutée"
+other = "{count} cartes mémoire ajoutées"
+
+[readerCardsUpdatedCount]
+one   = "1 carte mémoire mise à jour"
+other = "{count} cartes mémoire mises à jour"
+
+[readerLostMarksCount]
+one   = "1 marque renvoie à des mots que ce livre ne contient plus."
+other = "{count} marques renvoient à des mots que ce livre ne contient plus."
+
+[readerNoLongerInText]
+other = "absent du texte"
+
+[readerCardLabel]
+other = "Carte : {quote}"
+
+[readerRemoveBookmarkLabel]
+other = "Retirer le marque-page : {quote}"
+
+[readerRemoveHighlightLabel]
+other = "Retirer le surlignage : {quote}"
+
+[readerAddNotePlaceholder]
+other = "Ajouter une note"
+
+[readerNoteLabel]
+other = "Note : {quote}"
+
+[readerSharedNotesTitle]
+other = "Notes partagées ({count})"
+
+[readerAdd]
+other = "Ajouter"
+
+[readerAddBookmarkLabel]
+other = "Ajouter le marque-page : {quote}"
+
+[readerAddHighlightLabel]
+other = "Ajouter le surlignage : {quote}"
+
+[readerNoCardsInBook]
+other = "Aucune carte mémoire dans ce livre pour l'instant."
+
+[readerCardNewDueNow]
+other = "Nouvelle · à revoir maintenant"
+
+[readerCardDueNow]
+other = "À revoir maintenant"
+
+[readerCardDueIn]
+other = "À revoir dans {interval}"
+
+[readerNotesCopied]
+other = "Les notes sont copiées"
+
+[readerNotesNotCopied]
+other = "Le navigateur n'a pas copié les notes"
+
+[readerNotesLinkCopied]
+other = "Lien vers les notes copié"
+
+[readerEditFlashcard]
+other = "Modifier la carte mémoire"
+
+[readerCardBothRequired]
+other = "Saisissez le recto et le verso."
+
+[readerCardSaved]
+other = "Carte mémoire enregistrée"
+
+[readerCardUpdated]
+other = "Carte mémoire mise à jour"
+
+[readerConfirmDeleteCard]
+other = "Supprimer cette carte mémoire ?"
+
+[readerCardDeleted]
+other = "Carte mémoire supprimée"
+
+[readerDeckDueOption]
+other = "{title} ({count} à revoir)"
+
+[readerCardsReviewedCount]
+one   = "1 carte révisée"
+other = "{count} cartes révisées"
+
+[readerNoCardsYet]
+other = "Aucune carte mémoire pour l'instant."
+
+[readerNoCardsHint]
+other = "Sélectionnez des mots dans un livre ou ouvrez Notes pour créer votre première carte mémoire."
+
+[readerSessionComplete]
+other = "Session terminée."
+
+[readerReviewedDone]
+one   = "1 carte révisée."
+other = "{count} cartes révisées."
+
+[readerReviewedNextDue]
+one   = "1 carte révisée. Prochaine carte dans {interval}."
+other = "{count} cartes révisées. Prochaine carte dans {interval}."
+
+[readerAllCaughtUpTitle]
+other = "Tout est à jour."
+
+[readerNextCardDueIn]
+other = "Prochaine carte dans {interval}."
+
+[readerAllScheduledLater]
+other = "Toutes les cartes de ce paquet sont prévues pour plus tard."
+
+[readerPracticeProgress]
+other = "Entraînement · Carte {current} sur {total}"
+
+[readerReviewProgress]
+other = "Carte {current} sur {total} · {due} à revoir"
+
+[readerReviewAnnounceFront]
+other = "Carte {current} sur {total}. Recto : {front}"
+
+[readerReviewAnnounceAnswer]
+other = "Réponse : {back}. Appuyez sur 1 pour À revoir, 2 pour Difficile, 3 pour Bien ou 4 pour Facile."
+
+[readerReviewRated]
+other = "Noté {rating}. Prochaine révision dans {interval}."
+
+[readerCardsExportedCount]
+one   = "1 carte mémoire exportée pour Anki."
+other = "{count} cartes mémoire exportées pour Anki."
+
+[readerPracticingAhead]
+other = "Entraînement en avance."
+
+[readerIntervalNow]
+other = "maintenant"
+
+[readerIntervalMinutes]
+other = "{minutes} min"
+
+[readerIntervalHours]
+one   = "1 heure"
+other = "{count} heures"
+
+[readerIntervalDays]
+one   = "1 jour"
+other = "{count} jours"
+
+[readerIntervalMonths]
+one   = "1 mois"
+other = "{count} mois"
+
+[readerIntervalYears]
+one   = "1 an"
+other = "{count} ans"
+
+[readerSearchNoMatches]
+other = "Aucune correspondance"
+
+[readerSearchMatchOf]
+other = "Correspondance {current} sur {total}"
+
+[readerSearchFirstListed]
+other = "{message}, les {limit} premières sont listées"

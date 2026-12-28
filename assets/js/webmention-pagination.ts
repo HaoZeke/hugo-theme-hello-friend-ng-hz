@@ -2,6 +2,7 @@
 // shown one after another.
 
 import { append, byId } from "./lib/dom.ts";
+import { t } from "./lib/i18n.ts";
 import { announce } from "./lib/status.ts";
 
 const DEFAULT_PER_PAGE = 5;
@@ -25,13 +26,26 @@ function mountPages(conversation: HTMLElement): void {
     button.addEventListener("click", () => {
       current = pageOf();
       paint();
-      announce(status, `Showing webmentions page ${current} of ${last}`);
+      announce(
+        status,
+        t("webmentionsShowingPage", "Showing webmentions page {current} of {total}", { current, total: last }),
+      );
     });
     return button;
   };
-  const newer = addButton(controls, "← Newer", "Newer webmentions", () => current - 1);
+  const newer = addButton(
+    controls,
+    t("webmentionsNewer", "← Newer"),
+    t("webmentionsNewerLabel", "Newer webmentions"),
+    () => current - 1,
+  );
   const pages = append(controls, "div", "webmentions__pagination__pages");
-  const older = addButton(controls, "Older →", "Older webmentions", () => current + 1);
+  const older = addButton(
+    controls,
+    t("webmentionsOlder", "Older →"),
+    t("webmentionsOlderLabel", "Older webmentions"),
+    () => current + 1,
+  );
 
   const paint = (): void => {
     mentions.forEach((mention, at) => {
@@ -48,7 +62,7 @@ function mountPages(conversation: HTMLElement): void {
         append(pages, "span", "webmentions__pagination__ellipsis", "…").setAttribute("aria-hidden", "true");
         continue;
       }
-      const button = addButton(pages, `${page}`, `Page ${page}`, () => page);
+      const button = addButton(pages, `${page}`, t("webmentionsPageLabel", "Page {page}", { page }), () => page);
       if (page !== current) continue;
       button.classList.add("button--active");
       button.setAttribute("aria-current", "page");

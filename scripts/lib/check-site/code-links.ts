@@ -2,7 +2,7 @@
 // article, so an article has the link in every list when it has the box, and never without it.
 
 import { type Target, follow, ownPath, targetOf } from "./addresses.ts";
-import { type Element, attribute, elementsIn, hasClass, withClass, withTag } from "../elements.ts";
+import { type Element, attribute, elementsIn, hasClass, textOf, withClass, withTag } from "../elements.ts";
 import type { Site } from "./site.ts";
 
 export interface CodeLinks {
@@ -26,6 +26,14 @@ export function readCodeLinks(elements: Element[], name: string, site: Site): Co
   };
 }
 
+function titleTextOf(title: Element): string {
+  const withoutMeta = ("childNodes" in title ? title.childNodes : [])
+    .filter((node) => !("tagName" in node && hasClass(node, "series-meta")))
+    .map((node) => textOf(node))
+    .join("");
+  return withoutMeta.replace(/\s+/g, " ").trim();
+}
+
 function readRow(row: Element, name: string, site: Site): Row {
   const isPart = hasClass(row, "series-entry");
   const elements = elementsIn(row);
@@ -35,15 +43,19 @@ function readRow(row: Element, name: string, site: Site): Row {
   const isThisPage = title && attribute(title, "aria-current") === "page";
   const article = isThisPage ? name : title && targetOf(title, name, site);
   if (titles.length !== 1 || !article) site.report(name, "missing or ambiguous article link");
+  const titleText = title ? titleTextOf(title) : "";
   for (const link of links) {
-    if (!article || !leadsToCode(link, article, name, site)) site.report(name, `wrong code link for ${article}`);
+    if (!article || !leadsToCode(link, article, titleText, name, site)) {
+      site.report(name, `wrong code link for ${article}`);
+    }
   }
   return { article, codeLinks: links.length };
 }
 
-function leadsToCode(link: Element, article: string, name: string, site: Site): boolean {
+function leadsToCode(link: Element, article: string, titleText: string, name: string, site: Site): boolean {
   const url = follow(attribute(link, "href") ?? "", name, site);
-  const hasLabel = attribute(link, "aria-label")?.startsWith("Code for ") ?? false;
+  const label = attribute(link, "aria-label")?.replace(/\s+/g, " ").trim() ?? "";
+  const hasLabel = Boolean(titleText) && label.length > titleText.length && label.includes(titleText);
   return link.tagName === "a" && hasLabel && ownPath(url, site) === article && url?.hash === "#article-code";
 }
 

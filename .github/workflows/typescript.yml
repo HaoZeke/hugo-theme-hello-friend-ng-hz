@@ -228,6 +228,30 @@ jobs:
       - name: Open the site with DocSearch in the browsers
         run: SITE=exampleSite/public-docsearch WITHOUT="command palette, covers, formula from the build, comments" npm run test:browser
 
+      - name: Build exampleSite in German and check that scripts write no English text
+        env:
+          HUGO_ENVIRONMENT: production
+          HUGO_PARAMS_SNAPPER_DEFAULT: "on"
+        run: |
+          set -euo pipefail
+          cat > "${RUNNER_TEMP}/de.toml" <<'EOF'
+          defaultContentLanguage = "de"
+          disableLanguages = ["en", "fr"]
+          [languages.de]
+            label = "Deutsch"
+            locale = "de-de"
+            title = "Hello Friend NG HZ"
+            weight = 1
+          EOF
+          hugo --source exampleSite --config "config.toml,${RUNNER_TEMP}/de.toml" --themesDir ../.. --theme "$(basename "$PWD")" --destination public-de --minify --gc
+          node scripts/draw-covers.ts exampleSite/public-de
+          node scripts/write-markdown.ts exampleSite/public-de
+          python3 scripts/build_epub.py --site exampleSite/public-de --all-series --out-dir exampleSite/public-de/epub
+          node scripts/prepare-snapper.ts exampleSite/public-de --wasm scripts/test-support/snapper
+          node scripts/check-site.ts exampleSite/public-de --sections=posts,notes --require-index
+          npm run test:html -- exampleSite/public-de
+          SITE=exampleSite/public-de FR_SITE=exampleSite/public npm run test:i18n
+
   reader:
     name: Reader in ${{ matrix.browser }}
     if: ${{ !inputs.site }}

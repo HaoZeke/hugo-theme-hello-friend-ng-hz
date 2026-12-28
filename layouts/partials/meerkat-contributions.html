@@ -229,14 +229,14 @@
     {{- $idPrefix = cond (eq $idx 1) "meerkat-contrib" (printf "meerkat-contrib-%d" $idx) -}}
   {{- end -}}
   {{- $sortOptions := slice
-    (dict "value" "prs" "label" "Merged PRs" "show" (or $hasMerged (eq $sortBy "prs")))
-    (dict "value" "reviews" "label" "Reviewed PRs" "show" (or $hasReviewed (eq $sortBy "reviews")))
-    (dict "value" "commits" "label" "Commits" "show" (or $hasCommits (eq $sortBy "commits")))
-    (dict "value" "stars" "label" "Upstream stars" "show" (or $hasStars (eq $sortBy "stars")))
-    (dict "value" "downloads" "label" "Upstream downloads" "show" (or $hasDownloads (eq $sortBy "downloads")))
-    (dict "value" "name" "label" "Name (A–Z)" "show" true)
+    (dict "value" "prs" "label" (i18n "sortMergedPRs" | default "Merged PRs") "show" (or $hasMerged (eq $sortBy "prs")))
+    (dict "value" "reviews" "label" (i18n "sortReviewedPRs" | default "Reviewed PRs") "show" (or $hasReviewed (eq $sortBy "reviews")))
+    (dict "value" "commits" "label" (i18n "sortCommits" | default "Commits") "show" (or $hasCommits (eq $sortBy "commits")))
+    (dict "value" "stars" "label" (i18n "sortUpstreamStars" | default "Upstream stars") "show" (or $hasStars (eq $sortBy "stars")))
+    (dict "value" "downloads" "label" (i18n "sortUpstreamDownloads" | default "Upstream downloads") "show" (or $hasDownloads (eq $sortBy "downloads")))
+    (dict "value" "name" "label" (i18n "sortNameAlpha" | default "Name (A–Z)") "show" true)
   -}}
-  <section class="meerkat-contrib no-sembr" data-meerkat-rollup="contributions" data-item-noun="repositories"{{ if $embedded }} data-meerkat-embedded="1"{{ end }}>
+  <section class="meerkat-contrib no-sembr" data-meerkat-rollup="contributions" data-item-noun="{{ i18n "pluralRepositories" | default "repositories" }}"{{ if $embedded }} data-meerkat-embedded="1"{{ end }}>
     {{ printf `<h%d class="meerkat-contrib__title">` $h | safeHTML }}{{ $title }}{{ printf `</h%d>` $h | safeHTML }}
     {{- if or $who.name $who.handle $orcid }}
     <p class="meerkat-contrib__who">
@@ -304,7 +304,8 @@
       </div>
       {{- if gt (len $roleList) 1 }}
       <div class="meerkat-controls__cats" role="group" aria-label="Filter by role" data-meerkat-cats>
-        <button type="button" class="meerkat-controls__cat" data-meerkat-cat="" data-meerkat-cat-label="All" aria-pressed="true">All <span class="meerkat-controls__cat-n">{{ len $list }}</span></button>
+        {{- $allLabel := i18n "filterAll" | default "All" }}
+        <button type="button" class="meerkat-controls__cat" data-meerkat-cat="" data-meerkat-cat-label="{{ $allLabel }}" aria-pressed="true">{{ $allLabel }} <span class="meerkat-controls__cat-n">{{ len $list }}</span></button>
         {{- range $roleList }}
         <button type="button" class="meerkat-controls__cat" data-meerkat-cat="{{ .key }}" data-meerkat-cat-label="{{ .label }}" aria-pressed="false">{{ .label }} <span class="meerkat-controls__cat-n">{{ .count }}</span></button>
         {{- end }}

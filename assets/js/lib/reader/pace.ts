@@ -2,6 +2,7 @@
 // Starts at 238 words per minute (Brysbaert 2019, https://doi.org/10.1016/j.jml.2019.104047)
 // and adapts to the reader's own pace once genuine reading turns are observed.
 
+import { t } from "../i18n.ts";
 import { isRecord } from "../json.ts";
 import { readRecord, savePreference } from "../preference.ts";
 
@@ -194,12 +195,14 @@ export function estimateWpm(samples: readonly PaceSample[]): number {
 /** Formats a positive duration in minutes: "< 1 min", "12 min", "1 h", "1 h 12 min". */
 export function formatDuration(minutes: number): string {
   if (!Number.isFinite(minutes) || minutes <= 0) return "";
-  if (minutes < 1) return "< 1 min";
+  if (minutes < 1) return t("readerDurationUnderMinute", "< 1 min");
   const rounded = Math.round(minutes);
-  if (rounded < 60) return `${rounded} min`;
+  if (rounded < 60) return t("readerDurationMinutes", "{minutes} min", { minutes: rounded });
   const hours = Math.floor(rounded / 60);
   const mins = rounded % 60;
-  return mins ? `${hours} h ${mins} min` : `${hours} h`;
+  return mins
+    ? t("readerDurationHoursMinutes", "{hours} h {minutes} min", { hours, minutes: mins })
+    : t("readerDurationHours", "{hours} h", { hours });
 }
 
 /** Formats remaining time for the footer line, omitting redundant book time on the last or only chapter. */
@@ -211,15 +214,15 @@ export function formatRemaining(
   chaptersCount: number,
 ): FormattedTimeLeft {
   const chText = chapterWords > 0 ? formatDuration(chapterMinutes) : "";
-  const chapter = chText ? `${chText} left in chapter` : "";
+  const chapter = chText ? t("readerTimeLeftChapter", "{duration} left in chapter", { duration: chText }) : "";
   if (chaptersCount <= 1 || bookWords <= chapterWords) {
     return { chapter, book: "", bookSpoken: "" };
   }
   const bkText = formatDuration(bookMinutes);
   return {
     chapter,
-    book: bkText ? `${bkText} in book` : "",
-    bookSpoken: bkText ? `${bkText} left in book` : "",
+    book: bkText ? t("readerTimeInBook", "{duration} in book", { duration: bkText }) : "",
+    bookSpoken: bkText ? t("readerTimeLeftBook", "{duration} left in book", { duration: bkText }) : "",
   };
 }
 

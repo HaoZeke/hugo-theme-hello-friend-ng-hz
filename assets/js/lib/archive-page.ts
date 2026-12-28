@@ -2,6 +2,7 @@
 
 import { choiceInAddress, setAddressParams } from "./address.ts";
 import { append, byId, highlight, isPlainKey, onReturn } from "./dom.ts";
+import { t, tn } from "./i18n.ts";
 import { TimeoutError, withTimeout } from "./once.ts";
 import {
   type BackendFactory,
@@ -44,7 +45,7 @@ const PATIENCE = 10_000;
 const BABBLER_COOLDOWN = 30_000;
 const RESULT_LINKS = "a.search-link, a.search-subresult-link";
 /** Says where results come from, so it needs some. The other notes say why, and are always shown. */
-const OFFLINE_LABEL = "(offline index)";
+const offlineLabel = (): string => t("searchOfflineLabel", "(offline index)");
 
 export function mountArchiveSearch(backends: Backends): void {
   const form = document.querySelector<HTMLFormElement>("form.search-container");
@@ -94,17 +95,20 @@ export function mountArchiveSearch(backends: Backends): void {
     const hasMore = more !== undefined || visible < results.length;
     const found =
       count === 0
-        ? `No matches for “${query}”.`
+        ? t("searchNoMatches", "No matches for “{query}”.", { query })
         : hasMore && left > 0
-          ? `Showing ${count} of ${total} results`
-          : `${count} ${count === 1 ? "result" : "results"}`;
-    const remark = count === 0 && note === OFFLINE_LABEL ? "" : note;
+          ? t("searchShowingOf", "Showing {shown} of {total} results", { shown: count, total })
+          : tn("resultCount", count, { one: "1 result", other: "{count} results" });
+    const remark = count === 0 && note === offlineLabel() ? "" : note;
     status.textContent = remark ? `${found} ${remark}` : found;
     if (suggestions) suggestions.hidden = count > 0;
     if (emptyActions) emptyActions.hidden = count > 0;
     if (moreActions) moreActions.hidden = !hasMore;
     if (moreButton) {
-      moreButton.textContent = left > 0 ? `Show more results (${left} remaining)` : "Show more results";
+      moreButton.textContent =
+        left > 0
+          ? t("searchShowMoreRemaining", "Show more results ({count} remaining)", { count: left })
+          : t("searchShowMore", "Show more results");
       moreButton.setAttribute("aria-busy", String(loading));
     }
   };
@@ -120,7 +124,7 @@ export function mountArchiveSearch(backends: Backends): void {
       if (current !== shown) return;
       if (!next) {
         moreButton?.setAttribute("aria-busy", "false");
-        status.textContent = "Couldn’t load more results. Try again.";
+        status.textContent = t("searchLoadMoreFailed", "Couldn’t load more results. Try again.");
         return;
       }
       current.results.push(...next.results);
@@ -164,7 +168,7 @@ export function mountArchiveSearch(backends: Backends): void {
   };
 
   const search = async (request: SearchRequest): Promise<void> => {
-    status.textContent = "Searching…";
+    status.textContent = t("searching", "Searching…");
     list.setAttribute("aria-busy", "true");
 
     if (usesBabbler && Date.now() >= babblerRetryAt) {
@@ -172,26 +176,42 @@ export function mountArchiveSearch(backends: Backends): void {
       babblerRetryAt = Date.now() + BABBLER_COOLDOWN;
     }
     const withoutBabbler = (index: string): string =>
-      `(Hosted search is unavailable, so this used the ${index} index${request.comments ? "; comments aren’t included" : ""}.)`;
+      request.comments
+        ? t(
+            "searchHostedFallbackNoComments",
+            "(Hosted search is unavailable, so this used the {index} index; comments aren’t included.)",
+            { index },
+          )
+        : t("searchHostedFallback", "(Hosted search is unavailable, so this used the {index} index.)", { index });
 
     if (usesPagefind) {
       const isPrimary = settings.backend === "pagefind";
-      const note = usesBabbler ? withoutBabbler("offline") : isPrimary ? "" : OFFLINE_LABEL;
+      const note = usesBabbler
+        ? withoutBabbler(t("searchIndexOffline", "offline"))
+        : isPrimary
+          ? ""
+          : offlineLabel();
       if (await settledBy(pagefind, request, note)) return;
     }
 
     const note = usesBabbler
-      ? withoutBabbler("local")
+      ? withoutBabbler(t("searchIndexLocal", "local"))
       : usesPagefind
-        ? "(Pagefind index is unavailable, so this used the local index.)"
+        ? t("searchPagefindFallback", "(Pagefind index is unavailable, so this used the local index.)")
         : "";
     if (await settledBy(local, request, note, topicFilter)) return;
-    const quickNote = "(The site’s own index is unavailable, so this used quick search: titles and text only.)";
+    const quickNote = t(
+      "searchQuickFallback",
+      "(The site’s own index is unavailable, so this used quick search: titles and text only.)",
+    );
     if (await settledBy(algolia, request, quickNote)) return;
 
     shown = nothing(""); // A page that comes back asks again.
     list.removeAttribute("aria-busy");
-    status.textContent = "Couldn’t load the search index. Try again or browse the archives above.";
+    status.textContent = t(
+      "searchIndexFailed",
+      "Couldn’t load the search index. Try again or browse the archives above.",
+    );
   };
 
   const writeAddress = (query: string, sections: string[]): void => {
@@ -220,11 +240,11 @@ export function mountArchiveSearch(backends: Backends): void {
     if (suggestions) suggestions.hidden = isLongEnough;
     if (!keepAddress) writeAddress(query, sections);
     if (!isLongEnough) {
-      status.textContent = "Type at least two characters.";
+      status.textContent = t("searchMinChars", "Type at least two characters.");
       return;
     }
     if (!sections.length) {
-      status.textContent = "Choose a section to search.";
+      status.textContent = t("searchChooseSection", "Choose a section to search.");
       return;
     }
 
@@ -359,7 +379,7 @@ function appendResult(list: ParentNode, result: SearchResult, query: string): vo
 
   const meta = append(item, "div", "search-meta");
   if (result.commentBy) {
-    append(meta, "span", "search-badge", `Comment by ${result.commentBy}`);
+    append(meta, "span", "search-badge", t("searchCommentBy", "Comment by {author}", { author: result.commentBy }));
     if (result.date) meta.append(` · ${result.date}`);
   } else {
     meta.textContent = metaLine(result);

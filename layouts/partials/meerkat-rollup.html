@@ -276,15 +276,15 @@
     {{- $idPrefix = cond (eq $idx 1) "meerkat-rollup" (printf "meerkat-rollup-%d" $idx) -}}
   {{- end -}}
   {{- $sortOptions := slice
-    (dict "value" "downloads" "label" "Downloads" "show" true)
-    (dict "value" "stars" "label" "Stars" "show" true)
-    (dict "value" "citations" "label" "Citations" "show" (or $hasCitations (eq $sortBy "citations")))
-    (dict "value" "views" "label" "30d views" "show" (or $hasViews (eq $sortBy "views")))
-    (dict "value" "code" "label" "Lines of code" "show" (or $hasCode (eq $sortBy "code")))
-    (dict "value" "dependents" "label" "Dependents" "show" (or $hasDependents (eq $sortBy "dependents")))
-    (dict "value" "openssf" "label" "OpenSSF score" "show" (or $hasOpenSSF (eq $sortBy "openssf")))
-    (dict "value" "fair" "label" "FAIR checks" "show" (or $hasFair (eq $sortBy "fair")))
-    (dict "value" "name" "label" "Name (A–Z)" "show" true)
+    (dict "value" "downloads" "label" (i18n "sortDownloads" | default "Downloads") "show" true)
+    (dict "value" "stars" "label" (i18n "sortStars" | default "Stars") "show" true)
+    (dict "value" "citations" "label" (i18n "sortCitations" | default "Citations") "show" (or $hasCitations (eq $sortBy "citations")))
+    (dict "value" "views" "label" (i18n "sortViews30d" | default "30d views") "show" (or $hasViews (eq $sortBy "views")))
+    (dict "value" "code" "label" (i18n "sortLinesOfCode" | default "Lines of code") "show" (or $hasCode (eq $sortBy "code")))
+    (dict "value" "dependents" "label" (i18n "sortDependents" | default "Dependents") "show" (or $hasDependents (eq $sortBy "dependents")))
+    (dict "value" "openssf" "label" (i18n "sortOpenSSF" | default "OpenSSF score") "show" (or $hasOpenSSF (eq $sortBy "openssf")))
+    (dict "value" "fair" "label" (i18n "sortFairChecks" | default "FAIR checks") "show" (or $hasFair (eq $sortBy "fair")))
+    (dict "value" "name" "label" (i18n "sortNameAlpha" | default "Name (A–Z)") "show" true)
   -}}
   <section class="meerkat-rollup no-sembr" data-meerkat-rollup aria-label="{{ $title }}{{ with $category }} ({{ . }}){{ end }}">
     {{- with $meta.description }}
@@ -367,7 +367,8 @@
       </div>
       {{- if and (not $catKey) (gt (len $catList) 1) }}
       <div class="meerkat-controls__cats" role="group" aria-label="Filter by category" data-meerkat-cats>
-        <button type="button" class="meerkat-controls__cat" data-meerkat-cat="" data-meerkat-cat-label="All" aria-pressed="true">All <span class="meerkat-controls__cat-n">{{ len $projects }}</span></button>
+        {{- $allLabel := i18n "filterAll" | default "All" }}
+        <button type="button" class="meerkat-controls__cat" data-meerkat-cat="" data-meerkat-cat-label="{{ $allLabel }}" aria-pressed="true">{{ $allLabel }} <span class="meerkat-controls__cat-n">{{ len $projects }}</span></button>
         {{- range $catList }}
         <button type="button" class="meerkat-controls__cat" data-meerkat-cat="{{ .key }}" data-meerkat-cat-label="{{ .label }}" aria-pressed="false">{{ .label }} <span class="meerkat-controls__cat-n">{{ .count }}</span></button>
         {{- end }}

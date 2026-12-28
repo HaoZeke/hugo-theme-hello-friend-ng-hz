@@ -919,7 +919,7 @@ What to know about it:
 - Only the text of a book is downloaded. Its images come from the site when the reader gets near them. `build_epub.py` writes down where they are, so build the books again after an update of the theme.
 - The books have to be on the same server as the page. The reader uses no frames or inline scripts, and loads nothing from a `blob:` address, so a strict `Content-Security-Policy` can stay as it is.
 - It needs JavaScript and the Popover API (Chrome 114, Firefox 125, Safari 17). In an older browser, the page offers the EPUB and the posts instead.
-- The labels have the `reader*` keys in `i18n/en.toml`. What the scripts write themselves, such as "Page 3 of 10", and the words for formulas are English.
+- The labels and all script-written texts (such as "Page 3 of 10", search counts, highlight announcements, and flashcard prompts) come from the `reader*` keys in `i18n/*.toml`, delivered to the scripts in a non-executable `<script type="application/json" id="site-i18n">` block by `layouts/partials/script-i18n.html`. Only the spoken descriptions that MathJax generates for formulas remain English.
 
 ---
 

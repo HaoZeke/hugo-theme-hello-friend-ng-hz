@@ -1,6 +1,7 @@
 // A Copy button on every block of code, and the ones that a post has for its commands and its citation.
 
 import { copyFor } from "./clipboard.ts";
+import { t } from "./i18n.ts";
 import { codeIn, textOf } from "./listing.ts";
 import { addStatus } from "./status.ts";
 
@@ -20,8 +21,8 @@ export function mountCopyButtons(text: ParentNode, box: ParentNode): void {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "copy-code-button";
-    button.textContent = "Copy";
-    button.setAttribute("aria-label", "Copy code to clipboard");
+    button.textContent = t("copy", "Copy");
+    button.setAttribute("aria-label", t("copyCodeLabel", "Copy code to clipboard"));
     if (header) header.append(button);
     else block.prepend(button);
     mount(button, code);
@@ -40,13 +41,16 @@ function copyCode(button: HTMLElement, code: Element, status: HTMLElement): Prom
   return copyFor(button, {
     text: textOf(code),
     status,
-    copied: "Copied to clipboard",
+    copied: t("copiedToClipboard", "Copied to clipboard"),
     refused: () => {
       // The reader cannot copy lines that are folded away. They come into view as for the browser's search.
       const folded = code.querySelector(".code-below")?.shadowRoot?.firstElementChild;
       folded?.dispatchEvent(new Event("beforematch"));
       getSelection()?.selectAllChildren(code);
-      return { label: "Copy manually", message: "Text selected; copy manually" };
+      return {
+        label: t("copyManually", "Copy manually"),
+        message: t("textSelectedCopyManually", "Text selected; copy manually"),
+      };
     },
   });
 }

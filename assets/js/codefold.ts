@@ -1,6 +1,7 @@
 // Folds long blocks of code. The first lines stay in view, and a button below them shows the others.
 
 import { byId, fragmentTarget, scrollBehavior } from "./lib/dom.ts";
+import { t } from "./lib/i18n.ts";
 
 const MAX_LINES = 17;
 const LINES_IN_VIEW = 13; // Fewer, so there is always something to unfold.
@@ -62,7 +63,7 @@ function mountFold(block: HTMLElement): void {
 
   number += 1;
   while (byId(`code-example-${number}`)) number += 1;
-  const name = `code example ${number}`;
+  const name = t("codeExample", "code example {number}", { number });
   block.id ||= `code-example-${number}`;
 
   const wrapper = block.closest(".highlight-wrapper"); // It also holds the header bar.
@@ -72,14 +73,14 @@ function mountFold(block: HTMLElement): void {
   button.setAttribute("aria-controls", block.id);
 
   const show = (open: boolean): void => {
-    const action = open ? "Collapse code" : "Expand code";
+    const action = open ? t("collapseCode", "Collapse code") : t("expandCode", "Expand code");
     block.toggleAttribute("data-folded", !open);
     for (const part of parts) part.hidden = open ? false : "until-found";
     // The room that the browser keeps for the listing while it is far from the view.
     block.style.setProperty("--code-lines", open ? "" : String(LINES_IN_VIEW));
     button.textContent = action;
     button.setAttribute("aria-expanded", String(open));
-    button.setAttribute("aria-label", `${action}, ${name}`);
+    button.setAttribute("aria-label", t("codeFoldLabel", "{action}, {name}", { action, name }));
   };
   button.addEventListener("click", () => {
     const open = block.hasAttribute("data-folded");

@@ -1,5 +1,6 @@
 // Reads the EPUB of a series, which has everything that the page of the reader does not hold itself.
 
+import { t } from "../i18n.ts";
 import { collapse } from "../text.ts";
 import { localizedUrl } from "../urls.ts";
 import { type Bytes, filesInZip } from "../zip.ts";
@@ -131,9 +132,11 @@ async function fetchFile(address: string, signal?: AbortSignal): Promise<Readabl
   // The browser asks whether the copy that it has kept is still the latest.
   const response = await fetch(address, { cache: "no-cache", ...(signal && { signal }) }).catch((error) => {
     if (signal?.aborted) throw error;
-    throw new Error("The server could not be reached.");
+    throw new Error(t("readerServerUnreachable", "The server could not be reached."));
   });
-  if (!response.ok || !response.body) throw new Error(`The server answered with ${response.status}.`);
+  if (!response.ok || !response.body) {
+    throw new Error(t("readerServerStatus", "The server answered with {status}.", { status: response.status }));
+  }
   return response.body;
 }
 
@@ -154,7 +157,7 @@ async function readArchive(
       return { outline, texts };
     }
   }
-  throw new Error("The file is not a complete book.");
+  throw new Error(t("readerIncompleteBook", "The file is not a complete book."));
 }
 
 /** Reads the outline as soon as the two files that lead to it have come. */
@@ -233,7 +236,7 @@ function lastPart(path: string): string {
 
 function parseXml(text: string): Document {
   const document = new DOMParser().parseFromString(text, "application/xhtml+xml");
-  if (document.querySelector("parsererror")) throw new Error("A part of the book is damaged.");
+  if (document.querySelector("parsererror")) throw new Error(t("readerDamagedBook", "A part of the book is damaged."));
   return document;
 }
 

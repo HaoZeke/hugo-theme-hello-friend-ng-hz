@@ -1,6 +1,7 @@
 // Writes the marks of a book down as Markdown, for a program that keeps notes.
 
-import { DEFAULT_COLOR_NAMES, displayColor } from "./colors.ts";
+import { t } from "../i18n.ts";
+import { defaultColorName, displayColor } from "./colors.ts";
 import type { PlacedMark } from "./marks.ts";
 
 export interface NotedChapter {
@@ -14,16 +15,23 @@ export function asMarkdown(
   book: string,
   chapters: readonly NotedChapter[],
   marks: readonly PlacedMark[],
-  nameOfColor: (color: string | undefined) => string = (color) => DEFAULT_COLOR_NAMES[displayColor(color)],
+  nameOfColor: (color: string | undefined) => string = (color) => defaultColorName(displayColor(color)),
 ): string {
-  const blocks = [`# Notes on ${literal(book)}`];
+  const blocks = [`# ${t("readerMarkdownTitle", "Notes on {book}", { book: literal(book) })}`];
   let last: number | undefined;
   for (const { mark, chapter, quote } of marks) {
     const { title = "", address = "" } = chapters[chapter] ?? {};
     if (chapter !== last) blocks.push(`## ${literal(title)}`, address && `<${address}>`);
     last = chapter;
-    if (mark.kind === "page") blocks.push(`Bookmark: ${literal(quote)}`, mark.note.trim());
-    else blocks.push(`Highlight (${literal(nameOfColor(mark.color))}):`, `> ${literal(quote)}`, mark.note.trim());
+    if (mark.kind === "page") {
+      blocks.push(t("readerMarkdownBookmark", "Bookmark: {quote}", { quote: literal(quote) }), mark.note.trim());
+    } else {
+      blocks.push(
+        t("readerMarkdownHighlight", "Highlight ({color}):", { color: literal(nameOfColor(mark.color)) }),
+        `> ${literal(quote)}`,
+        mark.note.trim(),
+      );
+    }
   }
   return `${blocks.filter(Boolean).join("\n\n")}\n`;
 }

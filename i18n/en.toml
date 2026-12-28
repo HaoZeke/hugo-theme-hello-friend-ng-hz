@@ -61,7 +61,7 @@ other = "Caution"
 other = "Footnote"
 
 [closeFootnote]
-other = "Close footnote"
+other = "Close footnote {label}"
 
 
 # 404.html
@@ -834,3 +834,1000 @@ other = "Archival note:"
 
 [freshnessArchivalBody]
 other = "This article was last updated in {{ .Year }} ({{ .Years }} {{ if eq .Years 1 }}year{{ else }}years{{ end }} ago); some commands, APIs, or external links may have changed."
+
+
+# Controls, lists and scripts
+#
+[sembrLabel]
+other = "One sentence per line"
+
+[sembrTitle]
+other = "Toggle semantic line breaks (one sentence per line)"
+
+[sembrOn]
+other = "on"
+
+[sembrOff]
+other = "off"
+
+[tableNumber]
+other = "Table {{ .Number }}"
+
+[closeSearch]
+other = "Close search"
+
+[searchResults]
+other = "Search results"
+
+[commandPaletteNavigate]
+other = "navigate"
+
+[commandPaletteOpen]
+other = "open"
+
+[commandPaletteHeadings]
+other = "headings"
+
+[commandPaletteClose]
+other = "close"
+
+[fullSearch]
+other = "Full search"
+
+[pluralCollections]
+other = "collections"
+
+[pluralSeries]
+other = "series"
+
+[pluralCategories]
+other = "categories"
+
+[pluralAuthors]
+other = "authors"
+
+[pluralProjects]
+other = "projects"
+
+[pluralRepositories]
+other = "repositories"
+
+[pluralWorks]
+other = "works"
+
+[sortLatestUpdated]
+other = "Latest updated"
+
+[sortMostEntries]
+other = "Most entries"
+
+[sortLongestRead]
+other = "Longest read"
+
+[sortDefaultOrder]
+other = "Default order"
+
+[sortNewestFirst]
+other = "Newest first"
+
+[sortOldestFirst]
+other = "Oldest first"
+
+[sortTitleAlpha]
+other = "Title (A–Z)"
+
+[sortNameAlpha]
+other = "Name (A–Z)"
+
+[sortDownloads]
+other = "Downloads"
+
+[sortStars]
+other = "Stars"
+
+[sortCitations]
+other = "Citations"
+
+[sortViews30d]
+other = "30d views"
+
+[sortLinesOfCode]
+other = "Lines of code"
+
+[sortDependents]
+other = "Dependents"
+
+[sortOpenSSF]
+other = "OpenSSF score"
+
+[sortFairChecks]
+other = "FAIR checks"
+
+[sortMergedPRs]
+other = "Merged PRs"
+
+[sortReviewedPRs]
+other = "Reviewed PRs"
+
+[sortCommits]
+other = "Commits"
+
+[sortUpstreamStars]
+other = "Upstream stars"
+
+[sortUpstreamDownloads]
+other = "Upstream downloads"
+
+[copied]
+other = "Copied"
+
+[copy]
+other = "Copy"
+
+[copyCodeLabel]
+other = "Copy code to clipboard"
+
+[copiedToClipboard]
+other = "Copied to clipboard"
+
+[copyManually]
+other = "Copy manually"
+
+[textSelectedCopyManually]
+other = "Text selected; copy manually"
+
+[linkCopiedToClipboard]
+other = "Link copied to clipboard"
+
+[couldNotCopyLink]
+other = "Could not copy link"
+
+[codeExample]
+other = "code example {number}"
+
+[collapseCode]
+other = "Collapse code"
+
+[expandCode]
+other = "Expand code"
+
+[codeFoldLabel]
+other = "{action}, {name}"
+
+[codeBlockName]
+other = "block {number}"
+
+[runCodeAction]
+other = "Run"
+
+[editCodeAction]
+other = "Edit"
+
+[resetCodeAction]
+other = "Reset"
+
+[stopCodeAction]
+other = "Stop"
+
+[codeBlockButtonLabel]
+other = "{action} {name}"
+
+[codeBlockEditorLabel]
+other = "Code of {name}"
+
+[codeBlockWaiting]
+other = "Waiting for the block that runs now"
+
+[codeBlockRunningName]
+other = "Running {name}"
+
+[codeBlockRunningAbove]
+other = "Running the blocks above: {current} of {total}"
+
+[codeBlockRunning]
+other = "Running"
+
+[codeBlockFailedName]
+other = "An error ended {name}."
+
+[codeBlockFinishedName]
+other = "Finished {name}."
+
+[codeBlockStopped]
+other = "Stopped."
+
+[codeBlockRFailed]
+other = "R has failed: {message}."
+
+[codeBlockNextRunRestartsR]
+other = "{reason} The next run starts R again."
+
+[codeBlockRanAbove]
+one   = "Ran the block above first."
+other = "Ran the {count} blocks above first."
+
+[codeBlockAboveOneFailed]
+other = "It ended with an error."
+
+[codeBlockAboveSomeFailed]
+other = "{failed} of them ended with an error."
+
+[codeBlockNoOutput]
+other = "No output."
+
+[codeBlockResultLabel]
+other = "Result of {name}"
+
+[codeBlockPlotLabel]
+other = "Plot {number} of {name}"
+
+[codeBlockLoadingR]
+other = "Loading R"
+
+[codeBlockStartingR]
+other = "Starting R"
+
+[codeBlockLoadingProgress]
+other = "Loading {what}: {loaded} of {size} MB"
+
+[codeBlockAnd]
+other = "and"
+
+[codeBlockPackageCount]
+one   = "1 package"
+other = "{count} packages"
+
+[linkPreviewLabel]
+other = "Link preview"
+
+[linkPreviewTurnOff]
+other = "Turn off"
+
+[linkPreviewTurnOffLabel]
+other = "Turn off link previews"
+
+[linkPreviewsOn]
+other = "Link previews are on."
+
+[linkPreviewsOff]
+other = "Link previews are off."
+
+[linkPreviewsWayBackKey]
+other = "Press L to turn them on again."
+
+[linkPreviewsWayBackShortcuts]
+other = "The list of keyboard shortcuts has a switch for them."
+
+[linkPreviewOnSite]
+other = "On this site"
+
+[linkPreviewOnPage]
+other = "On this page"
+
+[linkPreviewAndMore]
+other = "and more"
+
+[linkPreviewAndCountMore]
+other = "and {count} more"
+
+[imageViewerLabel]
+other = "Image viewer"
+
+[imageViewerOriginalColors]
+other = "Original colors"
+
+[imageViewerOpenOriginal]
+other = "Open original"
+
+[imageViewerClose]
+other = "Close image viewer"
+
+[imageViewerPrevious]
+other = "Previous image"
+
+[imageViewerNext]
+other = "Next image"
+
+[imageViewerImage]
+other = "Image"
+
+[imageEnlargeNamed]
+other = "Enlarge image: {name}"
+
+[imageEnlarge]
+other = "Enlarge image"
+
+[paletteNoSections]
+other = "No sections on this page."
+
+[paletteSectionCount]
+one   = "1 section on this page"
+other = "{count} sections on this page"
+
+[paletteNoSectionsMatch]
+other = "No sections match “{query}”."
+
+[searching]
+other = "Searching…"
+
+[paletteSearchFullArchive]
+other = "Search full archive for “{query}”"
+
+[matchCount]
+one   = "1 match"
+other = "{count} matches"
+
+[resultCount]
+one   = "1 result"
+other = "{count} results"
+
+[paletteQuickCommandsUnavailable]
+other = "Quick commands (search index unavailable)"
+
+[paletteIndexUnavailable]
+other = "Search index unavailable."
+
+[paletteQuickCommandsAndRecent]
+other = "Quick commands and recent posts"
+
+[paletteNoDirectMatches]
+other = "No direct matches for “{query}” — press Enter for full search"
+
+[paletteNoMatches]
+other = "No matches for “{query}”."
+
+[paletteToggleTheme]
+other = "Toggle color theme"
+
+[paletteShortcut]
+other = "Shortcut: {key}"
+
+[paletteTogglePreviews]
+other = "Toggle link previews"
+
+[paletteJumpToc]
+other = "Jump to table of contents"
+
+[paletteNavigate]
+other = "Navigate"
+
+[paletteJumpCode]
+other = "Jump to source code"
+
+[paletteCitePage]
+other = "Cite this page (BibTeX)"
+
+[paletteAction]
+other = "Action"
+
+[paletteJumpDiscussion]
+other = "Jump to discussion"
+
+[paletteNextInSeries]
+other = "Next in series: {title}"
+
+[paletteSeries]
+other = "Series"
+
+[palettePreviousInSeries]
+other = "Previous in series: {title}"
+
+[paletteCopyUrl]
+other = "Copy page URL"
+
+[paletteCopiedUrl]
+other = "Copied page URL to clipboard."
+
+[paletteCouldNotCopyUrl]
+other = "Could not copy page URL."
+
+[palettePrint]
+other = "Print or save as PDF"
+
+[paletteFullSearchPage]
+other = "Full search page"
+
+[paletteOnThisPage]
+other = "On this page"
+
+[docsearchPlaceholder]
+other = "Search posts and snippets"
+
+[docsearchMissingText]
+other = "Not in Algolia yet?"
+
+[docsearchMissingLink]
+other = "Search the local offline archive"
+
+[docsearchErrorTitle]
+other = "Unable to reach Algolia"
+
+[docsearchErrorHelp]
+other = "You may be offline or blocked. Use the local archive at /search/."
+
+[searchOfflineLabel]
+other = "(offline index)"
+
+[searchNoMatches]
+other = "No matches for “{query}”."
+
+[searchShowingOf]
+other = "Showing {shown} of {total} results"
+
+[searchShowMoreRemaining]
+other = "Show more results ({count} remaining)"
+
+[searchShowMore]
+other = "Show more results"
+
+[searchLoadMoreFailed]
+other = "Couldn’t load more results. Try again."
+
+[searchHostedFallback]
+other = "(Hosted search is unavailable, so this used the {index} index.)"
+
+[searchHostedFallbackNoComments]
+other = "(Hosted search is unavailable, so this used the {index} index; comments aren’t included.)"
+
+[searchIndexOffline]
+other = "offline"
+
+[searchIndexLocal]
+other = "local"
+
+[searchPagefindFallback]
+other = "(Pagefind index is unavailable, so this used the local index.)"
+
+[searchQuickFallback]
+other = "(The site’s own index is unavailable, so this used quick search: titles and text only.)"
+
+[searchIndexFailed]
+other = "Couldn’t load the search index. Try again or browse the archives above."
+
+[searchMinChars]
+other = "Type at least two characters."
+
+[searchChooseSection]
+other = "Choose a section to search."
+
+[searchCommentBy]
+other = "Comment by {author}"
+
+[searchReadingMinutes]
+other = "{minutes} min"
+
+[listEmptyAll]
+other = "No {noun}."
+
+[listEmptyCategory]
+other = "No {noun} in “{category}”."
+
+[listEmptyQuery]
+other = "No {noun} match “{query}”."
+
+[listEmptyCategoryQuery]
+other = "No {noun} in “{category}” match “{query}”."
+
+[listShowingOf]
+other = "{shown} of {total} {noun}"
+
+[listNoMatching]
+other = "No matching {noun}"
+
+[listTotalOrdered]
+other = "{total} {noun} · {order}"
+
+[listTotal]
+other = "{total} {noun}"
+
+[listTotalSortedBy]
+other = "{total} {noun} · sorted by {order}"
+
+[tagsNoMatch]
+other = "No tags match “{query}”."
+
+[tagsMatchingCount]
+one   = "1 matching tag"
+other = "{count} matching tags"
+
+[tagsNoMatching]
+other = "No matching tags"
+
+[tagsSortedByEntries]
+other = "Sorted by most entries"
+
+[tagsShowingCount]
+one   = "Showing 1 tag"
+other = "Showing all {count} tags"
+
+[packagesShowingAll]
+other = "Showing all packages"
+
+[packagesNoMatch]
+other = "No packages match “{query}”."
+
+[packagesNoMatching]
+other = "No matching packages"
+
+[packagesAcrossEcosystems]
+other = "{matches} across {ecosystems} ecosystems"
+
+[writeAccessNoHighlights]
+other = "No highlights for this forge."
+
+[writeAccessOrgSingular]
+other = "organization"
+
+[writeAccessOrgPlural]
+other = "organizations"
+
+[writeAccessNoOrgsMatch]
+other = "No organizations match “{query}”."
+
+[loading]
+other = "Loading…"
+
+[writeAccessLoadFailed]
+other = "Could not load list ({reason})."
+
+[writeAccessRepoCount]
+one   = "1 repo"
+other = "{count} repos"
+
+[writeAccessPublicPrivate]
+other = "{publicCount} public · {privateCount} private (not listed)"
+
+[writeAccessPrivateRepoCount]
+one   = "1 private repository (names not listed)."
+other = "{count} private repositories (names not listed)."
+
+[suggestedPageCount]
+one   = "Found 1 suggested page"
+other = "Found {count} suggested pages"
+
+[webmentionsShowingPage]
+other = "Showing webmentions page {current} of {total}"
+
+[webmentionsNewer]
+other = "← Newer"
+
+[webmentionsNewerLabel]
+other = "Newer webmentions"
+
+[webmentionsOlder]
+other = "Older →"
+
+[webmentionsOlderLabel]
+other = "Older webmentions"
+
+[webmentionsPageLabel]
+other = "Page {page}"
+
+[commentCount]
+one   = "1 comment"
+other = "{count} comments"
+
+[selectedManualCopy]
+other = "Selected for manual copying"
+
+[ookciteUnavailable]
+other = "The embedded list is unavailable. Use the link above to open it in OokCite."
+
+[ookciteCopyRefusedAddress]
+other = "The browser has refused. The address is {address}"
+
+[ookciteOpenedBibtex]
+other = "Opened BibTeX for manual copying"
+
+[ookciteBibtexCopied]
+other = "BibTeX copied"
+
+[ookciteAddressCopied]
+other = "Address copied"
+
+
+# Reader messages from scripts
+#
+[readerNeedsNewerBrowser]
+other = "It needs a newer browser."
+
+[readerServerUnreachable]
+other = "The server could not be reached."
+
+[readerServerStatus]
+other = "The server answered with {status}."
+
+[readerIncompleteBook]
+other = "The file is not a complete book."
+
+[readerDamagedBook]
+other = "A part of the book is damaged."
+
+[readerOpenPost]
+other = "Open the post"
+
+[readerLoadingCitation]
+other = "Loading the citation…"
+
+[readerCitationFailed]
+other = "The citation could not be loaded."
+
+[readerNextChapterPrefix]
+other = "Next chapter:"
+
+[readerEndOfBook]
+other = "This is the end of the book."
+
+[readerEndOfBookPrefix]
+other = "This is the end of the book."
+
+[readerMarkdownTitle]
+other = "Notes on {book}"
+
+[readerMarkdownBookmark]
+other = "Bookmark: {quote}"
+
+[readerMarkdownHighlight]
+other = "Highlight ({color}):"
+
+[readerPercentRead]
+other = "{percent} read"
+
+[readerCardCount]
+one   = "1 card"
+other = "{count} cards"
+
+[readerShelfCardsSummary]
+other = "Flashcards: {cards} · {status}"
+
+[readerShelfCardsSummaryMulti]
+other = "Flashcards: {cards} across {books} books · {status}"
+
+[readerCardsDue]
+other = "{count} due"
+
+[readerCardsAllCaughtUp]
+other = "all caught up"
+
+[readerShelfMatchesCapped]
+other = "{count} matches (first {limit} listed)"
+
+[readerShelfShowAllListed]
+other = "Show all {listed} listed matches in {book}"
+
+[readerShelfShowAll]
+other = "Show all {listed} matches in {book}"
+
+[readerShelfSearchProgressMatches]
+other = "{matches} in {books} ({searched} of {total} searched)…"
+
+[readerShelfSearchProgress]
+other = "Searching books ({searched} of {total})…"
+
+[readerShelfSearchSummaryMatches]
+other = "{matches} in {books}"
+
+[readerShelfSearchSummaryEmpty]
+other = "No matches in {books}"
+
+[readerBookCount]
+one   = "1 book"
+other = "{count} books"
+
+[readerBooksFailedCount]
+one   = "1 book could not be searched"
+other = "{count} books could not be searched"
+
+[readerChapterOf]
+other = "Chapter {current} of {total}"
+
+[readerPageOf]
+other = "Page {current} of {total}"
+
+[readerPreviousChapter]
+other = "Previous chapter"
+
+[readerNextChapter]
+other = "Next chapter"
+
+[readerPreviousChapterTitle]
+other = "Previous chapter: {title}"
+
+[readerNextChapterTitle]
+other = "Next chapter: {title}"
+
+[readerDurationUnderMinute]
+other = "< 1 min"
+
+[readerDurationMinutes]
+other = "{minutes} min"
+
+[readerDurationHours]
+other = "{hours} h"
+
+[readerDurationHoursMinutes]
+other = "{hours} h {minutes} min"
+
+[readerTimeLeftChapter]
+other = "{duration} left in chapter"
+
+[readerTimeInBook]
+other = "{duration} in book"
+
+[readerTimeLeftBook]
+other = "{duration} left in book"
+
+[readerLookupWord]
+other = "Look up \"{word}\" in Wiktionary"
+
+[readerNoLongerInBook]
+other = "No longer in this book"
+
+[readerMarkAdded]
+other = "Mark added to your notes"
+
+[readerMarkAlreadyThere]
+other = "Already in your notes"
+
+[readerMarksAddedCount]
+one   = "1 mark added"
+other = "{count} marks added"
+
+[readerNotesUpdatedCount]
+one   = "1 note updated"
+other = "{count} notes updated"
+
+[readerColorNamesUpdated]
+other = "Color names updated."
+
+[readerSharedAllAlreadyHere]
+other = "All shared marks were already here."
+
+[readerSharedDismissed]
+other = "Shared notes dismissed"
+
+[readerNotCopied]
+other = "Not copied"
+
+[readerQuoteLinkCopied]
+other = "Link to selected words copied"
+
+[readerLinkNotCopied]
+other = "The browser did not copy the link"
+
+[readerQuoteSourceCopied]
+other = "Quotation with source copied"
+
+[readerQuoteNotCopied]
+other = "The browser did not copy the quotation"
+
+[readerConfirmRemoveWithNote]
+other = "The note is removed as well."
+
+[readerBookmarkRemoved]
+other = "Bookmark removed"
+
+[readerHighlightRemoved]
+other = "Highlight removed"
+
+[readerBookmarkSet]
+other = "Bookmark set"
+
+[readerHighlightColorSet]
+other = "Highlight color set to {color}"
+
+[readerSelectWordsFirst]
+other = "Select words in the text first"
+
+[readerHighlightedIn]
+other = "Highlighted in {color}"
+
+[readerSharedLinkUnreadable]
+other = "The shared notes link could not be read."
+
+[readerSharedMarksOpened]
+one   = "1 shared mark opened"
+other = "{count} shared marks opened"
+
+[readerLinkedPassageShown]
+other = "Linked passage shown"
+
+[readerLinkedWordsGone]
+other = "The linked words are no longer in this book."
+
+[readerNoVoice]
+other = "This browser has no voice for reading aloud. On Linux, voices come with speech-dispatcher."
+
+[readerVoiceBroken]
+other = "This voice does not work here."
+
+[readerFileToDownloads]
+other = "The file goes to your downloads."
+
+[readerConfirmOtherBookNamed]
+other = "The notes in this file are for another book, “{title}”. Add them to this one?"
+
+[readerConfirmOtherBook]
+other = "The notes in this file are for another book. Add them to this one?"
+
+[readerNothingAdded]
+other = "Nothing was added."
+
+[readerGoToFilePlace]
+other = "Go to {place}, the place in the file"
+
+[readerCouldNotWriteFile]
+other = "This browser could not write the file."
+
+[readerNotNotesFile]
+other = "This is not a file with notes."
+
+[readerFileAlreadyHere]
+other = "Everything in this file is already here."
+
+[readerCardsAddedCount]
+one   = "1 flashcard added"
+other = "{count} flashcards added"
+
+[readerCardsUpdatedCount]
+one   = "1 flashcard updated"
+other = "{count} flashcards updated"
+
+[readerLostMarksCount]
+one   = "1 mark is for words that this book no longer has."
+other = "{count} marks are for words that this book no longer has."
+
+[readerNoLongerInText]
+other = "no longer in the text"
+
+[readerCardLabel]
+other = "Card: {quote}"
+
+[readerRemoveBookmarkLabel]
+other = "Remove the bookmark: {quote}"
+
+[readerRemoveHighlightLabel]
+other = "Remove the highlight: {quote}"
+
+[readerAddNotePlaceholder]
+other = "Add a note"
+
+[readerNoteLabel]
+other = "Note: {quote}"
+
+[readerSharedNotesTitle]
+other = "Shared notes ({count})"
+
+[readerAdd]
+other = "Add"
+
+[readerAddBookmarkLabel]
+other = "Add the bookmark: {quote}"
+
+[readerAddHighlightLabel]
+other = "Add the highlight: {quote}"
+
+[readerNoCardsInBook]
+other = "No flashcards in this book yet."
+
+[readerCardNewDueNow]
+other = "New · due now"
+
+[readerCardDueNow]
+other = "Due now"
+
+[readerCardDueIn]
+other = "Due in {interval}"
+
+[readerNotesCopied]
+other = "The notes are copied"
+
+[readerNotesNotCopied]
+other = "The browser did not copy the notes"
+
+[readerNotesLinkCopied]
+other = "Link to notes copied"
+
+[readerEditFlashcard]
+other = "Edit flashcard"
+
+[readerCardBothRequired]
+other = "Enter both front and back text."
+
+[readerCardSaved]
+other = "Flashcard saved"
+
+[readerCardUpdated]
+other = "Flashcard updated"
+
+[readerConfirmDeleteCard]
+other = "Delete this flashcard?"
+
+[readerCardDeleted]
+other = "Flashcard deleted"
+
+[readerDeckDueOption]
+other = "{title} ({count} due)"
+
+[readerCardsReviewedCount]
+one   = "1 card reviewed"
+other = "{count} cards reviewed"
+
+[readerNoCardsYet]
+other = "No flashcards yet."
+
+[readerNoCardsHint]
+other = "Select words in a book or open Notes to make your first flashcard."
+
+[readerSessionComplete]
+other = "Session complete."
+
+[readerReviewedDone]
+one   = "Reviewed 1 card."
+other = "Reviewed {count} cards."
+
+[readerReviewedNextDue]
+one   = "Reviewed 1 card. Next card due in {interval}."
+other = "Reviewed {count} cards. Next card due in {interval}."
+
+[readerAllCaughtUpTitle]
+other = "All caught up."
+
+[readerNextCardDueIn]
+other = "Next card due in {interval}."
+
+[readerAllScheduledLater]
+other = "Every card in this deck is scheduled for later."
+
+[readerPracticeProgress]
+other = "Practice · Card {current} of {total}"
+
+[readerReviewProgress]
+other = "Card {current} of {total} · {due} due"
+
+[readerReviewAnnounceFront]
+other = "Card {current} of {total}. Front: {front}"
+
+[readerReviewAnnounceAnswer]
+other = "Answer: {back}. Press 1 for Again, 2 for Hard, 3 for Good, or 4 for Easy."
+
+[readerReviewRated]
+other = "Rated {rating}. Next review in {interval}."
+
+[readerCardsExportedCount]
+one   = "Exported 1 flashcard for Anki."
+other = "Exported {count} flashcards for Anki."
+
+[readerPracticingAhead]
+other = "Practicing ahead."
+
+[readerIntervalNow]
+other = "now"
+
+[readerIntervalMinutes]
+other = "{minutes} min"
+
+[readerIntervalHours]
+one   = "1 hour"
+other = "{count} hours"
+
+[readerIntervalDays]
+one   = "1 day"
+other = "{count} days"
+
+[readerIntervalMonths]
+one   = "1 month"
+other = "{count} months"
+
+[readerIntervalYears]
+one   = "1 year"
+other = "{count} years"
+
+[readerSearchNoMatches]
+other = "No matches"
+
+[readerSearchMatchOf]
+other = "Match {current} of {total}"
+
+[readerSearchFirstListed]
+other = "{message}, the first {limit} are listed"

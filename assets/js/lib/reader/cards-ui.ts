@@ -4,6 +4,7 @@
 import { mountDialog, openDialog } from "../dialog.ts";
 import { append, takesLetters } from "../dom.ts";
 import { download } from "../download.ts";
+import { t, tn } from "../i18n.ts";
 import { announce } from "../status.ts";
 import { type Deck, exportAnkiText, type Flashcard } from "./cards.ts";
 import { formatInterval, previewCard, RATING, type Rating, RATINGS } from "./fsrs.ts";
@@ -38,12 +39,18 @@ export interface CardsDialogOptions {
   chapterTitleOf?(book: string, chapter: string): string;
 }
 
-const RATING_NAMES: Record<Rating, string> = {
-  [RATING.Again]: "Again",
-  [RATING.Hard]: "Hard",
-  [RATING.Good]: "Good",
-  [RATING.Easy]: "Easy",
-};
+function ratingName(rating: Rating): string {
+  switch (rating) {
+    case RATING.Again:
+      return t("readerRateAgain", "Again");
+    case RATING.Hard:
+      return t("readerRateHard", "Hard");
+    case RATING.Good:
+      return t("readerRateGood", "Good");
+    case RATING.Easy:
+      return t("readerRateEasy", "Easy");
+  }
+}
 
 /** Mounts #reader-card-dialog and #reader-review-dialog against a shared cross-book deck. */
 export function mountCardsDialogs(
@@ -120,7 +127,7 @@ export function mountCardsDialogs(
     showError("");
     if (nextMode.kind === "create") {
       const { draft } = nextMode;
-      cardTitle.textContent = "New flashcard";
+      cardTitle.textContent = t("readerNewCard", "New flashcard");
       frontField.value = draft.front ?? "";
       backField.value = draft.back ?? "";
       deleteButton.hidden = true;
@@ -129,7 +136,7 @@ export function mountCardsDialogs(
       cardContext.hidden = !context;
     } else {
       const { card } = nextMode;
-      cardTitle.textContent = "Edit flashcard";
+      cardTitle.textContent = t("readerEditFlashcard", "Edit flashcard");
       frontField.value = card.front;
       backField.value = card.back;
       deleteButton.hidden = false;
@@ -148,7 +155,7 @@ export function mountCardsDialogs(
     const front = frontField.value.trim();
     const back = backField.value.trim();
     if (!front || !back) {
-      showError("Enter both front and back text.");
+      showError(t("readerCardBothRequired", "Enter both front and back text."));
       (front ? backField : frontField).focus({ preventScroll: true });
       return;
     }
@@ -160,10 +167,10 @@ export function mountCardsDialogs(
         chapter: draft.chapter,
         quote: draft.quote,
       });
-      if (status) announce(status, "Flashcard saved");
+      if (status) announce(status, t("readerCardSaved", "Flashcard saved"));
     } else {
       deck.edit(mode.card.book, mode.card.id, { front, back });
-      if (status) announce(status, "Flashcard updated");
+      if (status) announce(status, t("readerCardUpdated", "Flashcard updated"));
     }
     cardDialog.close();
   };
@@ -190,9 +197,9 @@ export function mountCardsDialogs(
   });
   deleteButton.addEventListener("click", () => {
     if (mode?.kind !== "edit") return;
-    if (!window.confirm("Delete this flashcard?")) return;
+    if (!window.confirm(t("readerConfirmDeleteCard", "Delete this flashcard?"))) return;
     deck.remove(mode.card.book, mode.card.id);
-    if (status) announce(status, "Flashcard deleted");
+    if (status) announce(status, t("readerCardDeleted", "Flashcard deleted"));
     cardDialog.close();
   });
   cardDialog.addEventListener("close", () => {
@@ -205,12 +212,15 @@ export function mountCardsDialogs(
   const syncBookOptions = (): void => {
     const books = deck.books();
     bookSelect.replaceChildren();
-    const allOption = append(bookSelect, "option", "", "All books");
+    const allOption = append(bookSelect, "option", "", t("readerAllBooks", "All books"));
     allOption.value = "";
     for (const book of books) {
       const dueCount = deck.due(book.name).length;
       const totalCount = deck.all(book.name).length;
-      const label = dueCount > 0 ? `${book.title} (${dueCount} due)` : `${book.title} (${totalCount})`;
+      const label =
+        dueCount > 0
+          ? t("readerDeckDueOption", "{title} ({count} due)", { title: book.title, count: dueCount })
+          : `${book.title} (${totalCount})`;
       const option = append(bookSelect, "option", "", label);
       option.value = book.name;
     }
@@ -238,23 +248,38 @@ export function mountCardsDialogs(
       cardBox.hidden = true;
       doneBox.hidden = false;
       progressText.textContent =
-        reviewedCount > 0 ? `${reviewedCount} ${reviewedCount === 1 ? "card" : "cards"} reviewed` : "";
+        reviewedCount > 0
+          ? tn("readerCardsReviewedCount", reviewedCount, { one: "1 card reviewed", other: "{count} cards reviewed" })
+          : "";
       const nextDue = deck.nextDueAt(activeBook || undefined);
       if (totalCards === 0) {
-        doneTitle.textContent = "No flashcards yet.";
-        doneDetail.textContent = "Select words in a book or open Notes to make your first flashcard.";
+        doneTitle.textContent = t("readerNoCardsYet", "No flashcards yet.");
+        doneDetail.textContent = t(
+          "readerNoCardsHint",
+          "Select words in a book or open Notes to make your first flashcard.",
+        );
       } else if (reviewedCount > 0) {
-        doneTitle.textContent = "Session complete.";
+        doneTitle.textContent = t("readerSessionComplete", "Session complete.");
         doneDetail.textContent =
           nextDue !== undefined
-            ? `Reviewed ${reviewedCount} ${reviewedCount === 1 ? "card" : "cards"}. Next card due in ${formatInterval((nextDue - Date.now()) / 86_400_000)}.`
-            : `Reviewed ${reviewedCount} ${reviewedCount === 1 ? "card" : "cards"}.`;
+            ? tn(
+                "readerReviewedNextDue",
+                reviewedCount,
+                {
+                  one: "Reviewed 1 card. Next card due in {interval}.",
+                  other: "Reviewed {count} cards. Next card due in {interval}.",
+                },
+                { interval: formatInterval((nextDue - Date.now()) / 86_400_000) },
+              )
+            : tn("readerReviewedDone", reviewedCount, { one: "Reviewed 1 card.", other: "Reviewed {count} cards." });
       } else {
-        doneTitle.textContent = "All caught up.";
+        doneTitle.textContent = t("readerAllCaughtUpTitle", "All caught up.");
         doneDetail.textContent =
           nextDue !== undefined
-            ? `Next card due in ${formatInterval((nextDue - Date.now()) / 86_400_000)}.`
-            : "Every card in this deck is scheduled for later.";
+            ? t("readerNextCardDueIn", "Next card due in {interval}.", {
+                interval: formatInterval((nextDue - Date.now()) / 86_400_000),
+              })
+            : t("readerAllScheduledLater", "Every card in this deck is scheduled for later.");
       }
       aheadButton.hidden = totalCards === 0;
       newButton.hidden = !currentBook;
@@ -273,8 +298,15 @@ export function mountCardsDialogs(
     const cardNumber = reviewedCount + 1;
     const totalInSession = reviewedCount + remaining;
     progressText.textContent = practicedAhead
-      ? `Practice · Card ${cardNumber} of ${totalInSession}`
-      : `Card ${cardNumber} of ${totalInSession} · ${remaining} due`;
+      ? t("readerPracticeProgress", "Practice · Card {current} of {total}", {
+          current: cardNumber,
+          total: totalInSession,
+        })
+      : t("readerReviewProgress", "Card {current} of {total} · {due} due", {
+          current: cardNumber,
+          total: totalInSession,
+          due: remaining,
+        });
     metaText.textContent = formatContext(current.book, current.chapter);
     metaText.hidden = !metaText.textContent;
     frontText.textContent = current.front;
@@ -288,7 +320,14 @@ export function mountCardsDialogs(
     }
 
     if (!isRevealed) {
-      const announcement = [prefixAnnouncement, `Card ${cardNumber} of ${totalInSession}. Front: ${current.front}`]
+      const announcement = [
+        prefixAnnouncement,
+        t("readerReviewAnnounceFront", "Card {current} of {total}. Front: {front}", {
+          current: cardNumber,
+          total: totalInSession,
+          front: current.front,
+        }),
+      ]
         .filter(Boolean)
         .join(" ");
       announce(reviewStatus, announcement);
@@ -308,7 +347,11 @@ export function mountCardsDialogs(
     }
     announce(
       reviewStatus,
-      `Answer: ${current.back}. Press 1 for Again, 2 for Hard, 3 for Good, or 4 for Easy.`,
+      t(
+        "readerReviewAnnounceAnswer",
+        "Answer: {back}. Press 1 for Again, 2 for Hard, 3 for Good, or 4 for Easy.",
+        { back: current.back },
+      ),
     );
     const good = rateButtons.find(({ rating }) => rating === RATING.Good)?.button ?? rateButtons[0]?.button;
     good?.focus({ preventScroll: true });
@@ -323,7 +366,10 @@ export function mountCardsDialogs(
     reviewedCount += 1;
     queue = queue.slice(1);
     isRevealed = false;
-    const message = `Rated ${RATING_NAMES[rating]}. Next review in ${formatInterval(preview.intervalDays)}.`;
+    const message = t("readerReviewRated", "Rated {rating}. Next review in {interval}.", {
+      rating: ratingName(rating),
+      interval: formatInterval(preview.intervalDays),
+    });
     renderReview(message, queue.length > 0 ? "show" : "done");
   };
 
@@ -332,7 +378,10 @@ export function mountCardsDialogs(
     if (!cards.length) return 0;
     const filename = book ? `${deck.titleOf(book)}-flashcards.txt` : "reader-flashcards.txt";
     download(new Blob([exportAnkiText(cards)], { type: "text/plain;charset=utf-8" }), filename);
-    const message = `Exported ${cards.length} ${cards.length === 1 ? "flashcard" : "flashcards"} for Anki.`;
+    const message = tn("readerCardsExportedCount", cards.length, {
+      one: "Exported 1 flashcard for Anki.",
+      other: "Exported {count} flashcards for Anki.",
+    });
     if (reviewDialog.open) announce(reviewStatus, message);
     else if (status) announce(status, message);
     return cards.length;
@@ -369,7 +418,7 @@ export function mountCardsDialogs(
   aheadButton.addEventListener("click", () => {
     reviewedCount = 0;
     loadQueue(true);
-    renderReview("Practicing ahead.", "show");
+    renderReview(t("readerPracticingAhead", "Practicing ahead."), "show");
   });
   newButton.addEventListener("click", () => {
     if (!currentBook) return;

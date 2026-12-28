@@ -4,6 +4,7 @@ import { currentTheme } from "./color-theme.ts";
 import { mountDialog, openDialog } from "./dialog.ts";
 import { append, isPlainKey, placeAfterKey } from "./dom.ts";
 import { fullImage } from "./full-image.ts";
+import { t } from "./i18n.ts";
 import { singleKeyShortcutsEnabled } from "./shortcuts.ts";
 import { addStatus, announce } from "./status.ts";
 
@@ -29,7 +30,7 @@ export function imageViewer(): OpenViewer {
 function buildImageViewer(): OpenViewer {
   const dialog = append(document.body, "dialog", "lightbox");
   dialog.id = "article-lightbox";
-  dialog.setAttribute("aria-label", "Image viewer");
+  dialog.setAttribute("aria-label", t("imageViewerLabel", "Image viewer"));
   const panel = append(dialog, "div", "lightbox__panel");
 
   const toolbar = append(panel, "div", "lightbox__toolbar");
@@ -37,21 +38,30 @@ function buildImageViewer(): OpenViewer {
   counter.setAttribute("aria-hidden", "true"); // The status says it too.
   const status = addStatus(toolbar, "screen-reader-text lightbox__status");
   const actions = append(toolbar, "div", "lightbox__actions");
-  const colors = addButton(actions, "lightbox__btn lightbox__toggle", "Original colors");
-  const original = append(actions, "a", "lightbox__btn lightbox__open", "Open original");
+  const colors = addButton(
+    actions,
+    "lightbox__btn lightbox__toggle",
+    t("imageViewerOriginalColors", "Original colors"),
+  );
+  const original = append(actions, "a", "lightbox__btn lightbox__open", t("imageViewerOpenOriginal", "Open original"));
   original.target = "_blank";
   original.rel = "noopener noreferrer";
-  const close = addButton(actions, "lightbox__btn lightbox__close", "×", "Close image viewer");
+  const close = addButton(actions, "lightbox__btn lightbox__close", "×", t("imageViewerClose", "Close image viewer"));
   close.dataset.dialogClose = "";
   close.autofocus = true;
 
   const stage = append(panel, "div", "lightbox__stage");
-  const previous = addButton(stage, "lightbox__nav lightbox__nav--prev", "‹", "Previous image");
+  const previous = addButton(
+    stage,
+    "lightbox__nav lightbox__nav--prev",
+    "‹",
+    t("imageViewerPrevious", "Previous image"),
+  );
   const figure = append(stage, "figure", "lightbox__figure");
   const picture = append(figure, "img", "lightbox__img");
   picture.decoding = "async";
   const caption = append(figure, "figcaption", "lightbox__caption");
-  const next = addButton(stage, "lightbox__nav lightbox__nav--next", "›", "Next image");
+  const next = addButton(stage, "lightbox__nav lightbox__nav--next", "›", t("imageViewerNext", "Next image"));
   mountDialog(dialog);
 
   let images: readonly ViewedImage[] = [];
@@ -86,7 +96,7 @@ function buildImageViewer(): OpenViewer {
     showOriginalColors(false);
 
     counter.textContent = images.length > 1 ? `${shown + 1} / ${images.length}` : "";
-    announce(status, [counter.textContent, name].filter(Boolean).join(": ") || "Image");
+    announce(status, [counter.textContent, name].filter(Boolean).join(": ") || t("imageViewerImage", "Image"));
   };
 
   const toggleColors = (): void => showOriginalColors(figure.dataset.rawColors !== "true");
