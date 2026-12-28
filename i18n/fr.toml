@@ -1953,3 +1953,96 @@ other = "La copie sur le serveur expire après 180 jours sans activité. Vos not
 
 [readerSyncFile]
 other = "Le fichier conserve la position, les marques, les notes et les cartes avec les dates de révision. Ouvrez-le dans le même livre sur un autre appareil."
+
+[readerColumns]
+other = "Pages côte à côte"
+
+[readerColumnsAuto]
+other = "Auto"
+
+[readerColumnsOne]
+other = "1 page"
+
+[readerColumnsTwo]
+other = "2 pages"
+
+[readerParagraphs]
+other = "Espace entre les paragraphes"
+
+[readerRuler]
+other = "Guide de lecture"
+
+[shortcutReadingGuide]
+other = "Activer ou désactiver le guide de lecture"
+
+[readerRulerOn]
+other = "Guide de lecture activé"
+
+[readerRulerOff]
+other = "Guide de lecture désactivé"
+
+[readerImmerse]
+other = "Sans distraction"
+
+[readerImmerseOn]
+other = "Mode sans distraction activé"
+
+[readerImmerseOff]
+other = "Mode sans distraction désactivé"
+
+[readerFullscreen]
+other = "Plein écran"
+
+[readerExitFullscreen]
+other = "Quitter le plein écran"
+
+[shortcutImmerse]
+other = "Basculer le mode sans distraction"
+
+[readerJumpBackRegion]
+other = "Revenir en arrière"
+
+[readerJumpBackDismiss]
+other = "Masquer le retour"
+
+[readerJumpBackToPage]
+other = "Retour à {chapter}, page {page}"
+
+[readerJumpBackToChapter]
+other = "Retour à {chapter}"
+
+[readerJumpBackReturned]
+other = "Revenu à {chapter}"
+
+[readerJumpBackReturnedPage]
+other = "Revenu à {chapter}, page {page}"
+
+[readerJumpBackDismissed]
+other = "Retour masqué"
+
+[readerContentsViews]
+other = "Vues du sommaire"
+
+[readerTabFigures]
+other = "Figures"
+
+[readerTabTables]
+other = "Tableaux"
+
+[readerTabCode]
+other = "Code"
+
+[readerTabEquations]
+other = "Équations"
+
+[readerFigureFallback]
+other = "Figure {number}"
+
+[readerTableFallback]
+other = "Tableau {number}"
+
+[readerCodeFallback]
+other = "Extrait {number}"
+
+[readerEquationFallback]
+other = "Équation {number}"

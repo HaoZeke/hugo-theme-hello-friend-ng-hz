@@ -39,10 +39,12 @@ export interface Pages {
 export interface Turns {
   turn(by: 1 | -1): void;
   goTo(end: "start" | "end"): void;
+  /** Called when a non-control touch tap lands in the middle band of the stage. */
+  onCenterTap?: () => void;
 }
 
 /** Turns the pages until the signal comes. */
-export function mountTurning({ stage, view }: Pages, { turn, goTo }: Turns, signal: AbortSignal): void {
+export function mountTurning({ stage, view }: Pages, { turn, goTo, onCenterTap }: Turns, signal: AbortSignal): void {
   document.addEventListener(
     "keydown",
     (event) => {
@@ -91,7 +93,10 @@ export function mountTurning({ stage, view }: Pages, { turn, goTo }: Turns, sign
   let isUsed = false;
   const isSwipe = (x: number, y: number): boolean => Math.abs(x) > SWIPE && Math.abs(x) > 2 * Math.abs(y);
   /** Where a finger leads that was put down and is lifted now. */
-  const directionOf = (from: PointerEvent, { clientX, clientY, timeStamp }: PointerEvent): 1 | -1 | undefined => {
+  const gestureOf = (
+    from: PointerEvent,
+    { clientX, clientY, timeStamp }: PointerEvent,
+  ): 1 | -1 | "center" | undefined => {
     const x = clientX - from.clientX;
     const y = clientY - from.clientY;
     if (getSelection()?.isCollapsed === false) return undefined;
@@ -101,7 +106,8 @@ export function mountTurning({ stage, view }: Pages, { turn, goTo }: Turns, sign
     const { left, width } = stage.getBoundingClientRect();
     const share = (clientX - left) / width;
     if (share > 1 - SIDE) return 1;
-    return share < SIDE ? -1 : undefined;
+    if (share < SIDE) return -1;
+    return "center";
   };
   stage.addEventListener(
     "pointerdown",
@@ -131,10 +137,11 @@ export function mountTurning({ stage, view }: Pages, { turn, goTo }: Turns, sign
   stage.addEventListener(
     "pointerup",
     (event) => {
-      const by = start?.pointerId === event.pointerId ? directionOf(start, event) : undefined;
+      const gesture = start?.pointerId === event.pointerId ? gestureOf(start, event) : undefined;
       start = undefined;
-      isUsed = by !== undefined;
-      if (by) turn(by);
+      isUsed = gesture === 1 || gesture === -1;
+      if (gesture === 1 || gesture === -1) turn(gesture);
+      else if (gesture === "center") onCenterTap?.();
     },
     { signal },
   );

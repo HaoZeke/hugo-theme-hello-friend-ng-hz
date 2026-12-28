@@ -18,6 +18,8 @@
       {{- partial "reader-icon.html" "aloud" }}<span class="reader__label">{{ i18n "readerAloud" | default "Read aloud" }}</span></button>
     <button type="button" class="reader__tool" aria-pressed="false" data-reader-bookmark>
       {{- partial "reader-icon.html" "bookmark" }}<span class="reader__label">{{ i18n "readerBookmark" | default "Bookmark" }}</span></button>
+    <button type="button" class="reader__tool reader__immerse-bar" aria-pressed="false" data-reader-immerse>
+      {{- partial "reader-icon.html" "immerse" }}<span class="reader__label">{{ i18n "readerImmerse" | default "Distraction-free" }}</span></button>
     <button type="button" class="reader__tool" popovertarget="reader-options">
       <span class="reader__letters" aria-hidden="true">Aa</span><span class="reader__label">{{ i18n "readerOptions" | default "Options" }}</span></button>
     <button type="button" class="reader__tool" popovertarget="reader-menu">
@@ -30,6 +32,7 @@
         <h2 id="reader-contents-title">{{ i18n "readerContents" | default "Contents" }}</h2>
         <button type="button" class="reader__close" data-reader-close aria-label="{{ i18n "readerCloseContents" | default "Close the contents" }}">&times;</button>
       </div>
+      <div class="reader__tabs" role="tablist" aria-label="{{ i18n "readerContentsViews" | default "Contents views" }}" data-reader-contents-tabs hidden></div>
       <div class="reader__entries" data-reader-entries></div>
     </aside>
 
@@ -134,6 +137,11 @@
           <p class="reader__wait">{{ i18n "readerOpening" | default "Opening the book…" }}</p>
         </div>
       </div>
+      <div class="reader__ruler" aria-hidden="true" data-reader-ruler hidden></div>
+      <div class="reader__jump-back" role="region" aria-label="{{ i18n "readerJumpBackRegion" | default "Jump back" }}" data-reader-jump-back hidden>
+        <button type="button" class="reader__jump-back-go" data-reader-jump-back-go></button>
+        <button type="button" class="reader__jump-back-dismiss" aria-label="{{ i18n "readerJumpBackDismiss" | default "Dismiss jump back" }}" data-reader-jump-back-dismiss>&times;</button>
+      </div>
     </div>
   </div>
 
@@ -207,6 +215,8 @@
   <div class="reader__sheet reader__menu" id="reader-menu" role="dialog" aria-label="{{ i18n "readerMore" | default "More" }}" tabindex="-1" popover>
     {{- /* A narrow bar has no room for this button. */}}
     <button type="button" class="reader__opener" aria-expanded="false" data-reader-aloud hidden>{{ i18n "readerAloud" | default "Read aloud" }}</button>
+    <button type="button" class="reader__immerse-menu" aria-pressed="false" data-reader-immerse>{{ i18n "readerImmerse" | default "Distraction-free" }}</button>
+    <button type="button" aria-pressed="false" data-reader-fullscreen hidden>{{ i18n "readerFullscreen" | default "Fullscreen" }}</button>
     {{- /* This entry is there in every window. With the focus on it, a screen reader says the name of the menu. */}}
     <a href="{{ .RelPermalink }}" data-reader-epub autofocus>{{ i18n "readerDownload" | default "Download as EPUB" }}</a>
     <a href="{{ .RelPermalink }}" data-reader-posts>{{ i18n "readerPosts" | default "Read the posts" }}</a>

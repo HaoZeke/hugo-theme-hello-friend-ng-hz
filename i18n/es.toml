@@ -1953,3 +1953,96 @@ other = "La copia del servidor caduca tras 180 días sin actividad. Tus notas qu
 
 [readerSyncFile]
 other = "El archivo guarda tu posición, marcas, notas y tarjetas con sus fechas de repaso. Ábrelo en el mismo libro en otro dispositivo."
+
+[readerColumns]
+other = "Páginas lado a lado"
+
+[readerColumnsAuto]
+other = "Auto"
+
+[readerColumnsOne]
+other = "1 página"
+
+[readerColumnsTwo]
+other = "2 páginas"
+
+[readerParagraphs]
+other = "Espacio entre párrafos"
+
+[readerRuler]
+other = "Guía de lectura"
+
+[shortcutReadingGuide]
+other = "Activar o desactivar la guía de lectura"
+
+[readerRulerOn]
+other = "Guía de lectura activada"
+
+[readerRulerOff]
+other = "Guía de lectura desactivada"
+
+[readerImmerse]
+other = "Sin distracciones"
+
+[readerImmerseOn]
+other = "Modo sin distracciones activado"
+
+[readerImmerseOff]
+other = "Modo sin distracciones desactivado"
+
+[readerFullscreen]
+other = "Pantalla completa"
+
+[readerExitFullscreen]
+other = "Salir de pantalla completa"
+
+[shortcutImmerse]
+other = "Alternar modo sin distracciones"
+
+[readerJumpBackRegion]
+other = "Volver atrás"
+
+[readerJumpBackDismiss]
+other = "Descartar volver atrás"
+
+[readerJumpBackToPage]
+other = "Volver a {chapter}, página {page}"
+
+[readerJumpBackToChapter]
+other = "Volver a {chapter}"
+
+[readerJumpBackReturned]
+other = "De vuelta en {chapter}"
+
+[readerJumpBackReturnedPage]
+other = "De vuelta en {chapter}, página {page}"
+
+[readerJumpBackDismissed]
+other = "Volver atrás descartado"
+
+[readerContentsViews]
+other = "Vistas del contenido"
+
+[readerTabFigures]
+other = "Figuras"
+
+[readerTabTables]
+other = "Tablas"
+
+[readerTabCode]
+other = "Código"
+
+[readerTabEquations]
+other = "Ecuaciones"
+
+[readerFigureFallback]
+other = "Figura {number}"
+
+[readerTableFallback]
+other = "Tabla {number}"
+
+[readerCodeFallback]
+other = "Código {number}"
+
+[readerEquationFallback]
+other = "Ecuación {number}"

@@ -1953,3 +1953,96 @@ other = "La copia sul server scade dopo 180 giorni di inattività. Le note riman
 
 [readerSyncFile]
 other = "Il file conserva la posizione, i segni, le note e le schede con le date di ripasso. Aprilo nello stesso libro su un altro dispositivo."
+
+[readerColumns]
+other = "Pagine affiancate"
+
+[readerColumnsAuto]
+other = "Auto"
+
+[readerColumnsOne]
+other = "1 pagina"
+
+[readerColumnsTwo]
+other = "2 pagine"
+
+[readerParagraphs]
+other = "Spazio tra i paragrafi"
+
+[readerRuler]
+other = "Guida di lettura"
+
+[shortcutReadingGuide]
+other = "Attiva o disattiva la guida di lettura"
+
+[readerRulerOn]
+other = "Guida di lettura attiva"
+
+[readerRulerOff]
+other = "Guida di lettura disattivata"
+
+[readerImmerse]
+other = "Senza distrazioni"
+
+[readerImmerseOn]
+other = "Modalità senza distrazioni attiva"
+
+[readerImmerseOff]
+other = "Modalità senza distrazioni disattivata"
+
+[readerFullscreen]
+other = "Schermo intero"
+
+[readerExitFullscreen]
+other = "Esci da schermo intero"
+
+[shortcutImmerse]
+other = "Attiva o disattiva la modalità senza distrazioni"
+
+[readerJumpBackRegion]
+other = "Torna indietro"
+
+[readerJumpBackDismiss]
+other = "Nascondi torna indietro"
+
+[readerJumpBackToPage]
+other = "Torna a {chapter}, pagina {page}"
+
+[readerJumpBackToChapter]
+other = "Torna a {chapter}"
+
+[readerJumpBackReturned]
+other = "Tornato a {chapter}"
+
+[readerJumpBackReturnedPage]
+other = "Tornato a {chapter}, pagina {page}"
+
+[readerJumpBackDismissed]
+other = "Torna indietro nascosto"
+
+[readerContentsViews]
+other = "Viste dell'indice"
+
+[readerTabFigures]
+other = "Figure"
+
+[readerTabTables]
+other = "Tabelle"
+
+[readerTabCode]
+other = "Codice"
+
+[readerTabEquations]
+other = "Equazioni"
+
+[readerFigureFallback]
+other = "Figura {number}"
+
+[readerTableFallback]
+other = "Tabella {number}"
+
+[readerCodeFallback]
+other = "Listato {number}"
+
+[readerEquationFallback]
+other = "Equazione {number}"
