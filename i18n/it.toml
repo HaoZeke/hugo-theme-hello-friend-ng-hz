@@ -1830,3 +1830,102 @@ other = "Corrispondenza {current} di {total}"
 
 [readerSearchFirstListed]
 other = "{message}, elencate le prime {limit}"
+
+[readerSyncHeading]
+other = "Sincronizza dispositivi"
+
+[readerSyncOn]
+other = "Connesso"
+
+[readerSyncAbout]
+other = "Sincronizza posizione, evidenziazioni, note e schede. Il browser cifra i dati prima di inviarli a questo sito."
+
+[readerSyncPrivacy]
+other = "Chiunque abbia il codice o il link può leggere, modificare o eliminare questa copia. Conserva un file di backup delle note."
+
+[readerSyncStart]
+other = "Inizia su questo dispositivo"
+
+[readerSyncEnter]
+other = "Codice o link di un altro dispositivo"
+
+[readerSyncJoin]
+other = "Connetti e unisci le mie note"
+
+[readerSyncReveal]
+other = "Mostra il codice di abbinamento"
+
+[readerSyncNow]
+other = "Sincronizza ora"
+
+[readerSyncScan]
+other = "Sul secondo dispositivo, inquadra il codice QR o inserisci il codice nella libreria."
+
+[readerSyncCode]
+other = "Codice di abbinamento"
+
+[readerSyncLink]
+other = "Link privato"
+
+[readerSyncCopy]
+other = "Copia link"
+
+[readerSyncLeave]
+other = "Disconnetti questo dispositivo"
+
+[readerSyncForget]
+other = "Rimuovi la copia sul server"
+
+[readerSyncConfirm]
+other = "Interrompere la sincronizzazione su tutti i dispositivi? Le note locali rimarranno su ciascun dispositivo."
+
+[readerSyncRemove]
+other = "Rimuovi e disconnetti tutti"
+
+[readerSyncCancel]
+other = "Annulla"
+
+[readerSyncNote]
+other = "Evidenzia un brano o aggiungi una nota. Puoi sincronizzarli dalla libreria."
+
+[readerSyncOk]
+other = "Aggiornato"
+
+[readerSyncWaiting]
+other = "Sincronizzazione in corso"
+
+[readerSyncLeft]
+other = "Dispositivo disconnesso. Le note locali restano qui."
+
+[readerSyncRemoved]
+other = "Copia rimossa dal server. Note locali conservate."
+
+[readerSyncBad]
+other = "Verifica il codice sul secondo dispositivo."
+
+[readerSyncGone]
+other = "La copia sul server non esiste più. Disconnetti per ricominciare."
+
+[readerSyncRetry]
+other = "Un altro dispositivo ha fatto modifiche. Sincronizza di nuovo."
+
+[readerSyncFull]
+other = "Troppi dati. Salva le note in un file."
+
+[readerSyncUnavailable]
+other = "Il browser non può salvare il codice. Puoi esportare le note."
+
+[readerSyncOffline]
+other = "Sincronizzazione fallita. Tieni aperta questa scheda e riprova."
+
+[readerSyncCopied]
+other = "Link privato copiato"
+
+[readerSyncSelect]
+other = "Copia il link selezionato."
+
+[readerSyncExpiry]
+other = "La copia sul server scade dopo 180 giorni di inattività. Le note rimangono sui dispositivi."
+
+[readerSyncFile]
+other = "Il file conserva la posizione, i segni, le note e le schede con le date di ripasso. Aprilo nello stesso libro su un altro dispositivo."

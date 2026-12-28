@@ -191,6 +191,8 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
     return isAtEnd ? 1 : shareAt(index, stage.flow().place());
   }
 
+  let saved: { chapter: string; offset: number } | undefined;
+
   /** Keeps the place, for the next visit and for the Back button. */
   function save(): void {
     clearTimeout(timer);
@@ -198,7 +200,11 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
     const chapter = chapters[index]?.name ?? "";
     const offset = stage.flow().place();
     const progress = { chapter, offset, words: wordsAt(text.text, offset), share: shareNow(), at: Date.now() };
-    saveProgress(name, progress);
+    // Hiding an idle tab must leave a newer place from another tab or device alone. Its Back entry stays local.
+    if (saved?.chapter !== chapter || saved.offset !== offset) {
+      saveProgress(name, progress);
+      saved = progress;
+    }
     const id = sharedHash || (offset === named.place ? named.id : "");
     changeHistory("replaceState", progress, writeAddress({ book: name, chapter, id }));
   }

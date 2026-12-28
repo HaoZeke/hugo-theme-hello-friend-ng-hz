@@ -1830,3 +1830,102 @@ other = "Correspondance {current} sur {total}"
 
 [readerSearchFirstListed]
 other = "{message}, les {limit} premières sont listées"
+
+[readerSyncHeading]
+other = "Synchroniser mes appareils"
+
+[readerSyncOn]
+other = "Connecté"
+
+[readerSyncAbout]
+other = "Retrouvez votre page, vos passages surlignés, vos notes et vos cartes. Le navigateur les chiffre avant de les envoyer à ce site."
+
+[readerSyncPrivacy]
+other = "Toute personne qui dispose du code ou du lien peut lire, modifier ou supprimer cette copie. Gardez un fichier de sauvegarde de vos notes."
+
+[readerSyncStart]
+other = "Commencer sur cet appareil"
+
+[readerSyncEnter]
+other = "Code ou lien reçu sur un autre appareil"
+
+[readerSyncJoin]
+other = "Connecter et fusionner mes notes"
+
+[readerSyncReveal]
+other = "Afficher le code de connexion"
+
+[readerSyncNow]
+other = "Synchroniser maintenant"
+
+[readerSyncScan]
+other = "Sur votre autre appareil, scannez le code QR ou saisissez le code sur la page des livres."
+
+[readerSyncCode]
+other = "Code de connexion"
+
+[readerSyncLink]
+other = "Lien privé"
+
+[readerSyncCopy]
+other = "Copier le lien"
+
+[readerSyncLeave]
+other = "Déconnecter cet appareil"
+
+[readerSyncForget]
+other = "Supprimer la copie sur le serveur"
+
+[readerSyncConfirm]
+other = "Arrêter la synchronisation sur tous les appareils ? Les notes locales resteront sur chaque appareil."
+
+[readerSyncRemove]
+other = "Supprimer et tout déconnecter"
+
+[readerSyncCancel]
+other = "Annuler"
+
+[readerSyncNote]
+other = "Surlignez un passage ou ajoutez une note. Vous pouvez les synchroniser depuis la page des livres."
+
+[readerSyncOk]
+other = "À jour"
+
+[readerSyncWaiting]
+other = "Synchronisation en cours"
+
+[readerSyncLeft]
+other = "Appareil déconnecté. Vos notes locales restent ici."
+
+[readerSyncRemoved]
+other = "Copie supprimée du serveur. Notes locales conservées."
+
+[readerSyncBad]
+other = "Vérifiez le code sur le second appareil."
+
+[readerSyncGone]
+other = "La copie sur le serveur a disparu. Déconnectez cet appareil pour recommencer."
+
+[readerSyncRetry]
+other = "Un autre appareil a apporté des modifications. Relancez la synchronisation."
+
+[readerSyncFull]
+other = "Trop de données à synchroniser. Sauvegardez vos notes dans un fichier."
+
+[readerSyncUnavailable]
+other = "Ce navigateur ne peut pas conserver le code. Vous pouvez exporter vos notes."
+
+[readerSyncOffline]
+other = "Échec de la synchronisation. Gardez cette page ouverte et réessayez."
+
+[readerSyncCopied]
+other = "Lien privé copié"
+
+[readerSyncSelect]
+other = "Copiez le lien sélectionné."
+
+[readerSyncExpiry]
+other = "La copie sur le serveur expire après 180 jours sans activité. Vos notes restent sur vos appareils."
+
+[readerSyncFile]
+other = "Le fichier conserve la position, les marques, les notes et les cartes avec les dates de révision. Ouvrez-le dans le même livre sur un autre appareil."

@@ -1,0 +1,57 @@
+{{- if not (findRE "^/[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$" .) -}}
+  {{- errorf "readerSync needs a path on this site such as /api/reader" -}}
+{{- end -}}
+<details class="reader-pair" data-pair="{{ . }}" data-pagefind-ignore hidden>
+  <summary>{{ i18n "readerSyncHeading" }} <small data-pair-label hidden>{{ i18n "readerSyncOn" }}</small></summary>
+  <p>{{ i18n "readerSyncAbout" }}</p>
+  <p>{{ i18n "readerSyncPrivacy" }} {{ i18n "readerSyncExpiry" }}</p>
+  <div data-pair-first>
+    <button type="button" data-pair-start>{{ i18n "readerSyncStart" }}</button>
+    <label for="reader-pair-input">{{ i18n "readerSyncEnter" }}</label>
+    <div class="reader-pair__row">
+      <input type="text" id="reader-pair-input" data-pair-input dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button type="button" data-pair-join>{{ i18n "readerSyncJoin" }}</button>
+    </div>
+  </div>
+  <div data-pair-active hidden>
+    <div class="reader-pair__row">
+      <button type="button" data-pair-now>{{ i18n "readerSyncNow" }}</button>
+      <button type="button" data-pair-reveal aria-expanded="false" aria-controls="reader-pair-invitation">{{ i18n "readerSyncReveal" }}</button>
+    </div>
+    <div id="reader-pair-invitation" data-pair-invitation hidden>
+      <p>{{ i18n "readerSyncScan" }}</p>
+      <canvas data-pair-qr aria-hidden="true"></canvas>
+      <label for="reader-pair-code">{{ i18n "readerSyncCode" }}</label>
+      <input type="text" id="reader-pair-code" data-pair-code dir="ltr" autocomplete="off" spellcheck="false" readonly>
+      <label for="reader-pair-link">{{ i18n "readerSyncLink" }}</label>
+      <div class="reader-pair__row">
+        <input type="text" id="reader-pair-link" data-pair-link dir="ltr" autocomplete="off" spellcheck="false" readonly>
+        <button type="button" data-pair-copy>{{ i18n "readerSyncCopy" }}</button>
+      </div>
+    </div>
+    <div class="reader-pair__row">
+      <button type="button" data-pair-leave>{{ i18n "readerSyncLeave" }}</button>
+      <button type="button" data-pair-forget aria-controls="reader-pair-confirm">{{ i18n "readerSyncForget" }}</button>
+    </div>
+    <div id="reader-pair-confirm" role="group" aria-labelledby="reader-pair-warning" data-pair-confirm hidden>
+      <p id="reader-pair-warning">{{ i18n "readerSyncConfirm" }}</p>
+      <div class="reader-pair__row">
+        <button type="button" data-pair-cancel>{{ i18n "readerSyncCancel" }}</button>
+        <button type="button" data-pair-remove>{{ i18n "readerSyncRemove" }}</button>
+      </div>
+    </div>
+  </div>
+  <p data-pair-status role="status" aria-live="polite"
+    data-ok="{{ i18n "readerSyncOk" }}"
+    data-waiting="{{ i18n "readerSyncWaiting" }}"
+    data-left="{{ i18n "readerSyncLeft" }}"
+    data-removed="{{ i18n "readerSyncRemoved" }}"
+    data-bad="{{ i18n "readerSyncBad" }}"
+    data-gone="{{ i18n "readerSyncGone" }}"
+    data-retry="{{ i18n "readerSyncRetry" }}"
+    data-full="{{ i18n "readerSyncFull" }}"
+    data-unavailable="{{ i18n "readerSyncUnavailable" }}"
+    data-offline="{{ i18n "readerSyncOffline" }}"
+    data-copied="{{ i18n "readerSyncCopied" }}"
+    data-select="{{ i18n "readerSyncSelect" }}"></p>
+</details>

@@ -66,6 +66,9 @@ export function mountShelf(shelf: HTMLElement, origins: ReadonlySet<string> = ne
   };
   update();
   mountShelfSearch(shelf, origins);
+  window.addEventListener("storage", ({ key }) => {
+    if (key?.startsWith("hf-book:")) update();
+  });
   onReturn(update);
 }
 
