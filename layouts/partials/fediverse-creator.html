@@ -1,0 +1,102 @@
+{{- /*
+  Resolves the Fediverse creator handle (@user@host) for <meta name="fediverse:creator">.
+  Precedence:
+    1. Page frontmatter .Params.fediverseCreator / .Params.fediverse_creator (false/off/none opts out)
+    2. Site config [params.author] fediverse
+    3. [[params.follow]] Mastodon entry (address)
+    4. [[params.social]] Mastodon entry (https://host/@user -> @user@host)
+  Guest-authored articles omit the site author's handle unless explicitly set in page frontmatter.
+*/ -}}
+{{- $handle := "" -}}
+{{- $explicit := false -}}
+{{- $optedOut := false -}}
+{{- $falsy := slice "false" "0" "no" "off" "none" "" -}}
+{{- $rawParam := "" -}}
+{{- if isset .Params "fediversecreator" -}}
+  {{- $explicit = true -}}
+  {{- $v := index .Params "fediversecreator" -}}
+  {{- if or (eq $v nil) (not $v) (in $falsy (lower (strings.TrimSpace (printf "%v" $v)))) -}}
+    {{- $optedOut = true -}}
+  {{- else -}}
+    {{- $rawParam = strings.TrimSpace (printf "%v" $v) -}}
+  {{- end -}}
+{{- else if isset .Params "fediverse_creator" -}}
+  {{- $explicit = true -}}
+  {{- $v := index .Params "fediverse_creator" -}}
+  {{- if or (eq $v nil) (not $v) (in $falsy (lower (strings.TrimSpace (printf "%v" $v)))) -}}
+    {{- $optedOut = true -}}
+  {{- else -}}
+    {{- $rawParam = strings.TrimSpace (printf "%v" $v) -}}
+  {{- end -}}
+{{- end -}}
+{{- if and (not $optedOut) $explicit $rawParam -}}
+  {{- $handle = $rawParam -}}
+{{- else if not $optedOut -}}
+  {{- $useSiteAuthor := true -}}
+  {{- $contentSections := partial "content-sections.html" . -}}
+  {{- if and .IsPage (in $contentSections .Section) -}}
+    {{- $siteNames := slice -}}
+    {{- with or site.Params.author site.Params.Author -}}
+      {{- if reflect.IsMap . -}}
+        {{- with index . "name" | default (index . "Name") -}}{{- $siteNames = $siteNames | append (strings.TrimSpace (printf "%v" .)) -}}{{- end -}}
+        {{- with index . "byline" | default (index . "Byline") -}}{{- $siteNames = $siteNames | append (strings.TrimSpace (printf "%v" .)) -}}{{- end -}}
+      {{- else if not (reflect.IsSlice .) -}}
+        {{- $siteNames = $siteNames | append (strings.TrimSpace (printf "%v" .)) -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if gt (len $siteNames) 0 -}}
+      {{- $authors := partial "article-authors.html" . -}}
+      {{- $matched := false -}}
+      {{- range $authors -}}
+        {{- if in $siteNames . -}}{{- $matched = true -}}{{- end -}}
+      {{- end -}}
+      {{- $useSiteAuthor = $matched -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if $useSiteAuthor -}}
+    {{- with or site.Params.author site.Params.Author -}}
+      {{- if reflect.IsMap . -}}
+        {{- with index . "fediverse" -}}
+          {{- $handle = strings.TrimSpace (printf "%v" .) -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and (not $handle) (reflect.IsSlice site.Params.follow) -}}
+      {{- range site.Params.follow -}}
+        {{- if and (not $handle) (reflect.IsMap .) -}}
+          {{- $name := lower (strings.TrimSpace (printf "%v" (index . "name" | default ""))) -}}
+          {{- $addr := strings.TrimSpace (printf "%v" (index . "address" | default "")) -}}
+          {{- if and $addr (or (eq $name "mastodon") (eq $name "fediverse")) -}}
+            {{- $handle = $addr -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and (not $handle) (reflect.IsSlice site.Params.social) -}}
+      {{- range site.Params.social -}}
+        {{- if and (not $handle) (reflect.IsMap .) -}}
+          {{- $name := lower (strings.TrimSpace (printf "%v" (index . "name" | default ""))) -}}
+          {{- $u := strings.TrimSpace (printf "%v" (index . "url" | default "")) -}}
+          {{- if and (or (eq $name "mastodon") (eq $name "fediverse")) (hasPrefix $u "https://") -}}
+            {{- with try (urls.Parse $u) -}}
+              {{- if and (not .Err) .Value.Hostname -}}
+                {{- $m := findRESubmatch `^/@([A-Za-z0-9._-]+)/?$` .Value.Path 1 -}}
+                {{- if gt (len $m) 0 -}}
+                  {{- $handle = printf "@%s@%s" (index (index $m 0) 1) .Value.Hostname -}}
+                {{- end -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $result := "" -}}
+{{- if $handle -}}
+  {{- $cand := strings.TrimPrefix "@" $handle -}}
+  {{- if findRE `^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$` $cand 1 -}}
+    {{- $result = printf "@%s" $cand -}}
+  {{- end -}}
+{{- end -}}
+{{- return $result -}}

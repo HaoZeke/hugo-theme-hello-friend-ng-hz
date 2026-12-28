@@ -670,3 +670,40 @@ test("a chapter that is gone is not drawn, and MathJax gets another chance", asy
   await typesetter(null)(chapter("z"), signal);
   assert.equal(log.length, 4, "a page without MathJax keeps the TeX");
 });
+
+test("switching chapters mid-typeset drops stale events and recovers failed dynamic fonts", async (t) => {
+  const { log, chapter, answer, typeset } = openMath(t);
+  let releaseFirst: (() => void) | undefined;
+  let calls = 0;
+  Object.assign(window.MathJax?.startup ?? {}, {
+    recoverDynamicFiles: async () => {
+      log.push("recover");
+    },
+  });
+  Object.assign(window.MathJax ?? {}, {
+    typesetPromise: async (formulas: Element[]) => {
+      calls += 1;
+      const text = formulas.map(({ textContent }) => textContent).join();
+      log.push(`start:${text}`);
+      if (calls === 1) await new Promise<void>((resolve) => void (releaseFirst = resolve));
+      log.push(`done:${text}`);
+    },
+  });
+
+  const firstController = new AbortController();
+  const firstChapter = chapter("a");
+  const first = typeset(firstChapter, firstController.signal);
+  await settle();
+  answer("load");
+  await settle();
+
+  // Rapidly switch to the next chapter while the first chapter is still awaiting typesetPromise.
+  firstController.abort();
+  const secondController = new AbortController();
+  const secondChapter = chapter("b");
+  const second = typeset(secondChapter, secondController.signal);
+  releaseFirst?.();
+  await Promise.all([first, second]);
+
+  assert.deepEqual(log, ["recover", "clear", "reset", "start:a", "done:a", "recover", "clear", "reset", "start:b", "done:b", "told"]);
+});

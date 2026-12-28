@@ -11,8 +11,9 @@
   {{- $epub = .epub | default "" -}}
 {{- end -}}
 {{- $rss := $page.OutputFormats.Get "rss" -}}
+{{- $atom := $page.OutputFormats.Get "atom" -}}
 {{- $json := $page.OutputFormats.Get "jsonfeed" -}}
-{{- if or $rss $json $read $epub }}
+{{- if or $rss $atom $json $read $epub }}
   {{- $label := strings.TrimSpace (printf "%v" (partial "topic-title.html" $page) | plainify | htmlUnescape) -}}
   {{- if not $label -}}{{- $label = strings.TrimSpace ($page.Title | plainify | htmlUnescape) -}}{{- end -}}
   {{- $groupLabel := i18n "feeds" | default "Feeds" -}}
@@ -25,6 +26,7 @@
 <span class="archive-feeds" role="group" aria-label="{{ $groupLabel }}" data-pagefind-ignore>
   {{- with $read }}<a class="archive-feeds__link" href="{{ . }}"{{ with $label }} aria-label="Read {{ . }} as a book"{{ end }}>{{ i18n "readBook" | default "Read" }}</a>{{- end }}
   {{- with $rss }}<a class="archive-feeds__link" href="{{ .RelPermalink }}" type="application/rss+xml"{{ with $label }} aria-label="{{ . }} RSS"{{ end }}>RSS</a>{{- end }}
+  {{- with $atom }}<a class="archive-feeds__link" href="{{ .RelPermalink }}" type="application/atom+xml"{{ with $label }} aria-label="{{ . }} Atom"{{ end }}>Atom</a>{{- end }}
   {{- with $json }}<a class="archive-feeds__link" href="{{ .RelPermalink }}" type="application/feed+json"{{ with $label }} aria-label="{{ . }} JSON"{{ end }}>JSON</a>{{- end }}
   {{- with $epub }}<a class="archive-feeds__link archive-feeds__link--epub" href="{{ . }}" type="application/epub+zip" download aria-label="{{ with $label }}Download {{ . }} as EPUB 3{{ else }}Download as EPUB 3{{ end }}">EPUB</a>{{- end }}
 </span>

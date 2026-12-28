@@ -14,6 +14,11 @@
 # up by suffix and takes the first one by name, so a type of their own could become the
 # type of every .json or .xml file, templates included.
 [outputFormats]
+  [outputFormats.Atom]
+    mediaType = "application/xml"
+    baseName = "atom"
+    isPlainText = true
+
   [outputFormats.JSONFeed]
     mediaType = "application/json"
     baseName = "feed"

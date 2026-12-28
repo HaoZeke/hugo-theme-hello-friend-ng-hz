@@ -206,3 +206,21 @@ test("a book has its formulas drawn as well", async (t) => {
   assert.equal(await tab.run(() => document.querySelectorAll("[data-mjx-error]").length), 0);
   assert.deepEqual(tab.problems, []);
 });
+
+test("rapid chapter switches keep formula rendering intact without uncaught errors", async (t) => {
+  const post = await site.postWith(/^(?=[^]*\/read\/\?book=)[^]*(?:\/tex-chtml\.js|<mjx-container)/);
+  if (!post) return skip(t, "book with formulas");
+  const tab = await chrome.openTab();
+  t.after(() => tab.close());
+  await tab.go(post);
+  await tab.click('a[href*="/read/?book="]');
+  await tab.until(() => document.querySelector("[data-reader-text] article") !== null);
+  for (let step = 0; step < 4; step += 1) await tab.press("n");
+  for (let step = 0; step < 4; step += 1) await tab.press("p");
+  await tab.until(() => {
+    const formulas = [...document.querySelectorAll("[data-reader-text] .reader-tex")];
+    return formulas.every((formula) => formula.querySelector("mjx-container") !== null);
+  });
+  assert.equal(await tab.run(() => document.querySelectorAll("[data-mjx-error]").length), 0);
+  assert.deepEqual(tab.problems, []);
+});

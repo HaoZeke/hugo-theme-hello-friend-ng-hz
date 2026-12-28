@@ -115,12 +115,12 @@ function feedIn(file: string, read: (file: string) => Links): Feed {
   return { ...read(file), version: createHash("sha256").update(file).digest("hex") };
 }
 
-/** What an RSS feed says about itself. Its entries can quote a link that says nothing about it. */
+/** What an RSS or Atom feed says about itself. Its entries can quote a link that says nothing about it. */
 function linksIn(xml: string): Links {
-  const [channel = ""] = xml.split(/<item\b/, 1);
+  const [channel = ""] = xml.split(/<(?:item|entry)\b/, 1);
   const linked = (relation: string): string[] =>
     tagsIn(channel)
-      .filter(({ name, attributes }) => name === "atom:link" && attributes.get("rel") === relation)
+      .filter(({ name, attributes }) => (name === "atom:link" || name === "link") && attributes.get("rel") === relation)
       .map(({ attributes }) => attributes.get("href") ?? "");
   return { address: linked("self")[0] ?? "", hubs: linked("hub") };
 }

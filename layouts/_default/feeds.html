@@ -1,5 +1,6 @@
 {{ define "main" }}
 {{- $homeRSS := site.Home.OutputFormats.Get "rss" -}}
+{{- $homeAtom := site.Home.OutputFormats.Get "atom" -}}
 {{- $homeJSON := site.Home.OutputFormats.Get "jsonfeed" -}}
 {{- $fullTextItems := int (site.Home.Param "rss.fullTextItems" | default 0) -}}
 {{- $blogrollPage := site.GetPage "/blogroll" -}}
@@ -90,7 +91,7 @@
 {{- $sectionPages := slice -}}
 {{- range $sections -}}
   {{- with site.GetPage (printf "/%s" .) -}}
-    {{- if or (.OutputFormats.Get "rss") (.OutputFormats.Get "jsonfeed") -}}
+    {{- if or (.OutputFormats.Get "rss") (.OutputFormats.Get "atom") (.OutputFormats.Get "jsonfeed") -}}
       {{- $sectionPages = $sectionPages | append . -}}
     {{- end -}}
   {{- end -}}
@@ -100,7 +101,7 @@
 {{- with site.Taxonomies.series -}}
   {{- range .Alphabetical -}}
     {{- $p := .Page -}}
-    {{- if or ($p.OutputFormats.Get "rss") ($p.OutputFormats.Get "jsonfeed") -}}
+    {{- if or ($p.OutputFormats.Get "rss") ($p.OutputFormats.Get "atom") ($p.OutputFormats.Get "jsonfeed") -}}
       {{- $seriesItems = $seriesItems | append . -}}
     {{- end -}}
   {{- end -}}
@@ -117,7 +118,7 @@
         {{- with site.GetPage (printf "/tags/%s" $tagSlug) -}}
           {{- if eq .Kind "term" -}}
             {{- $p := . -}}
-            {{- if and (or ($p.OutputFormats.Get "rss") ($p.OutputFormats.Get "jsonfeed")) (not (in $shown $p.RelPermalink)) -}}
+            {{- if and (or ($p.OutputFormats.Get "rss") ($p.OutputFormats.Get "atom") ($p.OutputFormats.Get "jsonfeed")) (not (in $shown $p.RelPermalink)) -}}
               {{- $shown = $shown | append $p.RelPermalink -}}
               {{- $tagItems = $tagItems | append (dict "page" $p "count" (len $p.Pages)) -}}
             {{- end -}}
@@ -128,7 +129,7 @@
   {{- end -}}
   {{- range first 12 .ByCount -}}
     {{- $p := .Page -}}
-    {{- if and (or ($p.OutputFormats.Get "rss") ($p.OutputFormats.Get "jsonfeed")) (not (in $shown $p.RelPermalink)) -}}
+    {{- if and (or ($p.OutputFormats.Get "rss") ($p.OutputFormats.Get "atom") ($p.OutputFormats.Get "jsonfeed")) (not (in $shown $p.RelPermalink)) -}}
       {{- $shown = $shown | append $p.RelPermalink -}}
       {{- $tagItems = $tagItems | append (dict "page" $p "count" .Count) -}}
     {{- end -}}
@@ -139,7 +140,7 @@
 {{- with site.Taxonomies.categories -}}
   {{- range .Alphabetical -}}
     {{- $p := .Page -}}
-    {{- if or ($p.OutputFormats.Get "rss") ($p.OutputFormats.Get "jsonfeed") -}}
+    {{- if or ($p.OutputFormats.Get "rss") ($p.OutputFormats.Get "atom") ($p.OutputFormats.Get "jsonfeed") -}}
       {{- $catItems = $catItems | append . -}}
     {{- end -}}
   {{- end -}}
@@ -166,7 +167,7 @@
   </div>
   {{- end }}
 
-  {{- if or $homeRSS $homeJSON $babblerFeed }}
+  {{- if or $homeRSS $homeAtom $homeJSON $babblerFeed }}
   <section class="directory-group" aria-labelledby="feeds-site">
     <h2 id="feeds-site">Site-wide feeds</h2>
     <ul class="directory-list" role="list">
@@ -180,6 +181,15 @@
           {{- if gt $fullTextItems 0 }}The latest {{ $fullTextItems }} entries in full, and a summary of the others.
           {{- else }}Full syndication across sections with an XSLT stylesheet for browser previews.{{ end -}}
         </p>
+      </li>
+      {{- end }}
+      {{- with $homeAtom }}
+      <li class="directory-item">
+        <div class="directory-item__head">
+          <span class="directory-item__title">All recent writing (Atom 1.0)</span>
+          <a class="directory-feed-link" href="{{ .RelPermalink }}" type="application/atom+xml">{{ .RelPermalink }}</a>
+        </div>
+        <p class="directory-item__desc">RFC 4287 Atom syndication with RFC 3339 timestamps, authors, categories, and WebSub discovery.</p>
       </li>
       {{- end }}
       {{- with $homeJSON }}

@@ -1,0 +1,179 @@
+{{- /*
+  Emits Schema.org JSON-LD @graph for Home, Articles (BlogPosting + CreativeWorkSeries + BreadcrumbList),
+  Author Profile pages (ProfilePage + Person + BreadcrumbList), Section/Taxonomy/Term pages
+  (CollectionPage + CreativeWorkSeries/ItemList + Person + BreadcrumbList), and other interior pages
+  (WebPage + BreadcrumbList).
+  Preserves @graph[0] = WebSite/BlogPosting and @graph[1] = Person on home and article pages.
+*/ -}}
+{{- $page := .page -}}
+{{- $homeTrim := .homeTrim -}}
+{{- $metaTitle := .metaTitle -}}
+{{- $metaDesc := .metaDesc -}}
+{{- $inLang := .inLang -}}
+{{- $img := .img -}}
+{{- $license := .license -}}
+{{- $doi := .doi -}}
+{{- $sameAs := .sameAs -}}
+{{- $person := .person -}}
+{{- $personID := .personID -}}
+{{- $authorCfg := .authorCfg -}}
+{{- $authorFullName := .authorFullName -}}
+{{- $authorByline := .authorByline -}}
+{{- $contentSections := .contentSections -}}
+{{- $websiteID := printf "%s#website" $homeTrim -}}
+
+{{- if $page.IsHome }}
+<script type="application/ld+json">
+{{- $website := dict "@type" "WebSite" "@id" $websiteID "name" site.Title "url" $page.Permalink "inLanguage" $inLang "publisher" (dict "@id" $personID) -}}
+{{- with $metaDesc -}}{{- $website = merge $website (dict "description" .) -}}{{- end -}}
+{{- if gt (len $sameAs) 0 -}}{{- $website = merge $website (dict "sameAs" $sameAs) -}}{{- end -}}
+{{- with $img -}}{{- $website = merge $website (dict "image" .) -}}{{- end -}}
+{{- with $license -}}{{- $website = merge $website (dict "license" .) -}}{{- end -}}
+{{- if and (reflect.IsMap site.Params.search) site.Params.search.enable -}}
+  {{- $searchAction := dict "@type" "SearchAction" "target" (dict "@type" "EntryPoint" "urlTemplate" (printf "%s?q={search_term_string}" ("search/" | absLangURL))) "query-input" "required name=search_term_string" -}}
+  {{- $website = merge $website (dict "potentialAction" $searchAction) -}}
+{{- end -}}
+{{- $schema := dict "@context" "https://schema.org" "@graph" (slice $website $person) -}}
+{{ $schema | jsonify | safeJS }}
+</script>
+{{- else if and $page.IsPage (in $contentSections $page.Section) }}
+<script type="application/ld+json">
+{{- $authors := slice -}}
+{{- range partial "article-authors.html" $page -}}
+  {{- $a := dict "@type" "Person" "name" . -}}
+  {{- if or (and $authorByline (eq . $authorByline)) (and $authorFullName (eq . $authorFullName)) -}}
+    {{- $a = merge $person (dict "name" .) -}}
+  {{- end -}}
+  {{- $authors = $authors | append $a -}}
+{{- end -}}
+{{- $pubDate := cond (not $page.PublishDate.IsZero) $page.PublishDate $page.Date -}}
+{{- $modDate := cond (not $page.Lastmod.IsZero) $page.Lastmod $pubDate -}}
+{{- $isPartOf := dict "@id" $websiteID -}}
+{{- $seriesPos := 0 -}}
+{{- $seriesTerms := $page.GetTerms "series" -}}
+{{- if gt (len $seriesTerms) 0 -}}
+  {{- $parts := slice (dict "@id" $websiteID) -}}
+  {{- range $si, $term := $seriesTerms -}}
+    {{- $seriesTitle := partial "topic-title.html" $term | markdownify | plainify | htmlUnescape | strings.TrimSpace -}}
+    {{- if not $seriesTitle -}}{{- $seriesTitle = $term.Title | markdownify | plainify | htmlUnescape | strings.TrimSpace -}}{{- end -}}
+    {{- $seriesRef := dict "@type" "CreativeWorkSeries" "@id" (printf "%s#series" (strings.TrimSuffix "/" $term.Permalink)) "name" $seriesTitle "url" $term.Permalink -}}
+    {{- $parts = $parts | append $seriesRef -}}
+    {{- if eq $si 0 -}}
+      {{- range $pi, $p := $term.Pages.ByDate -}}
+        {{- if eq $p $page -}}{{- $seriesPos = add $pi 1 -}}{{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $isPartOf = $parts -}}
+{{- end -}}
+{{- $posting := dict "@type" "BlogPosting" "headline" ($metaTitle | truncate 110 | htmlUnescape) "url" $page.Permalink "inLanguage" $inLang "isPartOf" $isPartOf "mainEntityOfPage" (dict "@type" "WebPage" "@id" $page.Permalink) "author" $authors "publisher" (dict "@id" $personID) -}}
+{{- with $metaDesc -}}{{- $posting = merge $posting (dict "description" .) -}}{{- end -}}
+{{- if gt $page.WordCount 0 -}}{{- $posting = merge $posting (dict "wordCount" $page.WordCount) -}}{{- end -}}
+{{- if gt $page.ReadingTime 0 -}}{{- $posting = merge $posting (dict "timeRequired" (printf "PT%dM" $page.ReadingTime)) -}}{{- end -}}
+{{- if gt $seriesPos 0 -}}{{- $posting = merge $posting (dict "position" $seriesPos) -}}{{- end -}}
+{{- $articleSection := $page.Section -}}
+{{- with $page.Params.categories -}}
+  {{- if and (reflect.IsSlice .) (gt (len .) 0) -}}{{- $articleSection = strings.TrimSpace (printf "%v" (index . 0)) -}}{{- else if not (reflect.IsSlice .) -}}{{- $articleSection = strings.TrimSpace (printf "%v" .) -}}{{- end -}}
+{{- end -}}
+{{- with $articleSection -}}{{- $posting = merge $posting (dict "articleSection" .) -}}{{- end -}}
+{{- $keywords := slice -}}
+{{- with $page.Params.tags -}}
+  {{- range cond (reflect.IsSlice .) . (slice .) -}}
+    {{- $k := strings.TrimSpace (printf "%v" .) -}}
+    {{- if and $k (not (in $keywords $k)) -}}{{- $keywords = $keywords | append $k -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- with $page.Params.categories -}}
+  {{- range cond (reflect.IsSlice .) . (slice .) -}}
+    {{- $k := strings.TrimSpace (printf "%v" .) -}}
+    {{- if and $k (not (in $keywords $k)) -}}{{- $keywords = $keywords | append $k -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if gt (len $keywords) 0 -}}{{- $posting = merge $posting (dict "keywords" $keywords) -}}{{- end -}}
+{{- if not $pubDate.IsZero -}}{{- $posting = merge $posting (dict "datePublished" ($pubDate.Format "2006-01-02T15:04:05Z07:00")) -}}{{- end -}}
+{{- if not $modDate.IsZero -}}{{- $posting = merge $posting (dict "dateModified" ($modDate.Format "2006-01-02T15:04:05Z07:00")) -}}{{- end -}}
+{{- with $img -}}{{- $posting = merge $posting (dict "image" .) -}}{{- end -}}
+{{- with $license -}}{{- $posting = merge $posting (dict "license" .) -}}{{- end -}}
+{{- with $doi -}}
+  {{- $identifier := dict "@type" "PropertyValue" "propertyID" "https://registry.identifiers.org/registry/doi" "value" (printf "doi:%s" .) "url" (printf "https://doi.org/%s" .) -}}
+  {{- $posting = merge $posting (dict "identifier" $identifier) -}}
+{{- end -}}
+{{- $graph := slice $posting $person -}}
+{{- with partial "json-ld-breadcrumb.html" (dict "page" $page "title" $metaTitle) -}}
+  {{- $graph = $graph | append . -}}
+{{- end -}}
+{{- $schema := dict "@context" "https://schema.org" "@graph" $graph -}}
+{{ $schema | jsonify | safeJS }}
+</script>
+{{- else if ne $page.Kind "404" }}
+  {{- $isProfilePage := eq (lower (strings.TrimSpace (printf "%v" ($page.Params.schemaType | default "")))) "profilepage" -}}
+  {{- if and (not $isProfilePage) $page.IsPage -}}
+    {{- $authorPage := strings.TrimSpace (printf "%v" (index $authorCfg "page" | default "")) -}}
+    {{- if $authorPage -}}
+      {{- $normAuthorPage := printf "/%s/" (strings.Trim "/" $authorPage) -}}
+      {{- $normPageRel := printf "/%s/" (strings.Trim "/" $page.RelPermalink) -}}
+      {{- if or (eq $normPageRel $normAuthorPage) (eq $page.Permalink ($authorPage | absURL)) -}}
+        {{- $isProfilePage = true -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $breadcrumb := partial "json-ld-breadcrumb.html" (dict "page" $page "title" $metaTitle) -}}
+  {{- if $isProfilePage }}
+<script type="application/ld+json">
+{{- $profile := dict "@type" "ProfilePage" "@id" (printf "%s#profile" (strings.TrimSuffix "/" $page.Permalink)) "name" $metaTitle "url" $page.Permalink "inLanguage" $inLang "isPartOf" (dict "@id" $websiteID) "mainEntity" (dict "@id" $personID) -}}
+{{- with $metaDesc -}}{{- $profile = merge $profile (dict "description" .) -}}{{- end -}}
+{{- if not $page.Lastmod.IsZero -}}{{- $profile = merge $profile (dict "dateModified" ($page.Lastmod.Format "2006-01-02T15:04:05Z07:00")) -}}{{- end -}}
+{{- $graph := slice $profile $person -}}
+{{- with $breadcrumb -}}{{- $graph = $graph | append . -}}{{- end -}}
+{{- $schema := dict "@context" "https://schema.org" "@graph" $graph -}}
+{{ $schema | jsonify | safeJS }}
+</script>
+  {{- else if not $page.IsPage }}
+<script type="application/ld+json">
+{{- $collection := dict "@type" "CollectionPage" "@id" (printf "%s#collection" (strings.TrimSuffix "/" $page.Permalink)) "name" $metaTitle "url" $page.Permalink "inLanguage" $inLang "isPartOf" (dict "@id" $websiteID) -}}
+{{- with $metaDesc -}}{{- $collection = merge $collection (dict "description" .) -}}{{- end -}}
+{{- $graph := slice -}}
+{{- if and (eq $page.Kind "term") (eq $page.Data.Plural "series") -}}
+  {{- $seriesID := printf "%s#series" (strings.TrimSuffix "/" $page.Permalink) -}}
+  {{- $parts := $page.Pages.ByDate -}}
+  {{- $hasPart := slice -}}
+  {{- range $i, $part := $parts -}}
+    {{- $partTitle := partial "topic-title.html" $part | markdownify | plainify | htmlUnescape | strings.TrimSpace -}}
+    {{- $hasPart = $hasPart | append (dict "@type" "BlogPosting" "position" (add $i 1) "name" $partTitle "url" $part.Permalink) -}}
+  {{- end -}}
+  {{- $seriesNode := dict "@type" "CreativeWorkSeries" "@id" $seriesID "name" $metaTitle "url" $page.Permalink "inLanguage" $inLang "author" (dict "@id" $personID) "numberOfItems" (len $parts) -}}
+  {{- with $metaDesc -}}{{- $seriesNode = merge $seriesNode (dict "description" .) -}}{{- end -}}
+  {{- if gt (len $hasPart) 0 -}}{{- $seriesNode = merge $seriesNode (dict "hasPart" $hasPart) -}}{{- end -}}
+  {{- $collection = merge $collection (dict "mainEntity" (dict "@id" $seriesID)) -}}
+  {{- $graph = slice $collection $seriesNode $person -}}
+{{- else -}}
+  {{- $listPages := $page.Pages -}}
+  {{- if eq (len $listPages) 0 -}}{{- $listPages = $page.RegularPages -}}{{- end -}}
+  {{- $items := slice -}}
+  {{- range $i, $item := first 50 $listPages -}}
+    {{- $itemTitle := partial "topic-title.html" $item | markdownify | plainify | htmlUnescape | strings.TrimSpace -}}
+    {{- if not $itemTitle -}}{{- $itemTitle = $item.Title | markdownify | plainify | htmlUnescape | strings.TrimSpace -}}{{- end -}}
+    {{- if and $itemTitle $item.Permalink -}}
+      {{- $items = $items | append (dict "@type" "ListItem" "position" (add $i 1) "name" $itemTitle "url" $item.Permalink) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if gt (len $items) 0 -}}
+    {{- $collection = merge $collection (dict "mainEntity" (dict "@type" "ItemList" "numberOfItems" (len $listPages) "itemListElement" $items)) -}}
+  {{- end -}}
+  {{- $graph = slice $collection $person -}}
+{{- end -}}
+{{- with $breadcrumb -}}{{- $graph = $graph | append . -}}{{- end -}}
+{{- $schema := dict "@context" "https://schema.org" "@graph" $graph -}}
+{{ $schema | jsonify | safeJS }}
+</script>
+  {{- else }}
+<script type="application/ld+json">
+{{- $webPage := dict "@type" "WebPage" "@id" (printf "%s#webpage" (strings.TrimSuffix "/" $page.Permalink)) "name" $metaTitle "url" $page.Permalink "inLanguage" $inLang "isPartOf" (dict "@id" $websiteID) -}}
+{{- with $metaDesc -}}{{- $webPage = merge $webPage (dict "description" .) -}}{{- end -}}
+{{- $graph := slice $webPage -}}
+{{- with $breadcrumb -}}{{- $graph = $graph | append . -}}{{- end -}}
+{{- $schema := dict "@context" "https://schema.org" "@graph" $graph -}}
+{{ $schema | jsonify | safeJS }}
+</script>
+  {{- end }}
+{{- end -}}

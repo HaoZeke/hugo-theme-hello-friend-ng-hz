@@ -1,0 +1,53 @@
+{{- /*
+  Highwire Press / Google Scholar citation_* meta tags for article pages.
+  Context: dict with "page", "title", "lang", "authorFullName", "authorByline".
+  Intentionally omits citation_journal_title so Zotero keeps blogPost classification via prism.genre="blogentry".
+  citation_doi is emitted alongside <link rel="cite-as"> in layouts/partials/head.html.
+*/ -}}
+{{- $page := .page -}}
+{{- $title := .title -}}
+{{- $lang := .lang -}}
+{{- $authorFullName := .authorFullName -}}
+{{- $authorByline := .authorByline -}}
+{{- $affiliations := partial "affiliations.html" $page -}}
+{{- $pubDate := cond (not $page.PublishDate.IsZero) $page.PublishDate $page.Date -}}
+{{- $keywords := slice -}}
+{{- with $page.Params.tags -}}
+  {{- range cond (reflect.IsSlice .) . (slice .) -}}
+    {{- $k := strings.TrimSpace (printf "%v" .) -}}
+    {{- if and $k (not (in $keywords $k)) -}}{{- $keywords = $keywords | append $k -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- with $page.Params.categories -}}
+  {{- range cond (reflect.IsSlice .) . (slice .) -}}
+    {{- $k := strings.TrimSpace (printf "%v" .) -}}
+    {{- if and $k (not (in $keywords $k)) -}}{{- $keywords = $keywords | append $k -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $pdfURL := partial "pdf-url.html" $page -}}
+<meta name="citation_title" content="{{ $title }}" />
+{{- range $author := partial "article-authors.html" $page }}
+<meta name="citation_author" content="{{ $author }}" />
+  {{- with partial "author-orcid.html" $author }}
+<meta name="citation_author_orcid" content="{{ strings.TrimPrefix "https://orcid.org/" . }}" />
+  {{- end }}
+  {{- if or (and $authorByline (eq $author $authorByline)) (and $authorFullName (eq $author $authorFullName)) }}
+    {{- range $affiliations }}
+<meta name="citation_author_institution" content="{{ .name }}" />
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- if not $pubDate.IsZero }}
+<meta name="citation_publication_date" content="{{ $pubDate.Format "2006/01/02" }}" />
+<meta name="citation_online_date" content="{{ $pubDate.Format "2006/01/02" }}" />
+{{- end }}
+{{- with $lang }}
+<meta name="citation_language" content="{{ . }}" />
+{{- end }}
+<meta name="citation_public_url" content="{{ $page.Permalink }}" />
+{{- if gt (len $keywords) 0 }}
+<meta name="citation_keywords" content="{{ delimit $keywords "; " }}" />
+{{- end }}
+{{- with $pdfURL }}
+<meta name="citation_pdf_url" content="{{ . }}" />
+{{- end }}

@@ -1,5 +1,8 @@
 {{- with .Get "src" -}}
-  {{- $fp := $.Get "fetchpriority" | default "" -}}
+  {{- $explicitFP := $.Get "fetchpriority" | default "" -}}
+  {{- $explicitLoading := $.Get "loading" | default "" -}}
+  {{- $lcpFP := partial "lcp-image-hint.html" (dict "Page" $.Page "kind" "shortcode" "loading" $explicitLoading "fetchpriority" $explicitFP) -}}
+  {{- $fp := or $explicitFP $lcpFP -}}
   {{- $defaultLoading := cond (eq (lower $fp) "high") "eager" "lazy" -}}
   {{- partial "responsive-image.html" (dict
     "Page" $.Page
@@ -9,7 +12,7 @@
     "class" ($.Get "position" | default "left")
     "width" ($.Get "width")
     "height" ($.Get "height")
-    "loading" ($.Get "loading" | default $defaultLoading)
+    "loading" ($explicitLoading | default $defaultLoading)
     "decoding" ($.Get "decoding" | default "async")
     "fetchpriority" $fp
     "sizes" ($.Get "sizes")

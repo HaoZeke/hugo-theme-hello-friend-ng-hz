@@ -1,0 +1,67 @@
+{{- /*
+  Opt-in LCP fetchpriority="high" hint for the first non-decorative inline article image on posts
+  without a frontmatter cover (enabled via [params.responsiveImages] lcpFirstImage = true).
+  Tracks the first non-decorative image slot per page with Page.Store so at most one image inside
+  <main> receives fetchpriority="high", and an explicit override on the first image does not shift
+  priority down to later images.
+  Context: dict with "Page", "loading", "fetchpriority", "attrs".
+  Returns "high" when this image claims the LCP hint, or "".
+*/ -}}
+{{- $result := "" -}}
+{{- $page := index . "Page" -}}
+{{- $enabled := false -}}
+{{- $falsy := slice "false" "0" "no" "off" "" -}}
+{{- with site.Params.responsiveImages -}}
+  {{- if reflect.IsMap . -}}
+    {{- $hasKey := or (isset . "lcpfirstimage") (isset . "lcpFirstImage") -}}
+    {{- if $hasKey -}}
+      {{- $v := index . "lcpfirstimage" -}}
+      {{- if not (isset . "lcpfirstimage") -}}{{- $v = index . "lcpFirstImage" -}}{{- end -}}
+      {{- $enabled = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if and $enabled $page $page.IsPage -}}
+  {{- $contentSections := partial "content-sections.html" $page -}}
+  {{- $hasCover := false -}}
+  {{- with $page.Params.cover -}}
+    {{- if and (not (reflect.IsMap .)) (not (reflect.IsSlice .)) -}}
+      {{- $hasCover = ne (strings.TrimSpace (printf "%v" .)) "" -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and (in $contentSections $page.Section) (not $hasCover) (not ($page.Store.Get "lcpInlineImageClaimed")) -}}
+    {{- $kind := lower (strings.TrimSpace (printf "%v" (index . "kind" | default ""))) -}}
+    {{- $allowed := true -}}
+    {{- if $kind -}}
+      {{- $raw := replaceRE "(?ms)^[ \t]*```[^\n]*\n.*?^[ \t]*```[ \t]*$" "" $page.RawContent -}}
+      {{- $first := findRE `(?s)(?:\{\{[<%]-?\s*(?:figure|image)\b|!\[[^\]]*\][(\[])` $raw 1 -}}
+      {{- if gt (len $first) 0 -}}
+        {{- $firstKind := cond (hasPrefix (index $first 0) "{{") "shortcode" "markdown" -}}
+        {{- $allowed = eq $kind $firstKind -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if $allowed -}}
+      {{- $attrs := index . "attrs" -}}
+      {{- $explicitLoading := strings.TrimSpace (printf "%v" (index . "loading" | default "")) -}}
+      {{- $explicitFP := strings.TrimSpace (printf "%v" (index . "fetchpriority" | default "")) -}}
+      {{- $isDecorative := false -}}
+      {{- if reflect.IsMap $attrs -}}
+        {{- range $k, $v := $attrs -}}
+          {{- $lk := lower (printf "%v" $k) -}}
+          {{- $sv := lower (strings.TrimSpace (printf "%v" $v)) -}}
+          {{- if and (eq $lk "loading") $sv -}}{{- $explicitLoading = $sv -}}{{- end -}}
+          {{- if and (eq $lk "fetchpriority") $sv -}}{{- $explicitFP = $sv -}}{{- end -}}
+          {{- if and (eq $lk "role") (in (slice "presentation" "none") $sv) -}}{{- $isDecorative = true -}}{{- end -}}
+          {{- if and (eq $lk "aria-hidden") (eq $sv "true") -}}{{- $isDecorative = true -}}{{- end -}}
+        {{- end -}}
+      {{- end -}}
+      {{- if not $isDecorative -}}
+        {{- $page.Store.Set "lcpInlineImageClaimed" true -}}
+        {{- if and (not $explicitLoading) (not $explicitFP) -}}
+          {{- $result = "high" -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $result -}}

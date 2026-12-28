@@ -1,0 +1,165 @@
+{{- $pctx := . }}
+{{- if .IsHome }}{{ $pctx = .Site }}{{ end }}
+{{- $pages := slice }}
+{{- if or $.IsHome $.IsSection }}
+{{- $pages = $pctx.RegularPages }}
+{{- else }}
+{{- $pages = $pctx.Pages }}
+{{- end }}
+{{- if $.IsHome }}
+{{- $sections := partial "content-sections.html" . }}
+{{- $filtered := where $pages "Section" "in" $sections }}
+{{- if gt (len $filtered) 0 }}
+{{- $pages = $filtered }}
+{{- end }}
+{{- end }}
+{{- $sortMode := lower (strings.TrimSpace (printf "%v" (.Param "rss.sort" | default ""))) }}
+{{- $fullText := not (in (slice "false" "0" "no" "off" "") (lower (strings.TrimSpace (printf "%v" (.Param "rss.fullText"))))) }}
+{{- $fullTextItems := int (.Param "rss.fullTextItems" | default 0) }}
+{{- if or (eq $sortMode "lastmod") (eq $sortMode "bylastmod") }}
+{{- $pages = sort $pages "Lastmod" "desc" }}
+{{- else if or (eq $sortMode "date") (eq $sortMode "bydate") }}
+{{- $pages = sort $pages "Date" "desc" }}
+{{- else }}
+{{- $pages = sort $pages "PublishDate" "desc" }}
+{{- end }}
+{{- $limit := .Site.Config.Services.RSS.Limit }}
+{{- if ge $limit 1 }}
+{{- $pages = $pages | first $limit }}
+{{- end }}
+{{- $origin := strings.TrimSuffix "/" site.BaseURL }}
+{{- with try (urls.Parse site.BaseURL) }}
+  {{- if and (not .Err) .Value.Scheme .Value.Host }}
+    {{- $origin = printf "%s://%s" .Value.Scheme .Value.Host }}
+  {{- end }}
+{{- end }}
+{{- $lang := (partial "language.html" site.Language).locale }}
+{{- $license := partial "license.html" . }}
+{{- $siteLicense := partial "license.html" site.Home }}
+{{- $feedUpdated := time.AsTime "1970-01-01T00:00:00Z" }}
+{{- if gt (len $pages) 0 }}
+  {{- $latest := index (sort $pages "Lastmod" "desc") 0 }}
+  {{- $cand := $latest.Lastmod }}
+  {{- if $cand.IsZero }}{{- $cand = cond (not $latest.PublishDate.IsZero) $latest.PublishDate $latest.Date -}}{{- end }}
+  {{- if not $cand.IsZero }}{{- $feedUpdated = $cand -}}{{- end }}
+{{- else if not site.Lastmod.IsZero }}
+  {{- $feedUpdated = site.Lastmod }}
+{{- end }}
+{{- $feedAuthorName := site.Title }}
+{{- $feedAuthorURI := site.Home.Permalink }}
+{{- with or site.Params.author site.Params.Author }}
+  {{- if reflect.IsMap . }}
+    {{- with or (index . "byline") (index . "Byline") (index . "name") (index . "Name") }}
+      {{- $feedAuthorName = strings.TrimSpace (printf "%v" .) }}
+    {{- end }}
+    {{- with partial "author-orcid.html" $feedAuthorName }}
+      {{- $feedAuthorURI = . }}
+    {{- end }}
+  {{- else if not (reflect.IsSlice .) }}
+    {{- $feedAuthorName = strings.TrimSpace (printf "%v" .) }}
+    {{- with partial "author-orcid.html" $feedAuthorName }}
+      {{- $feedAuthorURI = . }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- printf "<?xml version=\"1.0\" encoding=\"utf-8\"?>" | safeHTML }}
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="{{ $lang }}">
+  <title>{{ partial "feed-title.html" . | transform.XMLEscape | safeHTML }}</title>
+  {{- with partial "feed-description.html" . }}
+  <subtitle>{{ . | transform.XMLEscape | safeHTML }}</subtitle>
+  {{- end }}
+  <id>{{ .Permalink | transform.XMLEscape | safeHTML }}</id>
+  <updated>{{ $feedUpdated.Format "2006-01-02T15:04:05Z07:00" }}</updated>
+  <link rel="alternate" type="text/html" href="{{ .Permalink | transform.XMLEscape | safeHTML }}"/>
+  {{- with .OutputFormats.Get "Atom" }}
+  <link rel="self" type="application/atom+xml" href="{{ .Permalink | transform.XMLEscape | safeHTML }}"/>
+  {{- end }}
+  {{- with site.Params.webSubHub }}
+  <link rel="hub" href="{{ . | transform.XMLEscape | safeHTML }}"/>
+  {{- end }}
+  {{- with $license }}
+    {{- with .url }}
+  <link rel="license" href="{{ . | transform.XMLEscape | safeHTML }}"/>
+    {{- end }}
+  {{- end }}
+  <generator uri="https://gohugo.io/">Hugo</generator>
+  {{- with .Site.Copyright }}
+  <rights>{{ . | plainify | replaceRE `[\x00-\x08\x0B\x0C\x0E-\x1F]` "" | transform.XMLEscape | safeHTML }}</rights>
+  {{- else with $license }}
+  <rights>{{ .name | transform.XMLEscape | safeHTML }}</rights>
+  {{- end }}
+  <author>
+    <name>{{ $feedAuthorName | replaceRE `[\x00-\x08\x0B\x0C\x0E-\x1F]` "" | transform.XMLEscape | safeHTML }}</name>
+    {{- with $feedAuthorURI }}
+    <uri>{{ . | transform.XMLEscape | safeHTML }}</uri>
+    {{- end }}
+  </author>
+  {{- range $index, $_ := $pages }}
+    {{- $pub := cond (not .PublishDate.IsZero) .PublishDate .Date }}
+    {{- $upd := cond (not .Lastmod.IsZero) .Lastmod $pub }}
+    {{- if $upd.IsZero }}{{- $upd = $feedUpdated -}}{{- end }}
+    {{- $customGuid := strings.TrimSpace (printf "%v" (.Params.guid | default "")) }}
+    {{- $entryID := .Permalink }}
+    {{- if and $customGuid (findRE `^[a-zA-Z][a-zA-Z0-9+.-]*:` $customGuid 1) }}
+      {{- $entryID = $customGuid }}
+    {{- end }}
+  <entry xml:base="{{ .Permalink | transform.XMLEscape | safeHTML }}">
+    <title>{{ .Title | replaceRE `[\x00-\x08\x0B\x0C\x0E-\x1F]` "" | transform.XMLEscape | safeHTML }}</title>
+    <id>{{ $entryID | replaceRE `[\x00-\x08\x0B\x0C\x0E-\x1F]` "" | transform.XMLEscape | safeHTML }}</id>
+    <link rel="alternate" type="text/html" href="{{ .Permalink | transform.XMLEscape | safeHTML }}"/>
+    {{- if not $pub.IsZero }}
+    <published>{{ $pub.Format "2006-01-02T15:04:05Z07:00" }}</published>
+    {{- end }}
+    <updated>{{ $upd.Format "2006-01-02T15:04:05Z07:00" }}</updated>
+    {{- range partial "article-authors.html" . }}
+    <author>
+      <name>{{ . | replaceRE `[\x00-\x08\x0B\x0C\x0E-\x1F]` "" | transform.XMLEscape | safeHTML }}</name>
+      {{- with partial "author-orcid.html" . }}
+      <uri>{{ . | transform.XMLEscape | safeHTML }}</uri>
+      {{- end }}
+    </author>
+    {{- end }}
+    {{- with partial "license.html" . }}
+      {{- if ne . $siteLicense }}
+    <rights>{{ .name | transform.XMLEscape | safeHTML }}{{ with .url }}, {{ . | transform.XMLEscape | safeHTML }}{{ end }}</rights>
+      {{- end }}
+    {{- end }}
+    {{- $cats := slice }}
+    {{- with .Params.categories }}
+      {{- range cond (reflect.IsSlice .) . (slice .) }}
+        {{- $c := strings.TrimSpace (printf "%v" .) }}
+        {{- if and $c (not (in $cats $c)) }}{{- $cats = $cats | append $c -}}{{- end }}
+      {{- end }}
+    {{- end }}
+    {{- with .Params.tags }}
+      {{- range cond (reflect.IsSlice .) . (slice .) }}
+        {{- $c := strings.TrimSpace (printf "%v" .) }}
+        {{- if and $c (not (in $cats $c)) }}{{- $cats = $cats | append $c -}}{{- end }}
+      {{- end }}
+    {{- end }}
+    {{- with .Params.series }}
+      {{- range cond (reflect.IsSlice .) . (slice .) }}
+        {{- $c := strings.TrimSpace (printf "%v" .) }}
+        {{- if and $c (not (in $cats $c)) }}{{- $cats = $cats | append $c -}}{{- end }}
+      {{- end }}
+    {{- end }}
+    {{- range $cats }}
+    <category term="{{ . | replaceRE `[\x00-\x08\x0B\x0C\x0E-\x1F]` "" | transform.XMLEscape | safeHTML }}"/>
+    {{- end }}
+    {{- $about := "" }}
+    {{- with .Description }}
+      {{- $about = partial "plain-text.html" (dict "html" . "length" 500 "lead" true) | transform.HTMLEscape }}
+    {{- else }}
+      {{- $about = partialCached "feed-abs-html.html" (dict "html" .Summary "page" . "origin" $origin) .Permalink "atom" "summary" }}
+    {{- end }}
+    {{- with $about }}
+    <summary type="html">{{ . | transform.XMLEscape | safeHTML }}</summary>
+    {{- end }}
+    {{- if and $fullText (or (lt $fullTextItems 1) (lt $index $fullTextItems)) }}
+      {{- $html := partialCached "feed-abs-html.html" (dict "html" .Content "page" . "origin" $origin) .Permalink "atom" "text" }}
+      {{- $html = replace $html "]]>" "]]]]><![CDATA[>" }}
+    <content type="html">{{ printf "<![CDATA[%s]]>" $html | safeHTML }}</content>
+    {{- end }}
+  </entry>
+  {{- end }}
+</feed>
