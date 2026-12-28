@@ -95,8 +95,8 @@ export function isShareHash(hash: string): boolean {
 }
 
 /** Encodes selected words of a chapter into a fragment value ("quote=...") without needing async streams. */
-export function encodeQuoteHash(chapterText: string, part: Part): string {
-  const spot = lettersIn(chapterText).spotAt(part);
+export function encodeQuoteHash(chapterText: string, part: Part, letters: Letters = lettersIn(chapterText)): string {
+  const spot = letters.spotAt(part);
   if (!spot.words) return "";
   const before = takeEnd(spot.before, QUOTE_CONTEXT);
   const after = takeStart(spot.after, QUOTE_CONTEXT);

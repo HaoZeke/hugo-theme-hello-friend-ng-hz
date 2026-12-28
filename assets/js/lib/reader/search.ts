@@ -15,6 +15,11 @@ const SAME_SIGNS = ["'‘’ʼ", '"“”„«»', "-‐‑–—"];
 const BEFORE = 60;
 const AFTER = 90;
 
+/** Whether the query is long enough to search for. */
+export function hasSearchPattern(query: string): boolean {
+  return patternOf(query) !== null;
+}
+
 /** Every match in the texts of the chapters, in the order of the book. */
 export function findInBook(texts: readonly string[], query: string): Match[] {
   const pattern = patternOf(query);

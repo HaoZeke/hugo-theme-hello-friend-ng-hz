@@ -364,6 +364,68 @@ test("the search marks its matches in the text, and leads from one to the next",
   assert.equal(await tab.run(() => CSS.highlights.get("reader-match")?.size), 0);
 });
 
+test("the shelf searches across all books, loads nothing on the first letter, and opens a match at its words", async (t) => {
+  const [book] = books;
+  if (!book) return skip(t, "book to read");
+  const probe = await openTab(t);
+  await openBook(probe, book.name);
+  const word = await probe.run(findCommonWord);
+
+  const tab = await openTab(t);
+  await tab.go("/read/");
+  await tab.until(() => document.querySelector("[data-reader-shelf-search]")?.checkVisibility() ?? false);
+  const epubRequests = (): string[] => tab.requests.filter((address) => address.includes(".epub"));
+  assert.deepEqual(epubRequests(), [], "shelf load fetches no book");
+
+  await tab.click("[data-reader-shelf-query]");
+  await tab.type(word.slice(0, 1));
+  await pause(300);
+  assert.deepEqual(epubRequests(), [], "first letter fetches no book");
+  assert.equal(await tab.run(() => document.querySelector<HTMLElement>("[data-reader-shelf-results]")?.hidden), true);
+
+  await tab.type(word.slice(1));
+  await tab.until(() => document.querySelector(".reader-shelf__match") !== null);
+  await tab.until(
+    () => document.querySelector<HTMLElement>("[data-reader-shelf-search]")?.dataset.searchState === "done",
+  );
+  const summary = await tab.run(() => ({
+    groups: document.querySelectorAll(".reader-shelf__book-group").length,
+    marks: [...document.querySelectorAll(".reader-shelf__match mark")].map((m) => (m.textContent ?? "").toLowerCase()),
+    snippets: [...document.querySelectorAll(".reader-shelf__match-snippet")].map((s) => (s.textContent ?? "").trim()),
+    firstHref: document.querySelector<HTMLAnchorElement>(".reader-shelf__match")?.getAttribute("href") ?? "",
+  }));
+  assert.ok(summary.groups >= 1);
+  assert.ok(summary.marks.length >= 1);
+  assert.deepEqual(summary.marks.filter((mark) => mark !== word), []);
+  assert.ok(summary.snippets.every((snippet) => snippet.length >= word.length));
+  assert.match(summary.firstHref, /\?book=[^&]+&chapter=[^#]+#quote=/);
+
+  // Caching: clearing and re-typing the same word loads zero additional EPUB files.
+  const fetchedAfterFirst = epubRequests().length;
+  await tab.click("[data-reader-shelf-clear]");
+  await tab.until(() => document.querySelector<HTMLElement>("[data-reader-shelf-results]")?.hidden === true);
+  await tab.type(word);
+  await tab.until(() => document.querySelector(".reader-shelf__match") !== null);
+  await tab.until(
+    () => document.querySelector<HTMLElement>("[data-reader-shelf-search]")?.dataset.searchState === "done",
+  );
+  assert.equal(epubRequests().length, fetchedAfterFirst, "cached books are reused without refetching");
+
+  // Following a match opens the book at that exact passage and highlights it in view.
+  await tab.click(".reader-shelf__match");
+  await waitForBook(tab);
+  await tab.until(() => (CSS.highlights.get("reader-linked")?.size ?? 0) > 0);
+  const linked = await tab.run(() => {
+    const [range] = [...(CSS.highlights.get("reader-linked") ?? [])];
+    return {
+      text: range ? String(range).toLowerCase() : "",
+      inView: range instanceof Range && window.isInView(range),
+    };
+  });
+  assert.equal(linked.text, word);
+  assert.equal(linked.inView, true);
+});
+
 /** The first words of a cell that a table hides because it is too wide for the page, or nothing. */
 const findHiddenWords = (): string => {
   const cells = document.querySelectorAll<HTMLElement>("[data-reader-text] :is(td, th):last-child");

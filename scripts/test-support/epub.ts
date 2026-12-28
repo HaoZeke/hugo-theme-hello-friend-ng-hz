@@ -7,7 +7,7 @@ export const SIZE_FOLLOWS = 0b1000;
 
 /** An archive with these files, in their order. */
 export function zip(
-  files: Record<string, string>,
+  files: Record<string, string | Uint8Array>,
   { flags = 0, method = 8, comment = "" } = {},
 ): Uint8Array<ArrayBuffer> {
   const parts: Buffer[] = [];

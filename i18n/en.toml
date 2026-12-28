@@ -382,6 +382,15 @@ other = "Search this book"
 [readerCloseSearch]
 other = "Close the search"
 
+[readerShelfSearch]
+other = "Search all books"
+
+[readerShelfSearchPlaceholder]
+other = "Search the text of all books…"
+
+[readerClearSearch]
+other = "Clear"
+
 [readerPlace]
 other = "Place in the book"
 
