@@ -2,7 +2,7 @@
 // keeps all follow the reader.
 
 import { colorBrowser } from "../color-theme.ts";
-import { byId, isPlainClick } from "../dom.ts";
+import { byId, isPlainClick, takesLetters } from "../dom.ts";
 import { t, tn } from "../i18n.ts";
 import { leavePopover } from "../popover.ts";
 import { updateFormulas } from "../scroll-regions.ts";
@@ -32,7 +32,7 @@ import {
 } from "./share.ts";
 import { mountSpeaking } from "./speaking.ts";
 import { type Goal, mountStage, type OpenChapter } from "./stage.ts";
-import { blockAt, blockHere, focusOn, standAt } from "./standing.ts";
+import { blockAt, blockHere, focusOn, leaveHere, standAt } from "./standing.ts";
 import { elementIn, readText } from "./text.ts";
 
 /** The place is kept when the reader has stayed at it for so long, in milliseconds. */
@@ -147,9 +147,32 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
   let found: Point | undefined;
   /** True while performing a non-reading jump (restore, TOC, search, slider, link, Back/Forward). */
   let isJumping = false;
+  /**
+   * Whether the reader is using a finger rather than a keyboard or mouse. Starts false like pagedFlow so keyboard,
+   * screen-reader, and touch-capable desktop contexts keep initial standing focus until an actual touch occurs. On iOS
+   * Safari, focusing a non-editable block with tabindex="-1" suppresses native long-press selection handles inside it.
+   */
+  let isTouch = false;
   /** Last paged position seen by onMove so same-page reflows do not count as page turns. */
   let lastPagedSpot: { chapter: number; page: number } | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
+
+  window.addEventListener(
+    "pointerdown",
+    ({ pointerType }) => {
+      isTouch = pointerType === "touch";
+      if (isTouch) leaveHere(frame);
+    },
+    { capture: true },
+  );
+  window.addEventListener(
+    "keydown",
+    ({ key, target }) => {
+      if (takesLetters(target) && key !== "Escape" && key !== "Tab") return;
+      isTouch = false;
+    },
+    { capture: true },
+  );
 
   function onOpen(chapter: OpenChapter): void {
     const title = chapters[chapter.index]?.title ?? "";
@@ -290,7 +313,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
   function arrive(isNew: boolean, parts: HTMLElement[]): void {
     const { activeElement } = document;
     const isFree = activeElement === document.body || parts.some((part) => part.contains(activeElement));
-    const block = isFree ? blockHere(stage.chapter(), stage.flow()) : undefined;
+    const block = !isTouch && isFree ? blockHere(stage.chapter(), stage.flow()) : undefined;
     if (block) standAt(block);
     const page = stage.flow().page();
     const title = isNew && chapters[stage.chapter().index]?.title;
@@ -307,7 +330,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
     const isUncovered = panels.uncover();
     travel(() => (isJump ? jump : go)(chapter, from));
     found = { chapter, from };
-    if (isUncovered) standAt(blockAt(stage.chapter().text, from) ?? box);
+    if (isUncovered && !isTouch) standAt(blockAt(stage.chapter().text, from) ?? box);
   }
 
   /**
@@ -315,6 +338,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
    * unless he has turned the page since. None when he was not in the text, or at a link that can have the focus again.
    */
   function blockWithoutPanel(before: HTMLElement | undefined): HTMLElement | undefined {
+    if (isTouch) return undefined;
     const chapter = stage.chapter();
     const { index, text } = chapter;
     const flow = stage.flow();
@@ -357,7 +381,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
     panels.uncover();
     jump(chapter, address.id ? { id: address.id } : "start", address.id);
     const { article } = stage.chapter();
-    focusOn(elementIn(article, address.id) ?? article.querySelector("h1") ?? box);
+    if (!isTouch) focusOn(elementIn(article, address.id) ?? article.querySelector("h1") ?? box);
   }
 
   function chapterCalled(wanted: string): number {
@@ -379,7 +403,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
       if (linked) {
         go(linked.chapter, linked.from, id);
         marking.showLinked(linked);
-        standAt(blockAt(stage.chapter().text, linked.from) ?? box);
+        if (!isTouch) standAt(blockAt(stage.chapter().text, linked.from) ?? box);
         announce(status, t("readerLinkedPassageShown", "Linked passage shown"));
         return true;
       }

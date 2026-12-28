@@ -563,8 +563,16 @@ async function findVisibleFootnote(device: MobileDevice): Promise<Box | null> {
 async function openOptionsPopover(device: MobileDevice, cal: Calibration): Promise<Box | null> {
   const already = await getBox(device, "#reader-options:popover-open");
   if (already) return already;
-  await tapSelector(device, cal, '[popovertarget="reader-options"]');
-  return (await waitFor(() => getBox(device, "#reader-options:popover-open"), 4000, 100)) ?? null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (attempt > 0) {
+      await device.prepareForTouch?.();
+      await sleep(300);
+    }
+    await tapSelector(device, cal, '[popovertarget="reader-options"]');
+    const opened = await waitFor(() => getBox(device, "#reader-options:popover-open"), attempt === 0 ? 2500 : 3000, 100);
+    if (opened) return opened;
+  }
+  return null;
 }
 
 async function closeOptionsPopover(device: MobileDevice, cal: Calibration): Promise<void> {
@@ -857,6 +865,16 @@ export async function runMobileProtocol(
     }
 
     const lpCenter = centerOf(firstWord.box);
+    const selectionContext = await device.eval(({ x, y }: ScreenPoint) => {
+      const hit = document.elementFromPoint(x, y)?.closest("p, li, dd, h1, h2, h3, blockquote");
+      const active = document.activeElement;
+      return {
+        activeTag: active?.localName ?? null,
+        targetBlockTag: hit?.localName ?? null,
+        targetBlockTabIndex: hit?.getAttribute("tabindex") ?? null,
+        targetBlockHere: hit?.hasAttribute("data-reader-here") ?? false,
+      };
+    }, lpCenter);
     let initial = { text: "", rects: [] as Box[], markerBox: null as Box | null };
     for (const holdMs of [850, 1100]) {
       await device.nativeLongPress(toNative(cal!, lpCenter.x, lpCenter.y), holdMs);
@@ -952,6 +970,7 @@ export async function runMobileProtocol(
     step.metrics = {
       targetWord: firstWord.word,
       targetEndWord: targetEndWord.word,
+      selectionContext,
       pageBeforeDrag: pageBeforeDrag.page,
       pageAfterDrag: pageAfterDrag.page,
       initialText: initial.text,
