@@ -4,6 +4,7 @@ import { mountImages } from "../article-images.ts";
 import { mountCopyButtons } from "../copy-buttons.ts";
 import { append } from "../dom.ts";
 import { mountFootnotes } from "../footnotes.ts";
+import { t } from "../i18n.ts";
 import { imageViewer } from "../image-viewer.ts";
 import { writeAddress } from "./address.ts";
 import type { Book } from "./book.ts";
@@ -103,9 +104,9 @@ export function mountStage(
   const addNext = (index: number): HTMLElement => {
     const next = book.chapters[index];
     const line = next
-      ? append(box, "p", "reader__next", "Next chapter: ")
-      : append(box, "p", "reader__last", "This is the end of the book. ");
-    const link = append(line, "a", "", next?.title ?? "All books");
+      ? append(box, "p", "reader__next", `${t("readerNextChapterPrefix", "Next chapter:")} `)
+      : append(box, "p", "reader__last", `${t("readerEndOfBookPrefix", "This is the end of the book.")} `);
+    const link = append(line, "a", "", next?.title ?? t("readerBooks", "All books"));
     link.href = next ? writeAddress({ book: name, chapter: next.name, id: "" }) : location.pathname;
     return line;
   };

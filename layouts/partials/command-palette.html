@@ -102,18 +102,18 @@
         inputmode="search"
         enterkeyhint="go"
       />
-      <button type="button" class="command-palette__close" data-dialog-close><kbd>Esc</kbd> <span class="screen-reader-text">Close search</span></button>
+      <button type="button" class="command-palette__close" data-dialog-close><kbd>Esc</kbd> <span class="screen-reader-text">{{ i18n "closeSearch" | default "Close search" }}</span></button>
     </div>
     <p id="command-palette-status" class="command-palette__status" role="status" aria-live="polite"></p>
-    <ul id="command-palette-results" class="command-palette__results" role="listbox" aria-label="Search results"></ul>
+    <ul id="command-palette-results" class="command-palette__results" role="listbox" aria-label="{{ i18n "searchResults" | default "Search results" }}"></ul>
     <div class="command-palette__footer">
       <span class="command-palette__hints">
-        <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
-        <span><kbd>↵</kbd> open</span>
-        <span><kbd>#</kbd> headings</span>
-        <span><kbd>Esc</kbd> close</span>
+        <span><kbd>↑</kbd><kbd>↓</kbd> {{ i18n "commandPaletteNavigate" | default "navigate" }}</span>
+        <span><kbd>↵</kbd> {{ i18n "commandPaletteOpen" | default "open" }}</span>
+        <span><kbd>#</kbd> {{ i18n "commandPaletteHeadings" | default "headings" }}</span>
+        <span><kbd>Esc</kbd> {{ i18n "commandPaletteClose" | default "close" }}</span>
       </span>
-      <a class="command-palette__full-search" href="{{ "search/" | relLangURL }}">Full search</a>
+      <a class="command-palette__full-search" href="{{ "search/" | relLangURL }}">{{ i18n "fullSearch" | default "Full search" }}</a>
     </div>
   </div>
 </dialog>

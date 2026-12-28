@@ -41,13 +41,13 @@
 {{- /* The page of a series can have a date of its own, but its latest post is what counts. */ -}}
 {{- if $series }}{{ $prepared = sort $prepared "updated" "desc" }}{{ end -}}
 {{- $pluralRaw := lower (strings.TrimSpace (.Data.Plural | default "collections")) -}}
-{{- $pluralNoun := "collections" -}}
+{{- $pluralNoun := i18n "pluralCollections" | default "collections" -}}
 {{- if eq $pluralRaw "series" -}}
-  {{- $pluralNoun = "series" -}}
+  {{- $pluralNoun = i18n "pluralSeries" | default "series" -}}
 {{- else if eq $pluralRaw "categories" -}}
-  {{- $pluralNoun = "categories" -}}
+  {{- $pluralNoun = i18n "pluralCategories" | default "categories" -}}
 {{- else if or (eq $pluralRaw "author") (eq $pluralRaw "authors") -}}
-  {{- $pluralNoun = "authors" -}}
+  {{- $pluralNoun = i18n "pluralAuthors" | default "authors" -}}
 {{- end -}}
 <main class="posts" id="main-content" tabindex="-1" data-collections-root>
   {{- $reader := cond $hasBooks (partialCached "reader-page.html" . (partial "language.html" site.Language).name) false }}
@@ -68,16 +68,16 @@
       <label class="collection-controls__label" for="collection-sort">Sort</label>
       <select id="collection-sort" data-collections-sort aria-controls="collection-list">
         {{- if $series }}
-        <option value="recent" selected>Latest updated</option>
-        <option value="entries">Most entries</option>
+        <option value="recent" selected>{{ i18n "sortLatestUpdated" | default "Latest updated" }}</option>
+        <option value="entries">{{ i18n "sortMostEntries" | default "Most entries" }}</option>
         {{- if $hasMinutes }}
-        <option value="reading">Longest read</option>
+        <option value="reading">{{ i18n "sortLongestRead" | default "Longest read" }}</option>
         {{- end }}
         <option value="alpha">A–Z</option>
         {{- else }}
         <option value="alpha" selected>A–Z</option>
-        <option value="entries">Most entries</option>
-        <option value="recent">Latest updated</option>
+        <option value="entries">{{ i18n "sortMostEntries" | default "Most entries" }}</option>
+        <option value="recent">{{ i18n "sortLatestUpdated" | default "Latest updated" }}</option>
         {{- end }}
       </select>
     </div>

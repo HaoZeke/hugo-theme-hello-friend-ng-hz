@@ -17,6 +17,7 @@
     "test": "node --test scripts/*.test.ts",
     "test:browser": "node --test --test-timeout=360000 scripts/browser/*.test.ts",
     "test:html": "vnu --errors-only --skip-non-html --filterpattern \".*@view-transition.*\"",
+    "test:i18n": "node --test scripts/built-site/i18n.test.ts",
     "test:packed-files": "node --test scripts/built-site/packed-files.test.ts",
     "typecheck": "tsc -p . && tsc -p scripts"
   },

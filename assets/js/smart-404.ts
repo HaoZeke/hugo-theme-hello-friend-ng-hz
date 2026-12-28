@@ -1,6 +1,7 @@
 // The page for addresses that do not exist: suggests the pages that the reader may have meant.
 
 import { append, byId } from "./lib/dom.ts";
+import { tn } from "./lib/i18n.ts";
 import { openSearchIndex } from "./lib/search-index.ts";
 import type { SearchPage } from "./lib/search-page.ts";
 import { sameOriginUrl } from "./lib/urls.ts";
@@ -38,7 +39,10 @@ async function suggest(section: HTMLElement, list: HTMLElement): Promise<void> {
   section.hidden = false;
   const status = byId("not-found-suggestions-status");
   if (status) {
-    status.textContent = pages.length === 1 ? "Found 1 suggested page" : `Found ${pages.length} suggested pages`;
+    status.textContent = tn("suggestedPageCount", pages.length, {
+      one: "Found 1 suggested page",
+      other: "Found {count} suggested pages",
+    });
   }
 }
 

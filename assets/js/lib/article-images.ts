@@ -3,6 +3,7 @@
 
 import { isPlainClick, isPlainKey } from "./dom.ts";
 import { fullImage } from "./full-image.ts";
+import { t } from "./i18n.ts";
 import type { OpenViewer, ViewedImage } from "./image-viewer.ts";
 import { collapse } from "./text.ts";
 import { webUrl } from "./urls.ts";
@@ -59,7 +60,10 @@ function leadsToImage(link: HTMLAnchorElement, img: HTMLImageElement): boolean {
 function makeButton(img: HTMLImageElement, name: string): void {
   img.tabIndex = 0;
   img.setAttribute("role", "button");
-  img.setAttribute("aria-label", name ? `Enlarge image: ${name}` : "Enlarge image");
+  img.setAttribute(
+    "aria-label",
+    name ? t("imageEnlargeNamed", "Enlarge image: {name}", { name }) : t("imageEnlarge", "Enlarge image"),
+  );
 
   // As on any button, Enter works when it goes down, and Space when it comes up.
   img.addEventListener("keydown", (event) => {

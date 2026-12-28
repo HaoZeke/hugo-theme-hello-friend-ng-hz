@@ -1,5 +1,7 @@
 // What the search page asks a search backend for, and what it gets back.
 
+import { t } from "./i18n.ts";
+
 /** How many results there are before the reader asks for more. */
 export const FIRST_BATCH = 30;
 
@@ -58,5 +60,7 @@ export type BackendFactory = (settings: DOMStringMap) => SearchBackend;
 
 /** The line under a title, for example "posts · Dec 21, 2026 · 4 min". */
 export function metaLine({ section, date, readingTime }: SearchResult): string {
-  return [section, date, readingTime ? `${readingTime} min` : ""].filter(Boolean).join(" · ");
+  return [section, date, readingTime ? t("searchReadingMinutes", "{minutes} min", { minutes: readingTime }) : ""]
+    .filter(Boolean)
+    .join(" · ");
 }

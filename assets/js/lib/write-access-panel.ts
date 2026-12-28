@@ -3,6 +3,7 @@
 
 import { append, onReturn } from "./dom.ts";
 import { mountFilterField } from "./filter-field.ts";
+import { pageLanguage, t, tn } from "./i18n.ts";
 import { once, withTimeout } from "./once.ts";
 import { describeList } from "./sorted-list.ts";
 import { listStatus } from "./status.ts";
@@ -31,7 +32,7 @@ function mountHighlights(section: HTMLElement): ShowForge | undefined {
   const list = section.querySelector<HTMLElement>("[data-wa-notables]");
   if (!list) return undefined;
   const rows = [...list.querySelectorAll<HTMLElement>("[data-forge]")];
-  const note = addNote(list, "No highlights for this forge.");
+  const note = addNote(list, t("writeAccessNoHighlights", "No highlights for this forge."));
   return (forge) => {
     for (const row of rows) row.hidden = forge !== "" && row.dataset.forge !== forge;
     note.hidden = rows.some((row) => !row.hidden);
@@ -75,14 +76,17 @@ function mountOrganizations(section: HTMLDetailsElement): ShowForge | undefined 
       row.meter.max = largest;
     }
     const total = onForge.length;
-    const noun = total === 1 ? "organization" : "organizations";
+    const noun =
+      total === 1
+        ? t("writeAccessOrgSingular", "organization")
+        : t("writeAccessOrgPlural", "organizations");
     say(describeList({ shown: matching.size, total, noun, isFiltered: query !== "", order: "" }), isImmediate);
-    if (emptyMessage) emptyMessage.textContent = `No organizations match “${query}”.`;
+    if (emptyMessage) emptyMessage.textContent = t("writeAccessNoOrgsMatch", "No organizations match “{query}”.", { query });
     if (empty) empty.hidden = !query || matching.size > 0;
   };
 
   const sortRows = (): void => {
-    const byName = (a: Row, b: Row): number => a.lowerCaseName.localeCompare(b.lowerCaseName);
+    const byName = (a: Row, b: Row): number => a.lowerCaseName.localeCompare(b.lowerCaseName, pageLanguage());
     const byCount = (a: Row, b: Row): number => b.organization.count - a.organization.count || byName(a, b);
     rows?.sort(sortSelect?.value === "alpha" ? byName : byCount);
     table.append(...(rows ?? []).map(({ button }) => button));
@@ -94,7 +98,7 @@ function mountOrganizations(section: HTMLDetailsElement): ShowForge | undefined 
   };
 
   const load = once(async (failures) => {
-    say("Loading…", true);
+    say(t("loading", "Loading…"), true);
     try {
       const organizations = await withTimeout(fetchWriteAccess(section.dataset, failures), PATIENCE);
       rows = organizations.map((organization) => {
@@ -106,7 +110,12 @@ function mountOrganizations(section: HTMLDetailsElement): ShowForge | undefined 
       sortRows();
       paint(true);
     } catch (error) {
-      say(`Could not load list (${error instanceof Error ? error.message : error}).`, true);
+      say(
+        t("writeAccessLoadFailed", "Could not load list ({reason}).", {
+          reason: error instanceof Error ? error.message : String(error),
+        }),
+        true,
+      );
       throw error;
     }
   });
@@ -156,8 +165,15 @@ function mountRepositories(section: HTMLElement): ((organization: Organization |
       meta.append(" ");
       addLink(meta, "", `${host}/${name}`, url);
     }
-    meta.append(` · ${count} ${count === 1 ? "repo" : "repos"}`);
-    if (privateCount) meta.append(` · ${count - privateCount} public · ${privateCount} private (not listed)`);
+    meta.append(` · ${tn("writeAccessRepoCount", count, { one: "1 repo", other: "{count} repos" })}`);
+    if (privateCount) {
+      meta.append(
+        ` · ${t("writeAccessPublicPrivate", "{publicCount} public · {privateCount} private (not listed)", {
+          publicCount: count - privateCount,
+          privateCount,
+        })}`,
+      );
+    }
 
     list.replaceChildren();
     for (const repository of repositories) {
@@ -167,7 +183,10 @@ function mountRepositories(section: HTMLElement): ((organization: Organization |
       addChip(row, repository.access, repository.access);
     }
     list.hidden = !repositories.length;
-    note.textContent = `${privateCount} private ${privateCount === 1 ? "repository" : "repositories"} (names not listed).`;
+    note.textContent = tn("writeAccessPrivateRepoCount", privateCount, {
+      one: "1 private repository (names not listed).",
+      other: "{count} private repositories (names not listed).",
+    });
     note.hidden = !list.hidden || !privateCount;
 
     title.focus({ preventScroll: true });

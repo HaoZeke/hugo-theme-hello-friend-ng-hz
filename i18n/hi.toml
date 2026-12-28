@@ -61,7 +61,7 @@ other = "सावधानी"
 other = "फ़ुटनोट"
 
 [closeFootnote]
-other = "फ़ुटनोट बंद करें"
+other = "फ़ुटनोट {label} बंद करें"
 
 
 # 404.html
@@ -75,8 +75,20 @@ other = "घर"
 [notFound]
 other = "क्षमा करें ! पेज़ नहीं मिला…"
 
+[searchSite]
+other = "इस साइट पर खोजें"
+
+[searchPlaceholder]
+other = "लेख, टैग या कमांड खोजें…"
+
+[searchButton]
+other = "खोजें"
+
 [closestMatches]
 other = "सबसे मिलते-जुलते पृष्ठ"
+
+[commandPaletteTitle]
+other = "त्वरित खोज और कमांड"
 
 [keyboardShortcuts]
 other = "कीबोर्ड शॉर्टकट"
@@ -107,6 +119,36 @@ other = "खुला संवाद बंद करें"
 
 [enableLinkPreviews]
 other = "माउस किसी लिंक पर रुके तो पूर्वावलोकन दिखाएँ"
+
+[enableSingleKeyShortcuts]
+other = "एकल-कुंजी शॉर्टकट सक्षम करें"
+
+[shortcutTurnPage]
+other = "पृष्ठ पलटें"
+
+[shortcutTurnChapter]
+other = "पिछला / अगला अध्याय"
+
+[shortcutBookmark]
+other = "बुकमार्क जोड़ें या हटाएँ"
+
+[shortcutHighlight]
+other = "चयनित शब्द हाइलाइट करें"
+
+[shortcutHighlightColor]
+other = "रंग 1 से 4 में हाइलाइट करें"
+
+[shortcutWriteNote]
+other = "नोट लिखें"
+
+[shortcutMakeCard]
+other = "फ़्लैशकार्ड बनाएँ"
+
+[shortcutReviewCards]
+other = "फ़्लैशकार्ड दोहराएँ"
+
+[shortcutReadAloud]
+other = "बोलकर पढ़ें, रोकें और जारी रखें"
 
 
 # posts/single.html
@@ -152,6 +194,517 @@ other = "शीर्षक या टैग से फ़िल्टर कर
 [undated]
 other = "बिना तारीख के"
 
+[filterByType]
+other = "प्रकार से फ़िल्टर करें"
+
+[filterEmpty]
+other = "इस पृष्ठ पर कोई मिलती-जुलती प्रविष्टि नहीं है।"
+
+[filterNoMatches]
+other = "कोई मिलान नहीं"
+
+[filterShowing]
+other = "{total} में से {visible} दिखाए जा रहे हैं"
+
+[filterShowingAll]
+other = "सभी {total} प्रविष्टियाँ दिखाई जा रही हैं"
+
+[allItems]
+other = "सभी {{ .Title }}"
+
+
+# Pagination
+#
+[pagination]
+other = "पृष्ठ संख्यांकन"
+
+[newerPosts]
+other = "नए लेख"
+
+[olderPosts]
+other = "पुराने लेख"
+
+[archivePages]
+other = "पुरालेख पृष्ठ"
+
+[previousPage]
+other = "पिछला पृष्ठ"
+
+[nextPage]
+other = "अगला पृष्ठ"
+
+[page]
+other = "पृष्ठ"
+
+
+# Series
+#
+[youAreHere]
+other = "आप यहाँ हैं"
+
+[readingTimeShort]
+other = "{{ .Count }} मिनट"
+
+[codeLabel]
+other = "कोड"
+
+[codeFor]
+other = "{{ .Title }} के लिए कोड"
+
+[seriesReadingOrder]
+other = "{{ .Title }} का पठन क्रम"
+
+[seriesPartOf]
+other = "भाग {{ .Current }} / {{ .Total }}"
+
+[previousPart]
+other = "पिछला भाग"
+
+[previousPartLabel]
+other = "पिछला भाग, {{ .Title }}"
+
+[nextPart]
+other = "अगला भाग"
+
+[nextPartLabel]
+other = "अगला भाग, {{ .Title }}"
+
+
+# Books of the series
+#
+[readBook]
+other = "पढ़ें"
+
+[readChapter]
+other = "पुस्तक पाठक में खोलें"
+
+[readBooks]
+other = "पुस्तकों के रूप में पढ़ें"
+
+[chapterCount]
+one   = "1 अध्याय"
+other = "{{ .Count }} अध्याय"
+
+[posts]
+other = "लेख"
+
+[postsOf]
+other = "{{ .Title }} के लेख"
+
+[cover]
+other = "आवरण"
+
+[coverArches]
+other = "एक के पीछे एक मेहराबें।"
+
+[coverBeliefs]
+other = "एक ग्लोब पर पानी के हिस्से के बारे में जानकारी, पहले उछाल से पहले और नौ में से हर एक के बाद।"
+
+[coverBridge]
+other = "तारों पर टँगा एक पुल। हर स्तंभ के दोनों ओर हर लेख के लिए एक तार है।"
+
+[coverCompass]
+other = "एक पुराने समुद्री नक्शे की हवाएँ और उनके बीच की रेखाएँ।"
+
+[coverCopies]
+other = "आवरण स्वयं, बार-बार।"
+
+[coverEnvelope]
+other = "एक मोहरबंद पत्र। इसका ढक्कन केवल सीधी रेखाओं से बना है।"
+
+[coverHypercube]
+other = "एक जाल जिसमें हर मशीन के छह पड़ोसी हैं, और उसके आर-पार छह कदमों का मार्ग है।"
+
+[coverLayers]
+other = "कीबोर्ड की परतें, हर लेख के लिए एक। वही कुंजी हर परत में अलग काम करती है।"
+
+[coverLeaves]
+other = "ऊपर से दिखती एक खुली किताब। एक पन्ना पलट रहा है।"
+
+[coverLetterPairs]
+other = "Colemak की मुख्य पंक्ति। चाप जितना चौड़ा, इन लेखों में एक अक्षर के बाद दूसरा उतनी अधिक बार आता है।"
+
+[coverMoons]
+other = "एक महीने के चाँद। हर रंगीन चाँद के नीचे एक लेख प्रकाशित हुआ।"
+
+[coverPatterns]
+other = "दो पदार्थों की प्रतिक्रिया और फैलाव, जैसा Gray और Scott ने वर्णित किया।"
+
+[coverPunchedCard]
+other = "शीर्षक वाला एक पंच्ड कार्ड। हर लेख के लिए एक कार्ड है।"
+
+[coverSentences]
+other = "लेखों के वाक्यों से बनी तरंगें। वाक्य जितना लंबा, तरंग उतनी ऊँची।"
+
+[coverSnowflakes]
+other = "Koch के हिमकण, एक के भीतर एक, हर बाहरी कण में अंदर वाले से एक चरण अधिक।"
+
+[coverSquares]
+other = "वह रेखा जिसके लिए ये वर्ग सबसे छोटे हैं।"
+
+[coverStrokes]
+other = "Doxygen टिप्पणी शुरू करने वाली तीन रेखाएँ। लेख जितना लंबा, हर रेखा में उतनी अधिक पंक्तियाँ।"
+
+[coverSun]
+other = "गर्मी का सूरज, हर लेख के लिए एक किरण, जिसकी लंबाई पढ़ने के समय जितनी है।"
+
+[coverTilde]
+other = "एक टिल्ड, होम फ़ोल्डर का संक्षिप्त नाम।"
+
+[coverTunnel]
+other = "दूसरी मशीन तक जाने वाली एक सुरंग।"
+
+[coverValleys]
+other = "Müller और Brown की ऊर्जा सतह, और उसकी दो घाटियों के बीच न्यूनतम ऊर्जा का मार्ग।"
+
+[readerNeedsScript]
+other = "यहाँ पुस्तक पढ़ने के लिए JavaScript चालू करें। कोई भी ई-रीडर EPUB फ़ाइलें खोल सकता है।"
+
+[readerUnknown]
+other = "यह पुस्तक यहाँ नहीं है। ये इस साइट की पुस्तकें हैं।"
+
+[readerBooks]
+other = "सभी पुस्तकें"
+
+[readerSkip]
+other = "पाठ पर जाएँ"
+
+[readerContents]
+other = "विषय-सूची"
+
+[readerCloseContents]
+other = "विषय-सूची बंद करें"
+
+[readerSearch]
+other = "इस पुस्तक में खोजें"
+
+[readerCloseSearch]
+other = "खोज बंद करें"
+
+[readerShelfSearch]
+other = "सभी पुस्तकों में खोजें"
+
+[readerShelfSearchPlaceholder]
+other = "सभी पुस्तकों के पाठ में खोजें…"
+
+[readerClearSearch]
+other = "साफ़ करें"
+
+[readerPlace]
+other = "पुस्तक में स्थान"
+
+[readerMore]
+other = "अधिक"
+
+[readerDownload]
+other = "EPUB के रूप में डाउनलोड करें"
+
+[readerPosts]
+other = "लेख पढ़ें"
+
+[readerPrint]
+other = "यह अध्याय प्रिंट करें"
+
+[readerOpening]
+other = "पुस्तक खुल रही है…"
+
+[readerFailed]
+other = "यह पुस्तक यहाँ नहीं खुल सकी"
+
+[readerRetry]
+other = "फिर से कोशिश करें"
+
+[readerOptions]
+other = "विकल्प"
+
+[readerOptionsTitle]
+other = "पठन विकल्प"
+
+[readerDark]
+other = "डार्क थीम"
+
+[readerSize]
+other = "अक्षरों का आकार"
+
+[readerPaper]
+other = "पृष्ठों के रंग"
+
+[readerPaperUsual]
+other = "सामान्य"
+
+[readerPaperSepia]
+other = "सेपिया"
+
+[readerPaperContrast]
+other = "उच्च कंट्रास्ट"
+
+[readerFlow]
+other = "पठन प्रवाह"
+
+[readerFlowPages]
+other = "पृष्ठ"
+
+[readerFlowScroll]
+other = "स्क्रॉल"
+
+[readerFont]
+other = "फ़ॉन्ट"
+
+[readerFontSerif]
+other = "सेरिफ़"
+
+[readerFontSans]
+other = "सैंस"
+
+[readerFontSystem]
+other = "सिस्टम"
+
+[readerLines]
+other = "पंक्तियों के बीच दूरी"
+
+[readerSmall]
+other = "छोटा"
+
+[readerMedium]
+other = "मध्यम"
+
+[readerLarge]
+other = "बड़ा"
+
+[readerLetters]
+other = "अक्षरों के बीच दूरी"
+
+[readerWidth]
+other = "पंक्तियों की लंबाई"
+
+[readerShort]
+other = "छोटी"
+
+[readerLong]
+other = "लंबी"
+
+[readerAlign]
+other = "संरेखण"
+
+[readerAlignStart]
+other = "बाएँ"
+
+[readerAlignJustify]
+other = "जस्टिफ़ाई"
+
+[readerHyphens]
+other = "लंबे शब्द तोड़ें"
+
+[readerReset]
+other = "सामान्य रूप पर लौटें"
+
+[readerNotes]
+other = "नोट्स"
+
+[readerCloseNotes]
+other = "नोट्स बंद करें"
+
+[readerNotesHint]
+other = "शब्दों को हाइलाइट करने या नोट लिखने के लिए पाठ में शब्द चुनें। सब कुछ इसी ब्राउज़र में रहता है।"
+
+[readerNotesUnkept]
+other = "यह ब्राउज़र आपके नोट्स सहेजने से मना करता है। यह पृष्ठ छोड़ते ही वे हट जाएँगे, इसलिए पहले उन्हें कॉपी करें या फ़ाइल में सहेजें।"
+
+[readerNotesPassing]
+other = "यदि आप सात दिनों तक यहाँ लौटे बिना इस ब्राउज़र का उपयोग करते हैं तो यह आपके नोट्स हटा सकता है। उन्हें सुरक्षित रखने के लिए फ़ाइल में सहेजें।"
+
+[readerMoveNotes]
+other = "अपने नोट्स सहेजें या किसी अन्य डिवाइस पर ले जाएँ"
+
+[readerMoveNotesHint]
+other = "यहाँ एक फ़ाइल सहेजें और दूसरे डिवाइस पर इसी पुस्तक में खोलें। इसमें आपके हाइलाइट, बुकमार्क, नोट्स और फ़्लैशकार्ड उनकी तारीखों व समय-सारिणी और आपके स्थान सहित रहते हैं। कुछ भी कहीं नहीं भेजा जाता।"
+
+[readerFlashcards]
+other = "फ़्लैशकार्ड"
+
+[readerCard]
+other = "कार्ड"
+
+[readerNewCard]
+other = "नया फ़्लैशकार्ड"
+
+[readerNewCardShort]
+other = "नया कार्ड"
+
+[readerEditCard]
+other = "कार्ड संपादित करें"
+
+[readerCloseCard]
+other = "फ़्लैशकार्ड संपादक बंद करें"
+
+[readerCardFront]
+other = "सामने"
+
+[readerCardBack]
+other = "पीछे"
+
+[readerSaveCard]
+other = "कार्ड सहेजें"
+
+[readerSwapCard]
+other = "सामने और पीछे बदलें"
+
+[readerDeleteCard]
+other = "कार्ड हटाएँ"
+
+[readerCancel]
+other = "रद्द करें"
+
+[readerReviewCards]
+other = "फ़्लैशकार्ड दोहराएँ"
+
+[readerReviewCardsShort]
+other = "दोहराएँ"
+
+[readerCloseReview]
+other = "फ़्लैशकार्ड दोहराव बंद करें"
+
+[readerCardDeck]
+other = "डेक"
+
+[readerAllBooks]
+other = "सभी पुस्तकें"
+
+[readerShowAnswer]
+other = "उत्तर दिखाएँ"
+
+[readerRateMemory]
+other = "आँकें कि आपको कितनी अच्छी तरह याद था"
+
+[readerRateAgain]
+other = "फिर से"
+
+[readerRateHard]
+other = "कठिन"
+
+[readerRateGood]
+other = "अच्छा"
+
+[readerRateEasy]
+other = "आसान"
+
+[readerExportAnki]
+other = "Anki के लिए निर्यात करें"
+
+[readerPracticeAhead]
+other = "अग्रिम अभ्यास करें"
+
+[readerClose]
+other = "बंद करें"
+
+[readerListCards]
+other = "इस पुस्तक में कार्ड"
+
+[readerSaveNotes]
+other = "फ़ाइल के रूप में सहेजें"
+
+[readerOpenNotes]
+other = "फ़ाइल खोलें"
+
+[readerCopyNotes]
+other = "सब Markdown के रूप में कॉपी करें"
+
+[readerCopyShownNotes]
+other = "दिखाए गए Markdown के रूप में कॉपी करें"
+
+[readerShareNotes]
+other = "नोट्स का लिंक कॉपी करें"
+
+[readerSharedHint]
+other = "लिंक से खोला गया। जब तक आप इन्हें जोड़ते नहीं, ये आपके अपने नोट्स से अलग रहते हैं।"
+
+[readerSharedAddAll]
+other = "सब मेरे नोट्स में जोड़ें"
+
+[readerSharedDismiss]
+other = "हटाएँ"
+
+[readerCopyLink]
+other = "लिंक कॉपी करें"
+
+[readerCopySource]
+other = "स्रोत सहित कॉपी करें"
+
+[readerLookup]
+other = "शब्दकोश में देखें"
+
+[readerNameColors]
+other = "हाइलाइट रंगों को नाम दें"
+
+[readerHighlightColor]
+other = "हाइलाइट रंग"
+
+[readerColorGreen]
+other = "हरा"
+
+[readerColorYellow]
+other = "पीला"
+
+[readerColorBlue]
+other = "नीला"
+
+[readerColorPink]
+other = "गुलाबी"
+
+[readerShowMarks]
+other = "दिखाएँ"
+
+[readerBookmarks]
+other = "बुकमार्क"
+
+[readerFilterEmpty]
+other = "इस दृश्य में कोई चिह्न नहीं है।"
+
+[readerBookmark]
+other = "बुकमार्क"
+
+[readerMarker]
+other = "चयनित शब्द"
+
+[readerHighlight]
+other = "हाइलाइट करें"
+
+[readerRemoveHighlight]
+other = "हाइलाइट हटाएँ"
+
+[readerNote]
+other = "नोट"
+
+[readerCite]
+other = "इस अध्याय का उद्धरण दें"
+
+[readerCloseCite]
+other = "उद्धरण बंद करें"
+
+[readerAloud]
+other = "बोलकर पढ़ें"
+
+[readerPlay]
+other = "चलाएँ"
+
+[readerPreviousSentence]
+other = "पिछला वाक्य"
+
+[readerNextSentence]
+other = "अगला वाक्य"
+
+[readerSpeed]
+other = "गति"
+
+[readerVoice]
+other = "आवाज़"
+
+[readerUsualVoice]
+other = "सामान्य आवाज़"
+
+[readerStop]
+other = "बोलकर पढ़ना रोकें"
+
 
 # Reading without a connection
 #
@@ -176,5 +729,1104 @@ other = "इस ब्राउज़र में अभी कुछ नही
 [offlineRemove]
 other = "सब हटाएँ"
 
+[offlinePassing]
+other = "यदि आप सात दिनों तक यहाँ लौटे बिना इस ब्राउज़र का उपयोग करते हैं तो यह यह सब हटा सकता है।"
+
 [offlineNeedsScript]
 other = "इस सूची के लिए JavaScript ज़रूरी है।"
+
+
+# Archives, tags and authors
+#
+[collectionStartWith]
+other = "शुरुआत करें"
+
+[collectionLatest]
+other = "नवीनतम"
+
+[entryCountUnit]
+one   = "प्रविष्टि"
+other = "प्रविष्टियाँ"
+
+[filterTags]
+one   = "{{ .Count }} टैग फ़िल्टर करें"
+other = "{{ .Count }} टैग फ़िल्टर करें"
+
+[selectedTags]
+other = "चयनित टैग"
+
+[jumpToLetter]
+other = "किसी अक्षर पर जाएँ"
+
+[taxonomy]
+other = "श्रेणियाँ और टैग"
+
+[authorBio]
+other = "परिचय"
+
+
+# Feeds and blogroll
+#
+[feed]
+other = "फ़ीड"
+
+[feedFor]
+other = "{{ .Title }} के लिए फ़ीड"
+
+[feedsFor]
+other = "{{ .Title }} के लिए फ़ीड"
+
+[feedsAndDownloads]
+other = "फ़ीड और डाउनलोड"
+
+[feedsAndDownloadsFor]
+other = "{{ .Title }} के लिए फ़ीड और डाउनलोड"
+
+[blogroll]
+other = "ब्लॉगरोल"
+
+[downloadOpml]
+other = "OPML डाउनलोड करें"
+
+[siteCountUnit]
+one   = "साइट"
+other = "साइटें"
+
+
+# Notes on a post
+#
+[lastUpdated]
+other = "अद्यतन"
+
+[backlinksMore]
+other = "और {{ .Count }} अन्य"
+
+[postContext]
+other = "लेख संदर्भ"
+
+[inReplyTo]
+other = "के उत्तर में"
+
+[bookmarkOf]
+other = "बुकमार्क"
+
+[liked]
+other = "पसंद किया"
+
+[reposted]
+other = "पुनः साझा किया"
+
+[freshnessNotice]
+other = "अद्यतन सूचना"
+
+[freshnessUpdatedHeading]
+other = "अद्यतन मार्गदर्शिका उपलब्ध:"
+
+[freshnessSupersededPrefix]
+other = "यह लेख अब इसके द्वारा प्रतिस्थापित है:"
+
+[freshnessNewerPost]
+other = "एक नया लेख"
+
+[freshnessArchivalHeading]
+other = "पुरालेख टिप्पणी:"
+
+[freshnessArchivalBody]
+other = "यह लेख अंतिम बार {{ .Year }} में अद्यतन हुआ था ({{ .Years }} {{ if eq .Years 1 }}वर्ष{{ else }}वर्ष{{ end }} पहले); कुछ कमांड, API या बाहरी लिंक बदल चुके हो सकते हैं।"
+
+
+# Controls, lists and scripts
+#
+[sembrLabel]
+other = "प्रति पंक्ति एक वाक्य"
+
+[sembrTitle]
+other = "अर्थपूर्ण पंक्ति-विराम टॉगल करें (प्रति पंक्ति एक वाक्य)"
+
+[sembrOn]
+other = "चालू"
+
+[sembrOff]
+other = "बंद"
+
+[tableNumber]
+other = "तालिका {{ .Number }}"
+
+[closeSearch]
+other = "खोज बंद करें"
+
+[searchResults]
+other = "खोज परिणाम"
+
+[commandPaletteNavigate]
+other = "नेविगेट करें"
+
+[commandPaletteOpen]
+other = "खोलें"
+
+[commandPaletteHeadings]
+other = "शीर्षक"
+
+[commandPaletteClose]
+other = "बंद करें"
+
+[fullSearch]
+other = "पूर्ण खोज"
+
+[pluralCollections]
+other = "संग्रह"
+
+[pluralSeries]
+other = "शृंखलाएँ"
+
+[pluralCategories]
+other = "श्रेणियाँ"
+
+[pluralAuthors]
+other = "लेखक"
+
+[pluralProjects]
+other = "परियोजनाएँ"
+
+[pluralRepositories]
+other = "रिपॉज़िटरी"
+
+[pluralWorks]
+other = "कृतियाँ"
+
+[sortLatestUpdated]
+other = "हाल में अद्यतन"
+
+[sortMostEntries]
+other = "सर्वाधिक प्रविष्टियाँ"
+
+[sortLongestRead]
+other = "सबसे लंबा पठन"
+
+[sortDefaultOrder]
+other = "डिफ़ॉल्ट क्रम"
+
+[sortNewestFirst]
+other = "नवीनतम पहले"
+
+[sortOldestFirst]
+other = "सबसे पुराने पहले"
+
+[sortTitleAlpha]
+other = "शीर्षक (A–Z)"
+
+[sortNameAlpha]
+other = "नाम (A–Z)"
+
+[sortDownloads]
+other = "डाउनलोड"
+
+[sortStars]
+other = "स्टार"
+
+[sortCitations]
+other = "उद्धरण"
+
+[sortViews30d]
+other = "30 दिन के दृश्य"
+
+[sortLinesOfCode]
+other = "कोड की पंक्तियाँ"
+
+[sortDependents]
+other = "आश्रित"
+
+[sortOpenSSF]
+other = "OpenSSF स्कोर"
+
+[sortFairChecks]
+other = "FAIR जाँच"
+
+[sortMergedPRs]
+other = "मर्ज किए गए PR"
+
+[sortReviewedPRs]
+other = "समीक्षित PR"
+
+[sortCommits]
+other = "कमिट"
+
+[sortUpstreamStars]
+other = "अपस्ट्रीम स्टार"
+
+[sortUpstreamDownloads]
+other = "अपस्ट्रीम डाउनलोड"
+
+[copied]
+other = "कॉपी हो गया"
+
+[copy]
+other = "कॉपी करें"
+
+[copyCodeLabel]
+other = "कोड क्लिपबोर्ड पर कॉपी करें"
+
+[copiedToClipboard]
+other = "क्लिपबोर्ड पर कॉपी हो गया"
+
+[copyManually]
+other = "स्वयं कॉपी करें"
+
+[textSelectedCopyManually]
+other = "पाठ चयनित है; स्वयं कॉपी करें"
+
+[linkCopiedToClipboard]
+other = "लिंक क्लिपबोर्ड पर कॉपी हो गया"
+
+[couldNotCopyLink]
+other = "लिंक कॉपी नहीं हो सका"
+
+[codeExample]
+other = "कोड उदाहरण {number}"
+
+[collapseCode]
+other = "कोड समेटें"
+
+[expandCode]
+other = "कोड फैलाएँ"
+
+[codeFoldLabel]
+other = "{action}, {name}"
+
+[codeBlockName]
+other = "ब्लॉक {number}"
+
+[runCodeAction]
+other = "चलाएँ"
+
+[editCodeAction]
+other = "संपादित करें"
+
+[resetCodeAction]
+other = "रीसेट करें"
+
+[stopCodeAction]
+other = "रोकें"
+
+[codeBlockButtonLabel]
+other = "{name} {action}"
+
+[codeBlockEditorLabel]
+other = "{name} का कोड"
+
+[codeBlockWaiting]
+other = "अभी चल रहे ब्लॉक की प्रतीक्षा है"
+
+[codeBlockRunningName]
+other = "{name} चल रहा है"
+
+[codeBlockRunningAbove]
+other = "ऊपर के ब्लॉक चल रहे हैं: {total} में से {current}"
+
+[codeBlockRunning]
+other = "चल रहा है"
+
+[codeBlockFailedName]
+other = "त्रुटि के कारण {name} रुक गया।"
+
+[codeBlockFinishedName]
+other = "{name} पूरा हुआ।"
+
+[codeBlockStopped]
+other = "रोका गया।"
+
+[codeBlockRFailed]
+other = "R विफल रहा: {message}।"
+
+[codeBlockNextRunRestartsR]
+other = "{reason} अगली बार चलने पर R फिर से शुरू होगा।"
+
+[codeBlockRanAbove]
+one   = "पहले ऊपर का ब्लॉक चलाया गया।"
+other = "पहले ऊपर के {count} ब्लॉक चलाए गए।"
+
+[codeBlockAboveOneFailed]
+other = "यह त्रुटि के साथ समाप्त हुआ।"
+
+[codeBlockAboveSomeFailed]
+other = "उनमें से {failed} त्रुटि के साथ समाप्त हुए।"
+
+[codeBlockNoOutput]
+other = "कोई आउटपुट नहीं।"
+
+[codeBlockResultLabel]
+other = "{name} का परिणाम"
+
+[codeBlockPlotLabel]
+other = "{name} का आरेख {number}"
+
+[codeBlockLoadingR]
+other = "R लोड हो रहा है"
+
+[codeBlockStartingR]
+other = "R शुरू हो रहा है"
+
+[codeBlockLoadingProgress]
+other = "{what} लोड हो रहा है: {size} MB में से {loaded}"
+
+[codeBlockAnd]
+other = "और"
+
+[codeBlockPackageCount]
+one   = "1 पैकेज"
+other = "{count} पैकेज"
+
+[linkPreviewLabel]
+other = "लिंक पूर्वावलोकन"
+
+[linkPreviewTurnOff]
+other = "बंद करें"
+
+[linkPreviewTurnOffLabel]
+other = "लिंक पूर्वावलोकन बंद करें"
+
+[linkPreviewsOn]
+other = "लिंक पूर्वावलोकन चालू हैं।"
+
+[linkPreviewsOff]
+other = "लिंक पूर्वावलोकन बंद हैं।"
+
+[linkPreviewsWayBackKey]
+other = "इन्हें फिर चालू करने के लिए L दबाएँ।"
+
+[linkPreviewsWayBackShortcuts]
+other = "कीबोर्ड शॉर्टकट की सूची में इन्हें चालू करने का विकल्प है।"
+
+[linkPreviewOnSite]
+other = "इस साइट पर"
+
+[linkPreviewOnPage]
+other = "इस पृष्ठ पर"
+
+[linkPreviewAndMore]
+other = "और अन्य"
+
+[linkPreviewAndCountMore]
+other = "और {count} अन्य"
+
+[imageViewerLabel]
+other = "चित्र दर्शक"
+
+[imageViewerOriginalColors]
+other = "मूल रंग"
+
+[imageViewerOpenOriginal]
+other = "मूल खोलें"
+
+[imageViewerClose]
+other = "चित्र दर्शक बंद करें"
+
+[imageViewerPrevious]
+other = "पिछला चित्र"
+
+[imageViewerNext]
+other = "अगला चित्र"
+
+[imageViewerImage]
+other = "चित्र"
+
+[imageEnlargeNamed]
+other = "चित्र बड़ा करें: {name}"
+
+[imageEnlarge]
+other = "चित्र बड़ा करें"
+
+[paletteNoSections]
+other = "इस पृष्ठ पर कोई अनुभाग नहीं है।"
+
+[paletteSectionCount]
+one   = "इस पृष्ठ पर 1 अनुभाग"
+other = "इस पृष्ठ पर {count} अनुभाग"
+
+[paletteNoSectionsMatch]
+other = "“{query}” से कोई अनुभाग मेल नहीं खाता।"
+
+[searching]
+other = "खोज जारी है…"
+
+[paletteSearchFullArchive]
+other = "पूरे पुरालेख में “{query}” खोजें"
+
+[matchCount]
+one   = "1 मिलान"
+other = "{count} मिलान"
+
+[resultCount]
+one   = "1 परिणाम"
+other = "{count} परिणाम"
+
+[paletteQuickCommandsUnavailable]
+other = "त्वरित कमांड (खोज सूचकांक उपलब्ध नहीं है)"
+
+[paletteIndexUnavailable]
+other = "खोज सूचकांक उपलब्ध नहीं है।"
+
+[paletteQuickCommandsAndRecent]
+other = "त्वरित कमांड और हालिया लेख"
+
+[paletteNoDirectMatches]
+other = "“{query}” के लिए सीधा मिलान नहीं — पूर्ण खोज के लिए Enter दबाएँ"
+
+[paletteNoMatches]
+other = "“{query}” के लिए कोई मिलान नहीं।"
+
+[paletteToggleTheme]
+other = "रंग थीम बदलें"
+
+[paletteShortcut]
+other = "शॉर्टकट: {key}"
+
+[paletteTogglePreviews]
+other = "लिंक पूर्वावलोकन टॉगल करें"
+
+[paletteJumpToc]
+other = "अनुक्रमणिका पर जाएँ"
+
+[paletteNavigate]
+other = "नेविगेट करें"
+
+[paletteJumpCode]
+other = "स्रोत कोड पर जाएँ"
+
+[paletteCitePage]
+other = "इस पृष्ठ का उद्धरण दें (BibTeX)"
+
+[paletteAction]
+other = "क्रिया"
+
+[paletteJumpDiscussion]
+other = "चर्चा पर जाएँ"
+
+[paletteNextInSeries]
+other = "शृंखला में अगला: {title}"
+
+[paletteSeries]
+other = "शृंखला"
+
+[palettePreviousInSeries]
+other = "शृंखला में पिछला: {title}"
+
+[paletteCopyUrl]
+other = "पृष्ठ का URL कॉपी करें"
+
+[paletteCopiedUrl]
+other = "पृष्ठ का URL क्लिपबोर्ड पर कॉपी हो गया।"
+
+[paletteCouldNotCopyUrl]
+other = "पृष्ठ का URL कॉपी नहीं हो सका।"
+
+[palettePrint]
+other = "प्रिंट करें या PDF सहेजें"
+
+[paletteFullSearchPage]
+other = "पूर्ण खोज पृष्ठ"
+
+[paletteOnThisPage]
+other = "इस पृष्ठ पर"
+
+[docsearchPlaceholder]
+other = "लेख और अंश खोजें"
+
+[docsearchMissingText]
+other = "अभी Algolia में नहीं है?"
+
+[docsearchMissingLink]
+other = "स्थानीय ऑफ़लाइन पुरालेख में खोजें"
+
+[docsearchErrorTitle]
+other = "Algolia से संपर्क नहीं हो सका"
+
+[docsearchErrorHelp]
+other = "संभवतः आप ऑफ़लाइन हैं या संपर्क अवरुद्ध है। /search/ पर स्थानीय पुरालेख उपयोग करें।"
+
+[searchOfflineLabel]
+other = "(ऑफ़लाइन सूचकांक)"
+
+[searchNoMatches]
+other = "“{query}” के लिए कोई मिलान नहीं।"
+
+[searchShowingOf]
+other = "{total} में से {shown} परिणाम दिखाए जा रहे हैं"
+
+[searchShowMoreRemaining]
+other = "और परिणाम दिखाएँ ({count} शेष)"
+
+[searchShowMore]
+other = "और परिणाम दिखाएँ"
+
+[searchLoadMoreFailed]
+other = "और परिणाम लोड नहीं हो सके। फिर से कोशिश करें।"
+
+[searchHostedFallback]
+other = "(होस्ट की गई खोज उपलब्ध नहीं है, इसलिए {index} सूचकांक उपयोग किया गया।)"
+
+[searchHostedFallbackNoComments]
+other = "(होस्ट की गई खोज उपलब्ध नहीं है, इसलिए बिना टिप्पणियों के {index} सूचकांक उपयोग किया गया।)"
+
+[searchIndexOffline]
+other = "ऑफ़लाइन"
+
+[searchIndexLocal]
+other = "स्थानीय"
+
+[searchPagefindFallback]
+other = "(Pagefind सूचकांक उपलब्ध नहीं है, इसलिए स्थानीय सूचकांक उपयोग किया गया।)"
+
+[searchQuickFallback]
+other = "(साइट का अपना सूचकांक उपलब्ध नहीं है, इसलिए केवल शीर्षक और पाठ की त्वरित खोज उपयोग की गई।)"
+
+[searchIndexFailed]
+other = "खोज सूचकांक लोड नहीं हो सका। फिर से कोशिश करें या ऊपर दिए गए पुरालेख देखें।"
+
+[searchMinChars]
+other = "कम से कम दो अक्षर लिखें।"
+
+[searchChooseSection]
+other = "खोजने के लिए कोई अनुभाग चुनें।"
+
+[searchCommentBy]
+other = "{author} की टिप्पणी"
+
+[searchReadingMinutes]
+other = "{minutes} मिनट"
+
+[listEmptyAll]
+other = "कोई {noun} नहीं।"
+
+[listEmptyCategory]
+other = "“{category}” में कोई {noun} नहीं।"
+
+[listEmptyQuery]
+other = "“{query}” से कोई {noun} मेल नहीं खाती।"
+
+[listEmptyCategoryQuery]
+other = "“{category}” में “{query}” से कोई {noun} मेल नहीं खाती।"
+
+[listShowingOf]
+other = "{total} में से {shown} {noun}"
+
+[listNoMatching]
+other = "कोई मेल खाती {noun} नहीं"
+
+[listTotalOrdered]
+other = "{total} {noun} · {order}"
+
+[listTotal]
+other = "{total} {noun}"
+
+[listTotalSortedBy]
+other = "{total} {noun} · {order} के अनुसार क्रमबद्ध"
+
+[tagsNoMatch]
+other = "“{query}” से कोई टैग मेल नहीं खाता।"
+
+[tagsMatchingCount]
+one   = "1 मेल खाता टैग"
+other = "{count} मेल खाते टैग"
+
+[tagsNoMatching]
+other = "कोई मेल खाता टैग नहीं"
+
+[tagsSortedByEntries]
+other = "सर्वाधिक प्रविष्टियों के अनुसार क्रमबद्ध"
+
+[tagsShowingCount]
+one   = "1 टैग दिखाया जा रहा है"
+other = "सभी {count} टैग दिखाए जा रहे हैं"
+
+[packagesShowingAll]
+other = "सभी पैकेज दिखाए जा रहे हैं"
+
+[packagesNoMatch]
+other = "“{query}” से कोई पैकेज मेल नहीं खाता।"
+
+[packagesNoMatching]
+other = "कोई मेल खाता पैकेज नहीं"
+
+[packagesAcrossEcosystems]
+other = "{ecosystems} पारिस्थितिकी तंत्रों में {matches}"
+
+[writeAccessNoHighlights]
+other = "इस फ़ोर्ज के लिए कोई प्रमुख प्रविष्टि नहीं है।"
+
+[writeAccessOrgSingular]
+other = "संगठन"
+
+[writeAccessOrgPlural]
+other = "संगठन"
+
+[writeAccessNoOrgsMatch]
+other = "“{query}” से कोई संगठन मेल नहीं खाता।"
+
+[loading]
+other = "लोड हो रहा है…"
+
+[writeAccessLoadFailed]
+other = "सूची लोड नहीं हो सकी ({reason})।"
+
+[writeAccessRepoCount]
+one   = "1 रिपो"
+other = "{count} रिपो"
+
+[writeAccessPublicPrivate]
+other = "{publicCount} सार्वजनिक · {privateCount} निजी (सूचीबद्ध नहीं)"
+
+[writeAccessPrivateRepoCount]
+one   = "1 निजी रिपॉज़िटरी (नाम सूचीबद्ध नहीं)।"
+other = "{count} निजी रिपॉज़िटरी (नाम सूचीबद्ध नहीं)।"
+
+[suggestedPageCount]
+one   = "1 सुझाया गया पृष्ठ मिला"
+other = "{count} सुझाए गए पृष्ठ मिले"
+
+[webmentionsShowingPage]
+other = "वेबमेंशन पृष्ठ {current} / {total}"
+
+[webmentionsNewer]
+other = "← नए"
+
+[webmentionsNewerLabel]
+other = "नए वेबमेंशन"
+
+[webmentionsOlder]
+other = "पुराने →"
+
+[webmentionsOlderLabel]
+other = "पुराने वेबमेंशन"
+
+[webmentionsPageLabel]
+other = "पृष्ठ {page}"
+
+[commentCount]
+one   = "1 टिप्पणी"
+other = "{count} टिप्पणियाँ"
+
+[selectedManualCopy]
+other = "स्वयं कॉपी करने के लिए चयनित"
+
+[ookciteUnavailable]
+other = "एम्बेड की गई सूची उपलब्ध नहीं है। इसे OokCite में खोलने के लिए ऊपर का लिंक उपयोग करें।"
+
+[ookciteCopyRefusedAddress]
+other = "ब्राउज़र ने कॉपी करने से मना किया। पता यह है: {address}"
+
+[ookciteOpenedBibtex]
+other = "स्वयं कॉपी करने के लिए BibTeX खोला गया"
+
+[ookciteBibtexCopied]
+other = "BibTeX कॉपी हो गया"
+
+[ookciteAddressCopied]
+other = "पता कॉपी हो गया"
+
+
+# Reader messages from scripts
+#
+[readerNeedsNewerBrowser]
+other = "इसके लिए नया ब्राउज़र चाहिए।"
+
+[readerServerUnreachable]
+other = "सर्वर तक नहीं पहुँचा जा सका।"
+
+[readerServerStatus]
+other = "सर्वर ने {status} उत्तर दिया।"
+
+[readerIncompleteBook]
+other = "यह फ़ाइल पूरी पुस्तक नहीं है।"
+
+[readerDamagedBook]
+other = "पुस्तक का एक हिस्सा क्षतिग्रस्त है।"
+
+[readerOpenPost]
+other = "लेख खोलें"
+
+[readerLoadingCitation]
+other = "उद्धरण लोड हो रहा है…"
+
+[readerCitationFailed]
+other = "उद्धरण लोड नहीं हो सका।"
+
+[readerNextChapterPrefix]
+other = "अगला अध्याय:"
+
+[readerEndOfBook]
+other = "यह पुस्तक का अंत है।"
+
+[readerEndOfBookPrefix]
+other = "यह पुस्तक का अंत है।"
+
+[readerMarkdownTitle]
+other = "{book} पर नोट्स"
+
+[readerMarkdownBookmark]
+other = "बुकमार्क: {quote}"
+
+[readerMarkdownHighlight]
+other = "हाइलाइट ({color}):"
+
+[readerPercentRead]
+other = "{percent} पढ़ा गया"
+
+[readerCardCount]
+one   = "1 कार्ड"
+other = "{count} कार्ड"
+
+[readerShelfCardsSummary]
+other = "फ़्लैशकार्ड: {cards} · {status}"
+
+[readerShelfCardsSummaryMulti]
+other = "फ़्लैशकार्ड: {books} पुस्तकों में {cards} · {status}"
+
+[readerCardsDue]
+other = "{count} बकाया"
+
+[readerCardsAllCaughtUp]
+other = "सब पूरा हो गया"
+
+[readerShelfMatchesCapped]
+other = "{count} मिलान (पहले {limit} सूचीबद्ध)"
+
+[readerShelfShowAllListed]
+other = "{book} में सूचीबद्ध सभी {listed} मिलान दिखाएँ"
+
+[readerShelfShowAll]
+other = "{book} में सभी {listed} मिलान दिखाएँ"
+
+[readerShelfSearchProgressMatches]
+other = "{books} में {matches} ({total} में से {searched} खोजी गईं)…"
+
+[readerShelfSearchProgress]
+other = "पुस्तकें खोजी जा रही हैं ({total} में से {searched})…"
+
+[readerShelfSearchSummaryMatches]
+other = "{books} में {matches}"
+
+[readerShelfSearchSummaryEmpty]
+other = "{books} में कोई मिलान नहीं"
+
+[readerBookCount]
+one   = "1 पुस्तक"
+other = "{count} पुस्तकें"
+
+[readerBooksFailedCount]
+one   = "1 पुस्तक में खोज नहीं हो सकी"
+other = "{count} पुस्तकों में खोज नहीं हो सकी"
+
+[readerChapterOf]
+other = "अध्याय {current} / {total}"
+
+[readerPageOf]
+other = "पृष्ठ {current} / {total}"
+
+[readerPreviousChapter]
+other = "पिछला अध्याय"
+
+[readerNextChapter]
+other = "अगला अध्याय"
+
+[readerPreviousChapterTitle]
+other = "पिछला अध्याय: {title}"
+
+[readerNextChapterTitle]
+other = "अगला अध्याय: {title}"
+
+[readerDurationUnderMinute]
+other = "< 1 मिनट"
+
+[readerDurationMinutes]
+other = "{minutes} मिनट"
+
+[readerDurationHours]
+other = "{hours} घंटे"
+
+[readerDurationHoursMinutes]
+other = "{hours} घंटे {minutes} मिनट"
+
+[readerTimeLeftChapter]
+other = "अध्याय में {duration} शेष"
+
+[readerTimeInBook]
+other = "पुस्तक में {duration}"
+
+[readerTimeLeftBook]
+other = "पुस्तक में {duration} शेष"
+
+[readerLookupWord]
+other = "विक्शनरी में “{word}” देखें"
+
+[readerNoLongerInBook]
+other = "अब इस पुस्तक में नहीं है"
+
+[readerMarkAdded]
+other = "चिह्न आपके नोट्स में जोड़ा गया"
+
+[readerMarkAlreadyThere]
+other = "पहले से आपके नोट्स में है"
+
+[readerMarksAddedCount]
+one   = "1 चिह्न जोड़ा गया"
+other = "{count} चिह्न जोड़े गए"
+
+[readerNotesUpdatedCount]
+one   = "1 नोट अद्यतन हुआ"
+other = "{count} नोट अद्यतन हुए"
+
+[readerColorNamesUpdated]
+other = "रंगों के नाम अद्यतन हुए।"
+
+[readerSharedAllAlreadyHere]
+other = "सभी साझा चिह्न पहले से यहाँ थे।"
+
+[readerSharedDismissed]
+other = "साझा नोट्स हटाए गए"
+
+[readerNotCopied]
+other = "कॉपी नहीं हुआ"
+
+[readerQuoteLinkCopied]
+other = "चयनित शब्दों का लिंक कॉपी हो गया"
+
+[readerLinkNotCopied]
+other = "ब्राउज़र ने लिंक कॉपी नहीं किया"
+
+[readerQuoteSourceCopied]
+other = "स्रोत सहित उद्धरण कॉपी हो गया"
+
+[readerQuoteNotCopied]
+other = "ब्राउज़र ने उद्धरण कॉपी नहीं किया"
+
+[readerConfirmRemoveWithNote]
+other = "इसके साथ नोट भी हट जाएगा।"
+
+[readerBookmarkRemoved]
+other = "बुकमार्क हटाया गया"
+
+[readerHighlightRemoved]
+other = "हाइलाइट हटाया गया"
+
+[readerBookmarkSet]
+other = "बुकमार्क जोड़ा गया"
+
+[readerHighlightColorSet]
+other = "हाइलाइट रंग {color} चुना गया"
+
+[readerSelectWordsFirst]
+other = "पहले पाठ में शब्द चुनें"
+
+[readerHighlightedIn]
+other = "{color} में हाइलाइट किया गया"
+
+[readerSharedLinkUnreadable]
+other = "साझा नोट्स का लिंक पढ़ा नहीं जा सका।"
+
+[readerSharedMarksOpened]
+one   = "1 साझा चिह्न खोला गया"
+other = "{count} साझा चिह्न खोले गए"
+
+[readerLinkedPassageShown]
+other = "लिंक किया गया अंश दिखाया गया"
+
+[readerLinkedWordsGone]
+other = "लिंक किए गए शब्द अब इस पुस्तक में नहीं हैं।"
+
+[readerNoVoice]
+other = "इस ब्राउज़र में बोलकर पढ़ने के लिए कोई आवाज़ नहीं है। Linux पर speech-dispatcher आवाज़ें देता है।"
+
+[readerVoiceBroken]
+other = "यह आवाज़ यहाँ काम नहीं करती।"
+
+[readerFileToDownloads]
+other = "फ़ाइल आपके डाउनलोड फ़ोल्डर में सहेजी जा रही है।"
+
+[readerConfirmOtherBookNamed]
+other = "इस फ़ाइल के नोट्स दूसरी पुस्तक “{title}” के हैं। क्या उन्हें इसमें जोड़ें?"
+
+[readerConfirmOtherBook]
+other = "इस फ़ाइल के नोट्स दूसरी पुस्तक के हैं। क्या उन्हें इसमें जोड़ें?"
+
+[readerNothingAdded]
+other = "कुछ नहीं जोड़ा गया।"
+
+[readerGoToFilePlace]
+other = "फ़ाइल में दर्ज स्थान {place} पर जाएँ"
+
+[readerCouldNotWriteFile]
+other = "यह ब्राउज़र फ़ाइल नहीं लिख सका।"
+
+[readerNotNotesFile]
+other = "यह नोट्स वाली फ़ाइल नहीं है।"
+
+[readerFileAlreadyHere]
+other = "इस फ़ाइल की हर चीज़ पहले से यहाँ है।"
+
+[readerCardsAddedCount]
+one   = "1 फ़्लैशकार्ड जोड़ा गया"
+other = "{count} फ़्लैशकार्ड जोड़े गए"
+
+[readerCardsUpdatedCount]
+one   = "1 फ़्लैशकार्ड अद्यतन हुआ"
+other = "{count} फ़्लैशकार्ड अद्यतन हुए"
+
+[readerLostMarksCount]
+one   = "1 चिह्न उन शब्दों के लिए है जो अब इस पुस्तक में नहीं हैं।"
+other = "{count} चिह्न उन शब्दों के लिए हैं जो अब इस पुस्तक में नहीं हैं।"
+
+[readerNoLongerInText]
+other = "अब पाठ में नहीं"
+
+[readerCardLabel]
+other = "कार्ड: {quote}"
+
+[readerRemoveBookmarkLabel]
+other = "बुकमार्क हटाएँ: {quote}"
+
+[readerRemoveHighlightLabel]
+other = "हाइलाइट हटाएँ: {quote}"
+
+[readerAddNotePlaceholder]
+other = "नोट जोड़ें"
+
+[readerNoteLabel]
+other = "नोट: {quote}"
+
+[readerSharedNotesTitle]
+other = "साझा नोट्स ({count})"
+
+[readerAdd]
+other = "जोड़ें"
+
+[readerAddBookmarkLabel]
+other = "बुकमार्क जोड़ें: {quote}"
+
+[readerAddHighlightLabel]
+other = "हाइलाइट जोड़ें: {quote}"
+
+[readerNoCardsInBook]
+other = "इस पुस्तक में अभी कोई फ़्लैशकार्ड नहीं है।"
+
+[readerCardNewDueNow]
+other = "नया · अभी बकाया"
+
+[readerCardDueNow]
+other = "अभी बकाया"
+
+[readerCardDueIn]
+other = "{interval} में बकाया"
+
+[readerNotesCopied]
+other = "नोट्स कॉपी हो गए"
+
+[readerNotesNotCopied]
+other = "ब्राउज़र ने नोट्स कॉपी नहीं किए"
+
+[readerNotesLinkCopied]
+other = "नोट्स का लिंक कॉपी हो गया"
+
+[readerEditFlashcard]
+other = "फ़्लैशकार्ड संपादित करें"
+
+[readerCardBothRequired]
+other = "सामने और पीछे दोनों का पाठ लिखें।"
+
+[readerCardSaved]
+other = "फ़्लैशकार्ड सहेजा गया"
+
+[readerCardUpdated]
+other = "फ़्लैशकार्ड अद्यतन हुआ"
+
+[readerConfirmDeleteCard]
+other = "क्या यह फ़्लैशकार्ड हटाएँ?"
+
+[readerCardDeleted]
+other = "फ़्लैशकार्ड हटाया गया"
+
+[readerDeckDueOption]
+other = "{title} ({count} बकाया)"
+
+[readerCardsReviewedCount]
+one   = "1 कार्ड दोहराया गया"
+other = "{count} कार्ड दोहराए गए"
+
+[readerNoCardsYet]
+other = "अभी कोई फ़्लैशकार्ड नहीं है।"
+
+[readerNoCardsHint]
+other = "अपना पहला फ़्लैशकार्ड बनाने के लिए किसी पुस्तक में शब्द चुनें या नोट्स खोलें।"
+
+[readerSessionComplete]
+other = "सत्र पूरा हुआ।"
+
+[readerReviewedDone]
+one   = "1 कार्ड दोहराया गया।"
+other = "{count} कार्ड दोहराए गए।"
+
+[readerReviewedNextDue]
+one   = "1 कार्ड दोहराया गया। अगला कार्ड {interval} में बकाया है।"
+other = "{count} कार्ड दोहराए गए। अगला कार्ड {interval} में बकाया है।"
+
+[readerAllCaughtUpTitle]
+other = "सब पूरा हो गया।"
+
+[readerNextCardDueIn]
+other = "अगला कार्ड {interval} में बकाया है।"
+
+[readerAllScheduledLater]
+other = "इस डेक के सभी कार्ड बाद के लिए निर्धारित हैं।"
+
+[readerPracticeProgress]
+other = "अभ्यास · कार्ड {current} / {total}"
+
+[readerReviewProgress]
+other = "कार्ड {current} / {total} · {due} बकाया"
+
+[readerReviewAnnounceFront]
+other = "कार्ड {current} / {total}। सामने: {front}"
+
+[readerReviewAnnounceAnswer]
+other = "उत्तर: {back}। फिर से के लिए 1, कठिन के लिए 2, अच्छा के लिए 3 या आसान के लिए 4 दबाएँ।"
+
+[readerReviewRated]
+other = "{rating} अंकित किया गया। अगली पुनरावृत्ति {interval} में।"
+
+[readerCardsExportedCount]
+one   = "Anki के लिए 1 फ़्लैशकार्ड निर्यात किया गया।"
+other = "Anki के लिए {count} फ़्लैशकार्ड निर्यात किए गए।"
+
+[readerPracticingAhead]
+other = "अग्रिम अभ्यास जारी है।"
+
+[readerIntervalNow]
+other = "अभी"
+
+[readerIntervalMinutes]
+other = "{minutes} मिनट"
+
+[readerIntervalHours]
+one   = "1 घंटा"
+other = "{count} घंटे"
+
+[readerIntervalDays]
+one   = "1 दिन"
+other = "{count} दिन"
+
+[readerIntervalMonths]
+one   = "1 महीना"
+other = "{count} महीने"
+
+[readerIntervalYears]
+one   = "1 वर्ष"
+other = "{count} वर्ष"
+
+[readerSearchNoMatches]
+other = "कोई मिलान नहीं"
+
+[readerSearchMatchOf]
+other = "मिलान {current} / {total}"
+
+[readerSearchFirstListed]
+other = "{message}, पहले {limit} सूचीबद्ध हैं"

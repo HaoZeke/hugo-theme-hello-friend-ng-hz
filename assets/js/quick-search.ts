@@ -5,6 +5,7 @@ import { algoliaServer } from "./lib/algolia.ts";
 import { isDialogOpen, isDocSearchOpen } from "./lib/dialog.ts";
 import { describeDocSearch } from "./lib/docsearch-window.ts";
 import { byId, isCommandK, isEditable, isPlainClick, isSlash } from "./lib/dom.ts";
+import { t } from "./lib/i18n.ts";
 import { fileLoader } from "./lib/load-file.ts";
 import { once, withTimeout } from "./lib/once.ts";
 import { singleKeyShortcutsEnabled } from "./lib/shortcuts.ts";
@@ -104,25 +105,25 @@ function mountQuickSearch(container: HTMLElement | null, pageSearch: HTMLInputEl
       appId,
       indexName,
       apiKey,
-      placeholder: "Search posts and snippets",
+      placeholder: t("docsearchPlaceholder", "Search posts and snippets"),
       getMissingResultsUrl: ({ query }) => searchPageUrl(searchPage, query),
       transformSearchClient: withFallback,
       translations: {
         modal: {
           noResultsScreen: {
-            reportMissingResultsText: "Not in Algolia yet?",
-            reportMissingResultsLinkText: "Search the local offline archive",
+            reportMissingResultsText: t("docsearchMissingText", "Not in Algolia yet?"),
+            reportMissingResultsLinkText: t("docsearchMissingLink", "Search the local offline archive"),
           },
           errorScreen: {
-            titleText: "Unable to reach Algolia",
-            helpText: "You may be offline or blocked. Use the local archive at /search/.",
+            titleText: t("docsearchErrorTitle", "Unable to reach Algolia"),
+            helpText: t("docsearchErrorHelp", "You may be offline or blocked. Use the local archive at /search/."),
           },
         },
       },
     });
     const button = widgetButton();
     if (!button) throw new Error("DocSearch did not add its button");
-    button.setAttribute("aria-label", "Search");
+    button.setAttribute("aria-label", t("search", "Search"));
     button.setAttribute("aria-keyshortcuts", "Control+k Meta+k /");
     watchWindow();
     return button;

@@ -4,6 +4,7 @@
 import { choiceInAddress, setAddressParams, textInAddress } from "./address.ts";
 import { isPlainKey, onReturn } from "./dom.ts";
 import { mountFilterField } from "./filter-field.ts";
+import { t } from "./i18n.ts";
 import { listStatus } from "./status.ts";
 import { wordsOf } from "./text.ts";
 
@@ -77,8 +78,19 @@ export function mountSortedList(root: HTMLElement, options: SortedList): void {
     say(describe({ shown, total: items.length, noun, isFiltered, wasFiltered, order }), isImmediate);
     wasFiltered ||= isFiltered;
     const pressed = categoryButtons.find((button) => categoryOf(button) === category);
-    const inCategory = category ? ` in “${pressed?.getAttribute(`data-${name}-cat-label`)}”` : "";
-    emptyMessage.textContent = `No ${noun}${inCategory}${query ? ` match “${query}”` : ""}.`;
+    const categoryLabel = pressed?.getAttribute(`data-${name}-cat-label`) ?? "";
+    emptyMessage.textContent =
+      category && query
+        ? t("listEmptyCategoryQuery", "No {noun} in “{category}” match “{query}”.", {
+            noun,
+            category: categoryLabel,
+            query,
+          })
+        : category
+          ? t("listEmptyCategory", "No {noun} in “{category}”.", { noun, category: categoryLabel })
+          : query
+            ? t("listEmptyQuery", "No {noun} match “{query}”.", { noun, query })
+            : t("listEmptyAll", "No {noun}.", { noun });
     empty.hidden = shown > 0;
   };
 
@@ -149,6 +161,12 @@ export function mountSortedList(root: HTMLElement, options: SortedList): void {
  * the whole list, so that the controls have their final height before this script comes.
  */
 export function describeList({ shown, total, noun, isFiltered, order }: Omit<ListView, "wasFiltered">): string {
-  if (isFiltered) return shown ? `${shown} of ${total} ${noun}` : `No matching ${noun}`;
-  return order ? `${total} ${noun} · ${order}` : `${total} ${noun}`;
+  if (isFiltered) {
+    return shown
+      ? t("listShowingOf", "{shown} of {total} {noun}", { shown, total, noun })
+      : t("listNoMatching", "No matching {noun}", { noun });
+  }
+  return order
+    ? t("listTotalOrdered", "{total} {noun} · {order}", { total, noun, order })
+    : t("listTotal", "{total} {noun}", { total, noun });
 }

@@ -3,6 +3,7 @@
 
 import { copyFor } from "../clipboard.ts";
 import { append, revealIn } from "../dom.ts";
+import { t, tn } from "../i18n.ts";
 import { canForget } from "../keeping.ts";
 import { once } from "../once.ts";
 import { clip } from "../text.ts";
@@ -157,8 +158,8 @@ export function mountNotes(
   const writeEntry = (item: HTMLElement, placed: PlacedMark): Entry => {
     const { mark, chapter, isThere } = placed;
     const quote = clip(placed.quote, QUOTE);
-    const kind = mark.kind === "page" ? "Bookmark" : "Highlight";
-    const where = isThere ? placeOf(placed) : "no longer in the text";
+    const kind = mark.kind === "page" ? t("readerBookmark", "Bookmark") : t("readerHighlight", "Highlight");
+    const where = isThere ? placeOf(placed) : t("readerNoLongerInText", "no longer in the text");
 
     const button = append(item, "button", "reader__match");
     button.type = "button";
@@ -175,19 +176,24 @@ export function mountNotes(
     button.append(" ", quote);
     button.addEventListener("click", () => goTo(placed));
 
-    const makeCard = append(item, "button", "reader__mark-card", "Card");
+    const makeCard = append(item, "button", "reader__mark-card", t("readerCard", "Card"));
     makeCard.type = "button";
-    makeCard.setAttribute("aria-label", `Card: ${quote}`);
+    makeCard.setAttribute("aria-label", t("readerCardLabel", "Card: {quote}", { quote }));
 
     const cross = append(item, "button", "reader__close", "×");
     cross.type = "button";
-    cross.setAttribute("aria-label", `Remove the ${kind.toLowerCase()}: ${quote}`);
+    cross.setAttribute(
+      "aria-label",
+      mark.kind === "page"
+        ? t("readerRemoveBookmarkLabel", "Remove the bookmark: {quote}", { quote })
+        : t("readerRemoveHighlightLabel", "Remove the highlight: {quote}", { quote }),
+    );
     cross.addEventListener("click", () => remove(mark));
 
     const field = append(item, "textarea", "reader__note");
     field.rows = 1;
-    field.placeholder = "Add a note";
-    field.setAttribute("aria-label", `Note: ${quote}`);
+    field.placeholder = t("readerAddNotePlaceholder", "Add a note");
+    field.setAttribute("aria-label", t("readerNoteLabel", "Note: {quote}", { quote }));
     field.addEventListener("input", () => marks.write(mark, field.value));
     makeCard.addEventListener("click", () => {
       const current = marks.list().find((each) => each.mark.at === mark.at) ?? placed;
@@ -216,14 +222,14 @@ export function mountNotes(
     sharedList.replaceChildren();
     sharedBox.hidden = !sharedMarks.length;
     if (!sharedMarks.length) return;
-    sharedTitle.textContent = `Shared notes (${sharedMarks.length})`;
+    sharedTitle.textContent = t("readerSharedNotesTitle", "Shared notes ({count})", { count: sharedMarks.length });
     const groupFor = groupByChapter(sharedList, (chapter) => chapters[chapter]?.title ?? "");
     for (const placed of sharedMarks) {
       const { mark, chapter, isThere } = placed;
       const item = append(groupFor(chapter), "li", "reader__mark reader__shared-mark");
       const quote = clip(placed.quote, QUOTE);
-      const kind = mark.kind === "page" ? "Bookmark" : "Highlight";
-      const where = isThere ? placeOf(placed) : "no longer in the text";
+      const kind = mark.kind === "page" ? t("readerBookmark", "Bookmark") : t("readerHighlight", "Highlight");
+      const where = isThere ? placeOf(placed) : t("readerNoLongerInText", "no longer in the text");
 
       const button = append(item, "button", "reader__match");
       button.type = "button";
@@ -241,9 +247,14 @@ export function mountNotes(
       button.append(" ", quote);
       button.addEventListener("click", () => goTo(placed));
 
-      const addOne = append(item, "button", "reader__shared-one", "Add");
+      const addOne = append(item, "button", "reader__shared-one", t("readerAdd", "Add"));
       addOne.type = "button";
-      addOne.setAttribute("aria-label", `Add the ${kind.toLowerCase()}: ${quote}`);
+      addOne.setAttribute(
+        "aria-label",
+        mark.kind === "page"
+          ? t("readerAddBookmarkLabel", "Add the bookmark: {quote}", { quote })
+          : t("readerAddHighlightLabel", "Add the highlight: {quote}", { quote }),
+      );
       addOne.addEventListener("click", () => addShared(placed));
 
       if (mark.note.trim()) append(item, "p", "reader__shared-note", mark.note.trim());
@@ -255,11 +266,13 @@ export function mountNotes(
     const now = Date.now();
     const dueCards = cards.due(now);
     if (!allCards.length) {
-      cardsCount.textContent = "No flashcards in this book yet.";
-    } else if (dueCards.length) {
-      cardsCount.textContent = `${allCards.length} ${allCards.length === 1 ? "card" : "cards"} · ${dueCards.length} due`;
+      cardsCount.textContent = t("readerNoCardsInBook", "No flashcards in this book yet.");
     } else {
-      cardsCount.textContent = `${allCards.length} ${allCards.length === 1 ? "card" : "cards"} · all caught up`;
+      const countText = tn("readerCardCount", allCards.length, { one: "1 card", other: "{count} cards" });
+      const stateText = dueCards.length
+        ? t("readerCardsDue", "{count} due", { count: dueCards.length })
+        : t("readerCardsAllCaughtUp", "all caught up");
+      cardsCount.textContent = `${countText} · ${stateText}`;
     }
     cardsReview.hidden = !allCards.length;
     cardsExport.hidden = !allCards.length;
@@ -277,9 +290,9 @@ export function mountNotes(
       const when =
         card.fsrs.dueAt <= now
           ? card.fsrs.state === CARD_STATE.New
-            ? "New · due now"
-            : "Due now"
-          : `Due in ${formatInterval((card.fsrs.dueAt - now) / 86_400_000)}`;
+            ? t("readerCardNewDueNow", "New · due now")
+            : t("readerCardDueNow", "Due now")
+          : t("readerCardDueIn", "Due in {interval}", { interval: formatInterval((card.fsrs.dueAt - now) / 86_400_000) });
       append(btn, "span", "reader__mark-place", when);
       btn.append(" ", clip(card.front, 120));
       btn.addEventListener("click", () => editCard(card, btn));
@@ -302,8 +315,8 @@ export function mountNotes(
     if (!copy.dataset.copied) {
       copy.textContent =
         filter.value === "all"
-          ? (copy.dataset.labelAll ?? "Copy all as Markdown")
-          : (copy.dataset.labelShown ?? "Copy shown as Markdown");
+          ? (copy.dataset.labelAll ?? t("readerCopyNotes", "Copy all as Markdown"))
+          : (copy.dataset.labelShown ?? t("readerCopyShownNotes", "Copy shown as Markdown"));
     }
     const isSame =
       visible.length === entries.length &&
@@ -326,8 +339,11 @@ export function mountNotes(
     void copyFor(copy, {
       text: asMarkdown(title, chapters, visible, (color) => colors.nameOf(color)),
       status,
-      copied: "The notes are copied",
-      refused: () => ({ label: "Not copied", message: "The browser did not copy the notes" }),
+      copied: t("readerNotesCopied", "The notes are copied"),
+      refused: () => ({
+        label: t("readerNotCopied", "Not copied"),
+        message: t("readerNotesNotCopied", "The browser did not copy the notes"),
+      }),
     });
   });
   share.addEventListener("click", () => {
@@ -335,8 +351,11 @@ export function mountNotes(
       void copyFor(share, {
         text: url,
         status,
-        copied: "Link to notes copied",
-        refused: () => ({ label: "Not copied", message: "The browser did not copy the link" }),
+        copied: t("readerNotesLinkCopied", "Link to notes copied"),
+        refused: () => ({
+          label: t("readerNotCopied", "Not copied"),
+          message: t("readerLinkNotCopied", "The browser did not copy the link"),
+        }),
       });
     };
     if (preparedShare) return runCopy(preparedShare);

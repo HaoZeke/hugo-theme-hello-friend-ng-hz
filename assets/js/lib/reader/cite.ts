@@ -3,6 +3,7 @@
 import { mountCopyButtons } from "../copy-buttons.ts";
 import { mountDialog, openDialog } from "../dialog.ts";
 import { append } from "../dom.ts";
+import { t } from "../i18n.ts";
 import { partOf } from "./parts.ts";
 
 /** Lets the menu show the citation in a dialog. The page has neither when the site has no citations. */
@@ -17,7 +18,7 @@ export function mountCitation(frame: HTMLElement, articleOf: () => HTMLElement):
   const show = async (post: string): Promise<void> => {
     if (post === shown) return;
     shown = post;
-    box.textContent = "Loading the citation…";
+    box.textContent = t("readerLoadingCitation", "Loading the citation…");
     const citation = await fetchCitation(post).catch(() => undefined);
     if (post !== shown) return; // The reader has asked for another chapter since.
     box.replaceChildren();
@@ -27,8 +28,8 @@ export function mountCitation(frame: HTMLElement, articleOf: () => HTMLElement):
       return;
     }
     shown = ""; // The next click tries again.
-    const line = append(box, "p", "", "The citation could not be loaded. ");
-    append(line, "a", "", "Open the post").href = post;
+    const line = append(box, "p", "", `${t("readerCitationFailed", "The citation could not be loaded.")} `);
+    append(line, "a", "", t("readerOpenPost", "Open the post")).href = post;
   };
 
   mountDialog(dialog);

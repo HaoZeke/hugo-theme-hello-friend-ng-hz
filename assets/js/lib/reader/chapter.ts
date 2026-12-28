@@ -2,6 +2,7 @@
 // come from the site, and links lead to other parts of the page and to the rest of the site.
 
 import { tieFormula } from "../formula-tie.ts";
+import { t } from "../i18n.ts";
 
 /** TeX, as MathJax finds it in a page. */
 const TEX =
@@ -21,7 +22,7 @@ const BOXES = ".code-block, blockquote, .alert, .sidenote";
  */
 export function prepareChapter(content: Element, addressFor: (href: string) => string): void {
   const post = content.querySelector(".chapter-meta a");
-  if (post) post.textContent = "Open the post"; // The book spells the address out, for paper.
+  if (post) post.textContent = t("readerOpenPost", "Open the post"); // The book spells the address out, for paper.
 
   for (const link of content.querySelectorAll("a[href]")) {
     const href = link.getAttribute("href") ?? "";

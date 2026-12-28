@@ -1,13 +1,27 @@
 // Which voice of the browser reads aloud, and how fast. The choice holds for every book.
 
 import { append } from "../dom.ts";
+import { pageLanguage } from "../i18n.ts";
 import { onPreferenceChange, readRecord, savePreference } from "../preference.ts";
 import { partOf } from "./parts.ts";
 import { type Manner, type Speech, tagOf } from "./speech.ts";
 
 const PREFERENCE = "hf-voice";
 
-const COUNTRIES = new Intl.DisplayNames(["en"], { type: "region" });
+const countriesByLanguage = new Map<string, Intl.DisplayNames>();
+
+function regionNames(language: string): Intl.DisplayNames {
+  let names = countriesByLanguage.get(language);
+  if (!names) {
+    try {
+      names = new Intl.DisplayNames([language], { type: "region" });
+    } catch {
+      names = new Intl.DisplayNames(["en"], { type: "region" });
+    }
+    countriesByLanguage.set(language, names);
+  }
+  return names;
+}
 
 /** What the browser calls a voice. Not every one has given its voices an address. */
 const nameOf = ({ voiceURI, name }: SpeechSynthesisVoice): string => voiceURI || name;
@@ -40,8 +54,9 @@ export function mountVoice(row: HTMLElement, speech: Speech, language: string, o
     if (voices.length < own.length) usual = voices.find(({ lang }) => tagOf(lang) === tagOf(language)) ?? voices[0];
 
     for (const option of [...list.options].slice(1)) option.remove(); // The first one stands for the usual voice.
-    const entries = voices.map((voice) => ({ label: labelOf(voice), name: nameOf(voice) }));
-    entries.sort((one, other) => one.label.localeCompare(other.label));
+    const displayLanguage = pageLanguage();
+    const entries = voices.map((voice) => ({ label: labelOf(voice, displayLanguage), name: nameOf(voice) }));
+    entries.sort((one, other) => one.label.localeCompare(other.label, displayLanguage));
     for (const { label, name } of entries) append(list, "option", "", label).value = name;
     list.hidden = entries.length < 2;
     restore();
@@ -70,8 +85,8 @@ export function mountVoice(row: HTMLElement, speech: Speech, language: string, o
 }
 
 /** The name of a voice with the country of its accent, such as "Daniel (United Kingdom)". */
-function labelOf({ name, lang }: SpeechSynthesisVoice): string {
+function labelOf({ name, lang }: SpeechSynthesisVoice, displayLanguage: string): string {
   const region = /-([a-z]{2}|\d{3})(?=-|$)/.exec(tagOf(lang))?.[1];
-  const country = region && COUNTRIES.of(region.toUpperCase());
+  const country = region && regionNames(displayLanguage).of(region.toUpperCase());
   return !country || name.includes("(") || name.includes(country) ? name : `${name} (${country})`;
 }

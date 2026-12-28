@@ -1,6 +1,7 @@
 // What code has put out, in a part of its own below the code.
 
 import { append } from "./dom.ts";
+import { t } from "./i18n.ts";
 import type { Piece, Report } from "./run-engine.ts";
 
 /** Most code is done sooner, in milliseconds. A progress bar for it would only make the page jump. */
@@ -21,7 +22,7 @@ export function codeResult(wrapper: HTMLElement, name: string): CodeResult {
   const box = document.createElement("div");
   box.className = "code-result";
   box.setAttribute("role", "group");
-  box.setAttribute("aria-label", `Result of ${name}`);
+  box.setAttribute("aria-label", t("codeBlockResultLabel", "Result of {name}", { name }));
   const progress = document.createElement("label");
   progress.className = "code-result__progress";
   const state = append(progress, "span");
@@ -75,7 +76,10 @@ function addPlot(content: HTMLElement, image: ImageBitmap, name: string): void {
   plot.width = image.width;
   plot.height = image.height;
   plot.setAttribute("role", "img");
-  plot.setAttribute("aria-label", `Plot ${content.querySelectorAll("canvas").length} of ${name}`);
+  plot.setAttribute(
+    "aria-label",
+    t("codeBlockPlotLabel", "Plot {number} of {name}", { number: content.querySelectorAll("canvas").length, name }),
+  );
   plot.getContext("2d")?.drawImage(image, 0, 0);
   image.close();
 }

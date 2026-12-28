@@ -185,7 +185,7 @@
   </div>
   <ul id="search-results" role="list"></ul>
   <div class="search-actions" id="search-actions" hidden>
-    <button type="button" id="search-load-more" class="button outline">Show more results</button>
+    <button type="button" id="search-load-more" class="button outline">{{ i18n "searchShowMore" | default "Show more results" }}</button>
   </div>
 </main>
 {{- $script := resources.Get "js/archive-search.ts" | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}

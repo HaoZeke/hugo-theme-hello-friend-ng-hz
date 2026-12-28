@@ -3,6 +3,7 @@
 
 import { isDialogOpen } from "./lib/dialog.ts";
 import { append, byId } from "./lib/dom.ts";
+import { t } from "./lib/i18n.ts";
 import { otherSites } from "./lib/other-sites.ts";
 import { onPreferenceChange, readPreference, savePreference } from "./lib/preference.ts";
 import { type Preview, type PreviewSource, previewSource } from "./lib/preview-source.ts";
@@ -195,13 +196,13 @@ function buildBox(): Box {
   root.popover = "manual"; // One of the kind "auto" would close a footnote that is open.
   root.tabIndex = -1;
   root.setAttribute("role", "note");
-  root.setAttribute("aria-label", "Link preview");
+  root.setAttribute("aria-label", t("linkPreviewLabel", "Link preview"));
   const head = append(root, "div", "link-preview__head");
   const place = append(head, "span", "link-preview__place");
   if (setting) {
-    const button = append(head, "button", "link-preview__off", "Turn off");
+    const button = append(head, "button", "link-preview__off", t("linkPreviewTurnOff", "Turn off"));
     button.type = "button";
-    button.setAttribute("aria-label", "Turn off link previews");
+    button.setAttribute("aria-label", t("linkPreviewTurnOffLabel", "Turn off link previews"));
     button.addEventListener("click", () => setting.click());
   }
   return { root, place, text: append(root, "div", "link-preview__text") };
@@ -236,7 +237,12 @@ function mountSetting(field: HTMLInputElement): void {
     savePreference(PREFERENCE, field.checked ? "on" : "off");
     showChoice();
     if (isDialogOpen()) return; // The switch is in view there.
-    announce(status, isOn ? "Link previews are on." : `Link previews are off. ${wayBack()}`);
+    announce(
+      status,
+      isOn
+        ? t("linkPreviewsOn", "Link previews are on.")
+        : `${t("linkPreviewsOff", "Link previews are off.")} ${wayBack()}`,
+    );
     clearTimeout(silence);
     silence = setTimeout(() => status.replaceChildren(), SAY_FOR);
   });
@@ -244,8 +250,8 @@ function mountSetting(field: HTMLInputElement): void {
 
 function wayBack(): string {
   return singleKeyShortcutsEnabled()
-    ? "Press L to turn them on again."
-    : "The list of keyboard shortcuts has a switch for them.";
+    ? t("linkPreviewsWayBackKey", "Press L to turn them on again.")
+    : t("linkPreviewsWayBackShortcuts", "The list of keyboard shortcuts has a switch for them.");
 }
 
 /** Follows the reader's choice, and shows it in the list of keyboard shortcuts. */

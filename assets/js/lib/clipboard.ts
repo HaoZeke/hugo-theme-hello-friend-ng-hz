@@ -1,6 +1,7 @@
 // Buttons that copy a text.
 
 import { append } from "./dom.ts";
+import { t } from "./i18n.ts";
 import { announce } from "./status.ts";
 
 const SHOWN_FOR = 2500;
@@ -25,7 +26,7 @@ export async function copyFor(button: HTMLElement, copying: Copying): Promise<vo
   resets.get(button)?.();
   const usual = label?.textContent ?? "";
   const done = await copyText(text);
-  const result = done ? { label: "Copied", message: copied } : refused();
+  const result = done ? { label: t("copied", "Copied"), message: copied } : refused();
   if (done) button.dataset.copied = "true";
   if (label) label.textContent = result.label ?? usual;
   if (status) announce(status, result.message);

@@ -1,6 +1,7 @@
 // The buttons beside words that the reader has selected, or that he has highlighted before.
 
 import { isPlainClick, updateAttribute } from "../dom.ts";
+import { t } from "../i18n.ts";
 import { type Colors, displayColor, HIGHLIGHT_COLORS, type HighlightColor } from "./colors.ts";
 import { isEscape } from "./keys.ts";
 import { wiktionaryUrl } from "./lookup.ts";
@@ -147,7 +148,7 @@ export function mountMarker(
       lookup.hreflang = entry.language;
       lookup.target = "_blank";
       lookup.rel = "noopener noreferrer";
-      lookup.setAttribute("aria-label", `Look up "${entry.word}" in Wiktionary`);
+      lookup.setAttribute("aria-label", t("readerLookupWord", 'Look up "{word}" in Wiktionary', { word: entry.word }));
       lookup.hidden = false;
     } else {
       if (document.activeElement === lookup) (add.hidden ? remove : add).focus();

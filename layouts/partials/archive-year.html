@@ -36,8 +36,9 @@
           <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 Jan" }}</time>
         {{- end }}
         {{- if $hasCode }}
+          {{- $titlePlain := .LinkTitle | plainify | htmlUnescape | strings.TrimSpace -}}
           <a class="archive-source" href="{{ .RelPermalink }}#article-code"
-             aria-label="Code for {{ .LinkTitle | plainify }}">Code</a>
+             aria-label="{{ i18n "codeFor" (dict "Title" $titlePlain) | default (printf "Code for %s" $titlePlain) }}">{{ i18n "codeLabel" | default "Code" }}</a>
         {{- end }}
         <span class="archive-duration">{{ .ReadingTime }} min</span>
       </li>

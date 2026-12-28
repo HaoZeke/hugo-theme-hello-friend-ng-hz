@@ -612,6 +612,24 @@ test("the archive of a series and its parts agree about their order", () => {
   ]);
   const { errors } = check(withPages({ "/series/numbers/": page("Numbers") }));
   assert.deepEqual(errors, ["/series/numbers/: empty series"]);
+
+  // Localized series navigation uses a direct <span> for part numbers and rel="prev"/"next" on neighbour links.
+  const frA = changed(
+    "/posts/a/",
+    'Part 1 of 2\n<a href="/snippets/b/" aria-label="Next part, Bindings">Next</a>',
+    '<span>Partie 1 sur 2</span>\n<a href="/snippets/b/" rel="next" aria-label="Partie suivante, Bindings">Suivant</a>',
+  );
+  const frBoth = changed(
+    "/snippets/b/",
+    'Part 2 of 2\n<a href="/posts/a/" aria-label="Previous part, Arrays">Previous</a>',
+    '<span>Partie 2 sur 2</span>\n<a href="/posts/a/" rel="prev" aria-label="Partie précédente, Arrays">Précédent</a>',
+    frA,
+  );
+  assert.deepEqual(check(frBoth).errors, []);
+  assert.deepEqual(
+    check(changed("/posts/a/", "Partie 1 sur 2", "Partie 1 sur 3", frBoth)).errors,
+    [order],
+  );
 });
 
 test("a list links to the code of an article exactly when the article has code", () => {
@@ -624,6 +642,8 @@ test("a list links to the code of an article exactly when the article has code",
     [' href="/posts/a/#article-code"', "", link],
     ["Code for Arrays", "Arrays", link],
     [' aria-label="Code for Arrays"', "", link],
+    ["Code for Arrays", "Code pour Arrays"],
+    ["Code for Arrays", "Arrays के लिए कोड"],
     ['<a class="archive-source"', '<b class="archive-source"', link],
     ["archive-source", "source", count],
     [

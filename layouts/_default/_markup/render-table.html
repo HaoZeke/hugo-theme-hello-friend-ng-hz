@@ -8,7 +8,8 @@
   {{- .Page.Store.Set "tableCapSeq" $seq -}}
   {{- $capId = printf "tbl-cap-%s-%d" (substr (.Page.RelPermalink | md5) 0 8) $seq -}}
 {{- end -}}
-<div class="table-scroll"{{ if $capId }} role="group" aria-labelledby="{{ $capId }}"{{ else }} data-scroll-label="Table {{ add .Ordinal 1 }}"{{ end }}>
+{{- $tableNum := add .Ordinal 1 -}}
+<div class="table-scroll"{{ if $capId }} role="group" aria-labelledby="{{ $capId }}"{{ else }} data-scroll-label="{{ i18n "tableNumber" (dict "Number" $tableNum) | default (printf "Table %d" $tableNum) }}"{{ end }}>
   <table{{ with .Attributes.id }} id="{{ . }}"{{ end }}{{ with .Attributes.class }} class="{{ . }}"{{ end }}>
     {{- if $caption }}
       <caption id="{{ $capId }}">{{ $caption }}</caption>

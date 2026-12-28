@@ -4,6 +4,7 @@
 import { choiceInAddress, setAddressParams, textInAddress } from "./lib/address.ts";
 import { byId, onReturn } from "./lib/dom.ts";
 import { mountFilterField } from "./lib/filter-field.ts";
+import { pageLanguage, t, tn } from "./lib/i18n.ts";
 import { listStatus } from "./lib/status.ts";
 import { wordsOf } from "./lib/text.ts";
 
@@ -57,14 +58,20 @@ function mountTagFilter(controls: HTMLElement): void {
       const leadToLetters = links.classList.contains("topic-jump");
       links.hidden = query !== "" || (isByCount && leadToLetters);
     }
-    emptyMessage.textContent = `No tags match “${query}”.`;
+    emptyMessage.textContent = t("tagsNoMatch", "No tags match “{query}”.", { query });
     empty.hidden = matches > 0;
 
     wasFiltered ||= query !== "";
     let message = "";
-    if (query) message = matches === 1 ? "1 matching tag" : `${matches || "No"} matching tags`;
-    else if (isByCount) message = "Sorted by most entries";
-    else if (wasFiltered) message = matches === 1 ? "Showing 1 tag" : `Showing all ${matches} tags`;
+    if (query) {
+      message = matches
+        ? tn("tagsMatchingCount", matches, { one: "1 matching tag", other: "{count} matching tags" })
+        : t("tagsNoMatching", "No matching tags");
+    } else if (isByCount) {
+      message = t("tagsSortedByEntries", "Sorted by most entries");
+    } else if (wasFiltered) {
+      message = tn("tagsShowingCount", matches, { one: "Showing 1 tag", other: "Showing all {count} tags" });
+    }
     say(message, isImmediate);
   };
 
@@ -97,6 +104,6 @@ function searchText(item: HTMLElement): string {
 }
 
 function compareCounts(a: HTMLElement, b: HTMLElement): number {
-  const byName = (a.dataset.name ?? "").localeCompare(b.dataset.name ?? "");
+  const byName = (a.dataset.name ?? "").localeCompare(b.dataset.name ?? "", pageLanguage());
   return Number(b.dataset.count) - Number(a.dataset.count) || byName;
 }

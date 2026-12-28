@@ -2,6 +2,7 @@
 
 import { copyFor } from "../clipboard.ts";
 import { updateAttribute } from "../dom.ts";
+import { t, tn } from "../i18n.ts";
 import { announce } from "../status.ts";
 import { writeAddress } from "./address.ts";
 import type { Point } from "./annotations.ts";
@@ -88,7 +89,7 @@ export function mountMarking(
     title: chapter.title,
     address: new URL(writeAddress({ book: name, chapter: chapter.name, id: "" }), location.href).href,
   }));
-  chapters.push({ title: "No longer in this book", address: "" });
+  chapters.push({ title: t("readerNoLongerInBook", "No longer in this book"), address: "" });
 
   let linked: Place | undefined;
   let sharedMarks: PlacedMark[] = [];
@@ -126,7 +127,12 @@ export function mountMarking(
     sharedMarks = sharedMarks.filter((each) => each !== placed);
     if (!sharedMarks.length) sharedColors = {};
     syncShared();
-    announce(status, merged.added || merged.changed ? "Mark added to your notes" : "Already in your notes");
+    announce(
+      status,
+      merged.added || merged.changed
+        ? t("readerMarkAdded", "Mark added to your notes")
+        : t("readerMarkAlreadyThere", "Already in your notes"),
+    );
   };
   const addAllShared = (): void => {
     if (!sharedMarks.length) return;
@@ -136,12 +142,17 @@ export function mountMarking(
     sharedColors = {};
     syncShared();
     const parts = [
-      merged.added && `${merged.added} ${merged.added === 1 ? "mark" : "marks"} added`,
-      merged.changed && `${merged.changed} ${merged.changed === 1 ? "note" : "notes"} updated`,
+      merged.added && tn("readerMarksAddedCount", merged.added, { one: "1 mark added", other: "{count} marks added" }),
+      merged.changed &&
+        tn("readerNotesUpdatedCount", merged.changed, { one: "1 note updated", other: "{count} notes updated" }),
     ].filter(Boolean);
     announce(
       status,
-      parts.length ? `${parts.join(", ")}.` : namedColors ? "Color names updated." : "All shared marks were already here.",
+      parts.length
+        ? `${parts.join(", ")}.`
+        : namedColors
+          ? t("readerColorNamesUpdated", "Color names updated.")
+          : t("readerSharedAllAlreadyHere", "All shared marks were already here."),
     );
   };
   const dismissShared = (): void => {
@@ -149,7 +160,7 @@ export function mountMarking(
     sharedMarks = [];
     sharedColors = {};
     syncShared();
-    announce(status, "Shared notes dismissed");
+    announce(status, t("readerSharedDismissed", "Shared notes dismissed"));
   };
 
   const notes = mountNotes(
@@ -256,8 +267,11 @@ export function mountMarking(
     void copyFor(target, {
       text: link,
       status,
-      copied: "Link to selected words copied",
-      refused: () => ({ label: "Not copied", message: "The browser did not copy the link" }),
+      copied: t("readerQuoteLinkCopied", "Link to selected words copied"),
+      refused: () => ({
+        label: t("readerNotCopied", "Not copied"),
+        message: t("readerLinkNotCopied", "The browser did not copy the link"),
+      }),
     });
   }
   function copySource(target: HTMLElement): void {
@@ -278,8 +292,11 @@ export function mountMarking(
     void copyFor(target, {
       text: formatted,
       status,
-      copied: "Quotation with source copied",
-      refused: () => ({ label: "Not copied", message: "The browser did not copy the quotation" }),
+      copied: t("readerQuoteSourceCopied", "Quotation with source copied"),
+      refused: () => ({
+        label: t("readerNotCopied", "Not copied"),
+        message: t("readerQuoteNotCopied", "The browser did not copy the quotation"),
+      }),
     });
   }
   function follow(): void {
@@ -302,9 +319,14 @@ export function mountMarking(
   /** False when the reader has changed his mind, since a note would be lost. */
   function remove(gone: readonly Mark[]): boolean {
     const hasNote = gone.some(({ note }) => note.trim());
-    if (hasNote && !window.confirm("The note is removed as well.")) return false;
+    if (hasNote && !window.confirm(t("readerConfirmRemoveWithNote", "The note is removed as well."))) return false;
     marks.remove(gone);
-    announce(status, gone[0]?.kind === "page" ? "Bookmark removed" : "Highlight removed");
+    announce(
+      status,
+      gone[0]?.kind === "page"
+        ? t("readerBookmarkRemoved", "Bookmark removed")
+        : t("readerHighlightRemoved", "Highlight removed"),
+    );
     return true;
   }
   function removeSelected(): void {
@@ -317,14 +339,17 @@ export function mountMarking(
     const inView = bookmarksInView();
     if (inView.length) return void remove(inView);
     marks.bookmark(stage.chapter().index, stage.flow().place());
-    announce(status, "Bookmark set");
+    announce(status, t("readerBookmarkSet", "Bookmark set"));
   }
   function highlight(shade?: HighlightColor): void {
     if (shade) colors.choose(shade);
     const part = marker.part();
     if (!part) {
-      if (shade) announce(status, `Highlight color set to ${colors.nameOf(shade)}`);
-      else announce(status, "Select words in the text first");
+      if (shade) {
+        announce(status, t("readerHighlightColorSet", "Highlight color set to {color}", { color: colors.nameOf(shade) }));
+      } else {
+        announce(status, t("readerSelectWordsFirst", "Select words in the text first"));
+      }
       return;
     }
     const old = highlightAround(marksHere("words"), part);
@@ -332,7 +357,10 @@ export function mountMarking(
       if (shade) {
         if (old.mark.color !== shade) {
           marks.recolor(old.mark, shade);
-          announce(status, `Highlight color set to ${colors.nameOf(shade)}`);
+          announce(
+            status,
+            t("readerHighlightColorSet", "Highlight color set to {color}", { color: colors.nameOf(shade) }),
+          );
         }
         finish();
         return;
@@ -341,7 +369,7 @@ export function mountMarking(
     } else {
       const chosen = shade ?? colors.chosen();
       marks.highlight(stage.chapter().index, part, chosen);
-      announce(status, `Highlighted in ${colors.nameOf(chosen)}`);
+      announce(status, t("readerHighlightedIn", "Highlighted in {color}", { color: colors.nameOf(chosen) }));
     }
     finish();
   }

@@ -56,6 +56,7 @@
         {{- end -}}
         {{ partial "command-palette.html" . }}
         {{ partial "keyboard-shortcuts.html" . }}
+        {{ partialCached "script-i18n.html" . (partial "language.html" site.Language).name (cond (eq .Layout "reader") "reader" "site") }}
         {{ partial "javascript.html" . }}
     </body>
 </html>

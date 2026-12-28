@@ -1,5 +1,6 @@
 // The page where the books of the series can be read: a shelf with all of them, or an open book.
 
+import { t } from "./lib/i18n.ts";
 import { mountPopovers } from "./lib/popover.ts";
 import { readAddress } from "./lib/reader/address.ts";
 import { loadBook } from "./lib/reader/book.ts";
@@ -38,7 +39,9 @@ async function openBook(frame: HTMLElement, { dataset }: HTMLElement, deckBooks:
   }
   for (const link of frame.querySelectorAll<HTMLAnchorElement>("a[data-reader-posts]")) link.href = posts;
   try {
-    if (!canUnzip() || !("popover" in HTMLElement.prototype)) throw new Error("It needs a newer browser.");
+    if (!canUnzip() || !("popover" in HTMLElement.prototype)) {
+      throw new Error(t("readerNeedsNewerBrowser", "It needs a newer browser."));
+    }
     const address = requireSameOriginUrl(epub);
     const book = await loadBook(address, name, trustedOrigins(frame.dataset.siteOrigin));
     frame.dataset.state = "open"; // The text can only be measured when it is shown.

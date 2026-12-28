@@ -3,6 +3,7 @@
 import { askBabbler, hostedPages } from "./lib/babbler.ts";
 import { isDialogOpen, mountDialog, openDialog } from "./lib/dialog.ts";
 import { append, byId, highlight, isCommandK, isEditable, isPlainClick, isSlash } from "./lib/dom.ts";
+import { t, tn } from "./lib/i18n.ts";
 import { type Weights, matchPages, prepare } from "./lib/local-search.ts";
 import { once, withTimeout } from "./lib/once.ts";
 import { type Palette, type PaletteItem, matchItems, pageCommands, pageHeadings } from "./lib/page-commands.ts";
@@ -108,10 +109,13 @@ function mountPalette(
     const found = matchItems(headings, query, MAX_RESULTS);
     const count = query ? found.length : headings.length;
     const message = !headings.length
-      ? "No sections on this page."
+      ? t("paletteNoSections", "No sections on this page.")
       : count
-        ? `${count} ${count === 1 ? "section" : "sections"} on this page`
-        : `No sections match “${query}”.`;
+        ? tn("paletteSectionCount", count, {
+            one: "1 section on this page",
+            other: "{count} sections on this page",
+          })
+        : t("paletteNoSectionsMatch", "No sections match “{query}”.", { query });
     show(found, message, query);
   };
 
@@ -150,7 +154,7 @@ function mountPalette(
     }
 
     const isSearch = query.length >= MIN_SEARCH_LENGTH;
-    if (isSearch) status.textContent = "Searching…";
+    if (isSearch) status.textContent = t("searching", "Searching…");
     const commands = matchItems(pageCommands(settings), query, query ? 4 : 5);
     const headings = isSearch ? matchItems(pageHeadings(), query, 3) : [];
     const pages = await withTimeout(findPosts(query, signal), PATIENCE).catch(() => null);
@@ -162,20 +166,22 @@ function mountPalette(
     if (isSearch && fullSearch) {
       next.push({
         kind: "search",
-        title: `Search full archive for “${query}”`,
-        meta: "Full search",
+        title: t("paletteSearchFullArchive", "Search full archive for “{query}”", { query }),
+        meta: t("fullSearch", "Full search"),
         href: fullSearch,
       });
     }
-    let message = `${found.length} ${found.length === 1 ? "match" : "matches"}`;
+    let message = tn("matchCount", found.length, { one: "1 match", other: "{count} matches" });
     if (!pages) {
-      message = next.length ? "Quick commands (search index unavailable)" : "Search index unavailable.";
+      message = next.length
+        ? t("paletteQuickCommandsUnavailable", "Quick commands (search index unavailable)")
+        : t("paletteIndexUnavailable", "Search index unavailable.");
     } else if (!query) {
-      message = "Quick commands and recent posts";
+      message = t("paletteQuickCommandsAndRecent", "Quick commands and recent posts");
     } else if (!found.length) {
       message = next.length
-        ? `No direct matches for “${query}” — press Enter for full search`
-        : `No matches for “${query}”.`;
+        ? t("paletteNoDirectMatches", "No direct matches for “{query}” — press Enter for full search", { query })
+        : t("paletteNoMatches", "No matches for “{query}”.", { query });
     }
     show(next, message, query);
   };

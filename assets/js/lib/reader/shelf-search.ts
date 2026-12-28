@@ -3,6 +3,7 @@
 // in memory so follow-up queries make zero network requests.
 
 import { append, isPlainKey } from "../dom.ts";
+import { t, tn } from "../i18n.ts";
 import { listStatus } from "../status.ts";
 import { requireSameOriginUrl } from "../urls.ts";
 import { canUnzip } from "../zip.ts";
@@ -301,11 +302,12 @@ function renderBookGroup(
   const titleLink = append(titleHeading, "a", "", book.title);
   titleLink.href = writeAddress({ book: book.name, chapter: "", id: "" });
   const countLabel =
-    matches.length === 1
-      ? "1 match"
-      : matches.length > BOOK_LIST_LIMIT
-        ? `${matches.length} matches (first ${BOOK_LIST_LIMIT} listed)`
-        : `${matches.length} matches`;
+    matches.length > BOOK_LIST_LIMIT
+      ? t("readerShelfMatchesCapped", "{count} matches (first {limit} listed)", {
+          count: matches.length,
+          limit: BOOK_LIST_LIMIT,
+        })
+      : tn("matchCount", matches.length, { one: "1 match", other: "{count} matches" });
   append(head, "span", "reader-shelf__book-count", countLabel);
 
   const list = append(group, "ol", "reader-shelf__book-matches");
@@ -339,8 +341,8 @@ function renderBookGroup(
       "button",
       "reader-shelf__more",
       matches.length > BOOK_LIST_LIMIT
-        ? `Show all ${listed} listed matches in ${book.title}`
-        : `Show all ${listed} matches in ${book.title}`,
+        ? t("readerShelfShowAllListed", "Show all {listed} listed matches in {book}", { listed, book: book.title })
+        : t("readerShelfShowAll", "Show all {listed} matches in {book}", { listed, book: book.title }),
     );
     more.type = "button";
     more.dataset.readerShelfMore = "";
@@ -381,27 +383,43 @@ function formatProgress(
 ): string {
   const base =
     totalMatches > 0
-      ? `${matchPhrase(totalMatches)} in ${bookPhrase(matchingBooks)} (${searched} of ${totalBooks} searched)…`
-      : `Searching books (${searched} of ${totalBooks})…`;
+      ? t("readerShelfSearchProgressMatches", "{matches} in {books} ({searched} of {total} searched)…", {
+          matches: matchPhrase(totalMatches),
+          books: bookPhrase(matchingBooks),
+          searched,
+          total: totalBooks,
+        })
+      : t("readerShelfSearchProgress", "Searching books ({searched} of {total})…", {
+          searched,
+          total: totalBooks,
+        });
   return failed ? `${base} ${failedPhrase(failed)}` : base;
 }
 
 function formatSummary(totalMatches: number, matchingBooks: number, totalBooks: number, failed: number): string {
   const base =
     totalMatches > 0
-      ? `${matchPhrase(totalMatches)} in ${bookPhrase(matchingBooks)}`
-      : `No matches in ${bookPhrase(totalBooks)}`;
+      ? t("readerShelfSearchSummaryMatches", "{matches} in {books}", {
+          matches: matchPhrase(totalMatches),
+          books: bookPhrase(matchingBooks),
+        })
+      : t("readerShelfSearchSummaryEmpty", "No matches in {books}", {
+          books: bookPhrase(totalBooks),
+        });
   return failed ? `${base} (${failedPhrase(failed)})` : base;
 }
 
 function matchPhrase(count: number): string {
-  return count === 1 ? "1 match" : `${count} matches`;
+  return tn("matchCount", count, { one: "1 match", other: "{count} matches" });
 }
 
 function bookPhrase(count: number): string {
-  return count === 1 ? "1 book" : `${count} books`;
+  return tn("readerBookCount", count, { one: "1 book", other: "{count} books" });
 }
 
 function failedPhrase(count: number): string {
-  return count === 1 ? "1 book could not be searched" : `${count} books could not be searched`;
+  return tn("readerBooksFailedCount", count, {
+    one: "1 book could not be searched",
+    other: "{count} books could not be searched",
+  });
 }

@@ -1,6 +1,7 @@
 // What the command palette offers on the page it is opened on.
 
 import { byId, fragmentTarget, removeFootnoteNumbers, scrollBehavior } from "./dom.ts";
+import { t } from "./i18n.ts";
 import { headingText, wordsOf } from "./text.ts";
 import { sameOriginUrl } from "./urls.ts";
 
@@ -40,98 +41,133 @@ export function pageCommands(settings: DOMStringMap): PaletteItem[] {
     }
   };
 
+  const navigate = t("paletteNavigate", "Navigate");
+  const action = t("paletteAction", "Action");
+  const shortcut = (key: string): string => t("paletteShortcut", "Shortcut: {key}", { key });
+
   const theme = byId("toggleTheme");
   if (theme) {
-    command("Toggle color theme", "Shortcut: t", "theme dark light mode appearance toggle", (palette) => {
-      theme.click();
-      palette.close();
-    });
+    command(
+      t("paletteToggleTheme", "Toggle color theme"),
+      shortcut("t"),
+      "theme dark light mode appearance toggle",
+      (palette) => {
+        theme.click();
+        palette.close();
+      },
+    );
   }
   const lineBreaks = document.querySelector<HTMLElement>(".sembr-toggle, [data-sembr-toggle]");
   if (lineBreaks) {
     const keywords = "sembr snapper semantic line breaks reading mode toggle";
-    command("Toggle one sentence per line", "Shortcut: s", keywords, (palette) => {
+    command(t("shortcutToggleSnapper", "Toggle one sentence per line"), shortcut("s"), keywords, (palette) => {
       lineBreaks.click();
       palette.close();
     });
   }
   const previews = byId("link-previews-enabled");
   if (previews) {
-    command("Toggle link previews", "Shortcut: l", "popup hover links mouse on off toggle", (palette) => {
-      palette.close();
-      previews.click();
-    });
+    command(
+      t("paletteTogglePreviews", "Toggle link previews"),
+      shortcut("l"),
+      "popup hover links mouse on off toggle",
+      (palette) => {
+        palette.close();
+        previews.click();
+      },
+    );
   }
 
   const place = (title: string, meta: string, keywords: string, target: HTMLElement | null): void => {
     if (target) command(title, meta, keywords, (palette) => jumpTo(target, palette));
   };
   place(
-    "Jump to table of contents",
-    "Navigate",
+    t("paletteJumpToc", "Jump to table of contents"),
+    navigate,
     "toc table of contents outline headings sections jump",
     byId("toc"),
   );
   place(
-    "Jump to source code",
-    "Navigate",
+    t("paletteJumpCode", "Jump to source code"),
+    navigate,
     "code source repository git checkout commit article-code jump",
     byId("article-code"),
   );
   place(
-    "Cite this page (BibTeX)",
-    "Action",
+    t("paletteCitePage", "Cite this page (BibTeX)"),
+    action,
     "cite citation bibtex ris endnote refworks zotero reference quote academic",
     document.querySelector<HTMLElement>(".cite-this-page"),
   );
   place(
-    "Jump to discussion",
-    "Navigate",
+    t("paletteJumpDiscussion", "Jump to discussion"),
+    navigate,
     "comments discussion replies babbler feedback jump",
     byId("ttech-comments") ?? byId("comments"),
   );
 
+  const seriesMeta = t("paletteSeries", "Series");
   const next = document.querySelector<HTMLAnchorElement>('.series-position a[rel="next"]');
-  if (next) link(`Next in series: ${linkLabel(next) || "Next part"}`, "Series", "part continue", next.href);
+  if (next) {
+    link(
+      t("paletteNextInSeries", "Next in series: {title}", { title: linkLabel(next) || t("nextPart", "Next part") }),
+      seriesMeta,
+      "part continue",
+      next.href,
+    );
+  }
   const previous = document.querySelector<HTMLAnchorElement>('.series-position a[rel="prev"]');
   if (previous) {
-    link(`Previous in series: ${linkLabel(previous) || "Previous part"}`, "Series", "part back", previous.href);
+    link(
+      t("palettePreviousInSeries", "Previous in series: {title}", {
+        title: linkLabel(previous) || t("previousPart", "Previous part"),
+      }),
+      seriesMeta,
+      "part back",
+      previous.href,
+    );
   }
 
   // Browsers offer the clipboard only to pages that were loaded over HTTPS.
   if (navigator.clipboard) {
-    command("Copy page URL", "Action", "copy url link share clipboard permalink", async (palette) => {
-      try {
-        await navigator.clipboard.writeText(location.href);
-        palette.say("Copied page URL to clipboard.");
-      } catch {
-        palette.say("Could not copy page URL.");
-      }
-    });
+    command(
+      t("paletteCopyUrl", "Copy page URL"),
+      action,
+      "copy url link share clipboard permalink",
+      async (palette) => {
+        try {
+          await navigator.clipboard.writeText(location.href);
+          palette.say(t("paletteCopiedUrl", "Copied page URL to clipboard."));
+        } catch {
+          palette.say(t("paletteCouldNotCopyUrl", "Could not copy page URL."));
+        }
+      },
+    );
   }
-  command("Print or save as PDF", "Action", "print pdf save export paper", (palette) => {
+  command(t("palettePrint", "Print or save as PDF"), action, "print pdf save export paper", (palette) => {
     palette.close();
     window.print();
   });
   if (byId("keyboard-shortcuts-dialog")) {
-    command("Keyboard shortcuts", "Shortcut: ?", "help keys shortcuts hotkeys", (palette) => {
+    command(t("keyboardShortcuts", "Keyboard shortcuts"), shortcut("?"), "help keys shortcuts hotkeys", (palette) => {
       palette.close();
       document.dispatchEvent(new CustomEvent("shortcuts:open"));
     });
   }
 
-  link("Home", "Navigate", "index start", settings.homeUrl);
+  link(t("home", "Home"), navigate, "index start", settings.homeUrl);
   for (const entry of document.querySelectorAll<HTMLAnchorElement>("header .menu a[href]")) {
     const label = linkLabel(entry);
-    if (label) link(label, "Navigate", "navigate page", entry.href);
+    if (label) link(label, navigate, "navigate page", entry.href);
   }
-  link("Full search page", "Search", "filter", settings.searchUrl);
+  link(t("paletteFullSearchPage", "Full search page"), t("search", "Search"), "filter", settings.searchUrl);
   return items;
 }
 
 /** The sections of this page. */
 export function pageHeadings(): PaletteItem[] {
   const found = new Map<string, PaletteItem>();
+  const onThisPage = t("paletteOnThisPage", "On this page");
   const add = (target: HTMLElement | null, label: string | null): void => {
     const title = headingText(label || target?.textContent || "");
     if (!target || !title || found.has(target.id) || found.size === MAX_HEADINGS) return;
@@ -139,7 +175,7 @@ export function pageHeadings(): PaletteItem[] {
     found.set(id, {
       kind: "heading",
       title,
-      meta: "On this page",
+      meta: onThisPage,
       keywords: id.replace(/[-_]+/g, " "),
       run: (palette) => {
         history.replaceState(null, "", `#${encodeURIComponent(id)}`);
