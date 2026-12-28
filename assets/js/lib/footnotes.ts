@@ -26,13 +26,21 @@ export function mountFootnotes(text: ParentNode, box: ParentNode, signal?: Abort
   let shown: Note | undefined;
   /** The same one after a click on its number. Otherwise it closes when the mouse has left it. */
   let pinned: Note | undefined;
+  /** A footnote waiting on the hover delay before opening. */
+  let opening: Note | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const clearTimer = (): void => {
+    clearTimeout(timer);
+    opening = undefined;
+  };
 
   for (const link of text.querySelectorAll<HTMLAnchorElement>('a.footnote-ref[href^="#"]')) {
     const footnote = fragmentTarget(link.hash);
     if (footnote) mountNote(link, footnote);
   }
   const follow = (): void => {
+    if (opening) clearTimer();
     if (shown) place(shown);
   };
   // A text can scroll in a box of its own, and the event for that does not come up to the window.
@@ -40,7 +48,17 @@ export function mountFootnotes(text: ParentNode, box: ParentNode, signal?: Abort
   window.addEventListener("resize", follow, { signal });
   window.visualViewport?.addEventListener("resize", follow, { signal });
   window.visualViewport?.addEventListener("scroll", follow, { signal });
-  signal?.addEventListener("abort", () => clearTimeout(timer));
+  // Keyboard focus elsewhere clears accidental hover timers and dismisses unpinned hover popovers.
+  document.addEventListener(
+    "focusin",
+    ({ target }) => {
+      if (target instanceof Node && (shown?.popover.contains(target) || target === shown?.number)) return;
+      clearTimer();
+      if (shown && shown !== pinned) shown.popover.hidePopover();
+    },
+    { signal },
+  );
+  signal?.addEventListener("abort", clearTimer);
 
   function mountNote(link: HTMLAnchorElement, footnote: HTMLElement): void {
     const label = link.textContent?.trim() ?? "";
@@ -60,7 +78,7 @@ export function mountFootnotes(text: ParentNode, box: ParentNode, signal?: Abort
 
     // The browser opens or closes the popover after this listener.
     number.addEventListener("click", () => {
-      clearTimeout(timer);
+      clearTimer();
       number.focus({ preventScroll: true }); // Safari does not do this, and the focus has to come back here.
       // When the mouse has opened it already, it is closed first, so that the click opens it again.
       if (shown === note && pinned !== note) popover.hidePopover();
@@ -76,7 +94,7 @@ export function mountFootnotes(text: ParentNode, box: ParentNode, signal?: Abort
         });
         return;
       }
-      clearTimeout(timer); // The mouse can be on a number, whose footnote would open in a moment.
+      clearTimer(); // The mouse can be on a number, whose footnote would open in a moment.
       if (shown === note) shown = undefined;
       if (pinned === note) pinned = undefined;
     });
@@ -87,7 +105,9 @@ export function mountFootnotes(text: ParentNode, box: ParentNode, signal?: Abort
     });
 
     onMouse("pointerenter", number, () => {
+      opening = note;
       timer = setTimeout(() => {
+        opening = undefined;
         if (shown !== note) popover.showPopover();
       }, SHOW_AFTER);
     });
@@ -105,7 +125,7 @@ export function mountFootnotes(text: ParentNode, box: ParentNode, signal?: Abort
   function onMouse(type: "pointerenter" | "pointerleave", element: HTMLElement, run: () => void): void {
     element.addEventListener(type, ({ pointerType }) => {
       if (pointerType !== "mouse") return;
-      clearTimeout(timer);
+      clearTimer();
       run();
     });
   }
