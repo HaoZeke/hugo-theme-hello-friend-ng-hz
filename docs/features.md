@@ -1248,7 +1248,7 @@ When `icons` is omitted, the template auto-detects standard icon filenames in `s
 
 ### Strict-CSP Prefetching with Speculation Rules (`SpeculationRules`)
 
-Add `"SpeculationRules"` to `[outputs].home` to emit `/speculation-rules.json` with conservative or moderate same-origin document `prefetch` rules that exclude search, API, EPUB, PDF, feed, webR, and download URLs:
+Add `"SpeculationRules"` to `[outputs].home` to emit `/speculation-rules.json` with conservative or moderate same-origin document `prefetch` rules that exclude search, reader, API, EPUB, PDF, feed, webR, and download URLs:
 
 ```toml
 [outputs]
@@ -1268,6 +1268,13 @@ Deliver the rules through the `Speculation-Rules` HTTP response header so strict
 
 /speculation-rules.json
   Content-Type: application/speculationrules+json; charset=utf-8
+  ! Speculation-Rules
+
+/read
+  ! Speculation-Rules
+
+/read/*
+  ! Speculation-Rules
 ```
 
 `scripts/check-site.ts` validates `/speculation-rules.json` and verifies any `Speculation-Rules` header and its `Content-Type` in `_headers`.
