@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.40.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.39.0..v4.40.0) - 2026-12-28
+#### Features
+- (**article**) add code wrap toggle, citation exports, heading copy, and print URLs - ([4cbab27](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/4cbab270b1bc4bf3cb71677f063f09a221c544b0)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**perf**) add opt-in SpeculationRules output format and site checks - ([6941ac3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6941ac33f0ea1ef80e3dbb190abab09e2f7e64d2)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**pwa**) add configurable WebManifest output format and manifest validation - ([961735c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/961735c3a255f2efc3ead0f68364d8f1287da430)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**search**) keep command palette available alongside DocSearch - ([e0b2322](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e0b23225cca2a7a0e1c4e725f3c513479a6a8940)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**footnotes**) cancel pending hover open on scroll and dismiss unpinned hover on focusin - ([af1ecf2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/af1ecf2c5da707284be7ed5a99ecd3b41053295f)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- document SpeculationRules, WebManifest, article tools, and DocSearch palette parity - ([d048ba7](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d048ba7283f79b0d41bfdfc0eb50281c0aa1824d)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.39.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.38.5..v4.39.0) - 2026-12-28
 #### Features
 - (**feeds**) add RFC 4287 Atom 1.0 output format, hub publishing, and site checks - ([9473feb](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9473feb15e60b5989c22ed4177eb4c1c5ed6e899)) - [@HaoZeke](https://github.com/HaoZeke)
