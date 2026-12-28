@@ -1,0 +1,43 @@
+{{- /*
+  Builds a Schema.org BreadcrumbList dict for interior pages (non-home, non-404).
+  Context: dict with "page" and "title" (plain text page title).
+  Returns a dict or nil when no valid breadcrumb trail can be constructed.
+*/ -}}
+{{- $page := .page -}}
+{{- $title := .title -}}
+{{- $result := false -}}
+{{- if and (not $page.IsHome) (ne $page.Kind "404") $page.Permalink -}}
+  {{- $homeURL := site.Home.Permalink -}}
+  {{- $items := slice (dict "@type" "ListItem" "position" 1 "name" site.Title "item" $homeURL) -}}
+  {{- $seen := slice $homeURL -}}
+  {{- if and $page.IsPage $page.Section -}}
+    {{- with site.GetPage (printf "/%s" $page.Section) -}}
+      {{- if and .Permalink (not (in $seen .Permalink)) -}}
+        {{- $secTitle := partial "topic-title.html" . | markdownify | plainify | htmlUnescape | strings.TrimSpace -}}
+        {{- if not $secTitle -}}{{- $secTitle = .Title | markdownify | plainify | htmlUnescape | strings.TrimSpace -}}{{- end -}}
+        {{- if $secTitle -}}
+          {{- $items = $items | append (dict "@type" "ListItem" "position" (add (len $items) 1) "name" $secTitle "item" .Permalink) -}}
+          {{- $seen = $seen | append .Permalink -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- else if eq $page.Kind "term" -}}
+    {{- with site.GetPage (printf "/%s" $page.Data.Plural) -}}
+      {{- if and .Permalink (not (in $seen .Permalink)) -}}
+        {{- $taxTitle := partial "topic-title.html" . | markdownify | plainify | htmlUnescape | strings.TrimSpace -}}
+        {{- if not $taxTitle -}}{{- $taxTitle = .Title | markdownify | plainify | htmlUnescape | strings.TrimSpace -}}{{- end -}}
+        {{- if $taxTitle -}}
+          {{- $items = $items | append (dict "@type" "ListItem" "position" (add (len $items) 1) "name" $taxTitle "item" .Permalink) -}}
+          {{- $seen = $seen | append .Permalink -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and $title (not (in $seen $page.Permalink)) -}}
+    {{- $items = $items | append (dict "@type" "ListItem" "position" (add (len $items) 1) "name" $title "item" $page.Permalink) -}}
+  {{- end -}}
+  {{- if gt (len $items) 1 -}}
+    {{- $result = dict "@type" "BreadcrumbList" "@id" (printf "%s#breadcrumb" (strings.TrimSuffix "/" $page.Permalink)) "itemListElement" $items -}}
+  {{- end -}}
+{{- end -}}
+{{- return $result -}}
