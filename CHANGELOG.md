@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.38.5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.38.4..v4.38.5) - 2026-12-28
+#### Bug Fixes
+- (**reader**) announce page, bookmark and search changes in full - ([73fb00a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/73fb00a1945ad4b4a4a9a93806b79f44941ca67a)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) keep the first tap after a page swipe - ([15b8f64](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/15b8f64fab15f40637f635a40186ce03f0b78f60)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Continuous Integration
+- (**reader**) trigger screen reader workflow manually via workflow_dispatch - ([e62f82a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e62f82a382f1ccbb627a771c7ae5f503ceeddeb5)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**mobile**) require a single tap to open options after a page swipe - ([201f83b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/201f83ba8400d1dc99b000bf1127bfd873668100)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) check the last page and isolate the change in font width - ([bf80682](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/bf80682bb88800964cf84f3a02e8bfa8c30a0d43)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) listen to the example book in VoiceOver and NVDA - ([a1e699b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a1e699b8d4c6294c93afd11bdeb10bc55baf337c)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.38.4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.38.3..v4.38.4) - 2026-12-28
 #### Bug Fixes
 - (**reader**) add layout containment to unclipped iOS WebKit pages - ([f918ef8](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f918ef81829f28febca0406cee020b889ba4b1a5)) - [@HaoZeke](https://github.com/HaoZeke)
