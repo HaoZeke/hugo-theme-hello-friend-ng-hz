@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.38.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.38.0..v4.38.1) - 2026-12-28
+#### Bug Fixes
+- (**reader**) pin Android touch-selection scroll and detect iOS viewport keyboard offset - ([c744210](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c74421052a86ef833410c36c70a87676febad5e2)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) keep mobile overlays, touch marker, and selection gestures inside viewport - ([9a95eaa](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9a95eaa5204519376f82c15af2aee99e8619985e)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**reader**) document mobile Safari and Android Chrome verification workflow - ([caaf535](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/caaf5353e500e192e06a17c4de625f1a85c63c83)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**reader**) wait for iOS Simulator Safari remote debugger on startup - ([694882d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/694882dd84b386c21f955fa29b8660939468016a)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) add iOS Safari and Android Chrome mobile protocol - ([1ad62e4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/1ad62e4ff97da24f794687be79efb79ad8f9dc8f)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.38.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.37.1..v4.38.0) - 2026-12-28
 #### Features
 - (**reader**) pair devices from the bookshelf by code or QR - ([462b8d4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/462b8d46a64ceb439b8ee07afeb9e19ac6accdd0)) - [@HaoZeke](https://github.com/HaoZeke)
