@@ -6,7 +6,11 @@
   overflow-wrap: anywhere;
   font: 1rem/1.5 var(--font-sans);
 
+  // Keep the inner controls out of keyboard navigation while only the summary is shown.
+  &:not([open]) > :not(summary),
   [hidden] { display: none; }
+
+  :is(button, summary, input) { scroll-margin-block: 0.65rem; }
 
   summary {
     min-block-size: max(44px, var(--touch-target));
