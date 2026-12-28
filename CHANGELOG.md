@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.37.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.37.0..v4.37.1) - 2026-12-27
+#### Bug Fixes
+- (**reader**) refresh paged layout when view resizes before a jump or voice open - ([8d3a109](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/8d3a109ca6a02992ca678002cc536d59b6d5a974)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.37.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.36.1..v4.37.0) - 2026-12-27
 #### Features
 - (**i18n**) localize all script-written texts via non-executable JSON catalog - ([ae5da92](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/ae5da9210e75efb3fdd1ce5424e5477f436dec9a)) - [@HaoZeke](https://github.com/HaoZeke)
