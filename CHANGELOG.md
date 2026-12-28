@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.42.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.41.0..v4.42.0) - 2026-12-28
+#### Features
+- (**reader**) add Media Session controls and sleep timer for Read Aloud - ([aeb7275](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/aeb727513fe3ac8969642d2efa38e914828152cc)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) add notes search, deletion tombstones, and Markdown download - ([1129bd8](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/1129bd8faa2c7c69db95ec6528295cfa361a433d)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) add shelf filters, sort, annotation badges, and offline book caching - ([deffc55](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/deffc55fabfc43d811fa140ce26d5fa2b416807c)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) add whole-book clean print and PDF view - ([29f863e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/29f863eef11d97718d815ca94a617e26a695acec)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**reader**) add browser tests and docs for wave-2 round D features - ([148c32e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/148c32e4338dbbfba3441f7c52d4d27eb26183d5)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.41.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.40.0..v4.41.0) - 2026-12-28
 #### Features
 - (**reader**) add column layout, paragraph spacing, and focus ruler - ([08fd6e9](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/08fd6e9f54775fbbad4cdf4427427c6f1c43e619)) - [@HaoZeke](https://github.com/HaoZeke)
