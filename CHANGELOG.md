@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.36.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.35.0..v4.36.0) - 2026-12-27
+#### Features
+- (**reader**) add global search across all books on the shelf - ([64a65f1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/64a65f1deb42749a06cbea2033485a7c6aefdb82)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.35.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.34.0..v4.35.0) - 2026-12-27
 #### Features
 - (**reader**) add Wiktionary lookup link for a single selected word - ([068e330](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/068e33096672009459fcc4c9c76832fc2a095fa2)) - [@HaoZeke](https://github.com/HaoZeke)
