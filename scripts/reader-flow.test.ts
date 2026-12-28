@@ -389,6 +389,130 @@ test("on Android Chrome, touch selection pins the view to the active column when
   scrollView(0.4 * PAGE.width);
   assert.equal(view.scrollLeft, 2 * PAGE.width, "spurious scroll toward an adjacent column is undone at once");
   assert.equal(flow.page()?.at, 2);
+  assert.equal(view.style.overflow, "", "Android stays in scrollable overflow mode");
+});
+
+test("on iOS WebKit, touch pages past the first use relative offset and clip-path so split paragraphs keep selection handles", async (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  Object.defineProperty(navigator, "userAgent", {
+    value:
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 26_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1",
+    configurable: true,
+  });
+  const { view, text: box } = frameOf();
+  const end = find<HTMLElement>(".reader__end", view);
+  const [piece] = text.pieces;
+  assert.ok(piece);
+
+  flow.open(text, "start");
+  await settle();
+  assert.equal(view.style.overflow, "", "first page needs no unclip");
+
+  // Without a touch gesture (e.g. VoiceOver or initial restore), overflow scrolling stays active.
+  flow.turn(1);
+  assert.equal(view.scrollLeft, PAGE.width);
+  assert.equal(view.style.overflow, "");
+  assert.equal(box.style.insetInlineStart, "");
+
+  // Touching the page switches pages past the first to relative offset + clip-path.
+  point("pointerdown", 10, 60, { pointerType: "touch" });
+  point("pointerup", 10, 60, { pointerType: "touch" });
+  assert.equal(view.scrollLeft, 0);
+  assert.equal(view.style.overflow, "visible");
+  assert.equal(view.style.clipPath, "inset(0)");
+  assert.equal(box.style.position, "relative");
+  assert.equal(box.style.insetInlineStart, `-${PAGE.width}px`);
+  assert.equal(end.hidden, true);
+
+  // Turning forward and querying places keep exact column geometry.
+  flow.turn(1);
+  assert.deepEqual(flow.page(), { at: 2, count: 5 });
+  assert.equal(flow.place(), 100);
+  assert.equal(flow.shows(100), true);
+  assert.equal(flow.shows(50), false);
+  assert.equal(box.style.insetInlineStart, `-${2 * PAGE.width}px`);
+  assert.equal(view.scrollLeft, 0);
+
+  // Selecting words on the current page stays put; Find-on-Page on another page turns to it.
+  getSelection()?.setBaseAndExtent(piece.node, 110, piece.node, 120);
+  document.dispatchEvent(new Event("selectionchange"));
+  assert.equal(flow.page()?.at, 2);
+
+  getSelection()?.setBaseAndExtent(piece.node, 210, piece.node, 214);
+  document.dispatchEvent(new Event("selectionchange"));
+  assert.equal(flow.page()?.at, 4);
+  assert.equal(box.style.insetInlineStart, `-${4 * PAGE.width}px`);
+
+  // Refresh re-measures cleanly and re-applies the offset for the kept place.
+  getSelection()?.removeAllRanges();
+  flow.goTo(100);
+  enlarge();
+  flow.refresh();
+  assert.deepEqual(flow.page(), { at: 4, count: 10 });
+  assert.equal(flow.place(), 100);
+  assert.equal(view.style.overflow, "visible");
+  assert.equal(box.style.insetInlineStart, `-${4 * PAGE.width}px`);
+
+  // Returning to page 1 restores standard overflow clipping.
+  flow.goTo("start");
+  assert.equal(flow.page()?.at, 0);
+  assert.equal(view.style.overflow, "");
+  assert.equal(view.style.clipPath, "");
+  assert.equal(box.style.position, "");
+  assert.equal(box.style.insetInlineStart, "");
+  assert.equal(end.hidden, false);
+});
+
+test("on iPadOS and cold-restored iOS pages, keyboard, mouse, selection, and stop toggle unclip cleanly", async (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  Object.defineProperty(navigator, "userAgent", {
+    value: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Safari/605.1.15",
+    configurable: true,
+  });
+  Object.defineProperty(navigator, "maxTouchPoints", { value: 5, configurable: true });
+  const { view, text: box } = frameOf();
+  const [piece] = text.pieces;
+  assert.ok(piece);
+
+  // Cold-restored on page 2, an immediate touch long-press unclips on selectionchange.
+  flow.open(text, 100);
+  await settle();
+  assert.equal(view.scrollLeft, 2 * PAGE.width);
+  assert.equal(view.style.overflow, "");
+
+  point("pointerdown", 10, 60, { pointerType: "touch" });
+  getSelection()?.setBaseAndExtent(piece.node, 110, piece.node, 120);
+  document.dispatchEvent(new Event("selectionchange"));
+  assert.equal(view.style.overflow, "visible");
+  assert.equal(box.style.insetInlineStart, `-${2 * PAGE.width}px`);
+  assert.equal(view.scrollLeft, 0);
+  assert.equal(flow.page()?.at, 2);
+
+  // Switching to a hardware keyboard restores overflow scrolling at the same page.
+  press(box, "ArrowDown");
+  assert.equal(view.style.overflow, "");
+  assert.equal(box.style.insetInlineStart, "");
+  assert.equal(view.scrollLeft, 2 * PAGE.width);
+
+  // Touch re-enables unclip; mouse restores scrolling; stop clears all inline styles.
+  point("pointerdown", 10, 60, { pointerType: "touch" });
+  point("pointerup", 10, 60, { pointerType: "touch" });
+  assert.equal(view.style.overflow, "visible");
+
+  point("pointerdown", 10, 60, { pointerType: "mouse", button: 0 });
+  assert.equal(view.style.overflow, "");
+  assert.equal(view.scrollLeft, 2 * PAGE.width);
+
+  point("pointerdown", 10, 60, { pointerType: "touch" });
+  point("pointerup", 10, 60, { pointerType: "touch" });
+  assert.equal(view.style.overflow, "visible");
+
+  flow.stop();
+  assert.equal(view.style.overflow, "");
+  assert.equal(view.style.clipPath, "");
+  assert.equal(box.style.position, "");
+  assert.equal(box.style.insetInlineStart, "");
+  assert.equal(view.scrollLeft, 0);
 });
 
 test("words that the browser has found are shown, although it has missed their page", async (t) => {

@@ -307,7 +307,8 @@ export function setInLines(step = PAGE.width, panelsTakeRoom = false): () => str
   };
   const boxOfRow = (row: number): DOMRect => {
     const page = isPaged() ? Math.floor(row / PAGE.lines) : 0;
-    const left = page * step - view.scrollLeft;
+    const shift = Number.parseFloat(box.style.insetInlineStart) || 0;
+    const left = page * step - view.scrollLeft + shift;
     const top = BAR + (isPaged() ? row % PAGE.lines : row) * LINE - root.scrollTop;
     return { left, right: left + PAGE.width, width: PAGE.width, top, bottom: top + LINE, height: LINE } as DOMRect;
   };
