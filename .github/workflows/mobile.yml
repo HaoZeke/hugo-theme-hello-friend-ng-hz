@@ -1,0 +1,274 @@
+name: Reader on Phones
+
+on:
+  push:
+    branches: ["feat/reader-mobile-*"]
+  workflow_dispatch:
+    inputs:
+      site:
+        description: Address of a site that is online. Leave empty to build exampleSite.
+      book:
+        description: Book slug to open, such as "getting-started".
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.site || 'exampleSite' }}
+  cancel-in-progress: true
+
+jobs:
+  build-site:
+    name: Build exampleSite and books
+    if: ${{ !inputs.site }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+
+      - name: Install build dependencies
+        run: |
+          set -euo pipefail
+          npm install --ignore-scripts --no-save \
+            parse5@8.1.1 \
+            postcss@8.5.35 \
+            postcss-cli@12.0.0 \
+            autoprefixer@10.7.1 \
+            sass-embedded@1.109.0 \
+            mathjax@4.1.3 \
+            @resvg/resvg-wasm@2.6.2
+          rm -f "${PWD}/node_modules/.bin/sass"
+          echo "${PWD}/node_modules/.bin" >> "${GITHUB_PATH}"
+          echo "${PWD}/node_modules/sass-embedded-linux-x64/dart-sass" >> "${GITHUB_PATH}"
+
+      - name: Setup Hugo Extended
+        uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3
+        with:
+          hugo-version: "0.173.0"
+          extended: true
+
+      - name: Build exampleSite and books
+        env:
+          HUGO_ENVIRONMENT: production
+          HUGO_PARAMS_SNAPPER_DEFAULT: "on"
+        run: |
+          set -euo pipefail
+          sed -nE 's|^.*"(node_modules/[^"]+)".*"(assets/mathjax/[^"]+)".*$|\1 \2|p' docs/features.md | while read -r source target; do
+            mkdir -p "$(dirname "exampleSite/$target")"
+            cp -r "$source" "exampleSite/$target"
+          done
+          hugo --source exampleSite --themesDir ../.. --theme "$(basename "$PWD")" --minify --gc
+          node scripts/draw-covers.ts exampleSite/public
+          python3 scripts/build_epub.py --site exampleSite/public --all-series --out-dir exampleSite/public/epub
+          node scripts/prepare-snapper.ts exampleSite/public --wasm scripts/test-support/snapper
+
+      - name: Upload built exampleSite
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mobile-example-site
+          path: exampleSite/public
+          retention-days: 1
+
+  ios-safari:
+    name: iPhone Safari (iOS Simulator)
+    needs: [build-site]
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+
+      - name: Download built exampleSite
+        if: ${{ !inputs.site }}
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: mobile-example-site
+          path: exampleSite/public
+
+      - name: Boot iPhone Simulator with software keyboard enabled
+        run: |
+          set -euo pipefail
+          read -r UDID NAME VERSION < <(python3 -c '
+          import json, subprocess, sys
+          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))
+          candidates = []
+          for runtime, devs in data.get("devices", {}).items():
+              if "iOS" not in runtime:
+                  continue
+              ver = runtime.split("iOS-")[-1].replace("-", ".")
+              for d in devs:
+                  if d.get("isAvailable") and d.get("name", "").startswith("iPhone"):
+                      candidates.append((ver, d["udid"], d["name"]))
+          if not candidates:
+              sys.exit("No available iPhone simulator found")
+          candidates.sort(key=lambda x: ([int(p) if p.isdigit() else 0 for p in x[0].split(".")], "Pro" not in x[2], x[2]), reverse=True)
+          ver, udid, name = candidates[0]
+          print(udid, name.replace(" ", "_"), ver)
+          ')
+          REAL_NAME="${NAME//_/ }"
+          echo "Selected simulator: ${REAL_NAME} (iOS ${VERSION}, UDID ${UDID})"
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          xcrun simctl boot "${UDID}" || true
+          open -a Simulator --args -CurrentDeviceUDID "${UDID}" || true
+          xcrun simctl bootstatus "${UDID}" -b
+          # Show clean status bar in screenshots.
+          xcrun simctl status_bar "${UDID}" override --time "09:41" --batteryState charged --batteryLevel 100 || true
+          echo "IOS_SIM_UDID=${UDID}" >> "${GITHUB_ENV}"
+          echo "IOS_SIM_NAME=${REAL_NAME}" >> "${GITHUB_ENV}"
+          echo "IOS_SIM_VERSION=${VERSION}" >> "${GITHUB_ENV}"
+
+      - name: Install Appium and XCUITest driver
+        run: |
+          set -euo pipefail
+          npm install --global appium
+          appium driver install xcuitest
+          appium --version
+          appium driver list --installed
+
+      - name: Prebuild WebDriverAgent for iOS Simulator
+        run: |
+          set -euo pipefail
+          APPIUM_DIR="${APPIUM_HOME:-${HOME}/.appium}"
+          WDA_PROJ=$(find "${APPIUM_DIR}" -maxdepth 6 -name "WebDriverAgent.xcodeproj" -type d 2>/dev/null | head -n 1 || true)
+          if [ -z "${WDA_PROJ}" ]; then
+            echo "WebDriverAgent.xcodeproj not found under ${APPIUM_DIR}; letting Appium build it"
+            exit 0
+          fi
+          echo "Prebuilding ${WDA_PROJ}"
+          WDA_DD="${RUNNER_TEMP}/wda-derived-data"
+          xcodebuild build-for-testing \
+            -project "${WDA_PROJ}" \
+            -scheme WebDriverAgentRunner \
+            -destination "platform=iOS Simulator,id=${IOS_SIM_UDID}" \
+            -derivedDataPath "${WDA_DD}" \
+            CODE_SIGNING_ALLOWED=NO \
+            -quiet
+          echo "WDA_DERIVED_DATA_PATH=${WDA_DD}" >> "${GITHUB_ENV}"
+
+      - name: Run iOS Safari mobile reader protocol
+        env:
+          SITE: ${{ inputs.site || 'exampleSite/public' }}
+          BOOK: ${{ inputs.book || '' }}
+          MOBILE_OUT_DIR: mobile-artifacts/ios-safari
+        run: |
+          set -euo pipefail
+          mkdir -p "${MOBILE_OUT_DIR}"
+          appium --address 127.0.0.1 --port 4723 --log-level info > "${RUNNER_TEMP}/appium.log" 2>&1 &
+          APPIUM_PID=$!
+          trap 'kill "${APPIUM_PID}" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 30); do
+            curl -sf http://127.0.0.1:4723/status >/dev/null && break
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:4723/status >/dev/null
+          node scripts/mobile/ios-safari.ts
+
+      - name: Show protocol summary
+        if: always()
+        run: |
+          mkdir -p mobile-artifacts/ios-safari
+          if [[ -f mobile-artifacts/ios-safari/protocol.md ]]; then
+            cat mobile-artifacts/ios-safari/protocol.md | tee -a "${GITHUB_STEP_SUMMARY}"
+          fi
+          if [[ -f "${RUNNER_TEMP}/appium.log" ]]; then
+            cp "${RUNNER_TEMP}/appium.log" mobile-artifacts/ios-safari/appium.log || true
+            tail -n 60 "${RUNNER_TEMP}/appium.log" || true
+          fi
+
+      - name: Upload iOS Safari screenshots and protocol
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mobile-ios-safari
+          path: mobile-artifacts/ios-safari
+          if-no-files-found: warn
+
+  android-chrome:
+    name: Android Chrome (Pixel 7 Emulator)
+    needs: [build-site]
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+
+      - name: Install Playwright Android client
+        run: |
+          set -euo pipefail
+          npm install --ignore-scripts --no-save playwright@1.66.1
+          npx playwright install android
+
+      - name: Download built exampleSite
+        if: ${{ !inputs.site }}
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: mobile-example-site
+          path: exampleSite/public
+
+      - name: Enable KVM for Android Emulator
+        run: |
+          set -euo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm --settle || true
+          ls -la /dev/kvm || true
+          if [[ -e /dev/kvm ]]; then
+            sudo chmod 666 /dev/kvm
+          fi
+          test -w /dev/kvm
+
+      - name: Run Android Chrome mobile reader protocol
+        uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808 # v2
+        env:
+          SITE: ${{ inputs.site || 'exampleSite/public' }}
+          BOOK: ${{ inputs.book || '' }}
+          MOBILE_OUT_DIR: mobile-artifacts/android-chrome
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          ram-size: 3072M
+          cores: 2
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash -euo pipefail -c 'adb root || true; sleep 2; adb wait-for-device; adb shell settings put global hide_error_dialogs 1; adb shell settings put secure anr_show_background 0; adb shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS || true; adb shell settings put secure show_ime_with_hard_keyboard 1; node scripts/mobile/android-chrome.ts'
+
+      - name: Show protocol summary
+        if: always()
+        run: |
+          if [[ -f mobile-artifacts/android-chrome/protocol.md ]]; then
+            cat mobile-artifacts/android-chrome/protocol.md | tee -a "${GITHUB_STEP_SUMMARY}"
+          fi
+
+      - name: Upload Android Chrome screenshots and protocol
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mobile-android-chrome
+          path: mobile-artifacts/android-chrome
+          if-no-files-found: warn
