@@ -163,6 +163,16 @@ for (const [width, height] of WINDOWS) {
     await tab.run(chooseValue, "flow", "scroll");
     await look("text that scrolls", "[data-reader-text]", IN_TEXT);
 
+    await tab.go("/read/");
+    await tab.click("[data-reader-shelf-query]");
+    await tab.type(word);
+    await tab.until(isThere, ".reader-shelf__match");
+    await tab.until(
+      () => document.querySelector<HTMLElement>("[data-reader-shelf-search]")?.dataset.searchState === "done",
+    );
+    await tab.press("Tab");
+    await look("shelf with search results", "[data-reader-shelf-search]");
+
     await tab.block(["*.epub"]);
     await tab.go(`/read/?book=${encodeURIComponent(book.name)}`);
     await tab.until(isShown, ".reader__failure");

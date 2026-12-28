@@ -63,9 +63,14 @@ const INSIDE = "https://book.invalid/";
  * Loads the book that the page calls by this name. Its links lead to the page itself, or to another
  * one. Those of the site can have the address of any of its origins.
  */
-export async function loadBook(address: string, name: string, origins: ReadonlySet<string>): Promise<Book> {
+export async function loadBook(
+  address: string,
+  name: string,
+  origins: ReadonlySet<string>,
+  signal?: AbortSignal,
+): Promise<Book> {
   const parts: BlobPart[] = [];
-  const { outline, texts } = await readArchive(await fetchFile(address), (part) => parts.push(part));
+  const { outline, texts } = await readArchive(await fetchFile(address, signal), (part) => parts.push(part), signal);
   const parse = (file: string): Document => parseXml(texts.get(file) ?? "");
   const documents = new Map(outline.chapters.map((file) => [file, parse(file)]));
   const names = nameChapters(documents);
@@ -122,9 +127,10 @@ export function contentOf(chapter: Document): Element {
   return chapter.querySelector("article") ?? chapter.documentElement;
 }
 
-async function fetchFile(address: string): Promise<ReadableStream<Bytes>> {
+async function fetchFile(address: string, signal?: AbortSignal): Promise<ReadableStream<Bytes>> {
   // The browser asks whether the copy that it has kept is still the latest.
-  const response = await fetch(address, { cache: "no-cache" }).catch(() => {
+  const response = await fetch(address, { cache: "no-cache", ...(signal && { signal }) }).catch((error) => {
+    if (signal?.aborted) throw error;
     throw new Error("The server could not be reached.");
   });
   if (!response.ok || !response.body) throw new Error(`The server answered with ${response.status}.`);
@@ -135,10 +141,12 @@ async function fetchFile(address: string): Promise<ReadableStream<Bytes>> {
 async function readArchive(
   archive: ReadableStream<Bytes>,
   onPart?: (part: Bytes) => void,
+  signal?: AbortSignal,
 ): Promise<{ outline: Outline; texts: ReadonlyMap<string, string> }> {
   const texts = new Map<string, string>();
   let outline: Outline | undefined;
   for await (const file of filesInZip(archive, onPart)) {
+    if (signal?.aborted) throw signal.reason ?? new DOMException("Aborted", "AbortError");
     if (!/\.(?:xml|opf|xhtml)$/.test(file.name)) continue;
     texts.set(file.name, await file.text());
     outline ??= readOutline(texts);

@@ -24,7 +24,7 @@ if (shelf && frame) {
   else {
     delete document.documentElement.dataset.reading;
     partOf(shelf, "unknown").hidden = !name;
-    mountShelf(shelf);
+    mountShelf(shelf, trustedOrigins(frame.dataset.siteOrigin));
     if (name) keepBook(name);
   }
 }

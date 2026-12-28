@@ -201,6 +201,160 @@ $highlight-colors: (
     font-variant-numeric: tabular-nums;
   }
 
+  .reader-shelf__search {
+    display: block;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    font: 0.95rem/1.45 var(--font-sans);
+  }
+
+  .reader-shelf__search-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .reader-shelf__search-label {
+    font-weight: 600;
+  }
+
+  .reader-shelf__search-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .reader-shelf__search-input {
+    flex: 1 1 16rem;
+    min-inline-size: 0;
+    min-block-size: var(--touch-target);
+    padding: 0.45rem 0.75rem;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-sm);
+    font: 1rem/1.3 var(--font-sans); // Safari zooms the page for a smaller one.
+  }
+
+  .reader-shelf__search-clear,
+  .reader-shelf__more {
+    min-inline-size: var(--touch-target);
+    min-block-size: var(--touch-target);
+    padding: 0.4rem 0.85rem;
+    color: var(--fg);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-sm);
+    font: 600 0.9rem/1.3 var(--font-sans);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--highlight);
+    }
+  }
+
+  .reader-shelf__search-count {
+    min-block-size: 1.45em;
+    margin: 0.45rem 0 0;
+    color: var(--fg-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .reader-shelf__results {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .reader-shelf__book-group {
+    padding: 0.85rem 1rem;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  .reader-shelf__book-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+    margin-block-end: 0.5rem;
+  }
+
+  .reader-shelf__book-title {
+    margin: 0;
+    font: 700 1.05rem/1.3 var(--font-serif);
+
+    a {
+      color: var(--fg);
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+
+  .reader-shelf__book-count {
+    color: var(--fg-secondary);
+    font: 600 0.85rem/1.3 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .reader-shelf__book-matches {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .reader-shelf__book-matches .reader-shelf__match {
+    display: block;
+    padding: 0.5rem 0.65rem;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--fg);
+      background: var(--highlight);
+      border-color: var(--border);
+    }
+
+    @media (pointer: coarse) {
+      min-block-size: var(--touch-target);
+    }
+  }
+
+  .reader-shelf__match-chapter {
+    display: block;
+    margin-block-end: 0.15rem;
+    color: var(--fg-secondary);
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  .reader-shelf__match-snippet {
+    display: block;
+    color: var(--fg);
+    font-size: 0.92rem;
+    line-height: 1.45;
+  }
+
+  .reader-shelf__more {
+    margin-block-start: 0.6rem;
+    background: var(--bg);
+  }
+
   .reader-shelf__books {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 45%), 1fr));
@@ -2379,6 +2533,14 @@ $highlight-colors: (
 }
 
 @layer utilities {
+  // Reserve shelf search space while hidden before reader.ts loads, so the book list never shifts.
+  @media screen and (scripting: enabled) {
+    .reader-shelf__search[hidden] {
+      display: revert-layer;
+      visibility: hidden;
+    }
+  }
+
   // On a narrow window, the buttons of the bar have an icon only. On a phone they need all of the bar. The
   // words still have a place beside the icon, which takes no room. Without one, Safari 17 would not measure
   // the buttons again when the window gets wider, for example on a tablet that is turned.
@@ -2490,7 +2652,9 @@ $highlight-colors: (
     .reader__marker button,
     .reader__marker a,
     .reader__dialog button,
-    .reader-review__rate {
+    .reader-review__rate,
+    .reader-shelf__search-clear,
+    .reader-shelf__more {
       border-color: ButtonBorder;
     }
 
@@ -2564,6 +2728,7 @@ $highlight-colors: (
 
   // On paper, a chapter is a text like any other.
   @media print {
+    .reader-shelf__search,
     .reader__bar,
     .reader__foot,
     .reader__panel,
