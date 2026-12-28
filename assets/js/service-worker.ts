@@ -39,8 +39,16 @@ self.addEventListener("activate", (event) => {
 let work: Promise<unknown> = Promise.resolve();
 
 self.addEventListener("message", (event) => {
+  const reply = event.ports?.[0];
   // One visit after the other, because each one reads the list of what is kept and writes it again.
-  work = work.then(() => keep(event.data)).catch(() => {});
+  work = work
+    .then(async () => {
+      const ok = await keep(event.data);
+      reply?.postMessage({ ok });
+    })
+    .catch(() => {
+      reply?.postMessage({ ok: false });
+    });
   event.waitUntil(work);
 });
 
@@ -96,7 +104,7 @@ const isUnchanging = (address: string): boolean => /[\da-f]{16}/.test(new URL(ad
 const isCode = (address: string): boolean => /\.(?:css|m?js)$/.test(new URL(address).pathname);
 
 /** Brings the store up to date after somebody has opened a page. */
-async function keep(visit: Visit): Promise<void> {
+async function keep(visit: Visit): Promise<boolean> {
   const store = await caches.open(cacheName);
   const kept = await readKept(worker);
   const known = kept.pages.find(({ address }) => address === visit.address);
@@ -105,19 +113,20 @@ async function keep(visit: Visit): Promise<void> {
     const others = kept.pages.filter((page) => page !== known);
     if (visit.title) {
       const page = await storeVisit(store, visit, visit.title, known?.files ?? []);
-      if (!page) return;
+      if (!page) return false;
       others.unshift(page);
     }
     kept.pages = others.slice(0, visit.maxPages);
     await renewListPage(store, kept, visit.listPage);
   } else {
     // The reader has scrolled down to a picture, for example.
-    if (!known) return;
+    if (!known) return false;
     await storeFiles(store, visit.files);
     known.files = [...new Set([...known.files, ...visit.files])];
   }
   await store.put(listKey(worker), new Response(JSON.stringify(kept)));
   if (visit.isNew) await tidy(store, kept);
+  return true;
 }
 
 /**

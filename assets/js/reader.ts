@@ -31,8 +31,9 @@ if (shelf && frame) {
 }
 
 /** Opens a book of the shelf in the frame, or says why that does not work. */
-async function openBook(frame: HTMLElement, { dataset }: HTMLElement, deckBooks: readonly DeckBook[]): Promise<void> {
-  const { readerBook: name = "", title = "", epub = "", posts = "" } = dataset;
+async function openBook(frame: HTMLElement, bookElement: HTMLElement, deckBooks: readonly DeckBook[]): Promise<void> {
+  const { readerBook: name = "", title = "", epub = "", posts = "" } = bookElement.dataset;
+  const cover = bookElement.querySelector<HTMLImageElement>(".reader-book__cover img")?.getAttribute("src") ?? undefined;
   partOf(frame, "title").textContent = title;
   for (const link of frame.querySelectorAll<HTMLAnchorElement>("a[data-reader-epub]")) {
     Object.assign(link, { href: epub, type: "application/epub+zip", download: "" });
@@ -50,7 +51,7 @@ async function openBook(frame: HTMLElement, { dataset }: HTMLElement, deckBooks:
     if (waits.length) await Promise.race([Promise.all(waits), new Promise((resolve) => setTimeout(resolve, 2000))]);
     frame.dataset.state = "open"; // The text can only be measured when it is shown.
     mountPopovers();
-    readBook(frame, book, name, deckBooks);
+    readBook(frame, book, name, deckBooks, cover);
     keepBook(name, title, { address, text: book.text });
   } catch (error) {
     frame.dataset.state = "failed";

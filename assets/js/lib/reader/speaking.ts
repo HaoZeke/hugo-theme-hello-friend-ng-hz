@@ -7,6 +7,7 @@ import { t } from "../i18n.ts";
 import { announce } from "../status.ts";
 import { screenLock } from "./awake.ts";
 import { colorParts } from "./highlight.ts";
+import { createMediaSession } from "./media-session.ts";
 import { partOf } from "./parts.ts";
 import { type Sentence, sentencesOf } from "./sentences.ts";
 import { browserSpeech, type SpeechEvents } from "./speech.ts";
@@ -19,8 +20,11 @@ import { mountVoice } from "./voice.ts";
 const PAUSE = 400;
 
 export interface SpokenBook {
-  /** How many chapters it has. */
-  chapters: number;
+  title?: string;
+  authors?: readonly string[];
+  cover?: string | undefined;
+  /** Titles of the chapters in order, or how many chapters the book has. */
+  chapters: number | readonly string[];
   stage: Pick<Stage, "chapter" | "flow">;
 }
 
@@ -48,14 +52,18 @@ export interface Speaking {
 /** Undefined for a browser that has no voices. The page shows no button for them then. */
 export function mountSpeaking(
   frame: HTMLElement,
-  { chapters, stage }: SpokenBook,
+  { title = "", authors = [], cover, chapters: bookChapters, stage }: SpokenBook,
   { show, onMove, takeSelected }: SpeakingActions,
 ): Speaking | undefined {
   const speech = browserSpeech();
   if (!speech) return undefined;
+  const chapterTitles = typeof bookChapters === "number" ? [] : bookChapters;
+  const chapters = typeof bookChapters === "number" ? bookChapters : bookChapters.length;
   const row = partOf(frame, "voice");
   const play = partOf(row, "play");
   const message = partOf(row, "said");
+  const status = frame.querySelector<HTMLElement>("[data-reader-status]") ?? message;
+  const sleep = row.querySelector<HTMLSelectElement>("[data-reader-sleep]");
   const openers = [...frame.querySelectorAll<HTMLElement>("[data-reader-aloud]")];
   const listen = partOf(frame, "listen");
   const language = document.documentElement.lang || "en";
@@ -77,6 +85,64 @@ export function mountSpeaking(
   /** Whether the reader has scrolled away from the voice. The text stays with him then. */
   let isAway = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /** Active sleep timer mode: empty when off, "chapter" at end of chapter, or "timed" for minutes. */
+  let sleepMode: "" | "chapter" | "timed" = "";
+  /** True once a timed sleep countdown expires so playback pauses cleanly at the next sentence boundary. */
+  let sleepPending = false;
+  let sleepTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const chapterTitle = (): string => {
+    const index = page?.index ?? stage.chapter().index;
+    return chapterTitles[index] ?? title;
+  };
+
+  const clearSleep = (resetControl = false): void => {
+    clearTimeout(sleepTimer);
+    sleepTimer = undefined;
+    sleepPending = false;
+    if (resetControl) {
+      sleepMode = "";
+      if (sleep) sleep.value = "";
+    }
+  };
+
+  const armSleep = (): void => {
+    clearSleep(false);
+    const value = sleep?.value ?? "";
+    if (!value) {
+      sleepMode = "";
+      return;
+    }
+    if (value === "chapter") {
+      sleepMode = "chapter";
+      return;
+    }
+    const minutes = Number(value);
+    if (!Number.isFinite(minutes) || minutes <= 0) {
+      sleepMode = "";
+      return;
+    }
+    sleepMode = "timed";
+    if (!isSpeaking) return;
+    sleepTimer = setTimeout(() => {
+      sleepTimer = undefined;
+      if (!isSpeaking) return;
+      sleepPending = true;
+    }, minutes * 60_000);
+  };
+
+  const mediaSession = createMediaSession(
+    { title, authors, cover },
+    {
+      play: () => {
+        if (!isSpeaking) start();
+      },
+      pause: () => pause(),
+      previous: () => step(-1),
+      next: () => step(1),
+      stop: () => close(),
+    },
+  );
 
   const asVoice = (move: () => void): void => {
     isOwnMove = true;
@@ -154,6 +220,7 @@ export function mountSpeaking(
     asVoice(onMove);
     colorSentence();
     colorWord();
+    if (!row.hidden) mediaSession.update(chapterTitle(), isSpeaking ? "playing" : "paused");
     if (isSpeaking) speech.say(sentence.words, manner(), eventsOf(sentence, index));
   };
   const eventsOf = ({ partAt }: Sentence, index: number): SpeechEvents => ({
@@ -176,8 +243,20 @@ export function mountSpeaking(
   });
   /** Goes to the first sentence from this one on, in this chapter or in one of the next. */
   const goOn = (from: number): void => {
+    if (sleepPending) {
+      clearSleep(true);
+      pause();
+      announce(message, t("readerSleepDone", "Sleep timer paused reading aloud."));
+      return;
+    }
     const next = find(from);
     if (next >= 0) return choose(next);
+    if (sleepMode === "chapter") {
+      clearSleep(true);
+      pause();
+      announce(message, t("readerSleepChapterDone", "Paused at the end of the chapter."));
+      return;
+    }
     const { index } = stage.chapter();
     if (index + 1 < chapters && (isAway || isCovered())) return pause(); // The chapter in view stays.
     for (let chapter = index + 1; chapter < chapters; chapter += 1) {
@@ -186,6 +265,7 @@ export function mountSpeaking(
       const first = find(0);
       if (first >= 0) return choose(first);
     }
+    clearSleep(true);
     pause();
     forget();
     announce(message, t("readerEndOfBook", "This is the end of the book."));
@@ -206,6 +286,7 @@ export function mountSpeaking(
     isSpeaking = isOn;
     play.setAttribute("aria-pressed", String(isOn));
     keepScreenOn(isOn);
+    if (!row.hidden) mediaSession.update(chapterTitle(), isOn ? "playing" : "paused");
   };
   const start = (): void => {
     const selected = takeSelected();
@@ -213,9 +294,11 @@ export function mountSpeaking(
     const first = selected ? findAfter(selected.from) : current(); // The controls take room from the page.
     setOpen(true);
     setSpeaking(true);
+    armSleep();
     goTo(first);
   };
   const pause = (): void => {
+    clearSleep(false);
     if (!isSpeaking) return;
     setSpeaking(false);
     clearTimeout(timer);
@@ -233,9 +316,11 @@ export function mountSpeaking(
   };
   const close = (): void => {
     const hadFocus = row.contains(document.activeElement);
+    clearSleep(true);
     pause();
     forget();
     setOpen(false);
+    mediaSession.clear();
     if (!hadFocus) return;
     const opener = openers.find(isShown);
     if (opener) opener.focus({ preventScroll: true });
@@ -256,6 +341,19 @@ export function mountSpeaking(
   partOf(row, "sentence-back").addEventListener("click", () => step(-1));
   partOf(row, "sentence-next").addEventListener("click", () => step(1));
   partOf(row, "stop").addEventListener("click", close);
+  sleep?.addEventListener("change", () => {
+    armSleep();
+    const chosen =
+      [...sleep.options].find((option) => option.value === sleep.value)?.textContent?.trim() ??
+      sleep.selectedOptions[0]?.textContent?.trim() ??
+      "";
+    announce(
+      status,
+      sleep.value
+        ? t("readerSleepSet", "Sleep timer: {choice}", { choice: chosen })
+        : t("readerSleepCleared", "Sleep timer off"),
+    );
+  });
   listen.hidden = false;
   listen.addEventListener("click", start);
   for (const opener of openers) {
@@ -267,7 +365,11 @@ export function mountSpeaking(
       play.focus({ preventScroll: true });
     });
   }
-  window.addEventListener("pagehide", pause); // The voice would go on without the page.
+  window.addEventListener("pagehide", () => {
+    clearSleep(true);
+    pause();
+    mediaSession.clear();
+  }); // The voice would go on without the page.
 
   return {
     toggle,

@@ -2046,3 +2046,132 @@ other = "Extrait {number}"
 
 [readerEquationFallback]
 other = "Équation {number}"
+
+[readerSearchNotes]
+other = "Rechercher dans les notes"
+
+[readerSearchNotesPlaceholder]
+other = "Filtrer les notes et surlignages…"
+
+[readerDownloadNotes]
+other = "Télécharger en .md"
+
+[readerDownloadShownNotes]
+other = "Télécharger les visibles (.md)"
+
+[readerNotesDownloaded]
+other = "Notes téléchargées en Markdown"
+
+[readerMarksRemovedCount]
+one = "1 marque supprimée"
+other = "{count} marques supprimées"
+
+[readerShelfFilterLabel]
+other = "Filtrer les livres"
+
+[readerShelfFilterReading]
+other = "En cours"
+
+[readerShelfFilterUnread]
+other = "Non lus"
+
+[readerShelfFilterAnnotated]
+other = "Annotés"
+
+[readerShelfSortLabel]
+other = "Trier"
+
+[readerShelfSortRecent]
+other = "Récents"
+
+[readerShelfSortLength]
+other = "Longueur"
+
+[readerShelfFilterEmpty]
+other = "Aucun livre ne correspond à ce filtre."
+
+[readerShelfSortedBy]
+other = "Livres triés par {order}"
+
+[readerShelfShowingCount]
+one = "1 livre affiché"
+other = "{count} livres affichés"
+
+[readerBadgeHighlights]
+one = "1 surlignage"
+other = "{count} surlignages"
+
+[readerBadgeNotes]
+one = "1 note"
+other = "{count} notes"
+
+[readerBadgeBookmarks]
+one = "1 marque-page"
+other = "{count} marque-pages"
+
+[readerOfflineBadge]
+other = "Enregistré hors ligne"
+
+[readerOfflineKeep]
+other = "Garder hors ligne"
+
+[readerOfflineRemove]
+other = "Retirer hors ligne"
+
+[readerOfflineLoading]
+other = "Chargement du livre…"
+
+[readerOfflineSaving]
+other = "Enregistrement de {title} pour la lecture hors ligne…"
+
+[readerOfflineSavingShort]
+other = "Enregistrement…"
+
+[readerOfflineCachingProgress]
+other = "Mise en cache {done}/{total}…"
+
+[readerOfflineRemoving]
+other = "Suppression…"
+
+[readerOfflineSaved]
+other = "{title} enregistré hors ligne."
+
+[readerOfflineSavedWithImages]
+one = "{title} enregistré hors ligne (1 image)."
+other = "{title} enregistré hors ligne ({count} images)."
+
+[readerOfflineRemoved]
+other = "{title} retiré du stockage hors ligne."
+
+[readerOfflineFailed]
+other = "Impossible d'enregistrer {title} hors ligne."
+
+[readerOfflineRemoveFailed]
+other = "Impossible de retirer {title} du stockage hors ligne."
+
+[readerSleep]
+other = "Minuterie"
+
+[readerSleepOff]
+other = "Minuterie : non"
+
+[readerSleepChapter]
+other = "Fin du chapitre"
+
+[readerSleepSet]
+other = "Minuterie : {choice}"
+
+[readerSleepCleared]
+other = "Minuterie désactivée"
+
+[readerSleepDone]
+other = "La minuterie a mis la lecture audio en pause."
+
+[readerSleepChapterDone]
+other = "En pause à la fin du chapitre."
+
+[readerPrintBook]
+other = "Imprimer tout le livre"
+
+[readerPrintBookPreparing]
+other = "Préparation du livre complet pour l'impression…"

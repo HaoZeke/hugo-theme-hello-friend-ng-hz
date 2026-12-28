@@ -2046,3 +2046,132 @@ other = "Trecho {number}"
 
 [readerEquationFallback]
 other = "Equação {number}"
+
+[readerSearchNotes]
+other = "Pesquisar notas"
+
+[readerSearchNotesPlaceholder]
+other = "Filtrar notas e destaques…"
+
+[readerDownloadNotes]
+other = "Baixar .md"
+
+[readerDownloadShownNotes]
+other = "Baixar visíveis (.md)"
+
+[readerNotesDownloaded]
+other = "Notas baixadas em Markdown"
+
+[readerMarksRemovedCount]
+one = "1 marca removida"
+other = "{count} marcas removidas"
+
+[readerShelfFilterLabel]
+other = "Filtrar livros"
+
+[readerShelfFilterReading]
+other = "Lendo"
+
+[readerShelfFilterUnread]
+other = "Não lidos"
+
+[readerShelfFilterAnnotated]
+other = "Anotados"
+
+[readerShelfSortLabel]
+other = "Ordenar"
+
+[readerShelfSortRecent]
+other = "Recentes"
+
+[readerShelfSortLength]
+other = "Duração"
+
+[readerShelfFilterEmpty]
+other = "Nenhum livro corresponde a este filtro."
+
+[readerShelfSortedBy]
+other = "Livros ordenados por {order}"
+
+[readerShelfShowingCount]
+one = "Exibindo 1 livro"
+other = "Exibindo {count} livros"
+
+[readerBadgeHighlights]
+one = "1 destaque"
+other = "{count} destaques"
+
+[readerBadgeNotes]
+one = "1 nota"
+other = "{count} notas"
+
+[readerBadgeBookmarks]
+one = "1 marcador"
+other = "{count} marcadores"
+
+[readerOfflineBadge]
+other = "Salvo offline"
+
+[readerOfflineKeep]
+other = "Salvar offline"
+
+[readerOfflineRemove]
+other = "Remover offline"
+
+[readerOfflineLoading]
+other = "Carregando livro…"
+
+[readerOfflineSaving]
+other = "Salvando {title} para leitura offline…"
+
+[readerOfflineSavingShort]
+other = "Salvando…"
+
+[readerOfflineCachingProgress]
+other = "Armazenando {done}/{total}…"
+
+[readerOfflineRemoving]
+other = "Removendo…"
+
+[readerOfflineSaved]
+other = "{title} salvo offline."
+
+[readerOfflineSavedWithImages]
+one = "{title} salvo offline (1 imagem)."
+other = "{title} salvo offline ({count} imagens)."
+
+[readerOfflineRemoved]
+other = "{title} removido do armazenamento offline."
+
+[readerOfflineFailed]
+other = "Não foi possível salvar {title} offline."
+
+[readerOfflineRemoveFailed]
+other = "Não foi possível remover {title} do armazenamento offline."
+
+[readerSleep]
+other = "Temporizador"
+
+[readerSleepOff]
+other = "Temporizador: não"
+
+[readerSleepChapter]
+other = "Fim do capítulo"
+
+[readerSleepSet]
+other = "Temporizador: {choice}"
+
+[readerSleepCleared]
+other = "Temporizador desativado"
+
+[readerSleepDone]
+other = "O temporizador pausou a leitura em voz alta."
+
+[readerSleepChapterDone]
+other = "Pausado no fim do capítulo."
+
+[readerPrintBook]
+other = "Imprimir o livro inteiro"
+
+[readerPrintBookPreparing]
+other = "Preparando o livro inteiro para impressão…"

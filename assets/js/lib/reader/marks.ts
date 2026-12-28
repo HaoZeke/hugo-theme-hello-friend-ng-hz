@@ -1,7 +1,7 @@
 // What the reader has marked in a book: words that he has highlighted, and pages with a bookmark. Each
 // mark can have a note. The browser keeps them, with one entry for each book.
 
-import { records, text } from "../json.ts";
+import { isRecord, records, text } from "../json.ts";
 import { onPreferenceChange, readRecord, savePreference } from "../preference.ts";
 import { clip } from "../text.ts";
 import { uuidFor } from "../uuid.ts";
@@ -51,8 +51,10 @@ export interface Marks {
   write(mark: Mark, note: string): void;
   recolor(mark: Mark, color: HighlightColor): void;
   remove(gone: readonly Mark[]): void;
+  /** Deletion timestamps keyed by stable mark ID so removed marks do not resurrect on merge. */
+  tombstones(): Readonly<Record<string, number>>;
   /** Adds the marks of a file, and says what has come of it. */
-  merge(others: readonly Mark[]): Merged;
+  merge(others: readonly Mark[], deleted?: Readonly<Record<string, number>>): Merged;
   /** False when the browser refuses to keep them. They are lost with the page then. */
   areKept(): boolean;
   /** The reader has saved all of them in a file. */
@@ -61,11 +63,12 @@ export interface Marks {
   areFiled(): boolean;
 }
 
-/** How many marks were new, how many of these are not in the text, and how many notes have changed. */
+/** How many marks were new, how many of these are not in the text, how many notes changed, and how many tombstones removed local marks. */
 export interface Merged {
   added: number;
   gone: number;
   changed: number;
+  removed?: number;
 }
 
 /** The name of a mark of a book, which is the same on every device. */
@@ -88,6 +91,7 @@ export function keepMarks(
   const key = PREFIX + book;
   const flatTexts = texts.map(withoutBreaks);
   let placed: PlacedMark[] = [];
+  let deleted: Record<string, number> = {};
   let areKept = true;
   /** Marks that have not changed since this time, in milliseconds, are in a file. */
   let filed = 0;
@@ -110,6 +114,7 @@ export function keepMarks(
   const read = (): void => {
     const kept = readRecord(key);
     filed = Number(kept.filed) || 0;
+    deleted = asDeleted(kept.deleted);
     placed = records(kept.marks)
       .map(asMark)
       .map(place)
@@ -122,7 +127,8 @@ export function keepMarks(
   };
   const save = (marks: readonly Mark[], areInFiles = false): void => {
     if (areInFiles) filed = Math.max(Date.now(), latest(marks));
-    areKept = savePreference(key, JSON.stringify({ marks, filed }));
+    const payload = Object.keys(deleted).length ? { marks, filed, deleted } : { marks, filed };
+    areKept = savePreference(key, JSON.stringify(payload));
     read();
     onChange();
   };
@@ -161,17 +167,60 @@ export function keepMarks(
       const words = wordsAt(flatTexts[chapter] ?? "", offset);
       return add(without([]), { kind: "page", chapter: names[chapter] ?? "", offset, words, note: "" });
     },
-    write: (mark, note) => save([...without([mark]), { ...mark, note, changed: now() }]),
-    recolor: (mark, color) => save([...without([mark]), { ...mark, color, changed: now() }]),
-    remove: (gone) => save(without(gone)),
-    merge(others) {
+    write(mark, note) {
+      const remaining = without([mark]);
+      delete deleted[idOf(book, mark)];
+      save([...remaining, { ...mark, note, changed: now() }]);
+    },
+    recolor(mark, color) {
+      const remaining = without([mark]);
+      delete deleted[idOf(book, mark)];
+      save([...remaining, { ...mark, color, changed: now() }]);
+    },
+    remove(gone) {
+      const remaining = without(gone);
+      if (!gone.length) return;
+      const stamp = now();
+      for (const each of gone) {
+        const id = idOf(book, each);
+        deleted[id] = Math.max(deleted[id] ?? 0, stamp);
+      }
+      save(remaining);
+    },
+    tombstones: () => ({ ...deleted }),
+    merge(others, incomingDeleted) {
       read();
       const wereFiled = areFiled();
+      let tombstonesChanged = false;
+      if (incomingDeleted) {
+        for (const [id, when] of Object.entries(incomingDeleted)) {
+          if (!id || !Number.isFinite(when) || when <= 0) continue;
+          if (when > (deleted[id] ?? 0)) {
+            deleted[id] = when;
+            tombstonesChanged = true;
+          }
+        }
+      }
       const all = new Map(placed.map((each) => [idOf(book, each.mark), each]));
-      const times = new Set(placed.map(({ mark }) => mark.at));
+      let removed = 0;
+      for (const [id, each] of [...all]) {
+        const removedAt = deleted[id];
+        if (removedAt !== undefined && removedAt >= Math.max(each.mark.at, each.mark.changed ?? 0)) {
+          all.delete(id);
+          removed += 1;
+        }
+      }
+      const times = new Set([...all.values()].map(({ mark }) => mark.at));
       const count = { added: 0, gone: 0, changed: 0 };
       for (const other of others) {
         const id = idOf(book, other);
+        const otherStamp = Math.max(other.at, other.changed ?? 0);
+        const removedAt = deleted[id];
+        if (removedAt !== undefined) {
+          if (removedAt >= otherStamp) continue;
+          delete deleted[id];
+          tombstonesChanged = true;
+        }
         const same = all.get(id);
         if (same) {
           const noteUpdates = hasNewerNote(other, same.mark);
@@ -200,13 +249,25 @@ export function keepMarks(
         count.added += 1;
         if (!added.isThere) count.gone += 1;
       }
-      if (count.added || count.changed) save([...all.values()].map(({ mark }) => mark), wereFiled);
-      return count;
+      if (count.added || count.changed || removed || tombstonesChanged) {
+        save([...all.values()].map(({ mark }) => mark), wereFiled);
+      }
+      return removed ? { ...count, removed } : count;
     },
     areKept: () => areKept,
     setFiled: () => save(without([]), true),
     areFiled,
   };
+}
+
+function asDeleted(value: unknown): Record<string, number> {
+  if (!isRecord(value) || Array.isArray(value)) return {};
+  const result: Record<string, number> = {};
+  for (const [id, when] of Object.entries(value)) {
+    const ms = Number(when);
+    if (id && Number.isFinite(ms) && ms > 0) result[id] = ms;
+  }
+  return result;
 }
 
 /** When one of these marks was made or changed last. The clock of another device can be ahead. */
@@ -233,6 +294,28 @@ function covers(one: PlacedMark, other: PlacedMark): boolean {
   const isSameKind = one.mark.kind === other.mark.kind && one.isThere && other.isThere;
   const isSameColor = (one.mark.color ?? DEFAULT_COLOR) === (other.mark.color ?? DEFAULT_COLOR);
   return isSameKind && isAround && isSameColor && one.mark.note.includes(other.mark.note.trim());
+}
+
+export interface MarkCounts {
+  highlights: number;
+  notes: number;
+  bookmarks: number;
+  total: number;
+}
+
+/** Counts the stored highlights, notes, and bookmarks of a book without opening it. */
+export function readMarkCounts(book: string): MarkCounts {
+  const kept = readRecord(PREFIX + book);
+  let highlights = 0;
+  let notes = 0;
+  let bookmarks = 0;
+  for (const raw of records(kept.marks)) {
+    const mark = asMark(raw);
+    if (mark.kind === "page") bookmarks += 1;
+    else highlights += 1;
+    if (mark.note.trim() !== "") notes += 1;
+  }
+  return { highlights, notes, bookmarks, total: highlights + bookmarks };
 }
 
 export function asMark({ at, id, changed, kind, chapter, offset, words, note, color }: Record<string, unknown>): Mark {

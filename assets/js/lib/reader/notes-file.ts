@@ -59,6 +59,7 @@ export function mountNotesFile(
       place(),
       colors.customNames(),
       cards?.list() ?? [],
+      marks.tombstones(),
     );
     download(zipWith(NOTES, JSON.stringify(notes, null, 2)), `${book.title}.annotations`);
     marks.setFiled();
@@ -79,7 +80,7 @@ export function mountNotesFile(
           : t("readerConfirmOtherBook", "The notes in this file are for another book. Add them to this one?"),
       );
     if (!isWanted) return t("readerNothingAdded", "Nothing was added.");
-    const merged = marks.merge(notes.marks);
+    const merged = marks.merge(notes.marks, notes.deleted);
     const namedColors = colors.merge(notes.colors);
     const mergedCards = cards ? cards.merge(notes.cards) : { added: 0, changed: 0 };
     left = notes.place;
@@ -117,11 +118,11 @@ async function contentOf(file: Blob): Promise<unknown> {
 }
 
 function summaryOf(
-  { added, gone, changed }: Merged,
+  { added, gone, changed, removed = 0 }: Merged,
   namedColors: boolean,
   { added: cardsAdded, changed: cardsChanged }: MergedCards,
 ): string {
-  if (!added && !changed && !cardsAdded && !cardsChanged) {
+  if (!added && !changed && !removed && !cardsAdded && !cardsChanged) {
     return namedColors
       ? t("readerColorNamesUpdated", "Color names updated.")
       : t("readerFileAlreadyHere", "Everything in this file is already here.");
@@ -129,6 +130,7 @@ function summaryOf(
   const counts = [
     added && tn("readerMarksAddedCount", added, { one: "1 mark added", other: "{count} marks added" }),
     changed && tn("readerNotesUpdatedCount", changed, { one: "1 note updated", other: "{count} notes updated" }),
+    removed && tn("readerMarksRemovedCount", removed, { one: "1 mark removed", other: "{count} marks removed" }),
     cardsAdded &&
       tn("readerCardsAddedCount", cardsAdded, { one: "1 flashcard added", other: "{count} flashcards added" }),
     cardsChanged &&
