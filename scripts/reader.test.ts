@@ -481,6 +481,7 @@ test("jumping to another part shows a jump-back chip that returns to the prior p
   assert.equal(go.textContent, "Back to Heat, page 2");
 
   click(go);
+  await settle();
   assert.equal(chapterOnPage(), "Heat");
   assert.equal(chip.hidden, true);
   assert.equal(status(), "Returned to Heat, page 2");
@@ -488,6 +489,7 @@ test("jumping to another part shows a jump-back chip that returns to the prior p
   press(document.body, "n");
   assert.equal(chip.hidden, false);
   click(dismiss);
+  await settle();
   assert.equal(chip.hidden, true);
   assert.equal(status(), "Jump back dismissed");
 });

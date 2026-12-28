@@ -182,6 +182,7 @@ test("the reading guide tracks pointer and focus inside the stage, clamps to chr
   assert.equal(rulerEl.hidden, true);
 
   ruler.toggle();
+  await settle();
   assert.equal(rulerEl.hidden, false);
   assert.equal(frame.dataset.ruler, "on");
   assert.equal(status.textContent, "Reading guide on");
@@ -199,7 +200,7 @@ test("the reading guide tracks pointer and focus inside the stage, clamps to chr
   const paragraph = append(text, "p", "", "Focused line");
   paragraph.tabIndex = -1;
   paragraph.getBoundingClientRect = () => ({ top: 220, bottom: 250, left: 240, right: 700, width: 460, height: 30 }) as DOMRect;
-  paragraph.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+  paragraph.dispatchEvent(new Event("focusin", { bubbles: true }));
   assert.equal(rulerEl.style.getPropertyValue("--ruler-top"), "217px");
 
   stage.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientY: 320, pointerType: "mouse" }));
@@ -208,12 +209,13 @@ test("the reading guide tracks pointer and focus inside the stage, clamps to chr
   assert.ok(Math.abs(afterPointer - 301) < 20, `pointermove tracks cursor Y (got ${afterPointer})`);
 
   ruler.toggle();
+  await settle();
   assert.equal(rulerEl.hidden, true);
   assert.equal(frame.dataset.ruler, "off");
   assert.equal(status.textContent, "Reading guide off");
 });
 
-test("immersion mode toggles chrome, peeks on edge/focus/panel, exits on Escape after panels, and syncs fullscreen", (t) => {
+test("immersion mode toggles chrome, peeks on edge/focus/panel, exits on Escape after panels, and syncs fullscreen", async (t) => {
   openPage(t, READER_PAGE);
   const frame = find("[data-reader]");
   const bar = find("[data-reader-bar]");
@@ -248,7 +250,11 @@ test("immersion mode toggles chrome, peeks on edge/focus/panel, exits on Escape 
   assert.equal(frame.dataset.immersed, "off");
   assert.equal(fullscreenBtn.hidden, false);
 
+  // Callout <aside> elements inside chapter text must not trigger chrome peek or block Escape exit.
+  append(find("[data-reader-text]"), "aside", "alert", "Note callout");
+
   immersion.toggle();
+  await settle();
   assert.equal(immersion.isActive(), true);
   assert.equal(frame.dataset.immersed, "on");
   assert.equal(frame.dataset.chromePeek, undefined);
@@ -280,6 +286,7 @@ test("immersion mode toggles chrome, peeks on edge/focus/panel, exits on Escape 
   assert.equal(immersion.isActive(), true, "Escape must not exit immersion while a panel is open");
   contents.hidden = true;
   press(document.body, "Escape");
+  await settle();
   assert.equal(immersion.isActive(), false);
   assert.equal(frame.dataset.immersed, "off");
   assert.equal(status.textContent, "Distraction-free mode off");
@@ -301,7 +308,7 @@ test("immersion mode toggles chrome, peeks on edge/focus/panel, exits on Escape 
   assert.equal(fullscreenBtn.textContent, "Fullscreen");
 });
 
-test("jump-back chip stacks origins, returns on click, dismisses cleanly, and drops silently on popstate", (t) => {
+test("jump-back chip stacks origins, returns on click, dismisses cleanly, and drops silently on popstate", async (t) => {
   openPage(t, READER_PAGE);
   const box = find("[data-reader-jump-back]");
   const go = find<HTMLButtonElement>("[data-reader-jump-back-go]");
@@ -336,6 +343,7 @@ test("jump-back chip stacks origins, returns on click, dismisses cleanly, and dr
   assert.equal(go.textContent, "Back to Light");
 
   click(go);
+  await settle();
   assert.equal(returned.length, 1);
   assert.deepEqual(returned[0], { chapter: 1, offset: 40, title: "Light", page: null });
   assert.equal(status.textContent, "Returned to Light");
@@ -351,6 +359,7 @@ test("jump-back chip stacks origins, returns on click, dismisses cleanly, and dr
 
   jumpBack.push({ chapter: 0, offset: 100, title: "Heat", page: 4 });
   click(dismiss);
+  await settle();
   assert.equal(box.hidden, true);
   assert.equal(dismissed, 1);
   assert.equal(status.textContent, "Jump back dismissed");
@@ -454,6 +463,12 @@ test("contents tabs list figures, tables, code, and display equations with keybo
   const panel = find("#reader-contents");
   const jumps: [number, string][] = [];
   mountContents(panel, "physics", book, (chapter, target) => jumps.push([chapter, target]));
+  const panels = mountPanels(find("[data-reader]"), [find("[data-reader-stage]")], {
+    onChange: () => {},
+    goesOnAt: () => undefined,
+  });
+  panels.open("reader-contents");
+  assert.equal(find("#reader-contents-panel-toc").hidden, false, "opening contents panel keeps the TOC tab visible");
 
   const tabsBar = find("[data-reader-contents-tabs]");
   assert.equal(tabsBar.hidden, false);
@@ -473,15 +488,15 @@ test("contents tabs list figures, tables, code, and display equations with keybo
   assert.equal(tabs[1]?.getAttribute("aria-selected"), "true");
   assert.equal(find("#reader-contents-panel-toc").hidden, true);
   assert.equal(find("#reader-contents-panel-figures").hidden, false);
-  assert.deepEqual(textsOf("#reader-contents-panel-figures .reader__match"), ["Free-fall trajectory", "Spring diagram"]);
+  assert.deepEqual(textsOf("#reader-contents-panel-figures .reader__asset"), ["Free-fall trajectory", "Spring diagram"]);
 
   press(tabs[1]!, "End");
   assert.equal(document.activeElement, tabs[4]);
-  assert.deepEqual(textsOf("#reader-contents-panel-equations .reader__match"), ["(1) E = mc^2"]);
+  assert.deepEqual(textsOf("#reader-contents-panel-equations .reader__asset"), ["(1) E = mc^2"]);
 
   press(tabs[4]!, "ArrowLeft");
   assert.equal(document.activeElement, tabs[3]);
-  assert.deepEqual(textsOf("#reader-contents-panel-code .reader__match"), ["integrate.py", "rust: fn main() {}"]);
+  assert.deepEqual(textsOf("#reader-contents-panel-code .reader__asset"), ["integrate.py", "rust: fn main() {}"]);
 
   const codeBtn = find<HTMLButtonElement>('#reader-contents-panel-code [data-reader-asset-target="code-1"]');
   click(codeBtn);
