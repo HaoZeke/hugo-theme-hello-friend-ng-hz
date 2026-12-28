@@ -96,6 +96,12 @@ other = "Atajos de teclado"
 [shortcutOpenSearch]
 other = "Abrir la búsqueda"
 
+[commands]
+other = "Comandos"
+
+[shortcutOpenCommands]
+other = "Abrir la paleta de comandos"
+
 [closeShortcuts]
 other = "Cerrar atajos de teclado"
 

@@ -1687,6 +1687,14 @@ jobs:
           test -s exampleSite/public/feeds/index.html
           test -s exampleSite/public/blogroll/index.html
           test -s exampleSite/public/blogroll.opml
+          test -s exampleSite/public/speculation-rules.json
+          node -e '
+            const rules = JSON.parse(require("node:fs").readFileSync("exampleSite/public/speculation-rules.json", "utf8"));
+            if (!Array.isArray(rules.prefetch) || rules.prefetch.length < 1) process.exit(1);
+          '
+          grep -q 'cite-this-page__copy-plain' exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
+          grep -q 'data:application/x-bibtex;' exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
+          grep -q 'data:application/vnd.citationstyles.csl+json;' exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
           grep -q '<rss' exampleSite/public/index.xml
           grep -q 'xmlns="http://www.w3.org/2005/Atom"' exampleSite/public/atom.xml
           grep -q 'xmlns="http://www.w3.org/2005/Atom"' exampleSite/public/posts/atom.xml

@@ -405,3 +405,42 @@ test("a press on the backdrop closes the palette, but not one that began inside 
   click(dialog());
   assert.equal(dialog().open, false);
 });
+
+test("Ctrl+Shift+P and > open the palette even alongside DocSearch and on the search page", async (t) => {
+  await openSite(t, {
+    settings: { docsearch: "true" },
+    markup: `
+      <div id="docsearch-footer"><a href="/search/">Search</a></div>
+      <button id="cmd-trigger" type="button" data-command-palette-trigger hidden>Commands</button>
+      <input id="search-query">
+      <input id="other">`,
+  });
+  const trigger = find("#cmd-trigger");
+  assert.equal(trigger.hidden, false);
+
+  // Ctrl+K and / stay with DocSearch.
+  assert.equal(press(document, "k", { ctrlKey: true }).defaultPrevented, false);
+  assert.equal(press(document, "/").defaultPrevented, false);
+  assert.equal(dialog().open, false);
+
+  // Ctrl+Shift+P, Cmd+Shift+P, > and the visible trigger open the command palette directly.
+  assert.equal(opens(document, "p", { ctrlKey: true, shiftKey: true }), true);
+  assert.equal(opens(document, "P", { metaKey: true, shiftKey: true }), true);
+  assert.equal(opens(document, ">", { shiftKey: true }), true);
+  assert.equal(opens(document, "p", { ctrlKey: true }), false);
+  assert.equal(opens(find("#other"), ">", { shiftKey: true }), false);
+
+  click(trigger);
+  assert.equal(dialog().open, true);
+  expectElement(document.activeElement, input());
+  assert.equal(press(input(), "p", { ctrlKey: true, shiftKey: true }).defaultPrevented, true);
+  assert.equal(press(input(), ">", { shiftKey: true }).defaultPrevented, false);
+  assert.equal(press(dialog(), ">", { shiftKey: true }).defaultPrevented, true);
+  click(find("[data-dialog-close]"));
+  assert.equal(dialog().open, false);
+  expectElement(document.activeElement, trigger);
+
+  localStorage.setItem("hf-shortcuts", "off");
+  assert.equal(opens(document, ">", { shiftKey: true }), false);
+  assert.equal(opens(document, "p", { ctrlKey: true, shiftKey: true }), true);
+});

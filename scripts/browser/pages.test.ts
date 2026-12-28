@@ -759,7 +759,7 @@ test("the page for a wrong address suggests the post that the reader may have me
 test("the palette opens with a key, finds a post, and gives the focus back", async (t) => {
   const tab = await openTab(t);
   await tab.go("/");
-  if (!(await has(tab, "#command-palette"))) return skip(t, "command palette");
+  if (!(await has(tab, "a[data-command-palette-open]"))) return skip(t, "command palette");
   const isOpen = (wanted: boolean): boolean => (document.querySelector("dialog[open]") !== null) === wanted;
   const link = "a[data-command-palette-open]";
   await tab.run((wanted) => document.querySelector<HTMLElement>(wanted)?.focus(), link);
@@ -783,6 +783,31 @@ test("the palette opens with a key, finds a post, and gives the focus back", asy
   await tab.press("Escape"); // It closes the palette with words in the field, too.
   await tab.until(isOpen, false);
   await tab.press("/");
+  await tab.until(isFirst, post.title);
+  await tab.press("Enter");
+  await tab.until(isOnPage, post.link);
+});
+
+test("the command palette opens with > and its trigger, even alongside DocSearch", async (t) => {
+  const tab = await openTab(t);
+  await tab.go("/");
+  if (!(await has(tab, "#command-palette"))) return skip(t, "command palette");
+  const isOpen = (wanted: boolean): boolean => (document.querySelector("#command-palette[open]") !== null) === wanted;
+  const status = "Quick commands and recent posts";
+  const trigger = (await has(tab, "button[data-command-palette-trigger]"))
+    ? "button[data-command-palette-trigger]"
+    : "button[data-command-palette-open]";
+  await tab.click(trigger);
+  await tab.until((text) => document.querySelector("#command-palette-status")?.textContent === text, status);
+  await tab.press("Escape");
+  await tab.until(isOpen, false);
+  assert.equal(await tab.run((wanted) => document.activeElement?.matches(wanted), trigger), true);
+
+  await tab.press(">");
+  await tab.until(isOpen, true);
+  await tab.type(post.title);
+  const isFirst = (title: string): boolean =>
+    document.querySelector("#command-palette-opt-0 .command-palette__title")?.textContent === title;
   await tab.until(isFirst, post.title);
   await tab.press("Enter");
   await tab.until(isOnPage, post.link);

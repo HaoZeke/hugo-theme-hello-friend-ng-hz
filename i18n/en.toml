@@ -96,6 +96,12 @@ other = "Keyboard shortcuts"
 [shortcutOpenSearch]
 other = "Open search"
 
+[commands]
+other = "Commands"
+
+[shortcutOpenCommands]
+other = "Open command palette"
+
 [closeShortcuts]
 other = "Close keyboard shortcuts"
 

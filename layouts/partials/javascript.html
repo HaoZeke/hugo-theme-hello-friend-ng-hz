@@ -238,7 +238,8 @@
 {{- if $useDocSearch }}
 {{- $search := resources.Get "js/quick-search.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $search.RelPermalink }}" integrity="{{ $search.Data.Integrity }}"></script>
-{{- else if .Site.Params.Search.Enable }}
+{{- end }}
+{{- if .Site.Params.Search.Enable }}
 {{- $palette := resources.Get "js/command-palette.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $palette.RelPermalink }}" integrity="{{ $palette.Data.Integrity }}"></script>
 {{- end }}

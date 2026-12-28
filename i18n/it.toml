@@ -96,6 +96,12 @@ other = "Scorciatoie da tastiera"
 [shortcutOpenSearch]
 other = "Apri la ricerca"
 
+[commands]
+other = "Comandi"
+
+[shortcutOpenCommands]
+other = "Apri la palette dei comandi"
+
 [closeShortcuts]
 other = "Chiudi scorciatoie da tastiera"
 

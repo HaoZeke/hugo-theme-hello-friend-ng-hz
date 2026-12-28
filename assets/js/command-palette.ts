@@ -2,7 +2,17 @@
 
 import { askBabbler, hostedPages } from "./lib/babbler.ts";
 import { isDialogOpen, mountDialog, openDialog } from "./lib/dialog.ts";
-import { append, byId, highlight, isCommandK, isEditable, isPlainClick, isSlash } from "./lib/dom.ts";
+import {
+  append,
+  byId,
+  highlight,
+  isCommandK,
+  isCommandShiftP,
+  isEditable,
+  isGreaterThan,
+  isPlainClick,
+  isSlash,
+} from "./lib/dom.ts";
 import { t, tn } from "./lib/i18n.ts";
 import { type Weights, matchPages, prepare } from "./lib/local-search.ts";
 import { once, withTimeout } from "./lib/once.ts";
@@ -272,10 +282,20 @@ function mountPalette(
 
   document.addEventListener("keydown", (event) => {
     if (event.defaultPrevented || event.isComposing) return;
-    if (!isCommandK(event) && !(isSlash(event) && singleKeyShortcutsEnabled())) return;
     if (isEditable(event.target)) return;
-    // A site can add DocSearch by itself, which answers the same keys.
-    if (document.querySelector(".DocSearch-Modal, .DocSearch-Button, #docsearch")) return;
+    if (isCommandShiftP(event) || (isGreaterThan(event) && singleKeyShortcutsEnabled())) {
+      event.preventDefault();
+      if (!event.repeat && !isDialogOpen()) open();
+      return;
+    }
+    if (!isCommandK(event) && !(isSlash(event) && singleKeyShortcutsEnabled())) return;
+    // A site can add DocSearch itself or configure it via params.search, which answers Ctrl+K and /.
+    if (
+      settings.docsearch === "true" ||
+      document.querySelector(".DocSearch-Modal, .DocSearch-Button, #docsearch, #docsearch-footer")
+    ) {
+      return;
+    }
     event.preventDefault();
     if (!event.repeat && !isDialogOpen()) openOrFocusPageSearch();
   });

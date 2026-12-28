@@ -96,6 +96,12 @@ other = "कीबोर्ड शॉर्टकट"
 [shortcutOpenSearch]
 other = "खोज खोलें"
 
+[commands]
+other = "कमांड"
+
+[shortcutOpenCommands]
+other = "कमांड पैलेट खोलें"
+
 [closeShortcuts]
 other = "कीबोर्ड शॉर्टकट बंद करें"
 

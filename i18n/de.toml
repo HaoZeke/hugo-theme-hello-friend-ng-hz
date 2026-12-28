@@ -96,6 +96,12 @@ other = "Tastaturkürzel"
 [shortcutOpenSearch]
 other = "Suche öffnen"
 
+[commands]
+other = "Befehle"
+
+[shortcutOpenCommands]
+other = "Befehlspalette öffnen"
+
 [closeShortcuts]
 other = "Tastaturkürzel schließen"
 

@@ -69,6 +69,7 @@
                   {{- with $dsJsSri }} data-docsearch-js-integrity="{{ . }}"{{ end }}>
                     <a href="{{ $searchUrl }}" aria-keyshortcuts="Control+k Meta+k /">{{ i18n "search" | default "Search" }} <kbd aria-hidden="true">Ctrl+K</kbd></a>
                 </div>
+                <button type="button" hidden class="command-palette-trigger" data-command-palette-trigger aria-keyshortcuts="Control+Shift+p Meta+Shift+p >">{{ i18n "commands" | default "Commands" }} <kbd aria-hidden="true">Ctrl+Shift+P</kbd></button>
                 {{- else if .Site.Params.Search.Enable }}
                 <button type="button" hidden class="command-palette-trigger" data-command-palette-open aria-keyshortcuts="Control+k Meta+k /">{{ i18n "search" | default "Search" }} <kbd aria-hidden="true">Ctrl+K</kbd></button>
                 {{- end }}

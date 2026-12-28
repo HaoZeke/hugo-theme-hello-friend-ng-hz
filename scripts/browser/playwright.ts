@@ -110,8 +110,8 @@ async function openTab(origin: string, browser: Browser, serviceWorkers: "allow"
       });
     },
     back: () => run(() => history.back()),
-    press: (key, { ctrlKey = false } = {}) =>
-      page.keyboard.press(`${ctrlKey ? "Control+" : ""}${key === " " ? "Space" : key}`),
+    press: (key, { ctrlKey = false, shiftKey = false } = {}) =>
+      page.keyboard.press(`${ctrlKey ? "Control+" : ""}${shiftKey ? "Shift+" : ""}${key === " " ? "Space" : key}`),
     type: (text) => page.keyboard.insertText(text),
     click,
     hover: async (selector) => {
