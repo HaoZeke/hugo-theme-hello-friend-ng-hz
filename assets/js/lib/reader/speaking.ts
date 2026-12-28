@@ -215,7 +215,7 @@ export function mountSpeaking(
     clearTimeout(timer);
     at = index;
     place = sentence.from;
-    message.textContent = "";
+    if (message.textContent) message.textContent = "";
     bring();
     asVoice(onMove);
     colorSentence();
@@ -279,6 +279,8 @@ export function mountSpeaking(
 
   const setOpen = (isOpen: boolean): void => {
     row.hidden = !isOpen;
+    if (isOpen) document.documentElement.dataset.readingVoice = "on";
+    else delete document.documentElement.dataset.readingVoice;
     for (const opener of openers) opener.setAttribute("aria-expanded", String(isOpen));
     stage.flow().keepUp();
   };
@@ -368,6 +370,7 @@ export function mountSpeaking(
   window.addEventListener("pagehide", () => {
     clearSleep(true);
     pause();
+    delete document.documentElement.dataset.readingVoice;
     mediaSession.clear();
   }); // The voice would go on without the page.
 

@@ -10,8 +10,27 @@ const mountedButtons = new WeakSet<Element>();
 const mountedWrapBlocks = new WeakSet<Element>();
 const mountedAnchors = new WeakSet<Element>();
 
+interface WrapTarget {
+  wrapper: HTMLElement;
+  header: HTMLElement;
+  pre: HTMLElement;
+  button?: HTMLButtonElement | undefined;
+  lastWrapped?: boolean | undefined;
+  lastObservedWidth?: number | undefined;
+}
+
+export interface CopyButtonsOptions {
+  /** Defers the initial wrap-button overflow measurement to the next animation frame. */
+  deferWrapSync?: boolean;
+}
+
 /** Adds copy, wrap, and permalink-copy controls to a container. Announcements go into box. */
-export function mountCopyButtons(text: ParentNode, box: ParentNode, signal?: AbortSignal): void {
+export function mountCopyButtons(
+  text: ParentNode,
+  box: ParentNode,
+  signal?: AbortSignal,
+  options?: CopyButtonsOptions,
+): void {
   let status: HTMLElement | undefined;
   const getStatus = (): HTMLElement => (status ??= addStatus(box));
 
@@ -22,37 +41,8 @@ export function mountCopyButtons(text: ParentNode, box: ParentNode, signal?: Abo
     button.addEventListener("click", () => copyCode(button, target, region, trim));
   };
 
-  const wrapUpdaters: (() => void)[] = [];
-  let frameId: number | undefined;
-  const runWrapUpdaters = (): void => {
-    if (signal?.aborted) return;
-    for (const sync of wrapUpdaters) sync();
-  };
-  const scheduleWrapSync = (): void => {
-    if (signal?.aborted) return;
-    if (typeof requestAnimationFrame !== "function") {
-      runWrapUpdaters();
-      return;
-    }
-    if (frameId !== undefined) return;
-    frameId = requestAnimationFrame(() => {
-      frameId = undefined;
-      runWrapUpdaters();
-    });
-  };
-  const resizeObserver =
-    "ResizeObserver" in globalThis ? new ResizeObserver(scheduleWrapSync) : undefined;
-  signal?.addEventListener(
-    "abort",
-    () => {
-      if (frameId !== undefined && typeof cancelAnimationFrame === "function") {
-        cancelAnimationFrame(frameId);
-      }
-      frameId = undefined;
-      resizeObserver?.disconnect();
-    },
-    { once: true },
-  );
+  const wrapTargets: WrapTarget[] = [];
+  const targetsByPre = new Map<Element, WrapTarget>();
 
   for (const block of text.querySelectorAll(".highlight")) {
     // A block with a header bar keeps its button there; any other block holds it itself.
@@ -82,16 +72,80 @@ export function mountCopyButtons(text: ParentNode, box: ParentNode, signal?: Abo
         block.querySelector<HTMLElement>(":scope > pre");
       if (pre) {
         mountedWrapBlocks.add(wrapper);
-        const sync = (): void => syncWrapButton(wrapper, header, pre, getStatus);
-        wrapUpdaters.push(sync);
-        sync();
-        resizeObserver?.observe(pre);
+        const target: WrapTarget = { wrapper, header, pre };
+        wrapTargets.push(target);
+        targetsByPre.set(pre, target);
       }
     }
   }
 
-  if (wrapUpdaters.length) {
-    void document.fonts?.ready?.then(scheduleWrapSync);
+  if (wrapTargets.length) {
+    const pendingTargets = new Set<WrapTarget>();
+    let frameId: number | undefined;
+    const flushWrapSync = (): void => {
+      if (signal?.aborted || !pendingTargets.size) return;
+      const batch = [...pendingTargets];
+      pendingTargets.clear();
+      syncWrapTargets(batch, getStatus);
+    };
+    const scheduleWrapSync = (): void => {
+      if (signal?.aborted || !pendingTargets.size) return;
+      if (typeof requestAnimationFrame !== "function") {
+        flushWrapSync();
+        return;
+      }
+      if (frameId !== undefined) return;
+      frameId = requestAnimationFrame(() => {
+        frameId = undefined;
+        flushWrapSync();
+      });
+    };
+    const resizeObserver =
+      "ResizeObserver" in globalThis
+        ? new ResizeObserver((entries) => {
+            for (const entry of entries) {
+              const target = targetsByPre.get(entry.target);
+              if (!target) continue;
+              const rawWidth = (entry.contentRect as DOMRectReadOnly | undefined)?.width;
+              if (typeof rawWidth === "number") {
+                const width = Math.round(rawWidth);
+                if (target.lastObservedWidth === width) continue;
+                target.lastObservedWidth = width;
+              }
+              pendingTargets.add(target);
+            }
+            if (pendingTargets.size) scheduleWrapSync();
+          })
+        : undefined;
+    signal?.addEventListener(
+      "abort",
+      () => {
+        if (frameId !== undefined && typeof cancelAnimationFrame === "function") {
+          cancelAnimationFrame(frameId);
+        }
+        frameId = undefined;
+        pendingTargets.clear();
+        resizeObserver?.disconnect();
+      },
+      { once: true },
+    );
+
+    if (options?.deferWrapSync && typeof requestAnimationFrame === "function") {
+      for (const target of wrapTargets) pendingTargets.add(target);
+      scheduleWrapSync();
+    } else {
+      syncWrapTargets(wrapTargets, getStatus);
+    }
+
+    for (const { pre } of wrapTargets) resizeObserver?.observe(pre);
+
+    if (document.fonts?.ready && document.fonts.status !== "loaded") {
+      void document.fonts.ready.then(() => {
+        if (signal?.aborted) return;
+        for (const target of wrapTargets) pendingTargets.add(target);
+        scheduleWrapSync();
+      });
+    }
   }
 
   for (const element of text.querySelectorAll(".post-code, .cite-this-page")) {
@@ -126,39 +180,63 @@ export function mountCopyButtons(text: ParentNode, box: ParentNode, signal?: Abo
   }
 }
 
-function syncWrapButton(
-  wrapper: HTMLElement,
-  header: HTMLElement,
-  pre: HTMLElement,
+/** Measures all code-block overflow widths in one read pass before applying DOM updates. */
+function syncWrapTargets(targets: readonly WrapTarget[], getStatus: () => HTMLElement): void {
+  const measured = targets.map((target) => ({
+    target,
+    wrapped: target.wrapper.dataset.wrapped === "true",
+    overflows: target.pre.scrollWidth > target.pre.clientWidth + 1,
+  }));
+  for (const { target, wrapped, overflows } of measured) {
+    applyWrapButton(target, wrapped, overflows, getStatus);
+  }
+}
+
+function applyWrapButton(
+  target: WrapTarget,
+  wrapped: boolean,
+  overflows: boolean,
   getStatus: () => HTMLElement,
 ): void {
-  const wrapped = wrapper.dataset.wrapped === "true";
-  const overflows = pre.scrollWidth > pre.clientWidth + 1;
-  let button = header.querySelector<HTMLButtonElement>(":scope > .wrap-code-button");
+  let button = target.button;
+  if (!button || !button.isConnected) {
+    button = target.header.querySelector<HTMLButtonElement>(":scope > .wrap-code-button") ?? undefined;
+    target.button = button;
+  }
   if (!overflows && !wrapped) {
-    button?.remove();
+    if (button) {
+      button.remove();
+      target.button = undefined;
+      target.lastWrapped = undefined;
+    }
     return;
   }
   if (!button) {
     button = document.createElement("button");
     button.type = "button";
     button.className = "code-block__button wrap-code-button";
-    const copyButton = header.querySelector(":scope > .copy-code-button");
-    if (copyButton) header.insertBefore(button, copyButton);
-    else header.append(button);
+    const copyButton = target.header.querySelector(":scope > .copy-code-button");
+    if (copyButton) target.header.insertBefore(button, copyButton);
+    else target.header.append(button);
     const wrapButton = button;
+    target.button = wrapButton;
+    target.lastWrapped = undefined;
     wrapButton.addEventListener("click", () => {
-      const next = wrapper.dataset.wrapped !== "true";
-      if (next) wrapper.dataset.wrapped = "true";
-      else delete wrapper.dataset.wrapped;
+      const next = target.wrapper.dataset.wrapped !== "true";
+      if (next) target.wrapper.dataset.wrapped = "true";
+      else delete target.wrapper.dataset.wrapped;
       updateWrapButton(wrapButton, next);
+      target.lastWrapped = next;
       announce(
         getStatus(),
         next ? t("codeLinesWrapped", "Code lines wrapped") : t("codeLinesUnwrapped", "Code lines unwrapped"),
       );
     });
   }
-  updateWrapButton(button, wrapped);
+  if (target.lastWrapped !== wrapped) {
+    updateWrapButton(button, wrapped);
+    target.lastWrapped = wrapped;
+  }
 }
 
 function updateWrapButton(button: HTMLButtonElement, wrapped: boolean): void {

@@ -57,10 +57,10 @@ export function mountRuler(
 
   const apply = (desiredTop?: number, customHeight?: number): void => {
     if (!isActive()) {
-      ruler.hidden = true;
+      if (!ruler.hidden) ruler.hidden = true;
       return;
     }
-    ruler.hidden = false;
+    if (ruler.hidden) ruler.hidden = false;
     const { barBottom, footTop, left, right } = bounds();
     const height = Math.max(28, Math.min(customHeight ?? defaultHeight(), Math.max(28, footTop - barBottom)));
     if (desiredTop !== undefined) {
@@ -113,7 +113,7 @@ export function mountRuler(
     sync() {
       if (!isActive()) {
         top = undefined;
-        ruler.hidden = true;
+        if (!ruler.hidden) ruler.hidden = true;
         return;
       }
       apply(top);

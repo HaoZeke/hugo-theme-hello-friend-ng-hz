@@ -185,6 +185,7 @@ export function mountContents(
   const box = partOf(panel, "entries");
   const tabsBar = panel.querySelector<HTMLElement>("[data-reader-contents-tabs]");
   box.replaceChildren();
+  delete box.dataset.readerAssetTab;
   tabsBar?.replaceChildren();
 
   const lines: { entry: Entry; link: HTMLAnchorElement }[] = [];
@@ -226,6 +227,8 @@ export function mountContents(
         const pane = tabPanels[at];
         if (pane) pane.hidden = !active;
       }
+      if (targetIndex > 0) box.dataset.readerAssetTab = "on";
+      else delete box.dataset.readerAssetTab;
       box.scrollTop = 0;
       if (moveFocus) tabs[targetIndex]?.focus();
     };

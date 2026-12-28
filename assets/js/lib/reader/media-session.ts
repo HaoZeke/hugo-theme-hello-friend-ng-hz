@@ -49,6 +49,7 @@ export function createMediaSession(info: MediaBookInfo, handlers: MediaSessionHa
 
   let bound = false;
   let lastTitle: string | undefined;
+  let lastState: MediaSessionPlaybackState = "none";
 
   const bindHandlers = (session: MediaSession): void => {
     if (bound) return;
@@ -63,6 +64,7 @@ export function createMediaSession(info: MediaBookInfo, handlers: MediaSessionHa
   const clear = (): void => {
     const session = getSession();
     lastTitle = undefined;
+    lastState = "none";
     if (!session) {
       bound = false;
       return;
@@ -71,8 +73,8 @@ export function createMediaSession(info: MediaBookInfo, handlers: MediaSessionHa
       for (const action of ACTIONS) setHandler(session, action, null);
       bound = false;
     }
-    session.metadata = null;
-    session.playbackState = "none";
+    if (session.metadata !== null) session.metadata = null;
+    if (session.playbackState !== "none") session.playbackState = "none";
   };
 
   return {
@@ -80,8 +82,9 @@ export function createMediaSession(info: MediaBookInfo, handlers: MediaSessionHa
       if (state === "none") return clear();
       const session = getSession();
       if (!session) return;
-      bindHandlers(session);
       const title = chapterTitle || info.title;
+      if (bound && title === lastTitle && state === lastState && session.metadata) return;
+      bindHandlers(session);
       if (title !== lastTitle || !session.metadata) {
         const init: MediaMetadataInit = {
           title,
@@ -92,7 +95,10 @@ export function createMediaSession(info: MediaBookInfo, handlers: MediaSessionHa
         session.metadata = typeof MediaMetadata === "function" ? new MediaMetadata(init) : (init as MediaMetadata);
         lastTitle = title;
       }
-      session.playbackState = state;
+      if (state !== lastState) {
+        session.playbackState = state;
+        lastState = state;
+      }
     },
     clear,
   };

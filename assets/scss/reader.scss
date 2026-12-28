@@ -671,11 +671,11 @@ $highlight-colors: (
   // The controls of the voice that reads aloud stand above the line with the place in the book. A low
   // window has no room for both, and shows only the controls.
   @media (min-height: 30em) {
-    html[data-reading]:has(.reader__jump-back:not([hidden])) {
+    html[data-reading][data-reading-jump-back="on"] {
       --reader-jump-pad: 4.5em;
     }
 
-    html[data-reading]:has(.reader__voice:not([hidden])) {
+    html[data-reading][data-reading-voice="on"] {
       --reader-foot: 7rem;
 
       scroll-padding-block-end: calc(7em + var(--reader-jump-pad));
@@ -963,7 +963,7 @@ $highlight-colors: (
 
   // The title of a chapter covers the start of the list, also when it has two lines.
   .reader__matches,
-  .reader__entries:has(.reader__tabpanel:not([hidden]) .reader__assets) {
+  .reader__entries[data-reader-asset-tab="on"] {
     scroll-padding-block-start: 3.5rem;
   }
 
@@ -3032,7 +3032,7 @@ $highlight-colors: (
   }
 
   @media (max-width: 52em) and (min-height: 30em) {
-    html[data-reading]:has(.reader__voice:not([hidden])) {
+    html[data-reading][data-reading-voice="on"] {
       --reader-foot: 8.25rem;
 
       scroll-padding-block-end: calc(8.25em + var(--reader-jump-pad));
@@ -3085,7 +3085,7 @@ $highlight-colors: (
   // On a narrow phone, place playback and speed on row 1 and voice, sleep timer, and stop on row 2 in DOM order,
   // giving the voice list at least half a line even at 280 px.
   @media (max-width: 25em) {
-    html[data-reading]:has(.reader__voice:not([hidden])) {
+    html[data-reading][data-reading-voice="on"] {
       --reader-foot: 6.5rem;
 
       scroll-padding-block-end: calc(6.5em + var(--reader-jump-pad));
@@ -3122,7 +3122,7 @@ $highlight-colors: (
         grid-column: span 2;
       }
 
-      &:not(:has(.reader__voices:not([hidden]))) {
+      &:not([data-has-voices="on"]) {
         .reader__sleep {
           grid-column: span 9;
         }
@@ -3135,7 +3135,7 @@ $highlight-colors: (
   }
 
   @media (max-width: 25em) and (min-height: 30em) {
-    html[data-reading]:has(.reader__voice:not([hidden])) {
+    html[data-reading][data-reading-voice="on"] {
       --reader-foot: 11.25rem;
 
       scroll-padding-block-end: calc(11.25em + var(--reader-jump-pad));

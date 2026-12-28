@@ -375,9 +375,17 @@ test("the book opens at the sentence that the voice has reached", async (t) => {
 
 test("media session exposes book metadata, cover art, chapter updates, and transport handlers", async (t) => {
   const handlers = new Map<MediaSessionAction, MediaSessionActionHandler | null>();
+  let playbackStateWrites = 0;
+  let playbackStateValue: MediaSessionPlaybackState = "none";
   const session = {
     metadata: null as MediaMetadata | null,
-    playbackState: "none" as MediaSessionPlaybackState,
+    get playbackState(): MediaSessionPlaybackState {
+      return playbackStateValue;
+    },
+    set playbackState(next: MediaSessionPlaybackState) {
+      playbackStateWrites += 1;
+      playbackStateValue = next;
+    },
     setActionHandler(action: MediaSessionAction, handler: MediaSessionActionHandler | null) {
       handlers.set(action, handler);
     },
@@ -423,9 +431,11 @@ test("media session exposes book metadata, cover art, chapter updates, and trans
     assert.equal(typeof handlers.get(action), "function", `${action} handler registered`);
   }
 
+  const writesBeforeStep = playbackStateWrites;
   handlers.get("nexttrack")?.({ action: "nexttrack" });
   rest();
   assert.equal(words().at(-1), "It burns.");
+  assert.equal(playbackStateWrites, writesBeforeStep, "same chapter and state skip redundant playbackState writes");
   handlers.get("previoustrack")?.({ action: "previoustrack" });
   rest();
   assert.equal(words().at(-1), "Heat");
