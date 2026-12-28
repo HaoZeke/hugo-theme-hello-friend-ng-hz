@@ -58,7 +58,10 @@ export function mountVoice(row: HTMLElement, speech: Speech, language: string, o
     const entries = voices.map((voice) => ({ label: labelOf(voice, displayLanguage), name: nameOf(voice) }));
     entries.sort((one, other) => one.label.localeCompare(other.label, displayLanguage));
     for (const { label, name } of entries) append(list, "option", "", label).value = name;
-    list.hidden = entries.length < 2;
+    const hasVoices = entries.length >= 2;
+    list.hidden = !hasVoices;
+    const voicesState = hasVoices ? "on" : "off";
+    if (row.dataset.hasVoices !== voicesState) row.dataset.hasVoices = voicesState;
     restore();
   };
 

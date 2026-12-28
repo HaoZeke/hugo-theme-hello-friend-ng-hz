@@ -97,7 +97,7 @@ export function mountStage(
     trimEnd(article);
     box.replaceChildren(article);
     mountFootnotes(article, box, signal);
-    mountCopyButtons(article, box, signal);
+    mountCopyButtons(article, box, signal, { deferWrapSync: true });
     mountImages(article, openViewer);
     const end = addNext(index + 1);
     void typeset(box, signal); // The footnotes beside their numbers can have formulas as well.

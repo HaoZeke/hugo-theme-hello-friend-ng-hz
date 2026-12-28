@@ -63,11 +63,18 @@ export function mountJumpBack(
     const wasHidden = box.hidden;
     const top = stack.at(-1);
     if (!top) {
-      box.hidden = true;
-      go.textContent = "";
+      if (!box.hidden) box.hidden = true;
+      if (go.textContent) go.textContent = "";
+      if ("readingJumpBack" in document.documentElement.dataset) {
+        delete document.documentElement.dataset.readingJumpBack;
+      }
     } else {
-      go.textContent = labelOf(top);
-      box.hidden = false;
+      const nextLabel = labelOf(top);
+      if (go.textContent !== nextLabel) go.textContent = nextLabel;
+      if (box.hidden) box.hidden = false;
+      if (document.documentElement.dataset.readingJumpBack !== "on") {
+        document.documentElement.dataset.readingJumpBack = "on";
+      }
     }
     if (wasHidden !== box.hidden) onVisibilityChange();
   };
