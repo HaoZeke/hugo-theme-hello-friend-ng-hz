@@ -1980,3 +1980,21 @@ other = "Leselineal ein"
 
 [readerRulerOff]
 other = "Leselineal aus"
+
+[readerImmerse]
+other = "Ablenkungsfrei"
+
+[readerImmerseOn]
+other = "Ablenkungsfreier Modus ein"
+
+[readerImmerseOff]
+other = "Ablenkungsfreier Modus aus"
+
+[readerFullscreen]
+other = "Vollbild"
+
+[readerExitFullscreen]
+other = "Vollbild beenden"
+
+[shortcutImmerse]
+other = "Ablenkungsfreien Modus umschalten"

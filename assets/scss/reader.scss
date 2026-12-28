@@ -2649,6 +2649,51 @@ $highlight-colors: (
     }
   }
 
+  // Distraction-free immersion mode: slide chrome out without re-paginating on edge peek.
+  .reader[data-immersed="on"] {
+    .reader__bar,
+    .reader__foot {
+      position: fixed;
+      inset-inline: 0;
+      z-index: 3;
+      transition: transform 180ms ease-out, opacity 180ms ease-out, visibility 180ms;
+    }
+
+    &:not([data-chrome-peek="on"]) {
+      .reader__bar {
+        transform: translateY(-100%);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .reader__foot {
+        transform: translateY(100%);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+    }
+
+    &[data-chrome-peek="on"] {
+      .reader__bar,
+      .reader__foot {
+        transform: translateY(0);
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        box-shadow: var(--shadow-md);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .reader__bar,
+      .reader__foot {
+        transition: none;
+      }
+    }
+  }
+
   // The button that opens the controls of the voice is in the bar, or in the menu when the bar is full.
   @media (max-width: 40em) {
     .reader__bar .reader__opener {
@@ -2658,6 +2703,19 @@ $highlight-colors: (
 
   @media not all and (max-width: 40em) {
     .reader__menu .reader__opener {
+      display: none;
+    }
+  }
+
+  // The distraction-free toggle moves to the menu below 52em so the toolbar stays uncluttered.
+  @media (max-width: 52em) {
+    .reader__bar .reader__immerse-bar {
+      display: none;
+    }
+  }
+
+  @media not all and (max-width: 52em) {
+    .reader__menu .reader__immerse-menu {
       display: none;
     }
   }

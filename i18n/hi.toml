@@ -1980,3 +1980,21 @@ other = "पठन मार्गदर्शिका चालू"
 
 [readerRulerOff]
 other = "पठन मार्गदर्शिका बंद"
+
+[readerImmerse]
+other = "ध्यानमग्न मोड"
+
+[readerImmerseOn]
+other = "ध्यानमग्न मोड चालू"
+
+[readerImmerseOff]
+other = "ध्यानमग्न मोड बंद"
+
+[readerFullscreen]
+other = "पूर्ण स्क्रीन"
+
+[readerExitFullscreen]
+other = "पूर्ण स्क्रीन से बाहर निकलें"
+
+[shortcutImmerse]
+other = "ध्यानमग्न मोड चालू या बंद करें"

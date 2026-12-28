@@ -7,6 +7,7 @@ import type { Book } from "../assets/js/lib/reader/book.ts";
 import { mountContents } from "../assets/js/lib/reader/contents.ts";
 import { mountFoot } from "../assets/js/lib/reader/foot.ts";
 import { colorParts } from "../assets/js/lib/reader/highlight.ts";
+import { mountImmersion } from "../assets/js/lib/reader/immersion.ts";
 import { mountKeys } from "../assets/js/lib/reader/keys.ts";
 import { typesetter } from "../assets/js/lib/reader/math.ts";
 import { mountOptions, mountThemeSwitch } from "../assets/js/lib/reader/options.ts";
@@ -209,6 +210,94 @@ test("the reading guide tracks pointer and focus inside the stage, clamps to chr
   assert.equal(rulerEl.hidden, true);
   assert.equal(frame.dataset.ruler, "off");
   assert.equal(status.textContent, "Reading guide off");
+});
+
+test("immersion mode toggles chrome, peeks on edge/focus/panel, exits on Escape after panels, and syncs fullscreen", (t) => {
+  openPage(t, READER_PAGE);
+  const frame = find("[data-reader]");
+  const bar = find("[data-reader-bar]");
+  const stage = find("[data-reader-stage]");
+  const foot = find("[data-reader-foot]");
+  const status = find("[data-reader-status]");
+  const fullscreenBtn = find<HTMLButtonElement>("[data-reader-fullscreen]");
+  let fullEl: Element | null = null;
+  let fullRequests = 0;
+  let fullExits = 0;
+  Object.defineProperty(document, "fullscreenEnabled", { value: true, configurable: true });
+  Object.defineProperty(document, "fullscreenElement", { get: () => fullEl, configurable: true });
+  Object.assign(document.documentElement, {
+    requestFullscreen: async () => {
+      fullRequests += 1;
+      fullEl = document.documentElement;
+      document.dispatchEvent(new Event("fullscreenchange"));
+    },
+  });
+  Object.assign(document, {
+    exitFullscreen: async () => {
+      fullExits += 1;
+      fullEl = null;
+      document.dispatchEvent(new Event("fullscreenchange"));
+    },
+  });
+  Object.assign(window, { innerHeight: 800 });
+  stage.getBoundingClientRect = () => ({ left: 0, width: 1000, top: 0, bottom: 800, right: 1000, height: 800 }) as DOMRect;
+
+  let layouts = 0;
+  const immersion = mountImmersion({ frame, bar, stage, foot, status }, () => (layouts += 1));
+  assert.equal(frame.dataset.immersed, "off");
+  assert.equal(fullscreenBtn.hidden, false);
+
+  immersion.toggle();
+  assert.equal(immersion.isActive(), true);
+  assert.equal(frame.dataset.immersed, "on");
+  assert.equal(frame.dataset.chromePeek, undefined);
+  assert.equal(status.textContent, "Distraction-free mode on");
+  assert.ok(layouts >= 1);
+  for (const button of document.querySelectorAll("[data-reader-immerse]")) {
+    assert.equal(button.getAttribute("aria-pressed"), "true");
+  }
+
+  // Pointer near top or bottom reveals chrome; moving back to center hides it.
+  document.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientY: 16, pointerType: "mouse" }));
+  assert.equal(frame.dataset.chromePeek, "on");
+  document.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientY: 400, pointerType: "mouse" }));
+  assert.equal(frame.dataset.chromePeek, undefined);
+
+  // Focusing a toolbar button reveals chrome.
+  const bookmark = find("[data-reader-bookmark]");
+  bookmark.focus();
+  assert.equal(frame.dataset.chromePeek, "on");
+  document.body.focus();
+  assert.equal(frame.dataset.chromePeek, undefined);
+
+  // Escape closes an open panel before exiting immersion.
+  const contents = find("#reader-contents");
+  contents.hidden = false;
+  immersion.syncPeek();
+  assert.equal(frame.dataset.chromePeek, "on");
+  press(document.body, "Escape");
+  assert.equal(immersion.isActive(), true, "Escape must not exit immersion while a panel is open");
+  contents.hidden = true;
+  press(document.body, "Escape");
+  assert.equal(immersion.isActive(), false);
+  assert.equal(frame.dataset.immersed, "off");
+  assert.equal(status.textContent, "Distraction-free mode off");
+
+  // Scroll mode center touch tap toggles immersion.
+  frame.dataset.flow = "scroll";
+  stage.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 500, clientY: 300, pointerId: 7, pointerType: "touch", isPrimary: true }));
+  stage.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, clientX: 502, clientY: 301, pointerId: 7, pointerType: "touch", isPrimary: true }));
+  assert.equal(immersion.isActive(), true);
+
+  // Fullscreen toggle updates label and aria-pressed.
+  click(fullscreenBtn);
+  assert.equal(fullRequests, 1);
+  assert.equal(fullscreenBtn.getAttribute("aria-pressed"), "true");
+  assert.equal(fullscreenBtn.textContent, "Exit fullscreen");
+  click(fullscreenBtn);
+  assert.equal(fullExits, 1);
+  assert.equal(fullscreenBtn.getAttribute("aria-pressed"), "false");
+  assert.equal(fullscreenBtn.textContent, "Fullscreen");
 });
 
 test("a book looks as the reader has left it, also after a change in another tab", (t) => {

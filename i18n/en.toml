@@ -1981,3 +1981,21 @@ other = "Reading guide on"
 
 [readerRulerOff]
 other = "Reading guide off"
+
+[readerImmerse]
+other = "Distraction-free"
+
+[readerImmerseOn]
+other = "Distraction-free mode on"
+
+[readerImmerseOff]
+other = "Distraction-free mode off"
+
+[readerFullscreen]
+other = "Fullscreen"
+
+[readerExitFullscreen]
+other = "Exit fullscreen"
+
+[shortcutImmerse]
+other = "Toggle distraction-free mode"

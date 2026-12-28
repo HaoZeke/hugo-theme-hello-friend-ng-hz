@@ -46,6 +46,7 @@ export const READER_PAGE = `
       <p><span data-reader-title></span> <span data-reader-chapter></span></p>
       <button aria-expanded="false" data-reader-aloud hidden>Read aloud</button>
       <button aria-pressed="false" data-reader-bookmark>Bookmark</button>
+      <button aria-pressed="false" data-reader-immerse>Distraction-free</button>
       <button popovertarget="reader-options">Options</button>
       <button popovertarget="reader-menu">More</button>
     </div>
@@ -180,6 +181,8 @@ export const READER_PAGE = `
     </div>
     <div id="reader-menu" role="dialog" tabindex="-1" popover>
       <button aria-expanded="false" data-reader-aloud hidden>Read aloud</button>
+      <button aria-pressed="false" data-reader-immerse>Distraction-free</button>
+      <button aria-pressed="false" data-reader-fullscreen hidden>Fullscreen</button>
       <a href="/read/" data-reader-epub autofocus>Download as EPUB</a>
       <a href="/read/" data-reader-posts>Read the posts</a>
       <button data-reader-cite-open>Cite this chapter</button>

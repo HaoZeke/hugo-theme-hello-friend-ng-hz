@@ -1980,3 +1980,21 @@ other = "Guida di lettura attiva"
 
 [readerRulerOff]
 other = "Guida di lettura disattivata"
+
+[readerImmerse]
+other = "Senza distrazioni"
+
+[readerImmerseOn]
+other = "Modalità senza distrazioni attiva"
+
+[readerImmerseOff]
+other = "Modalità senza distrazioni disattivata"
+
+[readerFullscreen]
+other = "Schermo intero"
+
+[readerExitFullscreen]
+other = "Esci da schermo intero"
+
+[shortcutImmerse]
+other = "Attiva o disattiva la modalità senza distrazioni"

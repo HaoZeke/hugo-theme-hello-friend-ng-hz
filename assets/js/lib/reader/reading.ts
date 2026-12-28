@@ -15,6 +15,7 @@ import { mountCardsDialogs } from "./cards-ui.ts";
 import { mountCitation } from "./cite.ts";
 import { mountContents } from "./contents.ts";
 import { mountFoot } from "./foot.ts";
+import { type Immersion, mountImmersion } from "./immersion.ts";
 import { mountKeys } from "./keys.ts";
 import { mountMarking } from "./marking.ts";
 import { mountOptions, mountThemeSwitch } from "./options.ts";
@@ -61,6 +62,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
     colorBrowser();
   };
   let ruler: Ruler | undefined;
+  let immersion: Immersion | undefined;
   const options = mountOptions(partOf<HTMLFormElement>(frame, "form"), frame, () => {
     colorDocument();
     updateFormulas();
@@ -81,6 +83,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
       onOpen,
       onMove,
       onTurn: turn,
+      onCenterTap: () => immersion?.toggle(),
       onGo: (end) =>
         travel(() => {
           const wasJumping = isJumping;
@@ -93,6 +96,10 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
         }),
     },
   );
+  immersion = mountImmersion({ frame, bar, stage: stagePart, foot, status }, () => {
+    stage.flow().keepUp();
+    ruler?.sync();
+  });
   const contents = mountContents(contentsPanel, name, book);
   const panels = mountPanels(frame, [stagePart, partOf(frame, "line")], {
     onChange(id) {
@@ -101,6 +108,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
       stage.flow().keepUp(); // The reader goes on at what is in view with or without the panel.
       search.showMatches(id === searchPanel.id);
       marking.follow();
+      immersion?.syncPeek();
       ruler?.sync();
     },
     goesOnAt: blockWithoutPanel,
@@ -211,6 +219,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
     contents.follow(offset);
     marking.follow();
     speaking?.follow();
+    immersion?.syncPeek();
     ruler?.sync();
     showPosition({ chapter: index, page, share: shareNow(), timeLeft: pace.format(index, offset) });
     clearTimeout(timer);
@@ -467,7 +476,10 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
     a: marking.write,
     f: marking.makeCard,
     v: marking.openReview,
-    r: () => speaking?.toggle(),
+    r: () => {
+      speaking?.toggle();
+      immersion?.syncPeek();
+    },
     o: toggleOptions,
     n: () => turnChapter(1),
     p: () => turnChapter(-1),
@@ -475,6 +487,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
     "=": () => options.resize(1), // The same key without Shift.
     "-": () => options.resize(-1),
     g: () => ruler?.toggle(),
+    z: () => immersion?.toggle(),
     "[": () => ruler?.nudge(-1),
     "]": () => ruler?.nudge(1),
   });
