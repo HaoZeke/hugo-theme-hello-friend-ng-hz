@@ -1831,3 +1831,102 @@ other = "Match {current} of {total}"
 
 [readerSearchFirstListed]
 other = "{message}, the first {limit} are listed"
+
+[readerSyncHeading]
+other = "Sync devices"
+
+[readerSyncOn]
+other = "Connected"
+
+[readerSyncAbout]
+other = "Keep your place, highlights, notes and cards in sync. This browser encrypts them before sending them to this site."
+
+[readerSyncPrivacy]
+other = "Anyone with the code or link can read, change or delete this copy. Keep a notes file as a backup."
+
+[readerSyncStart]
+other = "Start on this device"
+
+[readerSyncEnter]
+other = "Code or link from another device"
+
+[readerSyncJoin]
+other = "Connect and combine my notes"
+
+[readerSyncReveal]
+other = "Show pairing code"
+
+[readerSyncNow]
+other = "Sync now"
+
+[readerSyncScan]
+other = "On your other device, scan the QR code or enter the code on the bookshelf."
+
+[readerSyncCode]
+other = "Pairing code"
+
+[readerSyncLink]
+other = "Private link"
+
+[readerSyncCopy]
+other = "Copy link"
+
+[readerSyncLeave]
+other = "Disconnect this device"
+
+[readerSyncForget]
+other = "Remove the server copy"
+
+[readerSyncConfirm]
+other = "Stop syncing every device? Local notes will stay on each device."
+
+[readerSyncRemove]
+other = "Remove and disconnect all"
+
+[readerSyncCancel]
+other = "Cancel"
+
+[readerSyncNote]
+other = "Highlight a passage or add a note. You can sync these from the bookshelf."
+
+[readerSyncOk]
+other = "Up to date"
+
+[readerSyncWaiting]
+other = "Syncing"
+
+[readerSyncLeft]
+other = "Disconnected. Your local notes are still here."
+
+[readerSyncRemoved]
+other = "Server copy removed. Local notes kept."
+
+[readerSyncBad]
+other = "Check the code on the other device."
+
+[readerSyncGone]
+other = "The server copy is gone. Disconnect to start again."
+
+[readerSyncRetry]
+other = "Another device made changes. Sync again."
+
+[readerSyncFull]
+other = "Too much data to sync. Save your notes to a file."
+
+[readerSyncUnavailable]
+other = "This browser cannot save pairing data. You can still export your notes."
+
+[readerSyncOffline]
+other = "Sync failed. Keep this tab open and try again."
+
+[readerSyncCopied]
+other = "Private link copied"
+
+[readerSyncSelect]
+other = "Copy the selected link."
+
+[readerSyncExpiry]
+other = "After 180 days of inactivity the server copy expires. You keep the notes on your devices."
+
+[readerSyncFile]
+other = "A file saves your place, marks, notes and cards with their review dates. Open it in the same book on another device."

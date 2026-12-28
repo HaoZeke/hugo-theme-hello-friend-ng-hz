@@ -1830,3 +1830,102 @@ other = "मिलान {current} / {total}"
 
 [readerSearchFirstListed]
 other = "{message}, पहले {limit} सूचीबद्ध हैं"
+
+[readerSyncHeading]
+other = "डिवाइस सिंक करें"
+
+[readerSyncOn]
+other = "जुड़ा हुआ"
+
+[readerSyncAbout]
+other = "पढ़ने की जगह, हाइलाइट, नोट और कार्ड सिंक करें. ब्राउज़र इस साइट पर भेजने से पहले इन्हें एन्क्रिप्ट करता है."
+
+[readerSyncPrivacy]
+other = "कोड या लिंक से कोई भी इस कॉपी को पढ़, बदल या मिटा सकता है. बैकअप के लिए नोट की फ़ाइल रखें."
+
+[readerSyncStart]
+other = "इस डिवाइस से शुरू करें"
+
+[readerSyncEnter]
+other = "दूसरे डिवाइस का कोड या लिंक"
+
+[readerSyncJoin]
+other = "जोड़ें और मेरे नोट मिलाएँ"
+
+[readerSyncReveal]
+other = "जोड़ने का कोड दिखाएँ"
+
+[readerSyncNow]
+other = "अभी सिंक करें"
+
+[readerSyncScan]
+other = "दूसरे डिवाइस से क्यूआर कोड स्कैन करें या उसकी लाइब्रेरी में कोड डालें."
+
+[readerSyncCode]
+other = "जोड़ने का कोड"
+
+[readerSyncLink]
+other = "निजी लिंक"
+
+[readerSyncCopy]
+other = "लिंक कॉपी करें"
+
+[readerSyncLeave]
+other = "इस डिवाइस को अलग करें"
+
+[readerSyncForget]
+other = "सर्वर की कॉपी हटाएँ"
+
+[readerSyncConfirm]
+other = "सभी डिवाइस पर सिंक बंद करें? हर डिवाइस के स्थानीय नोट वहीं रहेंगे."
+
+[readerSyncRemove]
+other = "हटाएँ और सभी को अलग करें"
+
+[readerSyncCancel]
+other = "रद्द करें"
+
+[readerSyncNote]
+other = "अंश हाइलाइट करें या नोट जोड़ें. इन्हें लाइब्रेरी से सिंक कर सकते हैं."
+
+[readerSyncOk]
+other = "सिंक हो गया"
+
+[readerSyncWaiting]
+other = "सिंक हो रहा है"
+
+[readerSyncLeft]
+other = "डिवाइस अलग हुआ. स्थानीय नोट यहीं हैं."
+
+[readerSyncRemoved]
+other = "सर्वर की कॉपी हट गई. स्थानीय नोट यहीं हैं."
+
+[readerSyncBad]
+other = "दूसरे डिवाइस पर कोड जाँचें."
+
+[readerSyncGone]
+other = "सर्वर पर कॉपी नहीं है. फिर शुरू करने के लिए डिवाइस अलग करें."
+
+[readerSyncRetry]
+other = "दूसरे डिवाइस पर बदलाव हुए. फिर सिंक करें."
+
+[readerSyncFull]
+other = "सिंक के लिए बहुत डेटा है. नोट फ़ाइल में सहेजें."
+
+[readerSyncUnavailable]
+other = "यह ब्राउज़र कोड नहीं सहेज सकता. आप नोट निर्यात कर सकते हैं."
+
+[readerSyncOffline]
+other = "सिंक नहीं हुआ. यह टैब खुला रखें और फिर कोशिश करें."
+
+[readerSyncCopied]
+other = "निजी लिंक कॉपी हुआ"
+
+[readerSyncSelect]
+other = "चुना हुआ लिंक कॉपी करें."
+
+[readerSyncExpiry]
+other = "180 दिन तक उपयोग न करने पर सर्वर की कॉपी की अवधि समाप्त हो जाएगी. नोट आपके डिवाइस पर रहेंगे."
+
+[readerSyncFile]
+other = "फ़ाइल में आपकी पढ़ने की जगह, निशान, नोट और कार्ड उनकी समीक्षा की तारीखों के साथ रखे जाते हैं. दूसरे डिवाइस पर उसी किताब में फ़ाइल खोलें."

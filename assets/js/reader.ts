@@ -43,7 +43,11 @@ async function openBook(frame: HTMLElement, { dataset }: HTMLElement, deckBooks:
       throw new Error(t("readerNeedsNewerBrowser", "It needs a newer browser."));
     }
     const address = requireSameOriginUrl(epub);
+    const waits: Promise<void>[] = [];
+    window.dispatchEvent(new CustomEvent("hf-opening", { detail: waits }));
     const book = await loadBook(address, name, trustedOrigins(frame.dataset.siteOrigin));
+    // Give a paired device a chance to supply the latest place. A slow server cannot hold up a cached book.
+    if (waits.length) await Promise.race([Promise.all(waits), new Promise((resolve) => setTimeout(resolve, 2000))]);
     frame.dataset.state = "open"; // The text can only be measured when it is shown.
     mountPopovers();
     readBook(frame, book, name, deckBooks);
