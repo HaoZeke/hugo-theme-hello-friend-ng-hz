@@ -1,0 +1,66 @@
+{{- /*
+  External Speculation Rules document (/speculation-rules.json), loaded through the
+  Speculation-Rules HTTP response header so strict Content-Security-Policy headers
+  (script-src 'self') stay free of inline scripts.
+*/ -}}
+{{- $cfg := cond (reflect.IsMap site.Params.speculationRules) site.Params.speculationRules dict -}}
+{{- $rawEagerness := lower (strings.TrimSpace (printf "%v" (index $cfg "eagerness" | default "moderate"))) -}}
+{{- $eagerness := cond (in (slice "conservative" "moderate" "eager" "immediate") $rawEagerness) $rawEagerness "moderate" -}}
+{{- $base := site.Home.RelPermalink -}}
+{{- if not (hasSuffix $base "/") -}}{{- $base = printf "%s/" $base -}}{{- end -}}
+{{- $excludes := slice
+  (printf "%ssearch/*" $base)
+  (printf "%sapi/*" $base)
+  (printf "%sepub/*" $base)
+  (printf "%spdf/*" $base)
+  (printf "%swebr/*" $base)
+  (printf "%spagefind/*" $base)
+  (printf "%ssnapper-wasm/*" $base)
+  (printf "%smathjax/*" $base)
+  (printf "%slink-previews/*" $base)
+  (printf "%s*.pdf" $base)
+  (printf "%s*.epub" $base)
+  (printf "%s*.zip" $base)
+  (printf "%s*.gz" $base)
+  (printf "%s*.tar" $base)
+  (printf "%s*.xml" $base)
+  (printf "%s*.json" $base)
+  (printf "%s*.opml" $base)
+  (printf "%s*.webmanifest" $base)
+  (printf "%s*.bib" $base)
+  (printf "%s*.ris" $base)
+  (printf "%s*.txt" $base)
+  (printf "%s*.md" $base)
+-}}
+{{- with index $cfg "exclude" -}}
+  {{- $extra := cond (reflect.IsSlice .) . (slice .) -}}
+  {{- range $extra -}}
+    {{- $pat := strings.TrimSpace (printf "%v" .) -}}
+    {{- if $pat -}}
+      {{- if and (hasPrefix $pat "/") (not (hasPrefix $pat $base)) -}}
+        {{- $pat = printf "%s%s" $base (strings.TrimPrefix "/" $pat) -}}
+      {{- end -}}
+      {{- if not (in $excludes $pat) -}}
+        {{- $excludes = $excludes | append $pat -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $selector := `[download], [rel~="nofollow"], [rel~="external"], [target="_blank"], [data-no-prefetch]` -}}
+{{- with (or (index $cfg "excludeselector") (index $cfg "exclude_selector")) -}}
+  {{- $extraSel := strings.TrimSpace (printf "%v" .) -}}
+  {{- if $extraSel -}}
+    {{- $selector = printf "%s, %s" $selector $extraSel -}}
+  {{- end -}}
+{{- end -}}
+{{- $rule := dict
+  "source" "document"
+  "eagerness" $eagerness
+  "where" (dict "and" (slice
+    (dict "href_matches" (printf "%s*" $base))
+    (dict "not" (dict "href_matches" $excludes))
+    (dict "not" (dict "selector_matches" $selector))
+  ))
+-}}
+{{- $doc := dict "prefetch" (slice $rule) -}}
+{{- $doc | jsonify (dict "indent" "  ") }}

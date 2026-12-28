@@ -1,5 +1,5 @@
 {{- $useDocSearch := and .Site.Params.Search.Enable (eq .Site.Params.Search.Backend "docsearch") (reflect.IsMap .Site.Params.Algolia) -}}
-{{- if and .Site.Params.Search.Enable (not $useDocSearch) -}}
+{{- if .Site.Params.Search.Enable -}}
 {{- $search := cond (reflect.IsMap site.Params.search) site.Params.search dict -}}
 {{- $backend := printf "%v" ($search.backend | default "") -}}
 {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
@@ -76,6 +76,9 @@
   {{- end }}
   data-search-url="{{ "search/" | relLangURL }}"
   data-home-url="{{ site.Home.RelPermalink }}"
+  {{- if $useDocSearch }}
+  data-docsearch="true"
+  {{- end }}
   {{- if $babbler }}
   data-backend="babbler"
   data-babbler-host="{{ $host }}"

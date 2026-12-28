@@ -16,6 +16,7 @@ import { checkRssFeeds } from "./rss.ts";
 import { checkSearchIndex } from "./search-index.ts";
 import { checkSeries } from "./series.ts";
 import { detectBasePath, readLanguages, readSitemap } from "./sitemap.ts";
+import { checkSpeculationRules } from "./speculation-rules.ts";
 import { checkStylesheets } from "./styles.ts";
 
 /** The files of a site. A path that ends with a slash is that of a page. */
@@ -121,6 +122,7 @@ export function checkSite(files: SiteFiles, options: Options, parser: Parser): R
   for (const manifest of new Set(pages.flatMap((page) => page.manifests))) checkManifest(manifest, site);
   checkNotFoundPage(languages[0]?.prefix ?? "", site);
   checkWorker(rules, site);
+  checkSpeculationRules(rules, site);
 
   const opmlFiles = new Set(pages.flatMap((page) => page.opmlFiles).filter((path) => files.exists(path)));
   for (const language of languages) {

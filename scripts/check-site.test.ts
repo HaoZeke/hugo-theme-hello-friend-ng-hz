@@ -449,6 +449,68 @@ test("no cache between the site and its readers may keep the service worker", ()
   assert.deepEqual(check({ ...SITE, "/_headers": "/*\n  Cache-Control: max-age=9\n" }).errors, []);
 });
 
+test("speculation rules JSON and Speculation-Rules HTTP headers are validated", () => {
+  const validRules = {
+    prefetch: [
+      {
+        source: "document",
+        eagerness: "moderate",
+        where: {
+          and: [
+            { href_matches: "/*" },
+            { not: { href_matches: ["/search/*", "/*.pdf"] } },
+            { not: { selector_matches: "[download]" } },
+          ],
+        },
+      },
+    ],
+  };
+  const goodHeaders =
+    '/*\n  Speculation-Rules: "/speculation-rules.json"\n\n/speculation-rules.json\n  Content-Type: application/speculationrules+json; charset=utf-8\n';
+  assert.deepEqual(
+    check({ ...SITE, "/_headers": goodHeaders, "/speculation-rules.json": JSON.stringify(validRules) }).errors,
+    [],
+  );
+
+  const missingFileHeaders = '/*\n  Speculation-Rules: "/speculation-rules.json"\n';
+  assert.deepEqual(check({ ...SITE, "/_headers": missingFileHeaders }).errors, [
+    "_headers: Speculation-Rules header targets missing file /speculation-rules.json",
+  ]);
+
+  const wrongTypeHeaders =
+    '/*\n  Speculation-Rules: "/speculation-rules.json"\n\n/speculation-rules.json\n  Content-Type: application/json\n';
+  assert.deepEqual(
+    check({ ...SITE, "/_headers": wrongTypeHeaders, "/speculation-rules.json": JSON.stringify(validRules) }).errors,
+    ["_headers: /speculation-rules.json needs Content-Type: application/speculationrules+json, got application/json"],
+  );
+
+  const badHeader = "/*\n  Speculation-Rules: /speculation-rules.json\n";
+  assert.deepEqual(check({ ...SITE, "/_headers": badHeader }).errors, [
+    "_headers: invalid Speculation-Rules structured header value /speculation-rules.json",
+  ]);
+
+  const badCases: [doc: unknown, expected: string][] = [
+    [{}, "must declare at least one prefetch or prerender rule"],
+    [
+      { prefetch: [{ source: "document", eagerness: "reckless" }] },
+      'prefetch[0] has invalid eagerness "reckless"',
+    ],
+    [
+      { prefetch: [{ source: "document", where: { unknown: "/*" } }] },
+      'prefetch[0].where has unknown predicate "unknown"',
+    ],
+    [
+      { prefetch: [{ source: "list", urls: [] }] },
+      'prefetch[0] with source "list" needs a non-empty urls array',
+    ],
+  ];
+  for (const [doc, expected] of badCases) {
+    assert.deepEqual(check({ ...SITE, "/speculation-rules.json": JSON.stringify(doc) }).errors, [
+      `speculation-rules.json: ${expected}`,
+    ]);
+  }
+});
+
 test("the web manifest has the names of the site, and icons that are there", () => {
   const icons = [{ src: "plot.png", sizes: "192x192 512x512" }, { src: "/plot.png", sizes: "any" }];
   const manifest = { name: "Notes", short_name: "Notes", icons };
@@ -458,16 +520,44 @@ test("the web manifest has the names of the site, and icons that are there", () 
   const cases: [change: object, message: string][] = [
     [{ name: " " }, "missing name or short_name"],
     [{ short_name: undefined }, "missing name or short_name"],
+    [{ display: "popup" }, 'invalid display mode "popup"'],
+    [{ start_url: " " }, "empty start_url"],
+    [{ start_url: "/missing/" }, "missing /missing/"],
     [{ icons: undefined }, "missing or incomplete icons"],
     [{ icons: [] }, "missing or incomplete icons"],
     [{ icons: [{ src: "/plot.png" }] }, "missing or incomplete icons"],
     [{ icons: [{ src: "/plot.png", sizes: "192" }] }, "missing or incomplete icons"],
+    [{ icons: [{ src: "/plot.png", sizes: "192x192", purpose: "invalid" }] }, "missing or incomplete icons"],
     [{ icons: [{ sizes: "any" }] }, "missing or incomplete icons"],
     [{ icons: [{ src: "/b.png", sizes: "any" }] }, "missing /b.png"],
+    [{ shortcuts: "bad" }, "shortcuts must be an array"],
+    [{ shortcuts: [{ name: "Posts", url: "" }] }, "shortcuts[0] needs non-empty name and url"],
+    [{ shortcuts: [{ name: "Missing", url: "/missing/" }] }, "missing /missing/"],
+    [
+      { shortcuts: [{ name: "Posts", url: "/posts/", icons: [{ src: "/plot.png", sizes: "bad" }] }] },
+      "shortcuts[0] has incomplete icons",
+    ],
   ];
   for (const [change, message] of cases) {
     assert.deepEqual(problemsOf(JSON.stringify({ ...manifest, ...change })), [`site.webmanifest: ${message}`]);
   }
+  assert.deepEqual(
+    problemsOf(
+      JSON.stringify({
+        ...manifest,
+        id: "/",
+        start_url: "/",
+        scope: "/",
+        display: "standalone",
+        icons: [
+          { src: "/plot.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "/plot.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+        ],
+        shortcuts: [{ name: "Posts", short_name: "Posts", url: "/posts/", icons: [{ src: "/plot.png", sizes: "192x192" }] }],
+      }),
+    ),
+    [],
+  );
   assert.deepEqual(problemsOf("{"), ["site.webmanifest: invalid JSON"]);
   assert.deepEqual(check(files).errors, ["/: missing /site.webmanifest"]);
   assert.deepEqual(check({ ...SITE, "/site.webmanifest": "{" }).errors, []);

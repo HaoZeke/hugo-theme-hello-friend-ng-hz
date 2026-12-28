@@ -22,7 +22,7 @@ export function readRules(text: string): Rule[] {
 }
 
 /** What the server sends as a header of the file at a path. The values of several rules come one after the other. */
-function headerAt(path: string, name: string, rules: Rule[]): string {
+export function headerAt(path: string, name: string, rules: Rule[]): string {
   let values: string[] = [];
   for (const { headers } of rules.filter((rule) => fits(rule.path, path))) {
     for (const [header, value] of headers) {

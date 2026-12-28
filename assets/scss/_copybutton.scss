@@ -145,6 +145,21 @@
       color: color-mix(in oklch, var(--fg-code) 60%, var(--surface-code));
       cursor: default;
     }
+
+    &[aria-pressed="true"] {
+      background-color: color-mix(in oklch, var(--surface-code) 74%, var(--fg-code));
+      border-color: var(--fg-code);
+    }
+  }
+
+  .code-block[data-wrapped="true"] > .highlight {
+    > pre > code,
+    .lntd:last-child pre > code {
+      --code-visibility: visible;
+      inline-size: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
   }
 
   // Without a header bar the button has a slot of its own beside the code. If the longest line
@@ -230,6 +245,12 @@
 
       &:focus-visible {
         outline: 2px solid Highlight;
+      }
+
+      &[aria-pressed="true"] {
+        background-color: Highlight;
+        color: HighlightText;
+        border-color: Highlight;
       }
     }
 

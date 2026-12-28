@@ -96,6 +96,12 @@ other = "Atajos de teclado"
 [shortcutOpenSearch]
 other = "Abrir la búsqueda"
 
+[commands]
+other = "Comandos"
+
+[shortcutOpenCommands]
+other = "Abrir la paleta de comandos"
+
 [closeShortcuts]
 other = "Cerrar atajos de teclado"
 
@@ -995,6 +1001,24 @@ other = "{action}, {name}"
 
 [codeBlockName]
 other = "bloque {number}"
+
+[wrapCode]
+other = "Ajustar"
+
+[unwrapCode]
+other = "Sin ajuste"
+
+[wrapCodeLabel]
+other = "Ajustar líneas largas"
+
+[unwrapCodeLabel]
+other = "Desactivar ajuste de líneas"
+
+[codeLinesWrapped]
+other = "Líneas de código ajustadas"
+
+[codeLinesUnwrapped]
+other = "Ajuste de líneas de código desactivado"
 
 [runCodeAction]
 other = "Ejecutar"

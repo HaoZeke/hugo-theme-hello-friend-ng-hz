@@ -22,6 +22,7 @@
 {{- $date := cond $hasDate ($pub.Format "2006-01-02") "" -}}
 {{- $title := .Title | markdownify | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
 {{- $authors := slice -}}
+{{- $cslAuthors := slice -}}
 {{- $familyKey := "ref" -}}
 {{- with partial "article-authors.html" . -}}
   {{- range $raw := . -}}
@@ -35,17 +36,20 @@
           {{- $familyKey = $family | replaceRE "[^A-Za-z]" "" | lower -}}
         {{- end -}}
         {{- $authors = $authors | append (printf "%s, %s" $family $given) -}}
+        {{- $cslAuthors = $cslAuthors | append (dict "family" $family "given" $given) -}}
       {{- else -}}
         {{- if eq (len $authors) 0 -}}
           {{- $familyKey = $name | replaceRE "[^A-Za-z]" "" | lower -}}
         {{- end -}}
         {{- $authors = $authors | append $name -}}
+        {{- $cslAuthors = $cslAuthors | append (dict "literal" $name) -}}
       {{- end -}}
     {{- end -}}
   {{- end -}}
 {{- end -}}
 {{- if eq (len $authors) 0 -}}
   {{- $authors = slice "Unknown" -}}
+  {{- $cslAuthors = slice (dict "literal" "Unknown") -}}
   {{- $familyKey = "ref" -}}
 {{- end -}}
 {{- if eq $familyKey "" -}}
@@ -78,9 +82,24 @@
 {{- /* A DOI leads to the page also after it has moved. */ -}}
 {{- $address := .Permalink -}}
 {{- with $doi -}}{{- $address = printf "https://doi.org/%s" . -}}{{- end -}}
-{{- $language := (partial "language.html" site.Language).name -}}
-{{- /* The entry in the format RIS, whose lines end with CR LF. The link below is the file itself, so it needs
-       no script, and a page that the browser has kept can give it without a connection. */ -}}
+{{- $langInfo := partial "language.html" site.Language -}}
+{{- $language := $langInfo.name -}}
+{{- $langLocale := $langInfo.locale -}}
+{{- /* Build exact BibTeX text once for display and offline .bib download. */ -}}
+{{- $bibLines := slice
+  (printf "@online{%s," $key)
+  (printf "  title = {%s}," $bibTitle)
+  (printf "  author = {%s}," $bibAuthor)
+-}}
+{{- if $hasDate -}}
+  {{- $bibLines = $bibLines | append (printf "  year = {%s}," $year) (printf "  date = {%s}," $date) -}}
+{{- end -}}
+{{- $bibLines = $bibLines | append (printf "  url = {%s}," $bibURL) -}}
+{{- with $doi -}}{{- $bibLines = $bibLines | append (printf "  doi = {%s}," .) -}}{{- end -}}
+{{- $bibLines = $bibLines | append (printf "  language = {%s}" $language) "}" -}}
+{{- $bibText := delimit $bibLines "\n" -}}
+{{- $bibData := replace (urlquery (printf "%s\n" $bibText)) "+" "%20" -}}
+{{- /* The entry in the format RIS, whose lines end with CR LF. */ -}}
 {{- $ris := slice "TY  - ELEC" (printf "TI  - %s" $title) -}}
 {{- range $authors -}}{{- $ris = $ris | append (printf "AU  - %s" .) -}}{{- end -}}
 {{- if $hasDate -}}{{- $ris = $ris | append (printf "PY  - %s" $year) (printf "DA  - %s" ($pub.Format "2006/01/02")) -}}{{- end -}}
@@ -88,25 +107,43 @@
 {{- with $doi -}}{{- $ris = $ris | append (printf "DO  - %s" .) -}}{{- end -}}
 {{- $ris = $ris | append (printf "LA  - %s" $language) "ER  - " "" -}}
 {{- $ris = replace (urlquery (delimit $ris "\r\n")) "+" "%20" -}}
+{{- /* Offline CSL-JSON entry for Zotero, Pandoc, and Typst. */ -}}
+{{- $cslEntry := dict
+  "id" $key
+  "type" "post-weblog"
+  "title" $title
+  "author" $cslAuthors
+  "container-title" site.Title
+  "URL" .Permalink
+  "language" $langLocale
+-}}
+{{- if $hasDate -}}
+  {{- $cslEntry = merge $cslEntry (dict "issued" (dict "date-parts" (slice (slice (int $year) (int ($pub.Format "1")) (int ($pub.Format "2")))))) -}}
+{{- end -}}
+{{- with $doi -}}
+  {{- $cslEntry = merge $cslEntry (dict "DOI" .) -}}
+{{- end -}}
+{{- $cslJSON := (slice $cslEntry) | jsonify (dict "indent" "  ") -}}
+{{- $cslData := replace (urlquery (printf "%s\n" $cslJSON)) "+" "%20" -}}
 <details class="cite-this-page"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
   <summary>Cite this page</summary>
   <p class="cite-this-page__plain">{{ $authorField }} ({{ cond $hasDate $year "n.d." }}). <cite>{{ $title }}</cite>. {{ $address }}</p>
   <div class="cite-this-page__toolbar">
-    <span class="cite-this-page__label">RIS (EndNote, RefWorks, Zotero)</span>
-    <a class="button cite-this-page__file" href="{{ printf "data:application/x-research-info-systems;charset=utf-8,%s" $ris | safeURL }}" download="{{ $key }}.ris">Save RIS file</a>
+    <span class="cite-this-page__label">Plain citation</span>
+    <button type="button" class="cite-this-page__copy cite-this-page__copy-plain" data-copy-target=".cite-this-page__plain" hidden>Copy plain citation</button>
+  </div>
+  <div class="cite-this-page__toolbar">
+    <span class="cite-this-page__label">Reference managers</span>
+    <div class="cite-this-page__files">
+      <a class="button cite-this-page__file" href="{{ printf "data:application/x-research-info-systems;charset=utf-8,%s" $ris | safeURL }}" download="{{ $key }}.ris">Save RIS file</a>
+      <a class="button cite-this-page__file" href="{{ printf "data:application/x-bibtex;charset=utf-8,%s" $bibData | safeURL }}" download="{{ $key }}.bib">Save BibTeX (.bib)</a>
+      <a class="button cite-this-page__file" href="{{ printf "data:application/vnd.citationstyles.csl+json;charset=utf-8,%s" $cslData | safeURL }}" download="{{ $key }}.json">Save CSL-JSON (.json)</a>
+    </div>
   </div>
   <div class="cite-this-page__toolbar">
     <span class="cite-this-page__label">BibTeX (<code>@online</code>)</span>
     <button type="button" class="cite-this-page__copy" hidden>Copy BibTeX</button>
   </div>
-  <pre class="cite-this-page__bibtex" tabindex="0" role="region" aria-label="BibTeX citation"><code>@online{ {{- $key -}},
-  title = {{ "{" }}{{ $bibTitle }}{{ "}" }},
-  author = {{ "{" }}{{ $bibAuthor }}{{ "}" }},{{ if $hasDate }}
-  year = {{ "{" }}{{ $year }}{{ "}" }},
-  date = {{ "{" }}{{ $date }}{{ "}" }},{{ end }}
-  url = {{ "{" }}{{ $bibURL }}{{ "}" }},{{ with $doi }}
-  doi = {{ "{" }}{{ . }}{{ "}" }},{{ end }}
-  language = {{ "{" }}{{ $language }}{{ "}" }}
-}</code></pre>
+  <pre class="cite-this-page__bibtex" tabindex="0" role="region" aria-label="BibTeX citation"><code>{{ $bibText }}</code></pre>
 </details>
 {{- end -}}

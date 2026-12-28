@@ -1563,6 +1563,92 @@ jobs:
             equal(imgsG.filter(img => img.includes(`fetchpriority="high"`)).length, 0, "explicit lazy opt-out does not shift to image 2");
           ' "$site/public"
 
+      - name: Verify Round B features (SpeculationRules, WebManifest, citations, DocSearch palette parity)
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts" "$site/static/icons"
+          printf 'PNG' > "$site/static/icons/icon-192.png"
+          printf 'PNG' > "$site/static/icons/icon-512-maskable.png"
+          cat > "$site/hugo.toml" <<'TOML'
+          baseURL = "https://example.com/blog/"
+          title = "Round B Demo"
+          [outputs]
+          home = ["HTML", "RSS", "JSON", "SpeculationRules", "WebManifest"]
+          [params]
+          description = "Demo description"
+          [params.search]
+          enable = true
+          backend = "docsearch"
+          [params.algolia]
+          appID = "EXAMPLE"
+          indexName = "posts"
+          apiKey = "example"
+          [params.speculationRules]
+          eagerness = "conservative"
+          exclude = ["/private/*"]
+          [params.manifest]
+          shortName = "RoundB"
+          themeColor = "#123456"
+          backgroundColor = "#fafafa"
+          [[params.manifest.icons]]
+          src = "/icons/icon-192.png"
+          sizes = "192x192"
+          purpose = "any"
+          [[params.manifest.icons]]
+          src = "/icons/icon-512-maskable.png"
+          sizes = "512x512"
+          purpose = "maskable"
+          [[params.manifest.shortcuts]]
+          name = "Posts"
+          url = "/posts/"
+          TOML
+          printf '%s\n' '---' 'title: "Demo Post"' 'date: 2026-12-28' 'author: ["Jane Doe"]' '---' '' '## Section One' '' 'Body text.' > "$site/content/posts/demo.md"
+          hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
+          node -e '
+            const { equal, ok } = require("node:assert/strict");
+            const fs = require("node:fs");
+            const read = name => fs.readFileSync(`${process.argv[1]}/${name}`, "utf8");
+            const home = read("index.html");
+            const post = read("posts/demo/index.html");
+            const rules = JSON.parse(read("speculation-rules.json"));
+            const manifest = JSON.parse(read("site.webmanifest"));
+
+            // SpeculationRules
+            equal(rules.prefetch[0].eagerness, "conservative");
+            ok(JSON.stringify(rules.prefetch).includes("/blog/private/*"));
+            ok(JSON.stringify(rules.prefetch).includes("/blog/search/*"));
+
+            // WebManifest
+            ok(home.includes(`<link rel="manifest" href="/blog/site.webmanifest">`));
+            equal(manifest.short_name, "RoundB");
+            equal(manifest.display, "standalone");
+            equal(manifest.start_url, "/blog/");
+            equal(manifest.icons.length, 2);
+            equal(manifest.icons[0].src, "/blog/icons/icon-192.png");
+            equal(manifest.icons[1].purpose, "maskable");
+            equal(manifest.shortcuts[0].url, "/blog/posts/");
+
+            // Citations
+            ok(post.includes("cite-this-page__copy-plain"));
+            ok(post.includes("data:application/x-research-info-systems;charset=utf-8,"));
+            ok(post.includes("data:application/x-bibtex;charset=utf-8,"));
+            // Go html/template encodes "+" as "&#43;" inside HTML attributes; browsers decode it back to "+".
+            const cslMatch = post.match(/href="data:application\/vnd\.citationstyles\.csl(?:\+|&#43;)json;charset=utf-8,([^"]+)"/);
+            ok(cslMatch, "CSL-JSON download present");
+            const csl = JSON.parse(decodeURIComponent(cslMatch[1]));
+            equal(csl[0].title, "Demo Post");
+            equal(csl[0].type, "post-weblog");
+
+            // DocSearch + Command Palette parity
+            ok(home.includes(`id="docsearch-footer"`));
+            ok(home.includes(`id="command-palette"`));
+            ok(home.includes(`data-docsearch="true"`));
+            ok(home.includes(`data-command-palette-trigger`));
+            ok(home.includes(`/js/quick-search.`));
+            ok(home.includes(`/js/command-palette.`));
+          ' "$site/public"
+
       - name: Verify that a site gets the whole theme when Hugo downloads it as a module
         # Only commits that are in this repository can be downloaded.
         if: github.repository == 'HaoZeke/hugo-theme-hello-friend-ng-hz' && github.event_name != 'pull_request'
@@ -1601,6 +1687,14 @@ jobs:
           test -s exampleSite/public/feeds/index.html
           test -s exampleSite/public/blogroll/index.html
           test -s exampleSite/public/blogroll.opml
+          test -s exampleSite/public/speculation-rules.json
+          node -e '
+            const rules = JSON.parse(require("node:fs").readFileSync("exampleSite/public/speculation-rules.json", "utf8"));
+            if (!Array.isArray(rules.prefetch) || rules.prefetch.length < 1) process.exit(1);
+          '
+          grep -q 'cite-this-page__copy-plain' exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
+          grep -q 'data:application/x-bibtex;' exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
+          grep -q 'data:application/vnd.citationstyles.csl+json;' exampleSite/public/posts/2026/11/ecosystem-integrations-demo/index.html
           grep -q '<rss' exampleSite/public/index.xml
           grep -q 'xmlns="http://www.w3.org/2005/Atom"' exampleSite/public/atom.xml
           grep -q 'xmlns="http://www.w3.org/2005/Atom"' exampleSite/public/posts/atom.xml

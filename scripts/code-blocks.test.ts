@@ -106,6 +106,84 @@ test("the text is selected when the browser refuses to copy it", async (t) => {
   assert.equal(find("[role=status]").textContent, "Text selected; copy manually");
 });
 
+test("an overflowing multi-line code block gets a Wrap toggle before Copy", async (t) => {
+  const { run } = openPage(
+    t,
+    `${wrapper(HEADER, highlight("wide"))}
+    <div class="highlight-wrapper code-block code-block--oneline">${HEADER}${highlight("oneline")}</div>`,
+  );
+  for (const selector of ["#wide pre", "#oneline pre"]) {
+    Object.defineProperties(find(selector), {
+      scrollWidth: { value: 640, configurable: true },
+      clientWidth: { value: 320, configurable: true },
+    });
+  }
+  await run("copyClipboard.ts");
+  const wideWrapper = find("#wide").parentElement as HTMLElement;
+  const wideHeader = wideWrapper.querySelector(".code-block__header") as HTMLElement;
+  assert.deepEqual(childrenOf(wideHeader), [
+    "code-block__lang",
+    "code-block__button wrap-code-button",
+    "copy-code-button",
+  ]);
+  const onelineHeader = find("#oneline").parentElement?.querySelector(".code-block__header") as HTMLElement;
+  assert.deepEqual(childrenOf(onelineHeader), ["code-block__lang", "copy-code-button"]);
+
+  const wrap = find<HTMLButtonElement>(".wrap-code-button", wideHeader);
+  assert.equal(wrap.getAttribute("aria-pressed"), "false");
+  assert.equal(wrap.textContent, "Wrap");
+  assert.equal(wrap.getAttribute("aria-label"), "Wrap long lines");
+  await press(wrap);
+  assert.equal(wideWrapper.dataset.wrapped, "true");
+  assert.equal(wrap.getAttribute("aria-pressed"), "true");
+  assert.equal(wrap.textContent, "Unwrap");
+  assert.equal(wrap.getAttribute("aria-label"), "Unwrap long lines");
+  assert.equal(find("[role=status]").textContent, "Code lines wrapped");
+  await press(wrap);
+  assert.equal(wideWrapper.dataset.wrapped, undefined);
+  assert.equal(wrap.getAttribute("aria-pressed"), "false");
+  assert.equal(wrap.textContent, "Wrap");
+  assert.equal(find("[role=status]").textContent, "Code lines unwrapped");
+});
+
+test("plain citation copy and BibTeX copy both work independently", async (t) => {
+  await openPage(
+    t,
+    `<details class="cite-this-page">
+      <p class="cite-this-page__plain">Goswami, Rohit (2026). <cite>Demo\n  Post</cite>. https://example.com/posts/demo/</p>
+      <button type="button" class="cite-this-page__copy cite-this-page__copy-plain" data-copy-target=".cite-this-page__plain" hidden>Copy plain citation</button>
+      <button type="button" class="cite-this-page__copy" hidden>Copy BibTeX</button>
+      <pre class="cite-this-page__bibtex" tabindex="0"><code>@online{goswamiDemo2026}</code></pre>
+    </details>`,
+  ).run("copyClipboard.ts");
+  const plainButton = find(".cite-this-page__copy-plain");
+  assert.equal(plainButton.hidden, false);
+  await press(plainButton);
+  assert.equal(await navigator.clipboard.readText(), "Goswami, Rohit (2026). Demo Post. https://example.com/posts/demo/");
+  const bibButton = find(".cite-this-page__copy:not(.cite-this-page__copy-plain)");
+  assert.equal(bibButton.hidden, false);
+  await press(bibButton);
+  assert.equal(await navigator.clipboard.readText(), "@online{goswamiDemo2026}");
+});
+
+test("clicking a heading anchor copies its permalink URL without changing its accessible name", async (t) => {
+  await openPage(
+    t,
+    `<div class="heading-line"><h2 id="methods">Methods</h2><a class="heading-anchor" href="#methods" aria-label="Permalink: Methods"></a></div>`,
+    "https://example.com/posts/demo/",
+  ).run("copyClipboard.ts");
+  const anchor = find<HTMLAnchorElement>("a.heading-anchor");
+  click(anchor, { ctrlKey: true });
+  await settle();
+  assert.equal(anchor.dataset.copied, undefined);
+  await press(anchor);
+  assert.equal(await navigator.clipboard.readText(), "https://example.com/posts/demo/#methods");
+  assert.equal(anchor.dataset.copied, "true");
+  assert.equal(anchor.textContent, "");
+  assert.equal(anchor.getAttribute("aria-label"), "Permalink: Methods");
+  assert.equal(find("[role=status]").textContent, "Link copied to clipboard");
+});
+
 async function openFolding(t: TestContext, markup: string, address?: string): Promise<TestPage> {
   const page = openPage(t, markup, address);
   await page.run("codefold.ts");

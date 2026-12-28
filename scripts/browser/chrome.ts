@@ -30,7 +30,7 @@ export interface Tab extends AnyTab {
   namesOf(role: string): Promise<string[]>;
   /** The roles of an element and of what lies around it, up to the page, as far as a screen reader hears of them. */
   rolesAround(selector: string): Promise<string[]>;
-  press(key: keyof typeof KEYS, options?: { ctrlKey?: boolean }): Promise<void>;
+  press(key: keyof typeof KEYS, options?: { ctrlKey?: boolean; shiftKey?: boolean }): Promise<void>;
   /** Clicks on an element. With the Shift key, that selects the text up to there. */
   click(selector: string, options?: { shiftKey?: boolean }): Promise<void>;
   /** Enters text where the focus is. */
@@ -83,6 +83,7 @@ const KEYS = {
   ArrowRight: { code: "ArrowRight", windowsVirtualKeyCode: 39, text: undefined },
   "/": { code: "Slash", windowsVirtualKeyCode: 191, text: "/" },
   "?": { code: "Slash", windowsVirtualKeyCode: 191, text: "?" },
+  ">": { code: "Period", windowsVirtualKeyCode: 190, text: ">" },
   "+": { code: "Equal", windowsVirtualKeyCode: 187, text: "+" },
   "1": { code: "Digit1", windowsVirtualKeyCode: 49, text: "1" },
   "2": { code: "Digit2", windowsVirtualKeyCode: 50, text: "2" },
@@ -259,9 +260,10 @@ async function openTab(
       });
     },
     back: () => run(() => history.back()),
-    press: async (key, { ctrlKey = false } = {}) => {
+    press: async (key, { ctrlKey = false, shiftKey = false } = {}) => {
       const { text, ...rest } = KEYS[key];
-      const event = { key, ...rest, modifiers: ctrlKey ? CONTROL : 0 };
+      const modifiers = (ctrlKey ? CONTROL : 0) | (shiftKey ? SHIFT : 0);
+      const event = { key, ...rest, modifiers };
       await call("Input.dispatchKeyEvent", { type: "keyDown", ...event, text: ctrlKey ? undefined : text });
       await call("Input.dispatchKeyEvent", { type: "keyUp", ...event });
     },

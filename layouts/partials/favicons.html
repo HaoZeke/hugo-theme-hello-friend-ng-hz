@@ -13,7 +13,10 @@
 {{- if fileExists "static/apple-touch-icon.png" }}
     <link rel="apple-touch-icon" sizes="180x180" href="{{ "apple-touch-icon.png" | relURL }}">
 {{- end }}
-{{- if fileExists "static/site.webmanifest" }}
+{{- $manifest := site.Home.OutputFormats.Get "WebManifest" }}
+{{- if $manifest }}
+    <link rel="manifest" href="{{ $manifest.RelPermalink }}">
+{{- else if fileExists "static/site.webmanifest" }}
     <link rel="manifest" href="{{ "site.webmanifest" | relURL }}">
 {{- end }}
 {{- with site.Params.favicon -}}

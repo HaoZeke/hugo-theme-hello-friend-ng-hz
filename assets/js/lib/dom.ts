@@ -162,6 +162,15 @@ export function isCommandK(event: KeyboardEvent): boolean {
   return isK && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey;
 }
 
+export function isCommandShiftP(event: KeyboardEvent): boolean {
+  const isP = event.key?.toLowerCase() === "p";
+  return isP && (event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey;
+}
+
 export function isSlash(event: KeyboardEvent): boolean {
   return event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey;
+}
+
+export function isGreaterThan(event: KeyboardEvent): boolean {
+  return event.key === ">" && !event.ctrlKey && !event.metaKey && !event.altKey;
 }
