@@ -1,7 +1,11 @@
-{{- partial "responsive-image.html" (dict
+{{- $attrs := .Attributes | default dict -}}
+{{- $lcpFP := partial "lcp-image-hint.html" (dict "Page" .PageInner "kind" "markdown" "attrs" $attrs) -}}
+{{- $opts := dict
   "Page" .PageInner
   "src" .Destination
   "alt" .PlainText
   "title" .Title
-  "attrs" (.Attributes | default dict)
-) -}}{{- /* chomp trailing newline */ -}}
+  "attrs" $attrs
+-}}
+{{- with $lcpFP -}}{{- $opts = merge $opts (dict "fetchpriority" .) -}}{{- end -}}
+{{- partial "responsive-image.html" $opts -}}{{- /* chomp trailing newline */ -}}
