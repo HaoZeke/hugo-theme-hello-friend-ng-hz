@@ -211,3 +211,41 @@ test("a failed storage write rolls back the whole import, and a note made during
   await author.exchange();
   assert.equal(JSON.parse(desktop.getItem(name)!).marks[0].note, "latest");
 });
+
+
+test("a poll reuses only ciphertext already opened for this pairing", async (t) => {
+  const { db, serve, calls } = memory();
+  t.after(() => db.close());
+  const recorded: [number, number][] = [];
+  const observe: typeof fetch = async (url, init) => {
+    const response = await serve(url, init);
+    recorded.push([response.status, (await response.clone().arrayBuffer()).byteLength]);
+    return response;
+  };
+  const first = device();
+  const second = device();
+  const a = devices(endpoint, ["geometry"], first, () => {}, observe);
+  const b = devices(endpoint, ["geometry"], second, () => {}, observe);
+  await a.start();
+  await a.exchange();
+  assert.deepEqual(recorded.at(-1), [304, 0]);
+  const old = calls.at(-1)!.headers.get("If-None-Match");
+  assert.ok(old);
+  await b.exchange(a.code()!);
+  assert.deepEqual(recorded.at(-1), [200, 4096]);
+  const position = "hf-book:geometry";
+  second.setItem(position, JSON.stringify({ chapter: "c", offset: 14, share: 0.2, at: 120, words: "curve" }));
+  await b.exchange();
+  assert.deepEqual(recorded.slice(-2), [[304, 0], [204, 0]]);
+  await a.exchange();
+  assert.deepEqual(recorded.at(-1), [200, 4096]);
+  assert.equal(first.getItem(position), second.getItem(position));
+  await a.exchange();
+  assert.deepEqual(recorded.at(-1), [304, 0]);
+  assert.notEqual(calls.at(-1)!.headers.get("If-None-Match"), old);
+  a.leave();
+  await a.start();
+  await a.exchange();
+  assert.deepEqual(recorded.at(-1), [304, 0]);
+  assert.notEqual(a.code(), b.code());
+});

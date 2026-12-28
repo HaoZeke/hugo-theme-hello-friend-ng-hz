@@ -1,7 +1,7 @@
 // An exchange runs while the reader can still edit a book. Read the local edits again before applying a reply.
 import { apply, entries, prepare } from "./sync-books.ts";
 import { merge, readJournal, record, writeJournal, type Journal } from "./sync-state.ts";
-import { Changed, Gone, newCode, openCode, remote } from "./sync-wire.ts";
+import { Changed, Gone, newCode, openCode, remote, type Copy } from "./sync-wire.ts";
 
 export type Local = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 export const PAIRED = "hf-reader-pair";
@@ -12,6 +12,8 @@ export function devices(
   request: typeof fetch = fetch,
 ) {
   const id = crypto.randomUUID();
+  // A 304 may reuse only a revision for this pairing. Nothing else needs to be written to localStorage.
+  let last: (Copy & { secret: string }) | null = null;
   const code = () => store.getItem(PAIRED);
   const snapshot = (before: Journal) => record(before, entries(books, store), id, Date.now());
   const check = (expected: string | null, previous: string | null): void => {
@@ -37,6 +39,7 @@ export function devices(
     try {
       check(null, null);
       accept(snapshot(local), secret, null);
+      last = { secret, journal: local, revision: created };
     } catch (error) {
       await site.remove(created);
       throw error;
@@ -53,14 +56,16 @@ export function devices(
     const initial = previous === null ? new Map() : readJournal(previous);
     for (let attempt = 0; attempt < 4; attempt++) {
       check(expected, previous);
-      const copy = await site.load();
+      const known = last?.secret === secret ? last : null;
+      const copy = (await site.load(known?.revision)) ?? known;
       if (!copy) throw new Gone();
       check(expected, previous);
       const local = snapshot(initial);
       const merged = merge(local, copy.journal);
+      let revision = copy.revision;
       if (writeJournal(merged) !== writeJournal(copy.journal)) {
         try {
-          await site.save({ revision: copy.revision, journal: merged });
+          revision = await site.save({ revision, journal: merged });
         } catch (error) {
           if (error instanceof Changed) continue;
           throw error;
@@ -68,6 +73,7 @@ export function devices(
         check(expected, previous);
       }
       accept(merge(merged, snapshot(local)), secret, previous);
+      last = { secret, journal: merged, revision };
       return;
     }
     throw new Changed();
@@ -75,6 +81,7 @@ export function devices(
 
   function leave(): void {
     apply(new Map([[PAIRED, null], [LAST, null]]), store);
+    last = null;
   }
 
   async function remove(): Promise<void> {
