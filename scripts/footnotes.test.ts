@@ -235,3 +235,24 @@ test("without popovers, all numbers stay links to the list", async (t) => {
   assert.deepEqual(textsOf("a.footnote-ref"), ["1", "2", "9"]);
   expectElement(document.querySelector("aside"), null);
 });
+
+test("scrolling cancels a pending hover footnote and keyboard focus dismisses an unpinned one", async (t) => {
+  const { openPopover, first, firstNote } = await openFootnotes(t);
+  const other = document.createElement("button");
+  document.body.append(other);
+
+  point("pointerenter", first);
+  t.mock.timers.tick(100);
+  window.dispatchEvent(new Event("scroll"));
+  t.mock.timers.tick(500);
+  expectElement(openPopover(), undefined);
+
+  point("pointerenter", first);
+  t.mock.timers.tick(220);
+  await settle();
+  expectElement(openPopover(), firstNote);
+
+  other.focus();
+  await settle();
+  expectElement(openPopover(), undefined);
+});

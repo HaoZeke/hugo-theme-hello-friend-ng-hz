@@ -96,6 +96,12 @@ other = "Keyboard shortcuts"
 [shortcutOpenSearch]
 other = "Open search"
 
+[commands]
+other = "Commands"
+
+[shortcutOpenCommands]
+other = "Open command palette"
+
 [closeShortcuts]
 other = "Close keyboard shortcuts"
 
@@ -996,6 +1002,24 @@ other = "{action}, {name}"
 
 [codeBlockName]
 other = "block {number}"
+
+[wrapCode]
+other = "Wrap"
+
+[unwrapCode]
+other = "Unwrap"
+
+[wrapCodeLabel]
+other = "Wrap long lines"
+
+[unwrapCodeLabel]
+other = "Unwrap long lines"
+
+[codeLinesWrapped]
+other = "Code lines wrapped"
+
+[codeLinesUnwrapped]
+other = "Code lines unwrapped"
 
 [runCodeAction]
 other = "Run"

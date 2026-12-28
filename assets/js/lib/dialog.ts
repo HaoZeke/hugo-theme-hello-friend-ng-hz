@@ -1,6 +1,6 @@
 // Dialogs. The browser keeps the focus inside an open one, and gives it back afterwards.
 
-import { isCommandK, isEditable, isShown, isSlash } from "./dom.ts";
+import { isCommandK, isCommandShiftP, isEditable, isGreaterThan, isShown, isSlash } from "./dom.ts";
 import { leavePopover } from "./popover.ts";
 
 /** Lets its close buttons and a press on the backdrop close a dialog. No search opens around it. */
@@ -23,9 +23,11 @@ export function mountDialog(dialog: HTMLDialogElement): void {
   window.addEventListener(
     "keydown",
     (event) => {
-      if (!dialog.open || !(isCommandK(event) || isSlash(event))) return;
+      const isChord = isCommandK(event) || isCommandShiftP(event);
+      const isSingle = isSlash(event) || isGreaterThan(event);
+      if (!dialog.open || !(isChord || isSingle)) return;
       event.stopPropagation();
-      if (isCommandK(event) || !isEditable(event.target)) event.preventDefault();
+      if (isChord || !isEditable(event.target)) event.preventDefault();
     },
     true,
   );

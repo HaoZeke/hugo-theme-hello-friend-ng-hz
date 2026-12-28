@@ -4,6 +4,17 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.39 to 4.40
+
+There is nothing to set. Sites with `[params.search] enable = true` now keep the native `<dialog>` command palette available even when DocSearch is enabled (via `Ctrl+Shift+P` / `Cmd+Shift+P`, `>`, or the footer **Commands** button), overflowing multi-line code blocks offer a **Wrap** / **Unwrap** toggle, article citation panels offer one-click plain-text copy plus offline `.ris`, `.bib`, and `.json` (CSL-JSON) downloads, heading anchor links copy their section URL on click, and print styles show external prose link URLs inline.
+
+- **Speculation Rules:** Add `"SpeculationRules"` to `[outputs].home` to publish `/speculation-rules.json` and pair it with `Speculation-Rules: "/speculation-rules.json"` and `Content-Type: application/speculationrules+json; charset=utf-8` in `static/_headers`.
+- **Web App Manifest:** Add `"WebManifest"` to `[outputs].home` and configure `[params.manifest]` (icons with `any` and `maskable` purposes, plus optional `shortcuts`) to generate `/site.webmanifest` from `hugo.toml` instead of maintaining a static file.
+- **Your own copies of templates:** If your site overrides `layouts/partials/cite-this-page.html`, `layouts/partials/command-palette.html`, `layouts/partials/favicons.html`, `layouts/partials/footer.html`, `layouts/partials/javascript.html`, `layouts/partials/keyboard-shortcuts.html`, or `layouts/partials/script-i18n.html`, copy them from the theme again.
+- **Your own translations:** The texts `commands`, `shortcutOpenCommands`, `wrapCode`, `unwrapCode`, `wrapCodeLabel`, `unwrapCodeLabel`, `codeLinesWrapped`, and `codeLinesUnwrapped` in `i18n/` are new.
+
+---
+
 ## From Version 4.38 to 4.39
 
 There is nothing to set. The theme now emits RFC 4287 Atom 1.0 feeds (opt-in via `[outputs]`), `fediverse:creator` meta tags, Highwire Press `citation_*` metadata, and richer Schema.org JSON-LD (`BlogPosting`, `BreadcrumbList`, `WebSite`, `SearchAction`, `wordCount`, `timeRequired`, `keywords`, `articleSection`), and guards MathJax dynamic font loads across rapid chapter changes in the reader.

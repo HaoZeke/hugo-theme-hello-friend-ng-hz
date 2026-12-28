@@ -129,7 +129,7 @@ const OPENINGS: Opening[] = [
   {
     name: "command palette",
     pages: ["/"],
-    clicks: ["a[data-command-palette-open]"],
+    clicks: ["[data-command-palette-open], [data-command-palette-trigger]"],
     text: post?.title,
     result: "#command-palette-opt-0",
     parts: "dialog[open]",

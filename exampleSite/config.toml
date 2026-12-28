@@ -21,9 +21,9 @@ enableMissingTranslationPlaceholders = false
 [permalinks]
   posts = "/posts/:year/:month/:title/"
 
-# Atom, JSONFeed, OPML, OpenSearch and LLMsTxt are defined in the theme's own hugo.toml.
+# Atom, JSONFeed, OPML, OpenSearch, LLMsTxt, and SpeculationRules are defined in the theme's own hugo.toml.
 [outputs]
-  home = ["HTML", "RSS", "Atom", "JSON", "JSONFeed", "OPML", "OpenSearch", "LLMsTxt"]
+  home = ["HTML", "RSS", "Atom", "JSON", "JSONFeed", "OPML", "OpenSearch", "LLMsTxt", "SpeculationRules"]
   section = ["HTML", "RSS", "Atom", "JSONFeed"]
   term = ["HTML", "RSS", "Atom", "JSONFeed"]
 

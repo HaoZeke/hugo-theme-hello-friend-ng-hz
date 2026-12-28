@@ -340,6 +340,16 @@
         color: var(--link);
         opacity: 1;
       }
+
+      &[data-copied="true"] {
+        color: var(--link);
+        opacity: 1;
+
+        &::before {
+          content: "\2713";
+          content: "\2713" / "";
+        }
+      }
     }
 
     .heading-line:is(:hover, :focus-within) .heading-anchor {
