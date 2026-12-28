@@ -7,7 +7,9 @@ import { mountCardsDialogs } from "./cards-ui.ts";
 import { partOf } from "./parts.ts";
 import { percent, readProgress } from "./progress.ts";
 
-export function mountShelf(shelf: HTMLElement): void {
+import { mountShelfSearch } from "./shelf-search.ts";
+
+export function mountShelf(shelf: HTMLElement, origins: ReadonlySet<string> = new Set()): void {
   const books = [...shelf.querySelectorAll<HTMLElement>("[data-reader-book]")];
   const deckBooks = books
     .map(({ dataset }) => ({ name: dataset.readerBook ?? "", title: dataset.title ?? "" }))
@@ -51,6 +53,7 @@ export function mountShelf(shelf: HTMLElement): void {
     updateCards();
   };
   update();
+  mountShelfSearch(shelf, origins);
   onReturn(update);
 }
 

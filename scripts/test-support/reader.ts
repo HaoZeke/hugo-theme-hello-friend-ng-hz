@@ -26,6 +26,15 @@ export const READER_PAGE = `
       <button data-reader-cards-shelf-export>Export for Anki</button>
     </div>
     <p role="status" data-reader-cards-status></p>
+    <section data-reader-shelf-search hidden>
+      <form role="search">
+        <label for="reader-shelf-query">Search all books</label>
+        <input id="reader-shelf-query" type="search" data-reader-shelf-query>
+        <button type="button" data-reader-shelf-clear hidden>Clear</button>
+      </form>
+      <p role="status" data-reader-shelf-count></p>
+      <ol role="list" data-reader-shelf-results hidden></ol>
+    </section>
     <ul>${book("physics", "Physics")}${book("music", "Music")}${book("art", "Art")}</ul>
   </div>
   <div data-reader data-state="loading" data-site-origin="${SITE}/">

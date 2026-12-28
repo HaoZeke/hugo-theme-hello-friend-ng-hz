@@ -294,6 +294,12 @@ for (const width of WIDTHS) {
     await tab.go("/read/");
     await tab.until(isShown, "[data-reader-cards-shelf]");
     found.push(...(await look(tab, "the shelf with flashcards")));
+    await tab.click("[data-reader-shelf-query]");
+    await tab.type("the");
+    await tab.until(
+      () => document.querySelector<HTMLElement>("[data-reader-shelf-search]")?.dataset.searchState === "done",
+    );
+    found.push(...(await look(tab, "the shelf with global search results")));
 
     await tab.block(["*.epub"]);
     await tab.go(address);

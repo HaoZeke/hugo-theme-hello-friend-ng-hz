@@ -42,6 +42,20 @@
       </p>
     </div>
     <p class="screen-reader-text" role="status" data-reader-cards-status></p>
+    {{- if $books }}
+    <section class="reader-shelf__search" aria-labelledby="reader-shelf-search-title" data-reader-shelf-search data-pagefind-ignore hidden>
+      <h2 class="screen-reader-text" id="reader-shelf-search-title">{{ i18n "readerShelfSearch" | default "Search all books" }}</h2>
+      <form class="reader-shelf__search-form" role="search" aria-labelledby="reader-shelf-search-title">
+        <label class="reader-shelf__search-label" for="reader-shelf-query">{{ i18n "readerShelfSearch" | default "Search all books" }}</label>
+        <div class="reader-shelf__search-row">
+          <input id="reader-shelf-query" class="reader-shelf__search-input" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="{{ i18n "readerShelfSearchPlaceholder" | default "Search the text of all books…" }}" data-reader-shelf-query>
+          <button type="button" class="reader-shelf__search-clear" data-reader-shelf-clear hidden>{{ i18n "readerClearSearch" | default "Clear" }}</button>
+        </div>
+      </form>
+      <p class="reader-shelf__search-count" role="status" data-reader-shelf-count></p>
+      <ol class="reader-shelf__results" role="list" data-reader-shelf-results hidden></ol>
+    </section>
+    {{- end }}
     <ul class="reader-shelf__books" role="list">
       {{- range sort $books "updated" "desc" }}
       <li class="reader-book" data-reader-book="{{ .name }}" data-title="{{ .title }}" data-epub="{{ .epub }}" data-posts="{{ .posts }}">
