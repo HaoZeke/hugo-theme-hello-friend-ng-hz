@@ -89,12 +89,13 @@ export function mountTurning({ stage, view }: Pages, { turn, goTo }: Turns, sign
   let isClosing = false;
   /** Whether the finger has turned a page. */
   let isUsed = false;
+  const isSwipe = (x: number, y: number): boolean => Math.abs(x) > SWIPE && Math.abs(x) > 2 * Math.abs(y);
   /** Where a finger leads that was put down and is lifted now. */
   const directionOf = (from: PointerEvent, { clientX, clientY, timeStamp }: PointerEvent): 1 | -1 | undefined => {
     const x = clientX - from.clientX;
     const y = clientY - from.clientY;
     if (getSelection()?.isCollapsed === false) return undefined;
-    if (Math.abs(x) > SWIPE && Math.abs(x) > 2 * Math.abs(y)) return x < 0 ? 1 : -1;
+    if (isSwipe(x, y)) return x < 0 ? 1 : -1;
     const isTap = Math.hypot(x, y) < TAP && timeStamp - from.timeStamp < LONG;
     if (!isTap || isClosing || (from.target as Element).closest(CONTROLS)) return undefined;
     const { left, width } = stage.getBoundingClientRect();
@@ -114,6 +115,19 @@ export function mountTurning({ stage, view }: Pages, { turn, goTo }: Turns, sign
   );
   // The browser takes over, to scroll a table or to select text.
   stage.addEventListener("pointercancel", () => (start = undefined), { signal });
+  // Chrome can consume the next tap to stop a fling. Claim the sideways movement once it is
+  // a page turn. Leave a pinch, a selection and scrolling inside the text to the browser.
+  stage.addEventListener(
+    "touchmove",
+    (event) => {
+      if (!start || !event.cancelable || event.touches.length !== 1) return;
+      const finger = event.touches[0];
+      if (!finger || !isSwipe(finger.clientX - start.clientX, finger.clientY - start.clientY)) return;
+      if (getSelection()?.isCollapsed === false || isInScrollBox(start.target as Element, view, true)) return;
+      event.preventDefault();
+    },
+    { passive: false, signal },
+  );
   stage.addEventListener(
     "pointerup",
     (event) => {

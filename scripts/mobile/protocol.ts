@@ -563,16 +563,8 @@ async function findVisibleFootnote(device: MobileDevice): Promise<Box | null> {
 async function openOptionsPopover(device: MobileDevice, cal: Calibration): Promise<Box | null> {
   const already = await getBox(device, "#reader-options:popover-open");
   if (already) return already;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    if (attempt > 0) {
-      await device.prepareForTouch?.();
-      await sleep(300);
-    }
-    await tapSelector(device, cal, '[popovertarget="reader-options"]');
-    const opened = await waitFor(() => getBox(device, "#reader-options:popover-open"), attempt === 0 ? 2500 : 3000, 100);
-    if (opened) return opened;
-  }
-  return null;
+  await tapSelector(device, cal, '[popovertarget="reader-options"]');
+  return (await waitFor(() => getBox(device, "#reader-options:popover-open"), 3000, 100)) ?? null;
 }
 
 async function closeOptionsPopover(device: MobileDevice, cal: Calibration): Promise<void> {
