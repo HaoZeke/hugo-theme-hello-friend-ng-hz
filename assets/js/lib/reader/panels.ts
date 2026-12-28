@@ -47,7 +47,7 @@ export function mountPanels(frame: HTMLElement, covered: HTMLElement[], { onChan
       vv !== null &&
       vv !== undefined &&
       vv.scale <= 1.05 &&
-      vv.height < window.innerHeight - 20;
+      (vv.height < window.innerHeight - 20 || vv.offsetTop > 20);
     if (!isKeyboard || !vv) {
       delete frame.dataset.panelKeyboard;
       frame.style.removeProperty("--reader-panel-top");

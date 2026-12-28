@@ -329,6 +329,16 @@ test("in a narrow window, an open panel fits within the visual viewport above an
   assert.equal(frame.style.getPropertyValue("--reader-panel-top"), "200px");
   assert.equal(frame.style.getPropertyValue("--reader-panel-height"), "470px");
 
+  // iOS Safari can pan the visual viewport down while keeping vv.height close to window.innerHeight.
+  Object.defineProperty(window, "innerHeight", { value: 470, configurable: true });
+  vv.height = 460;
+  vv.offsetTop = 290;
+  vv.dispatchEvent(new Event("scroll"));
+  assert.equal("panelKeyboard" in frame.dataset, true);
+  assert.equal(frame.style.getPropertyValue("--reader-panel-top"), "290px");
+  assert.equal(frame.style.getPropertyValue("--reader-panel-height"), "460px");
+
+  Object.defineProperty(window, "innerHeight", { value: 780, configurable: true });
   vv.height = 780;
   vv.offsetTop = 0;
   vv.dispatchEvent(new Event("resize"));

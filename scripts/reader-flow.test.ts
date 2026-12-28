@@ -368,6 +368,29 @@ test("the text does not run away from the mouse, or from a finger, that selects 
   assert.equal(padding(), "calc(50% - 1px)", "a key ends this as well");
 });
 
+test("on Android Chrome, touch selection pins the view to the active column when the browser overscrolls", async (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
+  Object.defineProperty(navigator, "userAgent", {
+    value: "Mozilla/5.0 (Linux; Android 15; Pixel 7) AppleWebKit/537.36 Chrome/124.0.0.0 Mobile Safari/537.36",
+    configurable: true,
+  });
+  const { view } = frameOf();
+  const [piece] = text.pieces;
+  assert.ok(piece);
+  flow.open(text, "start");
+  await settle();
+  flow.turn(1);
+  flow.turn(1);
+  assert.equal(flow.page()?.at, 2);
+
+  point("pointerdown", 10, 60, { pointerType: "touch" });
+  getSelection()?.setBaseAndExtent(piece.node, 117, piece.node, 125);
+  document.dispatchEvent(new Event("selectionchange"));
+  scrollView(0.4 * PAGE.width);
+  assert.equal(view.scrollLeft, 2 * PAGE.width, "spurious scroll toward an adjacent column is undone at once");
+  assert.equal(flow.page()?.at, 2);
+});
+
 test("words that the browser has found are shown, although it has missed their page", async (t) => {
   const { flow, text } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
   const [piece] = text.pieces;

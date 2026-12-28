@@ -281,7 +281,15 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     clearTimeout(timer);
     if (!isPressed) timer = setTimeout(align, 100);
   };
+  // Chrome on Android can scroll a multi-column box to an adjacent column while a native selection handle is dragged.
+  const pinAndroidTouchScroll = (): boolean => {
+    if (!isTouch || selected === undefined || !isMoved() || !/\bAndroid\b/i.test(navigator.userAgent)) return false;
+    clearTimeout(timer);
+    view.scrollTo({ left: position, top: 0, behavior: "instant" });
+    return true;
+  };
   const followScroll = (): void => {
+    if (pinAndroidTouchScroll()) return;
     findSelected();
     if (isMoved()) alignSoon();
     else clearTimeout(timer);
@@ -304,6 +312,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     turnToElement(target as Element);
   };
   const followSelection = (): void => {
+    pinAndroidTouchScroll();
     findSelected();
     const words = findWords();
     const isKnown = words && known && isSame(words, known); // Safari tells of them again when the focus moves.
