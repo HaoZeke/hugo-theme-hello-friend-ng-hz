@@ -52,3 +52,9 @@
     mediaType = "application/toml"
     isPlainText = true
     notAlternative = true
+
+  [outputFormats.SpeculationRules]
+    mediaType = "application/json"
+    baseName = "speculation-rules"
+    isPlainText = true
+    notAlternative = true

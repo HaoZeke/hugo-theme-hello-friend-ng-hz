@@ -449,6 +449,68 @@ test("no cache between the site and its readers may keep the service worker", ()
   assert.deepEqual(check({ ...SITE, "/_headers": "/*\n  Cache-Control: max-age=9\n" }).errors, []);
 });
 
+test("speculation rules JSON and Speculation-Rules HTTP headers are validated", () => {
+  const validRules = {
+    prefetch: [
+      {
+        source: "document",
+        eagerness: "moderate",
+        where: {
+          and: [
+            { href_matches: "/*" },
+            { not: { href_matches: ["/search/*", "/*.pdf"] } },
+            { not: { selector_matches: "[download]" } },
+          ],
+        },
+      },
+    ],
+  };
+  const goodHeaders =
+    '/*\n  Speculation-Rules: "/speculation-rules.json"\n\n/speculation-rules.json\n  Content-Type: application/speculationrules+json; charset=utf-8\n';
+  assert.deepEqual(
+    check({ ...SITE, "/_headers": goodHeaders, "/speculation-rules.json": JSON.stringify(validRules) }).errors,
+    [],
+  );
+
+  const missingFileHeaders = '/*\n  Speculation-Rules: "/speculation-rules.json"\n';
+  assert.deepEqual(check({ ...SITE, "/_headers": missingFileHeaders }).errors, [
+    "_headers: Speculation-Rules header targets missing file /speculation-rules.json",
+  ]);
+
+  const wrongTypeHeaders =
+    '/*\n  Speculation-Rules: "/speculation-rules.json"\n\n/speculation-rules.json\n  Content-Type: application/json\n';
+  assert.deepEqual(
+    check({ ...SITE, "/_headers": wrongTypeHeaders, "/speculation-rules.json": JSON.stringify(validRules) }).errors,
+    ["_headers: /speculation-rules.json needs Content-Type: application/speculationrules+json, got application/json"],
+  );
+
+  const badHeader = "/*\n  Speculation-Rules: /speculation-rules.json\n";
+  assert.deepEqual(check({ ...SITE, "/_headers": badHeader }).errors, [
+    "_headers: invalid Speculation-Rules structured header value /speculation-rules.json",
+  ]);
+
+  const badCases: [doc: unknown, expected: string][] = [
+    [{}, "must declare at least one prefetch or prerender rule"],
+    [
+      { prefetch: [{ source: "document", eagerness: "reckless" }] },
+      'prefetch[0] has invalid eagerness "reckless"',
+    ],
+    [
+      { prefetch: [{ source: "document", where: { unknown: "/*" } }] },
+      'prefetch[0].where has unknown predicate "unknown"',
+    ],
+    [
+      { prefetch: [{ source: "list", urls: [] }] },
+      'prefetch[0] with source "list" needs a non-empty urls array',
+    ],
+  ];
+  for (const [doc, expected] of badCases) {
+    assert.deepEqual(check({ ...SITE, "/speculation-rules.json": JSON.stringify(doc) }).errors, [
+      `speculation-rules.json: ${expected}`,
+    ]);
+  }
+});
+
 test("the web manifest has the names of the site, and icons that are there", () => {
   const icons = [{ src: "plot.png", sizes: "192x192 512x512" }, { src: "/plot.png", sizes: "any" }];
   const manifest = { name: "Notes", short_name: "Notes", icons };
