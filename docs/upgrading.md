@@ -4,6 +4,17 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.38 to 4.39
+
+There is nothing to set. The theme now emits RFC 4287 Atom 1.0 feeds (opt-in via `[outputs]`), `fediverse:creator` meta tags, Highwire Press `citation_*` metadata, and richer Schema.org JSON-LD (`BlogPosting`, `BreadcrumbList`, `WebSite`, `SearchAction`, `wordCount`, `timeRequired`, `keywords`, `articleSection`), and guards MathJax dynamic font loads across rapid chapter changes in the reader.
+
+- **Atom 1.0 feeds:** Add `"Atom"` to `home`, `section`, and `term` under `[outputs]` in site config to publish `/atom.xml` and section/taxonomy `atom.xml` feeds, and pass `--require-atom` to `scripts/check-site.ts`. `scripts/notify-hub.ts` automatically pings WebSub hubs for changed Atom feeds.
+- **LCP image priority:** Set `lcpFirstImage = true` under `[params.responsiveImages]` to add `fetchpriority="high"` and `loading="eager"` to the first inline article image (Markdown image or `figure`/`image` shortcode) when a page has no `cover` hero.
+- **Fediverse author attribution:** Derived automatically from a Mastodon URL in `[params.author.sameAs]` or `[[params.social]]` (`@user@instance`), or set explicitly via `fediverse = "@user@instance"` in `[params.author]` (or per-page front matter).
+- **Your own `layouts/partials/head.html` or `layouts/_default/feeds.html`:** Copy them from the theme again so the new metadata partials and Atom links take effect.
+
+---
+
 ## From Version 4.36 to 4.37
 
 There is nothing to set. The texts that the scripts of the theme write (search results, filters, the command palette, footnotes, code blocks, the lightbox, reading shelves, and the reader) now come from `i18n/` in the language of the site. `layouts/partials/script-i18n.html` writes them into a single non-executable `<script type="application/json" id="site-i18n">` element, so strict Content Security Policy headers stay unchanged. All seven bundled translation files (`en`, `de`, `es`, `fr`, `hi`, `it`, `pt-br`) carry the full set of 585 keys.
