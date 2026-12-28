@@ -101,6 +101,7 @@ export const READER_PAGE = `
             <option value="pink">Pink</option>
             <option value="page">Bookmarks</option>
           </select>
+          <input id="reader-notes-search" type="search" data-reader-notes-search>
         </div>
         <p data-reader-filter-empty hidden>No marks in this view.</p>
         <section data-reader-shared hidden>
@@ -111,6 +112,7 @@ export const READER_PAGE = `
         </section>
         <ol data-reader-marks></ol>
         <button data-reader-copy data-label-all="Copy all as Markdown" data-label-shown="Copy shown as Markdown" hidden>Copy all as Markdown</button>
+        <button data-reader-download-md data-label-all="Download .md" data-label-shown="Download shown .md" hidden>Download .md</button>
         <button data-reader-share hidden>Copy link to notes</button>
       </aside>
       <div data-reader-stage>

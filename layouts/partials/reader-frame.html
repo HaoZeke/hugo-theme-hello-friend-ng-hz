@@ -103,15 +103,19 @@
           </div>
         </details>
         <div class="reader__filter" data-reader-filter-bar hidden>
-          <label for="reader-notes-filter">{{ i18n "readerShowMarks" | default "Show" }}</label>
-          <select id="reader-notes-filter" autocomplete="off" data-reader-filter>
-            <option value="all">{{ i18n "filterAll" | default "All" }}</option>
-            <option value="green">{{ i18n "readerColorGreen" | default "Green" }}</option>
-            <option value="yellow">{{ i18n "readerColorYellow" | default "Yellow" }}</option>
-            <option value="blue">{{ i18n "readerColorBlue" | default "Blue" }}</option>
-            <option value="pink">{{ i18n "readerColorPink" | default "Pink" }}</option>
-            <option value="page">{{ i18n "readerBookmarks" | default "Bookmarks" }}</option>
-          </select>
+          <div class="reader__filter-row">
+            <label for="reader-notes-filter">{{ i18n "readerShowMarks" | default "Show" }}</label>
+            <select id="reader-notes-filter" autocomplete="off" data-reader-filter>
+              <option value="all">{{ i18n "filterAll" | default "All" }}</option>
+              <option value="green">{{ i18n "readerColorGreen" | default "Green" }}</option>
+              <option value="yellow">{{ i18n "readerColorYellow" | default "Yellow" }}</option>
+              <option value="blue">{{ i18n "readerColorBlue" | default "Blue" }}</option>
+              <option value="pink">{{ i18n "readerColorPink" | default "Pink" }}</option>
+              <option value="page">{{ i18n "readerBookmarks" | default "Bookmarks" }}</option>
+            </select>
+          </div>
+          <label class="screen-reader-text" for="reader-notes-search">{{ i18n "readerSearchNotes" | default "Search notes" }}</label>
+          <input id="reader-notes-search" class="reader__notes-search" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="{{ i18n "readerSearchNotesPlaceholder" | default "Filter notes and highlights…" }}" data-reader-notes-search>
         </div>
         <p class="reader__hint" role="status" data-reader-filter-empty hidden>{{ i18n "readerFilterEmpty" | default "No marks in this view." }}</p>
         <section class="reader__shared" aria-labelledby="reader-shared-title" data-reader-shared hidden>
@@ -126,6 +130,7 @@
         <ol class="reader__matches reader__marks" role="list" data-reader-marks></ol>
         <div class="reader__notes-actions">
           <button type="button" class="reader__copy" data-reader-copy data-label-all="{{ i18n "readerCopyNotes" | default "Copy all as Markdown" }}" data-label-shown="{{ i18n "readerCopyShownNotes" | default "Copy shown as Markdown" }}" hidden>{{ i18n "readerCopyNotes" | default "Copy all as Markdown" }}</button>
+          <button type="button" class="reader__copy" data-reader-download-md data-label-all="{{ i18n "readerDownloadNotes" | default "Download .md" }}" data-label-shown="{{ i18n "readerDownloadShownNotes" | default "Download shown .md" }}" hidden>{{ i18n "readerDownloadNotes" | default "Download .md" }}</button>
           <button type="button" class="reader__copy" data-reader-share hidden>{{ i18n "readerShareNotes" | default "Copy link to notes" }}</button>
         </div>
       </div>

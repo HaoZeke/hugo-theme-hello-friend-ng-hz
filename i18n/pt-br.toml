@@ -2046,3 +2046,22 @@ other = "Trecho {number}"
 
 [readerEquationFallback]
 other = "Equação {number}"
+
+[readerSearchNotes]
+other = "Pesquisar notas"
+
+[readerSearchNotesPlaceholder]
+other = "Filtrar notas e destaques…"
+
+[readerDownloadNotes]
+other = "Baixar .md"
+
+[readerDownloadShownNotes]
+other = "Baixar visíveis (.md)"
+
+[readerNotesDownloaded]
+other = "Notas baixadas em Markdown"
+
+[readerMarksRemovedCount]
+one = "1 marca removida"
+other = "{count} marcas removidas"

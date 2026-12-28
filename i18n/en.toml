@@ -2047,3 +2047,22 @@ other = "Listing {number}"
 
 [readerEquationFallback]
 other = "Equation {number}"
+
+[readerSearchNotes]
+other = "Search notes"
+
+[readerSearchNotesPlaceholder]
+other = "Filter notes and highlights…"
+
+[readerDownloadNotes]
+other = "Download .md"
+
+[readerDownloadShownNotes]
+other = "Download shown .md"
+
+[readerNotesDownloaded]
+other = "Notes downloaded as Markdown"
+
+[readerMarksRemovedCount]
+one = "1 mark removed"
+other = "{count} marks removed"

@@ -623,3 +623,38 @@ test("highlight colors and custom names round-trip, and Thorium colors survive u
   assert.equal(find<HTMLInputElement>('[data-reader-color-name="yellow"]').value, "Mine");
   assert.equal(find<HTMLInputElement>('[data-reader-color-name="pink"]').value, "Follow up");
 });
+
+test("deletion tombstones round-trip in .annotations files and remove deleted marks on another device", async (t) => {
+  const initialMarks = keptMarks(
+    { at: 100, offset: 41, words: "0000", note: "Keep me" },
+    { at: 200, offset: 61, words: "0002", note: "Delete me" },
+  );
+  // Device B has both marks and exports an older backup.
+  const deviceB = await openDevice(t, { marks: initialMarks });
+  await save();
+  const olderBackup = new Uint8Array(await (deviceB.downloads[0]?.content ?? new Blob()).arrayBuffer());
+
+  // Device A starts with both marks, deletes the second one, and saves a newer .annotations file.
+  const deviceA = await openDevice(t, { marks: initialMarks });
+  Object.assign(window, { confirm: () => true });
+  const crosses = [...document.querySelectorAll("[data-reader-marks] .reader__close")];
+  assert.equal(crosses.length, 2);
+  click(crosses[1]!);
+  await save();
+  const afterDelete = new Uint8Array(await (deviceA.downloads[0]?.content ?? new Blob()).arrayBuffer());
+  const raw = JSON.parse((await textInZip(afterDelete, "annotations.json", 100_000)) ?? "{}") as {
+    items?: unknown[];
+    "hf:deleted"?: Record<string, string>;
+  };
+  assert.equal(raw.items?.length, 1);
+  assert.equal(Object.keys(raw["hf:deleted"] ?? {}).length, 1);
+
+  // Importing the older backup on Device A does NOT resurrect the deleted mark.
+  assert.equal(await openFile(olderBackup), "Everything in this file is already here.");
+  assert.equal(document.querySelectorAll("[data-reader-marks] .reader__mark").length, 1);
+
+  // Importing Device A's file on Device B propagates the deletion.
+  await openDevice(t, { marks: initialMarks });
+  assert.equal(await openFile(afterDelete), "1 mark removed.");
+  assert.equal(document.querySelectorAll("[data-reader-marks] .reader__mark").length, 1);
+});

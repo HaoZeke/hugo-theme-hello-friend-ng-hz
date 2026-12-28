@@ -2046,3 +2046,22 @@ other = "कोड {number}"
 
 [readerEquationFallback]
 other = "समीकरण {number}"
+
+[readerSearchNotes]
+other = "नोट्स खोजें"
+
+[readerSearchNotesPlaceholder]
+other = "नोट्स और हाइलाइट फ़िल्टर करें…"
+
+[readerDownloadNotes]
+other = ".md डाउनलोड करें"
+
+[readerDownloadShownNotes]
+other = "दिखाए गए .md डाउनलोड करें"
+
+[readerNotesDownloaded]
+other = "नोट्स Markdown के रूप में डाउनलोड किए गए"
+
+[readerMarksRemovedCount]
+one = "1 चिह्न हटाया गया"
+other = "{count} चिह्न हटाए गए"

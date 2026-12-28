@@ -2046,3 +2046,22 @@ other = "Listato {number}"
 
 [readerEquationFallback]
 other = "Equazione {number}"
+
+[readerSearchNotes]
+other = "Cerca nelle note"
+
+[readerSearchNotesPlaceholder]
+other = "Filtra note ed evidenziazioni…"
+
+[readerDownloadNotes]
+other = "Scarica .md"
+
+[readerDownloadShownNotes]
+other = "Scarica visibili (.md)"
+
+[readerNotesDownloaded]
+other = "Note scaricate come Markdown"
+
+[readerMarksRemovedCount]
+one = "1 segno rimosso"
+other = "{count} segni rimossi"

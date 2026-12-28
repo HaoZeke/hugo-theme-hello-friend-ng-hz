@@ -27,6 +27,8 @@ const PLACE = "hf:place";
 const COLORS = "hf:colors";
 /** Flashcards and their FSRS-6 scheduling state for this book. */
 const CARDS = "hf:cards";
+/** Deletion timestamps keyed by mark ID so removed marks stay deleted across merges. */
+const DELETED = "hf:deleted";
 
 export interface NotedText {
   book: Book;
@@ -52,6 +54,8 @@ export interface Notes {
   colors: Partial<Record<HighlightColor, string>>;
   /** Flashcards stored in the file for this book. */
   cards: Flashcard[];
+  /** Deletion tombstones keyed by mark ID (timestamp in milliseconds). */
+  deleted: Record<string, number>;
 }
 
 /** Writes the marks of a book, and where the reader is. */
@@ -61,6 +65,7 @@ export function writeAnnotations(
   place: Point,
   colors: Partial<Record<HighlightColor, string>> = {},
   cards: readonly Flashcard[] = [],
+  deleted: Readonly<Record<string, number>> = {},
 ): Record<string, unknown> {
   const sourceOf = (chapter: number): string => encodeURI(book.chapters[chapter]?.file ?? "");
   const describePoint = ({ chapter, from }: Point): Selector[] =>
@@ -72,6 +77,11 @@ export function writeAnnotations(
   };
   const customColors = Object.keys(colors).length ? { [COLORS]: colors } : {};
   const savedCards = cards.length ? { [CARDS]: serializeCards(cards) } : {};
+  const tombstones: Record<string, string> = {};
+  for (const [id, when] of Object.entries(deleted)) {
+    if (id && Number.isFinite(when) && when > 0) tombstones[id] = timeOf(when);
+  }
+  const savedDeleted = Object.keys(tombstones).length ? { [DELETED]: tombstones } : {};
 
   return {
     "@context": CONTEXT,
@@ -86,6 +96,7 @@ export function writeAnnotations(
     [PLACE]: { source: sourceOf(place.chapter), selector: describePoint(place) },
     ...customColors,
     ...savedCards,
+    ...savedDeleted,
     items: marks.map((placed) => {
       const { mark } = placed;
       const body =
@@ -158,6 +169,14 @@ export function readAnnotations({ book, name, texts, selectors }: NotedText, con
     }
   }
 
+  const deleted: Record<string, number> = {};
+  if (isRecord(content[DELETED])) {
+    for (const [id, raw] of Object.entries(content[DELETED])) {
+      const ms = typeof raw === "number" ? raw : Date.parse(text(raw));
+      if (id && Number.isFinite(ms) && ms > 0) deleted[id] = ms;
+    }
+  }
+
   return {
     title,
     isSameBook: isNamed || lettersOf(title) === lettersOf(book.title),
@@ -165,6 +184,7 @@ export function readAnnotations({ book, name, texts, selectors }: NotedText, con
     place: place && selectors.find(chapterAt(text(place.source)), records(place.selector), true),
     colors,
     cards: parseCards(content[CARDS], name),
+    deleted,
   };
 }
 

@@ -2046,3 +2046,22 @@ other = "Codebeispiel {number}"
 
 [readerEquationFallback]
 other = "Gleichung {number}"
+
+[readerSearchNotes]
+other = "Notizen durchsuchen"
+
+[readerSearchNotesPlaceholder]
+other = "Notizen und Markierungen filtern…"
+
+[readerDownloadNotes]
+other = "Als .md herunterladen"
+
+[readerDownloadShownNotes]
+other = "Angezeigte als .md herunterladen"
+
+[readerNotesDownloaded]
+other = "Notizen als Markdown heruntergeladen"
+
+[readerMarksRemovedCount]
+one = "1 Markierung entfernt"
+other = "{count} Markierungen entfernt"
