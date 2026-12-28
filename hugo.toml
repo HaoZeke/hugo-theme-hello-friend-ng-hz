@@ -9,6 +9,8 @@
 [mediaTypes]
   [mediaTypes."text/x-opml"]
     suffixes = ["opml"]
+  [mediaTypes."application/manifest+json"]
+    suffixes = ["webmanifest"]
 
 # JSON Feed and OpenSearch keep the general types for JSON and XML. Hugo looks a type
 # up by suffix and takes the first one by name, so a type of their own could become the
@@ -56,5 +58,11 @@
   [outputFormats.SpeculationRules]
     mediaType = "application/json"
     baseName = "speculation-rules"
+    isPlainText = true
+    notAlternative = true
+
+  [outputFormats.WebManifest]
+    mediaType = "application/manifest+json"
+    baseName = "site"
     isPlainText = true
     notAlternative = true

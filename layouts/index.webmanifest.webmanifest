@@ -1,0 +1,135 @@
+{{- /*
+  Configurable W3C Web App Manifest (/site.webmanifest) emitted as an opt-in Hugo output format
+  (add "WebManifest" to [outputs].home). Configure under [params.manifest].
+*/ -}}
+{{- $cfg := cond (reflect.IsMap site.Params.manifest) site.Params.manifest dict -}}
+{{- $name := strings.TrimSpace (printf "%v" (index $cfg "name" | default site.Title)) -}}
+{{- $shortName := strings.TrimSpace (printf "%v" (or (index $cfg "shortname") (index $cfg "short_name") $name)) -}}
+{{- $description := strings.TrimSpace (printf "%v" (or (index $cfg "description") site.Params.description site.Params.summary "")) -}}
+{{- $rawStart := strings.TrimSpace (printf "%v" (or (index $cfg "starturl") (index $cfg "start_url") "")) -}}
+{{- $startURL := cond (eq $rawStart "") site.Home.RelPermalink (cond (or (hasPrefix $rawStart "https://") (hasPrefix $rawStart "http://")) $rawStart (strings.TrimPrefix "/" $rawStart | relURL)) -}}
+{{- $rawScope := strings.TrimSpace (printf "%v" (index $cfg "scope" | default "")) -}}
+{{- $scope := cond (eq $rawScope "") site.Home.RelPermalink (cond (or (hasPrefix $rawScope "https://") (hasPrefix $rawScope "http://")) $rawScope (strings.TrimPrefix "/" $rawScope | relURL)) -}}
+{{- $id := strings.TrimSpace (printf "%v" (or (index $cfg "id") $startURL)) -}}
+{{- $rawDisplay := lower (strings.TrimSpace (printf "%v" (index $cfg "display" | default "standalone"))) -}}
+{{- $display := cond (in (slice "fullscreen" "standalone" "minimal-ui" "browser") $rawDisplay) $rawDisplay "standalone" -}}
+{{- $faviconTheme := "" -}}
+{{- with site.Params.favicon -}}
+  {{- if reflect.IsMap . -}}
+    {{- with index . "color" -}}
+      {{- if reflect.IsMap . -}}
+        {{- with index . "theme" -}}
+          {{- $faviconTheme = strings.TrimSpace (printf "%v" .) -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $themeColor := strings.TrimSpace (printf "%v" (or (index $cfg "themecolor") (index $cfg "theme_color") site.Params.themeColorDark site.Params.themeColor $faviconTheme "#252627")) -}}
+{{- $bgColor := strings.TrimSpace (printf "%v" (or (index $cfg "backgroundcolor") (index $cfg "background_color") "#292a2d")) -}}
+{{- $lang := (partial "language.html" site.Language).locale -}}
+
+{{- $icons := slice -}}
+{{- with index $cfg "icons" -}}
+  {{- if reflect.IsSlice . -}}
+    {{- range . -}}
+      {{- if reflect.IsMap . -}}
+        {{- $rawSrc := strings.TrimSpace (printf "%v" (index . "src" | default "")) -}}
+        {{- $sizes := strings.TrimSpace (printf "%v" (index . "sizes" | default "")) -}}
+        {{- if and $rawSrc $sizes -}}
+          {{- $src := cond (or (hasPrefix $rawSrc "https://") (hasPrefix $rawSrc "http://")) $rawSrc (strings.TrimPrefix "/" $rawSrc | relURL) -}}
+          {{- $icon := dict "src" $src "sizes" $sizes -}}
+          {{- $type := strings.TrimSpace (printf "%v" (index . "type" | default "")) -}}
+          {{- if not $type -}}
+            {{- if hasSuffix (lower $rawSrc) ".svg" -}}{{- $type = "image/svg+xml" -}}
+            {{- else if hasSuffix (lower $rawSrc) ".webp" -}}{{- $type = "image/webp" -}}
+            {{- else -}}{{- $type = "image/png" -}}{{- end -}}
+          {{- end -}}
+          {{- $icon = merge $icon (dict "type" $type) -}}
+          {{- with strings.TrimSpace (printf "%v" (index . "purpose" | default "")) -}}
+            {{- $icon = merge $icon (dict "purpose" .) -}}
+          {{- end -}}
+          {{- $icons = $icons | append $icon -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if eq (len $icons) 0 -}}
+  {{- $candidates := slice
+    (dict "file" "android-chrome-192x192.png" "sizes" "192x192" "type" "image/png" "purpose" "any")
+    (dict "file" "icon-192.png" "sizes" "192x192" "type" "image/png" "purpose" "any")
+    (dict "file" "android-chrome-384x384.png" "sizes" "384x384" "type" "image/png" "purpose" "any")
+    (dict "file" "android-chrome-512x512.png" "sizes" "512x512" "type" "image/png" "purpose" "any")
+    (dict "file" "icon-512.png" "sizes" "512x512" "type" "image/png" "purpose" "any")
+    (dict "file" "icon-maskable-192.png" "sizes" "192x192" "type" "image/png" "purpose" "maskable")
+    (dict "file" "icon-maskable-512.png" "sizes" "512x512" "type" "image/png" "purpose" "maskable")
+    (dict "file" "favicon.svg" "sizes" "any" "type" "image/svg+xml" "purpose" "any")
+  -}}
+  {{- range $candidates -}}
+    {{- if fileExists (printf "static/%s" .file) -}}
+      {{- $icons = $icons | append (dict "src" (.file | relURL) "sizes" .sizes "type" .type "purpose" .purpose) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $shortcuts := slice -}}
+{{- with index $cfg "shortcuts" -}}
+  {{- if reflect.IsSlice . -}}
+    {{- range . -}}
+      {{- if reflect.IsMap . -}}
+        {{- $sName := strings.TrimSpace (printf "%v" (index . "name" | default "")) -}}
+        {{- $sRawURL := strings.TrimSpace (printf "%v" (index . "url" | default "")) -}}
+        {{- if and $sName $sRawURL -}}
+          {{- $sURL := cond (or (hasPrefix $sRawURL "https://") (hasPrefix $sRawURL "http://")) $sRawURL (strings.TrimPrefix "/" $sRawURL | relURL) -}}
+          {{- $entry := dict "name" $sName "url" $sURL -}}
+          {{- with strings.TrimSpace (printf "%v" (or (index . "shortname") (index . "short_name") "")) -}}
+            {{- $entry = merge $entry (dict "short_name" .) -}}
+          {{- end -}}
+          {{- with strings.TrimSpace (printf "%v" (index . "description" | default "")) -}}
+            {{- $entry = merge $entry (dict "description" .) -}}
+          {{- end -}}
+          {{- with index . "icons" -}}
+            {{- if reflect.IsSlice . -}}
+              {{- $sIcons := slice -}}
+              {{- range . -}}
+                {{- if reflect.IsMap . -}}
+                  {{- $iSrc := strings.TrimSpace (printf "%v" (index . "src" | default "")) -}}
+                  {{- $iSizes := strings.TrimSpace (printf "%v" (index . "sizes" | default "")) -}}
+                  {{- if and $iSrc $iSizes -}}
+                    {{- $iEntry := dict "src" (cond (or (hasPrefix $iSrc "https://") (hasPrefix $iSrc "http://")) $iSrc (strings.TrimPrefix "/" $iSrc | relURL)) "sizes" $iSizes "type" (strings.TrimSpace (printf "%v" (index . "type" | default "image/png"))) -}}
+                    {{- $sIcons = $sIcons | append $iEntry -}}
+                  {{- end -}}
+                {{- end -}}
+              {{- end -}}
+              {{- if gt (len $sIcons) 0 -}}
+                {{- $entry = merge $entry (dict "icons" $sIcons) -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+          {{- $shortcuts = $shortcuts | append $entry -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $doc := dict
+  "id" $id
+  "name" $name
+  "short_name" $shortName
+  "lang" $lang
+  "start_url" $startURL
+  "scope" $scope
+  "display" $display
+  "theme_color" $themeColor
+  "background_color" $bgColor
+  "icons" $icons
+-}}
+{{- if $description -}}
+  {{- $doc = merge $doc (dict "description" $description) -}}
+{{- end -}}
+{{- if gt (len $shortcuts) 0 -}}
+  {{- $doc = merge $doc (dict "shortcuts" $shortcuts) -}}
+{{- end -}}
+{{- $doc | jsonify (dict "indent" "  ") }}

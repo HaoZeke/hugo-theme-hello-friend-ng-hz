@@ -520,16 +520,44 @@ test("the web manifest has the names of the site, and icons that are there", () 
   const cases: [change: object, message: string][] = [
     [{ name: " " }, "missing name or short_name"],
     [{ short_name: undefined }, "missing name or short_name"],
+    [{ display: "popup" }, 'invalid display mode "popup"'],
+    [{ start_url: " " }, "empty start_url"],
+    [{ start_url: "/missing/" }, "missing /missing/"],
     [{ icons: undefined }, "missing or incomplete icons"],
     [{ icons: [] }, "missing or incomplete icons"],
     [{ icons: [{ src: "/plot.png" }] }, "missing or incomplete icons"],
     [{ icons: [{ src: "/plot.png", sizes: "192" }] }, "missing or incomplete icons"],
+    [{ icons: [{ src: "/plot.png", sizes: "192x192", purpose: "invalid" }] }, "missing or incomplete icons"],
     [{ icons: [{ sizes: "any" }] }, "missing or incomplete icons"],
     [{ icons: [{ src: "/b.png", sizes: "any" }] }, "missing /b.png"],
+    [{ shortcuts: "bad" }, "shortcuts must be an array"],
+    [{ shortcuts: [{ name: "Posts", url: "" }] }, "shortcuts[0] needs non-empty name and url"],
+    [{ shortcuts: [{ name: "Missing", url: "/missing/" }] }, "missing /missing/"],
+    [
+      { shortcuts: [{ name: "Posts", url: "/posts/", icons: [{ src: "/plot.png", sizes: "bad" }] }] },
+      "shortcuts[0] has incomplete icons",
+    ],
   ];
   for (const [change, message] of cases) {
     assert.deepEqual(problemsOf(JSON.stringify({ ...manifest, ...change })), [`site.webmanifest: ${message}`]);
   }
+  assert.deepEqual(
+    problemsOf(
+      JSON.stringify({
+        ...manifest,
+        id: "/",
+        start_url: "/",
+        scope: "/",
+        display: "standalone",
+        icons: [
+          { src: "/plot.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "/plot.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+        ],
+        shortcuts: [{ name: "Posts", short_name: "Posts", url: "/posts/", icons: [{ src: "/plot.png", sizes: "192x192" }] }],
+      }),
+    ),
+    [],
+  );
   assert.deepEqual(problemsOf("{"), ["site.webmanifest: invalid JSON"]);
   assert.deepEqual(check(files).errors, ["/: missing /site.webmanifest"]);
   assert.deepEqual(check({ ...SITE, "/site.webmanifest": "{" }).errors, []);
