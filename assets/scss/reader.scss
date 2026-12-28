@@ -759,9 +759,17 @@ $highlight-colors: (
     @media (max-width: 60em) {
       position: fixed;
       z-index: 1;
+      inset-block-start: var(--reader-panel-top, var(--reader-bar));
       inset-inline-start: 0;
       inline-size: min(22rem, 88%);
+      block-size: var(--reader-panel-height, calc(100dvh - var(--reader-bar) - var(--reader-foot)));
       box-shadow: var(--shadow-md);
+    }
+  }
+
+  .reader[data-panel-keyboard] .reader__panel {
+    @media (max-width: 60em) {
+      z-index: 3;
     }
   }
 

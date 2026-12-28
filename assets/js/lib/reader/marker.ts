@@ -14,6 +14,8 @@ import { CONTROLS } from "./turning.ts";
 const PAUSE = 250;
 /** What stays free around them, in pixels. */
 const GAP = 8;
+/** Room kept below touch-selected words for the native selection handles, in pixels. */
+const TOUCH_CLEARANCE = 40;
 
 export interface MarkedChapter {
   /** The text of the chapter on the page, and what is highlighted in it. */
@@ -100,14 +102,26 @@ export function mountMarker(
     return [...rangeOf(text(), from, to).getClientRects()].filter(isInView);
   };
 
-  /** Below the words, or above them when there is no room. After a finger, at the end of the page. */
+  /**
+   * Below the words, or above them when there is no room. After a finger, at the bottom of the page unless
+   * that would cover the selected words or their handles, in which case at the top of the page.
+   */
   const place = (first: DOMRect, last: DOMRect): void => {
     const { width, height } = buttons.getBoundingClientRect();
     const { left, width: room } = view.getBoundingClientRect();
+    const highest = bar.getBoundingClientRect().bottom + GAP;
     const lowest = foot.getBoundingClientRect().top - GAP - height;
     let y = last.bottom + GAP;
-    if (y > lowest) y = first.top - GAP - height;
-    if (isTouch || y < bar.getBoundingClientRect().bottom + GAP) y = lowest;
+    if (isTouch) {
+      const fitsBottom = lowest >= last.bottom + TOUCH_CLEARANCE;
+      const fitsTop = highest + height <= first.top - GAP;
+      if (fitsBottom) y = lowest;
+      else if (fitsTop) y = highest;
+      else y = first.top - highest > lowest - last.bottom ? highest : lowest;
+    } else {
+      if (y > lowest) y = first.top - GAP - height;
+      if (y < highest) y = lowest;
+    }
     y = Math.max(GAP, y);
     const middle = isTouch ? left + room / 2 : last.left + last.width / 2;
     const x = Math.max(GAP, Math.min(middle - width / 2, window.innerWidth - GAP - width));
@@ -204,6 +218,7 @@ export function mountMarker(
     true,
   );
   window.addEventListener("resize", () => follow());
+  window.visualViewport?.addEventListener("resize", () => follow());
 
   // The text hears the click, not a part of the page around it. Chrome tells screen readers of such a part once it
   // hears clicks, and one that is reading what is in it begins again then.

@@ -791,6 +791,13 @@ test("a finger that moves sideways turns the page", (t) => {
   getSelection()?.selectAllChildren(find("article"));
   swipe(-120, 0);
   assert.deepEqual(turns, [], "the finger has selected text");
+
+  // Starting a touch gesture while words are selected never turns a page, even if the selection collapses mid-gesture.
+  getSelection()?.selectAllChildren(find("article"));
+  point("pointerdown", 500, 300);
+  getSelection()?.removeAllRanges();
+  point("pointerup", 620, 300);
+  assert.deepEqual(turns, [], "a touch begun over selected words does not swipe the page");
 });
 
 test("a tap beside the text turns the page, and one in the middle does not", (t) => {

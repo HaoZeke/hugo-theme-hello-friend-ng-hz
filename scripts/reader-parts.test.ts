@@ -303,6 +303,40 @@ test("in a narrow window, a panel lies over the text until the reader goes on", 
   assert.deepEqual(open(), [], "a click beside the panel closes it");
 });
 
+test("in a narrow window, an open panel fits within the visual viewport above an on-screen keyboard", (t) => {
+  const { panels, change } = openPanels(t);
+  const frame = find("[data-reader]");
+  const bar = find("[data-reader-bar]");
+  bar.getBoundingClientRect = () => ({ bottom: 60 }) as DOMRect;
+  Object.defineProperty(window, "innerHeight", { value: 780, configurable: true });
+  const vv = new window.EventTarget() as EventTarget & { height: number; offsetTop: number; scale: number };
+  Object.assign(vv, { height: 780, offsetTop: 0, scale: 1 });
+  Object.defineProperty(window, "visualViewport", { value: vv, configurable: true });
+  // Remount panels after attaching visualViewport so its resize/scroll listeners bind to it.
+  const mounted = mountPanels(frame, [find("[data-reader-stage]")], { onChange: () => {}, goesOnAt: () => undefined });
+  change({ width: 412 });
+  mounted.open("reader-search");
+  assert.equal("panelKeyboard" in frame.dataset, false);
+
+  vv.height = 470;
+  vv.dispatchEvent(new Event("resize"));
+  assert.equal("panelKeyboard" in frame.dataset, true);
+  assert.equal(frame.style.getPropertyValue("--reader-panel-top"), "60px");
+  assert.equal(frame.style.getPropertyValue("--reader-panel-height"), "410px");
+
+  vv.offsetTop = 200;
+  vv.dispatchEvent(new Event("scroll"));
+  assert.equal(frame.style.getPropertyValue("--reader-panel-top"), "200px");
+  assert.equal(frame.style.getPropertyValue("--reader-panel-height"), "470px");
+
+  vv.height = 780;
+  vv.offsetTop = 0;
+  vv.dispatchEvent(new Event("resize"));
+  assert.equal("panelKeyboard" in frame.dataset, false);
+  assert.equal(frame.style.getPropertyValue("--reader-panel-height"), "");
+  panels.uncover();
+});
+
 function openSearch(t: TestContext, place = { chapter: 0, offset: 0 }) {
   openPage(t, READER_PAGE);
   t.mock.timers.enable({ apis: ["setTimeout"] });

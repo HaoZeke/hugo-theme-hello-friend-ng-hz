@@ -32,10 +32,40 @@ export interface Panels {
  */
 export function mountPanels(frame: HTMLElement, covered: HTMLElement[], { onChange, goesOnAt }: PanelEvents): Panels {
   const buttons = [...frame.querySelectorAll<HTMLButtonElement>("button[aria-controls]")];
+  const bar = frame.querySelector<HTMLElement>("[data-reader-bar]");
   const narrow = matchMedia(NARROW);
   let shown = "";
   /** What had the focus before the panels. */
   let before: HTMLElement | undefined;
+
+  /** Keeps an overlay panel within the visible viewport above an on-screen keyboard. */
+  const fitKeyboard = (): void => {
+    const vv = window.visualViewport;
+    const isKeyboard =
+      Boolean(shown) &&
+      narrow.matches &&
+      vv !== null &&
+      vv !== undefined &&
+      vv.scale <= 1.05 &&
+      vv.height < window.innerHeight - 20;
+    if (!isKeyboard || !vv) {
+      delete frame.dataset.panelKeyboard;
+      frame.style.removeProperty("--reader-panel-top");
+      frame.style.removeProperty("--reader-panel-height");
+      return;
+    }
+    const barBottom = bar?.getBoundingClientRect().bottom ?? 0;
+    const top = Math.max(barBottom, vv.offsetTop);
+    const height = Math.max(120, vv.offsetTop + vv.height - top);
+    frame.dataset.panelKeyboard = "";
+    frame.style.setProperty("--reader-panel-top", `${Math.round(top)}px`);
+    frame.style.setProperty("--reader-panel-height", `${Math.round(height)}px`);
+    const panel = byId(shown);
+    const active = document.activeElement;
+    if (panel && active instanceof HTMLElement && panel.contains(active)) {
+      active.scrollIntoView({ block: "nearest" });
+    }
+  };
 
   const show = (id: string): void => {
     shown = id;
@@ -46,6 +76,7 @@ export function mountPanels(frame: HTMLElement, covered: HTMLElement[], { onChan
       if (panel) panel.hidden = name !== id;
     }
     cover();
+    fitKeyboard();
   };
   const cover = (): void => {
     for (const part of covered) part.inert = Boolean(shown) && narrow.matches;
@@ -91,7 +122,16 @@ export function mountPanels(frame: HTMLElement, covered: HTMLElement[], { onChan
   document.addEventListener("keydown", (event) => {
     if (shown && isEscape(event)) close();
   });
-  narrow.addEventListener("change", cover);
+  narrow.addEventListener("change", () => {
+    cover();
+    fitKeyboard();
+  });
+  window.addEventListener("resize", fitKeyboard);
+  window.visualViewport?.addEventListener("resize", fitKeyboard);
+  window.visualViewport?.addEventListener("scroll", fitKeyboard);
+  frame.addEventListener("focusin", ({ target }) => {
+    if (shown && target instanceof Node && byId(shown)?.contains(target)) fitKeyboard();
+  });
 
   return {
     open,
