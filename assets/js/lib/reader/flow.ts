@@ -169,12 +169,41 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   let letters = "";
   /** How far the view is scrolled to show this page. */
   let position = 0;
+  /**
+   * Whether iOS WebKit touch mode places this page with a relative offset and clip-path instead of scrollLeft.
+   * WebKit checks selection visibility from the enclosing block's top-left corner, which for a paragraph split
+   * across columns stays in an earlier column and gets clipped by overflow: auto, suppressing selection handles.
+   */
+  let isUnclipped = false;
   /** Runs until the text that the browser has moved stands still. */
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const sizeOfView = (): string => `${view.clientWidth} x ${view.clientHeight}`;
   const sizeOfLetters = (): string => getComputedStyle(box).fontSize;
+  const offset = (): number => (isUnclipped ? position : view.scrollLeft);
+  const shouldUnclip = (): boolean => isIosWebKit() && isTouch && position > 0;
+  const reclip = (): void => {
+    if (!isUnclipped) return;
+    isUnclipped = false;
+    view.style.removeProperty("overflow");
+    view.style.removeProperty("clip-path");
+    box.style.removeProperty("position");
+    box.style.removeProperty("inset-inline-start");
+    end.hidden = false;
+  };
+  const unclip = (): void => {
+    isUnclipped = true;
+    end.hidden = true;
+    if (view.scrollLeft !== 0 || view.scrollTop !== 0) {
+      view.scrollTo({ left: 0, top: 0, behavior: "instant" });
+    }
+    view.style.overflow = "visible";
+    view.style.clipPath = "inset(0)";
+    box.style.position = "relative";
+    box.style.insetInlineStart = `${-position}px`;
+  };
   const measure = (): void => {
+    reclip();
     size = sizeOfView();
     letters = sizeOfLetters();
     const { columnCount, columnGap } = getComputedStyle(box);
@@ -196,7 +225,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     awaitFonts();
   };
   const start = (): number => view.getBoundingClientRect().left;
-  const pageOf = (line: DOMRect): number => Math.floor((line.left - start() + view.scrollLeft + TOLERANCE) / step);
+  const pageOf = (line: DOMRect): number => Math.floor((line.left - start() + offset() + TOLERANCE) / step);
   /**
    * Whether the browser can be scrolling along with words that the reader selects. It does not tell when a finger has
    * let go of them, so that ends with a key or without the words.
@@ -231,7 +260,12 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     clearTimeout(timer);
     at = Math.min(Math.max(page, 0), count - 1);
     position = at * step;
-    view.scrollTo({ left: position, top: 0, behavior: "instant" });
+    if (shouldUnclip()) {
+      unclip();
+    } else {
+      reclip();
+      view.scrollTo({ left: position, top: 0, behavior: "instant" });
+    }
     // An image on the next page comes before that is turned. The browser waits until it is in view.
     for (const image of box.querySelectorAll<HTMLImageElement>('img[loading="lazy"]')) {
       if (pageOf(image.getBoundingClientRect()) <= at + 1) image.loading = "eager";
@@ -253,6 +287,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     onMove();
   };
   const isMoved = (): boolean => {
+    if (isUnclipped) return false;
     // This is as far as the view goes. It is less when the window has become wider.
     const farthest = view.scrollWidth - view.clientWidth;
     return view.scrollTop > 0 || Math.abs(view.scrollLeft - Math.min(position, farthest)) > 2 * TOLERANCE;
@@ -276,7 +311,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
 
   // The browser moves the text as well: to a word that it has found, or to the one that a screen reader is at. That
   // ends between two pages. It is put right before the browser draws the page, unless the reader selects words.
-  const align = (): void => turnTo(nearest(view.scrollLeft / step, isPulled() ? selected : wanted));
+  const align = (): void => turnTo(nearest(offset() / step, isPulled() ? selected : wanted));
   const alignSoon = (): void => {
     clearTimeout(timer);
     if (!isPressed) timer = setTimeout(align, 100);
@@ -314,6 +349,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   const followSelection = (): void => {
     pinAndroidTouchScroll();
     findSelected();
+    if (shouldUnclip() && !isUnclipped && selected !== undefined) unclip();
     const words = findWords();
     const isKnown = words && known && isSame(words, known); // Safari tells of them again when the focus moves.
     known = words?.cloneRange();
@@ -351,6 +387,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   };
   const refresh = (): void => {
     const wasMoved = isMoved();
+    reclip();
     if (letters !== sizeOfLetters() || size !== sizeOfView()) startAfresh();
     keepTogether();
     if (!wasMoved) return layOut();
@@ -369,19 +406,27 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     title = null;
   };
   const { signal } = stop;
+  const restoreScroll = (): void => {
+    if (!isUnclipped) return;
+    reclip();
+    view.scrollTo({ left: position, top: 0, behavior: "instant" });
+  };
   const press = ({ pointerType, button }: PointerEvent): void => {
     isTouch = pointerType === "touch";
     isPressed = !isTouch && button === 0;
+    if (!isTouch) restoreScroll();
     findSelected();
   };
   const release = (): void => {
     if (isPressed && isMoved()) align();
     isPressed = false;
+    if (shouldUnclip() && !isUnclipped) unclip();
     findSelected();
   };
   const followKey = (): void => {
     if (!isTouch) return;
     isTouch = false;
+    restoreScroll();
     findSelected();
   };
   window.addEventListener("pointerdown", press, { capture: true, signal });
@@ -453,11 +498,20 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
       stop.abort();
       clearTimeout(timer);
       sizes.disconnect();
+      reclip();
       end.remove();
       view.style.removeProperty("scroll-padding-inline");
       view.scrollTo({ left: 0, top: 0, behavior: "instant" });
     },
   };
+}
+
+/** Whether the browser is WebKit on iOS or iPadOS, where overflow clipping suppresses selection handles in split columns. */
+function isIosWebKit(): boolean {
+  return (
+    /\b(?:iPhone|iPad|iPod)\b/i.test(navigator.userAgent) ||
+    (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+  );
 }
 
 /** The line at a place, or the first one of an element. */
