@@ -26,6 +26,9 @@ Options:
   --check-rss          Validate /index.xml and /<section>/index.xml when present (default)
   --require-rss        Require these feeds where there are articles, and only articles in them
   --no-rss             Skip RSS XML feed checks
+  --check-atom         Validate /atom.xml and /<section>/atom.xml when present (default)
+  --require-atom       Require these Atom feeds where there are articles, and only articles in them
+  --no-atom            Skip Atom XML feed checks
   --require-404        Require /404.html to exist and pass HTML/link/recovery checks
   --require-alt        Require text in the alt of every image that screen readers do not skip
   --ignore-css <regex> Skip !important check for local CSS paths matching regex
@@ -53,6 +56,9 @@ export function readOptions(argv: string[]): CommandOptions | undefined {
       "check-rss": { type: "boolean" },
       "require-rss": { type: "boolean" },
       "no-rss": { type: "boolean" },
+      "check-atom": { type: "boolean" },
+      "require-atom": { type: "boolean" },
+      "no-atom": { type: "boolean" },
       "require-404": { type: "boolean" },
       "require-alt": { type: "boolean" },
       "ignore-css": { type: "string" },
@@ -68,6 +74,7 @@ export function readOptions(argv: string[]): CommandOptions | undefined {
   const ignoreCss = values["ignore-css"];
   // The one that is given last wins.
   const isWithoutRss = argv.lastIndexOf("--no-rss") > argv.lastIndexOf("--check-rss");
+  const isWithoutAtom = argv.lastIndexOf("--no-atom") > argv.lastIndexOf("--check-atom");
   return {
     folder: folder || "public",
     sections: sectionsIn(values.sections),
@@ -76,6 +83,7 @@ export function readOptions(argv: string[]): CommandOptions | undefined {
     jsonFeed: presenceOf("feed", values["require-feed"], values["no-feed"]),
     feedLimit: feedLimit === undefined ? undefined : wholeNumber("--feed-limit", feedLimit, 0),
     rss: presenceOf("rss", values["require-rss"], isWithoutRss),
+    atom: presenceOf("atom", values["require-atom"], isWithoutAtom),
     require404: values["require-404"] ?? false,
     requireAlt: values["require-alt"] ?? false,
     ignoreCss: ignoreCss ? new RegExp(ignoreCss) : undefined,
@@ -102,7 +110,7 @@ async function check({ folder, ...options }: CommandOptions): Promise<number> {
     console.log(
       `Checked ${result.pages} pages, ${result.articles} articles, ` +
         `${result.searchEntries} search entries, ${result.feedItems} feed items, ` +
-        `${result.rssFeeds} RSS feeds, ${result.opmlFeeds} OPML feeds`,
+        `${result.rssFeeds} RSS feeds, ${result.atomFeeds} Atom feeds, ${result.opmlFeeds} OPML feeds`,
     );
     for (const error of result.errors) console.error(error);
     return result.errors.length ? 1 : 0;

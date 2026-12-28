@@ -2,6 +2,7 @@
 // files that list them. The other files in this folder have one part of this each.
 
 import type { Parser } from "../html.ts";
+import { checkAtomFeeds } from "./atom.ts";
 import { checkCodeLinks } from "./code-links.ts";
 import { checkBlogroll, checkFeedsPage } from "./directories.ts";
 import { checkWorker, readRules } from "./headers.ts";
@@ -37,6 +38,8 @@ export interface Options {
   feedLimit?: number;
   /** With "require", every item in an RSS feed is an article. */
   rss: Presence;
+  /** With "require", every entry in an Atom feed is an article. */
+  atom: Presence;
   require404: boolean;
   /** Whether an image needs a text even when its page marks it as decoration with an empty one. */
   requireAlt: boolean;
@@ -71,6 +74,7 @@ export interface Result {
   searchEntries: number;
   feedItems: number;
   rssFeeds: number;
+  atomFeeds: number;
   opmlFeeds: number;
   errors: string[];
 }
@@ -82,6 +86,7 @@ export function checkSite(files: SiteFiles, options: Options, parser: Parser): R
     searchEntries: 0,
     feedItems: 0,
     rssFeeds: 0,
+    atomFeeds: 0,
     opmlFeeds: 0,
     errors: [],
   };
@@ -125,6 +130,7 @@ export function checkSite(files: SiteFiles, options: Options, parser: Parser): R
     result.searchEntries += checkSearchIndex(language, site);
     result.feedItems += checkJsonFeed(language, site);
     result.rssFeeds += checkRssFeeds(language, site);
+    result.atomFeeds += checkAtomFeeds(language, site);
     const ownFiles = opmlFilesOf(language, site);
     for (const file of ownFiles) opmlFiles.add(file);
     checkFeedsPage(language, ownFiles, site);
@@ -132,7 +138,7 @@ export function checkSite(files: SiteFiles, options: Options, parser: Parser): R
   }
   for (const file of opmlFiles) checkOpml(file, site);
   // Without articles there is nothing that a required file could leave out.
-  const needsArticles = [options.searchIndex, options.jsonFeed, options.rss].includes("require");
+  const needsArticles = [options.searchIndex, options.jsonFeed, options.rss, options.atom].includes("require");
   if (needsArticles && !result.articles) site.report("sitemap.xml", `no articles in ${options.sections.join(", ")}`);
   return { ...result, pages: pages.length, opmlFeeds: opmlFiles.size, errors: [...errors] };
 }

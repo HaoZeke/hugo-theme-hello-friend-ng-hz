@@ -21,11 +21,11 @@ enableMissingTranslationPlaceholders = false
 [permalinks]
   posts = "/posts/:year/:month/:title/"
 
-# JSONFeed, OPML, OpenSearch and LLMsTxt are defined in the theme's own hugo.toml.
+# Atom, JSONFeed, OPML, OpenSearch and LLMsTxt are defined in the theme's own hugo.toml.
 [outputs]
-  home = ["HTML", "RSS", "JSON", "JSONFeed", "OPML", "OpenSearch", "LLMsTxt"]
-  section = ["HTML", "RSS", "JSONFeed"]
-  term = ["HTML", "RSS", "JSONFeed"]
+  home = ["HTML", "RSS", "Atom", "JSON", "JSONFeed", "OPML", "OpenSearch", "LLMsTxt"]
+  section = ["HTML", "RSS", "Atom", "JSONFeed"]
+  term = ["HTML", "RSS", "Atom", "JSONFeed"]
 
 [taxonomies]
   tag      = "tags"
@@ -140,8 +140,9 @@ enableMissingTranslationPlaceholders = false
   #   theme = "auto"
 
   # Optional: Responsive <picture>/WebP srcset pipeline (enabled by default for asset images):
-  # [params.responsiveImages]
-  #   enabled = true
+  [params.responsiveImages]
+    enabled = true
+    lcpFirstImage = true
 
   # Extra site stylesheets or scripts (paths relative to static/)
   customCSS = []
