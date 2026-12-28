@@ -309,6 +309,11 @@ test("the buttons stand below the words, above them, or where the page has room"
   assert.equal(placeFor("0004"), "90px 72px");
   assert.equal(placeFor("0005"), "90px 92px");
   assert.equal(placeFor("0001", "touch"), "90px 112px", "the browser has buttons of its own beside the words");
+  assert.equal(
+    placeFor("0005", "touch"),
+    "90px 58px",
+    "a touch selection near the bottom docks the buttons at the top so they do not cover the words",
+  );
 });
 
 test("the buttons come only for words that the reader has selected himself", async (t) => {
