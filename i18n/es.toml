@@ -2065,3 +2065,86 @@ other = "Notas descargadas como Markdown"
 [readerMarksRemovedCount]
 one = "1 marca eliminada"
 other = "{count} marcas eliminadas"
+
+[readerShelfFilterLabel]
+other = "Filtrar libros"
+
+[readerShelfFilterReading]
+other = "Leyendo"
+
+[readerShelfFilterUnread]
+other = "Sin leer"
+
+[readerShelfFilterAnnotated]
+other = "Anotados"
+
+[readerShelfSortLabel]
+other = "Ordenar"
+
+[readerShelfSortRecent]
+other = "Recientes"
+
+[readerShelfSortLength]
+other = "Duración"
+
+[readerShelfFilterEmpty]
+other = "Ningún libro coincide con este filtro."
+
+[readerShelfSortedBy]
+other = "Libros ordenados por {order}"
+
+[readerShelfShowingCount]
+one = "Mostrando 1 libro"
+other = "Mostrando {count} libros"
+
+[readerBadgeHighlights]
+one = "1 resaltado"
+other = "{count} resaltados"
+
+[readerBadgeNotes]
+one = "1 nota"
+other = "{count} notas"
+
+[readerBadgeBookmarks]
+one = "1 marcador"
+other = "{count} marcadores"
+
+[readerOfflineBadge]
+other = "Guardado sin conexión"
+
+[readerOfflineKeep]
+other = "Guardar sin conexión"
+
+[readerOfflineRemove]
+other = "Quitar sin conexión"
+
+[readerOfflineLoading]
+other = "Cargando libro…"
+
+[readerOfflineSaving]
+other = "Guardando {title} para leer sin conexión…"
+
+[readerOfflineSavingShort]
+other = "Guardando…"
+
+[readerOfflineCachingProgress]
+other = "Guardando {done}/{total}…"
+
+[readerOfflineRemoving]
+other = "Quitando…"
+
+[readerOfflineSaved]
+other = "{title} guardado sin conexión."
+
+[readerOfflineSavedWithImages]
+one = "{title} guardado sin conexión (1 imagen)."
+other = "{title} guardado sin conexión ({count} imágenes)."
+
+[readerOfflineRemoved]
+other = "{title} quitado del almacenamiento sin conexión."
+
+[readerOfflineFailed]
+other = "No se pudo guardar {title} sin conexión."
+
+[readerOfflineRemoveFailed]
+other = "No se pudo quitar {title} del almacenamiento sin conexión."

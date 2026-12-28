@@ -2066,3 +2066,86 @@ other = "Notes downloaded as Markdown"
 [readerMarksRemovedCount]
 one = "1 mark removed"
 other = "{count} marks removed"
+
+[readerShelfFilterLabel]
+other = "Filter books"
+
+[readerShelfFilterReading]
+other = "Reading"
+
+[readerShelfFilterUnread]
+other = "Unread"
+
+[readerShelfFilterAnnotated]
+other = "Annotated"
+
+[readerShelfSortLabel]
+other = "Sort"
+
+[readerShelfSortRecent]
+other = "Recent"
+
+[readerShelfSortLength]
+other = "Length"
+
+[readerShelfFilterEmpty]
+other = "No books match this filter."
+
+[readerShelfSortedBy]
+other = "Books sorted by {order}"
+
+[readerShelfShowingCount]
+one = "Showing 1 book"
+other = "Showing {count} books"
+
+[readerBadgeHighlights]
+one = "1 highlight"
+other = "{count} highlights"
+
+[readerBadgeNotes]
+one = "1 note"
+other = "{count} notes"
+
+[readerBadgeBookmarks]
+one = "1 bookmark"
+other = "{count} bookmarks"
+
+[readerOfflineBadge]
+other = "Saved offline"
+
+[readerOfflineKeep]
+other = "Keep offline"
+
+[readerOfflineRemove]
+other = "Remove offline"
+
+[readerOfflineLoading]
+other = "Loading book…"
+
+[readerOfflineSaving]
+other = "Saving {title} for offline reading…"
+
+[readerOfflineSavingShort]
+other = "Saving…"
+
+[readerOfflineCachingProgress]
+other = "Caching {done}/{total}…"
+
+[readerOfflineRemoving]
+other = "Removing…"
+
+[readerOfflineSaved]
+other = "{title} saved offline."
+
+[readerOfflineSavedWithImages]
+one = "{title} saved offline (1 image)."
+other = "{title} saved offline ({count} images)."
+
+[readerOfflineRemoved]
+other = "{title} removed from offline storage."
+
+[readerOfflineFailed]
+other = "Could not save {title} offline."
+
+[readerOfflineRemoveFailed]
+other = "Could not remove {title} from offline storage."

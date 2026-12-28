@@ -2065,3 +2065,86 @@ other = "नोट्स Markdown के रूप में डाउनलो�
 [readerMarksRemovedCount]
 one = "1 चिह्न हटाया गया"
 other = "{count} चिह्न हटाए गए"
+
+[readerShelfFilterLabel]
+other = "पुस्तकें फ़िल्टर करें"
+
+[readerShelfFilterReading]
+other = "पढ़ रहे हैं"
+
+[readerShelfFilterUnread]
+other = "अपठित"
+
+[readerShelfFilterAnnotated]
+other = "टिप्पणियों सहित"
+
+[readerShelfSortLabel]
+other = "क्रमबद्ध करें"
+
+[readerShelfSortRecent]
+other = "हाल ही में"
+
+[readerShelfSortLength]
+other = "लंबाई"
+
+[readerShelfFilterEmpty]
+other = "इस फ़िल्टर से कोई पुस्तक मेल नहीं खाती।"
+
+[readerShelfSortedBy]
+other = "पुस्तकें {order} के अनुसार क्रमबद्ध"
+
+[readerShelfShowingCount]
+one = "1 पुस्तक दिखाई जा रही है"
+other = "{count} पुस्तकें दिखाई जा रही हैं"
+
+[readerBadgeHighlights]
+one = "1 हाइलाइट"
+other = "{count} हाइलाइट"
+
+[readerBadgeNotes]
+one = "1 नोट"
+other = "{count} नोट्स"
+
+[readerBadgeBookmarks]
+one = "1 बुकमार्क"
+other = "{count} बुकमार्क"
+
+[readerOfflineBadge]
+other = "ऑफ़लाइन सहेजा गया"
+
+[readerOfflineKeep]
+other = "ऑफ़लाइन सहेजें"
+
+[readerOfflineRemove]
+other = "ऑफ़लाइन से हटाएँ"
+
+[readerOfflineLoading]
+other = "पुस्तक लोड हो रही है…"
+
+[readerOfflineSaving]
+other = "{title} को ऑफ़लाइन पढ़ने के लिए सहेजा जा रहा है…"
+
+[readerOfflineSavingShort]
+other = "सहेजा जा रहा है…"
+
+[readerOfflineCachingProgress]
+other = "सहेजा जा रहा है {done}/{total}…"
+
+[readerOfflineRemoving]
+other = "हटाया जा रहा है…"
+
+[readerOfflineSaved]
+other = "{title} ऑफ़लाइन सहेजा गया।"
+
+[readerOfflineSavedWithImages]
+one = "{title} ऑफ़लाइन सहेजा गया (1 चित्र)।"
+other = "{title} ऑफ़लाइन सहेजा गया ({count} चित्र)।"
+
+[readerOfflineRemoved]
+other = "{title} को ऑफ़लाइन संग्रहण से हटा दिया गया।"
+
+[readerOfflineFailed]
+other = "{title} को ऑफ़लाइन सहेजा नहीं जा सका।"
+
+[readerOfflineRemoveFailed]
+other = "{title} को ऑफ़लाइन संग्रहण से हटाया नहीं जा सका।"

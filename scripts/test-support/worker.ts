@@ -140,7 +140,7 @@ export interface TestWorker {
   install(): Promise<void>;
   activate(): Promise<void>;
   /** Tells the worker about a page that somebody has opened, and waits until it is stored. */
-  tell(visit: Partial<Visit>): Promise<void>;
+  tell(visit: Partial<Visit>, ports?: readonly MessagePort[]): Promise<void>;
   /** Asks for a page. Undefined when the worker leaves the request to the browser. */
   open(path: string, asked?: Asked): Promise<string> | undefined;
   /** Asks for a file that a page needs. */
@@ -193,11 +193,11 @@ export async function startWorker(t: TestContext, script = "service-worker.ts"):
     calls,
     install: () => send("install"),
     activate: () => send("activate"),
-    tell: ({ address = "/", ...visit }) => {
+    tell: ({ address = "/", ...visit }, ports) => {
       const data: Visit = { language: "en", files: [], isNew: true, maxPages: 60, ...visit, address: ORIGIN + address };
       data.files = data.files.map((file) => new URL(file, ORIGIN).href);
       if (data.listPage) data.listPage = new URL(data.listPage, ORIGIN).href;
-      return send("message", { data });
+      return send("message", ports ? { data, ports } : { data });
     },
     open: (path, asked = {}) => ask(path, { mode: "navigate", destination: "document", ...asked }),
     load: (path, destination, asked = {}) => ask(path, { mode: "no-cors", destination, ...asked }),

@@ -2065,3 +2065,86 @@ other = "Note scaricate come Markdown"
 [readerMarksRemovedCount]
 one = "1 segno rimosso"
 other = "{count} segni rimossi"
+
+[readerShelfFilterLabel]
+other = "Filtra i libri"
+
+[readerShelfFilterReading]
+other = "In lettura"
+
+[readerShelfFilterUnread]
+other = "Non letti"
+
+[readerShelfFilterAnnotated]
+other = "Annotati"
+
+[readerShelfSortLabel]
+other = "Ordina"
+
+[readerShelfSortRecent]
+other = "Recenti"
+
+[readerShelfSortLength]
+other = "Lunghezza"
+
+[readerShelfFilterEmpty]
+other = "Nessun libro corrisponde a questo filtro."
+
+[readerShelfSortedBy]
+other = "Libri ordinati per {order}"
+
+[readerShelfShowingCount]
+one = "1 libro mostrato"
+other = "{count} libri mostrati"
+
+[readerBadgeHighlights]
+one = "1 evidenziazione"
+other = "{count} evidenziazioni"
+
+[readerBadgeNotes]
+one = "1 nota"
+other = "{count} note"
+
+[readerBadgeBookmarks]
+one = "1 segnalibro"
+other = "{count} segnalibri"
+
+[readerOfflineBadge]
+other = "Salvato offline"
+
+[readerOfflineKeep]
+other = "Salva offline"
+
+[readerOfflineRemove]
+other = "Rimuovi offline"
+
+[readerOfflineLoading]
+other = "Caricamento del libro…"
+
+[readerOfflineSaving]
+other = "Salvataggio di {title} per la lettura offline…"
+
+[readerOfflineSavingShort]
+other = "Salvataggio…"
+
+[readerOfflineCachingProgress]
+other = "Salvataggio {done}/{total}…"
+
+[readerOfflineRemoving]
+other = "Rimozione…"
+
+[readerOfflineSaved]
+other = "{title} salvato offline."
+
+[readerOfflineSavedWithImages]
+one = "{title} salvato offline (1 immagine)."
+other = "{title} salvato offline ({count} immagini)."
+
+[readerOfflineRemoved]
+other = "{title} rimosso dall'archivio offline."
+
+[readerOfflineFailed]
+other = "Impossibile salvare {title} offline."
+
+[readerOfflineRemoveFailed]
+other = "Impossibile rimuovere {title} dall'archivio offline."

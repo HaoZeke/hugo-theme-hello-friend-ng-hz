@@ -10,9 +10,11 @@ import { addPopovers } from "./popover.ts";
 
 const SITE = "https://example.com";
 
-const book = (name: string, title: string): string =>
-  `<li data-reader-book="${name}" data-title="${title}" data-epub="/epub/series-${name}.epub" data-posts="/series/${name}/">
+const book = (name: string, title: string, minutes = 10): string =>
+  `<li data-reader-book="${name}" data-title="${title}" data-epub="/epub/series-${name}.epub" data-posts="/series/${name}/" data-minutes="${minutes}">
     <a href="?book=${name}">${title}</a> <span data-reader-progress hidden></span>
+    <ul data-reader-badges hidden></ul>
+    <button type="button" data-reader-offline-book hidden>Keep offline</button>
   </li>`;
 
 /** The parts of layouts/_default/reader.html and of its partials that the scripts work with. */
@@ -35,7 +37,22 @@ export const READER_PAGE = `
       <p role="status" data-reader-shelf-count></p>
       <ol role="list" data-reader-shelf-results hidden></ol>
     </section>
-    <ul>${book("physics", "Physics")}${book("music", "Music")}${book("art", "Art")}</ul>
+    <div data-reader-shelf-controls hidden>
+      <div role="group" aria-label="Filter books">
+        <button type="button" data-reader-shelf-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-reader-shelf-filter="reading" aria-pressed="false">Reading</button>
+        <button type="button" data-reader-shelf-filter="unread" aria-pressed="false">Unread</button>
+        <button type="button" data-reader-shelf-filter="annotated" aria-pressed="false">Annotated</button>
+      </div>
+      <select data-reader-shelf-sort>
+        <option value="recent">Recent</option>
+        <option value="alpha">Title (A–Z)</option>
+        <option value="length">Length</option>
+      </select>
+    </div>
+    <p role="status" data-reader-shelf-filter-empty hidden></p>
+    <p role="status" data-reader-shelf-status></p>
+    <ul>${book("physics", "Physics", 30)}${book("music", "Music", 12)}${book("art", "Art", 45)}</ul>
   </div>
   <div data-reader data-state="loading" data-site-origin="${SITE}/">
     <div data-reader-bar>

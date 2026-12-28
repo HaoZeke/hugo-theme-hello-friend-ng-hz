@@ -296,6 +296,28 @@ function covers(one: PlacedMark, other: PlacedMark): boolean {
   return isSameKind && isAround && isSameColor && one.mark.note.includes(other.mark.note.trim());
 }
 
+export interface MarkCounts {
+  highlights: number;
+  notes: number;
+  bookmarks: number;
+  total: number;
+}
+
+/** Counts the stored highlights, notes, and bookmarks of a book without opening it. */
+export function readMarkCounts(book: string): MarkCounts {
+  const kept = readRecord(PREFIX + book);
+  let highlights = 0;
+  let notes = 0;
+  let bookmarks = 0;
+  for (const raw of records(kept.marks)) {
+    const mark = asMark(raw);
+    if (mark.kind === "page") bookmarks += 1;
+    else highlights += 1;
+    if (mark.note.trim() !== "") notes += 1;
+  }
+  return { highlights, notes, bookmarks, total: highlights + bookmarks };
+}
+
 export function asMark({ at, id, changed, kind, chapter, offset, words, note, color }: Record<string, unknown>): Mark {
   const keptColor = normalizeColor(color);
   return {

@@ -363,6 +363,7 @@ const ALLOWED_SAME_AS_ENGLISH: Readonly<Record<string, ReadonlySet<string>>> = {
     "readerTabFigures",
     "readerTabCode",
     "readerFigureFallback",
+    "readerBadgeNotes",
   ]),
   hi: new Set(["codeFoldLabel", "listTotalOrdered", "listTotal"]),
   it: new Set([
