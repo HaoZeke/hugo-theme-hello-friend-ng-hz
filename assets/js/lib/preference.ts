@@ -19,6 +19,9 @@ export function savePreference(name: string, value: string): boolean {
   try {
     localStorage.setItem(name, value);
     unsaved.delete(name);
+    if (typeof window !== "undefined" && /^hf-(marks|cards|book):/.test(name)) {
+      window.dispatchEvent(new Event("hf-reading-change"));
+    }
     return true;
   } catch {
     unsaved.set(name, value);

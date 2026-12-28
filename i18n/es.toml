@@ -1830,3 +1830,102 @@ other = "Coincidencia {current} de {total}"
 
 [readerSearchFirstListed]
 other = "{message}, se muestran las primeras {limit}"
+
+[readerSyncHeading]
+other = "Sincronizar dispositivos"
+
+[readerSyncOn]
+other = "Conectado"
+
+[readerSyncAbout]
+other = "Sincroniza la posición de lectura, los resaltados, las notas y las tarjetas. El navegador cifra los datos antes de enviarlos a este sitio."
+
+[readerSyncPrivacy]
+other = "Quien tenga el código o el enlace podrá leer, cambiar o borrar esta copia. Guarda un archivo de notas como respaldo."
+
+[readerSyncStart]
+other = "Empezar en este dispositivo"
+
+[readerSyncEnter]
+other = "Código o enlace de otro dispositivo"
+
+[readerSyncJoin]
+other = "Conectar y combinar mis notas"
+
+[readerSyncReveal]
+other = "Mostrar código de conexión"
+
+[readerSyncNow]
+other = "Sincronizar ahora"
+
+[readerSyncScan]
+other = "En el otro dispositivo, escanea el QR o introduce el código en la biblioteca."
+
+[readerSyncCode]
+other = "Código de conexión"
+
+[readerSyncLink]
+other = "Enlace privado"
+
+[readerSyncCopy]
+other = "Copiar enlace"
+
+[readerSyncLeave]
+other = "Desconectar este dispositivo"
+
+[readerSyncForget]
+other = "Borrar la copia del servidor"
+
+[readerSyncConfirm]
+other = "¿Dejar de sincronizar todos los dispositivos? Las notas locales se conservarán."
+
+[readerSyncRemove]
+other = "Borrar y desconectar todos"
+
+[readerSyncCancel]
+other = "Cancelar"
+
+[readerSyncNote]
+other = "Resalta un pasaje o añade una nota. Puedes sincronizarlos desde la biblioteca."
+
+[readerSyncOk]
+other = "Al día"
+
+[readerSyncWaiting]
+other = "Sincronizando"
+
+[readerSyncLeft]
+other = "Dispositivo desconectado. Conservas tus notas locales."
+
+[readerSyncRemoved]
+other = "Copia del servidor eliminada. Se conservan las notas locales."
+
+[readerSyncBad]
+other = "Comprueba el código en el otro dispositivo."
+
+[readerSyncGone]
+other = "La copia del servidor ya no existe. Desconecta para empezar de nuevo."
+
+[readerSyncRetry]
+other = "Otro dispositivo hizo cambios. Vuelve a sincronizar."
+
+[readerSyncFull]
+other = "Demasiados datos. Guarda tus notas en un archivo."
+
+[readerSyncUnavailable]
+other = "El navegador no puede guardar la conexión. Puedes exportar tus notas."
+
+[readerSyncOffline]
+other = "No se pudo sincronizar. Mantén la pestaña abierta y vuelve a intentarlo."
+
+[readerSyncCopied]
+other = "Enlace privado copiado"
+
+[readerSyncSelect]
+other = "Copia el enlace seleccionado."
+
+[readerSyncExpiry]
+other = "La copia del servidor caduca tras 180 días sin actividad. Tus notas quedan en tus dispositivos."
+
+[readerSyncFile]
+other = "El archivo guarda tu posición, marcas, notas y tarjetas con sus fechas de repaso. Ábrelo en el mismo libro en otro dispositivo."

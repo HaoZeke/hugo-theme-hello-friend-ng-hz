@@ -1,0 +1,74 @@
+// Only the bookshelf shows the pairing controls. Use the same type and controls as its book search.
+.reader-pair {
+  margin-block: 1rem;
+  padding-block: 0.3rem;
+  border-block: 1px solid var(--border-control);
+  overflow-wrap: anywhere;
+  font: 1rem/1.5 var(--font-sans);
+
+  // Keep the inner controls out of keyboard navigation while only the summary is shown.
+  &:not([open]) > :not(summary),
+  [hidden] { display: none; }
+
+  :is(button, summary, input) { scroll-margin-block: 0.65rem; }
+
+  summary {
+    min-block-size: max(44px, var(--touch-target));
+    padding: 0.6rem 0.15rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  small {
+    margin-inline-start: 0.6rem;
+    font-weight: 400;
+  }
+  label {
+    display: block;
+    margin-block: 1rem 0.35rem;
+  }
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-block-end: 1rem;
+  }
+  button, input {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    min-block-size: max(44px, var(--touch-target));
+    padding: 0.55rem 0.75rem;
+    color: var(--fg);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-sm);
+    font: inherit;
+    line-height: 1.35;
+  }
+  input {
+    box-sizing: border-box;
+    inline-size: 100%;
+    flex: 1 1 16rem;
+    background: var(--bg);
+  }
+  button {
+    font-weight: 600;
+    cursor: pointer;
+    white-space: normal;
+  }
+  button:disabled { cursor: wait; }
+  :is(button, summary, input):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+  canvas {
+    display: block;
+    max-inline-size: 100%;
+    block-size: auto;
+    image-rendering: pixelated;
+    forced-color-adjust: none;
+  }
+  [role="status"] {
+    min-block-size: 1.5rem;
+    margin-block: 0.75rem;
+  }
+}

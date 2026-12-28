@@ -1,4 +1,4 @@
-// Takes the notes on a book to another device or program. No server has them, so they go there in a file.
+// Takes the notes on a book to another device or program. The file works without a connection.
 
 import { revealIn } from "../dom.ts";
 import { download } from "../download.ts";

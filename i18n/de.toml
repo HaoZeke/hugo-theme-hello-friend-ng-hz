@@ -1830,3 +1830,102 @@ other = "Treffer {current} von {total}"
 
 [readerSearchFirstListed]
 other = "{message}, die ersten {limit} sind aufgeführt"
+
+[readerSyncHeading]
+other = "Geräte synchronisieren"
+
+[readerSyncOn]
+other = "Verbunden"
+
+[readerSyncAbout]
+other = "Lesestelle, Markierungen, Notizen und Lernkarten auf allen Geräten abgleichen. Der Browser verschlüsselt die Daten vor dem Senden an diese Website."
+
+[readerSyncPrivacy]
+other = "Mit dem Code oder Link kann jeder diese Kopie lesen, ändern oder löschen. Speichern Sie Ihre Notizen auch als Datei."
+
+[readerSyncStart]
+other = "Auf diesem Gerät beginnen"
+
+[readerSyncEnter]
+other = "Code oder Link von einem anderen Gerät"
+
+[readerSyncJoin]
+other = "Verbinden und Notizen zusammenführen"
+
+[readerSyncReveal]
+other = "Kopplungscode anzeigen"
+
+[readerSyncNow]
+other = "Jetzt synchronisieren"
+
+[readerSyncScan]
+other = "Scannen Sie den QR-Code mit dem anderen Gerät oder geben Sie den Code dort im Bücherregal ein."
+
+[readerSyncCode]
+other = "Kopplungscode"
+
+[readerSyncLink]
+other = "Privater Link"
+
+[readerSyncCopy]
+other = "Link kopieren"
+
+[readerSyncLeave]
+other = "Dieses Gerät trennen"
+
+[readerSyncForget]
+other = "Kopie auf dem Server entfernen"
+
+[readerSyncConfirm]
+other = "Alle Geräte trennen? Lokale Notizen bleiben auf jedem Gerät."
+
+[readerSyncRemove]
+other = "Entfernen und alle trennen"
+
+[readerSyncCancel]
+other = "Abbrechen"
+
+[readerSyncNote]
+other = "Markieren Sie eine Stelle oder schreiben Sie eine Notiz. Im Bücherregal können Sie beides synchronisieren."
+
+[readerSyncOk]
+other = "Auf dem neuesten Stand"
+
+[readerSyncWaiting]
+other = "Abgleich läuft"
+
+[readerSyncLeft]
+other = "Getrennt. Ihre lokalen Notizen bleiben hier."
+
+[readerSyncRemoved]
+other = "Serverkopie entfernt. Lokale Notizen bleiben erhalten."
+
+[readerSyncBad]
+other = "Prüfen Sie den Code auf dem anderen Gerät."
+
+[readerSyncGone]
+other = "Die Serverkopie fehlt. Zum Neubeginn das Gerät trennen."
+
+[readerSyncRetry]
+other = "Ein anderes Gerät hat Daten geändert. Erneut synchronisieren."
+
+[readerSyncFull]
+other = "Zu viele Daten. Speichern Sie Ihre Notizen als Datei."
+
+[readerSyncUnavailable]
+other = "Der Browser kann die Kopplung nicht speichern. Sie können Ihre Notizen exportieren."
+
+[readerSyncOffline]
+other = "Abgleich fehlgeschlagen. Lassen Sie den Tab offen und versuchen Sie es erneut."
+
+[readerSyncCopied]
+other = "Privater Link kopiert"
+
+[readerSyncSelect]
+other = "Kopieren Sie den markierten Link."
+
+[readerSyncExpiry]
+other = "Nach 180 Tagen ohne Nutzung verfällt die Kopie auf dem Server. Ihre Notizen bleiben auf den Geräten."
+
+[readerSyncFile]
+other = "Eine Datei speichert Lesestelle, Markierungen, Notizen und Karten mit Lerndaten. Öffnen Sie die Datei im selben Buch auf einem anderen Gerät."

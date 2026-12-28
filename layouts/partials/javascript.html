@@ -321,6 +321,10 @@
 {{- end -}}
 
 {{- if eq .Layout "reader" -}}
+  {{- if site.Params.readerSync -}}
+    {{- $syncJS := resources.Get "js/reader-sync.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $syncJS.RelPermalink }}" integrity="{{ $syncJS.Data.Integrity }}"></script>
+  {{- end -}}
   {{- with resources.Get "js/reader.ts" -}}
     {{- $readerJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $readerJS.RelPermalink }}" integrity="{{ $readerJS.Data.Integrity }}"></script>

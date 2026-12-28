@@ -235,7 +235,7 @@ function covers(one: PlacedMark, other: PlacedMark): boolean {
   return isSameKind && isAround && isSameColor && one.mark.note.includes(other.mark.note.trim());
 }
 
-function asMark({ at, id, changed, kind, chapter, offset, words, note, color }: Record<string, unknown>): Mark {
+export function asMark({ at, id, changed, kind, chapter, offset, words, note, color }: Record<string, unknown>): Mark {
   const keptColor = normalizeColor(color);
   return {
     at: Number(at) || 0,
