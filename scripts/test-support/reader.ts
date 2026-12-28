@@ -53,6 +53,7 @@ export const READER_PAGE = `
     <div class="reader__body">
       <aside id="reader-contents" tabindex="-1" data-reader-contents hidden>
         <button data-reader-close>Close the contents</button>
+        <div role="tablist" aria-label="Contents views" data-reader-contents-tabs hidden></div>
         <div data-reader-entries></div>
       </aside>
       <aside id="reader-search" tabindex="-1" data-reader-search hidden>

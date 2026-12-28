@@ -2019,3 +2019,30 @@ other = "De vuelta en {chapter}, página {page}"
 
 [readerJumpBackDismissed]
 other = "Volver atrás descartado"
+
+[readerContentsViews]
+other = "Vistas del contenido"
+
+[readerTabFigures]
+other = "Figuras"
+
+[readerTabTables]
+other = "Tablas"
+
+[readerTabCode]
+other = "Código"
+
+[readerTabEquations]
+other = "Ecuaciones"
+
+[readerFigureFallback]
+other = "Figura {number}"
+
+[readerTableFallback]
+other = "Tabla {number}"
+
+[readerCodeFallback]
+other = "Código {number}"
+
+[readerEquationFallback]
+other = "Ecuación {number}"

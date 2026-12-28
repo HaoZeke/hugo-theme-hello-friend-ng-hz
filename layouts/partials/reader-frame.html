@@ -32,6 +32,7 @@
         <h2 id="reader-contents-title">{{ i18n "readerContents" | default "Contents" }}</h2>
         <button type="button" class="reader__close" data-reader-close aria-label="{{ i18n "readerCloseContents" | default "Close the contents" }}">&times;</button>
       </div>
+      <div class="reader__tabs" role="tablist" aria-label="{{ i18n "readerContentsViews" | default "Contents views" }}" data-reader-contents-tabs hidden></div>
       <div class="reader__entries" data-reader-entries></div>
     </aside>
 

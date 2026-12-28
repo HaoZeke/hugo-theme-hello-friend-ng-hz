@@ -2019,3 +2019,30 @@ other = "{chapter}, पृष्ठ {page} पर लौट आए"
 
 [readerJumpBackDismissed]
 other = "वापसी बटन बंद किया गया"
+
+[readerContentsViews]
+other = "विषय-सूची के दृश्य"
+
+[readerTabFigures]
+other = "चित्र"
+
+[readerTabTables]
+other = "तालिकाएँ"
+
+[readerTabCode]
+other = "कोड"
+
+[readerTabEquations]
+other = "समीकरण"
+
+[readerFigureFallback]
+other = "चित्र {number}"
+
+[readerTableFallback]
+other = "तालिका {number}"
+
+[readerCodeFallback]
+other = "कोड {number}"
+
+[readerEquationFallback]
+other = "समीकरण {number}"

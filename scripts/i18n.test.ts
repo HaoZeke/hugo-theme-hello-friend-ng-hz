@@ -307,6 +307,7 @@ const ALLOWED_SAME_AS_ENGLISH: Readonly<Record<string, ReadonlySet<string>>> = {
     "listTotal",
     "readerShelfSearchSummaryMatches",
     "readerColumnsAuto",
+    "readerTabCode",
   ]),
   es: new Set([
     "readingTimeShort",
@@ -359,6 +360,9 @@ const ALLOWED_SAME_AS_ENGLISH: Readonly<Record<string, ReadonlySet<string>>> = {
     "readerDurationHours",
     "readerDurationHoursMinutes",
     "readerIntervalMinutes",
+    "readerTabFigures",
+    "readerTabCode",
+    "readerFigureFallback",
   ]),
   hi: new Set(["codeFoldLabel", "listTotalOrdered", "listTotal"]),
   it: new Set([

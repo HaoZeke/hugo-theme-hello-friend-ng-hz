@@ -2019,3 +2019,30 @@ other = "Revenu à {chapter}, page {page}"
 
 [readerJumpBackDismissed]
 other = "Retour masqué"
+
+[readerContentsViews]
+other = "Vues du sommaire"
+
+[readerTabFigures]
+other = "Figures"
+
+[readerTabTables]
+other = "Tableaux"
+
+[readerTabCode]
+other = "Code"
+
+[readerTabEquations]
+other = "Équations"
+
+[readerFigureFallback]
+other = "Figure {number}"
+
+[readerTableFallback]
+other = "Tableau {number}"
+
+[readerCodeFallback]
+other = "Extrait {number}"
+
+[readerEquationFallback]
+other = "Équation {number}"

@@ -2019,3 +2019,30 @@ other = "Retornou para {chapter}, página {page}"
 
 [readerJumpBackDismissed]
 other = "Voltar dispensado"
+
+[readerContentsViews]
+other = "Modos do sumário"
+
+[readerTabFigures]
+other = "Figuras"
+
+[readerTabTables]
+other = "Tabelas"
+
+[readerTabCode]
+other = "Código"
+
+[readerTabEquations]
+other = "Equações"
+
+[readerFigureFallback]
+other = "Figura {number}"
+
+[readerTableFallback]
+other = "Tabela {number}"
+
+[readerCodeFallback]
+other = "Trecho {number}"
+
+[readerEquationFallback]
+other = "Equação {number}"

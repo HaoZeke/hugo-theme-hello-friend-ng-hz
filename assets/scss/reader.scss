@@ -839,13 +839,69 @@ $highlight-colors: (
   }
 
   // The title of a chapter covers the start of the list, also when it has two lines.
-  .reader__matches {
+  .reader__matches,
+  .reader__entries:has(.reader__tabpanel:not([hidden]) .reader__assets) {
     scroll-padding-block-start: 3.5rem;
+  }
+
+  .reader__tabs {
+    flex: none;
+    flex-wrap: wrap;
+    gap: 0.2rem;
+    padding: 0.2rem 0.5rem 0.35rem;
+    border-block-end: 1px solid var(--border);
+
+    &:not([hidden]) {
+      display: flex;
+    }
+
+    [role="tab"] {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2em;
+      min-block-size: 2.2rem;
+      margin: 0;
+      padding: 0.25rem 0.5rem;
+      color: var(--fg);
+      background: transparent;
+      border: 1px solid transparent;
+      border-block-end: 2px solid transparent;
+      border-radius: var(--radius-sm);
+      font: 500 0.85rem/1.25 var(--font-sans);
+      cursor: pointer;
+
+      &:hover {
+        background: var(--highlight);
+      }
+
+      &[aria-selected="true"] {
+        color: var(--link);
+        background: var(--highlight);
+        border-block-end-color: var(--link);
+        font-weight: 600;
+      }
+
+      @media (pointer: coarse) {
+        min-block-size: var(--touch-target);
+      }
+    }
+  }
+
+  .reader__tab-count {
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
   }
 
   // The ring is inside of an entry. Around it, the entry beside it, the title above it or the edge of the panel would
   // cover some of it.
-  :is(.reader__contents a, .reader__matches button, .reader__transfer summary, .reader__menu > *):focus-visible {
+  :is(
+    .reader__contents a,
+    .reader__matches button,
+    .reader__assets button,
+    .reader__tabs [role="tab"],
+    .reader__transfer summary,
+    .reader__menu > *
+  ):focus-visible {
     outline-offset: -2px;
   }
 
@@ -879,7 +935,8 @@ $highlight-colors: (
     }
   }
 
-  .reader__entries > .reader__contents > li > a {
+  .reader__entries > .reader__contents > li > a,
+  .reader__entries > .reader__tabpanel > .reader__contents > li > a {
     font-weight: 600;
   }
 
@@ -916,7 +973,8 @@ $highlight-colors: (
     font-weight: 600;
   }
 
-  .reader__match {
+  .reader__match,
+  .reader__asset {
     display: block;
     inline-size: 100%;
     margin: 0;
@@ -2361,10 +2419,6 @@ $highlight-colors: (
         padding-block: max($over-page, clamp(0.75rem, 4dvh, 2.25rem)) clamp(0.5rem, 3dvh, 1.5rem);
       }
 
-      &:has(.reader__jump-back:not([hidden])) .reader__stage {
-        padding-block-end: calc(var(--touch-target) + 0.85rem);
-      }
-
       .reader__jump-back {
         position: absolute;
         inset-block-end: 0.35rem;
@@ -2934,6 +2988,7 @@ $highlight-colors: (
 
     .reader__tool,
     .reader__close,
+    .reader__tabs [role="tab"],
     .reader__jump-back,
     .reader__mark-card,
     .reader__marker button,
@@ -2945,13 +3000,17 @@ $highlight-colors: (
       border-color: ButtonBorder;
     }
 
+    .reader__tabs [role="tab"][aria-selected="true"] {
+      @include highlighted;
+    }
+
     .reader__tool[aria-disabled="true"] {
       color: GrayText;
       border-color: GrayText;
     }
 
     // The ring of the focus has no gaps.
-    :is(.reader__contents a, .reader__match)[aria-current]:not(:focus-visible) {
+    :is(.reader__contents a, .reader__match, .reader__asset)[aria-current]:not(:focus-visible) {
       outline: 2px dashed Highlight;
       outline-offset: -2px;
     }

@@ -416,6 +416,82 @@ test("the contents lead to every chapter and heading, and mark where the reader 
   contents.open(light);
   contents.follow(light.text.text.indexOf("bright"));
   assert.deepEqual(marked(), [4], "the heading with the same ID in this chapter");
+  assert.equal(find("[data-reader-contents-tabs]").hidden, true, "books without assets keep the tab strip hidden");
+});
+
+test("contents tabs list figures, tables, code, and display equations with keyboard navigation", (t) => {
+  openPage(t, READER_PAGE);
+  const first = document.createElement("article");
+  first.innerHTML = `
+    <h1>Mechanics</h1>
+    <figure><img alt="Falling apple" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><figcaption>Free-fall trajectory</figcaption></figure>
+    <figure><img alt="Spring diagram" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></figure>
+    <p class="table-caption">Constants</p>
+    <div class="table-scroll"><table><thead><tr><th>Symbol</th><th>Value</th></tr></thead><tbody><tr><td>g</td><td>9.81</td></tr></tbody></table></div>
+    <p>Inline <span class="reader-tex" data-tex="\\(F = ma\\)">\\(F = ma\\)</span> stays out of equations.</p>
+    <p><span class="reader-tex" data-tex="\\[E = mc^2 \\tag{1}\\]">\\[E = mc^2 \\tag{1}\\]</span></p>
+  `;
+  const second = document.createElement("article");
+  second.innerHTML = `
+    <h1>Numerics</h1>
+    <div class="code-block" data-lang="python"><div class="code-block__header"><span class="code-block__title">integrate.py</span> <span class="code-block__lang">python</span></div><div class="highlight"><pre><code>def step(x): return x</code></pre></div></div>
+    <div class="code-block" data-lang="rust"><div class="code-block__header"><span class="code-block__lang">rust</span></div><div class="highlight"><pre><code><span class="ln">1</span>fn main() {}</code></pre></div></div>
+  `;
+  const book: Book = {
+    title: "Physics",
+    authors: [],
+    identifier: "",
+    chapters: [
+      { name: "mechanics", file: "OEBPS/mechanics.xhtml", title: "Mechanics", content: first },
+      { name: "numerics", file: "OEBPS/numerics.xhtml", title: "Numerics", content: second },
+    ],
+    contents: [
+      { title: "Mechanics", chapter: 0, id: "", entries: [] },
+      { title: "Numerics", chapter: 1, id: "", entries: [] },
+    ],
+    text: new Blob(),
+  };
+  const panel = find("#reader-contents");
+  const jumps: [number, string][] = [];
+  mountContents(panel, "physics", book, (chapter, target) => jumps.push([chapter, target]));
+
+  const tabsBar = find("[data-reader-contents-tabs]");
+  assert.equal(tabsBar.hidden, false);
+  const tabs = [...tabsBar.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+  assert.deepEqual(
+    tabs.map((tab) => tab.textContent),
+    ["Contents", "Figures (2)", "Tables (1)", "Code (2)", "Equations (1)"],
+  );
+  assert.equal(tabs[0]?.getAttribute("aria-selected"), "true");
+  assert.equal(tabs[0]?.tabIndex, 0);
+  assert.equal(tabs[1]?.tabIndex, -1);
+
+  // Roving keyboard navigation across tabs.
+  tabs[0]?.focus();
+  press(tabs[0]!, "ArrowRight");
+  assert.equal(document.activeElement, tabs[1]);
+  assert.equal(tabs[1]?.getAttribute("aria-selected"), "true");
+  assert.equal(find("#reader-contents-panel-toc").hidden, true);
+  assert.equal(find("#reader-contents-panel-figures").hidden, false);
+  assert.deepEqual(textsOf("#reader-contents-panel-figures .reader__match"), ["Free-fall trajectory", "Spring diagram"]);
+
+  press(tabs[1]!, "End");
+  assert.equal(document.activeElement, tabs[4]);
+  assert.deepEqual(textsOf("#reader-contents-panel-equations .reader__match"), ["(1) E = mc^2"]);
+
+  press(tabs[4]!, "ArrowLeft");
+  assert.equal(document.activeElement, tabs[3]);
+  assert.deepEqual(textsOf("#reader-contents-panel-code .reader__match"), ["integrate.py", "rust: fn main() {}"]);
+
+  const codeBtn = find<HTMLButtonElement>('#reader-contents-panel-code [data-reader-asset-target="code-1"]');
+  click(codeBtn);
+  assert.deepEqual(jumps, [[1, "code-1"]]);
+  assert.equal(codeBtn.getAttribute("aria-current"), "true");
+  assert.equal(second.querySelector('[data-reader-target="code-1"]')?.classList.contains("code-block"), true);
+
+  press(tabs[3]!, "Home");
+  assert.equal(document.activeElement, tabs[0]);
+  assert.equal(find("#reader-contents-panel-toc").hidden, false);
 });
 
 function openPanels(t: TestContext) {

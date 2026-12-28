@@ -24,8 +24,8 @@ export interface OpenChapter {
   end: HTMLElement;
 }
 
-/** Where to go in a chapter: a place in its text, one of its ends, an element, or where the reader has been. */
-export type Goal = Target | { id: string } | Progress;
+/** Where to go in a chapter: a place in its text, one of its ends, an element, a tagged asset, or where the reader has been. */
+export type Goal = Target | { id: string } | { target: string } | Progress;
 
 export interface Stage {
   show(chapter: number, goal: Goal): void;
@@ -116,6 +116,12 @@ export function mountStage(
   const targetOf = ({ article, text }: OpenChapter, goal: Goal): Target => {
     if (typeof goal !== "object") return goal;
     if ("words" in goal) return placeIn(text.text, goal);
+    if ("target" in goal) {
+      const element = [...article.querySelectorAll<HTMLElement>("[data-reader-target]")].find(
+        (each) => each.dataset.readerTarget === goal.target,
+      );
+      return element ? offsetOf(text, element) : "start";
+    }
     const element = elementIn(article, goal.id);
     return element ? offsetOf(text, element) : "start";
   };

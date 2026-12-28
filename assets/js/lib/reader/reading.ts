@@ -121,7 +121,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
       },
     },
   );
-  const contents = mountContents(contentsPanel, name, book);
+  const contents = mountContents(contentsPanel, name, book, followAsset);
   const panels = mountPanels(frame, [stagePart, partOf(frame, "line")], {
     onChange(id) {
       updateFormulas(); // A panel beside the text makes its lines shorter.
@@ -388,6 +388,15 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
   function followPanel({ chapter, from }: Point, isJump: boolean): void {
     const isUncovered = panels.uncover();
     travel(() => (isJump ? jump : go)(chapter, from));
+    found = { chapter, from };
+    if (isUncovered && !isTouch) standAt(blockAt(stage.chapter().text, from) ?? box);
+  }
+
+  /** Goes to a figure, table, code listing, or display equation from the contents panel. */
+  function followAsset(chapter: number, target: string): void {
+    const isUncovered = panels.uncover();
+    travel(() => jump(chapter, { target }));
+    const from = stage.flow().place();
     found = { chapter, from };
     if (isUncovered && !isTouch) standAt(blockAt(stage.chapter().text, from) ?? box);
   }

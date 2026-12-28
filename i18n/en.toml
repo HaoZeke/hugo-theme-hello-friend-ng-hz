@@ -2020,3 +2020,30 @@ other = "Returned to {chapter}, page {page}"
 
 [readerJumpBackDismissed]
 other = "Jump back dismissed"
+
+[readerContentsViews]
+other = "Contents views"
+
+[readerTabFigures]
+other = "Figures"
+
+[readerTabTables]
+other = "Tables"
+
+[readerTabCode]
+other = "Code"
+
+[readerTabEquations]
+other = "Equations"
+
+[readerFigureFallback]
+other = "Figure {number}"
+
+[readerTableFallback]
+other = "Table {number}"
+
+[readerCodeFallback]
+other = "Listing {number}"
+
+[readerEquationFallback]
+other = "Equation {number}"

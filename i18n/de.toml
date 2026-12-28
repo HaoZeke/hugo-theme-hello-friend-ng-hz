@@ -2019,3 +2019,30 @@ other = "Zurückgekehrt zu {chapter}, Seite {page}"
 
 [readerJumpBackDismissed]
 other = "Zurückspringen ausgeblendet"
+
+[readerContentsViews]
+other = "Inhaltsansichten"
+
+[readerTabFigures]
+other = "Abbildungen"
+
+[readerTabTables]
+other = "Tabellen"
+
+[readerTabCode]
+other = "Code"
+
+[readerTabEquations]
+other = "Gleichungen"
+
+[readerFigureFallback]
+other = "Abbildung {number}"
+
+[readerTableFallback]
+other = "Tabelle {number}"
+
+[readerCodeFallback]
+other = "Codebeispiel {number}"
+
+[readerEquationFallback]
+other = "Gleichung {number}"
