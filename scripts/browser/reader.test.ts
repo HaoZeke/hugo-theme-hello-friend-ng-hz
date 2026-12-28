@@ -457,6 +457,12 @@ test("the voice list does not make a narrow page scroll sideways", async (t) => 
     assert.ok((await tab.namesOf("combobox")).length >= 2, "the speed and the voice can be chosen");
     const over = await tab.run(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert.equal(over, 0, `the page fits at ${width} px`);
+    const voice = await tab.run(() => document.querySelector("[data-reader-voices]")?.getBoundingClientRect().width);
+    assert.ok(voice && voice >= 120, `there is room for the voice name at ${width} px`);
+    await tab.resize(width, 420);
+    await tab.run(settle);
+    assert.deepEqual(await tab.run(findMisplaced), [], `the controls fit at ${width} by 420 px`);
+    assert.equal(await tab.run(() => document.documentElement.scrollWidth), width, "the low window fits");
   }
 });
 
