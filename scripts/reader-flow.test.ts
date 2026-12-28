@@ -414,12 +414,13 @@ test("on iOS WebKit, touch pages past the first use relative offset and clip-pat
   assert.equal(view.style.overflow, "");
   assert.equal(box.style.insetInlineStart, "");
 
-  // Touching the page switches pages past the first to relative offset + clip-path.
+  // Touching the page switches pages past the first to relative offset + clip-path + layout containment.
   point("pointerdown", 10, 60, { pointerType: "touch" });
   point("pointerup", 10, 60, { pointerType: "touch" });
   assert.equal(view.scrollLeft, 0);
   assert.equal(view.style.overflow, "visible");
   assert.equal(view.style.clipPath, "inset(0)");
+  assert.equal(view.style.contain, "layout");
   assert.equal(box.style.position, "relative");
   assert.equal(box.style.insetInlineStart, `-${PAGE.width}px`);
   assert.equal(end.hidden, true);
@@ -458,6 +459,7 @@ test("on iOS WebKit, touch pages past the first use relative offset and clip-pat
   assert.equal(flow.page()?.at, 0);
   assert.equal(view.style.overflow, "");
   assert.equal(view.style.clipPath, "");
+  assert.equal(view.style.contain, "");
   assert.equal(box.style.position, "");
   assert.equal(box.style.insetInlineStart, "");
   assert.equal(end.hidden, false);
@@ -484,6 +486,7 @@ test("on iPadOS and cold-restored iOS pages, keyboard, mouse, selection, and sto
   getSelection()?.setBaseAndExtent(piece.node, 110, piece.node, 120);
   document.dispatchEvent(new Event("selectionchange"));
   assert.equal(view.style.overflow, "visible");
+  assert.equal(view.style.contain, "layout");
   assert.equal(box.style.insetInlineStart, `-${2 * PAGE.width}px`);
   assert.equal(view.scrollLeft, 0);
   assert.equal(flow.page()?.at, 2);
@@ -491,6 +494,7 @@ test("on iPadOS and cold-restored iOS pages, keyboard, mouse, selection, and sto
   // Switching to a hardware keyboard restores overflow scrolling at the same page.
   press(box, "ArrowDown");
   assert.equal(view.style.overflow, "");
+  assert.equal(view.style.contain, "");
   assert.equal(box.style.insetInlineStart, "");
   assert.equal(view.scrollLeft, 2 * PAGE.width);
 
@@ -498,18 +502,22 @@ test("on iPadOS and cold-restored iOS pages, keyboard, mouse, selection, and sto
   point("pointerdown", 10, 60, { pointerType: "touch" });
   point("pointerup", 10, 60, { pointerType: "touch" });
   assert.equal(view.style.overflow, "visible");
+  assert.equal(view.style.contain, "layout");
 
   point("pointerdown", 10, 60, { pointerType: "mouse", button: 0 });
   assert.equal(view.style.overflow, "");
+  assert.equal(view.style.contain, "");
   assert.equal(view.scrollLeft, 2 * PAGE.width);
 
   point("pointerdown", 10, 60, { pointerType: "touch" });
   point("pointerup", 10, 60, { pointerType: "touch" });
   assert.equal(view.style.overflow, "visible");
+  assert.equal(view.style.contain, "layout");
 
   flow.stop();
   assert.equal(view.style.overflow, "");
   assert.equal(view.style.clipPath, "");
+  assert.equal(view.style.contain, "");
   assert.equal(box.style.position, "");
   assert.equal(box.style.insetInlineStart, "");
   assert.equal(view.scrollLeft, 0);
