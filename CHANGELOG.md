@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.37.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.36.1..v4.37.0) - 2026-12-27
+#### Features
+- (**i18n**) localize all script-written texts via non-executable JSON catalog - ([ae5da92](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/ae5da9210e75efb3fdd1ce5424e5477f436dec9a)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**upgrading**) document script i18n catalog for v4.37 - ([692be6a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/692be6a15eb0ef5001b5fce699247121e026901c)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.36.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.36.0..v4.36.1) - 2026-12-28
 #### Bug Fixes
 - (**reader**) keep speech controls readable on narrow screens - ([33b9bea](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/33b9bea5e5365b0266cd3801f73da8f2b2908967)) - [@HaoZeke](https://github.com/HaoZeke)
