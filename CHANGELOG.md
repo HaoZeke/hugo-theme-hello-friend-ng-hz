@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.38.3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.38.2..v4.38.3) - 2026-12-28
+#### Bug Fixes
+- (**reader**) unclip iOS WebKit touch pages so split paragraphs keep selection handles - ([bcdc09b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/bcdc09bc5ee9d27bf744f2140679bfd839fb535d)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.38.2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.38.1..v4.38.2) - 2026-12-28
 #### Bug Fixes
 - (**reader**) skip prose block tabindex focus on touch so iOS Safari keeps selection handles - ([6648cee](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6648cee7d89088c6977a6c8aae86b1f7cff34bb6)) - [@HaoZeke](https://github.com/HaoZeke)
