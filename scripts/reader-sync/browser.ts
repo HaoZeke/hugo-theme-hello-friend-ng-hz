@@ -195,3 +195,45 @@ test("scan, combine, read offline and disconnect in " + engine, async (t) => {
   assert.ok((await state(desk, marks))?.includes(edited));
   assert.deepEqual(problems, []);
 });
+
+
+test("leaving an idle page keeps the place reached in another tab", async (t) => {
+  const site = await openSite();
+  t.after(() => site.close());
+  const browser = await type.launch(engine === "chromium" && process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+  t.after(() => browser.close());
+  const context = await browser.newContext({ viewport: { width: 850, height: 620 } });
+  const idle = await context.newPage();
+  const active = await context.newPage();
+  const shelf = site.origin + "/read/";
+  const read = shelf + "?book=hugo-101";
+  const key = "hf-book:hugo-101";
+  const here = async (page: Page) => {
+    const value = JSON.parse((await state(page, key))!);
+    return [value.chapter, value.offset].join("/");
+  };
+  await idle.goto(read);
+  await idle.locator('[data-reader][data-state="open"]').waitFor();
+  await until(async () => !!(await state(idle, key)), "The book has a saved place");
+  await idle.evaluate((key) => {
+    window.addEventListener("storage", (event) => {
+      if (event.key === key) document.body.dataset.received = event.newValue ?? "";
+    });
+  }, key);
+  await active.goto(read);
+  await active.locator('[data-reader][data-state="open"]').waitFor();
+  const start = await here(idle);
+  await active.keyboard.press("ArrowRight");
+  await until(async () => (await here(active)) !== start, "Turning the page must save a different place");
+  const latest = await here(active);
+  await until(async () => {
+    const received = await idle.locator("body").getAttribute("data-received");
+    if (!received) return false;
+    const value = JSON.parse(received);
+    return [value.chapter, value.offset].join("/") === latest;
+  }, "The idle tab observed the new place");
+  await idle.goto(shelf);
+  assert.equal(await here(idle), latest, "Leaving the old tab must not rewind the book");
+  await active.keyboard.press("ArrowRight");
+  await until(async () => (await here(active)) !== latest, "Turning another page still saves the new place");
+});
