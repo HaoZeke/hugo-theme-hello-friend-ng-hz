@@ -2149,3 +2149,24 @@ other = "Could not save {title} offline."
 
 [readerOfflineRemoveFailed]
 other = "Could not remove {title} from offline storage."
+
+[readerSleep]
+other = "Sleep timer"
+
+[readerSleepOff]
+other = "Sleep: off"
+
+[readerSleepChapter]
+other = "End of chapter"
+
+[readerSleepSet]
+other = "Sleep timer: {choice}"
+
+[readerSleepCleared]
+other = "Sleep timer off"
+
+[readerSleepDone]
+other = "Sleep timer paused reading aloud."
+
+[readerSleepChapterDone]
+other = "Paused at the end of the chapter."

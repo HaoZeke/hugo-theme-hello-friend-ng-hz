@@ -2148,3 +2148,24 @@ other = "{title} को ऑफ़लाइन सहेजा नहीं ज�
 
 [readerOfflineRemoveFailed]
 other = "{title} को ऑफ़लाइन संग्रहण से हटाया नहीं जा सका।"
+
+[readerSleep]
+other = "स्लीप टाइमर"
+
+[readerSleepOff]
+other = "टाइमर: बंद"
+
+[readerSleepChapter]
+other = "अध्याय का अंत"
+
+[readerSleepSet]
+other = "स्लीप टाइमर: {choice}"
+
+[readerSleepCleared]
+other = "स्लीप टाइमर बंद"
+
+[readerSleepDone]
+other = "स्लीप टाइमर ने वाचन रोक दिया।"
+
+[readerSleepChapterDone]
+other = "अध्याय के अंत में रोका गया।"

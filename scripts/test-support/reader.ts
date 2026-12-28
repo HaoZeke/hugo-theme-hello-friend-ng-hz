@@ -156,6 +156,13 @@ export const READER_PAGE = `
           <option value="1.5">1.5</option>
         </select>
         <select name="voice" data-reader-voices hidden><option value="">Usual voice</option></select>
+        <select name="sleep" data-reader-sleep>
+          <option value="">Sleep: off</option>
+          <option value="chapter">End of chapter</option>
+          <option value="15">15 min</option>
+          <option value="30">30 min</option>
+          <option value="45">45 min</option>
+        </select>
         <button data-reader-stop>Stop reading aloud</button>
         <p data-reader-said></p>
       </div>

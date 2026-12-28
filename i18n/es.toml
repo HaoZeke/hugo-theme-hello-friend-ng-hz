@@ -2148,3 +2148,24 @@ other = "No se pudo guardar {title} sin conexión."
 
 [readerOfflineRemoveFailed]
 other = "No se pudo quitar {title} del almacenamiento sin conexión."
+
+[readerSleep]
+other = "Temporizador"
+
+[readerSleepOff]
+other = "Temporizador: no"
+
+[readerSleepChapter]
+other = "Fin del capítulo"
+
+[readerSleepSet]
+other = "Temporizador: {choice}"
+
+[readerSleepCleared]
+other = "Temporizador desactivado"
+
+[readerSleepDone]
+other = "El temporizador pausó la lectura en voz alta."
+
+[readerSleepChapterDone]
+other = "Pausado al final del capítulo."

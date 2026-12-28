@@ -2148,3 +2148,24 @@ other = "Impossible d'enregistrer {title} hors ligne."
 
 [readerOfflineRemoveFailed]
 other = "Impossible de retirer {title} du stockage hors ligne."
+
+[readerSleep]
+other = "Minuterie"
+
+[readerSleepOff]
+other = "Minuterie : non"
+
+[readerSleepChapter]
+other = "Fin du chapitre"
+
+[readerSleepSet]
+other = "Minuterie : {choice}"
+
+[readerSleepCleared]
+other = "Minuterie désactivée"
+
+[readerSleepDone]
+other = "La minuterie a mis la lecture audio en pause."
+
+[readerSleepChapterDone]
+other = "En pause à la fin du chapitre."

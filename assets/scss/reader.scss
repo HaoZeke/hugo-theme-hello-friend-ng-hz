@@ -825,9 +825,15 @@ $highlight-colors: (
       flex: none;
     }
 
-    // A long voice name can make the page scroll sideways in WebKit even when the menu fits.
-    .reader__voices {
+    // A long voice name or sleep option can make the page scroll sideways in WebKit even when the menu fits.
+    .reader__voices,
+    .reader__sleep {
+      flex: 0 1 auto;
       contain: paint;
+    }
+
+    .reader__sleep {
+      max-inline-size: 10rem;
     }
   }
 
@@ -3055,10 +3061,6 @@ $highlight-colors: (
       margin: 0;
     }
 
-    .reader__speed + .reader__voices {
-      margin-inline-start: 2px;
-    }
-
     // The slider below shows it too, and the line has no room for all three.
     .reader__place-page:not(:empty) ~ .reader__place-share {
       display: none;
@@ -3080,29 +3082,63 @@ $highlight-colors: (
     }
   }
 
-  // On a narrow phone, give the voice name half a line. Keep one row in a low window.
-  @media (max-width: 25em) and (min-height: 34em) {
-    html[data-reading]:has(.reader__voice:not([hidden]) .reader__voices:not([hidden])) {
+  // On a narrow phone, place playback and speed on row 1 and voice, sleep timer, and stop on row 2 in DOM order,
+  // giving the voice list at least half a line even at 280 px.
+  @media (max-width: 25em) {
+    html[data-reading]:has(.reader__voice:not([hidden])) {
+      --reader-foot: 6.5rem;
+
+      scroll-padding-block-end: calc(6.5em + var(--reader-jump-pad));
+    }
+
+    .reader__voice:not([hidden]) {
+      display: grid;
+      flex-basis: 6.5rem;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      align-content: center;
+      gap: 4px 0;
+      padding-inline: $ring;
+
+      select {
+        max-inline-size: none;
+        margin: 0;
+      }
+
+      .reader__tool,
+      .reader__speed {
+        grid-column: span 3;
+      }
+
+      .reader__voices:not([hidden]) {
+        grid-column: span 6;
+        margin-inline-end: 2px;
+      }
+
+      .reader__sleep {
+        grid-column: span 4;
+      }
+
+      .reader__close {
+        grid-column: span 2;
+      }
+
+      &:not(:has(.reader__voices:not([hidden]))) {
+        .reader__sleep {
+          grid-column: span 9;
+        }
+
+        .reader__close {
+          grid-column: span 3;
+        }
+      }
+    }
+  }
+
+  @media (max-width: 25em) and (min-height: 30em) {
+    html[data-reading]:has(.reader__voice:not([hidden])) {
       --reader-foot: 11.25rem;
 
       scroll-padding-block-end: calc(11.25em + var(--reader-jump-pad));
-    }
-
-    .reader__voice:not([hidden]):has(.reader__voices:not([hidden])) {
-      display: grid;
-      flex-basis: 6.5rem;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 0;
-      padding-inline: $ring;
-    }
-
-    .reader__voice .reader__tool,
-    .reader__voice .reader__speed {
-      grid-column: span 2;
-    }
-
-    .reader__voice .reader__voices {
-      grid-column: span 3;
     }
   }
 

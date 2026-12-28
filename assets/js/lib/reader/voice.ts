@@ -66,6 +66,7 @@ export function mountVoice(row: HTMLElement, speech: Speech, language: string, o
   speech.onVoices(fill);
   row.addEventListener("change", ({ target }) => {
     const { name, value } = target as HTMLSelectElement;
+    if (name !== "rate" && name !== "voice") return;
     savePreference(PREFERENCE, JSON.stringify({ ...readRecord(PREFERENCE), [name]: value }));
     onChange();
   });

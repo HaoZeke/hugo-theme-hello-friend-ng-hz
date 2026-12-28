@@ -34,10 +34,16 @@ interface OpenAloud extends OpenReader, TestVoices {
 /** Opens the book in a browser with voices. */
 async function openAloud(
   t: TestContext,
-  { voices, ...visit }: Visit & { voices?: SpeechSynthesisVoice[] } = {},
+  { voices, prepare, ...visit }: Visit & { voices?: SpeechSynthesisVoice[] } = {},
 ): Promise<OpenAloud> {
   const added: TestVoices[] = [];
-  const page = await openReader(t, CHAPTERS, { ...visit, prepare: () => added.push(addVoices(voices)) });
+  const page = await openReader(t, CHAPTERS, {
+    ...visit,
+    prepare: () => {
+      added.push(addVoices(voices));
+      prepare?.();
+    },
+  });
   const [speech] = added;
   assert.ok(speech);
   const words = (): string[] => speech.said.map(({ text }) => text);
@@ -365,4 +371,139 @@ test("the book opens at the sentence that the voice has reached", async (t) => {
   const { words } = await openAloud(t, { kept });
   press(document.body, "r");
   assert.deepEqual(words(), [LONG]);
+});
+
+test("media session exposes book metadata, cover art, chapter updates, and transport handlers", async (t) => {
+  const handlers = new Map<MediaSessionAction, MediaSessionActionHandler | null>();
+  const session = {
+    metadata: null as MediaMetadata | null,
+    playbackState: "none" as MediaSessionPlaybackState,
+    setActionHandler(action: MediaSessionAction, handler: MediaSessionActionHandler | null) {
+      handlers.set(action, handler);
+    },
+  };
+  class FakeMediaMetadata {
+    title: string;
+    artist: string;
+    album: string;
+    artwork: MediaImage[];
+    constructor(init: MediaMetadataInit = {}) {
+      this.title = init.title ?? "";
+      this.artist = init.artist ?? "";
+      this.album = init.album ?? "";
+      this.artwork = [...(init.artwork ?? [])];
+    }
+  }
+  const previousMetadata = globalThis.MediaMetadata;
+  t.after(() => {
+    if (previousMetadata === undefined) Reflect.deleteProperty(globalThis, "MediaMetadata");
+    else Object.assign(globalThis, { MediaMetadata: previousMetadata });
+  });
+
+  const { words, end, rest } = await openAloud(t, {
+    prepare: () => {
+      Object.assign(globalThis, { MediaMetadata: FakeMediaMetadata });
+      Object.defineProperty(navigator, "mediaSession", { value: session, configurable: true });
+      const bookEl = find('[data-reader-book="physics"]');
+      const wrap = document.createElement("span");
+      wrap.className = "reader-book__cover";
+      const img = document.createElement("img");
+      img.setAttribute("src", "/covers/physics.webp");
+      wrap.append(img);
+      bookEl.append(wrap);
+    },
+  });
+
+  click(opener());
+  assert.equal(session.playbackState, "playing");
+  assert.equal(session.metadata?.title, "Heat");
+  assert.equal(session.metadata?.album, "Physics");
+  assert.deepEqual(session.metadata?.artwork, [{ src: `${SITE}/covers/physics.webp` }]);
+  for (const action of ["play", "pause", "previoustrack", "nexttrack", "stop"] as const) {
+    assert.equal(typeof handlers.get(action), "function", `${action} handler registered`);
+  }
+
+  handlers.get("nexttrack")?.({ action: "nexttrack" });
+  rest();
+  assert.equal(words().at(-1), "It burns.");
+  handlers.get("previoustrack")?.({ action: "previoustrack" });
+  rest();
+  assert.equal(words().at(-1), "Heat");
+
+  handlers.get("pause")?.({ action: "pause" });
+  assert.equal(isSpeaking(), false);
+  assert.equal(session.playbackState, "paused");
+
+  handlers.get("play")?.({ action: "play" });
+  rest();
+  assert.equal(isSpeaking(), true);
+  assert.equal(session.playbackState, "playing");
+
+  // Advancing into the next chapter updates Media Session metadata.title.
+  for (let i = 0; i < 5; i += 1) {
+    end();
+    rest();
+  }
+  assert.equal(chapterOnPage(), "Light");
+  assert.equal(session.metadata?.title, "Light");
+
+  handlers.get("stop")?.({ action: "stop" });
+  assert.equal(row().hidden, true);
+  assert.equal(isSpeaking(), false);
+  assert.equal(session.playbackState, "none");
+  assert.equal(session.metadata, null);
+  for (const action of ["play", "pause", "previoustrack", "nexttrack", "stop"] as const) {
+    assert.equal(handlers.get(action), null, `${action} handler cleared`);
+  }
+});
+
+test("sleep timer pauses cleanly at sentence boundary or end of chapter without touching voice preferences", async (t) => {
+  const { words, begin, end, rest } = await openAloud(t);
+  const sleep = find<HTMLSelectElement>("[data-reader-sleep]", row());
+  const status = find("[data-reader-status]");
+
+  click(opener());
+  begin();
+  const beforeCount = words().length;
+  choose(sleep, "15");
+  await settle();
+  assert.equal(words().length, beforeCount, "changing sleep timer does not restart the current sentence");
+  assert.equal(localStorage.getItem("hf-voice"), null, "sleep timer is not saved into hf-voice");
+  assert.equal(status.textContent, "Sleep timer: 15 min");
+
+  // Expiring mid-sentence waits for the current sentence to finish.
+  t.mock.timers.tick(15 * 60_000);
+  assert.equal(isSpeaking(), true, "still speaking until sentence boundary");
+  end();
+  await settle();
+  assert.equal(isSpeaking(), false, "paused cleanly after sentence finished");
+  assert.equal(sleep.value, "", "sleep control resets after firing");
+  assert.equal(message(), "Sleep timer paused reading aloud.");
+
+  // Clearing a timer prevents it from firing later.
+  click(part("play"));
+  rest();
+  begin();
+  choose(sleep, "15");
+  choose(sleep, "");
+  await settle();
+  assert.equal(status.textContent, "Sleep timer off");
+  t.mock.timers.tick(15 * 60_000);
+  end();
+  rest();
+  begin();
+  assert.equal(isSpeaking(), true, "cancelled timer does not pause");
+
+  // End-of-chapter mode pauses before advancing to Light.
+  choose(sleep, "chapter");
+  await settle();
+  assert.equal(status.textContent, "Sleep timer: End of chapter");
+  while (isSpeaking()) {
+    end();
+    rest();
+  }
+  await settle();
+  assert.equal(chapterOnPage(), "Heat", "stopped before turning into Light");
+  assert.equal(sleep.value, "");
+  assert.equal(message(), "Paused at the end of the chapter.");
 });

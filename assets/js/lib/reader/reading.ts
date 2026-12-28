@@ -42,7 +42,13 @@ import { elementIn, readText } from "./text.ts";
 const PAUSE = 500;
 
 /** Shows a book in the frame, which the page calls by this name. */
-export function readBook(frame: HTMLElement, book: Book, name: string, shelfBooks: readonly DeckBook[] = []): void {
+export function readBook(
+  frame: HTMLElement,
+  book: Book,
+  name: string,
+  shelfBooks: readonly DeckBook[] = [],
+  cover?: string,
+): void {
   const { chapters } = book;
   const texts = chapters.map(({ content }) => readText(content).text);
   const { shareAt, placeAt } = measureBook(texts);
@@ -156,13 +162,13 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
       pauseSpeaking: () => speaking?.pause(),
     },
   );
+  const titles = chapters.map(({ title }) => title);
   const speaking = mountSpeaking(
     frame,
-    { chapters: chapters.length, stage },
+    { title: book.title, authors: book.authors, cover, chapters: titles, stage },
     { show: move, onMove, takeSelected: marking.take },
   );
   mountCitation(frame, () => stage.chapter().article);
-  const titles = chapters.map(({ title }) => title);
   const showPosition = mountFoot(foot, titles, {
     turn,
     goTo(share, isFirst) {

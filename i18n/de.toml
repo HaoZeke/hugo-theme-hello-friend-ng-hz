@@ -2148,3 +2148,24 @@ other = "{title} konnte nicht offline gespeichert werden."
 
 [readerOfflineRemoveFailed]
 other = "{title} konnte nicht aus dem Offline-Speicher entfernt werden."
+
+[readerSleep]
+other = "Schlummerfunktion"
+
+[readerSleepOff]
+other = "Timer: aus"
+
+[readerSleepChapter]
+other = "Kapitelende"
+
+[readerSleepSet]
+other = "Schlummerfunktion: {choice}"
+
+[readerSleepCleared]
+other = "Schlummerfunktion aus"
+
+[readerSleepDone]
+other = "Schlummerfunktion hat das Vorlesen angehalten."
+
+[readerSleepChapterDone]
+other = "Am Kapitelende angehalten."

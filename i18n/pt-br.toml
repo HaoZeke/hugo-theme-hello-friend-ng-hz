@@ -2148,3 +2148,24 @@ other = "Não foi possível salvar {title} offline."
 
 [readerOfflineRemoveFailed]
 other = "Não foi possível remover {title} do armazenamento offline."
+
+[readerSleep]
+other = "Temporizador"
+
+[readerSleepOff]
+other = "Temporizador: não"
+
+[readerSleepChapter]
+other = "Fim do capítulo"
+
+[readerSleepSet]
+other = "Temporizador: {choice}"
+
+[readerSleepCleared]
+other = "Temporizador desativado"
+
+[readerSleepDone]
+other = "O temporizador pausou a leitura em voz alta."
+
+[readerSleepChapterDone]
+other = "Pausado no fim do capítulo."

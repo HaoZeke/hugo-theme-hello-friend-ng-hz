@@ -2148,3 +2148,24 @@ other = "Impossibile salvare {title} offline."
 
 [readerOfflineRemoveFailed]
 other = "Impossibile rimuovere {title} dall'archivio offline."
+
+[readerSleep]
+other = "Timer spegnimento"
+
+[readerSleepOff]
+other = "Timer: spento"
+
+[readerSleepChapter]
+other = "Fine capitolo"
+
+[readerSleepSet]
+other = "Timer spegnimento: {choice}"
+
+[readerSleepCleared]
+other = "Timer spegnimento disattivato"
+
+[readerSleepDone]
+other = "Il timer ha messo in pausa la lettura ad alta voce."
+
+[readerSleepChapterDone]
+other = "In pausa alla fine del capitolo."
