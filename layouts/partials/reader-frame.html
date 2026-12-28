@@ -42,7 +42,7 @@
         <form class="reader__query" role="search">
           <input type="search" aria-labelledby="reader-search-title" autocomplete="off" spellcheck="false" enterkeyhint="search" data-reader-query>
         </form>
-        <p class="reader__count" role="status" data-reader-count></p>
+        <p class="reader__count" role="status" aria-live="polite" aria-atomic="true" data-reader-count></p>
         <ol class="reader__matches" role="list" data-reader-matches></ol>
       </div>
     </aside>
@@ -228,7 +228,7 @@
   </dialog>
   {{- end }}
 
-  <span class="screen-reader-text" role="status" data-reader-status></span>
+  <span class="screen-reader-text" role="status" aria-live="polite" aria-atomic="true" data-reader-status></span>
   {{- if eq (partial "math-engine.html" .) "mathjax" }}
   {{- /* The scripts load with the first chapter that has formulas. */}}
   <template data-reader-math>{{ partial "mathjax.html" . }}</template>
