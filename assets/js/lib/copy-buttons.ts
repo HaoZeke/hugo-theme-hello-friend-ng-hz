@@ -16,12 +16,13 @@ interface WrapTarget {
   pre: HTMLElement;
   button?: HTMLButtonElement | undefined;
   lastWrapped?: boolean | undefined;
-  lastObservedWidth?: number | undefined;
 }
 
 export interface CopyButtonsOptions {
   /** Defers the initial wrap-button overflow measurement to the next animation frame. */
   deferWrapSync?: boolean;
+  /** Container element watched by ResizeObserver for width changes (defaults to text or document.body). */
+  observe?: Element | null;
 }
 
 /** Adds copy, wrap, and permalink-copy controls to a container. Announcements go into box. */
@@ -42,7 +43,6 @@ export function mountCopyButtons(
   };
 
   const wrapTargets: WrapTarget[] = [];
-  const targetsByPre = new Map<Element, WrapTarget>();
 
   for (const block of text.querySelectorAll(".highlight")) {
     // A block with a header bar keeps its button there; any other block holds it itself.
@@ -72,51 +72,67 @@ export function mountCopyButtons(
         block.querySelector<HTMLElement>(":scope > pre");
       if (pre) {
         mountedWrapBlocks.add(wrapper);
-        const target: WrapTarget = { wrapper, header, pre };
-        wrapTargets.push(target);
-        targetsByPre.set(pre, target);
+        wrapTargets.push({ wrapper, header, pre });
       }
     }
   }
 
   if (wrapTargets.length) {
-    const pendingTargets = new Set<WrapTarget>();
+    // Observe one stable container instead of every <pre>, keeping ResizeObserver work O(1) per frame.
+    const observed =
+      options?.observe ??
+      (text instanceof Element
+        ? text
+        : "body" in text && text.body instanceof Element
+          ? text.body
+          : document.body);
+    let lastObservedWidth: number | undefined;
     let frameId: number | undefined;
+    let syncQueued = false;
     const flushWrapSync = (): void => {
-      if (signal?.aborted || !pendingTargets.size) return;
-      const batch = [...pendingTargets];
-      pendingTargets.clear();
-      syncWrapTargets(batch, getStatus);
+      syncQueued = false;
+      if (signal?.aborted) return;
+      syncWrapTargets(wrapTargets, getStatus);
     };
     const scheduleWrapSync = (): void => {
-      if (signal?.aborted || !pendingTargets.size) return;
+      if (signal?.aborted) return;
       if (typeof requestAnimationFrame !== "function") {
         flushWrapSync();
         return;
       }
-      if (frameId !== undefined) return;
+      if (syncQueued) return;
+      syncQueued = true;
       frameId = requestAnimationFrame(() => {
         frameId = undefined;
         flushWrapSync();
       });
     };
     const resizeObserver =
-      "ResizeObserver" in globalThis
+      observed && typeof ResizeObserver === "function"
         ? new ResizeObserver((entries) => {
-            for (const entry of entries) {
-              const target = targetsByPre.get(entry.target);
-              if (!target) continue;
-              const rawWidth = (entry.contentRect as DOMRectReadOnly | undefined)?.width;
-              if (typeof rawWidth === "number") {
-                const width = Math.round(rawWidth);
-                if (target.lastObservedWidth === width) continue;
-                target.lastObservedWidth = width;
+            const entry = entries.at(-1);
+            const rawWidth = (entry?.contentRect as DOMRectReadOnly | undefined)?.width;
+            if (typeof rawWidth === "number") {
+              const width = Math.round(rawWidth);
+              if (lastObservedWidth === undefined) {
+                // Initial mount already ran or queued wrap sync; store baseline width without duplicating work.
+                lastObservedWidth = width;
+                return;
               }
-              pendingTargets.add(target);
+              if (lastObservedWidth === width) return;
+              lastObservedWidth = width;
             }
-            if (pendingTargets.size) scheduleWrapSync();
+            scheduleWrapSync();
           })
         : undefined;
+    const hasDetailsWrap = Boolean(observed && wrapTargets.some(({ wrapper }) => wrapper.closest("details")));
+    const onToggle = (event: Event): void => {
+      const target = event.target;
+      if (target instanceof Element && target.tagName === "DETAILS" && target.hasAttribute("open")) {
+        scheduleWrapSync();
+      }
+    };
+    if (observed && hasDetailsWrap) observed.addEventListener("toggle", onToggle, { capture: true });
     signal?.addEventListener(
       "abort",
       () => {
@@ -124,25 +140,24 @@ export function mountCopyButtons(
           cancelAnimationFrame(frameId);
         }
         frameId = undefined;
-        pendingTargets.clear();
+        syncQueued = false;
         resizeObserver?.disconnect();
+        if (observed && hasDetailsWrap) observed.removeEventListener("toggle", onToggle, { capture: true });
       },
       { once: true },
     );
 
     if (options?.deferWrapSync && typeof requestAnimationFrame === "function") {
-      for (const target of wrapTargets) pendingTargets.add(target);
       scheduleWrapSync();
     } else {
       syncWrapTargets(wrapTargets, getStatus);
     }
 
-    for (const { pre } of wrapTargets) resizeObserver?.observe(pre);
+    if (observed) resizeObserver?.observe(observed);
 
     if (document.fonts?.ready && document.fonts.status !== "loaded") {
       void document.fonts.ready.then(() => {
         if (signal?.aborted) return;
-        for (const target of wrapTargets) pendingTargets.add(target);
         scheduleWrapSync();
       });
     }

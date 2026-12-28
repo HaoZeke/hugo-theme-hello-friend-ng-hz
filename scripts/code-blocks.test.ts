@@ -214,6 +214,78 @@ test("mountCopyButtons batches overflow reads before inserting wrap buttons and 
   assert.equal(document.querySelector(".wrap-code-button"), null);
 });
 
+test("mountCopyButtons observes only the container and skips redundant initial ResizeObserver passes", (t) => {
+  openPage(
+    t,
+    `<div id="view"><article id="chapter">${wrapper(HEADER, highlight("a"))}${wrapper(HEADER, highlight("b"))}</article></div>`,
+  );
+  let reads = 0;
+  for (const id of ["a", "b"]) {
+    Object.defineProperties(find(`#${id} pre`), {
+      scrollWidth: {
+        get() {
+          reads += 1;
+          return 640;
+        },
+        configurable: true,
+      },
+      clientWidth: { value: 320, configurable: true },
+    });
+  }
+  const observed: Element[] = [];
+  let notify: ResizeObserverCallback | undefined;
+  let disconnected = false;
+  const origRO = globalThis.ResizeObserver;
+  const origRaf = globalThis.requestAnimationFrame;
+  const frames: FrameRequestCallback[] = [];
+  class FakeResizeObserver {
+    constructor(callback: ResizeObserverCallback) {
+      notify = callback;
+    }
+    observe(target: Element): void {
+      observed.push(target);
+    }
+    unobserve(): void {}
+    disconnect(): void {
+      disconnected = true;
+    }
+  }
+  globalThis.ResizeObserver = FakeResizeObserver as unknown as typeof ResizeObserver;
+  globalThis.requestAnimationFrame = (cb) => {
+    frames.push(cb);
+    return frames.length;
+  };
+  t.after(() => {
+    if (origRO === undefined) Reflect.deleteProperty(globalThis, "ResizeObserver");
+    else globalThis.ResizeObserver = origRO;
+    globalThis.requestAnimationFrame = origRaf;
+  });
+
+  const view = find("#view");
+  const article = find("#chapter");
+  const controller = new AbortController();
+  mountCopyButtons(article, document.body, controller.signal, { observe: view });
+  assert.deepEqual(observed, [view], "only the explicit container element is observed");
+  assert.equal(reads, 2, "one initial read per code block");
+
+  // Initial baseline delivery records container width without scheduling a duplicate pass.
+  notify?.([{ target: view, contentRect: { width: 720 } } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+  assert.equal(frames.length, 0);
+
+  // Same rounded width stays quiet.
+  notify?.([{ target: view, contentRect: { width: 720.2 } } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+  assert.equal(frames.length, 0);
+
+  // A real width change queues one batched pass.
+  notify?.([{ target: view, contentRect: { width: 480 } } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+  assert.equal(frames.length, 1);
+  frames.shift()?.(16);
+  assert.equal(reads, 4, "resize measures all code blocks once");
+
+  controller.abort();
+  assert.equal(disconnected, true);
+});
+
 test("plain citation copy and BibTeX copy both work independently", async (t) => {
   await openPage(
     t,

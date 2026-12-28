@@ -10,6 +10,7 @@
 {{- if not (hasSuffix $base "/") -}}{{- $base = printf "%s/" $base -}}{{- end -}}
 {{- $excludes := slice
   (printf "%ssearch/*" $base)
+  (printf "%sread/*" $base)
   (printf "%sapi/*" $base)
   (printf "%sepub/*" $base)
   (printf "%spdf/*" $base)
