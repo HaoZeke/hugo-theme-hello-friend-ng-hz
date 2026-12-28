@@ -444,6 +444,28 @@ test("the controls around the text, and the line below it, have room in a window
   }
 });
 
+test("the voice list does not make a narrow page scroll sideways", async (t) => {
+  const [book] = books;
+  if (!book) return skip(t, "book to read");
+  const tab = await openTab(t);
+  await openBook(tab, book.name);
+  await tab.run(addVoices);
+  await tab.press("r");
+  for (const width of [320, 280]) {
+    await tab.resize(width, 800);
+    await tab.run(settle);
+    assert.ok((await tab.namesOf("combobox")).length >= 2, "the speed and the voice can be chosen");
+    const over = await tab.run(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert.equal(over, 0, `the page fits at ${width} px`);
+    const voice = await tab.run(() => document.querySelector("[data-reader-voices]")?.getBoundingClientRect().width);
+    assert.ok(voice && voice >= 120, `there is room for the voice name at ${width} px`);
+    await tab.resize(width, 420);
+    await tab.run(settle);
+    assert.deepEqual(await tab.run(findMisplaced), [], `the controls fit at ${width} by 420 px`);
+    assert.equal(await tab.run(() => document.documentElement.scrollWidth), width, "the low window fits");
+  }
+});
+
 test("a chapter has the citation of its post", async (t) => {
   const [book] = books;
   if (!book) return skip(t, "book to read");

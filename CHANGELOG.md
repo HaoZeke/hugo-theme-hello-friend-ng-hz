@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.35.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.34.0..v4.35.0) - 2026-12-27
+#### Features
+- (**reader**) add Wiktionary lookup link for a single selected word - ([068e330](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/068e33096672009459fcc4c9c76832fc2a095fa2)) - [@HaoZeke](https://github.com/HaoZeke)
+#### CI & Automation
+- (**typescript**) raise job timeouts for expanded reader browser suite - ([7f756a7](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7f756a7ca3b06287d408fd397b9b246553bfed7f)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.34.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.33.0..v4.34.0) - 2026-12-27
 #### Features
 - (**reader**) show adaptive reading time left in chapter and book - ([0da192d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/0da192d39afe9a3a4819f405cf17f35473d93b1a)) - [@HaoZeke](https://github.com/HaoZeke)

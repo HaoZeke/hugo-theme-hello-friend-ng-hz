@@ -547,6 +547,11 @@ $highlight-colors: (
     .reader__speed {
       flex: none;
     }
+
+    // A long voice name can make the page scroll sideways in WebKit even when the menu fits.
+    .reader__voices {
+      contain: paint;
+    }
   }
 
   // This button has two icons: one that starts the voice, and one that lets it pause.
@@ -2480,6 +2485,32 @@ $highlight-colors: (
     .reader__place {
       gap: 0.5em;
       font-size: 0.85em;
+    }
+  }
+
+  // On a narrow phone, give the voice name half a line. Keep one row in a low window.
+  @media (max-width: 25em) and (min-height: 34em) {
+    html[data-reading]:has(.reader__voice:not([hidden]) .reader__voices:not([hidden])) {
+      --reader-foot: 11.25rem;
+
+      scroll-padding-block-end: 11.25em;
+    }
+
+    .reader__voice:not([hidden]):has(.reader__voices:not([hidden])) {
+      display: grid;
+      flex-basis: 6.5rem;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 0;
+      padding-inline: $ring;
+    }
+
+    .reader__voice .reader__tool,
+    .reader__voice .reader__speed {
+      grid-column: span 2;
+    }
+
+    .reader__voice .reader__voices {
+      grid-column: span 3;
     }
   }
 
