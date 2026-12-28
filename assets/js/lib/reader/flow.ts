@@ -179,7 +179,17 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const sizeOfView = (): string => `${view.clientWidth} x ${view.clientHeight}`;
-  const sizeOfLetters = (): string => getComputedStyle(box).fontSize;
+  const styleOfText = (): string => {
+    const style = getComputedStyle(box);
+    return [
+      style.fontSize,
+      style.lineHeight,
+      style.letterSpacing,
+      style.columnCount,
+      style.columnGap,
+      style.getPropertyValue("--reader-paragraph-gap"),
+    ].join("|");
+  };
   const offset = (): number => (isUnclipped ? position : view.scrollLeft);
   const shouldUnclip = (): boolean => isIosWebKit() && isTouch && position > 0;
   const reclip = (): void => {
@@ -208,7 +218,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   const measure = (): void => {
     reclip();
     size = sizeOfView();
-    letters = sizeOfLetters();
+    letters = styleOfText();
     const { columnCount, columnGap } = getComputedStyle(box);
     const perPage = Number.parseInt(columnCount, 10) || 1;
     const gap = Number.parseFloat(columnGap) || 0;
@@ -391,7 +401,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   const refresh = (): void => {
     const wasMoved = isMoved();
     reclip();
-    if (letters !== sizeOfLetters() || size !== sizeOfView()) startAfresh();
+    if (letters !== styleOfText() || size !== sizeOfView()) startAfresh();
     keepTogether();
     if (!wasMoved) return layOut();
     measure();

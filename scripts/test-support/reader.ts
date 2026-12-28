@@ -46,12 +46,14 @@ export const READER_PAGE = `
       <p><span data-reader-title></span> <span data-reader-chapter></span></p>
       <button aria-expanded="false" data-reader-aloud hidden>Read aloud</button>
       <button aria-pressed="false" data-reader-bookmark>Bookmark</button>
+      <button aria-pressed="false" data-reader-immerse>Distraction-free</button>
       <button popovertarget="reader-options">Options</button>
       <button popovertarget="reader-menu">More</button>
     </div>
     <div class="reader__body">
       <aside id="reader-contents" tabindex="-1" data-reader-contents hidden>
         <button data-reader-close>Close the contents</button>
+        <div role="tablist" aria-label="Contents views" data-reader-contents-tabs hidden></div>
         <div data-reader-entries></div>
       </aside>
       <aside id="reader-search" tabindex="-1" data-reader-search hidden>
@@ -115,6 +117,11 @@ export const READER_PAGE = `
         <div tabindex="-1" data-reader-view>
           <div class="post-content" tabindex="-1" data-reader-text>Opening the book</div>
         </div>
+        <div aria-hidden="true" data-reader-ruler hidden></div>
+        <div role="region" aria-label="Jump back" data-reader-jump-back hidden>
+          <button type="button" data-reader-jump-back-go></button>
+          <button type="button" aria-label="Dismiss jump back" data-reader-jump-back-dismiss>&times;</button>
+        </div>
       </div>
     </div>
     <p data-reader-reason></p>
@@ -164,12 +171,23 @@ export const READER_PAGE = `
         <input id="reader-size" type="range" name="size" min="80" max="220" step="10" value="100" autofocus>
         <input type="radio" name="flow" value="pages" checked>
         <input type="radio" name="flow" value="scroll">
+        <fieldset data-reader-pages-only>
+          <input type="radio" name="columns" value="auto" checked>
+          <input type="radio" name="columns" value="one">
+          <input type="radio" name="columns" value="two">
+        </fieldset>
+        <input type="radio" name="paragraphs" value="tight">
+        <input type="radio" name="paragraphs" value="normal" checked>
+        <input type="radio" name="paragraphs" value="loose">
         <input type="checkbox" name="hyphens">
+        <input type="checkbox" name="ruler">
         <button type="reset">Back to the usual look</button>
       </form>
     </div>
     <div id="reader-menu" role="dialog" tabindex="-1" popover>
       <button aria-expanded="false" data-reader-aloud hidden>Read aloud</button>
+      <button aria-pressed="false" data-reader-immerse>Distraction-free</button>
+      <button aria-pressed="false" data-reader-fullscreen hidden>Fullscreen</button>
       <a href="/read/" data-reader-epub autofocus>Download as EPUB</a>
       <a href="/read/" data-reader-posts>Read the posts</a>
       <button data-reader-cite-open>Cite this chapter</button>

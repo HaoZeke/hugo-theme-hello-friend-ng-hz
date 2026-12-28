@@ -1953,3 +1953,96 @@ other = "180 दिन तक उपयोग न करने पर सर्�
 
 [readerSyncFile]
 other = "फ़ाइल में आपकी पढ़ने की जगह, निशान, नोट और कार्ड उनकी समीक्षा की तारीखों के साथ रखे जाते हैं. दूसरे डिवाइस पर उसी किताब में फ़ाइल खोलें."
+
+[readerColumns]
+other = "पृष्ठों का क्रम"
+
+[readerColumnsAuto]
+other = "स्वतः"
+
+[readerColumnsOne]
+other = "1 पृष्ठ"
+
+[readerColumnsTwo]
+other = "2 पृष्ठ"
+
+[readerParagraphs]
+other = "अनुच्छेदों के बीच दूरी"
+
+[readerRuler]
+other = "पठन मार्गदर्शिका"
+
+[shortcutReadingGuide]
+other = "पठन मार्गदर्शिका चालू या बंद करें"
+
+[readerRulerOn]
+other = "पठन मार्गदर्शिका चालू"
+
+[readerRulerOff]
+other = "पठन मार्गदर्शिका बंद"
+
+[readerImmerse]
+other = "ध्यानमग्न मोड"
+
+[readerImmerseOn]
+other = "ध्यानमग्न मोड चालू"
+
+[readerImmerseOff]
+other = "ध्यानमग्न मोड बंद"
+
+[readerFullscreen]
+other = "पूर्ण स्क्रीन"
+
+[readerExitFullscreen]
+other = "पूर्ण स्क्रीन से बाहर निकलें"
+
+[shortcutImmerse]
+other = "ध्यानमग्न मोड चालू या बंद करें"
+
+[readerJumpBackRegion]
+other = "वापस जाएँ"
+
+[readerJumpBackDismiss]
+other = "वापसी बटन बंद करें"
+
+[readerJumpBackToPage]
+other = "{chapter}, पृष्ठ {page} पर वापस"
+
+[readerJumpBackToChapter]
+other = "{chapter} पर वापस"
+
+[readerJumpBackReturned]
+other = "{chapter} पर लौट आए"
+
+[readerJumpBackReturnedPage]
+other = "{chapter}, पृष्ठ {page} पर लौट आए"
+
+[readerJumpBackDismissed]
+other = "वापसी बटन बंद किया गया"
+
+[readerContentsViews]
+other = "विषय-सूची के दृश्य"
+
+[readerTabFigures]
+other = "चित्र"
+
+[readerTabTables]
+other = "तालिकाएँ"
+
+[readerTabCode]
+other = "कोड"
+
+[readerTabEquations]
+other = "समीकरण"
+
+[readerFigureFallback]
+other = "चित्र {number}"
+
+[readerTableFallback]
+other = "तालिका {number}"
+
+[readerCodeFallback]
+other = "कोड {number}"
+
+[readerEquationFallback]
+other = "समीकरण {number}"

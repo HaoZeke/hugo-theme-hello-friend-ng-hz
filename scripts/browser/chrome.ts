@@ -85,6 +85,8 @@ const KEYS = {
   "?": { code: "Slash", windowsVirtualKeyCode: 191, text: "?" },
   ">": { code: "Period", windowsVirtualKeyCode: 190, text: ">" },
   "+": { code: "Equal", windowsVirtualKeyCode: 187, text: "+" },
+  "[": { code: "BracketLeft", windowsVirtualKeyCode: 219, text: "[" },
+  "]": { code: "BracketRight", windowsVirtualKeyCode: 221, text: "]" },
   "1": { code: "Digit1", windowsVirtualKeyCode: 49, text: "1" },
   "2": { code: "Digit2", windowsVirtualKeyCode: 50, text: "2" },
   "3": { code: "Digit3", windowsVirtualKeyCode: 51, text: "3" },
@@ -94,6 +96,7 @@ const KEYS = {
   c: { code: "KeyC", windowsVirtualKeyCode: 67, text: "c" },
   e: { code: "KeyE", windowsVirtualKeyCode: 69, text: "e" },
   f: { code: "KeyF", windowsVirtualKeyCode: 70, text: "f" },
+  g: { code: "KeyG", windowsVirtualKeyCode: 71, text: "g" },
   h: { code: "KeyH", windowsVirtualKeyCode: 72, text: "h" },
   k: { code: "KeyK", windowsVirtualKeyCode: 75, text: "k" },
   l: { code: "KeyL", windowsVirtualKeyCode: 76, text: "l" },
@@ -103,6 +106,7 @@ const KEYS = {
   p: { code: "KeyP", windowsVirtualKeyCode: 80, text: "p" },
   r: { code: "KeyR", windowsVirtualKeyCode: 82, text: "r" },
   v: { code: "KeyV", windowsVirtualKeyCode: 86, text: "v" },
+  z: { code: "KeyZ", windowsVirtualKeyCode: 90, text: "z" },
 };
 const CONTROL = 2;
 const SHIFT = 8;

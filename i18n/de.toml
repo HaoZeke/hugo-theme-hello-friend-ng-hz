@@ -1953,3 +1953,96 @@ other = "Nach 180 Tagen ohne Nutzung verfällt die Kopie auf dem Server. Ihre No
 
 [readerSyncFile]
 other = "Eine Datei speichert Lesestelle, Markierungen, Notizen und Karten mit Lerndaten. Öffnen Sie die Datei im selben Buch auf einem anderen Gerät."
+
+[readerColumns]
+other = "Seiten nebeneinander"
+
+[readerColumnsAuto]
+other = "Auto"
+
+[readerColumnsOne]
+other = "1 Seite"
+
+[readerColumnsTwo]
+other = "2 Seiten"
+
+[readerParagraphs]
+other = "Abstand zwischen Absätzen"
+
+[readerRuler]
+other = "Leselineal"
+
+[shortcutReadingGuide]
+other = "Leselineal ein- oder ausschalten"
+
+[readerRulerOn]
+other = "Leselineal ein"
+
+[readerRulerOff]
+other = "Leselineal aus"
+
+[readerImmerse]
+other = "Ablenkungsfrei"
+
+[readerImmerseOn]
+other = "Ablenkungsfreier Modus ein"
+
+[readerImmerseOff]
+other = "Ablenkungsfreier Modus aus"
+
+[readerFullscreen]
+other = "Vollbild"
+
+[readerExitFullscreen]
+other = "Vollbild beenden"
+
+[shortcutImmerse]
+other = "Ablenkungsfreien Modus umschalten"
+
+[readerJumpBackRegion]
+other = "Zurückspringen"
+
+[readerJumpBackDismiss]
+other = "Zurückspringen ausblenden"
+
+[readerJumpBackToPage]
+other = "Zurück zu {chapter}, Seite {page}"
+
+[readerJumpBackToChapter]
+other = "Zurück zu {chapter}"
+
+[readerJumpBackReturned]
+other = "Zurückgekehrt zu {chapter}"
+
+[readerJumpBackReturnedPage]
+other = "Zurückgekehrt zu {chapter}, Seite {page}"
+
+[readerJumpBackDismissed]
+other = "Zurückspringen ausgeblendet"
+
+[readerContentsViews]
+other = "Inhaltsansichten"
+
+[readerTabFigures]
+other = "Abbildungen"
+
+[readerTabTables]
+other = "Tabellen"
+
+[readerTabCode]
+other = "Code"
+
+[readerTabEquations]
+other = "Gleichungen"
+
+[readerFigureFallback]
+other = "Abbildung {number}"
+
+[readerTableFallback]
+other = "Tabelle {number}"
+
+[readerCodeFallback]
+other = "Codebeispiel {number}"
+
+[readerEquationFallback]
+other = "Gleichung {number}"

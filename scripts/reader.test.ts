@@ -467,6 +467,56 @@ test("keys lead from chapter to chapter", async (t) => {
   assert.equal(chapterOnPage(), "Light");
 });
 
+test("jumping to another part shows a jump-back chip that returns to the prior place or dismisses", async (t) => {
+  await openReader(t, CHAPTERS);
+  const chip = find("[data-reader-jump-back]");
+  const go = find<HTMLButtonElement>("[data-reader-jump-back-go]");
+  const dismiss = find<HTMLButtonElement>("[data-reader-jump-back-dismiss]");
+  assert.equal(chip.hidden, true);
+
+  press(document.body, "ArrowRight");
+  press(document.body, "n");
+  assert.equal(chapterOnPage(), "Light");
+  assert.equal(chip.hidden, false);
+  assert.equal(go.textContent, "Back to Heat, page 2");
+
+  click(go);
+  await settle();
+  assert.equal(chapterOnPage(), "Heat");
+  assert.equal(chip.hidden, true);
+  assert.equal(status(), "Returned to Heat, page 2");
+
+  press(document.body, "n");
+  assert.equal(chip.hidden, false);
+  click(dismiss);
+  await settle();
+  assert.equal(chip.hidden, true);
+  assert.equal(status(), "Jump back dismissed");
+});
+
+test("contents asset tabs jump directly to a figure or equation in another chapter and offer jump-back", async (t) => {
+  await openReader(t, [
+    { post: `${SITE}/posts/heat/`, title: "Heat", body: `<p>${linesOf(10)}</p>` },
+    {
+      post: `${SITE}/posts/waves/`,
+      title: "Waves",
+      body: `<p>${linesOf(5)}</p><figure><figcaption>Wave profile</figcaption></figure><p>${linesOf(5)}</p><p>$$\\omega = 2\\pi f$$</p>`,
+    },
+  ]);
+  press(document.body, "c");
+  expectElement(document.activeElement, find("#reader-contents [aria-current]"));
+
+  const figuresTab = find<HTMLButtonElement>("#reader-contents-tab-figures");
+  click(figuresTab);
+  const figureBtn = find<HTMLButtonElement>('#reader-contents-panel-figures [data-reader-asset-target="figure-1"]');
+  click(figureBtn);
+  assert.equal(chapterOnPage(), "Waves");
+  assert.equal(find("[data-reader-jump-back]").hidden, false);
+
+  click(find("[data-reader-jump-back-go]"));
+  assert.equal(chapterOnPage(), "Heat");
+});
+
 test("keys open the parts of the reader, and change the size of the letters", async (t) => {
   const { popover } = await openReader(t, CHAPTERS);
   const contents = find("#reader-contents");

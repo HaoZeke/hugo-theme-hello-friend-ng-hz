@@ -7,11 +7,14 @@ import type { Book } from "../assets/js/lib/reader/book.ts";
 import { mountContents } from "../assets/js/lib/reader/contents.ts";
 import { mountFoot } from "../assets/js/lib/reader/foot.ts";
 import { colorParts } from "../assets/js/lib/reader/highlight.ts";
+import { mountImmersion } from "../assets/js/lib/reader/immersion.ts";
+import { type JumpOrigin, mountJumpBack } from "../assets/js/lib/reader/jump-back.ts";
 import { mountKeys } from "../assets/js/lib/reader/keys.ts";
 import { typesetter } from "../assets/js/lib/reader/math.ts";
 import { mountOptions, mountThemeSwitch } from "../assets/js/lib/reader/options.ts";
 import { mountPanels } from "../assets/js/lib/reader/panels.ts";
 import { asProgress, measureBook, percent, placeIn, saveProgress } from "../assets/js/lib/reader/progress.ts";
+import { mountRuler } from "../assets/js/lib/reader/ruler.ts";
 import type { Match } from "../assets/js/lib/reader/search.ts";
 import { mountSearch } from "../assets/js/lib/reader/search-panel.ts";
 import { mountShelf } from "../assets/js/lib/reader/shelf.ts";
@@ -136,12 +139,230 @@ test("the options say how a book looks, and the browser keeps them", (t) => {
   assert.equal(find("output").textContent, "110 %");
   assert.equal(find("#reader-size").getAttribute("aria-valuetext"), "110 %");
   assert.equal(state.changes, 3);
-  assert.deepEqual(JSON.parse(localStorage.getItem("hf-reader") ?? ""), { size: "110", flow: "scroll", hyphens: "on" });
+  assert.deepEqual(JSON.parse(localStorage.getItem("hf-reader") ?? ""), {
+    size: "110",
+    flow: "scroll",
+    columns: "auto",
+    paragraphs: "normal",
+    hyphens: "on",
+    ruler: "off",
+  });
+
+  pick('[name="columns"][value="two"]');
+  pick('[name="paragraphs"][value="loose"]');
+  assert.equal(frame.dataset.columns, "two");
+  assert.equal(frame.dataset.paragraphs, "loose");
+  assert.equal(options.toggle("ruler"), true);
+  assert.equal(frame.dataset.ruler, "on");
+  assert.equal(options.toggle("ruler"), false);
+  assert.equal(frame.dataset.ruler, "off");
 
   for (let step = 0; step < 20; step += 1) options.resize(1);
   assert.equal(look(), "scroll on 220");
   for (let step = 0; step < 20; step += 1) options.resize(-1);
   assert.equal(look(), "scroll on 80");
+});
+
+test("the reading guide tracks pointer and focus inside the stage, clamps to chrome, and nudges", async (t) => {
+  openPage(t, READER_PAGE);
+  const frame = find("[data-reader]");
+  const bar = find("[data-reader-bar]");
+  const stage = find("[data-reader-stage]");
+  const text = find("[data-reader-text]");
+  const foot = find("[data-reader-foot]");
+  const rulerEl = find("[data-reader-ruler]");
+  const status = find("[data-reader-status]");
+  Object.assign(window, { innerHeight: 600, innerWidth: 1000 });
+  bar.getBoundingClientRect = () => ({ top: 0, bottom: 50, left: 0, right: 1000, width: 1000, height: 50 }) as DOMRect;
+  foot.getBoundingClientRect = () => ({ top: 540, bottom: 600, left: 0, right: 1000, width: 1000, height: 60 }) as DOMRect;
+  stage.getBoundingClientRect = () => ({ top: 50, bottom: 540, left: 200, right: 1000, width: 800, height: 490 }) as DOMRect;
+
+  const options = mountOptions(find<HTMLFormElement>("form[data-reader-form]"), frame, () => {});
+  const ruler = mountRuler({ frame, bar, stage, text, foot, ruler: rulerEl, status }, () => options.toggle("ruler"));
+  assert.equal(rulerEl.hidden, true);
+
+  ruler.toggle();
+  await settle();
+  assert.equal(rulerEl.hidden, false);
+  assert.equal(frame.dataset.ruler, "on");
+  assert.equal(status.textContent, "Reading guide on");
+  assert.equal(rulerEl.style.getPropertyValue("--ruler-left"), "200px");
+  assert.equal(rulerEl.style.getPropertyValue("--ruler-bar-bottom"), "50px");
+  assert.equal(rulerEl.style.getPropertyValue("--ruler-foot-top"), "540px");
+
+  const startTop = Number.parseFloat(rulerEl.style.getPropertyValue("--ruler-top"));
+  ruler.nudge(1);
+  const nudgedDown = Number.parseFloat(rulerEl.style.getPropertyValue("--ruler-top"));
+  assert.ok(nudgedDown > startTop, "nudge(1) moves band downward");
+  for (let i = 0; i < 30; i += 1) ruler.nudge(-1);
+  assert.equal(rulerEl.style.getPropertyValue("--ruler-top"), "50px", "clamps at bar bottom");
+
+  const paragraph = append(text, "p", "", "Focused line");
+  paragraph.tabIndex = -1;
+  paragraph.getBoundingClientRect = () => ({ top: 220, bottom: 250, left: 240, right: 700, width: 460, height: 30 }) as DOMRect;
+  paragraph.dispatchEvent(new Event("focusin", { bubbles: true }));
+  assert.equal(rulerEl.style.getPropertyValue("--ruler-top"), "217px");
+
+  stage.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientY: 320, pointerType: "mouse" }));
+  await settle();
+  const afterPointer = Number.parseFloat(rulerEl.style.getPropertyValue("--ruler-top"));
+  assert.ok(Math.abs(afterPointer - 301) < 20, `pointermove tracks cursor Y (got ${afterPointer})`);
+
+  ruler.toggle();
+  await settle();
+  assert.equal(rulerEl.hidden, true);
+  assert.equal(frame.dataset.ruler, "off");
+  assert.equal(status.textContent, "Reading guide off");
+});
+
+test("immersion mode toggles chrome, peeks on edge/focus/panel, exits on Escape after panels, and syncs fullscreen", async (t) => {
+  openPage(t, READER_PAGE);
+  const frame = find("[data-reader]");
+  const bar = find("[data-reader-bar]");
+  const stage = find("[data-reader-stage]");
+  const foot = find("[data-reader-foot]");
+  const status = find("[data-reader-status]");
+  const fullscreenBtn = find<HTMLButtonElement>("[data-reader-fullscreen]");
+  let fullEl: Element | null = null;
+  let fullRequests = 0;
+  let fullExits = 0;
+  Object.defineProperty(document, "fullscreenEnabled", { value: true, configurable: true });
+  Object.defineProperty(document, "fullscreenElement", { get: () => fullEl, configurable: true });
+  Object.assign(document.documentElement, {
+    requestFullscreen: async () => {
+      fullRequests += 1;
+      fullEl = document.documentElement;
+      document.dispatchEvent(new Event("fullscreenchange"));
+    },
+  });
+  Object.assign(document, {
+    exitFullscreen: async () => {
+      fullExits += 1;
+      fullEl = null;
+      document.dispatchEvent(new Event("fullscreenchange"));
+    },
+  });
+  Object.assign(window, { innerHeight: 800 });
+  stage.getBoundingClientRect = () => ({ left: 0, width: 1000, top: 0, bottom: 800, right: 1000, height: 800 }) as DOMRect;
+
+  let layouts = 0;
+  const immersion = mountImmersion({ frame, bar, stage, foot, status }, () => (layouts += 1));
+  assert.equal(frame.dataset.immersed, "off");
+  assert.equal(fullscreenBtn.hidden, false);
+
+  // Callout <aside> elements inside chapter text must not trigger chrome peek or block Escape exit.
+  append(find("[data-reader-text]"), "aside", "alert", "Note callout");
+
+  immersion.toggle();
+  await settle();
+  assert.equal(immersion.isActive(), true);
+  assert.equal(frame.dataset.immersed, "on");
+  assert.equal(frame.dataset.chromePeek, undefined);
+  assert.equal(status.textContent, "Distraction-free mode on");
+  assert.ok(layouts >= 1);
+  for (const button of document.querySelectorAll("[data-reader-immerse]")) {
+    assert.equal(button.getAttribute("aria-pressed"), "true");
+  }
+
+  // Pointer near top or bottom reveals chrome; moving back to center hides it.
+  document.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientY: 16, pointerType: "mouse" }));
+  assert.equal(frame.dataset.chromePeek, "on");
+  document.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientY: 400, pointerType: "mouse" }));
+  assert.equal(frame.dataset.chromePeek, undefined);
+
+  // Focusing a toolbar button reveals chrome.
+  const bookmark = find("[data-reader-bookmark]");
+  bookmark.focus();
+  assert.equal(frame.dataset.chromePeek, "on");
+  document.body.focus();
+  assert.equal(frame.dataset.chromePeek, undefined);
+
+  // Escape closes an open panel before exiting immersion.
+  const contents = find("#reader-contents");
+  contents.hidden = false;
+  immersion.syncPeek();
+  assert.equal(frame.dataset.chromePeek, "on");
+  press(document.body, "Escape");
+  assert.equal(immersion.isActive(), true, "Escape must not exit immersion while a panel is open");
+  contents.hidden = true;
+  press(document.body, "Escape");
+  await settle();
+  assert.equal(immersion.isActive(), false);
+  assert.equal(frame.dataset.immersed, "off");
+  assert.equal(status.textContent, "Distraction-free mode off");
+
+  // Scroll mode center touch tap toggles immersion.
+  frame.dataset.flow = "scroll";
+  stage.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 500, clientY: 300, pointerId: 7, pointerType: "touch", isPrimary: true }));
+  stage.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, clientX: 502, clientY: 301, pointerId: 7, pointerType: "touch", isPrimary: true }));
+  assert.equal(immersion.isActive(), true);
+
+  // Fullscreen toggle updates label and aria-pressed.
+  click(fullscreenBtn);
+  assert.equal(fullRequests, 1);
+  assert.equal(fullscreenBtn.getAttribute("aria-pressed"), "true");
+  assert.equal(fullscreenBtn.textContent, "Exit fullscreen");
+  click(fullscreenBtn);
+  assert.equal(fullExits, 1);
+  assert.equal(fullscreenBtn.getAttribute("aria-pressed"), "false");
+  assert.equal(fullscreenBtn.textContent, "Fullscreen");
+});
+
+test("jump-back chip stacks origins, returns on click, dismisses cleanly, and drops silently on popstate", async (t) => {
+  openPage(t, READER_PAGE);
+  const box = find("[data-reader-jump-back]");
+  const go = find<HTMLButtonElement>("[data-reader-jump-back-go]");
+  const dismiss = find<HTMLButtonElement>("[data-reader-jump-back-dismiss]");
+  const status = find("[data-reader-status]");
+  const returned: JumpOrigin[] = [];
+  let dismissed = 0;
+  let visChanges = 0;
+
+  const jumpBack = mountJumpBack(
+    { box, go, dismiss, status },
+    {
+      onReturn: (origin) => returned.push(origin),
+      onDismiss: () => (dismissed += 1),
+      onVisibilityChange: () => (visChanges += 1),
+    },
+  );
+  assert.equal(box.hidden, true);
+  assert.equal(jumpBack.depth(), 0);
+
+  jumpBack.push({ chapter: 0, offset: 15, title: "Heat", page: 2 });
+  assert.equal(box.hidden, false);
+  assert.equal(go.textContent, "Back to Heat, page 2");
+  assert.equal(visChanges, 1);
+
+  // Near-duplicate origin at the same spot does not bloat the stack.
+  jumpBack.push({ chapter: 0, offset: 18, title: "Heat", page: 2 });
+  assert.equal(jumpBack.depth(), 1);
+
+  jumpBack.push({ chapter: 1, offset: 40, title: "Light", page: null });
+  assert.equal(jumpBack.depth(), 2);
+  assert.equal(go.textContent, "Back to Light");
+
+  click(go);
+  await settle();
+  assert.equal(returned.length, 1);
+  assert.deepEqual(returned[0], { chapter: 1, offset: 40, title: "Light", page: null });
+  assert.equal(status.textContent, "Returned to Light");
+  assert.equal(jumpBack.depth(), 1);
+  assert.equal(go.textContent, "Back to Heat, page 2");
+
+  // drop() removes the top entry silently without overwriting status.
+  status.textContent = "Heat, Page 1 of 6";
+  jumpBack.drop();
+  assert.equal(box.hidden, true);
+  assert.equal(status.textContent, "Heat, Page 1 of 6");
+  assert.equal(visChanges, 2);
+
+  jumpBack.push({ chapter: 0, offset: 100, title: "Heat", page: 4 });
+  click(dismiss);
+  await settle();
+  assert.equal(box.hidden, true);
+  assert.equal(dismissed, 1);
+  assert.equal(status.textContent, "Jump back dismissed");
 });
 
 test("a book looks as the reader has left it, also after a change in another tab", (t) => {
@@ -204,6 +425,88 @@ test("the contents lead to every chapter and heading, and mark where the reader 
   contents.open(light);
   contents.follow(light.text.text.indexOf("bright"));
   assert.deepEqual(marked(), [4], "the heading with the same ID in this chapter");
+  assert.equal(find("[data-reader-contents-tabs]").hidden, true, "books without assets keep the tab strip hidden");
+});
+
+test("contents tabs list figures, tables, code, and display equations with keyboard navigation", (t) => {
+  openPage(t, READER_PAGE);
+  const first = document.createElement("article");
+  first.innerHTML = `
+    <h1>Mechanics</h1>
+    <figure><img alt="Falling apple" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><figcaption>Free-fall trajectory</figcaption></figure>
+    <figure><img alt="Spring diagram" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></figure>
+    <p class="table-caption">Constants</p>
+    <div class="table-scroll"><table><thead><tr><th>Symbol</th><th>Value</th></tr></thead><tbody><tr><td>g</td><td>9.81</td></tr></tbody></table></div>
+    <p>Inline <span class="reader-tex" data-tex="\\(F = ma\\)">\\(F = ma\\)</span> stays out of equations.</p>
+    <p><span class="reader-tex" data-tex="\\[E = mc^2 \\tag{1}\\]">\\[E = mc^2 \\tag{1}\\]</span></p>
+  `;
+  const second = document.createElement("article");
+  second.innerHTML = `
+    <h1>Numerics</h1>
+    <div class="code-block" data-lang="python"><div class="code-block__header"><span class="code-block__title">integrate.py</span> <span class="code-block__lang">python</span></div><div class="highlight"><pre><code>def step(x): return x</code></pre></div></div>
+    <div class="code-block" data-lang="rust"><div class="code-block__header"><span class="code-block__lang">rust</span></div><div class="highlight"><pre><code><span class="ln">1</span>fn main() {}</code></pre></div></div>
+  `;
+  const book: Book = {
+    title: "Physics",
+    authors: [],
+    identifier: "",
+    chapters: [
+      { name: "mechanics", file: "OEBPS/mechanics.xhtml", title: "Mechanics", content: first },
+      { name: "numerics", file: "OEBPS/numerics.xhtml", title: "Numerics", content: second },
+    ],
+    contents: [
+      { title: "Mechanics", chapter: 0, id: "", entries: [] },
+      { title: "Numerics", chapter: 1, id: "", entries: [] },
+    ],
+    text: new Blob(),
+  };
+  const panel = find("#reader-contents");
+  const jumps: [number, string][] = [];
+  mountContents(panel, "physics", book, (chapter, target) => jumps.push([chapter, target]));
+  const panels = mountPanels(find("[data-reader]"), [find("[data-reader-stage]")], {
+    onChange: () => {},
+    goesOnAt: () => undefined,
+  });
+  panels.open("reader-contents");
+  assert.equal(find("#reader-contents-panel-toc").hidden, false, "opening contents panel keeps the TOC tab visible");
+
+  const tabsBar = find("[data-reader-contents-tabs]");
+  assert.equal(tabsBar.hidden, false);
+  const tabs = [...tabsBar.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+  assert.deepEqual(
+    tabs.map((tab) => tab.textContent),
+    ["Contents", "Figures (2)", "Tables (1)", "Code (2)", "Equations (1)"],
+  );
+  assert.equal(tabs[0]?.getAttribute("aria-selected"), "true");
+  assert.equal(tabs[0]?.tabIndex, 0);
+  assert.equal(tabs[1]?.tabIndex, -1);
+
+  // Roving keyboard navigation across tabs.
+  tabs[0]?.focus();
+  press(tabs[0]!, "ArrowRight");
+  assert.equal(document.activeElement, tabs[1]);
+  assert.equal(tabs[1]?.getAttribute("aria-selected"), "true");
+  assert.equal(find("#reader-contents-panel-toc").hidden, true);
+  assert.equal(find("#reader-contents-panel-figures").hidden, false);
+  assert.deepEqual(textsOf("#reader-contents-panel-figures .reader__asset"), ["Free-fall trajectory", "Spring diagram"]);
+
+  press(tabs[1]!, "End");
+  assert.equal(document.activeElement, tabs[4]);
+  assert.deepEqual(textsOf("#reader-contents-panel-equations .reader__asset"), ["(1) E = mc^2"]);
+
+  press(tabs[4]!, "ArrowLeft");
+  assert.equal(document.activeElement, tabs[3]);
+  assert.deepEqual(textsOf("#reader-contents-panel-code .reader__asset"), ["integrate.py", "rust: fn main() {}"]);
+
+  const codeBtn = find<HTMLButtonElement>('#reader-contents-panel-code [data-reader-asset-target="code-1"]');
+  click(codeBtn);
+  assert.deepEqual(jumps, [[1, "code-1"]]);
+  assert.equal(codeBtn.getAttribute("aria-current"), "true");
+  assert.equal(second.querySelector('[data-reader-target="code-1"]')?.classList.contains("code-block"), true);
+
+  press(tabs[3]!, "Home");
+  assert.equal(document.activeElement, tabs[0]);
+  assert.equal(find("#reader-contents-panel-toc").hidden, false);
 });
 
 function openPanels(t: TestContext) {

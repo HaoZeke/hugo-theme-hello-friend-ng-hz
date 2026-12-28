@@ -31,7 +31,7 @@ export interface Panels {
  * the panel can be used.
  */
 export function mountPanels(frame: HTMLElement, covered: HTMLElement[], { onChange, goesOnAt }: PanelEvents): Panels {
-  const buttons = [...frame.querySelectorAll<HTMLButtonElement>("button[aria-controls]")];
+  const buttons = [...frame.querySelectorAll<HTMLButtonElement>('button[aria-controls]:not([role="tab"])')];
   const bar = frame.querySelector<HTMLElement>("[data-reader-bar]");
   const narrow = matchMedia(NARROW);
   let shown = "";
@@ -96,7 +96,9 @@ export function mountPanels(frame: HTMLElement, covered: HTMLElement[], { onChan
     onChange(id);
     const panel = byId(id);
     const field = panel?.querySelector<HTMLInputElement>('input[type="search"]');
-    (field ?? panel?.querySelector<HTMLElement>("[aria-current]") ?? panel)?.focus();
+    const current = [...(panel?.querySelectorAll<HTMLElement>("[aria-current]") ?? [])].find(isShown);
+    const activeTab = panel?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    (field ?? current ?? (activeTab && isShown(activeTab) ? activeTab : undefined) ?? panel)?.focus();
     field?.select(); // The next letter takes the place of the last search.
   };
   const close = (): void => {

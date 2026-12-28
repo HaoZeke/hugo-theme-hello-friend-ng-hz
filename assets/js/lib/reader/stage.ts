@@ -24,8 +24,8 @@ export interface OpenChapter {
   end: HTMLElement;
 }
 
-/** Where to go in a chapter: a place in its text, one of its ends, an element, or where the reader has been. */
-export type Goal = Target | { id: string } | Progress;
+/** Where to go in a chapter: a place in its text, one of its ends, an element, a tagged asset, or where the reader has been. */
+export type Goal = Target | { id: string } | { target: string } | Progress;
 
 export interface Stage {
   show(chapter: number, goal: Goal): void;
@@ -49,6 +49,8 @@ export interface StageEvents {
   /** The reader turns a page with a key, the wheel or a finger, or goes to an end of the chapter with a key. */
   onTurn(by: 1 | -1): void;
   onGo(end: "start" | "end"): void;
+  /** The reader tapped the center of a paged chapter with a finger. */
+  onCenterTap?: () => void;
 }
 
 /** Takes the margin away below the last line of a chapter. It could be all that stands on a last page. */
@@ -63,7 +65,7 @@ export function mountStage(
   frame: HTMLElement,
   parts: StageParts,
   { book, name }: { book: Book; name: string },
-  { onOpen, onMove, onTurn, onGo }: StageEvents,
+  { onOpen, onMove, onTurn, onGo, onCenterTap }: StageEvents,
 ): Stage {
   const { text: box } = parts;
   const openViewer = imageViewer();
@@ -78,7 +80,7 @@ export function mountStage(
   const startFlow = (): Flow => {
     if (!isPaged()) return scrollingFlow(parts, onMove);
     flowEnds = new AbortController();
-    mountTurning(parts, { turn: onTurn, goTo: onGo }, flowEnds.signal);
+    mountTurning(parts, { turn: onTurn, goTo: onGo, onCenterTap }, flowEnds.signal);
     return pagedFlow(parts, onMove);
   };
   let flow = startFlow();
@@ -114,6 +116,12 @@ export function mountStage(
   const targetOf = ({ article, text }: OpenChapter, goal: Goal): Target => {
     if (typeof goal !== "object") return goal;
     if ("words" in goal) return placeIn(text.text, goal);
+    if ("target" in goal) {
+      const element = [...article.querySelectorAll<HTMLElement>("[data-reader-target]")].find(
+        (each) => each.dataset.readerTarget === goal.target,
+      );
+      return element ? offsetOf(text, element) : "start";
+    }
     const element = elementIn(article, goal.id);
     return element ? offsetOf(text, element) : "start";
   };

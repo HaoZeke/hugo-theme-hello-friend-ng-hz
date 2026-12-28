@@ -1012,3 +1012,20 @@ test("a tap beside the text turns the page, and one in the middle does not", (t)
   point("pointerup", 1050, 300);
   assert.deepEqual(turns, [], "a finger that rests selects a word");
 });
+
+test("a tap in the middle invokes onCenterTap without preventing the click", (t) => {
+  openPage(t, READER_PAGE);
+  const { view } = frameOf();
+  const stage = find("[data-reader-stage]");
+  stage.getBoundingClientRect = () => ({ left: 0, width: 1200 }) as DOMRect;
+  let centers = 0;
+  const stop = new AbortController();
+  mountTurning({ stage, view }, { turn: () => {}, goTo: () => {}, onCenterTap: () => (centers += 1) }, stop.signal);
+  stage.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 600, clientY: 300, pointerId: 1, pointerType: "touch", isPrimary: true }));
+  stage.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, clientX: 601, clientY: 300, pointerId: 1, pointerType: "touch", isPrimary: true }));
+  const end = new Event("touchend", { bubbles: true, cancelable: true });
+  stage.dispatchEvent(end);
+  assert.equal(centers, 1);
+  assert.equal(end.defaultPrevented, false);
+  stop.abort();
+});

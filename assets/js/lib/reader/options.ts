@@ -11,6 +11,8 @@ export const LOOK = "hf-reader";
 export interface Options {
   /** Makes the letters one step larger or smaller. */
   resize(by: 1 | -1): void;
+  /** Flips a checkbox switch by name and returns its new state. */
+  toggle(name: string): boolean;
 }
 
 /**
@@ -70,6 +72,13 @@ export function mountOptions(form: HTMLFormElement, frame: HTMLElement, onChange
       if (!size) return;
       size.valueAsNumber += by * Number(size.step);
       change();
+    },
+    toggle(name) {
+      const control = controls.find((each) => each.name === name && each.type === "checkbox");
+      if (!control) return false;
+      control.checked = !control.checked;
+      change();
+      return control.checked;
     },
   };
 }

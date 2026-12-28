@@ -11,6 +11,10 @@
   (dict "name" "flow" "title" (i18n "readerFlow" | default "Reading flow") "usual" "pages" "values" (slice
     (slice "pages" (i18n "readerFlowPages" | default "Pages"))
     (slice "scroll" (i18n "readerFlowScroll" | default "Scroll"))))
+  (dict "name" "columns" "title" (i18n "readerColumns" | default "Pages side by side") "usual" "auto" "pagesOnly" true "values" (slice
+    (slice "auto" (i18n "readerColumnsAuto" | default "Auto"))
+    (slice "one" (i18n "readerColumnsOne" | default "1 page"))
+    (slice "two" (i18n "readerColumnsTwo" | default "2 pages"))))
   (dict "name" "font" "title" (i18n "readerFont" | default "Font") "usual" "serif" "values" (slice
     (slice "serif" (i18n "readerFontSerif" | default "Serif"))
     (slice "sans" (i18n "readerFontSans" | default "Sans"))
@@ -18,6 +22,10 @@
     (slice "hyperlegible" "Hyperlegible")
     (slice "opendyslexic" "OpenDyslexic")))
   (dict "name" "lines" "title" (i18n "readerLines" | default "Space between lines") "usual" "normal" "values" (slice
+    (slice "tight" (i18n "readerSmall" | default "Small"))
+    (slice "normal" (i18n "readerMedium" | default "Medium"))
+    (slice "loose" (i18n "readerLarge" | default "Large"))))
+  (dict "name" "paragraphs" "title" (i18n "readerParagraphs" | default "Space between paragraphs") "usual" "normal" "values" (slice
     (slice "tight" (i18n "readerSmall" | default "Small"))
     (slice "normal" (i18n "readerMedium" | default "Medium"))
     (slice "loose" (i18n "readerLarge" | default "Large"))))
@@ -46,7 +54,7 @@
     </div>
     {{- range $choices }}
     {{- $choice := . }}
-    <fieldset class="reader__choice{{ if gt (len .values) 3 }} reader__choice--rows{{ end }}">
+    <fieldset class="reader__choice{{ if gt (len .values) 3 }} reader__choice--rows{{ end }}"{{ if .pagesOnly }} data-reader-pages-only{{ end }}>
       <legend>{{ .title }}</legend>
       {{- range .values }}
       {{- $value := index . 0 }}
@@ -55,6 +63,7 @@
     </fieldset>
     {{- end }}
     <label class="reader__switch"><input type="checkbox" role="switch" name="hyphens"><span>{{ i18n "readerHyphens" | default "Break long words" }}</span></label>
+    <label class="reader__switch"><input type="checkbox" role="switch" name="ruler"><span>{{ i18n "readerRuler" | default "Reading guide" }}</span></label>
     <button type="reset">{{ i18n "readerReset" | default "Back to the usual look" }}</button>
   </form>
 </div>
