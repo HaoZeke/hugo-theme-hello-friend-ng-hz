@@ -996,6 +996,24 @@ other = "{action}, {name}"
 [codeBlockName]
 other = "blocco {number}"
 
+[wrapCode]
+other = "A capo"
+
+[unwrapCode]
+other = "Una riga"
+
+[wrapCodeLabel]
+other = "Manda a capo le righe lunghe"
+
+[unwrapCodeLabel]
+other = "Disattiva a capo per le righe lunghe"
+
+[codeLinesWrapped]
+other = "Righe di codice mandate a capo"
+
+[codeLinesUnwrapped]
+other = "A capo delle righe di codice disattivato"
+
 [runCodeAction]
 other = "Esegui"
 

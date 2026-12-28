@@ -996,6 +996,24 @@ other = "{action}, {name}"
 [codeBlockName]
 other = "ब्लॉक {number}"
 
+[wrapCode]
+other = "पंक्ति मोड़ें"
+
+[unwrapCode]
+other = "पंक्ति न मोड़ें"
+
+[wrapCodeLabel]
+other = "लंबी पंक्तियाँ मोड़ें"
+
+[unwrapCodeLabel]
+other = "लंबी पंक्तियाँ सीधी रखें"
+
+[codeLinesWrapped]
+other = "कोड की पंक्तियाँ मोड़ी गईं"
+
+[codeLinesUnwrapped]
+other = "कोड की पंक्तियाँ सीधी की गईं"
+
 [runCodeAction]
 other = "चलाएँ"
 

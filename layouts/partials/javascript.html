@@ -218,7 +218,7 @@
 <script defer src="{{ $runCode.RelPermalink }}" integrity="{{ $runCode.Data.Integrity }}" data-webr="{{ "webr/" | relURL }}"{{ if reflect.IsSlice $packages }} data-packages="{{ delimit $packages " " }}"{{ end }}></script>
 {{- end }}
 
-{{- if or (and .IsPage (or (in (partial "content-sections.html" .) .Section) (partial "post-code-data.html" .))) (findRE "<pre" .Content 1) }}
+{{- if or (and .IsPage (or (in (partial "content-sections.html" .) .Section) (partial "post-code-data.html" .) (in .Content "heading-anchor"))) (findRE "<pre" .Content 1) }}
 {{- $copyClipboard := resources.Get "js/copyClipboard.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $copyClipboard.RelPermalink }}" integrity="{{ $copyClipboard.Data.Integrity }}"></script>
 {{- end }}

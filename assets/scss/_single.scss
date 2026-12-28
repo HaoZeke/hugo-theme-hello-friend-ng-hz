@@ -287,10 +287,18 @@
 
     &__toolbar {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 0.75em;
+      gap: 0.45em 0.75em;
       margin: 0.4em 0.85em 0;
+    }
+
+    &__files {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45em;
+      justify-content: flex-end;
     }
 
     &__label {
@@ -564,6 +572,7 @@
   @media (forced-colors: active) {
     .post .translation-link,
     .cite-this-page__copy,
+    .cite-this-page__file,
     .pagination__buttons .button {
       border: 1px solid ButtonBorder;
     }
@@ -578,6 +587,7 @@
     .post .post-translations,
     .cite-this-page__copy,
     .cite-this-page__toolbar:has(.cite-this-page__file),
+    .cite-this-page__toolbar:has(.cite-this-page__copy-plain),
     .article-follow,
     .pagination {
       display: none;

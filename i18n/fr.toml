@@ -996,6 +996,24 @@ other = "{action}, {name}"
 [codeBlockName]
 other = "bloc {number}"
 
+[wrapCode]
+other = "Ajuster"
+
+[unwrapCode]
+other = "Sans retour"
+
+[wrapCodeLabel]
+other = "Renvoyer les longues lignes à la ligne"
+
+[unwrapCodeLabel]
+other = "Ne pas renvoyer les longues lignes à la ligne"
+
+[codeLinesWrapped]
+other = "Lignes de code renvoyées à la ligne"
+
+[codeLinesUnwrapped]
+other = "Renvoi à la ligne du code désactivé"
+
 [runCodeAction]
 other = "Exécuter"
 

@@ -1,3 +1,4 @@
+@use "sass:string";
 @use "config" as *;
 
 @layer base {
@@ -402,6 +403,36 @@
       &:not(.chroma, .highlight *) {
         border: 1px solid #bbb;
       }
+    }
+
+    .post-content {
+      :where(a:is([href^="https://" i], [href^="http://" i]):not(.heading-anchor):not(.button):not(:has(img)))::after {
+        content: " (" attr(href) ")";
+        font-size: 0.85em;
+        overflow-wrap: anywhere;
+      }
+
+      $root: $site-url;
+      $separator: string.index($root, "//");
+      @if $separator {
+        $root: string.slice($root, $separator + 2);
+      }
+      @if string.slice($root, -1) == "/" {
+        $root: string.slice($root, 1, -2);
+      }
+
+      @if $root != "" {
+        @each $scheme in "https://", "http://" {
+          $base: "#{$scheme}#{$root}";
+          :where(a:is([href="#{$base}" i], [href^="#{$base}/" i], [href^="#{$base}?" i], [href^="#{$base}#" i]):not(.heading-anchor):not(.button):not(:has(img)))::after {
+            content: none;
+          }
+        }
+      }
+    }
+
+    .cite-this-page a::after {
+      content: none;
     }
   }
 }

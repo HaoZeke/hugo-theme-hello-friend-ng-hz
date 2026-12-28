@@ -996,6 +996,24 @@ other = "{action}, {name}"
 [codeBlockName]
 other = "bloco {number}"
 
+[wrapCode]
+other = "Quebrar"
+
+[unwrapCode]
+other = "Sem quebra"
+
+[wrapCodeLabel]
+other = "Quebrar linhas longas"
+
+[unwrapCodeLabel]
+other = "Desativar quebra de linhas longas"
+
+[codeLinesWrapped]
+other = "Linhas de código quebradas"
+
+[codeLinesUnwrapped]
+other = "Quebra de linhas de código desativada"
+
 [runCodeAction]
 other = "Executar"
 

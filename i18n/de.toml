@@ -996,6 +996,24 @@ other = "{action}, {name}"
 [codeBlockName]
 other = "Block {number}"
 
+[wrapCode]
+other = "Umbrechen"
+
+[unwrapCode]
+other = "Nicht umbrechen"
+
+[wrapCodeLabel]
+other = "Lange Zeilen umbrechen"
+
+[unwrapCodeLabel]
+other = "Zeilenumbruch aufheben"
+
+[codeLinesWrapped]
+other = "Codezeilen umgebrochen"
+
+[codeLinesUnwrapped]
+other = "Zeilenumbruch im Code aufgehoben"
+
 [runCodeAction]
 other = "Ausführen"
 
