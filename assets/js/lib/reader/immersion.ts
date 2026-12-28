@@ -58,12 +58,15 @@ export function mountImmersion(
 
   const syncPeek = (): void => {
     if (!immersed) {
-      delete frame.dataset.chromePeek;
+      if ("chromePeek" in frame.dataset) delete frame.dataset.chromePeek;
       return;
     }
     const shouldPeek = edgePeek || hasChromeFocus() || hasOpenPanel() || hasOpenPopover() || hasOpenVoice();
-    if (shouldPeek) frame.dataset.chromePeek = "on";
-    else delete frame.dataset.chromePeek;
+    if (shouldPeek) {
+      if (frame.dataset.chromePeek !== "on") frame.dataset.chromePeek = "on";
+    } else if ("chromePeek" in frame.dataset) {
+      delete frame.dataset.chromePeek;
+    }
   };
 
   const setImmersed = (next: boolean): void => {

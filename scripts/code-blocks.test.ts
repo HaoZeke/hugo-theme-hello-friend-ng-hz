@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
+import { mountCopyButtons } from "../assets/js/lib/copy-buttons.ts";
 import { type TestPage, click, find, openPage, settle } from "./test-support/page.ts";
 
 const HEADER = `<div class="code-block__header"><span class="code-block__lang">bash</span></div>`;
@@ -144,6 +145,73 @@ test("an overflowing multi-line code block gets a Wrap toggle before Copy", asyn
   assert.equal(wrap.getAttribute("aria-pressed"), "false");
   assert.equal(wrap.textContent, "Wrap");
   assert.equal(find("[role=status]").textContent, "Code lines unwrapped");
+});
+
+test("mountCopyButtons batches overflow reads before inserting wrap buttons and supports deferred sync", (t) => {
+  openPage(t, `${wrapper(HEADER, highlight("first"))}${wrapper(HEADER, highlight("second"))}`);
+  const events: string[] = [];
+  for (const id of ["first", "second"]) {
+    const pre = find(`#${id} pre`);
+    const header = find(`#${id}`).parentElement?.querySelector(".code-block__header") as HTMLElement;
+    Object.defineProperties(pre, {
+      scrollWidth: {
+        get() {
+          events.push(`read:${id}`);
+          return 640;
+        },
+        configurable: true,
+      },
+      clientWidth: { value: 320, configurable: true },
+    });
+    const originalInsertBefore = header.insertBefore.bind(header);
+    header.insertBefore = (<T extends Node>(node: T, child: Node | null): T => {
+      if (node instanceof Element && node.classList.contains("wrap-code-button")) {
+        events.push(`write:${id}`);
+      }
+      return originalInsertBefore(node, child);
+    }) as typeof header.insertBefore;
+  }
+
+  const firstController = new AbortController();
+  mountCopyButtons(document, document.body, firstController.signal);
+  assert.deepEqual(events, ["read:first", "read:second", "write:first", "write:second"]);
+  firstController.abort();
+
+  // Deferred wrap sync skips synchronous layout reads and cancels cleanly when aborted.
+  openPage(t, wrapper(HEADER, highlight("deferred")));
+  let deferredReads = 0;
+  Object.defineProperties(find("#deferred pre"), {
+    scrollWidth: {
+      get() {
+        deferredReads += 1;
+        return 640;
+      },
+      configurable: true,
+    },
+    clientWidth: { value: 320, configurable: true },
+  });
+  const frames: FrameRequestCallback[] = [];
+  const origRaf = globalThis.requestAnimationFrame;
+  const origCaf = globalThis.cancelAnimationFrame;
+  globalThis.requestAnimationFrame = (cb) => {
+    frames.push(cb);
+    return frames.length;
+  };
+  globalThis.cancelAnimationFrame = () => {
+    frames.length = 0;
+  };
+  t.after(() => {
+    globalThis.requestAnimationFrame = origRaf;
+    globalThis.cancelAnimationFrame = origCaf;
+  });
+
+  const controller = new AbortController();
+  mountCopyButtons(document, document.body, controller.signal, { deferWrapSync: true });
+  assert.equal(deferredReads, 0, "no synchronous overflow read when deferred");
+  assert.equal(frames.length, 1);
+  controller.abort();
+  assert.equal(frames.length, 0, "pending deferred sync cancelled on abort");
+  assert.equal(document.querySelector(".wrap-code-button"), null);
 });
 
 test("plain citation copy and BibTeX copy both work independently", async (t) => {
