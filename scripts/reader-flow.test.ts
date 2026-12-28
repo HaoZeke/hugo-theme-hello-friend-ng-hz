@@ -121,9 +121,15 @@ test("a chapter is laid out afresh when its letters or its pages have another si
   box.style.fontSize = "30px";
   assert.equal(refresh(), true, "the letters are larger");
   assert.equal(refresh(), false);
-  Object.defineProperty(view, "clientHeight", { value: view.clientHeight + 1 });
+  Object.defineProperty(view, "clientHeight", { value: view.clientHeight + 1, configurable: true });
   assert.equal(refresh(), true, "the pages are higher");
   assert.equal(refresh(), false);
+  isAfresh = false;
+  quote.dataset.whole = "no";
+  title.style.setProperty("--below", "7px");
+  Object.defineProperty(view, "clientHeight", { value: view.clientHeight - 40, configurable: true });
+  flow.goTo(117);
+  assert.equal(isAfresh, true, "a jump after the view changes height lays the chapter out afresh first");
 });
 
 test("a wide table stays where the reader has scrolled it when the chapter is laid out afresh", (t) => {
