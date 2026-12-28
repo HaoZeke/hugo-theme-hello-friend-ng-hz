@@ -955,6 +955,41 @@ test("a finger that moves sideways turns the page", (t) => {
   assert.deepEqual(turns, [], "a touch begun over selected words does not swipe the page");
 });
 
+test("the reader claims only a one-finger page swipe before the next tap", (t) => {
+  const { turns } = openPages(t);
+  const { text } = frameOf();
+  const move = (x: number, y: number, fingers = 1, target: Element = text): boolean => {
+    const event = new Event("touchmove", { bubbles: true, cancelable: true });
+    const touches = Array.from({ length: fingers }, () => ({ clientX: 500 + x, clientY: 300 + y }));
+    target.dispatchEvent(Object.assign(event, { touches }));
+    return event.defaultPrevented;
+  };
+  for (const dx of [-120, 120]) {
+    point("pointerdown", 500, 300);
+    assert.equal(move(8, 1), false);
+    assert.equal(move(40, 0), false);
+    assert.equal(move(dx, 160), false);
+    assert.equal(move(dx, 10, 2), false);
+    assert.equal(move(dx, 10), true);
+    assert.deepEqual(turns, []);
+    point("pointerup", 500 + dx, 310);
+    assert.deepEqual(turns.splice(0), [dx < 0 ? 1 : -1]);
+    assert.equal(isClick(), false);
+    assert.equal(move(dx, 10), false);
+  }
+  point("pointerdown", 500, 300);
+  getSelection()?.selectAllChildren(find("article"));
+  assert.equal(move(120, 0), false);
+  point("pointercancel", 500, 300);
+  getSelection()?.removeAllRanges();
+  assert.equal(move(120, 0), false);
+  resize(find("#table"), { scrollWidth: 900, clientWidth: 300 });
+  point("pointerdown", 500, 300, {}, find("table"));
+  assert.equal(move(-120, 0, 1, find("table")), false);
+  point("pointercancel", 500, 300);
+  assert.deepEqual(turns, []);
+});
+
 test("a tap beside the text turns the page, and one in the middle does not", (t) => {
   const { turns } = openPages(t);
   const tap = (target: Element, x: number, init?: PointerEventInit): void => {

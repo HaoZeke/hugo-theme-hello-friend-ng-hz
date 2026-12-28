@@ -638,7 +638,7 @@ test("the title of a fold stays in view when it moves because the reader opens o
 
 test("the pages are counted again when the fonts come after the text", async (t) => {
   const other = await openTab(t);
-  /** Whether other letters give the chapter more pages. Formulas would let them be counted again too. */
+  /** A formula finishing later can also cause a recount. Isolate the change of font. */
   const isPlain = (): boolean => {
     const texts = [...document.querySelectorAll("[data-reader-text] p")].map(({ textContent }) => textContent);
     return texts.join("").length > 15_000 && document.querySelector(".reader-tex") === null;
@@ -646,24 +646,40 @@ test("the pages are counted again when the fonts come after the text", async (t)
   if (!(await findChapter(other, () => other.run(isPlain)))) return skip(t, "long chapter without formulas");
   const address = await other.run(() => location.href);
 
-  const tab = await openTab(t);
-  const letCome = await tab.holdFonts();
-  await tab.go(address, "begun");
-  await tab.until(() => document.querySelector('[data-reader][data-state="open"]') !== null);
-  /** Lets letters that are much wider stand in for those that are missing. Returns whether some are. */
-  const widen = (): boolean => {
-    const text = document.querySelector<HTMLElement>("[data-reader-text]") ?? document.body;
+  // The same number of pages can fit a different number of words on each page.
+  // In the sample, the narrow letters take up a whole space each in the fallback font.
+  const widen = (sample: boolean): boolean => {
+    const text = document.querySelector<HTMLElement>("[data-reader-text]");
+    if (!text) throw new Error("No book is open");
+    if (sample) {
+      const line = document.createElement("p");
+      line.textContent = "It is still a little ill lit. ".repeat(640);
+      line.style.fontFamily = "inherit";
+      text.replaceChildren(line);
+    }
     text.style.fontFamily = `${getComputedStyle(text).fontFamily.split(",")[0]}, monospace`;
-    document.dispatchEvent(new Event("mathjax:typeset")); // The pages are counted again then.
+    document.dispatchEvent(new Event("mathjax:typeset")); // Count the pages with the fallback font.
     return document.fonts.status === "loading";
   };
-  if (!(await tab.run(widen))) return skip(t, "web font in its books");
-  const { pages: before } = await tab.run(findPlace);
-  await letCome();
-  await waitForBook(tab);
-  const { pages } = await tab.run(findPlace);
-  assert.notEqual(pages, before, "the letters of the web font need as much room");
-  assert.equal((await tab.run(lookAtPages)).last, pages);
+  for (const [width, height] of [[1280, 800], [390, 844]] as const) {
+    for (const sample of [false, true]) {
+      const tab = await openTab(t, width, height);
+      const letCome = await tab.holdFonts();
+      await tab.go(address, "begun");
+      await tab.until(() => document.querySelector('[data-reader][data-state="open"]') !== null);
+      const loading = await tab.run(widen, sample);
+      const { pages: before } = await tab.run(findPlace);
+      await letCome();
+      if (!loading && !sample && width === 1280) return skip(t, "web font in its books");
+      const where = `${sample ? "sample" : "chapter"} at ${width} by ${height}`;
+      assert.ok(loading, `no font is waiting for the ${where}`);
+      assert.ok(before > 1, `the ${where} needs a second page before the font arrives`);
+      await waitForBook(tab);
+      const { pages } = await tab.run(findPlace);
+      if (sample) assert.notEqual(pages, before, `the letters of the web font need as much room in the ${where}`);
+      assert.equal((await tab.run(lookAtPages)).last, pages, where);
+    }
+  }
 });
 
 test("no page is missing when the pictures do not come", async (t) => {
