@@ -41,6 +41,14 @@ const rss = (path: string, text = "", hub = `<atom:link href="${HUB}" rel="hub" 
 <atom:link href="https://other.example/index.xml" rel="self"/><atom:link href="https://other.example/hub" rel="hub"/>
 ]]></content:encoded></item></channel></rss>`;
 
+const atom = (path: string, text = "", hub = `<link href="${HUB}" rel="hub"/>`): string =>
+  `<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom"><title>Ice</title><id>${SITE}/</id>
+<link href="${SITE}${path}" rel="self" type="application/atom+xml"/>${hub}
+<entry><title>Feeds</title><id>${SITE}/post/</id><content type="html"><![CDATA[${text}
+<link href="https://other.example/atom.xml" rel="self"/><link href="https://other.example/hub" rel="hub"/>
+]]></content></entry></feed>`;
+
 const json = (path: string, hubs?: unknown): string =>
   JSON.stringify({ version: "https://jsonfeed.org/version/1.1", feed_url: SITE + path, hubs, items: [] });
 
@@ -78,17 +86,19 @@ test("the hub hears of each feed that is new or has changed", async (t) => {
   const hubs = [{ type: "WebSub", url: HUB }, { type: "rssCloud", url: "https://cloud.example/" }];
   const { asked, folder, logged, notify, printed } = siteWith(t, {
     "index.xml": rss("/index.xml"),
+    "atom.xml": atom("/atom.xml"),
     "tags/snow/index.xml": rss("/tags/snow/index.xml"),
     "feed.json": json("/feed.json", hubs),
     // None of these is a feed with a hub and an address.
     "posts/index.xml": rss("/posts/index.xml", "", ""),
+    "posts/atom.xml": atom("/posts/atom.xml", "", ""),
     "posts/feed.json": json("/posts/feed.json"),
     "tags/feed.json": json("/tags/feed.json", [{ type: "WebSub" }]).replace("feed_url", "url"),
     "sitemap.xml": `<urlset><url><loc>${SITE}/</loc></url></urlset>`,
     "index.json": "[]",
     "tsconfig.json": "{ // A comment\n}",
   });
-  const feeds = ["/feed.json", "/index.xml", "/tags/snow/index.xml"];
+  const feeds = ["/atom.xml", "/feed.json", "/index.xml", "/tags/snow/index.xml"];
   assert.equal(await notify(), 0);
   const requests = asked();
   assert.deepEqual(
@@ -106,13 +116,13 @@ test("the hub hears of each feed that is new or has changed", async (t) => {
   rmSync(join(folder, "tags/snow/index.xml"));
   assert.equal(await notify(), 0);
   assert.deepEqual(pathsIn(asked()), ["/index.xml"]);
-  assert.deepEqual(logged(), [`${SITE}/feed.json`, `${SITE}/index.xml`]);
+  assert.deepEqual(logged(), [`${SITE}/atom.xml`, `${SITE}/feed.json`, `${SITE}/index.xml`]);
   assert.deepEqual(printed, {
     log: [
-      "3 feed(s) name a hub, 3 of them are new or have changed.",
-      `${HUB} took 3 feed(s).`,
-      "3 feed(s) name a hub, 0 of them are new or have changed.",
-      "2 feed(s) name a hub, 1 of them are new or have changed.",
+      "4 feed(s) name a hub, 4 of them are new or have changed.",
+      `${HUB} took 4 feed(s).`,
+      "4 feed(s) name a hub, 0 of them are new or have changed.",
+      "3 feed(s) name a hub, 1 of them are new or have changed.",
       `${HUB} took 1 feed(s).`,
     ],
     error: [],

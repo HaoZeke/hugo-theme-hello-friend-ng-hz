@@ -194,7 +194,7 @@ function problemsWith(markup: string, files = SITE, ...argv: string[]): string[]
 test("a site in which everything is right passes", () => {
   const { errors, ...counts } = check(SITE);
   assert.deepEqual(errors, []);
-  assert.deepEqual(counts, { pages: 8, articles: 2, searchEntries: 2, feedItems: 2, rssFeeds: 2, opmlFeeds: 1 });
+  assert.deepEqual(counts, { pages: 8, articles: 2, searchEntries: 2, feedItems: 2, rssFeeds: 2, atomFeeds: 0, opmlFeeds: 1 });
   const required = ["index", "feed", "rss", "404", "alt"].map((name) => `--require-${name}`);
   const files = { ...SITE, "/snippets/index.xml": rss(BINDINGS) };
   assert.deepEqual(check(files, "--strict-authors", "--feed-limit=2", ...required).errors, []);
@@ -980,7 +980,7 @@ const LANGUAGES: Files = {
 test("every language of a site is checked, with its own search index and feeds", () => {
   const { errors, ...counts } = check(LANGUAGES, "--strict-authors", "--require-index", "--require-feed");
   assert.deepEqual(errors, []);
-  assert.deepEqual(counts, { pages: 16, articles: 4, searchEntries: 4, feedItems: 4, rssFeeds: 4, opmlFeeds: 2 });
+  assert.deepEqual(counts, { pages: 16, articles: 4, searchEntries: 4, feedItems: 4, rssFeeds: 4, atomFeeds: 0, opmlFeeds: 2 });
 
   const cases: [path: string, ...change: Change][] = [
     ["/de/index.json", "[", "", "de/index.json: invalid JSON"],
@@ -1044,6 +1044,7 @@ test("each option has its usual value until it is given", () => {
     jsonFeed: "auto",
     feedLimit: undefined,
     rss: "auto",
+    atom: "auto",
     require404: false,
     requireAlt: false,
     ignoreCss: undefined,
@@ -1067,6 +1068,10 @@ test("each option has its usual value until it is given", () => {
     [["--no-rss"], { rss: "skip" }],
     [["--no-rss", "--check-rss"], {}],
     [["--no-rss", "--check-rss", "--no-rss"], { rss: "skip" }],
+    [["--require-atom"], { atom: "require" }],
+    [["--no-atom"], { atom: "skip" }],
+    [["--no-atom", "--check-atom"], {}],
+    [["--no-atom", "--check-atom", "--no-atom"], { atom: "skip" }],
     [["--require-alt"], { requireAlt: true }],
     [["--require-404", "--strict-authors"], { require404: true, strictAuthors: true }],
     [["--ignore-css", "a\\.css$"], { ignoreCss: /a\.css$/ }],
@@ -1081,6 +1086,7 @@ test("options that make no sense are refused", () => {
     [["--require-index", "--no-index"], "Cannot combine --require-index and --no-index"],
     [["--no-feed", "--require-feed"], "Cannot combine --require-feed and --no-feed"],
     [["--require-rss", "--no-rss"], "Cannot combine --require-rss and --no-rss"],
+    [["--require-atom", "--no-atom"], "Cannot combine --require-atom and --no-atom"],
     [["--feed-limit=-1"], "--feed-limit must be a whole number of at least 0"],
     [["--feed-limit", "1.5"], "--feed-limit must be a whole number of at least 0"],
     [["--feed-limit="], "--feed-limit must be a whole number of at least 0"],
@@ -1100,7 +1106,7 @@ function onDisk(t: TestContext, files: Files): string {
 }
 
 test("the command prints how much it has checked, and then what is wrong", (t) => {
-  const summary = "Checked 9 pages, 2 articles, 2 search entries, 2 feed items, 2 RSS feeds, 1 OPML feeds\n";
+  const summary = "Checked 9 pages, 2 articles, 2 search entries, 2 feed items, 2 RSS feeds, 0 Atom feeds, 1 OPML feeds\n";
   // The address of a page can leave out the slash at its end.
   const files = { ...SITE, "/about/": page("About"), "/sitemap.xml": sitemap(...Object.keys(PAGES), "/about") };
   const links = (...paths: string[]): string => paths.map((path) => `<a href="${path}">Link</a>`).join("");
@@ -1126,4 +1132,116 @@ test("the command shows its help, and says what is wrong with its options", () =
   const wrong = runScript("check-site.ts", "--feed-limit=x");
   assert.deepEqual([wrong.status, wrong.stdout], [1, ""]);
   assert.match(wrong.stderr, /^--feed-limit must be a whole number of at least 0\nRun with --help for usage\.$/m);
+});
+
+test("Atom 1.0 feeds are validated when present and can be required", () => {
+  const atomFeed = (selfPath: string, entries: string): string => `<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="en">
+  <title>Notes</title>
+  <id>${HOST}/</id>
+  <updated>2026-12-21T08:00:00Z</updated>
+  <link rel="self" type="application/atom+xml" href="${HOST}${selfPath}"/>
+  ${entries}
+</feed>`;
+  const goodEntries = `<entry>
+    <title>Arrays</title>
+    <id>${HOST}/posts/a/</id>
+    <link rel="alternate" type="text/html" href="${HOST}/posts/a/"/>
+    <published>2026-12-20T08:00:00Z</published>
+    <updated>2026-12-20T08:00:00Z</updated>
+    <author><name>Ada</name></author>
+    <category term="C++"/>
+  </entry>`;
+  const withAtom: Files = {
+    ...SITE,
+    "/feeds/": page("Feeds", '<a href="/index.xml">RSS</a> <a href="/atom.xml">Atom</a> <a href="/feed.json">JSON</a> <a href="/blogroll.opml">OPML</a>'),
+    "/atom.xml": atomFeed("/atom.xml", goodEntries),
+    "/posts/atom.xml": atomFeed("/posts/atom.xml", goodEntries),
+    "/snippets/atom.xml": atomFeed("/snippets/atom.xml", `<entry>
+      <title>Bindings</title><id>${HOST}/snippets/b/</id>
+      <link rel="alternate" type="text/html" href="${HOST}/snippets/b/"/>
+      <updated>2026-12-21T08:00:00Z</updated>
+      <author><name>Ada</name></author><author><name>Emmy</name></author>
+    </entry>`),
+  };
+  const ok = check(withAtom, "--require-atom", "--strict-authors");
+  assert.deepEqual([ok.atomFeeds, ok.errors], [3, []]);
+
+  const missing = check(SITE, "--require-atom");
+  assert.ok(missing.errors.includes("/atom.xml: missing /atom.xml"));
+  assert.ok(missing.errors.includes("/posts/atom.xml: missing /posts/atom.xml"));
+
+  const badAtom = check({
+    ...withAtom,
+    "/atom.xml": atomFeed("/wrong.xml", `<entry><title>Arrays</title><id></id><link rel="alternate" href="${HOST}/posts/a/"/><updated>bad-date</updated><author><name>Wrong</name></author></entry>`),
+  });
+  assert.ok(badAtom.errors.includes(`/atom.xml: wrong self link ${HOST}/wrong.xml`));
+  assert.ok(badAtom.errors.includes("/atom.xml /posts/a/: missing Atom entry <id>"));
+  assert.ok(badAtom.errors.includes("/atom.xml /posts/a/: invalid Atom entry <updated>"));
+  assert.ok(badAtom.errors.includes("/atom.xml /posts/a/: missing Atom <category> for tagged article"));
+  assert.ok(badAtom.errors.includes("/atom.xml /posts/a/: wrong Atom author"));
+});
+
+test("fediverse:creator, Highwire Press citation_*, rich JSON-LD, and single LCP image are validated", () => {
+  const origScript = `<script type="application/ld+json">${JSON.stringify({ "@type": "BlogPosting", author: [{ name: "Ada" }] })}</script>`;
+  const richHead = `<meta name="fediverse:creator" content="@ada@mathstodon.xyz">
+<meta name="citation_title" content="Arrays">
+<meta name="citation_author" content="Ada">
+<meta name="citation_author_orcid" content="0000-0002-2393-8056">
+<meta name="citation_publication_date" content="2026/12/20">
+<meta name="citation_public_url" content="${HOST}/posts/a/">
+<meta name="citation_pdf_url" content="${HOST}/pdf/a-light.pdf">
+<script type="application/ld+json">${JSON.stringify({
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "BlogPosting", author: [{ name: "Ada" }], timeRequired: "PT4M", position: 1 },
+      { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: `${HOST}/` }, { "@type": "ListItem", position: 2, name: "Arrays", item: `${HOST}/posts/a/` }] },
+    ],
+  })}</script>`;
+  let okSite = changed("/posts/a/", origScript, richHead, {
+    ...SITE,
+    "/pdf/a-light.pdf": "%PDF-1.7",
+    "/plot.png": "PNG",
+  });
+  okSite = changed(
+    "/posts/a/",
+    "</article>",
+    '<img src="/plot.png" alt="Plot" fetchpriority="high" loading="eager"><img src="/plot.png" alt="Second" loading="lazy"></article>',
+    okSite,
+  );
+  assert.deepEqual(check(okSite, "--strict-authors").errors, []);
+
+  const brokenHead = `<meta name="fediverse:creator" content="not-a-handle">
+<meta name="citation_author" content="Wrong">
+<meta name="citation_author_orcid" content="https://orcid.org/0000-0002-2393-8056">
+<meta name="citation_publication_date" content="Dec 20, 2026">
+<meta name="citation_pdf_url" content="${HOST}/pdf/missing.pdf">
+<script type="application/ld+json">${JSON.stringify({
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "BlogPosting", author: [{ name: "Ada" }], timeRequired: "4 minutes", position: 0 },
+      { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 2, name: "Wrong", item: "/relative" }] },
+    ],
+  })}</script>`;
+  let brokenSite = changed("/posts/a/", origScript, brokenHead, { ...SITE, "/plot.png": "PNG" });
+  brokenSite = changed(
+    "/posts/a/",
+    "</article>",
+    '<img src="/plot.png" alt="One" fetchpriority="high"><img src="/plot.png" alt="Two" fetchpriority="high"></article>',
+    brokenSite,
+  );
+  const broken = check(brokenSite);
+  for (const expected of [
+    "/posts/a/: invalid fediverse:creator not-a-handle",
+    "/posts/a/: wrong citation_author",
+    "/posts/a/: invalid citation_author_orcid https://orcid.org/0000-0002-2393-8056",
+    "/posts/a/: invalid citation_publication_date Dec 20, 2026",
+    "/posts/a/: missing /pdf/missing.pdf",
+    "/posts/a/: invalid JSON-LD BlogPosting timeRequired",
+    "/posts/a/: invalid JSON-LD BlogPosting position",
+    "/posts/a/: invalid JSON-LD BreadcrumbList",
+    "/posts/a/: multiple fetchpriority=high images in main",
+  ]) {
+    assert.ok(broken.errors.includes(expected), `missing expected error: ${expected}\nactual: ${broken.errors.join("\n")}`);
+  }
 });

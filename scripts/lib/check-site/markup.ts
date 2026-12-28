@@ -87,6 +87,13 @@ function checkImages(elements: Element[], needsText: boolean, report: Report): v
     const isMissing = needsText ? !alt?.trim() : alt === undefined;
     if (isMissing && !isDecoration) report(`missing alt for ${attribute(image, "src")}`);
   }
+  const [main] = withTag(elements, "main");
+  if (main) {
+    const highPriority = withTag(elementsIn(main), "img").filter(
+      (image) => attribute(image, "fetchpriority")?.toLowerCase() === "high",
+    );
+    if (highPriority.length > 1) report("multiple fetchpriority=high images in main");
+  }
 }
 
 function checkCheckboxes(elements: Element[], report: Report): void {

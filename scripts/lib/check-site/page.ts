@@ -2,7 +2,7 @@
 
 import { FORMULA_STYLES } from "../../../assets/js/lib/formula-styles.ts";
 import { type Target, targetOf, withoutLanguage } from "./addresses.ts";
-import { authorsOf } from "./authors.ts";
+import { authorsOf, checkFediverseCreator, checkScholarlyMeta } from "./authors.ts";
 import { type CodeLinks, readCodeLinks } from "./code-links.ts";
 import {
   type Element,
@@ -17,6 +17,7 @@ import {
   withRelation,
   withTag,
 } from "../elements.ts";
+import { checkJsonLd } from "../json-ld.ts";
 import { loadsOf } from "./loads.ts";
 import { checkMarkup } from "./markup.ts";
 import { checkPolicy } from "./policy.ts";
@@ -66,11 +67,16 @@ export function readPage(path: string, prefix: string, site: Site): Page {
     report("expected one main and one named h1");
   }
   checkPolicy(elements, path, site);
+  checkJsonLd(elements, report);
+  checkFediverseCreator(elements, report);
   const place = withoutLanguage(path, prefix);
   const isArchive = /^\/series\/[^/]+\/$/.test(place);
   const isArticle = isArticlePath(place, sections);
   const authors = isArticle ? authorsOf(elements, strictAuthors, report) : [];
-  return { ...readContent(elements, path, site, isArchive), path, title, isArticle, authors };
+  const citationPdfUrl = isArticle ? checkScholarlyMeta(elements, authors, report) : undefined;
+  const content = readContent(elements, path, site, isArchive);
+  if (citationPdfUrl) content.addresses.add(citationPdfUrl);
+  return { ...content, path, title, isArticle, authors };
 }
 
 /** Whether a page is below one of the sections, and is not a further page of the list of a section. */

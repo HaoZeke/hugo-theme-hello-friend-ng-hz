@@ -419,48 +419,14 @@
 {{- with partial "affiliations.html" . -}}{{- $person = merge $person (dict "affiliation" .) -}}{{- end -}}
 
 {{- $contentSections := partial "content-sections.html" . -}}
-{{- if .IsHome }}
-<script type="application/ld+json">
-{{- $website := dict "@type" "WebSite" "@id" (printf "%s#website" $homeTrim) "name" site.Title "url" .Permalink "inLanguage" $inLang "publisher" (dict "@id" $personID) -}}
-{{- with $metaDesc -}}{{- $website = merge $website (dict "description" .) -}}{{- end -}}
-{{- if gt (len $sameAs) 0 -}}{{- $website = merge $website (dict "sameAs" $sameAs) -}}{{- end -}}
-{{- with $img -}}{{- $website = merge $website (dict "image" .) -}}{{- end -}}
-{{- with $license -}}{{- $website = merge $website (dict "license" .) -}}{{- end -}}
-{{- if and (reflect.IsMap site.Params.search) site.Params.search.enable -}}
-  {{- $searchAction := dict "@type" "SearchAction" "target" (dict "@type" "EntryPoint" "urlTemplate" (printf "%s?q={search_term_string}" ("search/" | absLangURL))) "query-input" "required name=search_term_string" -}}
-  {{- $website = merge $website (dict "potentialAction" $searchAction) -}}
-{{- end -}}
-{{- $schema := dict "@context" "https://schema.org" "@graph" (slice $website $person) -}}
-{{ $schema | jsonify | safeJS }}
-</script>
-{{- else if and .IsPage (in $contentSections .Section) }}
-<meta name="prism.genre" content="blogentry">
-<script type="application/ld+json">
-{{- $authors := slice -}}
-{{- range partial "article-authors.html" . -}}
-  {{- $a := dict "@type" "Person" "name" . -}}
-  {{- if or (and $authorByline (eq . $authorByline)) (and $authorFullName (eq . $authorFullName)) -}}
-    {{- $a = merge $person (dict "name" .) -}}
-  {{- end -}}
-  {{- $authors = $authors | append $a -}}
-{{- end -}}
-{{- $pubDate := cond (not .PublishDate.IsZero) .PublishDate .Date -}}
-{{- $modDate := cond (not .Lastmod.IsZero) .Lastmod $pubDate -}}
-{{- $posting := dict "@type" "BlogPosting" "headline" ($metaTitle | truncate 110 | htmlUnescape) "url" .Permalink "inLanguage" $inLang "isPartOf" (dict "@id" (printf "%s#website" $homeTrim)) "mainEntityOfPage" (dict "@type" "WebPage" "@id" .Permalink) "author" $authors "publisher" (dict "@id" $personID) -}}
-{{- with $metaDesc -}}{{- $posting = merge $posting (dict "description" .) -}}{{- end -}}
-{{- if gt .WordCount 0 -}}{{- $posting = merge $posting (dict "wordCount" .WordCount) -}}{{- end -}}
-{{- if not $pubDate.IsZero -}}{{- $posting = merge $posting (dict "datePublished" ($pubDate.Format "2006-01-02T15:04:05Z07:00")) -}}{{- end -}}
-{{- if not $modDate.IsZero -}}{{- $posting = merge $posting (dict "dateModified" ($modDate.Format "2006-01-02T15:04:05Z07:00")) -}}{{- end -}}
-{{- with $img -}}{{- $posting = merge $posting (dict "image" .) -}}{{- end -}}
-{{- with $license -}}{{- $posting = merge $posting (dict "license" .) -}}{{- end -}}
-{{- with $doi -}}
-  {{- $identifier := dict "@type" "PropertyValue" "propertyID" "https://registry.identifiers.org/registry/doi" "value" (printf "doi:%s" .) "url" (printf "https://doi.org/%s" .) -}}
-  {{- $posting = merge $posting (dict "identifier" $identifier) -}}
-{{- end -}}
-{{- $schema := dict "@context" "https://schema.org" "@graph" (slice $posting $person) -}}
-{{ $schema | jsonify | safeJS }}
-</script>
+{{- with partial "fediverse-creator.html" . }}
+<meta name="fediverse:creator" content="{{ . }}" />
 {{- end }}
+{{- if and .IsPage (in $contentSections .Section) }}
+<meta name="prism.genre" content="blogentry">
+{{- partial "scholarly-meta.html" (dict "page" . "title" $metaTitle "lang" $inLang "authorFullName" $authorFullName "authorByline" $authorByline) }}
+{{- end }}
+{{- partial "json-ld.html" (dict "page" . "homeTrim" $homeTrim "metaTitle" $metaTitle "metaDesc" $metaDesc "inLang" $inLang "img" $img "license" $license "doi" $doi "sameAs" $sameAs "person" $person "personID" $personID "authorCfg" $authorCfg "authorFullName" $authorFullName "authorByline" $authorByline "contentSections" $contentSections) }}
 
 {{- if not site.Params.isTheme }}
 {{- $localeParts := split (replace (strings.TrimSpace $inLang) "-" "_") "_" -}}
@@ -532,6 +498,16 @@
 {{- with site.Home.OutputFormats.Get "rss" -}}
     {{- if or (not $pageRSS) (ne .Permalink $pageRSS.Permalink) -}}
 <link rel="{{ .Rel }}" type="{{ .MediaType.Type }}" href="{{ .Permalink }}" title="{{ site.Title }}" />
+    {{- end -}}
+{{- end -}}
+
+{{- $pageAtom := .OutputFormats.Get "atom" -}}
+{{- with $pageAtom -}}
+<link rel="alternate" type="application/atom+xml" href="{{ .Permalink }}" title="{{ if $.IsHome }}{{ site.Title }}{{ else }}{{ $metaTitle }} — {{ site.Title }}{{ end }}" />
+{{- end -}}
+{{- with site.Home.OutputFormats.Get "atom" -}}
+    {{- if or (not $pageAtom) (ne .Permalink $pageAtom.Permalink) -}}
+<link rel="alternate" type="application/atom+xml" href="{{ .Permalink }}" title="{{ site.Title }}" />
     {{- end -}}
 {{- end -}}
 

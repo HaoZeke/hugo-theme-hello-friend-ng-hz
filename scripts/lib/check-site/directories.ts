@@ -10,7 +10,7 @@ export function checkFeedsPage({ prefix }: Language, opmlFiles: string[], site: 
   const page = site.pages.get(`${prefix}/feeds/`);
   if (!page) return;
   const linked = linkedPaths(page, site);
-  for (const feed of [`${prefix}/index.xml`, `${prefix}/feed.json`]) {
+  for (const feed of [`${prefix}/index.xml`, `${prefix}/atom.xml`, `${prefix}/feed.json`]) {
     if (site.files.exists(feed) && !linked.has(feed)) site.report(page.path, `missing link to ${feed}`);
   }
   if (opmlFiles.length && !opmlFiles.some((file) => linked.has(file))) {

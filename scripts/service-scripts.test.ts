@@ -283,6 +283,90 @@ test("a formula can link to a website or a mail address, and to nothing else", a
   );
 });
 
+test("dynamic font load failures do not leak unhandled rejections, recover on retry, and stay quiet on unload", async (t) => {
+  await start(t, "mathjax-config.ts");
+  const mjx = window.MathJax;
+  assert.ok(mjx);
+  const { startup } = mjx;
+
+  const unhandled: unknown[] = [];
+  const onUnhandled = (reason: unknown): void => void unhandled.push(reason);
+  process.on("unhandledRejection", onUnhandled);
+  t.after(() => process.off("unhandledRejection", onUnhandled));
+
+  const packages = new Map<string, { hasFailed?: boolean }>();
+  let failLoad = true;
+  let setups = 0;
+  const entry: { file: string; failed?: boolean; promise?: Promise<unknown>; setup(): void } = {
+    file: "script",
+    setup: () => {
+      setups += 1;
+    },
+  };
+  const asyncLoad = (file: string): Promise<void> => {
+    if (failLoad) {
+      packages.set(file, { hasFailed: true });
+      return Promise.reject(new Error(`failed to fetch ${file}`));
+    }
+    packages.set(file, { hasFailed: false });
+    return Promise.resolve();
+  };
+
+  const internals = {
+    mathjax: { mathjax: { asyncLoad } },
+    components: { package: { Package: { packages, resolvePath: (name: string) => name } } },
+  };
+  const font = {
+    dynamicFileName: (data: { file: string }) => `[font]/chtml/dynamic/${data.file}.js`,
+    loadDynamicFile(data: typeof entry): Promise<unknown> {
+      if (data.failed) return Promise.reject(new Error(`dynamic file '${data.file}' failed to load`));
+      data.promise ??= Promise.resolve(internals.mathjax.mathjax.asyncLoad(this.dynamicFileName(data))).catch(() => {
+        data.failed = true;
+      });
+      return data.promise.then(() => data.setup());
+    },
+  };
+  startup.defaultReady = () => {
+    mjx._ = internals;
+    startup.output = { font };
+  };
+  startup.ready();
+
+  // First load fails transiently: marks entry.failed without surfacing an unhandled rejection on retry.
+  await font.loadDynamicFile(entry);
+  assert.equal(entry.failed, true);
+  const retryPromise = font.loadDynamicFile(entry);
+  // Wait a tick without attaching a caller handler first, matching MathJax's retryAfter() throw path.
+  await settle();
+  assert.deepEqual(unhandled, []);
+  await assert.rejects(retryPromise, /dynamic file 'script' failed to load/);
+
+  // Recovery clears failed state and failed Package cache entries, then reloads and runs setup.
+  failLoad = false;
+  const beforeRecover = setups;
+  await startup.recoverDynamicFiles?.();
+  assert.equal(entry.failed, false);
+  assert.equal(setups, beforeRecover + 1);
+  assert.equal(packages.get("[font]/chtml/dynamic/script.js")?.hasFailed, false);
+
+  // During page unload, in-flight or new dynamic loads stay pending instead of rejecting into page teardown.
+  failLoad = true;
+  let settledDuringUnload = false;
+  window.dispatchEvent(new window.Event("pagehide"));
+  void internals.mathjax.mathjax.asyncLoad("[font]/chtml/dynamic/calligraphic.js").then(
+    () => void (settledDuringUnload = true),
+    () => void (settledDuringUnload = true),
+  );
+  void font.loadDynamicFile({ file: "calligraphic", failed: true, setup: () => {} }).then(
+    () => void (settledDuringUnload = true),
+    () => void (settledDuringUnload = true),
+  );
+  await settle();
+  assert.equal(settledDuringUnload, false);
+  assert.deepEqual(unhandled, []);
+  window.dispatchEvent(new window.Event("pageshow"));
+});
+
 test("chapter counts distinguish a change of format from a new article", async (t) => {
   const seen: string[] = [];
   await start(t, "antics-chapters.ts", {
