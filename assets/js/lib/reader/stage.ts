@@ -9,7 +9,7 @@ import { imageViewer } from "../image-viewer.ts";
 import { writeAddress } from "./address.ts";
 import type { Book } from "./book.ts";
 import { type Flow, type Frame, pagedFlow, scrollingFlow, type Target } from "./flow.ts";
-import { typesetter } from "./math.ts";
+import { type Typeset, typesetter } from "./math.ts";
 import { placeIn, type Progress } from "./progress.ts";
 import { type ChapterText, elementIn, offsetOf, readText } from "./text.ts";
 import { mountTurning } from "./turning.ts";
@@ -66,10 +66,11 @@ export function mountStage(
   parts: StageParts,
   { book, name }: { book: Book; name: string },
   { onOpen, onMove, onTurn, onGo, onCenterTap }: StageEvents,
+  sharedTypeset?: Typeset,
 ): Stage {
   const { text: box } = parts;
   const openViewer = imageViewer();
-  const typeset = typesetter(frame.querySelector("template[data-reader-math]"));
+  const typeset = sharedTypeset ?? typesetter(frame.querySelector("template[data-reader-math]"));
   const isPaged = (): boolean => frame.dataset.flow === "pages";
 
   let open: OpenChapter | undefined;

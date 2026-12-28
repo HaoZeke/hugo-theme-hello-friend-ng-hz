@@ -15,6 +15,7 @@ import { mountKeys } from "../assets/js/lib/reader/keys.ts";
 import { typesetter } from "../assets/js/lib/reader/math.ts";
 import { mountOptions, mountThemeSwitch } from "../assets/js/lib/reader/options.ts";
 import { mountPanels } from "../assets/js/lib/reader/panels.ts";
+import { applyPrintHighlights, mountPrintBook } from "../assets/js/lib/reader/print-book.ts";
 import { asProgress, measureBook, percent, placeIn, saveProgress } from "../assets/js/lib/reader/progress.ts";
 import { mountRuler } from "../assets/js/lib/reader/ruler.ts";
 import type { Match } from "../assets/js/lib/reader/search.ts";
@@ -1181,4 +1182,131 @@ test("switching chapters mid-typeset drops stale events and recovers failed dyna
   await Promise.all([first, second]);
 
   assert.deepEqual(log, ["recover", "clear", "reset", "start:a", "done:a", "recover", "clear", "reset", "start:b", "done:b", "told"]);
+});
+
+test("whole-book print view builds title page, TOC, unique anchors, highlights, and math, then cleans up", async (t) => {
+  openPage(t, READER_PAGE, "https://example.com/read/?book=physics");
+  const frame = find("[data-reader]");
+  const first = document.createElement("article");
+  first.innerHTML =
+    '<h1>Heat</h1><h2 id="sun">The sun</h2>' +
+    '<p>It is warm and <span class="reader-tex" data-tex="\\(E=mc^2\\)">\\(E=mc^2\\)</span> here.</p>' +
+    '<p><a href="#sun">Local</a> <a href="?book=physics&amp;chapter=light#sun">Cross</a></p>' +
+    '<img src="/images/sun.png" loading="lazy" alt="Sun">';
+  const second = document.createElement("article");
+  second.innerHTML = '<h1>Light</h1><h2 id="sun">The sun</h2><p>It is bright.</p>';
+  const book: Book = {
+    title: "Physics",
+    authors: ["Ada Lovelace", "Emmy Noether"],
+    date: "2026-04-01",
+    identifier: "urn:uuid:physics",
+    chapters: [
+      { name: "heat", file: "OEBPS/heat.xhtml", title: "Heat", content: first },
+      { name: "light", file: "OEBPS/light.xhtml", title: "Light", content: second },
+    ],
+    contents: [
+      { title: "Heat", chapter: 0, id: "", entries: [{ title: "The sun", chapter: 0, id: "sun", entries: [] }] },
+      { title: "Light", chapter: 1, id: "", entries: [{ title: "The sun", chapter: 1, id: "sun", entries: [] }] },
+    ],
+    text: new Blob(),
+  };
+
+  const firstText = readText(first).text;
+  const warmAt = firstText.indexOf("warm");
+  const formulaAt = firstText.indexOf("\\(E=mc^2\\)");
+  const typesetChapters: string[] = [];
+  let printCalls = 0;
+
+  // Also test direct highlight wrapping across element boundaries.
+  const scratch = document.createElement("article");
+  scratch.innerHTML = "<p>Alpha <em>beta</em> gamma</p>";
+  const scratchText = readText(scratch).text;
+  applyPrintHighlights(scratch, [
+    { from: scratchText.indexOf("Alpha"), to: scratchText.indexOf("gamma") + 5, color: "yellow", hasNote: true },
+  ]);
+  assert.deepEqual(
+    [...scratch.querySelectorAll("mark.reader-print-mark")].map((el) => [
+      el.textContent,
+      (el as HTMLElement).dataset.color,
+      (el as HTMLElement).dataset.hasNote,
+    ]),
+    [
+      ["Alpha ", "yellow", "true"],
+      ["beta", "yellow", "true"],
+      [" gamma", "yellow", "true"],
+    ],
+  );
+
+  const printBook = mountPrintBook(frame, {
+    book,
+    name: "physics",
+    cover: "/covers/physics.webp",
+    highlights: () => [
+      {
+        chapter: 0,
+        from: warmAt,
+        to: warmAt + 4,
+        quote: "warm",
+        isThere: true,
+        mark: { at: 1, kind: "words", chapter: "heat", offset: warmAt, words: "warm", color: "blue", note: "Key" },
+      },
+      {
+        chapter: 0,
+        from: formulaAt,
+        to: formulaAt + "\\(E=mc^2\\)".length,
+        quote: "\\(E=mc^2\\)",
+        isThere: true,
+        mark: { at: 2, kind: "words", chapter: "heat", offset: formulaAt, words: "\\(E=mc^2\\)", color: "pink", note: "" },
+      },
+    ],
+    typeset: async (section) => {
+      typesetChapters.push(section.id);
+    },
+    print: () => {
+      printCalls += 1;
+    },
+  });
+
+  await printBook.print();
+  const root = find("[data-reader-print-root]");
+  assert.equal(printCalls, 1);
+  assert.equal(frame.dataset.printingBook, "on");
+  assert.equal(root.hidden, false);
+  assert.equal(find(".reader-print__title", root).textContent, "Physics");
+  assert.equal(find(".reader-print__authors", root).textContent, "Ada Lovelace, Emmy Noether");
+  assert.equal(find(".reader-print__date", root).textContent, "2026-04-01");
+  assert.equal(find<HTMLImageElement>(".reader-print__cover", root).getAttribute("src"), "/covers/physics.webp");
+  assert.deepEqual(
+    [...root.querySelectorAll(".reader-print__toc a")].map((a) => [a.textContent, a.getAttribute("href")]),
+    [
+      ["Heat", "#reader-print-ch-0"],
+      ["The sun", "#reader-print-ch-0-sun"],
+      ["Light", "#reader-print-ch-1"],
+      ["The sun", "#reader-print-ch-1-sun"],
+    ],
+  );
+  assert.deepEqual(typesetChapters, ["reader-print-ch-0", "reader-print-ch-1"]);
+
+  // Intra-chapter and cross-chapter anchors are uniquely prefixed, and lazy images turn eager.
+  assert.equal(root.querySelector("#reader-print-ch-0-sun")?.textContent, "The sun");
+  assert.equal(root.querySelector("#reader-print-ch-1-sun")?.textContent, "The sun");
+  const links = [...root.querySelectorAll("#reader-print-ch-0 a")].map((a) => a.getAttribute("href"));
+  assert.deepEqual(links, ["#reader-print-ch-0-sun", "#reader-print-ch-1-sun"]);
+  assert.equal(find<HTMLImageElement>("#reader-print-ch-0 img", root).loading, "eager");
+
+  // Text highlight becomes <mark> while formula span keeps raw TeX with highlight class.
+  const wordMark = find("mark.reader-print-mark", root);
+  assert.equal(wordMark.textContent, "warm");
+  assert.equal(wordMark.dataset.color, "blue");
+  assert.equal(wordMark.dataset.hasNote, "true");
+  const texMark = find(".reader-tex.reader-print-mark", root);
+  assert.equal(texMark.textContent, "\\(E=mc^2\\)");
+  assert.equal(texMark.dataset.color, "pink");
+  assert.equal(texMark.querySelector("mark"), null);
+
+  // afterprint cleans up the print root and attribute.
+  window.dispatchEvent(new Event("afterprint"));
+  assert.equal(frame.dataset.printingBook, undefined);
+  assert.equal(root.hidden, true);
+  assert.equal(root.childElementCount, 0);
 });

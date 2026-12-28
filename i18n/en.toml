@@ -2170,3 +2170,9 @@ other = "Sleep timer paused reading aloud."
 
 [readerSleepChapterDone]
 other = "Paused at the end of the chapter."
+
+[readerPrintBook]
+other = "Print whole book"
+
+[readerPrintBookPreparing]
+other = "Preparing whole book for printing…"

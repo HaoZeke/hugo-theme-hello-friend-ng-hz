@@ -150,6 +150,8 @@
     </div>
   </div>
 
+  <div class="reader__print-book post-content" data-reader-print-root hidden></div>
+
   <div class="reader__failure" role="alert">
     <h2>{{ i18n "readerFailed" | default "This book could not be opened here" }}</h2>
     <p data-reader-reason></p>
@@ -237,6 +239,7 @@
     {{- end }}
     <button type="button" data-reader-menu-review>{{ i18n "readerReviewCards" | default "Review flashcards" }}</button>
     <button type="button" data-reader-print>{{ i18n "readerPrint" | default "Print this chapter" }}</button>
+    <button type="button" data-reader-print-book>{{ i18n "readerPrintBook" | default "Print whole book" }}</button>
     <button type="button" data-shortcuts-open hidden>{{ i18n "keyboardShortcuts" | default "Keyboard shortcuts" }}</button>
   </div>
   {{- if partial "cite-active.html" . }}

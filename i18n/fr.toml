@@ -2169,3 +2169,9 @@ other = "La minuterie a mis la lecture audio en pause."
 
 [readerSleepChapterDone]
 other = "En pause à la fin du chapitre."
+
+[readerPrintBook]
+other = "Imprimer tout le livre"
+
+[readerPrintBookPreparing]
+other = "Préparation du livre complet pour l'impression…"

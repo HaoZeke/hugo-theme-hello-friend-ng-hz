@@ -2169,3 +2169,9 @@ other = "Schlummerfunktion hat das Vorlesen angehalten."
 
 [readerSleepChapterDone]
 other = "Am Kapitelende angehalten."
+
+[readerPrintBook]
+other = "Ganzes Buch drucken"
+
+[readerPrintBookPreparing]
+other = "Ganzes Buch wird zum Drucken vorbereitet…"

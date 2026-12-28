@@ -143,6 +143,7 @@ export const READER_PAGE = `
         </div>
       </div>
     </div>
+    <div class="post-content" data-reader-print-root hidden></div>
     <p data-reader-reason></p>
     <button data-reader-retry>Try again</button>
     <div data-reader-foot>
@@ -219,6 +220,7 @@ export const READER_PAGE = `
       <button data-reader-cite-open>Cite this chapter</button>
       <button data-reader-menu-review>Review flashcards</button>
       <button data-reader-print>Print this chapter</button>
+      <button data-reader-print-book>Print whole book</button>
     </div>
     <dialog data-reader-cite>
       <button data-dialog-close>Close the citation</button>

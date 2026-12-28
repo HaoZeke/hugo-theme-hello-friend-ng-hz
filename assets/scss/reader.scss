@@ -3249,6 +3249,17 @@ $highlight-colors: (
     }
   }
 
+  .reader__print-book {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline-start: -200vw;
+    inline-size: 42rem;
+    block-size: 1px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+
   // On paper, a chapter is a text like any other.
   @media print {
     .reader-shelf__search,
@@ -3276,6 +3287,76 @@ $highlight-colors: (
       min-block-size: 0;
     }
 
+    .reader[data-printing-book="on"] {
+      .reader__body {
+        display: none;
+      }
+
+      .reader__print-book {
+        position: static;
+        display: block;
+        inline-size: auto;
+        block-size: auto;
+        overflow: visible;
+        opacity: 1;
+        pointer-events: auto;
+      }
+    }
+
+    .reader-print__title-page {
+      padding-block: 18vh 4rem;
+      text-align: center;
+      break-after: page;
+    }
+
+    .reader-print__cover {
+      display: block;
+      max-inline-size: 14rem;
+      max-block-size: 38vh;
+      inline-size: auto;
+      block-size: auto;
+      margin: 0 auto 2rem;
+    }
+
+    .reader-print__title {
+      margin: 0 0 1rem;
+      font-size: 2.2rem;
+      line-height: 1.2;
+    }
+
+    .reader-print__authors {
+      margin: 0 0 0.5rem;
+      font-size: 1.15rem;
+    }
+
+    .reader-print__date {
+      margin: 0;
+      color: #444;
+      font-size: 0.95rem;
+    }
+
+    .reader-print__toc {
+      break-after: page;
+
+      ol {
+        margin: 0.4rem 0 0;
+        padding-inline-start: 1.25rem;
+      }
+
+      li {
+        margin-block: 0.25rem;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+    }
+
+    .reader-print__chapter + .reader-print__chapter {
+      break-before: page;
+    }
+
     .reader__stage {
       padding: 0;
     }
@@ -3301,6 +3382,17 @@ $highlight-colors: (
 
       .reader__text ::highlight(reader-mark#{$suffix}) {
         text-decoration: underline;
+      }
+
+      .reader-print-mark[data-color="#{$key}"] {
+        color: list.nth($values, 1);
+        background-color: list.nth($values, 2);
+        text-decoration: underline;
+        print-color-adjust: exact;
+
+        &[data-has-note="true"] {
+          text-decoration-thickness: 2px;
+        }
       }
     }
 

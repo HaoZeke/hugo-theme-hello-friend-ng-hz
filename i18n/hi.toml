@@ -2169,3 +2169,9 @@ other = "स्लीप टाइमर ने वाचन रोक दिय
 
 [readerSleepChapterDone]
 other = "अध्याय के अंत में रोका गया।"
+
+[readerPrintBook]
+other = "पूरी पुस्तक छापें"
+
+[readerPrintBookPreparing]
+other = "पूरी पुस्तक छपाई के लिए तैयार की जा रही है…"

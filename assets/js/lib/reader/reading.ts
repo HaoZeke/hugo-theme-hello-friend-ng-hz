@@ -19,10 +19,12 @@ import { type Immersion, mountImmersion } from "./immersion.ts";
 import { mountJumpBack } from "./jump-back.ts";
 import { mountKeys } from "./keys.ts";
 import { mountMarking } from "./marking.ts";
+import { typesetter } from "./math.ts";
 import { mountOptions, mountThemeSwitch } from "./options.ts";
 import { createPaceTracker } from "./pace.ts";
 import { mountPanels } from "./panels.ts";
 import { partOf } from "./parts.ts";
+import { mountPrintBook } from "./print-book.ts";
 import { asProgress, measureBook, readProgress, saveProgress, wordsAt } from "./progress.ts";
 import { mountRuler, type Ruler } from "./ruler.ts";
 import { mountSearch } from "./search-panel.ts";
@@ -82,6 +84,7 @@ export function readBook(
     { frame, bar, stage: stagePart, text: box, foot, ruler: partOf(frame, "ruler"), status },
     () => options.toggle("ruler"),
   );
+  const typeset = typesetter(frame.querySelector("template[data-reader-math]"));
   const stage = mountStage(
     frame,
     { bar, stage: stagePart, view: partOf(frame, "view"), text: box, foot },
@@ -102,6 +105,7 @@ export function readBook(
           }
         }),
     },
+    typeset,
   );
   immersion = mountImmersion({ frame, bar, stage: stagePart, foot, status }, () => {
     stage.flow().keepUp();
@@ -522,6 +526,7 @@ export function readBook(
   frame.addEventListener("click", followLink);
   partOf(frame, "skip").addEventListener("click", () => standAt(blockHere(stage.chapter(), stage.flow()) ?? box));
   partOf(frame, "print").addEventListener("click", () => window.print());
+  mountPrintBook(frame, { book, name, cover, highlights: marking.highlights, typeset });
   mountKeys({
     "/": () => panels.open(searchPanel.id),
     c: () => panels.toggle(contentsPanel.id),

@@ -2169,3 +2169,9 @@ other = "El temporizador pausó la lectura en voz alta."
 
 [readerSleepChapterDone]
 other = "Pausado al final del capítulo."
+
+[readerPrintBook]
+other = "Imprimir el libro completo"
+
+[readerPrintBookPreparing]
+other = "Preparando el libro completo para imprimir…"
