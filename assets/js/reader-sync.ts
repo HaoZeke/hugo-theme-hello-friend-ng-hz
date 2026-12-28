@@ -165,6 +165,10 @@ function mount(panel: HTMLDetailsElement): void {
     panel.open = true;
     find("join").focus();
   });
+  // Clear the code during the closing click. A native toggle event can arrive after the next paint.
+  panel.querySelector("summary")?.addEventListener("click", () => {
+    if (panel.open) hide();
+  });
   panel.addEventListener("toggle", () => {
     if (!panel.open) hide();
   });

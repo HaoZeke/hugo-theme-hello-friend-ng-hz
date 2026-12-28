@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { extname, join } from "node:path";
 import type { TestContext } from "node:test";
@@ -51,11 +51,33 @@ const CONTENT_TYPES: Record<string, string> = {
   ".wasm": "application/wasm",
 };
 
-export async function openSite(): Promise<Site> {
+interface Api {
+  path: string;
+  send(request: Request): Promise<Response>;
+}
+
+async function answer(api: Api, request: IncomingMessage, response: ServerResponse): Promise<void> {
+  const headers = new Headers();
+  for (const [name, values] of Object.entries(request.headers)) {
+    for (const value of [values ?? []].flat()) headers.append(name, value);
+  }
+  const parts: Buffer[] = [];
+  for await (const chunk of request) parts.push(chunk);
+  const url = new URL(request.url!, "http://" + request.headers.host);
+  const reply = await api.send(new Request(url, {
+    method: request.method,
+    headers,
+    body: parts.length ? new Uint8Array(Buffer.concat(parts)) : null,
+  }));
+  response.writeHead(reply.status, Object.fromEntries(reply.headers));
+  response.end(Buffer.from(await reply.arrayBuffer()));
+}
+
+export async function openSite(api?: Api): Promise<Site> {
   const site = process.env.SITE ?? "exampleSite/public";
   const server = /^https?:/.test(site)
     ? { origin: new URL(site).origin, isOnline: true, close: () => {}, reopen: async () => {} }
-    : await serve(site);
+    : await serve(site, api);
   const { origin } = server;
   const rows = (await (await fetch(`${origin}/index.json`)).json()) as Row[];
   return {
@@ -72,9 +94,11 @@ export async function openSite(): Promise<Site> {
   };
 }
 
-async function serve(site: string): Promise<Server> {
+async function serve(site: string, api?: Api): Promise<Server> {
   const rules = readRules(site);
-  const server = createServer(({ url = "/" }, response) => {
+  const server = createServer((request, response) => {
+    const url = request.url ?? "/";
+    if (api && url === api.path) return void answer(api, request, response);
     const { pathname } = new URL(url, "http://localhost");
     const path = join(site, decodeURIComponent(pathname));
     const file = existsSync(path) && statSync(path).isDirectory() ? join(path, "index.html") : path;

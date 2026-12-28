@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 
 import { devices, type Local } from "../assets/js/lib/reader/sync-client.ts";
 import { Changed, Gone, newCode, openCode, remote, seal, unseal } from "../assets/js/lib/reader/sync-wire.ts";
 import { key, merge, type Journal } from "../assets/js/lib/reader/sync-state.ts";
-import { readingData, type Database } from "../services/reader-sync/server.ts";
+import { readingData } from "../services/reader-sync/server.ts";
+import { readerStore } from "./test-support/reader-db.ts";
 
 const endpoint = new URL("https://example.org/api/reading");
 const location = key("geometry", "place");
@@ -14,25 +13,7 @@ const annotation = key("geometry", "note", "uuid");
 const original: Journal = new Map([[location, [1, "desktop", "Euclid, book III, proposition 11"]]]);
 
 function memory() {
-  const db = new DatabaseSync(":memory:");
-  db.exec(readFileSync(new URL("../services/reader-sync/schema.sql", import.meta.url), "utf8"));
-  const binding: Database = {
-    prepare(sql) {
-      return {
-        bind(...values) {
-          const args = values.map((v) => v instanceof ArrayBuffer ? new Uint8Array(v) : v);
-          return {
-            async first<T>() {
-              return (db.prepare(sql).get(...args) as T | undefined) ?? null;
-            },
-            async run() {
-              return { meta: { changes: Number(db.prepare(sql).run(...args).changes) } };
-            },
-          };
-        },
-      };
-    },
-  };
+  const { db, binding } = readerStore();
   const calls: Request[] = [];
   const serve: typeof fetch = async (address, options) => {
     const request = new Request(address, options);
