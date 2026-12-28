@@ -1445,6 +1445,124 @@ jobs:
           build
           if grep 'does not read assets/js/' "$site/build.log"; then exit 1; fi
 
+      - name: Verify scholarly metadata, Fediverse creator, rich JSON-LD, Atom 1.0, and smart LCP image priority
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts" "$site/static/pdf" "$site/static/img"
+          printf '%s\n' '%PDF-1.7' > "$site/static/pdf/part-one-light.pdf"
+          printf 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' | base64 -d > "$site/static/img/dot.png"
+          cat > "$site/hugo.toml" <<'TOML'
+          baseURL = "https://example.com/blog/"
+          title = "Lab Notes"
+          [outputs]
+            home = ["HTML", "RSS", "Atom", "JSONFeed"]
+            section = ["HTML", "RSS", "Atom", "JSONFeed"]
+            term = ["HTML", "RSS", "Atom", "JSONFeed"]
+          [taxonomies]
+            tag = "tags"
+            category = "categories"
+            series = "series"
+          [params]
+            postPdf = true
+            webSubHub = "https://hub.example/"
+            [params.responsiveImages]
+              enabled = true
+              lcpFirstImage = true
+            [params.author]
+              name = "Jane Doe"
+              byline = "Jane Doe"
+              page = "/about/"
+              orcid = "0000-0002-2393-8056"
+            [[params.author.affiliations]]
+              name = "University of Iceland"
+              ror = "01db6h964"
+              from = "2020"
+              to = "2026"
+            [[params.social]]
+              name = "mastodon"
+              url = "https://mathstodon.xyz/@janedoe"
+          TOML
+          printf '%s\n' '---' 'title: About Jane' '---' 'Researcher profile.' > "$site/content/about.md"
+          printf '%s\n' '---' 'title: Part One' 'date: 2026-01-10' 'tags: [fortran, hpc]' 'categories: [methods]' 'series: [notes]' '---' \
+            'Intro text.' '' '![First](/img/dot.png)' '' '![Second](/img/dot.png)' > "$site/content/posts/part-one.md"
+          printf '%s\n' '---' 'title: Part Two' 'date: 2026-01-20' 'cover: /img/dot.png' 'series: [notes]' '---' \
+            'Covered post.' '' '![Body](/img/dot.png)' > "$site/content/posts/part-two.md"
+          printf '%s\n' '---' 'title: Guest' 'date: 2026-01-25' 'author: Guest Author' '---' \
+            'Guest post.' '' '{{< figure src="/img/dot.png" alt="Explicit lazy" loading="lazy" >}}' '' '![Next](/img/dot.png)' > "$site/content/posts/guest.md"
+          hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
+          node -e '
+            const { deepEqual, equal, ok } = require("node:assert");
+            const { readFileSync } = require("node:fs");
+            const read = p => readFileSync(`${process.argv[1]}/${p}`, "utf8");
+            const p1 = read("posts/part-one/index.html");
+            const p2 = read("posts/part-two/index.html");
+            const guest = read("posts/guest/index.html");
+            const about = read("about/index.html");
+            const series = read("series/notes/index.html");
+            const posts = read("posts/index.html");
+            const atom = read("atom.xml");
+
+            // A2: Fediverse creator + Highwire Press citation_* metadata
+            ok(p1.includes(`<meta name="fediverse:creator" content="@janedoe@mathstodon.xyz"`));
+            ok(!guest.includes(`name="fediverse:creator"`));
+            for (const tag of [
+              `<meta name="citation_title" content="Part One"`,
+              `<meta name="citation_author" content="Jane Doe"`,
+              `<meta name="citation_author_orcid" content="0000-0002-2393-8056"`,
+              `<meta name="citation_author_institution" content="University of Iceland"`,
+              `<meta name="citation_publication_date" content="2026/01/10"`,
+              `<meta name="citation_online_date" content="2026/01/10"`,
+              `<meta name="citation_public_url" content="https://example.com/blog/posts/part-one/"`,
+              `<meta name="citation_keywords" content="fortran; hpc; methods"`,
+              `<meta name="citation_pdf_url" content="https://example.com/blog/pdf/part-one-light.pdf"`,
+            ]) ok(p1.includes(tag), `missing ${tag}`);
+            ok(!p1.includes(`citation_journal_title`), "must keep blogPost classification");
+
+            // A3: Rich Schema.org JSON-LD
+            const graphOf = html => JSON.parse(html.match(/<script type="application\/ld\+json">([^]*?)<\/script>/)[1])["@graph"];
+            const g1 = graphOf(p1);
+            equal(g1[0]["@type"], "BlogPosting");
+            equal(g1[0].position, 1);
+            equal(g1[0].timeRequired, "PT1M");
+            equal(g1[0].articleSection, "methods");
+            deepEqual(g1[0].keywords, ["fortran", "hpc", "methods"]);
+            ok(Array.isArray(g1[0].isPartOf) && g1[0].isPartOf.some(x => x["@type"] === "CreativeWorkSeries"));
+            equal(g1[1]["@type"], "Person");
+            equal(g1[2]["@type"], "BreadcrumbList");
+            equal(g1[2].itemListElement.length, 3);
+
+            const gAbout = graphOf(about);
+            equal(gAbout[0]["@type"], "ProfilePage");
+            equal(gAbout[2]["@type"], "BreadcrumbList");
+
+            const gSeries = graphOf(series);
+            equal(gSeries[0]["@type"], "CollectionPage");
+            equal(gSeries[1]["@type"], "CreativeWorkSeries");
+            equal(gSeries[1].numberOfItems, 2);
+
+            const gPosts = graphOf(posts);
+            equal(gPosts[0]["@type"], "CollectionPage");
+            equal(gPosts[0].mainEntity["@type"], "ItemList");
+
+            // A4: Atom 1.0 + WebSub + autodiscovery
+            ok(p1.includes(`type="application/atom+xml" href="https://example.com/blog/atom.xml"`));
+            ok(atom.includes(`xmlns="http://www.w3.org/2005/Atom"`));
+            ok(atom.includes(`<link rel="self" type="application/atom+xml" href="https://example.com/blog/atom.xml"/>`));
+            ok(atom.includes(`<link rel="hub" href="https://hub.example/"/>`));
+            ok(atom.includes(`<uri>https://orcid.org/0000-0002-2393-8056</uri>`));
+
+            // A5: Smart LCP image priority
+            const imgs1 = [...p1.matchAll(/<img [^>]*>/g)].map(m => m[0]);
+            equal(imgs1.length, 2);
+            ok(imgs1[0].includes(`fetchpriority="high"`) && imgs1[0].includes(`loading="eager"`));
+            ok(!imgs1[1].includes(`fetchpriority="high"`) && imgs1[1].includes(`loading="lazy"`));
+            const imgs2 = [...p2.matchAll(/<img [^>]*>/g)].map(m => m[0]);
+            equal(imgs2.filter(img => img.includes(`fetchpriority="high"`)).length, 1, "only cover gets fetchpriority=high");
+            const imgsG = [...guest.matchAll(/<img [^>]*>/g)].map(m => m[0]);
+            equal(imgsG.filter(img => img.includes(`fetchpriority="high"`)).length, 0, "explicit lazy opt-out does not shift to image 2");
+          ' "$site/public"
+
       - name: Verify that a site gets the whole theme when Hugo downloads it as a module
         # Only commits that are in this repository can be downloaded.
         if: github.repository == 'HaoZeke/hugo-theme-hello-friend-ng-hz' && github.event_name != 'pull_request'
@@ -1484,6 +1602,8 @@ jobs:
           test -s exampleSite/public/blogroll/index.html
           test -s exampleSite/public/blogroll.opml
           grep -q '<rss' exampleSite/public/index.xml
+          grep -q 'xmlns="http://www.w3.org/2005/Atom"' exampleSite/public/atom.xml
+          grep -q 'xmlns="http://www.w3.org/2005/Atom"' exampleSite/public/posts/atom.xml
           grep -q '<OpenSearchDescription' exampleSite/public/opensearch.xml
           grep -q '<rss' exampleSite/public/fr/index.xml
           if grep -El '(<|&lt;)a=|class=("|&#34;)(lnt?|line|cl|heading-(anchor|line)[ a-z0-9-]*)("|&#34;)' exampleSite/public/index.xml exampleSite/public/posts/index.xml; then exit 1; fi
