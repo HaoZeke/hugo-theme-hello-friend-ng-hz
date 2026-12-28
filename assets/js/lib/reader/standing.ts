@@ -8,6 +8,9 @@ import { blockOf, type ChapterText, isOnPage, offsetOf } from "./text.ts";
 /** Marks the block that has the focus only because the reader is there. The styles show no ring around it. */
 export const HERE = "data-reader-here";
 
+/** Cleanups registered by onceLeft for each element, so leaveHere can drop them before another element gets focus. */
+const leaves = new WeakMap<HTMLElement, Set<() => void>>();
+
 /** Gives the focus to something that the reader has asked for. The styles show it there. */
 export function focusOn(element: HTMLElement): void {
   element.removeAttribute(HERE);
@@ -26,13 +29,35 @@ export function standAt(block: HTMLElement): void {
   onceLeft(block, () => block.removeAttribute(HERE));
 }
 
+/**
+ * Releases the block that has the focus only because the reader is there. On iOS Safari, long-pressing words inside a
+ * focused non-editable block with tabindex="-1" suppresses the native selection highlight and handles.
+ */
+export function leaveHere(root: ParentNode = document): void {
+  const current = root.querySelector<HTMLElement>(`[${HERE}]`);
+  if (!current) return;
+  for (const drop of [...(leaves.get(current) ?? [])]) drop();
+  current.removeAttribute(HERE);
+  if (document.activeElement === current) current.blur();
+}
+
 /** Runs once something else has the focus. It comes back from a panel and from a dialog when they close. */
 function onceLeft(element: HTMLElement, run: () => void): void {
-  const leave = ({ target }: FocusEvent): void => {
-    if (target === element || (target as Element).closest("aside, dialog, [popover]")) return;
+  const drop = (): void => {
     document.removeEventListener("focusin", leave);
+    leaves.get(element)?.delete(drop);
     run();
   };
+  const leave = ({ target }: FocusEvent): void => {
+    if (target === element || (target as Element).closest("aside, dialog, [popover]")) return;
+    drop();
+  };
+  let set = leaves.get(element);
+  if (!set) {
+    set = new Set();
+    leaves.set(element, set);
+  }
+  set.add(drop);
   document.addEventListener("focusin", leave);
 }
 

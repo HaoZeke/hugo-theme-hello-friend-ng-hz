@@ -275,6 +275,74 @@ test("the focus goes along with the reader, and a screen reader hears where he i
   expectFocus(first);
 });
 
+test("a finger that turns the page leaves no focus on the text block, while keys bring it back", async (t) => {
+  await openReader(t, CHAPTERS);
+  const heading = find("[data-reader-text] article h1");
+  const first = find("[data-reader-text] article .chapter-body > p:first-child");
+  expectElement(document.activeElement, heading);
+  assert.equal(heading.getAttribute("tabindex"), "-1");
+  assert.equal(heading.hasAttribute("data-reader-here"), true);
+
+  const touch = (type: string, x: number, target: Element = frameOf().text): void => {
+    target.dispatchEvent(
+      new PointerEvent(type, { bubbles: true, clientX: x, clientY: 120, pointerId: 1, pointerType: "touch", isPrimary: true }),
+    );
+  };
+  touch("pointerdown", 240);
+  assert.equal(heading.hasAttribute("tabindex"), false, "touching the screen releases the standing block");
+  assert.equal(heading.hasAttribute("data-reader-here"), false);
+  touch("pointerup", 80);
+  await settle();
+  assert.equal(status(), "Page 2 of 6", "screen readers still hear the page turn");
+  assert.equal(first.hasAttribute("tabindex"), false, "the prose block gets no tabindex after a finger swipe");
+  assert.equal(first.hasAttribute("data-reader-here"), false);
+  assert.notEqual(document.activeElement, first);
+
+  // Typing in a panel input with a software keyboard stays in touch mode; closing with a finger leaves prose plain.
+  const searchBtn = find('[aria-controls="reader-search"]');
+  touch("pointerdown", 40, searchBtn);
+  click(searchBtn);
+  const query = find<HTMLInputElement>("[data-reader-query]");
+  press(query, "a");
+  type(query, "a");
+  const closeSearch = find("#reader-search [data-reader-close]");
+  touch("pointerdown", 40, closeSearch);
+  click(closeSearch);
+  assert.equal(first.hasAttribute("tabindex"), false);
+  assert.equal(first.hasAttribute("data-reader-here"), false);
+
+  // Returning to the keyboard restores focus tracking on the active block.
+  press(document.body, "ArrowRight");
+  await settle();
+  assert.equal(status(), "Page 3 of 6");
+  expectElement(document.activeElement, first);
+  assert.equal(first.getAttribute("tabindex"), "-1");
+  assert.equal(first.hasAttribute("data-reader-here"), true);
+
+  // Even on a coarse-pointer environment (such as a touch-capable desktop or screen reader), initial load keeps the
+  // standing block until an actual touch arrives, at which point pointerdown clears tabindex before long-press fires.
+  await openReader(t, CHAPTERS, {
+    prepare: () => {
+      const realMatchMedia = globalThis.matchMedia;
+      globalThis.matchMedia = ((q: string) =>
+        q === "(pointer: coarse)"
+          ? ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} } as unknown as MediaQueryList)
+          : realMatchMedia(q)) as typeof matchMedia;
+    },
+  });
+  const coarseHeading = find("[data-reader-text] article h1");
+  assert.equal(status(), "Heat, Page 1 of 6");
+  expectElement(document.activeElement, coarseHeading);
+  assert.equal(coarseHeading.getAttribute("tabindex"), "-1");
+  assert.equal(coarseHeading.hasAttribute("data-reader-here"), true);
+  coarseHeading.dispatchEvent(
+    new PointerEvent("pointerdown", { bubbles: true, clientX: 80, clientY: 80, pointerId: 2, pointerType: "touch" }),
+  );
+  assert.equal(coarseHeading.hasAttribute("tabindex"), false);
+  assert.equal(coarseHeading.hasAttribute("data-reader-here"), false);
+  assert.notEqual(document.activeElement, coarseHeading);
+});
+
 test("the focus goes on from where the reader is when he closes a panel", async (t) => {
   await openReader(t, CHAPTERS);
   const words = ".chapter-body > p:first-child";

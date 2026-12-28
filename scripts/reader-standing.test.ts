@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
 import { append } from "../assets/js/lib/dom.ts";
 import { type Flow, pagedFlow, scrollingFlow } from "../assets/js/lib/reader/flow.ts";
-import { blockAt, blockHere, focusOn, HERE, standAt } from "../assets/js/lib/reader/standing.ts";
+import { blockAt, blockHere, focusOn, HERE, leaveHere, standAt } from "../assets/js/lib/reader/standing.ts";
 import { expectElement, find, openPage } from "./test-support/page.ts";
 import { frameOf, linesOf, READER_PAGE, selectWords, setInLines, showChapter } from "./test-support/reader.ts";
 
@@ -169,4 +169,36 @@ test("what is selected stays selected when the focus moves, also in Safari", (t)
   getSelection()?.collapse(words, 2);
   focusOn(find("#one"));
   assert.deepEqual(state(), ["", 2, 2, 1], "a click with the Shift key selects from here on");
+});
+
+test("leaveHere releases a standing block without disturbing native tabindex or explicit focus", (t) => {
+  openPage(t, READER_PAGE);
+  showChapter('<p id="one">One</p><p id="two">Two</p><pre id="listing" tabindex="0">Three</pre>');
+  const [one, two, listing] = [find("#one"), find("#two"), find("#listing")];
+
+  standAt(one);
+  expectElement(document.activeElement, one);
+  leaveHere();
+  assert.equal(one.hasAttribute("tabindex"), false);
+  assert.equal(one.hasAttribute(HERE), false);
+  assert.notEqual(document.activeElement, one);
+
+  // Cleanups from the released standAt do not linger and strip a later tabindex.
+  one.tabIndex = -1;
+  two.tabIndex = -1;
+  two.focus();
+  assert.equal(one.getAttribute("tabindex"), "-1");
+  one.removeAttribute("tabindex");
+  two.removeAttribute("tabindex");
+
+  standAt(listing);
+  leaveHere();
+  assert.equal(listing.getAttribute("tabindex"), "0", "native tabindex stays intact");
+  assert.equal(listing.hasAttribute(HERE), false);
+  assert.notEqual(document.activeElement, listing);
+
+  focusOn(one);
+  leaveHere();
+  expectElement(document.activeElement, one);
+  assert.equal(one.getAttribute("tabindex"), "-1", "explicit focusOn is untouched by leaveHere");
 });
