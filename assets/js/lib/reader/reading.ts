@@ -19,10 +19,12 @@ import { type Immersion, mountImmersion } from "./immersion.ts";
 import { mountJumpBack } from "./jump-back.ts";
 import { mountKeys } from "./keys.ts";
 import { mountMarking } from "./marking.ts";
+import { typesetter } from "./math.ts";
 import { mountOptions, mountThemeSwitch } from "./options.ts";
 import { createPaceTracker } from "./pace.ts";
 import { mountPanels } from "./panels.ts";
 import { partOf } from "./parts.ts";
+import { mountPrintBook } from "./print-book.ts";
 import { asProgress, measureBook, readProgress, saveProgress, wordsAt } from "./progress.ts";
 import { mountRuler, type Ruler } from "./ruler.ts";
 import { mountSearch } from "./search-panel.ts";
@@ -42,7 +44,13 @@ import { elementIn, readText } from "./text.ts";
 const PAUSE = 500;
 
 /** Shows a book in the frame, which the page calls by this name. */
-export function readBook(frame: HTMLElement, book: Book, name: string, shelfBooks: readonly DeckBook[] = []): void {
+export function readBook(
+  frame: HTMLElement,
+  book: Book,
+  name: string,
+  shelfBooks: readonly DeckBook[] = [],
+  cover?: string,
+): void {
   const { chapters } = book;
   const texts = chapters.map(({ content }) => readText(content).text);
   const { shareAt, placeAt } = measureBook(texts);
@@ -76,6 +84,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
     { frame, bar, stage: stagePart, text: box, foot, ruler: partOf(frame, "ruler"), status },
     () => options.toggle("ruler"),
   );
+  const typeset = typesetter(frame.querySelector("template[data-reader-math]"));
   const stage = mountStage(
     frame,
     { bar, stage: stagePart, view: partOf(frame, "view"), text: box, foot },
@@ -96,6 +105,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
           }
         }),
     },
+    typeset,
   );
   immersion = mountImmersion({ frame, bar, stage: stagePart, foot, status }, () => {
     stage.flow().keepUp();
@@ -156,13 +166,13 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
       pauseSpeaking: () => speaking?.pause(),
     },
   );
+  const titles = chapters.map(({ title }) => title);
   const speaking = mountSpeaking(
     frame,
-    { chapters: chapters.length, stage },
+    { title: book.title, authors: book.authors, cover, chapters: titles, stage },
     { show: move, onMove, takeSelected: marking.take },
   );
   mountCitation(frame, () => stage.chapter().article);
-  const titles = chapters.map(({ title }) => title);
   const showPosition = mountFoot(foot, titles, {
     turn,
     goTo(share, isFirst) {
@@ -516,6 +526,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
   frame.addEventListener("click", followLink);
   partOf(frame, "skip").addEventListener("click", () => standAt(blockHere(stage.chapter(), stage.flow()) ?? box));
   partOf(frame, "print").addEventListener("click", () => window.print());
+  mountPrintBook(frame, { book, name, cover, highlights: marking.highlights, typeset });
   mountKeys({
     "/": () => panels.open(searchPanel.id),
     c: () => panels.toggle(contentsPanel.id),

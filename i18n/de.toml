@@ -2046,3 +2046,132 @@ other = "Codebeispiel {number}"
 
 [readerEquationFallback]
 other = "Gleichung {number}"
+
+[readerSearchNotes]
+other = "Notizen durchsuchen"
+
+[readerSearchNotesPlaceholder]
+other = "Notizen und Markierungen filtern…"
+
+[readerDownloadNotes]
+other = "Als .md herunterladen"
+
+[readerDownloadShownNotes]
+other = "Angezeigte als .md herunterladen"
+
+[readerNotesDownloaded]
+other = "Notizen als Markdown heruntergeladen"
+
+[readerMarksRemovedCount]
+one = "1 Markierung entfernt"
+other = "{count} Markierungen entfernt"
+
+[readerShelfFilterLabel]
+other = "Bücher filtern"
+
+[readerShelfFilterReading]
+other = "Angefangen"
+
+[readerShelfFilterUnread]
+other = "Ungelesen"
+
+[readerShelfFilterAnnotated]
+other = "Mit Notizen"
+
+[readerShelfSortLabel]
+other = "Sortieren"
+
+[readerShelfSortRecent]
+other = "Zuletzt gelesen"
+
+[readerShelfSortLength]
+other = "Länge"
+
+[readerShelfFilterEmpty]
+other = "Keine Bücher passen zu diesem Filter."
+
+[readerShelfSortedBy]
+other = "Bücher sortiert nach {order}"
+
+[readerShelfShowingCount]
+one = "1 Buch angezeigt"
+other = "{count} Bücher angezeigt"
+
+[readerBadgeHighlights]
+one = "1 Markierung"
+other = "{count} Markierungen"
+
+[readerBadgeNotes]
+one = "1 Notiz"
+other = "{count} Notizen"
+
+[readerBadgeBookmarks]
+one = "1 Lesezeichen"
+other = "{count} Lesezeichen"
+
+[readerOfflineBadge]
+other = "Offline gespeichert"
+
+[readerOfflineKeep]
+other = "Offline speichern"
+
+[readerOfflineRemove]
+other = "Offline entfernen"
+
+[readerOfflineLoading]
+other = "Buch wird geladen…"
+
+[readerOfflineSaving]
+other = "{title} wird zum Offline-Lesen gespeichert…"
+
+[readerOfflineSavingShort]
+other = "Wird gespeichert…"
+
+[readerOfflineCachingProgress]
+other = "Wird gespeichert ({done}/{total})…"
+
+[readerOfflineRemoving]
+other = "Wird entfernt…"
+
+[readerOfflineSaved]
+other = "{title} offline gespeichert."
+
+[readerOfflineSavedWithImages]
+one = "{title} offline gespeichert (1 Bild)."
+other = "{title} offline gespeichert ({count} Bilder)."
+
+[readerOfflineRemoved]
+other = "{title} aus dem Offline-Speicher entfernt."
+
+[readerOfflineFailed]
+other = "{title} konnte nicht offline gespeichert werden."
+
+[readerOfflineRemoveFailed]
+other = "{title} konnte nicht aus dem Offline-Speicher entfernt werden."
+
+[readerSleep]
+other = "Schlummerfunktion"
+
+[readerSleepOff]
+other = "Timer: aus"
+
+[readerSleepChapter]
+other = "Kapitelende"
+
+[readerSleepSet]
+other = "Schlummerfunktion: {choice}"
+
+[readerSleepCleared]
+other = "Schlummerfunktion aus"
+
+[readerSleepDone]
+other = "Schlummerfunktion hat das Vorlesen angehalten."
+
+[readerSleepChapterDone]
+other = "Am Kapitelende angehalten."
+
+[readerPrintBook]
+other = "Ganzes Buch drucken"
+
+[readerPrintBookPreparing]
+other = "Ganzes Buch wird zum Drucken vorbereitet…"

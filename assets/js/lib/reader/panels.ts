@@ -95,7 +95,7 @@ export function mountPanels(frame: HTMLElement, covered: HTMLElement[], { onChan
     show(id);
     onChange(id);
     const panel = byId(id);
-    const field = panel?.querySelector<HTMLInputElement>('input[type="search"]');
+    const field = [...(panel?.querySelectorAll<HTMLInputElement>("[data-reader-query]") ?? [])].find(isShown);
     const current = [...(panel?.querySelectorAll<HTMLElement>("[aria-current]") ?? [])].find(isShown);
     const activeTab = panel?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
     (field ?? current ?? (activeTab && isShown(activeTab) ? activeTab : undefined) ?? panel)?.focus();

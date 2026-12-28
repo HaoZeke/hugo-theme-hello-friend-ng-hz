@@ -56,10 +56,29 @@
       <p class="reader-shelf__search-count" role="status" data-reader-shelf-count></p>
       <ol class="reader-shelf__results" role="list" data-reader-shelf-results hidden></ol>
     </section>
+    <div class="reader-shelf__controls" data-reader-shelf-controls data-pagefind-ignore hidden>
+      <div class="reader-shelf__filters" role="group" aria-label="{{ i18n "readerShelfFilterLabel" | default "Filter books" }}">
+        <button type="button" class="reader-shelf__filter" data-reader-shelf-filter="all" aria-pressed="true">{{ i18n "filterAll" | default "All" }}</button>
+        <button type="button" class="reader-shelf__filter" data-reader-shelf-filter="reading" aria-pressed="false">{{ i18n "readerShelfFilterReading" | default "Reading" }}</button>
+        <button type="button" class="reader-shelf__filter" data-reader-shelf-filter="unread" aria-pressed="false">{{ i18n "readerShelfFilterUnread" | default "Unread" }}</button>
+        <button type="button" class="reader-shelf__filter" data-reader-shelf-filter="annotated" aria-pressed="false">{{ i18n "readerShelfFilterAnnotated" | default "Annotated" }}</button>
+      </div>
+      <div class="reader-shelf__sort">
+        <label class="reader-shelf__sort-label" for="reader-shelf-sort">{{ i18n "readerShelfSortLabel" | default "Sort" }}</label>
+        <select id="reader-shelf-sort" class="reader-shelf__sort-select" autocomplete="off" data-reader-shelf-sort>
+          <option value="recent">{{ i18n "readerShelfSortRecent" | default "Recent" }}</option>
+          <option value="alpha">{{ i18n "sortTitleAlpha" | default "Title (A–Z)" }}</option>
+          <option value="length">{{ i18n "readerShelfSortLength" | default "Length" }}</option>
+        </select>
+      </div>
+    </div>
+    <p class="reader-shelf__empty" role="status" data-reader-shelf-filter-empty hidden></p>
+    <p class="screen-reader-text" role="status" data-reader-shelf-status></p>
     {{- end }}
     <ul class="reader-shelf__books" role="list">
+      {{- $keepsBooks := and (ne (partialCached "offline-worker.html" .) "") (partial "integration-enabled.html" (.Param "offline")) -}}
       {{- range sort $books "updated" "desc" }}
-      <li class="reader-book" data-reader-book="{{ .name }}" data-title="{{ .title }}" data-epub="{{ .epub }}" data-posts="{{ .posts }}">
+      <li class="reader-book" data-reader-book="{{ .name }}" data-title="{{ .title }}" data-epub="{{ .epub }}" data-posts="{{ .posts }}" data-minutes="{{ .minutes }}" data-updated="{{ .updated }}">
         <a class="reader-book__open" href="{{ .read }}">
           {{- if .cover }}
           <span class="reader-book__cover"><img src="{{ .cover }}" width="600" height="900" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
@@ -71,9 +90,13 @@
         </a>
         <p class="reader-book__facts">{{ i18n "chapterCount" .chapters | default (printf "%d chapters" .chapters) }} <span aria-hidden="true">·</span> {{ i18n "readingTimeShort" .minutes | default (printf "%d min" .minutes) }}</p>
         <p class="reader-book__progress" data-reader-progress hidden></p>
+        <ul class="reader-book__badges" role="list" data-reader-badges hidden></ul>
         <p class="archive-feeds" data-pagefind-ignore>
           <a class="archive-feeds__link" href="{{ .posts }}" aria-label="{{ i18n "postsOf" (dict "Title" .title) | default (printf "Posts of %s" .title) }}">{{ i18n "posts" | default "Posts" }}</a>
           <a class="archive-feeds__link archive-feeds__link--epub" href="{{ .epub }}" type="application/epub+zip" download aria-label="Download {{ .title }} as EPUB 3">EPUB</a>
+          {{- if $keepsBooks }}
+          <button type="button" class="archive-feeds__link reader-book__offline" aria-label="{{ i18n "readerOfflineKeep" | default "Keep offline" }}: {{ .title }}" data-reader-offline-book hidden>{{ i18n "readerOfflineKeep" | default "Keep offline" }}</button>
+          {{- end }}
         </p>
       </li>
       {{- end }}

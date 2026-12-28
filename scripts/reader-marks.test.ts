@@ -752,3 +752,101 @@ test("a citation that does not come leads to the post, and the next click tries 
   await cite();
   assert.deepEqual(citation(), ["Heat"]);
 });
+
+test("deleted marks record tombstones so older merges do not resurrect them and newer tombstones remove local marks", (t) => {
+  openPage(t, "");
+  const deviceA = openMarks();
+  const sun = deviceA.highlight(0, "the sun");
+  const moon = deviceA.highlight(1, "the moon");
+  const sunId = idOf("physics", sun);
+  const snapshot = filed(deviceA.marks);
+
+  deviceA.marks.remove([sun]);
+  const tombstones = deviceA.marks.tombstones();
+  assert.ok(tombstones[sunId] && tombstones[sunId] >= sun.at, "deletion records a tombstone");
+  assert.deepEqual(openMarks().marks.tombstones(), tombstones, "tombstones persist across visits");
+
+  // Merging an older snapshot from another device does not resurrect the deleted mark.
+  assert.deepEqual(deviceA.marks.merge(snapshot), { added: 0, gone: 0, changed: 0 });
+  assert.deepEqual(deviceA.quotes(), ["1: the moon"]);
+
+  // A strictly newer edit on the same mark ID supersedes an older tombstone.
+  const resurrected = deviceA.marks.merge([
+    { ...sun, id: sunId, note: "Edited later", changed: (tombstones[sunId] ?? 0) + 500 },
+  ]);
+  assert.deepEqual(resurrected, { added: 1, gone: 0, changed: 0 });
+  assert.equal(deviceA.marks.tombstones()[sunId], undefined);
+  assert.deepEqual(deviceA.quotes(), ["0: the sun", "1: the moon"]);
+
+  // Merging an incoming tombstone newer than the local mark removes the local mark.
+  const moonId = idOf("physics", moon);
+  const removed = deviceA.marks.merge([], { [moonId]: moon.at + 5000 });
+  assert.deepEqual(removed, { added: 0, gone: 0, changed: 0, removed: 1 });
+  assert.deepEqual(deviceA.quotes(), ["0: the sun"]);
+});
+
+test("notes panel filters marks by live text search alongside category filter and downloads Markdown", async (t) => {
+  const contents = new Map<string, Blob>();
+  const downloads: { name: string; content: Blob }[] = [];
+  await openReader(t, CHAPTERS, {
+    marks: keptMarks(
+      { at: 1, offset: 41, words: "0000 text", note: "Alpha concept", color: "green" },
+      { at: 2, offset: 61, words: "0002 text", note: "Beta formula", color: "yellow" },
+      { at: 3, kind: "page", chapter: "light", offset: 0, words: "0000 text", note: "Light bookmark" },
+    ),
+  });
+  Object.assign(URL, {
+    createObjectURL: (blob: Blob) => {
+      const href = `blob:md-${contents.size}`;
+      contents.set(href, blob);
+      return href;
+    },
+    revokeObjectURL: () => {},
+  });
+  Object.assign(window.HTMLAnchorElement.prototype, {
+    click(this: HTMLAnchorElement): void {
+      downloads.push({ name: this.download, content: contents.get(this.href) ?? new Blob() });
+    },
+  });
+
+  press(document.body, "m");
+  const search = find<HTMLInputElement>("[data-reader-notes-search]");
+  const filter = find<HTMLSelectElement>("[data-reader-filter]");
+  const downloadBtn = find<HTMLButtonElement>("[data-reader-download-md]");
+  const empty = find("[data-reader-filter-empty]");
+
+  assert.equal(entries().length, 3);
+  assert.equal(downloadBtn.hidden, false);
+  assert.equal(downloadBtn.textContent, "Download .md");
+
+  type(search, "beta");
+  assert.equal(entries().length, 1);
+  assert.ok(labels()[0]?.includes("0002 text"));
+  assert.equal(downloadBtn.textContent, "Download shown .md");
+  assert.equal(empty.hidden, true);
+
+  click(downloadBtn);
+  await settle();
+  assert.equal(downloads.length, 1);
+  assert.equal(downloads[0]?.name, "Physics-notes.md");
+  const filteredMd = await downloads[0]?.content.text();
+  assert.ok(filteredMd?.includes("Beta formula"));
+  assert.equal(filteredMd?.includes("Alpha concept"), false);
+  assert.equal(message(), "Notes downloaded as Markdown");
+
+  // Search matches chapter title and combines with category filter.
+  type(search, "light");
+  assert.equal(entries().length, 1);
+  filter.value = "yellow";
+  filter.dispatchEvent(new Event("change", { bubbles: true }));
+  assert.equal(entries().length, 0);
+  assert.equal(empty.hidden, false);
+  assert.equal(downloadBtn.hidden, true);
+
+  // Starting a note on a highlighted word clears active search + category filter so the field opens.
+  select(t, "0000 text");
+  press(document.body, "a");
+  assert.equal(search.value, "");
+  assert.equal(filter.value, "all");
+  assert.equal(entries().length, 3);
+});

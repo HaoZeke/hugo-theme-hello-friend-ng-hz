@@ -360,3 +360,23 @@ test("the worker of a site that no longer wants this removes the store, and itse
   assert.deepEqual(stores.names(), OTHER_STORES);
   assert.equal(worker.open("/posts/a/"), undefined);
 });
+
+test("the worker acknowledges each message on its reply port with ok true or false", async (t) => {
+  const { stores, worker } = await start(t);
+  const replyFor = async (visit: Partial<Visit>): Promise<{ ok: boolean }> => {
+    const replies: { ok: boolean }[] = [];
+    const port = { postMessage: (msg: { ok: boolean }) => replies.push(msg) } as unknown as MessagePort;
+    await worker.tell(visit, [port]);
+    assert.equal(replies.length, 1);
+    return replies[0]!;
+  };
+
+  assert.deepEqual(await replyFor(book("physics")), { ok: true });
+  assert.deepEqual(await replyFor({ ...book("physics"), files: ["/a.png"], isNew: false }), { ok: true });
+  assert.deepEqual(await replyFor({ address: "/read/?book=unknown", files: ["/a.png"], isNew: false }), { ok: false });
+  stores.isFull = true;
+  assert.deepEqual(await replyFor(book("music")), { ok: false });
+  stores.isFull = false;
+  assert.deepEqual(await replyFor({ address: "/read/?book=physics" }), { ok: true });
+  assert.deepEqual(await titles(), []);
+});

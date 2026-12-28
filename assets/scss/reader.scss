@@ -355,6 +355,74 @@ $highlight-colors: (
     background: var(--bg);
   }
 
+  .reader-shelf__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem 1rem;
+    margin: 1.15rem 0 0;
+    font: 0.9rem/1.35 var(--font-sans);
+  }
+
+  .reader-shelf__filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .reader-shelf__filter {
+    min-block-size: var(--touch-target);
+    padding: 0.35rem 0.8rem;
+    color: var(--fg);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-sm);
+    font: 600 0.88rem/1.3 var(--font-sans);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--highlight);
+    }
+
+    &[aria-pressed="true"] {
+      color: var(--bg);
+      background: var(--fg);
+      border-color: var(--fg);
+
+      &:hover {
+        background: color-mix(in oklch, var(--fg) 88%, var(--bg));
+      }
+    }
+  }
+
+  .reader-shelf__sort {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .reader-shelf__sort-label {
+    font-weight: 600;
+  }
+
+  .reader-shelf__sort-select {
+    min-block-size: var(--touch-target);
+    padding: 0.35rem 0.7rem;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-sm);
+    font: 1rem/1.3 var(--font-sans); // Safari zooms the page for a smaller one.
+  }
+
+  .reader-shelf__empty {
+    margin: 1.25rem 0 0;
+    color: var(--fg-secondary);
+    font: 0.95rem/1.45 var(--font-sans);
+  }
+
   .reader-shelf__books {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 45%), 1fr));
@@ -368,6 +436,10 @@ $highlight-colors: (
     display: flex;
     flex-direction: column;
     min-inline-size: 0;
+
+    &[hidden] {
+      display: none;
+    }
 
     // The pills of a row stand on one line, whatever is above them.
     .archive-feeds {
@@ -460,6 +532,51 @@ $highlight-colors: (
     color: var(--fg-secondary);
     font: 0.85rem/1.4 var(--font-sans);
     font-variant-numeric: tabular-nums;
+  }
+
+  .reader-book__badges {
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0 0 0.6rem;
+    padding: 0;
+    list-style: none;
+
+    &:not([hidden]) {
+      display: flex;
+    }
+  }
+
+  .reader-book__badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.12rem 0.45rem;
+    color: var(--fg);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font: 500 0.76rem/1.3 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .reader-book__badge--offline {
+    background: var(--highlight);
+    border-color: var(--border-control);
+    font-weight: 600;
+  }
+
+  .reader-book__offline {
+    display: inline-flex;
+    cursor: pointer;
+
+    &[data-offline-state="kept"] {
+      color: var(--fg);
+      border-color: var(--link);
+    }
+
+    &:disabled {
+      cursor: progress;
+      opacity: 0.8;
+    }
   }
 
   // An open book takes the place of the whole page.
@@ -708,9 +825,15 @@ $highlight-colors: (
       flex: none;
     }
 
-    // A long voice name can make the page scroll sideways in WebKit even when the menu fits.
-    .reader__voices {
+    // A long voice name or sleep option can make the page scroll sideways in WebKit even when the menu fits.
+    .reader__voices,
+    .reader__sleep {
+      flex: 0 1 auto;
       contain: paint;
+    }
+
+    .reader__sleep {
+      max-inline-size: 10rem;
     }
   }
 
@@ -1125,8 +1248,9 @@ $highlight-colors: (
 
   .reader__filter {
     flex: none;
-    align-items: center;
-    gap: 0.5rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.45rem;
     padding: $ring 1rem 0.4rem;
     font-weight: 600;
 
@@ -1145,6 +1269,23 @@ $highlight-colors: (
       border-radius: var(--radius-sm);
       font: 1rem/1.3 var(--font-sans); // Safari zooms the page for a smaller one.
     }
+  }
+
+  .reader__filter-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .reader__notes-search {
+    inline-size: 100%;
+    min-block-size: var(--touch-target);
+    padding: 0.4rem 0.7rem;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-sm);
+    font: 1rem/1.3 var(--font-sans); // Safari zooms the page for a smaller one.
   }
 
   // A part of the list is always there. When the window is too low for that, all of the notes scroll.
@@ -2773,9 +2914,11 @@ $highlight-colors: (
 }
 
 @layer utilities {
-  // Reserve shelf search space while hidden before reader.ts loads, so the book list never shifts.
+  // Reserve shelf search, filter/sort controls, and offline buttons while hidden before reader.ts loads, so the book list never shifts.
   @media screen and (scripting: enabled) {
-    .reader-shelf__search[hidden] {
+    .reader-shelf__search[hidden],
+    .reader-shelf__controls[hidden],
+    .reader-book__offline[hidden] {
       display: revert-layer;
       visibility: hidden;
     }
@@ -2918,10 +3061,6 @@ $highlight-colors: (
       margin: 0;
     }
 
-    .reader__speed + .reader__voices {
-      margin-inline-start: 2px;
-    }
-
     // The slider below shows it too, and the line has no room for all three.
     .reader__place-page:not(:empty) ~ .reader__place-share {
       display: none;
@@ -2943,29 +3082,63 @@ $highlight-colors: (
     }
   }
 
-  // On a narrow phone, give the voice name half a line. Keep one row in a low window.
-  @media (max-width: 25em) and (min-height: 34em) {
-    html[data-reading]:has(.reader__voice:not([hidden]) .reader__voices:not([hidden])) {
+  // On a narrow phone, place playback and speed on row 1 and voice, sleep timer, and stop on row 2 in DOM order,
+  // giving the voice list at least half a line even at 280 px.
+  @media (max-width: 25em) {
+    html[data-reading]:has(.reader__voice:not([hidden])) {
+      --reader-foot: 6.5rem;
+
+      scroll-padding-block-end: calc(6.5em + var(--reader-jump-pad));
+    }
+
+    .reader__voice:not([hidden]) {
+      display: grid;
+      flex-basis: 6.5rem;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      align-content: center;
+      gap: 4px 0;
+      padding-inline: $ring;
+
+      select {
+        max-inline-size: none;
+        margin: 0;
+      }
+
+      .reader__tool,
+      .reader__speed {
+        grid-column: span 3;
+      }
+
+      .reader__voices:not([hidden]) {
+        grid-column: span 6;
+        margin-inline-end: 2px;
+      }
+
+      .reader__sleep {
+        grid-column: span 4;
+      }
+
+      .reader__close {
+        grid-column: span 2;
+      }
+
+      &:not(:has(.reader__voices:not([hidden]))) {
+        .reader__sleep {
+          grid-column: span 9;
+        }
+
+        .reader__close {
+          grid-column: span 3;
+        }
+      }
+    }
+  }
+
+  @media (max-width: 25em) and (min-height: 30em) {
+    html[data-reading]:has(.reader__voice:not([hidden])) {
       --reader-foot: 11.25rem;
 
       scroll-padding-block-end: calc(11.25em + var(--reader-jump-pad));
-    }
-
-    .reader__voice:not([hidden]):has(.reader__voices:not([hidden])) {
-      display: grid;
-      flex-basis: 6.5rem;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 0;
-      padding-inline: $ring;
-    }
-
-    .reader__voice .reader__tool,
-    .reader__voice .reader__speed {
-      grid-column: span 2;
-    }
-
-    .reader__voice .reader__voices {
-      grid-column: span 3;
     }
   }
 
@@ -2996,10 +3169,14 @@ $highlight-colors: (
     .reader__dialog button,
     .reader-review__rate,
     .reader-shelf__search-clear,
-    .reader-shelf__more {
+    .reader-shelf__more,
+    .reader-shelf__filter,
+    .reader-shelf__sort-select,
+    .reader-book__offline {
       border-color: ButtonBorder;
     }
 
+    .reader-shelf__filter[aria-pressed="true"],
     .reader__tabs [role="tab"][aria-selected="true"] {
       @include highlighted;
     }
@@ -3072,9 +3249,22 @@ $highlight-colors: (
     }
   }
 
+  .reader__print-book {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline-start: -200vw;
+    inline-size: 42rem;
+    block-size: 1px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+
   // On paper, a chapter is a text like any other.
   @media print {
     .reader-shelf__search,
+    .reader-shelf__controls,
+    .reader-book__offline,
     .reader__bar,
     .reader__foot,
     .reader__panel,
@@ -3095,6 +3285,76 @@ $highlight-colors: (
     .reader__body {
       display: block;
       min-block-size: 0;
+    }
+
+    .reader[data-printing-book="on"] {
+      .reader__body {
+        display: none;
+      }
+
+      .reader__print-book {
+        position: static;
+        display: block;
+        inline-size: auto;
+        block-size: auto;
+        overflow: visible;
+        opacity: 1;
+        pointer-events: auto;
+      }
+    }
+
+    .reader-print__title-page {
+      padding-block: 18vh 4rem;
+      text-align: center;
+      break-after: page;
+    }
+
+    .reader-print__cover {
+      display: block;
+      max-inline-size: 14rem;
+      max-block-size: 38vh;
+      inline-size: auto;
+      block-size: auto;
+      margin: 0 auto 2rem;
+    }
+
+    .reader-print__title {
+      margin: 0 0 1rem;
+      font-size: 2.2rem;
+      line-height: 1.2;
+    }
+
+    .reader-print__authors {
+      margin: 0 0 0.5rem;
+      font-size: 1.15rem;
+    }
+
+    .reader-print__date {
+      margin: 0;
+      color: #444;
+      font-size: 0.95rem;
+    }
+
+    .reader-print__toc {
+      break-after: page;
+
+      ol {
+        margin: 0.4rem 0 0;
+        padding-inline-start: 1.25rem;
+      }
+
+      li {
+        margin-block: 0.25rem;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+    }
+
+    .reader-print__chapter + .reader-print__chapter {
+      break-before: page;
     }
 
     .reader__stage {
@@ -3122,6 +3382,17 @@ $highlight-colors: (
 
       .reader__text ::highlight(reader-mark#{$suffix}) {
         text-decoration: underline;
+      }
+
+      .reader-print-mark[data-color="#{$key}"] {
+        color: list.nth($values, 1);
+        background-color: list.nth($values, 2);
+        text-decoration: underline;
+        print-color-adjust: exact;
+
+        &[data-has-note="true"] {
+          text-decoration-thickness: 2px;
+        }
       }
     }
 

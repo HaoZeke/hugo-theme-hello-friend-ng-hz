@@ -3,9 +3,11 @@
 
 import { copyFor } from "../clipboard.ts";
 import { append, revealIn } from "../dom.ts";
+import { download } from "../download.ts";
 import { t, tn } from "../i18n.ts";
 import { canForget } from "../keeping.ts";
 import { once } from "../once.ts";
+import { announce } from "../status.ts";
 import { clip } from "../text.ts";
 import { groupByChapter } from "./by-chapter.ts";
 import type { Cards, Flashcard } from "./cards.ts";
@@ -82,6 +84,7 @@ export function mountNotes(
 ): Notes {
   const list = partOf(panel, "marks");
   const copy = partOf(panel, "copy");
+  const downloadMd = partOf<HTMLButtonElement>(panel, "download-md");
   const share = partOf(panel, "share");
   const sharedBox = partOf(panel, "shared");
   const sharedTitle = partOf(panel, "shared-title");
@@ -90,6 +93,7 @@ export function mountNotes(
   const passing = partOf(panel, "passing");
   const filterBar = partOf(panel, "filter-bar");
   const filter = partOf<HTMLSelectElement>(panel, "filter");
+  const search = partOf<HTMLInputElement>(panel, "notes-search");
   const filterEmpty = partOf(panel, "filter-empty");
   const cardsCount = partOf(panel, "cards-count");
   const cardsNew = partOf<HTMLButtonElement>(panel, "cards-new");
@@ -146,11 +150,25 @@ export function mountNotes(
       if (option) option.textContent = colors.nameOf(color);
     }
   };
-  const matchesFilter = ({ mark }: PlacedMark): boolean => {
+  const isFiltered = (): boolean => filter.value !== "all" || search.value.trim() !== "";
+  const matchesFilter = (placed: PlacedMark): boolean => {
+    const { mark, chapter, quote } = placed;
     const shown = filter.value;
-    if (shown === "all") return true;
-    if (shown === "page") return mark.kind === "page";
-    return mark.kind === "words" && displayColor(mark.color) === shown;
+    if (shown === "page" && mark.kind !== "page") return false;
+    if (shown !== "all" && shown !== "page" && (mark.kind !== "words" || displayColor(mark.color) !== shown)) {
+      return false;
+    }
+    const query = search.value.trim().toLocaleLowerCase();
+    if (!query) return true;
+    const haystack = [
+      quote,
+      mark.note,
+      chapters[chapter]?.title ?? "",
+      mark.kind === "words" ? colors.nameOf(mark.color) : "",
+    ]
+      .join("\n")
+      .toLocaleLowerCase();
+    return query.split(/\s+/).every((term) => haystack.includes(term));
   };
   const keyOf = (mark: Mark): string =>
     mark.kind === "page" ? "page" : `${displayColor(mark.color)}:${colors.nameOf(mark.color)}`;
@@ -306,18 +324,25 @@ export function mountNotes(
     warn();
     if (placed.length || cards.list().length) void askToKeep();
     filterBar.hidden = !placed.length;
-    if (!placed.length) filter.value = "all";
+    if (!placed.length) {
+      filter.value = "all";
+      search.value = "";
+    }
     const visible = placed.filter(matchesFilter);
+    const filtered = isFiltered();
     filterEmpty.hidden = !placed.length || visible.length > 0;
     copy.hidden = !visible.length;
+    downloadMd.hidden = !visible.length;
     share.hidden = !placed.length;
     prepareShare(placed.length > 0);
     if (!copy.dataset.copied) {
-      copy.textContent =
-        filter.value === "all"
-          ? (copy.dataset.labelAll ?? t("readerCopyNotes", "Copy all as Markdown"))
-          : (copy.dataset.labelShown ?? t("readerCopyShownNotes", "Copy shown as Markdown"));
+      copy.textContent = filtered
+        ? (copy.dataset.labelShown ?? t("readerCopyShownNotes", "Copy shown as Markdown"))
+        : (copy.dataset.labelAll ?? t("readerCopyNotes", "Copy all as Markdown"));
     }
+    downloadMd.textContent = filtered
+      ? (downloadMd.dataset.labelShown ?? t("readerDownloadShownNotes", "Download shown .md"))
+      : (downloadMd.dataset.labelAll ?? t("readerDownloadNotes", "Download .md"));
     const isSame =
       visible.length === entries.length &&
       visible.every(({ mark }, index) => mark.at === entries[index]?.at && keyOf(mark) === entries[index]?.key);
@@ -329,6 +354,7 @@ export function mountNotes(
   };
 
   filter.addEventListener("change", update);
+  search.addEventListener("input", update);
   cardsNew.addEventListener("click", () => newCard(cardsNew));
   cardsReview.addEventListener("click", () => reviewCards(cardsReview));
   cardsExport.addEventListener("click", () => exportAnki());
@@ -345,6 +371,14 @@ export function mountNotes(
         message: t("readerNotesNotCopied", "The browser did not copy the notes"),
       }),
     });
+  });
+  downloadMd.addEventListener("click", () => {
+    const visible = marks.list().filter(matchesFilter);
+    if (!visible.length) return;
+    const markdown = asMarkdown(title, chapters, visible, (color) => colors.nameOf(color));
+    const safeTitle = title.replace(/[\\/:*?"<>|]+/g, "-").trim() || "book";
+    download(new Blob([markdown], { type: "text/markdown;charset=utf-8" }), `${safeTitle}-notes.md`);
+    announce(status, t("readerNotesDownloaded", "Notes downloaded as Markdown"));
   });
   share.addEventListener("click", () => {
     const runCopy = (url: string): void => {
@@ -367,8 +401,9 @@ export function mountNotes(
     showShared,
     edit({ at }) {
       let entry = entries.find((each) => each.at === at);
-      if (!entry && filter.value !== "all") {
+      if (!entry && isFiltered()) {
         filter.value = "all";
+        search.value = "";
         update();
         entry = entries.find((each) => each.at === at);
       }

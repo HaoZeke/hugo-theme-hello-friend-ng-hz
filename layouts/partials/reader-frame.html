@@ -103,15 +103,19 @@
           </div>
         </details>
         <div class="reader__filter" data-reader-filter-bar hidden>
-          <label for="reader-notes-filter">{{ i18n "readerShowMarks" | default "Show" }}</label>
-          <select id="reader-notes-filter" autocomplete="off" data-reader-filter>
-            <option value="all">{{ i18n "filterAll" | default "All" }}</option>
-            <option value="green">{{ i18n "readerColorGreen" | default "Green" }}</option>
-            <option value="yellow">{{ i18n "readerColorYellow" | default "Yellow" }}</option>
-            <option value="blue">{{ i18n "readerColorBlue" | default "Blue" }}</option>
-            <option value="pink">{{ i18n "readerColorPink" | default "Pink" }}</option>
-            <option value="page">{{ i18n "readerBookmarks" | default "Bookmarks" }}</option>
-          </select>
+          <div class="reader__filter-row">
+            <label for="reader-notes-filter">{{ i18n "readerShowMarks" | default "Show" }}</label>
+            <select id="reader-notes-filter" autocomplete="off" data-reader-filter>
+              <option value="all">{{ i18n "filterAll" | default "All" }}</option>
+              <option value="green">{{ i18n "readerColorGreen" | default "Green" }}</option>
+              <option value="yellow">{{ i18n "readerColorYellow" | default "Yellow" }}</option>
+              <option value="blue">{{ i18n "readerColorBlue" | default "Blue" }}</option>
+              <option value="pink">{{ i18n "readerColorPink" | default "Pink" }}</option>
+              <option value="page">{{ i18n "readerBookmarks" | default "Bookmarks" }}</option>
+            </select>
+          </div>
+          <label class="screen-reader-text" for="reader-notes-search">{{ i18n "readerSearchNotes" | default "Search notes" }}</label>
+          <input id="reader-notes-search" class="reader__notes-search" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="{{ i18n "readerSearchNotesPlaceholder" | default "Filter notes and highlights…" }}" data-reader-notes-search>
         </div>
         <p class="reader__hint" role="status" data-reader-filter-empty hidden>{{ i18n "readerFilterEmpty" | default "No marks in this view." }}</p>
         <section class="reader__shared" aria-labelledby="reader-shared-title" data-reader-shared hidden>
@@ -126,6 +130,7 @@
         <ol class="reader__matches reader__marks" role="list" data-reader-marks></ol>
         <div class="reader__notes-actions">
           <button type="button" class="reader__copy" data-reader-copy data-label-all="{{ i18n "readerCopyNotes" | default "Copy all as Markdown" }}" data-label-shown="{{ i18n "readerCopyShownNotes" | default "Copy shown as Markdown" }}" hidden>{{ i18n "readerCopyNotes" | default "Copy all as Markdown" }}</button>
+          <button type="button" class="reader__copy" data-reader-download-md data-label-all="{{ i18n "readerDownloadNotes" | default "Download .md" }}" data-label-shown="{{ i18n "readerDownloadShownNotes" | default "Download shown .md" }}" hidden>{{ i18n "readerDownloadNotes" | default "Download .md" }}</button>
           <button type="button" class="reader__copy" data-reader-share hidden>{{ i18n "readerShareNotes" | default "Copy link to notes" }}</button>
         </div>
       </div>
@@ -144,6 +149,8 @@
       </div>
     </div>
   </div>
+
+  <div class="reader__print-book post-content" data-reader-print-root hidden></div>
 
   <div class="reader__failure" role="alert">
     <h2>{{ i18n "readerFailed" | default "This book could not be opened here" }}</h2>
@@ -171,6 +178,13 @@
       </select>
       <select class="reader__voices" name="voice" aria-label="{{ i18n "readerVoice" | default "Voice" }}" autocomplete="off" data-reader-voices hidden>
         <option value="">{{ i18n "readerUsualVoice" | default "Usual voice" }}</option>
+      </select>
+      <select class="reader__sleep" name="sleep" aria-label="{{ i18n "readerSleep" | default "Sleep timer" }}" autocomplete="off" data-reader-sleep>
+        <option value="">{{ i18n "readerSleepOff" | default "Sleep: off" }}</option>
+        <option value="chapter">{{ i18n "readerSleepChapter" | default "End of chapter" }}</option>
+        <option value="15">{{ i18n "readingTimeShort" 15 | default "15 min" }}</option>
+        <option value="30">{{ i18n "readingTimeShort" 30 | default "30 min" }}</option>
+        <option value="45">{{ i18n "readingTimeShort" 45 | default "45 min" }}</option>
       </select>
       <button type="button" class="reader__close" aria-label="{{ i18n "readerStop" | default "Stop reading aloud" }}" data-reader-stop>&times;</button>
       <p class="reader__said" role="status" data-reader-said></p>
@@ -225,6 +239,7 @@
     {{- end }}
     <button type="button" data-reader-menu-review>{{ i18n "readerReviewCards" | default "Review flashcards" }}</button>
     <button type="button" data-reader-print>{{ i18n "readerPrint" | default "Print this chapter" }}</button>
+    <button type="button" data-reader-print-book>{{ i18n "readerPrintBook" | default "Print whole book" }}</button>
     <button type="button" data-shortcuts-open hidden>{{ i18n "keyboardShortcuts" | default "Keyboard shortcuts" }}</button>
   </div>
   {{- if partial "cite-active.html" . }}

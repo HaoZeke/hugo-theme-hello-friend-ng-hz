@@ -71,6 +71,8 @@ export interface Marking {
   showShared(shared: SharedNotes): number;
   /** Clears shared highlights and notes without touching the address. */
   clearShared(): void;
+  /** All saved word highlights currently anchored in the book. */
+  highlights(): readonly PlacedMark[];
   /** The selected words. They are no longer selected after this. */
   take(): Part | undefined;
 }
@@ -438,6 +440,9 @@ export function mountMarking(
       sharedColors = {};
       notes.showShared([], {});
       color();
+    },
+    highlights() {
+      return marks.list().filter(({ mark, isThere }) => isThere && mark.kind === "words");
     },
     take() {
       const part = marker.part();

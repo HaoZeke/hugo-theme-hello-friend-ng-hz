@@ -10,9 +10,11 @@ import { addPopovers } from "./popover.ts";
 
 const SITE = "https://example.com";
 
-const book = (name: string, title: string): string =>
-  `<li data-reader-book="${name}" data-title="${title}" data-epub="/epub/series-${name}.epub" data-posts="/series/${name}/">
+const book = (name: string, title: string, minutes = 10): string =>
+  `<li data-reader-book="${name}" data-title="${title}" data-epub="/epub/series-${name}.epub" data-posts="/series/${name}/" data-minutes="${minutes}">
     <a href="?book=${name}">${title}</a> <span data-reader-progress hidden></span>
+    <ul data-reader-badges hidden></ul>
+    <button type="button" data-reader-offline-book hidden>Keep offline</button>
   </li>`;
 
 /** The parts of layouts/_default/reader.html and of its partials that the scripts work with. */
@@ -35,7 +37,22 @@ export const READER_PAGE = `
       <p role="status" data-reader-shelf-count></p>
       <ol role="list" data-reader-shelf-results hidden></ol>
     </section>
-    <ul>${book("physics", "Physics")}${book("music", "Music")}${book("art", "Art")}</ul>
+    <div data-reader-shelf-controls hidden>
+      <div role="group" aria-label="Filter books">
+        <button type="button" data-reader-shelf-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-reader-shelf-filter="reading" aria-pressed="false">Reading</button>
+        <button type="button" data-reader-shelf-filter="unread" aria-pressed="false">Unread</button>
+        <button type="button" data-reader-shelf-filter="annotated" aria-pressed="false">Annotated</button>
+      </div>
+      <select data-reader-shelf-sort>
+        <option value="recent">Recent</option>
+        <option value="alpha">Title (A–Z)</option>
+        <option value="length">Length</option>
+      </select>
+    </div>
+    <p role="status" data-reader-shelf-filter-empty hidden></p>
+    <p role="status" data-reader-shelf-status></p>
+    <ul>${book("physics", "Physics", 30)}${book("music", "Music", 12)}${book("art", "Art", 45)}</ul>
   </div>
   <div data-reader data-state="loading" data-site-origin="${SITE}/">
     <div data-reader-bar>
@@ -101,6 +118,7 @@ export const READER_PAGE = `
             <option value="pink">Pink</option>
             <option value="page">Bookmarks</option>
           </select>
+          <input id="reader-notes-search" type="search" data-reader-notes-search>
         </div>
         <p data-reader-filter-empty hidden>No marks in this view.</p>
         <section data-reader-shared hidden>
@@ -111,6 +129,7 @@ export const READER_PAGE = `
         </section>
         <ol data-reader-marks></ol>
         <button data-reader-copy data-label-all="Copy all as Markdown" data-label-shown="Copy shown as Markdown" hidden>Copy all as Markdown</button>
+        <button data-reader-download-md data-label-all="Download .md" data-label-shown="Download shown .md" hidden>Download .md</button>
         <button data-reader-share hidden>Copy link to notes</button>
       </aside>
       <div data-reader-stage>
@@ -124,6 +143,7 @@ export const READER_PAGE = `
         </div>
       </div>
     </div>
+    <div class="post-content" data-reader-print-root hidden></div>
     <p data-reader-reason></p>
     <button data-reader-retry>Try again</button>
     <div data-reader-foot>
@@ -137,6 +157,13 @@ export const READER_PAGE = `
           <option value="1.5">1.5</option>
         </select>
         <select name="voice" data-reader-voices hidden><option value="">Usual voice</option></select>
+        <select name="sleep" data-reader-sleep>
+          <option value="">Sleep: off</option>
+          <option value="chapter">End of chapter</option>
+          <option value="15">15 min</option>
+          <option value="30">30 min</option>
+          <option value="45">45 min</option>
+        </select>
         <button data-reader-stop>Stop reading aloud</button>
         <p data-reader-said></p>
       </div>
@@ -193,6 +220,7 @@ export const READER_PAGE = `
       <button data-reader-cite-open>Cite this chapter</button>
       <button data-reader-menu-review>Review flashcards</button>
       <button data-reader-print>Print this chapter</button>
+      <button data-reader-print-book>Print whole book</button>
     </div>
     <dialog data-reader-cite>
       <button data-dialog-close>Close the citation</button>

@@ -3,7 +3,9 @@
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
 import { append } from "../assets/js/lib/dom.ts";
+import type { Visit } from "../assets/js/lib/offline-store.ts";
 import type { Book } from "../assets/js/lib/reader/book.ts";
+import { keepCards } from "../assets/js/lib/reader/cards.ts";
 import { mountContents } from "../assets/js/lib/reader/contents.ts";
 import { mountFoot } from "../assets/js/lib/reader/foot.ts";
 import { colorParts } from "../assets/js/lib/reader/highlight.ts";
@@ -13,15 +15,20 @@ import { mountKeys } from "../assets/js/lib/reader/keys.ts";
 import { typesetter } from "../assets/js/lib/reader/math.ts";
 import { mountOptions, mountThemeSwitch } from "../assets/js/lib/reader/options.ts";
 import { mountPanels } from "../assets/js/lib/reader/panels.ts";
+import { applyPrintHighlights, mountPrintBook } from "../assets/js/lib/reader/print-book.ts";
 import { asProgress, measureBook, percent, placeIn, saveProgress } from "../assets/js/lib/reader/progress.ts";
 import { mountRuler } from "../assets/js/lib/reader/ruler.ts";
 import type { Match } from "../assets/js/lib/reader/search.ts";
 import { mountSearch } from "../assets/js/lib/reader/search-panel.ts";
 import { mountShelf } from "../assets/js/lib/reader/shelf.ts";
+import { collectBookAssets } from "../assets/js/lib/reader/shelf-offline.ts";
 import type { OpenChapter } from "../assets/js/lib/reader/stage.ts";
 import { type Part, readText } from "../assets/js/lib/reader/text.ts";
-import { click, comeBack, expectElement, find, openPage, press, settle, textsOf, type } from "./test-support/page.ts";
+import { bookFiles, zip } from "./test-support/epub.ts";
+import { answerFetches } from "./test-support/network.ts";
+import { click, comeBack, expectElement, find, openPage, press, settle, textsOf, type, until } from "./test-support/page.ts";
 import { addHighlights, READER_PAGE, showChapter } from "./test-support/reader.ts";
+import { openStores } from "./test-support/worker.ts";
 
 const CHAPTERS = [
   {
@@ -79,6 +86,172 @@ test("books that the reader has opened come first, with how much of them is read
   comeBack();
   assert.deepEqual(books(), ["physics", "art", "music"]);
   expectElement(document.activeElement, link);
+});
+
+test("shelf status filters, sort controls, and per-book annotation badges update live", async (t) => {
+  openPage(t, READER_PAGE);
+  saveProgress("music", { chapter: "one", offset: 0, words: "", share: 0.5, at: 2000 });
+  localStorage.setItem(
+    "hf-marks:physics",
+    JSON.stringify({
+      filed: 0,
+      marks: [
+        { at: 1, kind: "words", chapter: "heat", offset: 0, words: "warm", note: "Key law" },
+        { at: 2, kind: "words", chapter: "heat", offset: 10, words: "hot", note: "" },
+        { at: 3, kind: "page", chapter: "light", offset: 0, words: "bright", note: "" },
+      ],
+    }),
+  );
+  const cards = keepCards("physics", () => {});
+  cards.create({ front: "F = ?", back: "ma" }, 100);
+
+  mountShelf(find("[data-reader-shelf]"));
+  const visibleBooks = (): (string | undefined)[] =>
+    [...document.querySelectorAll<HTMLElement>("[data-reader-book]:not([hidden])")].map(({ dataset }) => dataset.readerBook);
+
+  assert.equal(find("[data-reader-shelf-controls]").hidden, false);
+  assert.deepEqual(visibleBooks(), ["music", "physics", "art"]);
+  assert.deepEqual(textsOf('[data-reader-book="physics"] [data-reader-badges] li'), [
+    "2 highlights",
+    "1 note",
+    "1 bookmark",
+    "1 card",
+  ]);
+  assert.equal(find('[data-reader-book="art"] [data-reader-badges]').hidden, true);
+
+  // Filter by status.
+  click(find('[data-reader-shelf-filter="reading"]'));
+  await settle();
+  assert.deepEqual(visibleBooks(), ["music"]);
+  assert.equal(find('[data-reader-shelf-filter="reading"]').getAttribute("aria-pressed"), "true");
+  assert.equal(find("[data-reader-shelf-status]").textContent, "Showing 1 book");
+
+  click(find('[data-reader-shelf-filter="unread"]'));
+  await settle();
+  assert.deepEqual(visibleBooks(), ["physics", "art"]);
+
+  click(find('[data-reader-shelf-filter="annotated"]'));
+  await settle();
+  assert.deepEqual(visibleBooks(), ["physics"]);
+
+  // Clearing annotations via storage shows the empty-filter message.
+  localStorage.removeItem("hf-marks:physics");
+  localStorage.removeItem("hf-cards:physics");
+  window.dispatchEvent(Object.assign(new Event("storage"), { key: "hf-marks:physics" }));
+  assert.deepEqual(visibleBooks(), []);
+  assert.equal(find("[data-reader-shelf-filter-empty]").hidden, false);
+  assert.equal(find("[data-reader-shelf-filter-empty]").textContent, "No books match this filter.");
+
+  // Sort by A-Z and by length.
+  click(find('[data-reader-shelf-filter="all"]'));
+  const sort = find<HTMLSelectElement>("[data-reader-shelf-sort]");
+  sort.value = "alpha";
+  sort.dispatchEvent(new Event("change", { bubbles: true }));
+  await settle();
+  assert.deepEqual(visibleBooks(), ["art", "music", "physics"]);
+  assert.equal(find("[data-reader-shelf-status]").textContent, "Books sorted by Title (A–Z)");
+
+  sort.value = "length";
+  sort.dispatchEvent(new Event("change", { bubbles: true }));
+  await settle();
+  assert.deepEqual(visibleBooks(), ["art", "physics", "music"]);
+});
+
+test("one-click shelf offline caching stores EPUB, chapter images, cover, and MathJax scripts with progress and remove", async (t) => {
+  const mathTemplate = '<template data-reader-math><script src="/math/config.js"></script><script src="https://cdn.other.example/ext.js"></script></template>';
+  const pageHtml =
+    `${READER_PAGE.replace("<template data-reader-math></template>", mathTemplate)}` +
+    '<script data-keeps-books data-worker="/sw.js" data-list-page="/offline/" data-max-pages="60"></script>';
+  openPage(t, pageHtml, "https://example.com/read/");
+  openStores(t);
+
+  // Add a local cover image to physics.
+  const physicsEl = find('[data-reader-book="physics"]');
+  const coverWrap = append(physicsEl, "span", "reader-book__cover");
+  const coverImg = document.createElement("img");
+  coverImg.setAttribute("src", "/images/physics-cover.webp");
+  coverWrap.append(coverImg);
+
+  // Direct check on collectBookAssets.
+  const sampleChapter = document.createElement("article");
+  sampleChapter.innerHTML =
+    '<p><img src="/images/fig1.png" srcset="/images/fig1.png 1x, /images/fig1@2x.png 2x"></p>' +
+    '<p><img src="https://external.example/skip.png"></p>' +
+    '<p><span class="reader-tex">\\(E = mc^2\\)</span></p>';
+  const sampleBook: Book = {
+    title: "Physics",
+    authors: [],
+    identifier: "",
+    chapters: [{ name: "heat", file: "OEBPS/ch01.xhtml", title: "Heat", content: sampleChapter }],
+    contents: [],
+    text: new Blob(),
+  };
+  assert.deepEqual(collectBookAssets(sampleBook, physicsEl), {
+    images: [
+      "https://example.com/images/physics-cover.webp",
+      "https://example.com/images/fig1.png",
+      "https://example.com/images/fig1@2x.png",
+    ],
+    scripts: ["https://example.com/math/config.js"],
+  });
+
+  // Serve a real zipped EPUB containing 5 local chapter images (> batch size 4) and a formula.
+  const imgMarkup = Array.from({ length: 5 }, (_, i) => `<img data-src="/images/ch-${i + 1}.png" alt="Fig ${i + 1}" />`).join("");
+  const epubBytes = zip(
+    bookFiles("Physics", [
+      { post: "https://example.com/posts/heat/", title: "Heat", body: `<p>${imgMarkup}</p><p>\\(a^2+b^2=c^2\\)</p>` },
+    ]),
+  );
+  answerFetches(t, () => new Response(epubBytes));
+
+  const visits: Visit[] = [];
+  const active = {
+    postMessage: (visit: Visit, ports?: MessagePort[]) => {
+      visits.push(visit);
+      ports?.[0]?.postMessage({ ok: true });
+    },
+  };
+  Object.defineProperty(navigator, "serviceWorker", {
+    value: { ready: Promise.resolve({ active }) },
+    configurable: true,
+  });
+
+  mountShelf(find("[data-reader-shelf]"));
+  await settle();
+  const offlineBtn = find<HTMLButtonElement>('[data-reader-book="physics"] [data-reader-offline-book]');
+  assert.equal(offlineBtn.hidden, false);
+  assert.equal(offlineBtn.textContent, "Keep offline");
+  assert.equal(offlineBtn.getAttribute("aria-label"), "Keep offline: Physics");
+
+  // Click to cache whole book offline.
+  click(offlineBtn);
+  await until(() => offlineBtn.dataset.offlineState === "kept");
+  await settle();
+  assert.equal(offlineBtn.textContent, "Remove offline");
+  assert.equal(offlineBtn.getAttribute("aria-label"), "Remove offline: Physics");
+  assert.deepEqual(textsOf('[data-reader-book="physics"] [data-reader-badges] li'), ["Saved offline"]);
+  assert.equal(find("[data-reader-shelf-status]").textContent, "Physics saved offline (6 images).");
+
+  // Initial visit (isNew: true with EPUB + MathJax script) followed by 2 image batches (4 + 2 = 6).
+  assert.equal(visits.length, 3);
+  assert.equal(visits[0]?.isNew, true);
+  assert.equal(visits[0]?.title, "Physics");
+  assert.equal(visits[0]?.book?.address, "https://example.com/epub/series-physics.epub");
+  assert.deepEqual(visits[0]?.files, ["https://example.com/math/config.js"]);
+  assert.equal(visits[1]?.isNew, false);
+  assert.equal(visits[1]?.files.length, 4);
+  assert.equal(visits[2]?.isNew, false);
+  assert.equal(visits[2]?.files.length, 2);
+
+  // Click again to remove from offline storage.
+  click(offlineBtn);
+  await until(() => offlineBtn.dataset.offlineState === undefined);
+  await settle();
+  assert.equal(offlineBtn.textContent, "Keep offline");
+  assert.equal(find('[data-reader-book="physics"] [data-reader-badges]').hidden, true);
+  assert.equal(find("[data-reader-shelf-status]").textContent, "Physics removed from offline storage.");
+  assert.equal(visits.at(-1)?.isNew, true);
+  assert.equal(visits.at(-1)?.title, undefined);
 });
 
 test("a place in a book is kept as a share of it, and leads back to the same place", () => {
@@ -1009,4 +1182,131 @@ test("switching chapters mid-typeset drops stale events and recovers failed dyna
   await Promise.all([first, second]);
 
   assert.deepEqual(log, ["recover", "clear", "reset", "start:a", "done:a", "recover", "clear", "reset", "start:b", "done:b", "told"]);
+});
+
+test("whole-book print view builds title page, TOC, unique anchors, highlights, and math, then cleans up", async (t) => {
+  openPage(t, READER_PAGE, "https://example.com/read/?book=physics");
+  const frame = find("[data-reader]");
+  const first = document.createElement("article");
+  first.innerHTML =
+    '<h1>Heat</h1><h2 id="sun">The sun</h2>' +
+    '<p>It is warm and <span class="reader-tex" data-tex="\\(E=mc^2\\)">\\(E=mc^2\\)</span> here.</p>' +
+    '<p><a href="#sun">Local</a> <a href="?book=physics&amp;chapter=light#sun">Cross</a></p>' +
+    '<img src="/images/sun.png" loading="lazy" alt="Sun">';
+  const second = document.createElement("article");
+  second.innerHTML = '<h1>Light</h1><h2 id="sun">The sun</h2><p>It is bright.</p>';
+  const book: Book = {
+    title: "Physics",
+    authors: ["Ada Lovelace", "Emmy Noether"],
+    date: "2026-04-01",
+    identifier: "urn:uuid:physics",
+    chapters: [
+      { name: "heat", file: "OEBPS/heat.xhtml", title: "Heat", content: first },
+      { name: "light", file: "OEBPS/light.xhtml", title: "Light", content: second },
+    ],
+    contents: [
+      { title: "Heat", chapter: 0, id: "", entries: [{ title: "The sun", chapter: 0, id: "sun", entries: [] }] },
+      { title: "Light", chapter: 1, id: "", entries: [{ title: "The sun", chapter: 1, id: "sun", entries: [] }] },
+    ],
+    text: new Blob(),
+  };
+
+  const firstText = readText(first).text;
+  const warmAt = firstText.indexOf("warm");
+  const formulaAt = firstText.indexOf("\\(E=mc^2\\)");
+  const typesetChapters: string[] = [];
+  let printCalls = 0;
+
+  // Also test direct highlight wrapping across element boundaries.
+  const scratch = document.createElement("article");
+  scratch.innerHTML = "<p>Alpha <em>beta</em> gamma</p>";
+  const scratchText = readText(scratch).text;
+  applyPrintHighlights(scratch, [
+    { from: scratchText.indexOf("Alpha"), to: scratchText.indexOf("gamma") + 5, color: "yellow", hasNote: true },
+  ]);
+  assert.deepEqual(
+    [...scratch.querySelectorAll("mark.reader-print-mark")].map((el) => [
+      el.textContent,
+      (el as HTMLElement).dataset.color,
+      (el as HTMLElement).dataset.hasNote,
+    ]),
+    [
+      ["Alpha ", "yellow", "true"],
+      ["beta", "yellow", "true"],
+      [" gamma", "yellow", "true"],
+    ],
+  );
+
+  const printBook = mountPrintBook(frame, {
+    book,
+    name: "physics",
+    cover: "/covers/physics.webp",
+    highlights: () => [
+      {
+        chapter: 0,
+        from: warmAt,
+        to: warmAt + 4,
+        quote: "warm",
+        isThere: true,
+        mark: { at: 1, kind: "words", chapter: "heat", offset: warmAt, words: "warm", color: "blue", note: "Key" },
+      },
+      {
+        chapter: 0,
+        from: formulaAt,
+        to: formulaAt + "\\(E=mc^2\\)".length,
+        quote: "\\(E=mc^2\\)",
+        isThere: true,
+        mark: { at: 2, kind: "words", chapter: "heat", offset: formulaAt, words: "\\(E=mc^2\\)", color: "pink", note: "" },
+      },
+    ],
+    typeset: async (section) => {
+      typesetChapters.push(section.id);
+    },
+    print: () => {
+      printCalls += 1;
+    },
+  });
+
+  await printBook.print();
+  const root = find("[data-reader-print-root]");
+  assert.equal(printCalls, 1);
+  assert.equal(frame.dataset.printingBook, "on");
+  assert.equal(root.hidden, false);
+  assert.equal(find(".reader-print__title", root).textContent, "Physics");
+  assert.equal(find(".reader-print__authors", root).textContent, "Ada Lovelace, Emmy Noether");
+  assert.equal(find(".reader-print__date", root).textContent, "2026-04-01");
+  assert.equal(find<HTMLImageElement>(".reader-print__cover", root).getAttribute("src"), "/covers/physics.webp");
+  assert.deepEqual(
+    [...root.querySelectorAll(".reader-print__toc a")].map((a) => [a.textContent, a.getAttribute("href")]),
+    [
+      ["Heat", "#reader-print-ch-0"],
+      ["The sun", "#reader-print-ch-0-sun"],
+      ["Light", "#reader-print-ch-1"],
+      ["The sun", "#reader-print-ch-1-sun"],
+    ],
+  );
+  assert.deepEqual(typesetChapters, ["reader-print-ch-0", "reader-print-ch-1"]);
+
+  // Intra-chapter and cross-chapter anchors are uniquely prefixed, and lazy images turn eager.
+  assert.equal(root.querySelector("#reader-print-ch-0-sun")?.textContent, "The sun");
+  assert.equal(root.querySelector("#reader-print-ch-1-sun")?.textContent, "The sun");
+  const links = [...root.querySelectorAll("#reader-print-ch-0 a")].map((a) => a.getAttribute("href"));
+  assert.deepEqual(links, ["#reader-print-ch-0-sun", "#reader-print-ch-1-sun"]);
+  assert.equal(find<HTMLImageElement>("#reader-print-ch-0 img", root).loading, "eager");
+
+  // Text highlight becomes <mark> while formula span keeps raw TeX with highlight class.
+  const wordMark = find("mark.reader-print-mark", root);
+  assert.equal(wordMark.textContent, "warm");
+  assert.equal(wordMark.dataset.color, "blue");
+  assert.equal(wordMark.dataset.hasNote, "true");
+  const texMark = find(".reader-tex.reader-print-mark", root);
+  assert.equal(texMark.textContent, "\\(E=mc^2\\)");
+  assert.equal(texMark.dataset.color, "pink");
+  assert.equal(texMark.querySelector("mark"), null);
+
+  // afterprint cleans up the print root and attribute.
+  window.dispatchEvent(new Event("afterprint"));
+  assert.equal(frame.dataset.printingBook, undefined);
+  assert.equal(root.hidden, true);
+  assert.equal(root.childElementCount, 0);
 });
