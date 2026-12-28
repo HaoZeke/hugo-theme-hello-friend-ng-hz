@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.42.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.42.0..v4.42.1) - 2026-12-28
+#### Performance
+- (**reader**) batch code-wrap layout reads and remove root :has() selectors - ([bafc93f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/bafc93fc157230b34fdfda5e7541b82881e00c48)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.42.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.41.0..v4.42.0) - 2026-12-28
 #### Features
 - (**reader**) add Media Session controls and sleep timer for Read Aloud - ([aeb7275](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/aeb727513fe3ac8969642d2efa38e914828152cc)) - [@HaoZeke](https://github.com/HaoZeke)
