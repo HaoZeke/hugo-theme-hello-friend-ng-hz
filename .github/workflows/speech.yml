@@ -1,8 +1,6 @@
 name: Hear the reader
 
 on:
-  push:
-    branches: ["feat/reader-speech-checks"]
   workflow_dispatch:
 
 permissions:
