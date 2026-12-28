@@ -115,6 +115,7 @@ export const READER_PAGE = `
         <div tabindex="-1" data-reader-view>
           <div class="post-content" tabindex="-1" data-reader-text>Opening the book</div>
         </div>
+        <div aria-hidden="true" data-reader-ruler hidden></div>
       </div>
     </div>
     <p data-reader-reason></p>
@@ -164,7 +165,16 @@ export const READER_PAGE = `
         <input id="reader-size" type="range" name="size" min="80" max="220" step="10" value="100" autofocus>
         <input type="radio" name="flow" value="pages" checked>
         <input type="radio" name="flow" value="scroll">
+        <fieldset data-reader-pages-only>
+          <input type="radio" name="columns" value="auto" checked>
+          <input type="radio" name="columns" value="one">
+          <input type="radio" name="columns" value="two">
+        </fieldset>
+        <input type="radio" name="paragraphs" value="tight">
+        <input type="radio" name="paragraphs" value="normal" checked>
+        <input type="radio" name="paragraphs" value="loose">
         <input type="checkbox" name="hyphens">
+        <input type="checkbox" name="ruler">
         <button type="reset">Back to the usual look</button>
       </form>
     </div>

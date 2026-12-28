@@ -758,7 +758,7 @@ $highlight-colors: (
     // js/lib/reader/panels.ts has the same width.
     @media (max-width: 60em) {
       position: fixed;
-      z-index: 1;
+      z-index: 2;
       inset-block-start: var(--reader-panel-top, var(--reader-bar));
       inset-inline-start: 0;
       inline-size: min(22rem, 88%);
@@ -1986,6 +1986,22 @@ $highlight-colors: (
       --reader-leading: 1.85;
     }
 
+    &[data-paragraphs="tight"] {
+      --reader-paragraph-gap: 0.75em;
+    }
+
+    &[data-paragraphs="loose"] {
+      --reader-paragraph-gap: 2.1em;
+    }
+
+    &:is([data-paragraphs="tight"], [data-paragraphs="loose"]) .reader__text :where(p, ul, ol, dl) {
+      margin-block-end: var(--reader-paragraph-gap);
+    }
+
+    &[data-flow="scroll"] [data-reader-pages-only] {
+      display: none;
+    }
+
     // The space between words grows more than the one between letters, or the words would run into each other.
     &[data-letters="wide"] {
       --reader-letters: 0.09em;
@@ -2032,10 +2048,50 @@ $highlight-colors: (
   }
 
   .reader__stage {
+    position: relative;
     flex: 1;
     min-inline-size: 0;
     padding: 2rem clamp(1rem, 5vw, 3rem) 3rem;
     font-size: calc(var(--reader-size, 1) * 1rem);
+  }
+
+  // Reading guide: dims lines above and below the active band inside the stage.
+  .reader__ruler {
+    position: fixed;
+    z-index: 1;
+    inset-block: var(--ruler-bar-bottom, 0px) calc(100dvh - var(--ruler-foot-top, 100dvh));
+    inset-inline: var(--ruler-left, 0px) var(--ruler-right, 0px);
+    pointer-events: none;
+
+    &::before,
+    &::after {
+      content: "";
+      position: fixed;
+      inset-inline: var(--ruler-left, 0px) var(--ruler-right, 0px);
+      background: color-mix(in oklch, var(--bg) 58%, var(--fg) 14%);
+      opacity: 0.72;
+      pointer-events: none;
+      transition: block-size 80ms ease-out, inset-block-start 80ms ease-out;
+    }
+
+    &::before {
+      inset-block-start: var(--ruler-bar-bottom, 0px);
+      block-size: max(0px, calc(var(--ruler-top, 8rem) - var(--ruler-bar-bottom, 0px)));
+      border-block-end: 1px solid color-mix(in oklch, var(--link) 45%, transparent);
+    }
+
+    &::after {
+      inset-block-start: calc(var(--ruler-top, 8rem) + var(--ruler-height, 2.2rem));
+      block-size: max(0px, calc(var(--ruler-foot-top, 100dvh) - var(--ruler-top, 8rem) - var(--ruler-height, 2.2rem)));
+      border-block-start: 1px solid color-mix(in oklch, var(--link) 45%, transparent);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &::before,
+      &::after {
+        transition: none;
+      }
+    }
   }
 
   .reader__view {
@@ -2272,6 +2328,29 @@ $highlight-colors: (
 
         .reader__text {
           columns: 2;
+        }
+      }
+
+      &[data-columns="one"] {
+        .reader__view {
+          --reader-width: var(--reader-measure);
+        }
+
+        .reader__text {
+          columns: 1 1em;
+        }
+      }
+
+      &[data-columns="two"] {
+        @container stage (min-width: 34em) {
+          .reader__view {
+            --reader-width: min(100%, calc(2 * var(--reader-measure) + 2.5em));
+          }
+
+          .reader__text {
+            columns: 2;
+            column-gap: clamp(1.5em, 3vw, 3.5em);
+          }
         }
       }
 
@@ -2685,6 +2764,22 @@ $highlight-colors: (
   }
 
   @media (forced-colors: active) {
+    .reader__ruler {
+      &::before,
+      &::after {
+        background: transparent;
+        opacity: 1;
+      }
+
+      &::before {
+        border-block-end: 2px solid Highlight;
+      }
+
+      &::after {
+        border-block-start: 2px solid Highlight;
+      }
+    }
+
     .reader__tool,
     .reader__close,
     .reader__mark-card,
@@ -2771,6 +2866,7 @@ $highlight-colors: (
     .reader__bar,
     .reader__foot,
     .reader__panel,
+    .reader__ruler,
     .reader__marker,
     .reader__sheet,
     .reader__cite,

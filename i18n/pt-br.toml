@@ -1953,3 +1953,30 @@ other = "A cópia no servidor expira após 180 dias sem atividade. As notas fica
 
 [readerSyncFile]
 other = "O arquivo guarda a posição, marcas, notas e cartões com as datas de revisão. Abra-o no mesmo livro em outro dispositivo."
+
+[readerColumns]
+other = "Páginas lado a lado"
+
+[readerColumnsAuto]
+other = "Auto"
+
+[readerColumnsOne]
+other = "1 página"
+
+[readerColumnsTwo]
+other = "2 páginas"
+
+[readerParagraphs]
+other = "Espaço entre parágrafos"
+
+[readerRuler]
+other = "Guia de leitura"
+
+[shortcutReadingGuide]
+other = "Ativar ou desativar o guia de leitura"
+
+[readerRulerOn]
+other = "Guia de leitura ativado"
+
+[readerRulerOff]
+other = "Guia de leitura desativado"

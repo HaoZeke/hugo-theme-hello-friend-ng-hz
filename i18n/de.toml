@@ -1953,3 +1953,30 @@ other = "Nach 180 Tagen ohne Nutzung verfällt die Kopie auf dem Server. Ihre No
 
 [readerSyncFile]
 other = "Eine Datei speichert Lesestelle, Markierungen, Notizen und Karten mit Lerndaten. Öffnen Sie die Datei im selben Buch auf einem anderen Gerät."
+
+[readerColumns]
+other = "Seiten nebeneinander"
+
+[readerColumnsAuto]
+other = "Auto"
+
+[readerColumnsOne]
+other = "1 Seite"
+
+[readerColumnsTwo]
+other = "2 Seiten"
+
+[readerParagraphs]
+other = "Abstand zwischen Absätzen"
+
+[readerRuler]
+other = "Leselineal"
+
+[shortcutReadingGuide]
+other = "Leselineal ein- oder ausschalten"
+
+[readerRulerOn]
+other = "Leselineal ein"
+
+[readerRulerOff]
+other = "Leselineal aus"

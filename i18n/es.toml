@@ -1953,3 +1953,30 @@ other = "La copia del servidor caduca tras 180 días sin actividad. Tus notas qu
 
 [readerSyncFile]
 other = "El archivo guarda tu posición, marcas, notas y tarjetas con sus fechas de repaso. Ábrelo en el mismo libro en otro dispositivo."
+
+[readerColumns]
+other = "Páginas lado a lado"
+
+[readerColumnsAuto]
+other = "Auto"
+
+[readerColumnsOne]
+other = "1 página"
+
+[readerColumnsTwo]
+other = "2 páginas"
+
+[readerParagraphs]
+other = "Espacio entre párrafos"
+
+[readerRuler]
+other = "Guía de lectura"
+
+[shortcutReadingGuide]
+other = "Activar o desactivar la guía de lectura"
+
+[readerRulerOn]
+other = "Guía de lectura activada"
+
+[readerRulerOff]
+other = "Guía de lectura desactivada"

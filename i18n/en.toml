@@ -1954,3 +1954,30 @@ other = "After 180 days of inactivity the server copy expires. You keep the note
 
 [readerSyncFile]
 other = "A file saves your place, marks, notes and cards with their review dates. Open it in the same book on another device."
+
+[readerColumns]
+other = "Pages side by side"
+
+[readerColumnsAuto]
+other = "Auto"
+
+[readerColumnsOne]
+other = "1 page"
+
+[readerColumnsTwo]
+other = "2 pages"
+
+[readerParagraphs]
+other = "Space between paragraphs"
+
+[readerRuler]
+other = "Reading guide"
+
+[shortcutReadingGuide]
+other = "Turn reading guide on or off"
+
+[readerRulerOn]
+other = "Reading guide on"
+
+[readerRulerOff]
+other = "Reading guide off"

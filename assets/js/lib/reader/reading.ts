@@ -22,6 +22,7 @@ import { createPaceTracker } from "./pace.ts";
 import { mountPanels } from "./panels.ts";
 import { partOf } from "./parts.ts";
 import { asProgress, measureBook, readProgress, saveProgress, wordsAt } from "./progress.ts";
+import { mountRuler, type Ruler } from "./ruler.ts";
 import { mountSearch } from "./search-panel.ts";
 import {
   decodeQuoteHash,
@@ -59,13 +60,19 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
     document.documentElement.dataset.paper = frame.dataset.paper ?? "usual";
     colorBrowser();
   };
+  let ruler: Ruler | undefined;
   const options = mountOptions(partOf<HTMLFormElement>(frame, "form"), frame, () => {
     colorDocument();
     updateFormulas();
     stage.refresh();
+    ruler?.sync();
   });
   colorDocument();
   mountThemeSwitch(partOf<HTMLInputElement>(frame, "theme"));
+  ruler = mountRuler(
+    { frame, bar, stage: stagePart, text: box, foot, ruler: partOf(frame, "ruler"), status },
+    () => options.toggle("ruler"),
+  );
   const stage = mountStage(
     frame,
     { bar, stage: stagePart, view: partOf(frame, "view"), text: box, foot },
@@ -94,6 +101,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
       stage.flow().keepUp(); // The reader goes on at what is in view with or without the panel.
       search.showMatches(id === searchPanel.id);
       marking.follow();
+      ruler?.sync();
     },
     goesOnAt: blockWithoutPanel,
   });
@@ -203,6 +211,7 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
     contents.follow(offset);
     marking.follow();
     speaking?.follow();
+    ruler?.sync();
     showPosition({ chapter: index, page, share: shareNow(), timeLeft: pace.format(index, offset) });
     clearTimeout(timer);
     timer = setTimeout(save, PAUSE);
@@ -465,6 +474,9 @@ export function readBook(frame: HTMLElement, book: Book, name: string, shelfBook
     "+": () => options.resize(1),
     "=": () => options.resize(1), // The same key without Shift.
     "-": () => options.resize(-1),
+    g: () => ruler?.toggle(),
+    "[": () => ruler?.nudge(-1),
+    "]": () => ruler?.nudge(1),
   });
 }
 
