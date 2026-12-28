@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.41.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.40.0..v4.41.0) - 2026-12-28
+#### Features
+- (**reader**) add column layout, paragraph spacing, and focus ruler - ([08fd6e9](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/08fd6e9f54775fbbad4cdf4427427c6f1c43e619)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) add distraction-free immersion mode and fullscreen toggle - ([c647ae7](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c647ae7edf68b2bc27e920f8d803a4eda47f6633)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) add figures, tables, code, and equations tabs to contents - ([1dcf9bd](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/1dcf9bd6fc566ccf0c024c5789f91960add38a7b)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) add jump-back navigation chip after non-linear jumps - ([5a1fd76](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/5a1fd76a6a0fa5312fd4f1c1cf6a2a38ca37c554)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**reader**) add browser tests and docs for wave-2 reader features - ([e6bb6d2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e6bb6d2b405cdc783af9963bbc1a4b2eb2cbad70)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.40.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.39.0..v4.40.0) - 2026-12-28
 #### Features
 - (**article**) add code wrap toggle, citation exports, heading copy, and print URLs - ([4cbab27](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/4cbab270b1bc4bf3cb71677f063f09a221c544b0)) - [@HaoZeke](https://github.com/HaoZeke)
