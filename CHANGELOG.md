@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.38.2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.38.1..v4.38.2) - 2026-12-28
+#### Bug Fixes
+- (**reader**) skip prose block tabindex focus on touch so iOS Safari keeps selection handles - ([6648cee](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6648cee7d89088c6977a6c8aae86b1f7cff34bb6)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**mobile**) retry landscape options tap and record target block focus state - ([2326cec](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2326cec01bc1e77d7f97871b68c107ba9fcc972a)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.38.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.38.0..v4.38.1) - 2026-12-28
 #### Bug Fixes
 - (**reader**) pin Android touch-selection scroll and detect iOS viewport keyboard offset - ([c744210](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c74421052a86ef833410c36c70a87676febad5e2)) - [@HaoZeke](https://github.com/HaoZeke)
