@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.36.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.36.0..v4.36.1) - 2026-12-28
+#### Bug Fixes
+- (**reader**) keep speech controls readable on narrow screens - ([33b9bea](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/33b9bea5e5365b0266cd3801f73da8f2b2908967)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) leave room for the voice name on a narrow phone - ([2e0595c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2e0595cfba3290dada55388f766c529be7b6b08b)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) keep long voice names from widening the page - ([6ed4487](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6ed4487b638d8ce323bd28df6c1e4b51ac6ccf86)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**reader**) explain the two rows and the browser history check - ([6af9eba](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6af9ebaa5c07a7b6b79587b9d83234564e95dd57)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.36.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.35.0..v4.36.0) - 2026-12-27
 #### Features
 - (**reader**) add global search across all books on the shelf - ([64a65f1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/64a65f1deb42749a06cbea2033485a7c6aefdb82)) - [@HaoZeke](https://github.com/HaoZeke)
