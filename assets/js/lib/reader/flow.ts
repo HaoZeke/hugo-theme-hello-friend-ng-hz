@@ -295,7 +295,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     requestAnimationFrame(() => requestAnimationFrame(forget));
   };
   const keepUp = (): void => {
-    if (size !== sizeOfView()) refresh();
+    if (size && size !== sizeOfView()) refresh();
   };
   const followFocus = ({ target }: FocusEvent): void => {
     if (target === box || !isInColumns(target as Element)) return;
@@ -408,6 +408,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   view.addEventListener("focusin", followFocus, { signal });
 
   const goTo = (target: Target): void => {
+    keepUp();
     if (target === "end") return turnTo(count - 1);
     place = target === "start" ? 0 : target;
     selected = undefined;

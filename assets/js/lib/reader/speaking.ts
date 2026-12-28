@@ -200,6 +200,7 @@ export function mountSpeaking(
   const setOpen = (isOpen: boolean): void => {
     row.hidden = !isOpen;
     for (const opener of openers) opener.setAttribute("aria-expanded", String(isOpen));
+    stage.flow().keepUp();
   };
   const setSpeaking = (isOn: boolean): void => {
     isSpeaking = isOn;
