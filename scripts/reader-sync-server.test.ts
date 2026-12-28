@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 
+import { devices, type Local } from "../assets/js/lib/reader/sync-client.ts";
 import { Changed, Gone, newCode, openCode, remote, seal, unseal } from "../assets/js/lib/reader/sync-wire.ts";
 import { key, merge, type Journal } from "../assets/js/lib/reader/sync-state.ts";
 import { readingData, type Database } from "../services/reader-sync/server.ts";
@@ -120,4 +121,112 @@ test("only a bounded record on the site can be created, and an expired record ca
   await assert.rejects(stored.save({ revision: old, journal: original }), Changed);
   await extra.create(original);
   assert.equal(db.prepare("SELECT count(*) AS n FROM reading").get()?.n, 1);
+});
+
+function device(): Local & { values: Map<string, string> } {
+  const values = new Map<string, string>();
+  return {
+    values,
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => { values.set(key, value); },
+    removeItem: (key) => { values.delete(key); },
+  };
+}
+
+test("pair three devices, reconcile simultaneous changes and preserve a local export date", async (t) => {
+  const { db, serve } = memory();
+  t.after(() => db.close());
+  const desk = device();
+  const phone = device();
+  const tablet = device();
+  const changed: string[] = [];
+  const connect = (store: Local, send = serve) => devices(endpoint, ["geometry"], store, (keys) => changed.push(...keys), send);
+  const one = connect(desk);
+  const two = connect(phone);
+  const three = connect(tablet);
+  const place = { chapter: "ellipses", share: 0.25, offset: 48, at: 100, words: "tangent" };
+  const mark = { at: 100, chapter: "locus", offset: 123, kind: "words", note: "draw this", words: "normal" };
+  const question = { book: "geometry", at: 101, front: "What?", back: "An ellipse." };
+  const marks = "hf-marks:geometry";
+  const deck = "hf-cards:geometry";
+  desk.setItem(marks, JSON.stringify({ filed: 120, marks: [mark] }));
+  desk.setItem("hf-book:geometry", JSON.stringify(place));
+  desk.setItem("hf-book:unlisted", JSON.stringify(place));
+  desk.setItem("hf-theme", "dark");
+  phone.setItem(deck, JSON.stringify({ filed: 115, cards: [question] }));
+  await one.start();
+  await two.exchange(one.code()!);
+  await three.exchange(one.code()!);
+  assert.equal(phone.getItem("hf-book:geometry"), desk.getItem("hf-book:geometry"));
+  assert.equal(tablet.getItem("hf-book:unlisted"), null);
+  assert.equal(tablet.getItem("hf-theme"), null);
+  assert.ok(changed.includes(deck) && changed.includes(marks));
+  await one.exchange();
+  const local = (store: Local, name: string) => JSON.parse(store.getItem(name)!);
+  const modify = (store: Local, value: object) => store.setItem(marks, JSON.stringify({
+    marks: [{ ...local(store, marks).marks[0], ...value }], filed: local(store, marks).filed,
+  }));
+  modify(desk, { note: "check the second line", changed: 201 });
+  modify(phone, { color: "green", changed: 205 });
+  tablet.setItem("hf-book:geometry", JSON.stringify({ ...place, offset: 357, at: 210 }));
+  await Promise.all([one.exchange(), two.exchange(), three.exchange()]);
+  await Promise.all([three.exchange(), one.exchange(), two.exchange()]);
+  for (const store of [desk, phone, tablet]) {
+    const [highlight] = local(store, marks).marks;
+    assert.equal(highlight.note, "check the second line");
+    assert.equal(highlight.color, "green");
+    assert.equal(local(store, "hf-book:geometry").offset, 357);
+    assert.equal(local(store, deck).cards[0].front, "What?");
+  }
+  assert.equal(local(desk, marks).filed, 120);
+  assert.equal(local(phone, deck).filed, 115);
+  assert.equal(local(tablet, marks).filed, undefined);
+  desk.setItem(marks, JSON.stringify({ marks: [], filed: 120 }));
+  await one.exchange();
+  await two.exchange();
+  await three.exchange();
+  assert.deepEqual(local(tablet, marks).marks, []);
+  const saved = phone.getItem(deck);
+  two.leave();
+  assert.equal(two.code(), null);
+  assert.equal(phone.getItem(deck), saved);
+  await one.remove();
+  await assert.rejects(three.exchange(), Gone);
+  three.leave();
+  assert.equal(tablet.getItem("hf-book:geometry"), desk.getItem("hf-book:geometry"));
+});
+
+test("a failed storage write rolls back the whole import, and a note made during transfer survives", async (t) => {
+  const { db, serve } = memory();
+  t.after(() => db.close());
+  const desktop = device();
+  const mobile = device();
+  const silent = () => {};
+  const name = "hf-marks:geometry";
+  const initial = { at: 10, chapter: "start", offset: 3, kind: "words", words: "circle", note: "draft" };
+  desktop.setItem(name, JSON.stringify({ marks: [initial] }));
+  const author = devices(endpoint, ["geometry"], desktop, silent, serve);
+  await author.start();
+  const failed = devices(endpoint, ["geometry"], {
+    ...mobile,
+    setItem(key, value) {
+      if (key === "hf-reader-pair") throw new Error("storage full");
+      mobile.setItem(key, value);
+    },
+  }, silent, serve);
+  await assert.rejects(failed.exchange(author.code()!), /storage full/);
+  assert.equal(mobile.values.size, 0);
+  const second = devices(endpoint, ["geometry"], mobile, silent, serve);
+  await second.exchange(author.code()!);
+  const edit = (note: string, changed: number) => mobile.setItem(name, JSON.stringify({ marks: [{ ...initial, note, changed }] }));
+  edit("middle", 20);
+  const during = devices(endpoint, ["geometry"], mobile, silent, async (url, options) => {
+    const reply = await serve(url, options);
+    if (options?.method === "PUT") edit("latest", 23);
+    return reply;
+  });
+  await during.exchange();
+  await second.exchange();
+  await author.exchange();
+  assert.equal(JSON.parse(desktop.getItem(name)!).marks[0].note, "latest");
 });
