@@ -38,6 +38,8 @@ export function mountFootnotes(text: ParentNode, box: ParentNode, signal?: Abort
   // A text can scroll in a box of its own, and the event for that does not come up to the window.
   window.addEventListener("scroll", follow, { capture: true, passive: true, signal });
   window.addEventListener("resize", follow, { signal });
+  window.visualViewport?.addEventListener("resize", follow, { signal });
+  window.visualViewport?.addEventListener("scroll", follow, { signal });
   signal?.addEventListener("abort", () => clearTimeout(timer));
 
   function mountNote(link: HTMLAnchorElement, footnote: HTMLElement): void {
@@ -68,6 +70,10 @@ export function mountFootnotes(text: ParentNode, box: ParentNode, signal?: Abort
     popover.addEventListener("beforetoggle", ({ newState }) => {
       if (newState === "open") {
         shown = note;
+        // Compute coordinates before the first paint so reopening after a resize or rotation never flashes stale values.
+        queueMicrotask(() => {
+          if (shown === note && popover.matches(":popover-open")) place(note);
+        });
         return;
       }
       clearTimeout(timer); // The mouse can be on a number, whose footnote would open in a moment.
@@ -135,14 +141,23 @@ function buildPopover(box: ParentNode, label: string, footnote: HTMLElement): HT
   return popover;
 }
 
-/** Puts a popover above its number, or below it when there is more space. */
+/** Puts a popover above its number, or below it when there is more space, clamped to the visible viewport. */
 function place({ number, popover }: Note): void {
-  const { innerWidth, innerHeight } = window;
+  const vv = window.visualViewport;
+  const useVv = vv !== null && vv !== undefined && vv.scale <= 1.05;
+  const widthLimit = useVv ? vv.width : window.innerWidth;
+  const heightLimit = useVv ? vv.height : window.innerHeight;
+  const leftOffset = useVv ? vv.offsetLeft : 0;
+  const topOffset = useVv ? vv.offsetTop : 0;
   const { left, top, bottom, width } = number.getBoundingClientRect();
   const size = popover.getBoundingClientRect();
-  const isAbove = top >= size.height + GAP + EDGE || top >= innerHeight - bottom;
-  const x = Math.min(left + (width - size.width) / 2, innerWidth - EDGE - size.width);
-  const y = isAbove ? top - GAP - size.height : Math.min(bottom + GAP, innerHeight - EDGE - size.height);
-  popover.style.setProperty("--fn-left", `${Math.round(Math.max(EDGE, x))}px`);
-  popover.style.setProperty("--fn-top", `${Math.round(Math.max(EDGE, y))}px`);
+  const minX = leftOffset + EDGE;
+  const maxX = Math.max(minX, leftOffset + widthLimit - EDGE - size.width);
+  const minY = topOffset + EDGE;
+  const maxY = Math.max(minY, topOffset + heightLimit - EDGE - size.height);
+  const isAbove = top - minY >= size.height + GAP || top - minY >= topOffset + heightLimit - EDGE - bottom;
+  const rawX = left + (width - size.width) / 2;
+  const rawY = isAbove ? top - GAP - size.height : bottom + GAP;
+  popover.style.setProperty("--fn-left", `${Math.round(Math.min(Math.max(rawX, minX), maxX))}px`);
+  popover.style.setProperty("--fn-top", `${Math.round(Math.min(Math.max(rawY, minY), maxY))}px`);
 }

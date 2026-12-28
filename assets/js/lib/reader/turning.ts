@@ -105,7 +105,9 @@ export function mountTurning({ stage, view }: Pages, { turn, goTo }: Turns, sign
   stage.addEventListener(
     "pointerdown",
     (event) => {
-      start = event.pointerType === "touch" && event.isPrimary ? event : undefined; // A second finger zooms.
+      // A finger put down while words are selected is adjusting handles or dismissing the selection, never turning.
+      start =
+        event.pointerType === "touch" && event.isPrimary && getSelection()?.isCollapsed !== false ? event : undefined;
       isClosing = document.querySelector(OPEN) !== null;
     },
     { signal },
