@@ -48,6 +48,7 @@ export function createMediaSession(info: MediaBookInfo, handlers: MediaSessionHa
     typeof navigator !== "undefined" && "mediaSession" in navigator ? navigator.mediaSession : undefined;
 
   let bound = false;
+  let hasMetadata = false;
   let lastTitle: string | undefined;
   let lastState: MediaSessionPlaybackState = "none";
 
@@ -63,6 +64,7 @@ export function createMediaSession(info: MediaBookInfo, handlers: MediaSessionHa
 
   const clear = (): void => {
     const session = getSession();
+    hasMetadata = false;
     lastTitle = undefined;
     lastState = "none";
     if (!session) {
@@ -83,9 +85,9 @@ export function createMediaSession(info: MediaBookInfo, handlers: MediaSessionHa
       const session = getSession();
       if (!session) return;
       const title = chapterTitle || info.title;
-      if (bound && title === lastTitle && state === lastState && session.metadata) return;
+      if (bound && hasMetadata && title === lastTitle && state === lastState) return;
       bindHandlers(session);
-      if (title !== lastTitle || !session.metadata) {
+      if (!hasMetadata || title !== lastTitle) {
         const init: MediaMetadataInit = {
           title,
           artist: info.authors.join(", "),
@@ -93,6 +95,7 @@ export function createMediaSession(info: MediaBookInfo, handlers: MediaSessionHa
           artwork: artworkFor(info.cover),
         };
         session.metadata = typeof MediaMetadata === "function" ? new MediaMetadata(init) : (init as MediaMetadata);
+        hasMetadata = true;
         lastTitle = title;
       }
       if (state !== lastState) {
