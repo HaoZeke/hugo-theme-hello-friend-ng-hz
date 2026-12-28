@@ -971,6 +971,7 @@ export async function runMobileProtocol(
       targetWord: firstWord.word,
       targetEndWord: targetEndWord.word,
       selectionContext,
+      viewport: { innerWidth: curVp.innerWidth, scrollWidth: curVp.scrollWidth, vvScale: curVp.vvScale },
       pageBeforeDrag: pageBeforeDrag.page,
       pageAfterDrag: pageAfterDrag.page,
       initialText: initial.text,
@@ -983,6 +984,9 @@ export async function runMobileProtocol(
       markerInsideViewport,
     };
 
+    if (curVp.scrollWidth > curVp.innerWidth + 1) {
+      step.failures.push(`Page horizontal overflow during selection: scrollWidth=${curVp.scrollWidth} > innerWidth=${curVp.innerWidth}`);
+    }
     if (pageAfterDrag.page !== pageBeforeDrag.page) {
       step.failures.push(`Selection handle drag turned page ${pageBeforeDrag.page} -> ${pageAfterDrag.page}`);
     }

@@ -187,6 +187,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     isUnclipped = false;
     view.style.removeProperty("overflow");
     view.style.removeProperty("clip-path");
+    view.style.removeProperty("contain");
     box.style.removeProperty("position");
     box.style.removeProperty("inset-inline-start");
     end.hidden = false;
@@ -199,6 +200,8 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     }
     view.style.overflow = "visible";
     view.style.clipPath = "inset(0)";
+    // Layout containment treats the overflowing columns as ink overflow so documentElement.scrollWidth stays viewport-wide.
+    view.style.contain = "layout";
     box.style.position = "relative";
     box.style.insetInlineStart = `${-position}px`;
   };
