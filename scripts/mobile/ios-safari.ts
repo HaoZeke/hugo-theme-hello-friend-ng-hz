@@ -79,7 +79,7 @@ class IosSafariDevice implements MobileDevice {
 
   async start(deviceName: string, iosVersion: string): Promise<void> {
     const derivedDataPath = process.env.WDA_DERIVED_DATA_PATH;
-    const created = await this.req<{ sessionId: string }>("POST", "/session", {
+    const sessionBody = {
       capabilities: {
         alwaysMatch: {
           platformName: "iOS",
@@ -93,12 +93,32 @@ class IosSafariDevice implements MobileDevice {
           ...(derivedDataPath ? { "appium:derivedDataPath": derivedDataPath, "appium:usePrebuiltWDA": true } : {}),
           "appium:wdaLaunchTimeout": 300000,
           "appium:wdaConnectionTimeout": 300000,
+          "appium:webviewConnectTimeout": 60000,
+          "appium:webviewConnectRetries": 40,
           "appium:safariInitialUrl": "about:blank",
           "appium:newCommandTimeout": 300,
           "appium:includeSafariInWebviews": true,
         },
       },
-    });
+    };
+    let created: { sessionId: string } | undefined;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        created = await this.req<{ sessionId: string }>("POST", "/session", sessionBody);
+        break;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        const isWebviewConnect = /remote debugger|webview/i.test(msg);
+        if (!isWebviewConnect || attempt === 3) throw err;
+        try {
+          execFileSync("xcrun", ["simctl", "terminate", this.udid, "com.apple.mobilesafari"], { stdio: "pipe" });
+        } catch {
+          // Mobile Safari may not be running yet.
+        }
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+      }
+    }
+    if (!created) throw new Error("Failed to create Appium Safari session");
     this.sessionId = created.sessionId;
     await this.sessionReq("POST", "/timeouts", { script: 30000, pageLoad: 60000 }).catch(() => {});
     await this.switchToWebView();

@@ -127,6 +127,8 @@ jobs:
           xcrun simctl boot "${UDID}" || true
           open -a Simulator --args -CurrentDeviceUDID "${UDID}" || true
           xcrun simctl bootstatus "${UDID}" -b
+          # Warm Mobile Safari and WebKit inspector registration while Appium and WDA prepare.
+          xcrun simctl launch "${UDID}" com.apple.mobilesafari || true
           # Show clean status bar in screenshots.
           xcrun simctl status_bar "${UDID}" override --time "09:41" --batteryState charged --batteryLevel 100 || true
           echo "IOS_SIM_UDID=${UDID}" >> "${GITHUB_ENV}"
