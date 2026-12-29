@@ -2175,3 +2175,15 @@ other = "Imprimer tout le livre"
 
 [readerPrintBookPreparing]
 other = "Préparation du livre complet pour l'impression…"
+
+[copyTex]
+other = "Copier le TeX"
+
+[copyTexLabel]
+other = "Copier la source TeX"
+
+[texCopiedToClipboard]
+other = "TeX copié dans le presse-papiers"
+
+[couldNotCopyTex]
+other = "Impossible de copier le TeX"

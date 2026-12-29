@@ -77,6 +77,7 @@ OBSOLETE_TAGS = {
 DROP_CLASSES = frozenset(
     {
         "copy-code-button",
+        "copy-tex-button",
         "copy-button",
         "post-series-bottom",
         "cite-this-page",

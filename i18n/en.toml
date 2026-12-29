@@ -2176,3 +2176,15 @@ other = "Print whole book"
 
 [readerPrintBookPreparing]
 other = "Preparing whole book for printing…"
+
+[copyTex]
+other = "Copy TeX"
+
+[copyTexLabel]
+other = "Copy TeX source"
+
+[texCopiedToClipboard]
+other = "TeX copied to clipboard"
+
+[couldNotCopyTex]
+other = "Could not copy TeX"

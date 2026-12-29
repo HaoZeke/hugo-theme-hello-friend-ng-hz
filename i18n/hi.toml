@@ -2175,3 +2175,15 @@ other = "पूरी पुस्तक छापें"
 
 [readerPrintBookPreparing]
 other = "पूरी पुस्तक छपाई के लिए तैयार की जा रही है…"
+
+[copyTex]
+other = "TeX कॉपी करें"
+
+[copyTexLabel]
+other = "TeX स्रोत कॉपी करें"
+
+[texCopiedToClipboard]
+other = "TeX क्लिपबोर्ड पर कॉपी किया गया"
+
+[couldNotCopyTex]
+other = "TeX कॉपी नहीं हो सका"
