@@ -11,7 +11,7 @@ export function plotsIn(root: ParentNode) {
   const plots = [];
   for (const link of root.querySelectorAll("figure[data-plot-pair] a[data-light][data-dark]")) {
     const image = link.querySelector("img");
-    if (!image && !link.closest("figcaption .figure-links")) continue;
+    if (!image && !link.closest("figcaption.figure-links, figcaption .figure-links")) continue;
     const light = sameOriginUrl(link.getAttribute("data-light"));
     const dark = sameOriginUrl(link.getAttribute("data-dark"));
     if (light && dark) plots.push({ link, image, light, dark });
