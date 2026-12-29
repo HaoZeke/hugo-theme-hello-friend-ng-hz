@@ -166,7 +166,7 @@ They look the same, since each page gets what MathJax writes in a browser. But t
 - **Order:** Run it after the commands that read the text of the pages, such as those for Pagefind, for [e-books](#opt-in-epub-3-series-books-paramsepub), or for [copies in Markdown](#a-copy-of-each-page-in-markdown-markdowncopy), and before [`check-site.ts`](#scriptscheck-sitets-built-site--feed-validator). It can come before or after [`prepare-snapper.ts`](#preparing-the-pages-after-the-build).
 - **Settings:** Those in `assets/js/mathjax-config.ts` count here as well, except for `startup` and the menu. What depends on the width of the window, such as `displayOverflow: "linebreak"`, does not work.
 - **Mistakes:** The command names every formula that MathJax cannot read, and ends with an error.
-- **What readers lose:** The menu of a formula, and with it the TeX source, SVG, speech, and braille. Screen readers still find the MathML, and the copy of a page in Markdown has the TeX.
+- **What readers lose:** The menu of a formula, and with it SVG, speech, and braille. Screen readers still find the MathML, every display formula still carries a **Copy TeX** button that copies its raw TeX source, and the copy of a page in Markdown has the TeX.
 - **What keeps MathJax:** The [reader of books](#reading-the-books-in-the-browser-layout-reader), which draws a chapter when somebody opens it. If the command cannot change a page, for example because of a mistake in its HTML, it says so, and the page draws its formulas in the browser as before.
 
 ### Opt-In Build-Time KaTeX (`transform.ToMath`)
@@ -512,7 +512,7 @@ Integrate [OokCite](https://ookcite.turtletech.us/) shared reading lists, single
 
 ### Pandoc `#refs` Enrichment & Auto-Detection
 
-1. **Frontmatter token:** Set `ookcite: "your_share_token"` (alias `ookciteToken`) in frontmatter. At build time (`layouts/partials/ookcite-bibliography.html`), when `fetchRemoteBib = true`, Hugo fetches `<apiHost>/api/v1/shared/<token>/export.bib`, matches DOIs inside Pandoc `<div id="refs"><div class="csl-entry">` blocks, attaches accessible **Copy BibTeX** / **View BibTeX** controls (`ookcite-copy.html`) without the abstract and the fields that OokCite keeps for itself, and places the **Browse in OokCite / Cite & save / Download .bib** toolbar (`ookcite-tools.html`) above `#refs`.
+1. **Frontmatter token:** Set `ookcite: "your_share_token"` (alias `ookciteToken`) in frontmatter. At build time (`layouts/partials/ookcite-bibliography.html`), when `fetchRemoteBib = true`, Hugo fetches `<apiHost>/api/v1/shared/<token>/export.bib`, matches DOIs inside Pandoc `<div id="refs"><div class="csl-entry">` blocks, attaches accessible **Copy BibTeX** / **View BibTeX** controls (`ookcite-copy.html`) without the abstract and the fields that OokCite keeps for itself, and places the **Browse in OokCite / Cite & save / Download .bib** toolbar (`ookcite-tools.html`) above `#refs`. Every Pandoc `#refs` bibliography entry cited via `#ref-...` links also receives accessible `role="doc-backlink"` return arrows (`layouts/partials/citation-backlinks.html`) jumping back to each citing occurrence in the text.
 2. **Auto-detected link:** With `autoDetect = true`, linking to `<host>/shared/<token>` anywhere in a post automatically attaches the toolbar and deep-links the footer OokCite badge to that collection.
 
 ### `ookcite-collection` Shortcode & `ookcite-tools.html` Partial
@@ -789,7 +789,7 @@ What the theme renders automatically:
 
 ### Opt-In EPUB 3 Series Books (`[params.epub]`)
 
-Generate valid, zero-dependency EPUB 3 anthologies for every series (with embedded raster fallbacks, MathML/SVG declarations, NCX + EPUB 3 nav landmarks, and e-ink CSS) and expose **EPUB** download pills on default-language `/series/`, `/series/<slug>/` (alongside RSS/JSON), and in-article series reading lists:
+Generate valid, zero-dependency EPUB 3 anthologies for every series (with embedded raster fallbacks, MathML/SVG declarations, NCX + EPUB 3 nav landmarks, factual EPUB Accessibility 1.1 OPF discovery metadata, DPUB-ARIA roles on footnotes and bibliographies, and e-ink CSS) and expose **EPUB** download pills on default-language `/series/`, `/series/<slug>/` (alongside RSS/JSON), and in-article series reading lists:
 
 ```toml
 [params.epub]
@@ -975,7 +975,7 @@ While the mouse rests on a link, or the keyboard is on it, a box beside the link
 | A part of the same page | The same, as long as it is not in view |
 | Another site | The title and the description of the page, or the authors, the journal and the abstract of a paper, [once you have asked for them](#previews-of-other-sites) |
 
-- `assets/js/link-previews.ts` loads only on single pages with links in their text. It reads a page of your site once the mouse has rested on its link for a moment, and asks no other site for anything. Nothing happens on a touch screen, and no page is loaded for readers who have told their browser to save data.
+- `assets/js/link-previews.ts` loads only on single pages with links in their text. It reads a page of your site once the mouse has rested on its link for a moment, and asks no other site for anything. On touch and pen screens, tapping a previewable link opens its popover first with a direct open action, and tapping the link again follows it. No page is loaded for readers who have told their browser to save data.
 - The mouse can go onto the box, to scroll it or to follow a link in it. `Esc` closes it.
 - Readers turn the previews off with the button in the box, and off or on with the key `l` or the switch in the list of [keyboard shortcuts](#command-palette-smart-404-archive-filter--keyboard-shortcuts). The browser remembers the choice (in `localStorage`, under `"hf-link-previews"`). All three need that list, which a site has unless it sets `keyboardShortcuts = false`.
 - `linkPreviews: false` in the front matter turns them off for the links of one page, and `linkPreviews: true` on for one page of a site without them. Links inside an element with `data-no-preview` never have one.
@@ -2115,7 +2115,9 @@ The organizations that you belong to, or have belonged to, go into `[[params.aut
 ```
 
 - Homepage emits `@graph` combining `schema.org/WebSite` (`publisher` linked by `@id`) and `schema.org/Person` (`identifier`, `sameAs`, `alternateName`).
-- Single pages in configured content sections (`posts`, `snippets`, etc.) emit `@graph` combining `schema.org/BlogPosting` (linking matching authors to the `Person` entity) and `schema.org/Person`, plus `<meta name="prism.genre" content="blogentry">` for Zotero and reference managers.
+- Single pages in configured content sections (`posts`, `snippets`, etc.) emit `@graph` combining `schema.org/BlogPosting` (upgraded to `["BlogPosting", "ScholarlyArticle"]` with `citation` entries whenever the article has a DOI or cited DOIs, linking matching authors to the `Person` entity) and `schema.org/Person`, plus Highwire Press scholarly tags (`citation_abstract`, `citation_doi`, `citation_author`, `prism.genre`) and an OpenURL 1.0 COinS (`Z3988`) span inside `cite-this-page.html` for Zotero and reference managers.
+- Selecting prose inside an article opens a lightweight Popover API selection toolbar (`assets/js/lib/selection-quote.ts`) with one-click **Copy link to text** (WICG `#:~:text=` Text Fragment permalink) and **Copy quote** (formatted Markdown blockquote with author, year, title, and DOI/canonical URL attribution).
+- Display formulas (`mjx-container[display="true"]`, `.katex-display`) inside articles get an accessible **Copy TeX** button (`assets/js/lib/formula-copy.ts`) whether rendered at build time or in the browser.
 - `[[params.social]]` entries with `rel` containing `me`, `[params.author].sameAs`, and `orcid` automatically populate `<link rel="me">` in `<head>`.
 - The description of a page is `description` in its front matter. Without one, it is the first text that stands before a heading, a note, code, a table or a figure. It has no footnote numbers, and entries of a list get a full stop between them. `llms.txt`, the JSON feed and the cards of links use the same text, each up to a length of its own.
 - OpenGraph (skipped only when `params.isTheme = true`), Twitter Cards (`summary_large_image` when a page image or cover is present), and Schema microdata are included automatically.
