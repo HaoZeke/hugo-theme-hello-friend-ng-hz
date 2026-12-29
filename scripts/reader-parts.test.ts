@@ -303,11 +303,13 @@ const pick = (selector: string): void => {
 test("the options say how a book looks, and the browser keeps them", (t) => {
   const { state, options, look, frame } = openOptions(t);
   assert.equal(look(), "pages off 100");
+  assert.equal(document.documentElement.dataset.readingFlow, "pages");
   assert.equal(frame.style.getPropertyValue("--reader-size"), "1");
   pick('[name="flow"][value="scroll"]');
   pick('[name="hyphens"]');
   options.resize(1);
   assert.equal(look(), "scroll on 110");
+  assert.equal(document.documentElement.dataset.readingFlow, "scroll");
   assert.equal(frame.style.getPropertyValue("--reader-size"), "1.1");
   assert.equal(find("output").textContent, "110 %");
   assert.equal(find("#reader-size").getAttribute("aria-valuetext"), "110 %");
@@ -1066,6 +1068,36 @@ test("the line below the text shows time left in the chapter and book, and previ
   assert.equal(find("[data-reader-time]").textContent, "4 min left in chapter · 10 min in book");
 });
 
+test("mountFoot snaps fractional shares to the slider step to avoid redundant value writes", (t) => {
+  const { showPosition, slider } = openFoot(t);
+  const proto = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(slider), "value");
+  assert.ok(proto?.get && proto.set);
+  let writes = 0;
+  Object.defineProperty(slider, "value", {
+    configurable: true,
+    get() {
+      return proto.get?.call(this) as string;
+    },
+    set(next: string) {
+      writes += 1;
+      proto.set?.call(this, next);
+    },
+  });
+
+  showPosition({ chapter: 0, page: { at: 0, count: 9 }, share: 0.1234 });
+  assert.equal(slider.value, "123");
+  assert.equal(writes, 1);
+
+  showPosition({ chapter: 0, page: { at: 0, count: 9 }, share: 0.12348 });
+  showPosition({ chapter: 0, page: { at: 0, count: 9 }, share: 0.12349 });
+  assert.equal(slider.value, "123");
+  assert.equal(writes, 1);
+
+  showPosition({ chapter: 0, page: { at: 0, count: 9 }, share: 0.1246 });
+  assert.equal(slider.value, "125");
+  assert.equal(writes, 2);
+});
+
 test("a key of a book does not reach the site, and none is taken from a reader who writes", (t) => {
   openPage(t, READER_PAGE);
   const keys: string[] = [];
@@ -1207,6 +1239,90 @@ test("typesetter marks display formula wrappers with data-display without touchi
     wrappers.map((el) => el.getAttribute("data-display")),
     [null, "true"],
   );
+});
+
+test("typesetter renders paged chapters in an off-flow strict sandbox and moves nodes into place", async (t) => {
+  const { chapter, answer, typeset } = openMath(t);
+  find("[data-reader]").dataset.flow = "pages";
+  const box = find<HTMLElement>("[data-reader-text]");
+  box.style.setProperty("column-count", "2");
+  box.style.setProperty("column-gap", "40px");
+  box.style.fontSize = "18px";
+  box.getBoundingClientRect = () => ({ width: 840, height: 600, top: 0, left: 0, right: 840, bottom: 600 }) as DOMRect;
+
+  const article = chapter("inline", "display");
+  const liveWrappers = [...article.querySelectorAll<HTMLElement>(".reader-tex")];
+  liveWrappers[0]?.classList.add("reader-spoken");
+
+  const created: Element[] = [];
+  let sawSandbox = false;
+  Object.assign(window.MathJax ?? {}, {
+    typesetPromise: async (passed: Element[]) => {
+      const sandbox = passed[0]?.parentElement?.parentElement as HTMLElement | null;
+      assert.ok(sandbox);
+      assert.equal(sandbox.parentElement, document.body);
+      assert.equal(box.contains(sandbox), false);
+      assert.equal(sandbox.getAttribute("aria-hidden"), "true");
+      assert.equal(sandbox.style.getPropertyValue("contain"), "strict");
+      assert.equal(sandbox.style.getPropertyValue("inline-size"), "400px");
+      assert.equal(liveWrappers.every((el) => el.querySelector("mjx-container") === null), true);
+      sawSandbox = true;
+      for (const clone of passed) {
+        const container = document.createElement("mjx-container");
+        if (clone.textContent === "display") container.setAttribute("display", "true");
+        clone.replaceChildren(container);
+        created.push(container);
+      }
+    },
+  });
+
+  const drawn = typeset(article, new AbortController().signal);
+  await settle();
+  answer("load");
+  await drawn;
+
+  assert.equal(sawSandbox, true);
+  assert.equal(document.querySelector('[aria-hidden="true"][style*="contain"]'), null);
+  assert.equal(liveWrappers[0]?.firstElementChild, created[0]);
+  assert.equal(liveWrappers[1]?.firstElementChild, created[1]);
+  assert.equal(liveWrappers[0]?.classList.contains("reader-spoken"), true);
+  assert.deepEqual(
+    liveWrappers.map((el) => el.getAttribute("data-display")),
+    [null, "true"],
+  );
+});
+
+test("typesetter removes the paged sandbox cleanly when aborted mid-typeset", async (t) => {
+  const { log, chapter, answer, typeset } = openMath(t);
+  find("[data-reader]").dataset.flow = "pages";
+  const box = find<HTMLElement>("[data-reader-text]");
+  box.getBoundingClientRect = () => ({ width: 500, height: 600, top: 0, left: 0, right: 500, bottom: 600 }) as DOMRect;
+
+  let release: (() => void) | undefined;
+  const seen: { sandbox: HTMLElement | null } = { sandbox: null };
+  Object.assign(window.MathJax ?? {}, {
+    typesetPromise: async (passed: Element[]) => {
+      seen.sandbox = passed[0]?.parentElement?.parentElement as HTMLElement | null;
+      await new Promise<void>((resolve) => void (release = resolve));
+      for (const clone of passed) clone.replaceChildren(document.createElement("mjx-container"));
+    },
+  });
+
+  const controller = new AbortController();
+  const article = chapter("alpha");
+  const pending = typeset(article, controller.signal);
+  await settle();
+  answer("load");
+  await settle();
+  assert.equal(seen.sandbox?.isConnected, true);
+
+  controller.abort();
+  release?.();
+  await pending;
+
+  assert.equal(seen.sandbox?.isConnected, false);
+  assert.equal(article.querySelector("mjx-container"), null);
+  assert.equal(log.includes("told"), false);
 });
 
 test("whole-book print view builds title page, TOC, unique anchors, highlights, and math, then cleans up", async (t) => {

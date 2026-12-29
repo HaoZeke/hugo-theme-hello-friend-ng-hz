@@ -7,8 +7,49 @@ const REGIONS = '.post-content .table-scroll, .content .table-scroll, .math-bloc
 /** Code that is only indented in the source. Hugo has made every other block a stop already. */
 const PLAIN_CODE = ".post-content pre:not([tabindex]), .content pre:not([tabindex])";
 const FORMULAS = ".post-content mjx-container, .post-content .katex";
+const INLINE_PARENTS = new Set([
+  "a", "abbr", "b", "bdi", "bdo", "cite", "code", "data", "del", "dfn", "em", "i",
+  "ins", "kbd", "label", "mark", "q", "s", "samp", "small", "span", "strong", "sub",
+  "sup", "time", "u", "var",
+]);
+
+interface BlockMetrics {
+  width: number;
+  fontSize: number;
+}
 
 const isTooNarrow = (box: HTMLElement): boolean => box.scrollWidth > box.clientWidth + 1;
+
+function enclosingBlock(element: HTMLElement): HTMLElement | null {
+  let parent = element.parentElement;
+  while (parent && (INLINE_PARENTS.has(parent.localName) || parent.localName.startsWith("mjx-"))) {
+    parent = parent.parentElement;
+  }
+  return parent;
+}
+
+function isClearlyNarrow(formula: HTMLElement, metrics: Map<HTMLElement, BlockMetrics>): boolean {
+  if (formula.classList.contains("is-wide")) return false;
+  const block = enclosingBlock(formula);
+  if (!block) return false;
+  let info = metrics.get(block);
+  if (!info) {
+    const style = getComputedStyle(block);
+    const padding = (Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.paddingRight) || 0);
+    info = {
+      width: block.clientWidth - padding,
+      fontSize: Number.parseFloat(style.fontSize) || 16,
+    };
+    metrics.set(block, info);
+  }
+  const margin = formula.closest(".formula-tie") ? 5 * info.fontSize : 2 * info.fontSize;
+  const limit = info.width - margin;
+  if (limit <= 0) return false;
+  const rects = formula.getClientRects();
+  if (rects.length !== 1) return false;
+  const width = rects[0]?.width ?? 0;
+  return width > 0 && Math.max(width, formula.scrollWidth) < limit;
+}
 
 function update(region: HTMLElement): void {
   const overflows = isTooNarrow(region);
@@ -34,13 +75,25 @@ function update(region: HTMLElement): void {
 export function updateFormulas(): void {
   const formulas = [...document.querySelectorAll<HTMLElement>(FORMULAS)].filter((formula) => !formula.closest(REGIONS));
   if (!formulas.length) return;
-  for (const { classList } of formulas) classList.add("is-wide"); // Only a box can say that it is too narrow.
-  const wide = new Set(formulas.filter(isTooNarrow));
+  const metrics = new Map<HTMLElement, BlockMetrics>();
+  const candidates: HTMLElement[] = [];
+  const narrow: HTMLElement[] = [];
   for (const formula of formulas) {
+    if (isClearlyNarrow(formula, metrics)) narrow.push(formula);
+    else candidates.push(formula);
+  }
+  for (const formula of narrow) {
+    if (window.MathJax && formula.matches("mjx-container")) continue;
+    if (formula.hasAttribute("tabindex")) formula.removeAttribute("tabindex");
+  }
+  if (!candidates.length) return;
+  for (const { classList } of candidates) classList.add("is-wide"); // Only a box can say that it is too narrow.
+  const wide = new Set(candidates.filter(isTooNarrow));
+  for (const formula of candidates) {
     formula.classList.toggle("is-wide", wide.has(formula));
     if (window.MathJax && formula.matches("mjx-container")) continue; // MathJax makes it a stop, for its menu.
     if (wide.has(formula)) formula.tabIndex = 0;
-    else formula.removeAttribute("tabindex");
+    else if (formula.hasAttribute("tabindex")) formula.removeAttribute("tabindex");
   }
 }
 

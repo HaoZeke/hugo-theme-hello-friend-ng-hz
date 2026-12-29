@@ -131,6 +131,45 @@ test("a formula is measured again when its letters have come", async (t) => {
   assert.equal(formula.classList.contains("is-wide"), false);
 });
 
+test("clearly narrow inline formulas skip toggling is-wide while wide and shrunk ones are still updated", async (t) => {
+  await openPage(
+    t,
+    `<main><div class="post-content">
+      <p id="line">
+        <mjx-container id="narrow"></mjx-container>
+        <mjx-container id="wide"></mjx-container>
+        <mjx-container id="shrunk" class="is-wide"></mjx-container>
+      </p>
+    </div></main>`,
+  ).run("main.ts");
+  const line = find("#line");
+  line.style.fontSize = "16px";
+  Object.defineProperty(line, "clientWidth", { configurable: true, value: 600 });
+
+  const narrow = find("#narrow");
+  const wide = find("#wide");
+  const shrunk = find("#shrunk");
+  narrow.getClientRects = () => [{ width: 80, height: 20 }] as unknown as DOMRectList;
+  wide.getClientRects = () => [{ width: 590, height: 20 }] as unknown as DOMRectList;
+  shrunk.getClientRects = () => [{ width: 80, height: 20 }] as unknown as DOMRectList;
+  Object.defineProperties(narrow, { clientWidth: { configurable: true, value: 80 }, scrollWidth: { configurable: true, value: 80 } });
+  Object.defineProperties(wide, { clientWidth: { configurable: true, value: 590 }, scrollWidth: { configurable: true, value: 640 } });
+  Object.defineProperties(shrunk, { clientWidth: { configurable: true, value: 80 }, scrollWidth: { configurable: true, value: 80 } });
+
+  let narrowAdds = 0;
+  const originalAdd = narrow.classList.add.bind(narrow.classList);
+  narrow.classList.add = (...tokens: string[]) => {
+    if (tokens.includes("is-wide")) narrowAdds += 1;
+    originalAdd(...tokens);
+  };
+
+  document.dispatchEvent(new Event("mathjax:typeset"));
+  assert.equal(narrowAdds, 0);
+  assert.equal(narrow.classList.contains("is-wide"), false);
+  assert.equal(wide.classList.contains("is-wide"), true);
+  assert.equal(shrunk.classList.contains("is-wide"), false);
+});
+
 test("a table that a script adds later is watched too", async (t) => {
   await openPage(t, TABLES).run("main.ts");
   const added = document.createElement("div");
