@@ -258,6 +258,17 @@ test("a book opens without a connection, from the part of its file that has the 
   await expectError(worker.load("/epub/music.epub", "", BY_SCRIPT));
 });
 
+test("a saved PNG is available both as a picture and as a file", async (t) => {
+  const { site, worker } = await start(t);
+  await worker.tell({ ...book("physics"), files: ["/a.png"] });
+  site.isOnline = false;
+  assert.equal(await worker.load("/a.png", "image"), "File /a.png");
+  assert.equal(await worker.load("/a.png", "", BY_SCRIPT), "File /a.png");
+  assert.equal(await worker.load("/a.png", ""), "File /a.png");
+  await expectError(worker.load("/b.png", "", BY_SCRIPT));
+  assert.equal(worker.load("https://other.example/a.png", "", BY_SCRIPT), undefined);
+});
+
 test("a download of a book is never that part of its file", async (t) => {
   const { site, worker } = await start(t);
   await worker.tell(book("physics"));

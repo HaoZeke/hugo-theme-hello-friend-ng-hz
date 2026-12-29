@@ -200,6 +200,17 @@ test("a site in which everything is right passes", () => {
   assert.deepEqual(check(files, "--strict-authors", "--feed-limit=2", ...required).errors, []);
 });
 
+test("different articles need different keys for their BibTeX files", () => {
+  const file = (key: string): string =>
+    `<a class="cite-this-page__file" download="${key}.bib" href="/">BibTeX</a>`;
+  const first = changed("/posts/a/", "</article>", file("TaylorLight2020") + "</article>");
+  const both = (key: string) => changed("/snippets/b/", "</article>", file(key) + "</article>", first);
+  assert.deepEqual(check(both("TaylorLight2020")).errors, [
+    "/snippets/b/: citation key TaylorLight2020 also belongs to /posts/a/",
+  ]);
+  assert.deepEqual(check(both("TaylorLight2020b")).errors, []);
+});
+
 test("a page has one main part and one heading", () => {
   const message = "/: expected one main and one named h1";
   checkChanges("/", [

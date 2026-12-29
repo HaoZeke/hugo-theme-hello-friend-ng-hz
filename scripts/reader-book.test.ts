@@ -4,10 +4,12 @@ import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
 import { crc32 } from "node:zlib";
 import { type Book, loadBook } from "../assets/js/lib/reader/book.ts";
+import { mountPlotDownloads, preparePlotPrinting, showPlots } from "../assets/js/lib/reader/plots.ts";
+import { collectBookAssets } from "../assets/js/lib/reader/shelf-offline.ts";
 import { type Bytes, canUnzip, filesInZip, textInZip, zipWith } from "../assets/js/lib/zip.ts";
 import { bookFiles, SIZE_FOLLOWS, type TestChapter, zip } from "./test-support/epub.ts";
 import { answerFetches } from "./test-support/network.ts";
-import { openPage, textsOf } from "./test-support/page.ts";
+import { find, openPage, textsOf, until } from "./test-support/page.ts";
 
 const SITE = "https://example.com";
 
@@ -228,6 +230,150 @@ test("the images come from the site, when the reader gets to them", async (t) =>
     '<img src="data:image/gif;base64,R0lGODlh" alt="B">',
   ]);
   assert.equal(content.textContent?.trim(), "C");
+});
+
+test("keeping one book saves the home logo, but no other cover or external image", async (t) => {
+  const book = await load(t, [{ post: `${SITE}/posts/heat/`, title: "Heat", body: "<p>Heat.</p>" }]);
+  const home = document.createElement("header");
+  home.className = "header";
+  home.innerHTML = '<a class="logo" href="/"><img src="/home.png" alt="Home"></a>';
+  const cover = (name: string): HTMLElement => {
+    const item = document.createElement("article");
+    item.innerHTML = `<a class="reader-book__cover"><img src="/${name}.png"></a>`;
+    return item;
+  };
+  const chosen = cover("heat");
+  document.body.append(home, chosen, cover("light"));
+  assert.deepEqual(collectBookAssets(book, chosen).images.sort(), [`${SITE}/heat.png`, `${SITE}/home.png`]);
+  home.querySelector("img")?.setAttribute("src", "https://other.example/home.png");
+  assert.deepEqual(collectBookAssets(book, chosen).images, [`${SITE}/heat.png`]);
+});
+
+test("the plot, its link and the offline shelf use both drawings of a chapter", async (t) => {
+  const plot = '<img src="images/day.png" data-src="/day.png" alt="Exchange" />';
+  const picture = `<picture><source media="(prefers-color-scheme: dark)" srcset="images/night.png" />${plot}</picture>`;
+  const body = [plot, picture]
+    .map(
+      (image) =>
+        `<figure data-plot-pair=""><a href="${SITE}/day.webp" data-light="/day.webp" data-dark="/night.webp">` +
+        `${image}</a><figcaption>Five atoms.</figcaption></figure>`,
+    )
+    .join("");
+  const book = await load(t, [{ post: `${SITE}/posts/heat/`, title: "Heat", body }]);
+  const chapter = book.chapters[0]?.content;
+  assert.ok(chapter);
+  const screen = document.importNode(chapter, true);
+  for (const theme of ["dark", "light", "dark"] as const) {
+    showPlots(screen, theme);
+    const expected = `${SITE}/${theme === "dark" ? "night" : "day"}.webp`;
+    const links = [...screen.querySelectorAll("figure a")];
+    assert.equal(links.length, 2);
+    for (const link of links) {
+      assert.equal(link.getAttribute("href"), expected);
+      assert.equal(link.querySelector("img")?.getAttribute("src"), expected);
+      assert.equal(link.querySelector("img")?.getAttribute("alt"), "Exchange");
+      assert.equal(link.querySelector("source"), null);
+    }
+  }
+  assert.equal(chapter.querySelector("figure img")?.getAttribute("src"), `${SITE}/day.webp`);
+  const { images } = collectBookAssets(book, document.body);
+  assert.deepEqual(images.sort(), [`${SITE}/day.webp`, `${SITE}/night.webp`]);
+});
+
+test("a print source keeps light paper independent of the screen, including in an old book", async (t) => {
+  const image = '<img src="images/day.png" data-src="/day.png" alt="Heat" />';
+  const body = [image, `<picture>${image}</picture>`]
+    .map((tag) => `<figure data-plot-pair=""><a data-light="/day.png" data-dark="/night.png">${tag}</a></figure>`)
+    .join("");
+  const chapter = await chapterWith(t, body);
+  const article = document.importNode(chapter, true);
+  showPlots(article, "dark");
+  preparePlotPrinting(article);
+  preparePlotPrinting(article);
+  assert.equal(article.querySelectorAll("picture").length, 2);
+  assert.equal(article.querySelectorAll("source").length, 2);
+  for (const source of article.querySelectorAll('picture > source[media="print"]')) {
+    assert.equal(source.getAttribute("srcset"), `${SITE}/day.png`);
+    assert.equal(source.nextElementSibling?.getAttribute("src"), `${SITE}/night.png`);
+  }
+  showPlots(article, "light");
+  assert.equal(article.querySelectorAll(`picture > source[media="print"][srcset="${SITE}/day.png"]`).length, 2);
+  assert.equal(article.querySelectorAll(`img[src="${SITE}/day.png"]`).length, 2);
+});
+
+test("the PNG download follows the drawing and the link to its data stays put", async (t) => {
+  const body = `<figure data-plot-pair="">
+    <a href="/day.webp" data-light="/day.webp" data-dark="/night.webp">
+      <img src="images/day.png" data-src="/day.webp" alt="Heat" />
+    </a>
+    <figcaption><small class="figure-links">
+      <a href="${SITE}/data/">Data</a>
+      <a href="/day.png" data-light="/day.png" data-dark="/night.png">PNG</a>
+    </small></figcaption>
+  </figure>`;
+  const book = await load(t, [{ post: `${SITE}/posts/heat/`, title: "Heat", body }]);
+  const chapter = book.chapters[0]?.content;
+  assert.ok(chapter);
+  const screen = document.importNode(chapter, true);
+  for (const theme of ["dark", "light"] as const) {
+    showPlots(screen, theme);
+    const name = theme === "dark" ? "night" : "day";
+    assert.equal(screen.querySelector("img")?.getAttribute("src"), `${SITE}/${name}.webp`);
+    assert.equal(screen.querySelector("a[download]")?.getAttribute("href"), `${SITE}/${name}.png`);
+    assert.equal(screen.querySelector("figcaption a")?.getAttribute("href"), `${SITE}/data/`);
+  }
+  const { images } = collectBookAssets(book, document.body);
+  assert.deepEqual(images.sort(), ["day.png", "day.webp", "night.png", "night.webp"].map((file) => `${SITE}/${file}`));
+});
+
+test("a saved PNG downloads with the name and bytes of the drawing on screen", async (t) => {
+  openPage(
+    t,
+    '<figure data-plot-pair><figcaption class="figure-links">' +
+      '<a data-light="/day.png" data-dark="/night.png" href="/day.png" download>PNG</a></figcaption></figure>',
+  );
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  Object.defineProperty(navigator, "serviceWorker", { value: { controller: {} }, configurable: true });
+  const files: Blob[] = [];
+  const names: string[] = [];
+  t.mock.method(URL, "createObjectURL", (file: Blob) => {
+    files.push(file);
+    return `blob:${SITE}/drawing`;
+  });
+  Object.assign(window.HTMLAnchorElement.prototype, {
+    click(this: HTMLAnchorElement): void {
+      names.push(this.download);
+    },
+  });
+  const requests = answerFetches(t, (url) => new Response(url.pathname, { headers: { "Content-Type": "image/png" } }));
+  const controller = new AbortController();
+  mountPlotDownloads(document.body, controller.signal);
+  const link = find<HTMLAnchorElement>("a");
+  const press = () => link.dispatchEvent(new window.MouseEvent("click", { bubbles: true, cancelable: true }));
+  showPlots(document.body, "dark");
+  assert.equal(press(), false);
+  await until(() => names.length === 1);
+  assert.deepEqual(names, ["night.png"]);
+  assert.equal(await files[0]?.text(), "/night.png");
+  assert.equal(link.href, `${SITE}/night.png`);
+  link.href = "https://other.example/elsewhere.png";
+  assert.equal(press(), true);
+  controller.abort();
+  showPlots(document.body, "light");
+  assert.equal(press(), true);
+  assert.deepEqual(requests.map(({ url }) => url), [`${SITE}/night.png`]);
+});
+
+test("a plot keeps its usual picture when the second drawing is on another site", async (t) => {
+  const content = await chapterWith(
+    t,
+    `<figure data-plot-pair=""><a data-light="/day.png" data-dark="https://other.example/night.png" href="${SITE}/day.png">
+       <img src="images/day.png" data-src="/day.png" alt="Heat" />
+     </a></figure>`,
+  );
+  showPlots(content, "dark");
+  assert.equal(content.querySelector("img")?.getAttribute("src"), "/day.png");
+  assert.equal(content.querySelector("a")?.getAttribute("href"), `${SITE}/day.png`);
 });
 
 test("nothing stands between a heading and its text, not even the mark of a place", async (t) => {

@@ -129,6 +129,13 @@ export function checkSite(files: SiteFiles, options: Options, parser: Parser): R
     const home = `${language.prefix}/`;
     if (!site.pages.has(home)) site.report(language.sitemap, `missing home page ${home}`);
     result.articles += language.articles.size;
+    const cited = new Map<string, string>();
+    for (const { path, citationKey } of language.articles.values()) {
+      if (!citationKey) continue;
+      const other = cited.get(citationKey);
+      if (other) site.report(path, `citation key ${citationKey} also belongs to ${other}`);
+      else cited.set(citationKey, path);
+    }
     result.searchEntries += checkSearchIndex(language, site);
     result.feedItems += checkJsonFeed(language, site);
     result.rssFeeds += checkRssFeeds(language, site);

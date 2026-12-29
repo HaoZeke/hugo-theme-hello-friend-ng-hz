@@ -1,7 +1,7 @@
 // The images of an article open in a viewer. An image becomes a button for that, unless it links
 // to a larger version already.
 
-import { isPlainClick, isPlainKey } from "./dom.ts";
+import { isPlainClick, isPlainKey, removeFootnoteNumbers } from "./dom.ts";
 import { fullImage } from "./full-image.ts";
 import { t } from "./i18n.ts";
 import type { OpenViewer, ViewedImage } from "./image-viewer.ts";
@@ -43,8 +43,20 @@ export function mountImages(article: Element, openViewer: OpenViewer): void {
 }
 
 function captionOf(img: HTMLImageElement): string {
-  const caption = img.closest("figure")?.querySelector("figcaption")?.textContent ?? "";
-  return collapse(caption) || img.alt.trim() || img.title.trim();
+  const caption = img.closest("figure")?.querySelector("figcaption");
+  if (caption) {
+    // The viewer reads a single line. Keep the credit and leave the controls in the article.
+    const copy = caption.cloneNode(true) as HTMLElement;
+    removeFootnoteNumbers(copy);
+    for (const action of copy.querySelectorAll(".figure-links a[download]")) action.remove();
+    for (const part of copy.querySelectorAll("p, br, .figure-links")) {
+      part.before(" ");
+      part.after(" ");
+    }
+    const words = collapse(copy.textContent ?? "");
+    if (words) return words;
+  }
+  return img.alt.trim() || img.title.trim();
 }
 
 /** Other links around an image lead to a page, and stay what they are. */

@@ -9,6 +9,7 @@ import { requireSameOriginUrl, sameOriginUrl } from "../urls.ts";
 import { canUnzip } from "../zip.ts";
 import { writeAddress } from "./address.ts";
 import { type Book, loadBook } from "./book.ts";
+import { plotsIn } from "./plots.ts";
 
 /** Number of local images sent per acknowledgement batch for larger books. */
 const IMAGE_BATCH_SIZE = 4;
@@ -34,10 +35,15 @@ export function collectBookAssets(book: Book, bookElement: HTMLElement): BookAss
     if (address) target.add(address);
   };
 
+  add(images, bookElement.ownerDocument.querySelector(".header .logo img")?.getAttribute("src"));
   add(images, bookElement.querySelector<HTMLImageElement>(".reader-book__cover img")?.getAttribute("src"));
 
   let hasFormulas = false;
   for (const chapter of book.chapters) {
+    for (const plot of plotsIn(chapter.content)) {
+      add(images, plot.light);
+      add(images, plot.dark);
+    }
     if (!hasFormulas && chapter.content.querySelector(".reader-tex") !== null) hasFormulas = true;
     for (const media of chapter.content.querySelectorAll("img, source")) {
       add(images, media.getAttribute("src"));

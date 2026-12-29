@@ -59,8 +59,10 @@ self.addEventListener("fetch", (event) => {
   // A script of the reader asks for a book. A download is left to the browser, because the store has only
   // the part of the file with the text.
   const isBook = mode === "cors" && pathname.endsWith(".epub");
+  // A PNG is kept whole. A request for the file has no image destination.
+  const isDrawing = destination === "" && /\.png$/i.test(pathname);
   if (mode === "navigate") event.respondWith(answerPage(event, origin + pathname));
-  else if (isBook || KINDS_OF_FILES.has(destination)) event.respondWith(answerFile(event.request));
+  else if (isBook || isDrawing || KINDS_OF_FILES.has(destination)) event.respondWith(answerFile(event.request));
 });
 
 /** The page from the network. The browser can have asked for it already, while the worker was starting. */

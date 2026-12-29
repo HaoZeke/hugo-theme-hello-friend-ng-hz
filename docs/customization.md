@@ -459,7 +459,7 @@ Any file you place in your site's `layouts/` or `i18n/` directory overrides the 
 | `layouts/partials/article-byline.html` | Change author, date, or reading-time presentation |
 | `layouts/partials/footnote-numbers.html` | Choose what stays beside the number of a footnote |
 | `layouts/partials/affiliations.html` | Choose which organizations of the author a page names for programs |
-| `layouts/partials/cite-this-page.html` | Customize the fields of the BibTeX entry and the RIS file, or the citation format |
+| `layouts/partials/cite-this-page.html` | Customize the reference fields or format. Set individual [citation keys](features.md#bibtex-citation-box-cite-this-page) in `data/citation_keys.toml`. |
 | `layouts/partials/doi.html` | Choose where the DOI of a page comes from |
 | `layouts/partials/follow-links.html` | Change the line below an article with the ways to follow the site |
 | `layouts/partials/home-card.html` | Change what the h-card of the home page says about the site |
