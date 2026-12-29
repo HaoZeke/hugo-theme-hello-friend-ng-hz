@@ -2188,3 +2188,15 @@ other = "TeX copied to clipboard"
 
 [couldNotCopyTex]
 other = "Could not copy TeX"
+
+[linkPreviewJump]
+other = "Jump to reference"
+
+[linkPreviewClose]
+other = "Close preview"
+
+[citationBacklink]
+other = "Jump back to citation"
+
+[citationBacklinkNumbered]
+other = "Jump back to citation {{ .Number }}"

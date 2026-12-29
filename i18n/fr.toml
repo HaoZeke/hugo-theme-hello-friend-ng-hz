@@ -2187,3 +2187,15 @@ other = "TeX copié dans le presse-papiers"
 
 [couldNotCopyTex]
 other = "Impossible de copier le TeX"
+
+[linkPreviewJump]
+other = "Aller à la référence"
+
+[linkPreviewClose]
+other = "Fermer l'aperçu"
+
+[citationBacklink]
+other = "Revenir à la citation"
+
+[citationBacklinkNumbered]
+other = "Revenir à la citation {{ .Number }}"

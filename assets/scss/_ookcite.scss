@@ -187,6 +187,53 @@
       padding-inline-start: 1rem;
     }
   }
+
+  .citation-backrefs {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.25rem;
+    margin-inline-start: 0.35rem;
+    font-family: var(--font-sans);
+    font-size: 0.85em;
+    white-space: nowrap;
+  }
+
+  .citation-backref {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 1.5rem;
+    min-block-size: 1.5rem;
+    padding-inline: 0.2rem;
+    border-radius: var(--radius-sm);
+    color: var(--link);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      background-color: var(--highlight);
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--link);
+      outline-offset: 2px;
+    }
+
+    sup {
+      font-size: 0.72em;
+      line-height: 1;
+    }
+  }
+
+  a[id^="cite-ref-"] {
+    scroll-margin-block-start: 4.5rem;
+
+    &:target {
+      background-color: var(--highlight);
+      border-radius: var(--radius-sm);
+    }
+  }
 }
 
 @layer utilities {
@@ -199,6 +246,10 @@
       border-color: ButtonBorder;
     }
 
+    .citation-backref:focus-visible {
+      outline: 2px solid Highlight;
+    }
+
     .ook-tools dialog,
     .ook-reader--inline {
       border: 2px solid CanvasText;
@@ -208,7 +259,8 @@
   @media print {
     .ook-tools,
     .ook-copy,
-    .ook-tools dialog {
+    .ook-tools dialog,
+    .citation-backrefs {
       display: none;
     }
 

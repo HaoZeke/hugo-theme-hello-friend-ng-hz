@@ -2187,3 +2187,15 @@ other = "TeX copiato negli appunti"
 
 [couldNotCopyTex]
 other = "Impossibile copiare il TeX"
+
+[linkPreviewJump]
+other = "Vai al riferimento"
+
+[linkPreviewClose]
+other = "Chiudi anteprima"
+
+[citationBacklink]
+other = "Torna alla citazione"
+
+[citationBacklinkNumbered]
+other = "Torna alla citazione {{ .Number }}"

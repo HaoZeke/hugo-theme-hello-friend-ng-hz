@@ -631,3 +631,50 @@ test("without popovers, links stay as they are", async (t) => {
   await settle();
   assert.deepEqual(requests, []);
 });
+
+test("touch tap on an out-of-view in-page citation opens a preview with jump and close controls", async (t) => {
+  const markup = articleWith(
+    '<p><a id="cite-ref-pauling-1" href="#ref-pauling">Pauling 1935</a> and <a id="ext" href="/posts/ice/">Ice</a>.</p>' +
+      '<div id="refs"><div id="ref-pauling" class="csl-entry"><p>Pauling, L. 1935. ' +
+      '<span class="citation-backrefs"><a class="citation-backref" href="#cite-ref-pauling-1">&#8617;</a></span></p></div></div>',
+  );
+  const { preview } = await openArticle(t, { markup });
+  const cite = find("#cite-ref-pauling-1");
+  const ref = find("#ref-pauling");
+  put(ref, { top: 2000, bottom: 2040 });
+
+  const tap = (el: Element): MouseEvent => {
+    el.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch", bubbles: true }));
+    const ev = new MouseEvent("click", { bubbles: true, cancelable: true });
+    el.dispatchEvent(ev);
+    return ev;
+  };
+
+  // Cross-page links navigate directly on touch without being intercepted.
+  const crossTap = tap(find("#ext"));
+  await settle();
+  assert.equal(crossTap.defaultPrevented, false);
+  assert.equal(preview(), undefined);
+
+  // First tap on an out-of-view in-page citation opens the popover and strips back-links from the preview copy.
+  const firstTap = tap(cite);
+  await settle();
+  assert.equal(firstTap.defaultPrevented, true);
+  assert.equal(preview()?.content, '<div class="csl-entry"><p>Pauling, L. 1935.</p></div>');
+  assert.equal(find<HTMLAnchorElement>(".link-preview__jump").getAttribute("href"), "#ref-pauling");
+  assert.equal(find(".link-preview__close").getAttribute("aria-label"), "Close preview");
+
+  // Second tap on the same link while preview is open follows the jump natively.
+  const secondTap = tap(cite);
+  await settle();
+  assert.equal(secondTap.defaultPrevented, false);
+  assert.equal(preview(), undefined);
+
+  // Close button dismisses cleanly and restores focus.
+  tap(cite);
+  await settle();
+  assert.ok(preview());
+  click(find(".link-preview__close"));
+  await settle();
+  assert.equal(preview(), undefined);
+});

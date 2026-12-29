@@ -2187,3 +2187,15 @@ other = "TeX in die Zwischenablage kopiert"
 
 [couldNotCopyTex]
 other = "TeX konnte nicht kopiert werden"
+
+[linkPreviewJump]
+other = "Zur Referenz springen"
+
+[linkPreviewClose]
+other = "Vorschau schließen"
+
+[citationBacklink]
+other = "Zurück zum Zitat springen"
+
+[citationBacklinkNumbered]
+other = "Zurück zu Zitat {{ .Number }} springen"

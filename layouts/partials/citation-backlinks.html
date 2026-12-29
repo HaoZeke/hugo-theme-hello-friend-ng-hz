@@ -1,0 +1,65 @@
+{{- /* Add accessible back-links from Pandoc #refs bibliography entries to every citing occurrence in the text. */ -}}
+{{- $html := printf "%s" . -}}
+{{- if and (strings.Contains $html `id="refs"`) (strings.Contains $html `href="#ref-`) -}}
+  {{- $backlinks := newScratch -}}
+  {{- $counts := newScratch -}}
+  {{- $citeRe := `<a\b[^>]*\bhref="#(ref-[A-Za-z0-9_.:-]+)"[^>]*>` -}}
+  {{- range findRESubmatch $citeRe $html -}}
+    {{- $tag := index . 0 -}}
+    {{- $refId := index . 1 -}}
+    {{- if not (findRE `\bclass="[^"]*\bcitation-backref\b` $tag 1) -}}
+      {{- $cid := "" -}}
+      {{- with findRESubmatch `\bid="([^"]+)"` $tag 1 -}}
+        {{- $cid = index . 0 1 -}}
+      {{- else -}}
+        {{- $n := add ($counts.Get $refId | default 0) 1 -}}
+        {{- $cid = printf "cite-%s-%d" $refId $n -}}
+        {{- range seq 1 50 -}}
+          {{- if strings.Contains $html (printf `id="%s"` $cid) -}}
+            {{- $n = add $n 1 -}}
+            {{- $cid = printf "cite-%s-%d" $refId $n -}}
+          {{- end -}}
+        {{- end -}}
+        {{- $counts.Set $refId $n -}}
+        {{- $newTag := replace $tag "<a" (printf `<a id="%s"` $cid) 1 -}}
+        {{- $html = replace $html $tag $newTag 1 -}}
+      {{- end -}}
+      {{- $existing := $backlinks.Get $refId | default slice -}}
+      {{- $backlinks.Set $refId ($existing | append $cid) -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $cslRe := `(?s)(<div\b[^>]*\bid="(ref-[^"]+)"[^>]*\bclass="[^"]*\bcsl-entry\b[^"]*"[^>]*>(?:(?:[^<]|</?[^d/]|</?d[^i]|</?di[^v])*<div\b[^>]*>(?:[^<]|</?[^d/]|</?d[^i]|</?di[^v])*</div>)*(?:[^<]|</?[^d/]|</?d[^i]|</?di[^v])*)(</div>)` -}}
+  {{- range findRESubmatch $cslRe $html -}}
+    {{- $full := index . 0 -}}
+    {{- $inner := index . 1 -}}
+    {{- $refId := index . 2 -}}
+    {{- with $backlinks.Get $refId -}}
+      {{- $cites := . -}}
+      {{- $links := slice -}}
+      {{- if eq (len $cites) 1 -}}
+        {{- $label := i18n "citationBacklink" | default "Jump back to citation" -}}
+        {{- $links = $links | append (printf `<a class="citation-backref" href="#%s" role="doc-backlink" aria-label="%s">&#8617;&#xFE0E;</a>` (index $cites 0) ($label | htmlEscape)) -}}
+      {{- else -}}
+        {{- range $i, $cid := $cites -}}
+          {{- $num := add $i 1 -}}
+          {{- $label := i18n "citationBacklinkNumbered" (dict "Number" $num) | default (printf "Jump back to citation %d" $num) -}}
+          {{- $links = $links | append (printf `<a class="citation-backref" href="#%s" role="doc-backlink" aria-label="%s">&#8617;&#xFE0E;<sup>%d</sup></a>` $cid ($label | htmlEscape) $num) -}}
+        {{- end -}}
+      {{- end -}}
+      {{- $backHtml := printf ` <span class="citation-backrefs" data-pagefind-ignore="all">%s</span>` (delimit $links " ") -}}
+      {{- $updated := "" -}}
+      {{- if findRE `</p>\s*(<div\b[^>]*\bclass="[^"]*\book-copy\b)` $inner 1 -}}
+        {{- $updated = printf "%s</div>" (replaceRE `</p>(\s*<div\b[^>]*\bclass="[^"]*\book-copy\b)` (printf "%s</p>${1}" $backHtml) $inner) -}}
+      {{- else if findRE `</p>\s*$` $inner 1 -}}
+        {{- $updated = printf "%s</div>" (replaceRE `</p>(\s*)$` (printf "%s</p>${1}" $backHtml) $inner) -}}
+      {{- else if findRE `<div\b[^>]*\bclass="[^"]*\book-copy\b` $inner 1 -}}
+        {{- $updated = printf "%s</div>" (replaceRE `(<div\b[^>]*\bclass="[^"]*\book-copy\b)` (printf "%s${1}" $backHtml) $inner) -}}
+      {{- else -}}
+        {{- $updated = printf "%s%s</div>" $inner $backHtml -}}
+      {{- end -}}
+      {{- $html = replace $html $full $updated 1 -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $html | safeHTML -}}

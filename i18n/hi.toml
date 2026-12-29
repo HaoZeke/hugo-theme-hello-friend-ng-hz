@@ -2187,3 +2187,15 @@ other = "TeX क्लिपबोर्ड पर कॉपी किया ग
 
 [couldNotCopyTex]
 other = "TeX कॉपी नहीं हो सका"
+
+[linkPreviewJump]
+other = "संदर्भ पर जाएं"
+
+[linkPreviewClose]
+other = "पूर्वावलोकन बंद करें"
+
+[citationBacklink]
+other = "उद्धरण पर वापस जाएं"
+
+[citationBacklinkNumbered]
+other = "उद्धरण {{ .Number }} पर वापस जाएं"

@@ -2187,3 +2187,15 @@ other = "TeX copiado al portapapeles"
 
 [couldNotCopyTex]
 other = "No se pudo copiar el TeX"
+
+[linkPreviewJump]
+other = "Ir a la referencia"
+
+[linkPreviewClose]
+other = "Cerrar vista previa"
+
+[citationBacklink]
+other = "Volver a la cita"
+
+[citationBacklinkNumbered]
+other = "Volver a la cita {{ .Number }}"

@@ -13,7 +13,7 @@ import { addStatus, announce } from "./lib/status.ts";
 const PREFERENCE = "hf-link-previews";
 const LINKS = ".post-content a[href]";
 /** Links that are tools of the page. */
-const TOOLS = ".footnote-ref, .footnote-backref, .heading-anchor, [download]";
+const TOOLS = ".footnote-ref, .footnote-backref, .citation-backref, .heading-anchor, [download]";
 /** Parts of a page whose links have no previews, or a single link without one. */
 const NO_PREVIEWS = "pre, [data-no-preview]";
 
@@ -32,6 +32,7 @@ const REACH = 40;
 
 interface Box {
   root: HTMLElement;
+  head: HTMLElement;
   place: HTMLElement;
   text: HTMLElement;
 }
@@ -48,6 +49,10 @@ let current: HTMLAnchorElement | null = null;
 let shown: HTMLAnchorElement | undefined;
 /** Where the mouse is. Undefined when the reader has come to the link with the keyboard. */
 let mouse: { x: number; y: number } | undefined;
+/** Last pointer type seen on pointerdown so touch/pen taps on in-page references can open a popover. */
+let lastPointerType = "";
+/** Link whose tap preview was just dismissed by a second tap on the same link. */
+let dismissedByTap: HTMLAnchorElement | undefined;
 /** Goes up with everything that the reader does. A preview that was planned before then does not open. */
 let turn = 0;
 let closing: ReturnType<typeof setTimeout> | undefined;
@@ -84,8 +89,27 @@ function mount(): void {
     goTo(link, SHOW_AFTER_FOCUS);
   });
 
-  document.addEventListener("pointerdown", ({ target }) => {
+  document.addEventListener("pointerdown", ({ pointerType, target }) => {
+    lastPointerType = pointerType;
+    dismissedByTap = pointerType === "touch" || pointerType === "pen" ? shown : undefined;
     if (!isInBox(target)) dismiss();
+  });
+  document.addEventListener("click", (event) => {
+    if (event.defaultPrevented || !isOn || (lastPointerType !== "touch" && lastPointerType !== "pen")) return;
+    if (isInBox(event.target)) return;
+    const link = linkAt(event.target);
+    if (!link) return;
+    const rawHref = link.getAttribute("href") ?? "";
+    if (!rawHref.startsWith("#") || rawHref.length <= 1) return;
+    if (dismissedByTap === link) {
+      dismissedByTap = undefined;
+      return;
+    }
+    const source = sourceFor(link);
+    if (!source) return;
+    event.preventDefault();
+    mouse = undefined;
+    void openTap(link, source);
   });
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || !shown) return;
@@ -144,15 +168,38 @@ async function plan(link: HTMLAnchorElement, source: PreviewSource, showAfter: n
   if (preview && planned === turn) show(link, preview);
 }
 
+async function openTap(link: HTMLAnchorElement, source: PreviewSource): Promise<void> {
+  const planned = (turn += 1);
+  const preview = await source.read(link).catch(() => undefined);
+  if (preview && planned === turn) show(link, preview, true);
+}
+
 function pause(time: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, time));
 }
 
-function show(link: HTMLAnchorElement, { place, title, details, content, lang }: Preview): void {
+function show(link: HTMLAnchorElement, { place, title, details, content, lang }: Preview, interactive = false): void {
   hide();
   box ??= buildBox();
-  const { root, text } = box;
+  const { root, head, text } = box;
   box.place.textContent = place;
+  head.querySelector(".link-preview__actions")?.remove();
+  if (interactive) {
+    const actions = append(head, "div", "link-preview__actions");
+    const rawHref = link.getAttribute("href");
+    if (rawHref) {
+      const jump = append(actions, "a", "link-preview__jump", t("linkPreviewJump", "Jump to reference"));
+      jump.href = rawHref;
+      jump.addEventListener("click", () => dismiss());
+    }
+    const close = append(actions, "button", "link-preview__close", "×");
+    close.type = "button";
+    close.setAttribute("aria-label", t("linkPreviewClose", "Close preview"));
+    close.addEventListener("click", () => {
+      dismiss();
+      link.focus({ preventScroll: true });
+    });
+  }
   text.replaceChildren();
   text.lang = lang;
   if (title) append(text, "p", "link-preview__title", title);
@@ -205,7 +252,7 @@ function buildBox(): Box {
     button.setAttribute("aria-label", t("linkPreviewTurnOffLabel", "Turn off link previews"));
     button.addEventListener("click", () => setting.click());
   }
-  return { root, place, text: append(root, "div", "link-preview__text") };
+  return { root, head, place, text: append(root, "div", "link-preview__text") };
 }
 
 /**
