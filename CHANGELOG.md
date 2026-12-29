@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.44.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/5f2aadc2bf38430edf2d1914484e43220626b8f0..v4.44.0) - 2026-12-29
+#### Features
+- (**blog**) add article reading-comfort toolbar and standalone Read Aloud - ([deb0fb9](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/deb0fb973d3b49642d91aeca6fc1129f8290e74f)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**blog**) add code download button, line-range permalinks, and unified export menu - ([82c9c23](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/82c9c2364cc4be5450b942240209d8805a35d36d)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) add cross-reference popovers and Obsidian, Readwise, and W3C note exports - ([3e1c416](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/3e1c41649edf97be7df3f88a5902823c9434eac0)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.43.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/fed7face9fbecd0fac0925f930671a40330d15ac..v4.43.0) - 2026-12-29
 #### Features
 - (**blog**) add selection toolbar for Text Fragment permalinks and quoted citations - ([dcb01d7](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/dcb01d72f79fa78b86f1f8b10887413fc5b6fa50)) - [@HaoZeke](https://github.com/HaoZeke)
