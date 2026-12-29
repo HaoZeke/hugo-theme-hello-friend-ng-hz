@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.42.5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.42.4..v4.42.5) - 2026-12-29
+#### Bug Fixes
+- (**citations**) distinguish articles with the same short title and year - ([cfc1cf7](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/cfc1cf7de10834d15d4e22673e0a3496ee4a6d89)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**epub**) include the dark drawing with its light fallback - ([0e077b0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/0e077b0f53f83a5cde20646e21f450c074d79624)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**epub**) keep site styles out and declare the type of each dark drawing - ([d0ef938](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d0ef938e89ab29f3ae2a73925c41ff1f85e1d2e9)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**figures**) keep caption links inline and reserve zoom for the image - ([2e8780e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2e8780ef39a246ecffda89268c4af3c0de10a083)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**figures**) separate source credits in enlarged captions - ([01c24ec](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/01c24ec653c2c96ca4f29fa2f3fb014a7dd7a72c)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**offline**) save the home logo with the selected book - ([45372a2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/45372a21fe84d21229874815f4698ebe11340d89)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**offline**) serve a saved PNG as a file and as an image - ([2e13a04](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2e13a0437028c791316ababccea0cafcdb948c16)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) download the saved drawing without a second network request - ([adacc7f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/adacc7f8e46f898eb82844cff6555669307ff318)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) follow the page colour for plots and their full-size links - ([d01cce3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d01cce3daffb978cea648779e876dc35e80a3504)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) keep the focused shelf result in view - ([2c8e966](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2c8e966523d45fd3c2bb0ca681fbb4df63cde52b)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) save both PNG downloads with the chapter - ([032e85f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/032e85f5820f9629e8fd8bffc2a184c072d5d8bc)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) select the PNG when the caption itself holds the links - ([e8fac80](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e8fac8015c1f4e67814cd3f828cd2b26dc3c61e3)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) use the light drawing when printing a dark chapter - ([2c1233f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2c1233ff393c6104af282737b2c407e83fe8cd71)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Performance
+- (**reader**) keep the spacer and a linked picture in one flex column - ([d0b15b8](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d0b15b86abdd2ac7275ab8358dd14e0d7443053f)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.42.4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.42.3..v4.42.4) - 2026-12-28
 #### Performance
 - (**reader**) isolate paged MathJax typesetting and chrome layout containment - ([a137fa8](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a137fa8a63d9c29f89256a9343841ef3d4a36f11)) - [@HaoZeke](https://github.com/HaoZeke)
