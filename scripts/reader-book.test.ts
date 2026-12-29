@@ -263,6 +263,31 @@ test("the plot, its link and the offline shelf use both drawings of a chapter", 
   assert.deepEqual(images.sort(), [`${SITE}/day.webp`, `${SITE}/night.webp`]);
 });
 
+test("the PNG download follows the drawing and the link to its data stays put", async (t) => {
+  const body = `<figure data-plot-pair="">
+    <a href="/day.webp" data-light="/day.webp" data-dark="/night.webp">
+      <img src="images/day.png" data-src="/day.webp" alt="Heat" />
+    </a>
+    <figcaption><small class="figure-links">
+      <a href="${SITE}/data/">Data</a>
+      <a href="/day.png" data-light="/day.png" data-dark="/night.png">PNG</a>
+    </small></figcaption>
+  </figure>`;
+  const book = await load(t, [{ post: `${SITE}/posts/heat/`, title: "Heat", body }]);
+  const chapter = book.chapters[0]?.content;
+  assert.ok(chapter);
+  const screen = document.importNode(chapter, true);
+  for (const theme of ["dark", "light"] as const) {
+    showPlots(screen, theme);
+    const name = theme === "dark" ? "night" : "day";
+    assert.equal(screen.querySelector("img")?.getAttribute("src"), `${SITE}/${name}.webp`);
+    assert.equal(screen.querySelector("a[download]")?.getAttribute("href"), `${SITE}/${name}.png`);
+    assert.equal(screen.querySelector("figcaption a")?.getAttribute("href"), `${SITE}/data/`);
+  }
+  const { images } = collectBookAssets(book, document.body);
+  assert.deepEqual(images.sort(), ["day.png", "day.webp", "night.png", "night.webp"].map((file) => `${SITE}/${file}`));
+});
+
 test("a plot keeps its usual picture when the second drawing is on another site", async (t) => {
   const content = await chapterWith(
     t,

@@ -1001,6 +1001,16 @@ It needs Node.js 22.18 or newer and `parse5`, which can be in the `node_modules`
 | `plot` | Scientific charts on white paper with colored data series (Matplotlib, ggplot2, gnuplot, etc.) | Automatically injects the `#plot-ink` SVG filter (`assets/figures/plot-ink.svg`) on pages containing `class="plot"` — inverts neutral paper, axes, and gridlines while preserving chromatic data colors |
 | `drawing` | Monochrome sketches, handwriting, or black-and-white line art | Applies `filter: invert(92%) hue-rotate(180deg)` in dark mode |
 
+For a plot with two drawings, add `data-plot-pair` and the classes `plot no-invert` to the figure.
+Wrap its `picture` in a link with `data-light` and `data-dark` pointing to the full drawings on your site.
+In the caption, a download link inside `.figure-links` can use the same attributes for a pair of PNGs.
+When you change the page color in the reader, the drawing, the enlarged view and the download change together.
+**Keep offline** saves both sets of files. Printing uses the light drawing.
+
+The EPUB includes the dark drawing when the exporter can pack it.
+For WebP drawings, put a PNG of the same name beside each one.
+Reading apps that ignore the color preference in a `picture` show its light fallback.
+
 Example using Hugo's built-in `figure` shortcode:
 
 ```markdown
