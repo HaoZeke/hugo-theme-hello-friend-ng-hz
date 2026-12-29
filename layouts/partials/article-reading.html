@@ -1,0 +1,81 @@
+{{- /*
+  Article reading-comfort toolbar and standalone Read Aloud controls for single posts and pages.
+  Active when partial "article-reading-active.html" returns true.
+*/ -}}
+{{- if partial "article-reading-active.html" . -}}
+{{- $choices := slice
+  (dict "name" "font" "title" (i18n "readerFont" | default "Font") "usual" "usual" "values" (slice
+    (slice "usual" (i18n "articleFontUsual" | default "Default"))
+    (slice "serif" (i18n "readerFontSerif" | default "Serif"))
+    (slice "sans" (i18n "readerFontSans" | default "Sans"))
+    (slice "hyperlegible" "Hyperlegible")
+    (slice "opendyslexic" "OpenDyslexic")))
+  (dict "name" "lines" "title" (i18n "readerLines" | default "Space between lines") "usual" "normal" "values" (slice
+    (slice "tight" (i18n "readerSmall" | default "Small"))
+    (slice "normal" (i18n "readerMedium" | default "Medium"))
+    (slice "loose" (i18n "readerLarge" | default "Large"))))
+  (dict "name" "measure" "title" (i18n "readerWidth" | default "Length of lines") "usual" "normal" "values" (slice
+    (slice "narrow" (i18n "readerShort" | default "Short"))
+    (slice "normal" (i18n "readerMedium" | default "Medium"))
+    (slice "wide" (i18n "readerLong" | default "Long"))))
+  (dict "name" "surface" "title" (i18n "readerPaper" | default "Colors of the pages") "usual" "usual" "values" (slice
+    (slice "usual" (i18n "readerPaperUsual" | default "Usual"))
+    (slice "paper" (i18n "articleSurfacePaper" | default "Warm paper"))
+    (slice "sepia" (i18n "readerPaperSepia" | default "Sepia"))
+    (slice "contrast" (i18n "readerPaperContrast" | default "High contrast"))))
+-}}
+<div class="article-reading" data-article-reading-root data-pagefind-ignore>
+  <div class="article-reading__bar" role="group" aria-label="{{ i18n "articleReadingBar" | default "Reading tools" }}">
+    <button type="button" class="article-reading__btn" popovertarget="article-reading-options">
+      <span class="article-reading__letters" aria-hidden="true">Aa</span>
+      <span>{{ i18n "readerOptionsTitle" | default "Reading options" }}</span>
+    </button>
+    <button type="button" class="article-reading__btn article-reading__aloud" aria-expanded="false" data-article-aloud hidden>
+      {{- partial "reader-icon.html" "aloud" }}
+      <span>{{ i18n "readerAloud" | default "Read aloud" }}</span>
+    </button>
+  </div>
+
+  <div class="article-reading__voice" role="group" aria-label="{{ i18n "readerAloud" | default "Read aloud" }}" data-article-voice hidden>
+    <button type="button" class="article-reading__tool" aria-label="{{ i18n "readerPreviousSentence" | default "Previous sentence" }}" data-article-sentence-back>
+      {{- partial "reader-icon.html" "sentence-back" }}</button>
+    <button type="button" class="article-reading__tool article-reading__play" aria-label="{{ i18n "readerPlay" | default "Play" }}" aria-pressed="false" data-article-play>
+      {{- partial "reader-icon.html" "play" }}{{ partial "reader-icon.html" "pause" }}</button>
+    <button type="button" class="article-reading__tool" aria-label="{{ i18n "readerNextSentence" | default "Next sentence" }}" data-article-sentence-next>
+      {{- partial "reader-icon.html" "sentence-next" }}</button>
+    <select class="article-reading__speed" name="rate" aria-label="{{ i18n "readerSpeed" | default "Speed" }}" autocomplete="off" data-reader-speed>
+      {{- range slice "0.75" "1" "1.25" "1.5" "1.75" "2" }}
+      <option value="{{ . }}"{{ if eq . "1" }} selected{{ end }}>{{ . }} &times;</option>
+      {{- end }}
+    </select>
+    <select class="article-reading__voices" name="voice" aria-label="{{ i18n "readerVoice" | default "Voice" }}" autocomplete="off" data-reader-voices hidden>
+      <option value="">{{ i18n "readerUsualVoice" | default "Usual voice" }}</option>
+    </select>
+    <button type="button" class="article-reading__close" aria-label="{{ i18n "readerStop" | default "Stop reading aloud" }}" data-article-stop>&times;</button>
+    <p class="article-reading__said" role="status" aria-live="polite" aria-atomic="true" data-article-said></p>
+  </div>
+
+  <div class="article-reading__sheet" id="article-reading-options" role="dialog" aria-label="{{ i18n "readerOptionsTitle" | default "Reading options" }}" tabindex="-1" popover>
+    <form autocomplete="off" data-article-reading-form>
+      <div class="article-reading__size">
+        <label for="article-reading-size">{{ i18n "readerSize" | default "Size of the text" }}</label>
+        <output for="article-reading-size" aria-live="off">100 %</output>
+        <input id="article-reading-size" type="range" name="size" min="80" max="160" step="10" value="100">
+      </div>
+      {{- range $choices }}
+      {{- $choice := . }}
+      <fieldset class="article-reading__choice{{ if gt (len .values) 3 }} article-reading__choice--rows{{ end }}">
+        <legend>{{ .title }}</legend>
+        {{- range .values }}
+        {{- $value := index . 0 }}
+        <label><input type="radio" name="{{ $choice.name }}" value="{{ $value }}"{{ if eq $value $choice.usual }} checked{{ end }}><span>{{ index . 1 }}</span></label>
+        {{- end }}
+      </fieldset>
+      {{- end }}
+      <button type="reset" class="article-reading__reset">{{ i18n "readerReset" | default "Back to the usual look" }}</button>
+    </form>
+  </div>
+
+  <span class="screen-reader-text" role="status" aria-live="polite" aria-atomic="true" data-article-status></span>
+</div>
+{{- end -}}

@@ -2218,3 +2218,87 @@ other = "Quote with citation copied to clipboard"
 
 [selectionCouldNotCopy]
 other = "Could not copy selection"
+
+[downloadCode]
+other = "Download"
+
+[downloadCodeLabel]
+other = "Download {name}"
+
+[codeDownloaded]
+other = "Downloaded {name}"
+
+[codeLineLinkLabel]
+other = "Link to line {line}"
+
+[codeLineLinkCopied]
+other = "Link to line {line} copied"
+
+[codeLineRangeCopied]
+other = "Link to lines {start}-{end} copied"
+
+[exportPage]
+other = "Export"
+
+[exportPdf]
+other = "Download PDF"
+
+[articleReadingBar]
+other = "Reading tools"
+
+[articleFontUsual]
+other = "Default"
+
+[articleSurfacePaper]
+other = "Warm paper"
+
+[articleReadingReset]
+other = "Reading options reset to default."
+
+[articleAloudEnd]
+other = "Finished reading this article."
+
+[articleAloudNoVoice]
+other = "This browser has no voice for reading aloud. On Linux, voices come with speech-dispatcher."
+
+[articleAloudVoiceBroken]
+other = "This voice does not work here."
+
+[readerCrossrefReference]
+other = "Reference preview"
+
+[readerCrossrefFigure]
+other = "Figure preview"
+
+[readerCrossrefTable]
+other = "Table preview"
+
+[readerCrossrefEquation]
+other = "Equation preview"
+
+[readerCrossrefJump]
+other = "Jump to target"
+
+[readerCrossrefJumpLabel]
+other = "Jump to {label}"
+
+[readerExportNotesMore]
+other = "More export formats"
+
+[readerExportObsidian]
+other = "For Obsidian (.md)"
+
+[readerExportReadwise]
+other = "For Readwise (.csv)"
+
+[readerExportW3c]
+other = "W3C Annotations (.jsonld)"
+
+[readerExportedObsidian]
+other = "Notes downloaded for Obsidian"
+
+[readerExportedReadwise]
+other = "Notes downloaded as Readwise CSV"
+
+[readerExportedW3c]
+other = "Notes downloaded as Web Annotations"

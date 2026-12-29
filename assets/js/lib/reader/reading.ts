@@ -94,6 +94,13 @@ export function readBook(
       onMove,
       onTurn: turn,
       onCenterTap: () => immersion?.toggle(),
+      onJump: (chapter, id) => {
+        marking.showLinked(undefined);
+        panels.uncover();
+        jump(chapter, { id }, id);
+        const { article } = stage.chapter();
+        if (!isTouch) focusOn(elementIn(article, id) ?? article.querySelector("h1") ?? box);
+      },
       onGo: (end) =>
         travel(() => {
           const wasJumping = isJumping;
@@ -450,6 +457,7 @@ export function readBook(
   }
 
   function followLink(event: MouseEvent): void {
+    if (event.defaultPrevented) return;
     const link = isPlainClick(event) && (event.target as Element).closest<HTMLAnchorElement>("a[href]");
     const address = link ? readAddress(link.href) : null;
     const chapter = address?.book === name ? chapterCalled(address.chapter) : -1;

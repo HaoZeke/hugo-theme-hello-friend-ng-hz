@@ -105,6 +105,11 @@
   {{- end }}
 <script{{ if site.Params.readerSync }} data-reader-sync{{ end }} src="{{ $readerInit.RelPermalink }}" integrity="{{ $readerInit.Data.Integrity }}"></script>
 {{- end }}
+{{- if partial "article-reading-active.html" . }}
+  {{- $articleReadingCSS := resources.Get "scss/article-reading.scss" | css.Sass (merge $options (dict "targetPath" "article-reading.css")) | css.PostCSS (dict "use" "autoprefixer" "noMap" true) | resources.Minify | resources.Fingerprint }}
+<link rel="stylesheet" href="{{ $articleReadingCSS.RelPermalink }}" integrity="{{ $articleReadingCSS.Data.Integrity }}">
+  {{- range resources.Match "fonts/{hyperlegible,opendyslexic}/*" }}{{ .Publish }}{{ end }}
+{{- end }}
 
 {{- $sriPattern := `^(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==)(?:\s+(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==))*$` -}}
 {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}

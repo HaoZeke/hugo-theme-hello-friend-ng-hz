@@ -23,6 +23,7 @@
                 {{- if not (.HasShortcode "packages-catalog") }}{{- partial "pdf-export.html" . -}}{{ end }}
             </div>
             {{- if in (partial "content-sections.html" .) .Section }}{{ partial "article-byline.html" . }}{{ end }}
+            {{- partial "article-reading.html" . -}}
             {{- partial "series-position.html" . -}}
             {{- partial "indieweb-context.html" . -}}
             {{- partial "post-freshness.html" . -}}

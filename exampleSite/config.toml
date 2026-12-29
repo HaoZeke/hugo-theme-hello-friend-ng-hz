@@ -222,6 +222,10 @@ enableMissingTranslationPlaceholders = false
   # ookcite-work cards, and ookcite-reading-list shelves at build time.
   fetchRemoteBib = false
 
+# Optional: Per-article reading-comfort toolbar (font, size, line spacing, measure, paper surfaces) and standalone Read Aloud
+[params.articleReading]
+  enabled = true
+
 # Optional: Accessible post sharing buttons ([params.sharing])
 [params.sharing]
   enabled = true

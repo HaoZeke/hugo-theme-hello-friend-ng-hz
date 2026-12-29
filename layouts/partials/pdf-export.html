@@ -1,10 +1,14 @@
 {{- /*
-  Optional per-page Light/Dark PDF download control ([params] postPdf = true).
+  Optional per-page export controls: Light/Dark PDF ([params] postPdf = true), per-page Markdown
+  ([params] markdownCopy = true), and optional single-post EPUB (static/epub/<slug>.epub,
+  data/pdf_links.<slug>.epub, or validated frontmatter `epub` URL).
   Scratch overrides (optional):
     pdfExportStyle  "title" | "catalog"
     pdfExportSlug   override asset basename (default: packages | page file base name)
     pdfExportLabel  download label
 */ -}}
+{{- $style := .Scratch.Get "pdfExportStyle" | default "title" -}}
+{{- $isCatalog := eq $style "catalog" -}}
 {{- $enabled := partial "integration-enabled.html" site.Params.postPdf -}}
 {{- $pagePdf := true -}}
 {{- if isset .Params "pdf" -}}
@@ -12,32 +16,77 @@
   {{- $v := index .Params "pdf" -}}
   {{- $pagePdf = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
 {{- end -}}
-{{- if and $enabled $pagePdf -}}
-  {{- $style := .Scratch.Get "pdfExportStyle" | default "title" -}}
-  {{- $slug := .Scratch.Get "pdfExportSlug" | default "" -}}
-  {{- if not $slug -}}
-    {{- if eq $style "catalog" -}}
-      {{- $slug = "packages" -}}
-    {{- else if .File -}}
-      {{- $slug = .File.ContentBaseName -}}
-    {{- end -}}
+{{- $slug := .Scratch.Get "pdfExportSlug" | default "" -}}
+{{- if not $slug -}}
+  {{- if $isCatalog -}}
+    {{- $slug = "packages" -}}
+  {{- else if .File -}}
+    {{- $slug = .File.ContentBaseName -}}
   {{- end -}}
-  {{- $slug = strings.TrimSpace (printf "%v" $slug) -}}
-  {{- $label := .Scratch.Get "pdfExportLabel" | default (cond (eq $style "catalog") "Catalog PDF" "Download PDF") -}}
-  {{- if and $slug (findRE `^[A-Za-z0-9][A-Za-z0-9._-]*$` $slug) -}}
-    {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
+{{- end -}}
+{{- $slug = strings.TrimSpace (printf "%v" $slug) -}}
+{{- $validSlug := and $slug (findRE `^[A-Za-z0-9][A-Za-z0-9._-]*$` $slug) -}}
+{{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
+
+{{- $hasLight := false -}}
+{{- $hasDark := false -}}
+{{- $lightHref := "" -}}
+{{- $darkHref := "" -}}
+{{- $lightExternal := false -}}
+{{- $darkExternal := false -}}
+
+{{- $hasEpub := false -}}
+{{- $epubHref := "" -}}
+{{- $epubExternal := false -}}
+
+{{- if $validSlug -}}
+  {{- if and $enabled $pagePdf -}}
     {{- $lightFile := printf "static/pdf/%s-light.pdf" $slug -}}
     {{- $darkFile := printf "static/pdf/%s-dark.pdf" $slug -}}
-    {{- $hasLight := fileExists $lightFile -}}
-    {{- $hasDark := fileExists $darkFile -}}
-    {{- $lightHref := printf "pdf/%s-light.pdf" $slug | relURL -}}
-    {{- $darkHref := printf "pdf/%s-dark.pdf" $slug | relURL -}}
-    {{- $lightExternal := false -}}
-    {{- $darkExternal := false -}}
-    {{- with index (partial "site-data.html" .) "pdf_links" -}}
-      {{- if reflect.IsMap . -}}
-        {{- with index . $slug -}}
-          {{- if reflect.IsMap . -}}
+    {{- $hasLight = fileExists $lightFile -}}
+    {{- $hasDark = fileExists $darkFile -}}
+    {{- $lightHref = printf "pdf/%s-light.pdf" $slug | relURL -}}
+    {{- $darkHref = printf "pdf/%s-dark.pdf" $slug | relURL -}}
+  {{- end -}}
+
+  {{- if not $isCatalog -}}
+    {{- $epubFile := printf "static/epub/%s.epub" $slug -}}
+    {{- if fileExists $epubFile -}}
+      {{- $hasEpub = true -}}
+      {{- $epubHref = printf "epub/%s.epub" $slug | relURL -}}
+    {{- end -}}
+    {{- with .Params.epub -}}
+      {{- if and (not (reflect.IsMap .)) (not (reflect.IsSlice .)) -}}
+        {{- $c := strings.TrimSpace (printf "%v" .) -}}
+        {{- if and $c (not (findRE $badURLChars $c 1)) -}}
+          {{- if hasPrefix $c "https://" -}}
+            {{- with try (urls.Parse $c) -}}
+              {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+                {{- $epubHref = $c -}}
+                {{- $epubExternal = true -}}
+                {{- $hasEpub = true -}}
+              {{- end -}}
+            {{- end -}}
+          {{- else if and (hasPrefix $c "/") (not (hasPrefix $c "//")) (not (in $c ":")) (not (in $c `\`)) (not (in $c "..")) -}}
+            {{- $trimmed := strings.TrimPrefix "/" $c -}}
+            {{- with try (urls.Parse $trimmed) -}}
+              {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) -}}
+                {{- $epubHref = $trimmed | relURL -}}
+                {{- $epubExternal = false -}}
+                {{- $hasEpub = true -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- with index (partial "site-data.html" .) "pdf_links" -}}
+    {{- if reflect.IsMap . -}}
+      {{- with index . $slug -}}
+        {{- if reflect.IsMap . -}}
+          {{- if and $enabled $pagePdf -}}
             {{- with index . "light" }}
               {{- $c := strings.TrimSpace (printf "%v" .) -}}
               {{- if and $c (not (findRE $badURLChars $c 1)) -}}
@@ -83,12 +132,47 @@
               {{- end -}}
             {{- end -}}
           {{- end -}}
+          {{- if and (not $isCatalog) (not $hasEpub) -}}
+            {{- with index . "epub" }}
+              {{- $c := strings.TrimSpace (printf "%v" .) -}}
+              {{- if and $c (not (findRE $badURLChars $c 1)) -}}
+                {{- if hasPrefix $c "https://" -}}
+                  {{- with try (urls.Parse $c) -}}
+                    {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) -}}
+                      {{- $epubHref = $c -}}
+                      {{- $epubExternal = true -}}
+                      {{- $hasEpub = true -}}
+                    {{- end -}}
+                  {{- end -}}
+                {{- else if and (hasPrefix $c "/") (not (hasPrefix $c "//")) (not (in $c ":")) (not (in $c `\`)) (not (in $c "..")) -}}
+                  {{- $trimmed := strings.TrimPrefix "/" $c -}}
+                  {{- with try (urls.Parse $trimmed) -}}
+                    {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) -}}
+                      {{- $epubHref = $trimmed | relURL -}}
+                      {{- $hasEpub = true -}}
+                    {{- end -}}
+                  {{- end -}}
+                {{- end -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
         {{- end -}}
       {{- end -}}
     {{- end -}}
-    {{- if or $hasLight $hasDark -}}
-      {{- $title := cond (eq $style "catalog") $label (.Title | markdownify | plainify) -}}
-<div role="group" aria-label="{{ $label }}" class="pdf-export pdf-export--{{ $style }}" data-pdf-slug="{{ $slug }}" data-pagefind-ignore>
+  {{- end -}}
+{{- end -}}
+
+{{- $mdHref := "" -}}
+{{- if not $isCatalog -}}
+  {{- $mdHref = partial "markdown-copy.html" . -}}
+{{- end -}}
+{{- $hasPdf := or $hasLight $hasDark -}}
+{{- $hasMd := ne $mdHref "" -}}
+{{- if or $hasPdf $hasMd $hasEpub -}}
+  {{- $defaultLabel := cond $isCatalog "Catalog PDF" (cond (or $hasMd $hasEpub) (i18n "exportPage" | default "Export") (i18n "exportPdf" | default "Download PDF")) -}}
+  {{- $label := .Scratch.Get "pdfExportLabel" | default $defaultLabel -}}
+  {{- $title := cond $isCatalog $label (.Title | markdownify | plainify) -}}
+<div role="group" aria-label="{{ $label }}" class="pdf-export pdf-export--{{ $style }}"{{ if and $hasPdf $validSlug }} data-pdf-slug="{{ $slug }}"{{ end }} data-pagefind-ignore>
   <span class="pdf-export__label">
     <svg class="pdf-export__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
@@ -102,17 +186,21 @@
     {{- if $hasLight }}
     <a href="{{ $lightHref }}"{{ if not $lightExternal }} download{{ else }} target="_blank" rel="noopener noreferrer"{{ end }} aria-label="Light PDF, {{ $title }}">
       <span class="pdf-export__dot pdf-export__dot--light" aria-hidden="true"></span>
-      Light
+      {{ if or $hasMd $hasEpub }}Light PDF{{ else }}Light{{ end }}
     </a>
     {{- end }}
     {{- if $hasDark }}
     <a href="{{ $darkHref }}"{{ if not $darkExternal }} download{{ else }} target="_blank" rel="noopener noreferrer"{{ end }} aria-label="Dark PDF, {{ $title }}">
       <span class="pdf-export__dot pdf-export__dot--dark" aria-hidden="true"></span>
-      Dark
+      {{ if or $hasMd $hasEpub }}Dark PDF{{ else }}Dark{{ end }}
     </a>
+    {{- end }}
+    {{- if $hasMd }}
+    <a href="{{ $mdHref }}" type="text/markdown" rel="alternate" aria-label="Markdown, {{ $title }}">Markdown</a>
+    {{- end }}
+    {{- if $hasEpub }}
+    <a href="{{ $epubHref }}" type="application/epub+zip"{{ if not $epubExternal }} download{{ else }} target="_blank" rel="noopener noreferrer"{{ end }} aria-label="EPUB, {{ $title }}">EPUB</a>
     {{- end }}
   </span>
 </div>
-    {{- end -}}
-  {{- end -}}
 {{- end -}}

@@ -2217,3 +2217,87 @@ other = "संदर्भ सहित उद्धरण क्लिपब�
 
 [selectionCouldNotCopy]
 other = "चयन कॉपी नहीं हो सका"
+
+[downloadCode]
+other = "डाउनलोड करें"
+
+[downloadCodeLabel]
+other = "{name} डाउनलोड करें"
+
+[codeDownloaded]
+other = "{name} डाउनलोड हुआ"
+
+[codeLineLinkLabel]
+other = "पंक्ति {line} का लिंक"
+
+[codeLineLinkCopied]
+other = "पंक्ति {line} का लिंक कॉपी किया गया"
+
+[codeLineRangeCopied]
+other = "पंक्तियों {start}-{end} का लिंक कॉपी किया गया"
+
+[exportPage]
+other = "निर्यात"
+
+[exportPdf]
+other = "PDF डाउनलोड करें"
+
+[articleReadingBar]
+other = "पठन उपकरण"
+
+[articleFontUsual]
+other = "मानक"
+
+[articleSurfacePaper]
+other = "गर्म कागज़"
+
+[articleReadingReset]
+other = "पठन विकल्प मानक पर लौटाए गए।"
+
+[articleAloudEnd]
+other = "यह लेख पढ़ना पूरा हुआ।"
+
+[articleAloudNoVoice]
+other = "इस ब्राउज़र में पढ़कर सुनाने के लिए कोई आवाज़ नहीं है। Linux पर आवाज़ें speech-dispatcher के साथ आती हैं।"
+
+[articleAloudVoiceBroken]
+other = "यह आवाज़ यहाँ काम नहीं करती।"
+
+[readerCrossrefReference]
+other = "संदर्भ पूर्वावलोकन"
+
+[readerCrossrefFigure]
+other = "चित्र पूर्वावलोकन"
+
+[readerCrossrefTable]
+other = "तालिका पूर्वावलोकन"
+
+[readerCrossrefEquation]
+other = "समीकरण पूर्वावलोकन"
+
+[readerCrossrefJump]
+other = "लक्ष्य पर जाएँ"
+
+[readerCrossrefJumpLabel]
+other = "{label} पर जाएँ"
+
+[readerExportNotesMore]
+other = "अन्य निर्यात प्रारूप"
+
+[readerExportObsidian]
+other = "Obsidian के लिए (.md)"
+
+[readerExportReadwise]
+other = "Readwise के लिए (.csv)"
+
+[readerExportW3c]
+other = "W3C एनोटेशन (.jsonld)"
+
+[readerExportedObsidian]
+other = "Obsidian के लिए नोट्स डाउनलोड हुए"
+
+[readerExportedReadwise]
+other = "Readwise CSV के रूप में नोट्स डाउनलोड हुए"
+
+[readerExportedW3c]
+other = "वेब एनोटेशन के रूप में नोट्स डाउनलोड हुए"

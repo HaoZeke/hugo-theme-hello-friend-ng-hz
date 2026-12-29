@@ -9,6 +9,7 @@ import { t } from "../i18n.ts";
 import { imageViewer } from "../image-viewer.ts";
 import { writeAddress } from "./address.ts";
 import type { Book } from "./book.ts";
+import { mountCrossRefs } from "./crossref.ts";
 import { type Flow, type Frame, pagedFlow, scrollingFlow, type Target } from "./flow.ts";
 import { type Typeset, typesetter } from "./math.ts";
 import { mountPlotDownloads, preparePlotPrinting, showPlots } from "./plots.ts";
@@ -53,6 +54,8 @@ export interface StageEvents {
   onGo(end: "start" | "end"): void;
   /** The reader tapped the center of a paged chapter with a finger. */
   onCenterTap?: () => void;
+  /** The reader chose to jump from an inline cross-reference preview to its target in the book. */
+  onJump?: (chapter: number, id: string) => void;
 }
 
 /** Takes the margin away below the last line of a chapter. It could be all that stands on a last page. */
@@ -67,7 +70,7 @@ export function mountStage(
   frame: HTMLElement,
   parts: StageParts,
   { book, name }: { book: Book; name: string },
-  { onOpen, onMove, onTurn, onGo, onCenterTap }: StageEvents,
+  { onOpen, onMove, onTurn, onGo, onCenterTap, onJump }: StageEvents,
   sharedTypeset?: Typeset,
 ): Stage {
   const { text: box } = parts;
@@ -101,6 +104,20 @@ export function mountStage(
     trimEnd(article);
     box.replaceChildren(article);
     mountFootnotes(article, box, signal);
+    mountCrossRefs(
+      article,
+      box,
+      {
+        book,
+        name,
+        chapter: index,
+        onJump: (targetChapter, id) => {
+          if (onJump) onJump(targetChapter, id);
+          else show(targetChapter, { id });
+        },
+      },
+      signal,
+    );
     mountCopyButtons(article, box, signal, { deferWrapSync: true, observe: parts.view });
     mountPlotDownloads(article, signal);
     mountImages(article, openViewer);
@@ -137,15 +154,17 @@ export function mountStage(
     document.querySelector<HTMLDialogElement>("#article-lightbox[open]")?.close();
   };
 
+  const show = (index: number, goal: Goal): void => {
+    closeAll();
+    if (open?.index === index) return flow.goTo(targetOf(open, goal));
+    open = build(index);
+    onOpen(open);
+    flow.open(open.text, targetOf(open, goal));
+    open.article.dispatchEvent(new window.Event("reader:chapter", { bubbles: true }));
+  };
+
   return {
-    show(index, goal) {
-      closeAll();
-      if (open?.index === index) return flow.goTo(targetOf(open, goal));
-      open = build(index);
-      onOpen(open);
-      flow.open(open.text, targetOf(open, goal));
-      open.article.dispatchEvent(new window.Event("reader:chapter", { bubbles: true }));
-    },
+    show,
     turn(by) {
       closeAll();
       return flow.turn(by);
