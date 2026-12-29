@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
 import { crc32 } from "node:zlib";
 import { type Book, loadBook } from "../assets/js/lib/reader/book.ts";
-import { showPlots } from "../assets/js/lib/reader/plots.ts";
+import { preparePlotPrinting, showPlots } from "../assets/js/lib/reader/plots.ts";
 import { collectBookAssets } from "../assets/js/lib/reader/shelf-offline.ts";
 import { type Bytes, canUnzip, filesInZip, textInZip, zipWith } from "../assets/js/lib/zip.ts";
 import { bookFiles, SIZE_FOLLOWS, type TestChapter, zip } from "./test-support/epub.ts";
@@ -261,6 +261,27 @@ test("the plot, its link and the offline shelf use both drawings of a chapter", 
   assert.equal(chapter.querySelector("figure img")?.getAttribute("src"), `${SITE}/day.webp`);
   const { images } = collectBookAssets(book, document.body);
   assert.deepEqual(images.sort(), [`${SITE}/day.webp`, `${SITE}/night.webp`]);
+});
+
+test("a print source keeps light paper independent of the screen, including in an old book", async (t) => {
+  const image = '<img src="images/day.png" data-src="/day.png" alt="Heat" />';
+  const body = [image, `<picture>${image}</picture>`]
+    .map((tag) => `<figure data-plot-pair=""><a data-light="/day.png" data-dark="/night.png">${tag}</a></figure>`)
+    .join("");
+  const chapter = await chapterWith(t, body);
+  const article = document.importNode(chapter, true);
+  showPlots(article, "dark");
+  preparePlotPrinting(article);
+  preparePlotPrinting(article);
+  assert.equal(article.querySelectorAll("picture").length, 2);
+  assert.equal(article.querySelectorAll("source").length, 2);
+  for (const source of article.querySelectorAll('picture > source[media="print"]')) {
+    assert.equal(source.getAttribute("srcset"), `${SITE}/day.png`);
+    assert.equal(source.nextElementSibling?.getAttribute("src"), `${SITE}/night.png`);
+  }
+  showPlots(article, "light");
+  assert.equal(article.querySelectorAll(`picture > source[media="print"][srcset="${SITE}/day.png"]`).length, 2);
+  assert.equal(article.querySelectorAll(`img[src="${SITE}/day.png"]`).length, 2);
 });
 
 test("the PNG download follows the drawing and the link to its data stays put", async (t) => {

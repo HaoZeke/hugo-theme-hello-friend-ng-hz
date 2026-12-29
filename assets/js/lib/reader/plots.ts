@@ -25,3 +25,23 @@ export function showPlots(root: ParentNode, theme: ColorTheme): void {
     plot.link.setAttribute("href", plot[theme]);
   }
 }
+
+/** A printed chapter uses light paper whatever the reader chooses for the screen. */
+export function preparePlotPrinting(article: Element): void {
+  const doc = article.ownerDocument;
+  for (const { image, light } of plotsIn(article)) {
+    if (!image) continue;
+    let picture = image.closest("picture");
+    if (!picture) {
+      // A book that carries only the fallback image can still name both drawings on the site.
+      picture = doc.createElement("picture");
+      image.replaceWith(picture);
+      picture.append(image);
+    }
+    if (picture.querySelector('source[media="print"]')) continue;
+    const paper = doc.createElement("source");
+    paper.media = "print";
+    paper.srcset = light;
+    picture.prepend(paper);
+  }
+}
