@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.46.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/43132f36811074c6692ca6edc5a563cca56e372f..v4.46.0) - 2026-12-29
+#### Features
+- (**css**) bundle article-reading and opt-in local customCSS into one stylesheet - ([5ee0fef](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/5ee0fef9b045bcacd69a807087bac99de1ddd8cb)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**article-reading**) place reader typography overrides outside cascade layers - ([630dab3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/630dab379b33f5eea84257f9c51f3fd2ab161976)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.45.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/633a2ea2cfe4981fc903d7d798fff917e3d5ea93..v4.45.1) - 2026-12-29
 #### Bug Fixes
 - (**epub**) satisfy WCAG AA contrast, OPF xml:lang, endnote semantics, and non-empty table headers - ([81630ec](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/81630ecd453d9745e50661c890b604609bfe3727)) - [@HaoZeke](https://github.com/HaoZeke)
