@@ -1066,6 +1066,12 @@ other = "R has failed: {message}."
 [codeBlockNextRunRestartsR]
 other = "{reason} The next run starts R again."
 
+[codeBlockPythonFailed]
+other = "Python has failed: {message}."
+
+[codeBlockNextRunRestartsPython]
+other = "{reason} The next run starts Python again."
+
 [codeBlockRanAbove]
 one   = "Ran the block above first."
 other = "Ran the {count} blocks above first."
@@ -1090,6 +1096,12 @@ other = "Loading R"
 
 [codeBlockStartingR]
 other = "Starting R"
+
+[codeBlockLoadingPython]
+other = "Loading Python"
+
+[codeBlockStartingPython]
+other = "Starting Python"
 
 [codeBlockLoadingProgress]
 other = "Loading {what}: {loaded} of {size} MB"
@@ -1954,6 +1966,48 @@ other = "After 180 days of inactivity the server copy expires. You keep the note
 
 [readerSyncFile]
 other = "A file saves your place, marks, notes and cards with their review dates. Open it in the same book on another device."
+
+[readerSyncRecoverLabel]
+other = "24-word recovery phrase"
+
+[readerSyncRecover]
+other = "Restore from recovery phrase"
+
+[readerSyncDevices]
+other = "Paired devices"
+
+[readerSyncRevoke]
+other = "Revoke"
+
+[readerSyncRevoked]
+other = "Device revoked and sync key rotated."
+
+[readerSyncShowRecovery]
+other = "Show recovery phrase"
+
+[readerSyncRecoveryPhrase]
+other = "Recovery phrase"
+
+[readerSyncApproveOffer]
+other = "Pairing request from another device"
+
+[readerSyncApproveStart]
+other = "Verify device"
+
+[readerSyncSasCompare]
+other = "Check that the other device shows these six digits:"
+
+[readerSyncSasEnter]
+other = "Enter the six digits shown on the other device"
+
+[readerSyncSasConfirm]
+other = "Confirm digits"
+
+[readerSyncSasOk]
+other = "Device approved and paired."
+
+[readerSyncSasBad]
+other = "The six digits did not match. Try again."
 
 [readerColumns]
 other = "Pages side by side"

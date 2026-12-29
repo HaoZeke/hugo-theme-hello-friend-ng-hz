@@ -1065,6 +1065,12 @@ other = "R a échoué : {message}."
 [codeBlockNextRunRestartsR]
 other = "{reason} La prochaine exécution redémarrera R."
 
+[codeBlockPythonFailed]
+other = "Python a échoué : {message}."
+
+[codeBlockNextRunRestartsPython]
+other = "{reason} La prochaine exécution redémarrera Python."
+
 [codeBlockRanAbove]
 one   = "Le bloc précédent a d'abord été exécuté."
 other = "Les {count} blocs précédents ont d'abord été exécutés."
@@ -1089,6 +1095,12 @@ other = "Chargement de R"
 
 [codeBlockStartingR]
 other = "Démarrage de R"
+
+[codeBlockLoadingPython]
+other = "Chargement de Python"
+
+[codeBlockStartingPython]
+other = "Démarrage de Python"
 
 [codeBlockLoadingProgress]
 other = "Chargement de {what} : {loaded} sur {size} Mo"
@@ -1953,6 +1965,48 @@ other = "La copie sur le serveur expire après 180 jours sans activité. Vos not
 
 [readerSyncFile]
 other = "Le fichier conserve la position, les marques, les notes et les cartes avec les dates de révision. Ouvrez-le dans le même livre sur un autre appareil."
+
+[readerSyncRecoverLabel]
+other = "Phrase de récupération de 24 mots"
+
+[readerSyncRecover]
+other = "Restaurer avec la phrase de récupération"
+
+[readerSyncDevices]
+other = "Appareils associés"
+
+[readerSyncRevoke]
+other = "Révoquer"
+
+[readerSyncRevoked]
+other = "Appareil révoqué et clé de synchronisation renouvelée."
+
+[readerSyncShowRecovery]
+other = "Afficher la phrase de récupération"
+
+[readerSyncRecoveryPhrase]
+other = "Phrase de récupération"
+
+[readerSyncApproveOffer]
+other = "Demande d'association d'un autre appareil"
+
+[readerSyncApproveStart]
+other = "Vérifier l'appareil"
+
+[readerSyncSasCompare]
+other = "Vérifiez que l'autre appareil affiche ces six chiffres :"
+
+[readerSyncSasEnter]
+other = "Saisissez les six chiffres affichés sur l'autre appareil"
+
+[readerSyncSasConfirm]
+other = "Confirmer les chiffres"
+
+[readerSyncSasOk]
+other = "Appareil approuvé et associé."
+
+[readerSyncSasBad]
+other = "Les six chiffres ne correspondent pas. Réessayez."
 
 [readerColumns]
 other = "Pages côte à côte"

@@ -11,3 +11,11 @@
   Cache-Control: public, max-age=31536000, immutable
 /webr/packages/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Python (Pyodide) runs in its own same-origin worker with an isolated policy.
+/pyodide/py/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; connect-src 'self'
+  Cache-Control: public, max-age=31536000, immutable
+/pyodide/packages/*
+  Cache-Control: public, max-age=31536000, immutable
