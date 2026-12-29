@@ -2672,6 +2672,13 @@ $highlight-colors: (
         :is(h1, figure:not([data-whole="no"])) {
           break-inside: avoid;
         }
+
+        // WebKit lays out long chapters faster when the spacer and the picture share
+        // a flex column. A caption stays in normal flow so it can run onto a second page.
+        figure:has(> a:only-child img) {
+          display: flex;
+          flex-direction: column;
+        }
       }
 
       // Most chapters begin with a quote. With this margin, a title of two lines still has it on the same page.
