@@ -10,7 +10,7 @@
   &:not([open]) > :not(summary),
   [hidden] { display: none; }
 
-  :is(button, summary, input) { scroll-margin-block: 0.65rem; }
+  :is(button, summary, input, textarea) { scroll-margin-block: 0.65rem; }
 
   summary {
     min-block-size: max(44px, var(--touch-target));
@@ -26,13 +26,58 @@
     display: block;
     margin-block: 1rem 0.35rem;
   }
+  &__section {
+    margin-block: 1rem;
+    padding-block-start: 0.75rem;
+    border-block-start: 1px solid var(--border-control);
+  }
+  &__subheading {
+    margin: 0 0 0.5rem;
+    font-weight: 600;
+  }
   &__row {
     display: flex;
     flex-wrap: wrap;
     gap: 0.6rem;
     margin-block-end: 1rem;
   }
-  button, input {
+  &__devices {
+    list-style: none;
+    margin: 0 0 0.75rem;
+    padding: 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+  &__device {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.4rem 0.65rem;
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+  }
+  &__device-name {
+    font-weight: 500;
+  }
+  &__revoke {
+    flex: 0 0 auto;
+  }
+  &__sas-digits {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    font-family: var(--font-mono);
+    font-size: 1.15em;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    font-variant-numeric: tabular-nums;
+  }
+  button, input, textarea {
     min-inline-size: 0;
     max-inline-size: 100%;
     min-block-size: max(44px, var(--touch-target));
@@ -44,11 +89,15 @@
     font: inherit;
     line-height: 1.35;
   }
-  input {
+  input, textarea {
     box-sizing: border-box;
     inline-size: 100%;
     flex: 1 1 16rem;
     background: var(--bg);
+  }
+  textarea {
+    margin-block-end: 0.65rem;
+    resize: vertical;
   }
   button {
     font-weight: 600;
@@ -56,7 +105,7 @@
     white-space: normal;
   }
   button:disabled { cursor: wait; }
-  :is(button, summary, input):focus-visible {
+  :is(button, summary, input, textarea):focus-visible {
     outline: 2px solid currentColor;
     outline-offset: 2px;
   }

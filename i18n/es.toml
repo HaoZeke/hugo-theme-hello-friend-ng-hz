@@ -1966,6 +1966,48 @@ other = "La copia del servidor caduca tras 180 días sin actividad. Tus notas qu
 [readerSyncFile]
 other = "El archivo guarda tu posición, marcas, notas y tarjetas con sus fechas de repaso. Ábrelo en el mismo libro en otro dispositivo."
 
+[readerSyncRecoverLabel]
+other = "Frase de recuperación de 24 palabras"
+
+[readerSyncRecover]
+other = "Restaurar con la frase de recuperación"
+
+[readerSyncDevices]
+other = "Dispositivos vinculados"
+
+[readerSyncRevoke]
+other = "Revocar"
+
+[readerSyncRevoked]
+other = "Dispositivo revocado y clave de sincronización rotada."
+
+[readerSyncShowRecovery]
+other = "Mostrar frase de recuperación"
+
+[readerSyncRecoveryPhrase]
+other = "Frase de recuperación"
+
+[readerSyncApproveOffer]
+other = "Solicitud de vinculación de otro dispositivo"
+
+[readerSyncApproveStart]
+other = "Verificar dispositivo"
+
+[readerSyncSasCompare]
+other = "Comprueba que el otro dispositivo muestre estos seis dígitos:"
+
+[readerSyncSasEnter]
+other = "Introduce los seis dígitos que muestra el otro dispositivo"
+
+[readerSyncSasConfirm]
+other = "Confirmar dígitos"
+
+[readerSyncSasOk]
+other = "Dispositivo aprobado y vinculado."
+
+[readerSyncSasBad]
+other = "Los seis dígitos no coinciden. Inténtalo de nuevo."
+
 [readerColumns]
 other = "Páginas lado a lado"
 

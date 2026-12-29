@@ -12,13 +12,14 @@ if (new URLSearchParams(location.search).get("book")) {
 }
 
 // A pairing link carries the code only in the fragment. Remove it before the other scripts can inspect the address.
-if (document.currentScript?.hasAttribute("data-reader-sync") && /^#device=[\w-]{43}$/.test(location.hash)) {
+if (document.currentScript?.hasAttribute("data-reader-sync") && /^#device=[\w.-]{16,512}$/.test(location.hash)) {
   const code = location.hash.slice(8);
   history.replaceState(history.state, "", location.pathname + location.search);
   document.addEventListener("DOMContentLoaded", () => {
     const input = document.querySelector<HTMLInputElement>("[data-pair-input]");
     if (input && !input.disabled) {
       input.value = code;
+      input.dataset.invitation = "1";
       input.dispatchEvent(new Event("invitation"));
     }
   }, { once: true });

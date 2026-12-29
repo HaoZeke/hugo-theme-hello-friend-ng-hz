@@ -1966,6 +1966,48 @@ other = "180 दिन तक उपयोग न करने पर सर्�
 [readerSyncFile]
 other = "फ़ाइल में आपकी पढ़ने की जगह, निशान, नोट और कार्ड उनकी समीक्षा की तारीखों के साथ रखे जाते हैं. दूसरे डिवाइस पर उसी किताब में फ़ाइल खोलें."
 
+[readerSyncRecoverLabel]
+other = "24 शब्दों का रिकवरी वाक्यांश"
+
+[readerSyncRecover]
+other = "रिकवरी वाक्यांश से पुनर्स्थापित करें"
+
+[readerSyncDevices]
+other = "जुड़े हुए डिवाइस"
+
+[readerSyncRevoke]
+other = "निरस्त करें"
+
+[readerSyncRevoked]
+other = "डिवाइस निरस्त कर दिया गया और सिंक कुंजी बदल दी गई."
+
+[readerSyncShowRecovery]
+other = "रिकवरी वाक्यांश दिखाएँ"
+
+[readerSyncRecoveryPhrase]
+other = "रिकवरी वाक्यांश"
+
+[readerSyncApproveOffer]
+other = "दूसरे डिवाइस से जोड़ने का अनुरोध"
+
+[readerSyncApproveStart]
+other = "डिवाइस सत्यापित करें"
+
+[readerSyncSasCompare]
+other = "जाँचें कि दूसरे डिवाइस पर ये छह अंक दिख रहे हैं:"
+
+[readerSyncSasEnter]
+other = "दूसरे डिवाइस पर दिख रहे छह अंक दर्ज करें"
+
+[readerSyncSasConfirm]
+other = "अंकों की पुष्टि करें"
+
+[readerSyncSasOk]
+other = "डिवाइस स्वीकृत होकर जुड़ गया."
+
+[readerSyncSasBad]
+other = "छह अंक मेल नहीं खाए. फिर कोशिश करें."
+
 [readerColumns]
 other = "पृष्ठों का क्रम"
 

@@ -1967,6 +1967,48 @@ other = "After 180 days of inactivity the server copy expires. You keep the note
 [readerSyncFile]
 other = "A file saves your place, marks, notes and cards with their review dates. Open it in the same book on another device."
 
+[readerSyncRecoverLabel]
+other = "24-word recovery phrase"
+
+[readerSyncRecover]
+other = "Restore from recovery phrase"
+
+[readerSyncDevices]
+other = "Paired devices"
+
+[readerSyncRevoke]
+other = "Revoke"
+
+[readerSyncRevoked]
+other = "Device revoked and sync key rotated."
+
+[readerSyncShowRecovery]
+other = "Show recovery phrase"
+
+[readerSyncRecoveryPhrase]
+other = "Recovery phrase"
+
+[readerSyncApproveOffer]
+other = "Pairing request from another device"
+
+[readerSyncApproveStart]
+other = "Verify device"
+
+[readerSyncSasCompare]
+other = "Check that the other device shows these six digits:"
+
+[readerSyncSasEnter]
+other = "Enter the six digits shown on the other device"
+
+[readerSyncSasConfirm]
+other = "Confirm digits"
+
+[readerSyncSasOk]
+other = "Device approved and paired."
+
+[readerSyncSasBad]
+other = "The six digits did not match. Try again."
+
 [readerColumns]
 other = "Pages side by side"
 

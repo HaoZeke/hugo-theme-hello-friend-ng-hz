@@ -1966,6 +1966,48 @@ other = "La copia sul server scade dopo 180 giorni di inattività. Le note riman
 [readerSyncFile]
 other = "Il file conserva la posizione, i segni, le note e le schede con le date di ripasso. Aprilo nello stesso libro su un altro dispositivo."
 
+[readerSyncRecoverLabel]
+other = "Frase di recupero di 24 parole"
+
+[readerSyncRecover]
+other = "Ripristina dalla frase di recupero"
+
+[readerSyncDevices]
+other = "Dispositivi associati"
+
+[readerSyncRevoke]
+other = "Revoca"
+
+[readerSyncRevoked]
+other = "Dispositivo revocato e chiave di sincronizzazione ruotata."
+
+[readerSyncShowRecovery]
+other = "Mostra frase di recupero"
+
+[readerSyncRecoveryPhrase]
+other = "Frase di recupero"
+
+[readerSyncApproveOffer]
+other = "Richiesta di associazione da un altro dispositivo"
+
+[readerSyncApproveStart]
+other = "Verifica dispositivo"
+
+[readerSyncSasCompare]
+other = "Controlla che l'altro dispositivo mostri queste sei cifre:"
+
+[readerSyncSasEnter]
+other = "Inserisci le sei cifre mostrate sull'altro dispositivo"
+
+[readerSyncSasConfirm]
+other = "Conferma cifre"
+
+[readerSyncSasOk]
+other = "Dispositivo approvato e associato."
+
+[readerSyncSasBad]
+other = "Le sei cifre non corrispondono. Riprova."
+
 [readerColumns]
 other = "Pagine affiancate"
 
