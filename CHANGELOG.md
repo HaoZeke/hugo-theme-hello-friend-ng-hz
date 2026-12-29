@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.43.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/fed7face9fbecd0fac0925f930671a40330d15ac..v4.43.0) - 2026-12-29
+#### Features
+- (**blog**) add selection toolbar for Text Fragment permalinks and quoted citations - ([dcb01d7](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/dcb01d72f79fa78b86f1f8b10887413fc5b6fa50)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**citations**) add Pandoc bibliography back-links and touch preview popovers - ([cca8c5a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/cca8c5a94500804322cff58db5f1185049fcfc45)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**epub**) emit factual Accessibility 1.1 metadata and DPUB-ARIA roles - ([32e24d5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/32e24d513c9db529628761d7daead37bea22d6ca)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**math**) add Copy TeX controls on pre-rendered and live display formulas - ([277233c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/277233c1992c1f3dc8b15ee8b9bb4e974442af7c)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader-sync**) accept RFC 9110 strong ETags and explicit HTTPS endpoints - ([1aca6cf](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/1aca6cf68501b20ac1ae2c8bc18ca60f9b6341e6)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**scholarly**) emit JSON-LD citations, ScholarlyArticle typing, citation_abstract, and COinS - ([337e185](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/337e1850d28b3635cc554461067443e74c385307)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**reader**) hide empty footer bar on failed book state - ([558cd08](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/558cd0827dc99f9174798aa786cd9aff6824a601)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**features**) document scholarly metadata, Copy TeX, citation back-links, selection quotes, and EPUB accessibility - ([714cfca](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/714cfcad28cf9285b6f32aa49556559267122d60)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.42.5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.42.4..v4.42.5) - 2026-12-29
 #### Bug Fixes
 - (**citations**) distinguish articles with the same short title and year - ([cfc1cf7](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/cfc1cf7de10834d15d4e22673e0a3496ee4a6d89)) - [@HaoZeke](https://github.com/HaoZeke)
