@@ -240,6 +240,31 @@ test("built German HTML pages embed a complete German #site-i18n JSON block with
   }
 });
 
+test("a tag preview uses the index heading and the titles listed under the tag", async (ctx) => {
+  const tab = await openTab(ctx);
+  await tab.go("/tags/");
+  const index = await tab.run(() => document.querySelector("main h1")?.textContent?.trim());
+  assert.ok(index);
+  await tab.go("/tags/golang/");
+  const tag = await tab.run(() => {
+    const meta = (key: string) =>
+      document.querySelector(`meta[property="${key}"],meta[name="${key}"]`)?.getAttribute("content");
+    return {
+      heading: document.querySelector("main h1")?.textContent?.trim(),
+      first: document.querySelector(".archive-title")?.textContent?.trim(),
+      title: document.title,
+      titles: [meta("og:title"), meta("twitter:title")],
+      descriptions: [meta("description"), meta("og:description"), meta("twitter:description")],
+    };
+  });
+  assert.equal(tag.heading, "Golang");
+  const title = `${index} / ${tag.heading}`;
+  assert.ok(tag.title.startsWith(title));
+  assert.deepEqual(tag.titles, [title, title]);
+  assert.ok(tag.first);
+  for (const description of tag.descriptions) assert.ok(description?.includes(tag.first));
+});
+
 test("article scripts (footnotes, copy, code fold, sembr, link previews, command palette) produce zero English text", async (ctx) => {
   const showcase = await site.postWith(/\sclass="?footnote-ref\b/);
   assert.ok(showcase, "German exampleSite needs a post with footnotes");
