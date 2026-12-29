@@ -1065,6 +1065,12 @@ other = "R विफल रहा: {message}।"
 [codeBlockNextRunRestartsR]
 other = "{reason} अगली बार चलने पर R फिर से शुरू होगा।"
 
+[codeBlockPythonFailed]
+other = "Python विफल रहा: {message}।"
+
+[codeBlockNextRunRestartsPython]
+other = "{reason} अगली बार चलने पर Python फिर से शुरू होगा।"
+
 [codeBlockRanAbove]
 one   = "पहले ऊपर का ब्लॉक चलाया गया।"
 other = "पहले ऊपर के {count} ब्लॉक चलाए गए।"
@@ -1089,6 +1095,12 @@ other = "R लोड हो रहा है"
 
 [codeBlockStartingR]
 other = "R शुरू हो रहा है"
+
+[codeBlockLoadingPython]
+other = "Python लोड हो रहा है"
+
+[codeBlockStartingPython]
+other = "Python शुरू हो रहा है"
 
 [codeBlockLoadingProgress]
 other = "{what} लोड हो रहा है: {size} MB में से {loaded}"

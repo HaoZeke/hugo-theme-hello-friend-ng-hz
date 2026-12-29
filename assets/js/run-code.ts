@@ -1,15 +1,19 @@
-// Runs the code of an article in the page. The reader can also change it first. Nothing is loaded before
-// the first press on Run. The blocks of a page share their data, so those above a block run before it,
-// unless they have run already.
+// Runs the code of an article in the page (R via webR, Python via Pyodide). The reader can also
+// change it first. Nothing is loaded before the first press on Run. Blocks of the same language
+// share their session state, so earlier blocks of that language run before a later one unless they
+// have already run unchanged.
 
 import { type CodeResult, codeResult } from "./lib/code-result.ts";
 import { append } from "./lib/dom.ts";
 import { t, tn } from "./lib/i18n.ts";
 import { codeIn, textOf } from "./lib/listing.ts";
+import { pyEngine } from "./lib/py-engine.ts";
 import { rEngine } from "./lib/r-engine.ts";
-import { type Engine, type Piece, StoppedError } from "./lib/run-engine.ts";
+import { type Engine, type Piece, type StartEngine, StoppedError } from "./lib/run-engine.ts";
 import { addStatus, announce } from "./lib/status.ts";
 import { requireSameOriginUrl } from "./lib/urls.ts";
+
+type Language = "r" | "python";
 
 interface Block {
   /** What labels and messages call it, such as "block 3". */
@@ -20,26 +24,51 @@ interface Block {
   result: CodeResult;
 }
 
-const settings: DOMStringMap = document.currentScript?.dataset ?? {};
-const startEngine = rEngine(requireSameOriginUrl(settings.webr), settings.packages?.split(" ") ?? []);
-const status = addStatus(document.body);
-const blocks: Block[] = [];
-/** The blocks that the reader has asked for. The first one is at work, and the others wait. */
-const queue: Block[] = [];
-/** The code of the blocks that have run, from the first one on. Each has found what those before it have left. */
-const ran: string[] = [];
-let engine: Engine | undefined;
-
-// Every browser since 2023 has the first. The reader can have turned off the second.
-if ("DecompressionStream" in globalThis && "WebAssembly" in globalThis) {
-  document.querySelectorAll<HTMLElement>('.code-block[data-run="r"]').forEach(mount);
+interface Runtime {
+  kind: Language;
+  startEngine: StartEngine;
+  blocks: Block[];
+  /** The blocks that the reader has asked for. The first one is at work, and the others wait. */
+  queue: Block[];
+  /** The code of the blocks that have run, from the first one on. Each has found what those before it have left. */
+  ran: string[];
+  engine: Engine | undefined;
 }
 
-function mount(wrapper: HTMLElement): void {
+const settings: DOMStringMap = document.currentScript?.dataset ?? {};
+const status = addStatus(document.body);
+let totalBlocks = 0;
+
+const splitPackages = (value: string | undefined): string[] =>
+  value && value.trim() ? value.trim().split(/\s+/) : [];
+
+function createRuntime(kind: Language, startEngine: StartEngine): Runtime {
+  return { kind, startEngine, blocks: [], queue: [], ran: [], engine: undefined };
+}
+
+// Every browser since 2023 has DecompressionStream and Worker. The reader can have turned off WebAssembly.
+if ("WebAssembly" in globalThis) {
+  if (settings.webr && "DecompressionStream" in globalThis) {
+    const runtime = createRuntime("r", rEngine(requireSameOriginUrl(settings.webr), splitPackages(settings.packages)));
+    document.querySelectorAll<HTMLElement>('.code-block[data-run="r"]').forEach((wrapper) => mount(wrapper, runtime));
+  }
+  if (settings.pyodide && "Worker" in globalThis) {
+    const runtime = createRuntime(
+      "python",
+      pyEngine(requireSameOriginUrl(settings.pyodide), splitPackages(settings.pyPackages)),
+    );
+    document
+      .querySelectorAll<HTMLElement>('.code-block[data-run="python"]')
+      .forEach((wrapper) => mount(wrapper, runtime));
+  }
+}
+
+function mount(wrapper: HTMLElement, runtime: Runtime): void {
   const header = wrapper.querySelector(".code-block__header");
   const code = codeIn(wrapper);
   if (!header || !code) return;
-  const name = t("codeBlockName", "block {number}", { number: blocks.length + 1 });
+  totalBlocks += 1;
+  const name = t("codeBlockName", "block {number}", { number: totalBlocks });
   const addButton = (action: string): HTMLButtonElement => {
     const button = append(header, "button", "code-block__button");
     button.type = "button";
@@ -48,13 +77,13 @@ function mount(wrapper: HTMLElement): void {
   };
   const [runButton, editButton] = [addButton(t("runCodeAction", "Run")), addButton(t("editCodeAction", "Edit"))];
   const block: Block = { name, code, runButton, editButton, result: codeResult(wrapper, name) };
-  blocks.push(block);
+  runtime.blocks.push(block);
   runButton.addEventListener("click", ({ detail }) => {
     if (detail > 1) return; // The second half of a double click would stop what the first has started.
-    if (queue.includes(block)) stop(block);
-    else ask(block);
+    if (runtime.queue.includes(block)) stop(runtime, block);
+    else ask(runtime, block);
   });
-  mountEditor(block, wrapper);
+  mountEditor(runtime, block, wrapper);
 }
 
 /** The text says what the button does. Its name also says for which block, because a page has many of them. */
@@ -64,7 +93,7 @@ function label(button: HTMLButtonElement, action: string, name: string): void {
 }
 
 /** Lets the reader change the code. The listing always has the code as it is now, also while it is hidden. */
-function mountEditor(block: Block, wrapper: HTMLElement): void {
+function mountEditor(runtime: Runtime, block: Block, wrapper: HTMLElement): void {
   const { name, code, editButton, result } = block;
   const listing = code.closest<HTMLElement>(".highlight") ?? wrapper;
   let editor: HTMLTextAreaElement | undefined;
@@ -108,7 +137,7 @@ function mountEditor(block: Block, wrapper: HTMLElement): void {
   const onKey = (event: KeyboardEvent): void => {
     if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || event.isComposing) return;
     event.preventDefault();
-    if (!queue.includes(block)) ask(block);
+    if (!runtime.queue.includes(block)) ask(runtime, block);
   };
   editButton.addEventListener("click", () => (editor ? reset() : edit()));
 }
@@ -118,29 +147,29 @@ function fit(field: HTMLTextAreaElement): void {
   field.rows = field.value.split("\n").length + 1;
 }
 
-function ask(block: Block): void {
-  queue.push(block);
+function ask(runtime: Runtime, block: Block): void {
+  runtime.queue.push(block);
   label(block.runButton, t("stopCodeAction", "Stop"), block.name);
   block.editButton.disabled = true;
-  if (queue.length === 1) void workThroughQueue();
+  if (runtime.queue.length === 1) void workThroughQueue(runtime);
   else block.result.report(t("codeBlockWaiting", "Waiting for the block that runs now"));
 }
 
-function stop(block: Block): void {
-  if (block !== queue[0]) {
-    queue.splice(queue.indexOf(block), 1);
+function stop(runtime: Runtime, block: Block): void {
+  if (block !== runtime.queue[0]) {
+    runtime.queue.splice(runtime.queue.indexOf(block), 1);
     finish(block);
     return;
   }
   // The others would start with everything above them, and so with this one.
-  queue.splice(1).forEach(finish);
-  engine?.stop();
+  runtime.queue.splice(1).forEach(finish);
+  runtime.engine?.stop();
 }
 
-async function workThroughQueue(): Promise<void> {
-  for (let block = queue[0]; block; block = queue[0]) {
-    await runWithThoseAbove(block);
-    queue.shift();
+async function workThroughQueue(runtime: Runtime): Promise<void> {
+  for (let block = runtime.queue[0]; block; block = runtime.queue[0]) {
+    await runWithThoseAbove(runtime, block);
+    runtime.queue.shift();
     finish(block);
   }
 }
@@ -155,18 +184,18 @@ function finish({ name, runButton, editButton, result }: Block): void {
 /** The code of a block as it is now. An empty line at the end is no change. */
 const codeOf = ({ code }: Block): string => textOf(code).trimEnd();
 
-async function runWithThoseAbove(block: Block): Promise<void> {
+async function runWithThoseAbove(runtime: Runtime, block: Block): Promise<void> {
   const { name, result } = block;
   const code = codeOf(block);
-  const before = blocks.slice(0, blocks.indexOf(block)).map(codeOf);
+  const before = runtime.blocks.slice(0, runtime.blocks.indexOf(block)).map(codeOf);
   let done = 0;
-  while (done < before.length && before[done] === ran[done]) done += 1;
+  while (done < before.length && before[done] === runtime.ran[done]) done += 1;
   const above = before.slice(done);
   let failed = 0;
   announce(status, t("codeBlockRunningName", "Running {name}", { name }));
   try {
-    engine ??= startEngine();
-    await engine.prepare([...above, code].join("\n"), result.report);
+    runtime.engine ??= runtime.startEngine();
+    await runtime.engine.prepare([...above, code].join("\n"), result.report);
     for (const [index, other] of above.entries()) {
       result.report(
         t("codeBlockRunningAbove", "Running the blocks above: {current} of {total}", {
@@ -175,12 +204,12 @@ async function runWithThoseAbove(block: Block): Promise<void> {
         }),
         index / above.length,
       );
-      const pieces = await run(engine, done + index, other);
+      const pieces = await run(runtime, runtime.engine, done + index, other);
       if (hasFailed(pieces)) failed += 1;
       pieces.forEach(discard);
     }
     result.report(t("codeBlockRunning", "Running"));
-    const pieces = await run(engine, before.length, code);
+    const pieces = await run(runtime, runtime.engine, before.length, code);
     const note = noteOn(above.length, failed, !pieces.length);
     result.show(note, pieces);
     const doneMessage = hasFailed(pieces)
@@ -188,23 +217,28 @@ async function runWithThoseAbove(block: Block): Promise<void> {
       : t("codeBlockFinishedName", "Finished {name}.", { name });
     announce(status, note ? `${doneMessage} ${note}` : doneMessage);
   } catch (error) {
-    engine?.stop();
-    engine = undefined;
-    ran.length = 0;
+    runtime.engine?.stop();
+    runtime.engine = undefined;
+    runtime.ran.length = 0;
     const why =
       error instanceof StoppedError
         ? t("codeBlockStopped", "Stopped.")
-        : t("codeBlockRFailed", "R has failed: {message}.", { message: messageOf(error) });
-    const note = t("codeBlockNextRunRestartsR", "{reason} The next run starts R again.", { reason: why });
+        : runtime.kind === "python"
+          ? t("codeBlockPythonFailed", "Python has failed: {message}.", { message: messageOf(error) })
+          : t("codeBlockRFailed", "R has failed: {message}.", { message: messageOf(error) });
+    const note =
+      runtime.kind === "python"
+        ? t("codeBlockNextRunRestartsPython", "{reason} The next run starts Python again.", { reason: why })
+        : t("codeBlockNextRunRestartsR", "{reason} The next run starts R again.", { reason: why });
     result.show(note);
     announce(status, note);
   }
 }
 
 /** Runs the code of the block at this place. Those below it have worked with what its old code had left. */
-async function run(engine: Engine, place: number, code: string): Promise<Piece[]> {
+async function run(runtime: Runtime, engine: Engine, place: number, code: string): Promise<Piece[]> {
   const pieces = await engine.run(code);
-  if (code !== ran[place]) ran.splice(place, ran.length, code);
+  if (code !== runtime.ran[place]) runtime.ran.splice(place, runtime.ran.length, code);
   return pieces;
 }
 

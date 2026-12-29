@@ -1066,6 +1066,12 @@ other = "R has failed: {message}."
 [codeBlockNextRunRestartsR]
 other = "{reason} The next run starts R again."
 
+[codeBlockPythonFailed]
+other = "Python has failed: {message}."
+
+[codeBlockNextRunRestartsPython]
+other = "{reason} The next run starts Python again."
+
 [codeBlockRanAbove]
 one   = "Ran the block above first."
 other = "Ran the {count} blocks above first."
@@ -1090,6 +1096,12 @@ other = "Loading R"
 
 [codeBlockStartingR]
 other = "Starting R"
+
+[codeBlockLoadingPython]
+other = "Loading Python"
+
+[codeBlockStartingPython]
+other = "Starting Python"
 
 [codeBlockLoadingProgress]
 other = "Loading {what}: {loaded} of {size} MB"

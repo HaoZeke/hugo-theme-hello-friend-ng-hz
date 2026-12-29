@@ -265,7 +265,7 @@ Individual posts and single pages can offer an opt-in reading-comfort bar and st
 - **Zero-FOUC typography & surfaces:** Readers choose text size (80 % to 160 %), font (`Default`, `Serif`, `Sans`, `Atkinson Hyperlegible Next`, `OpenDyslexic`), line spacing, measure, and surface (`Usual`, `Warm paper`, `Sepia`, `High contrast`, targeting WCAG AAA 7:1 contrast). Preferences persist in `localStorage` (`hf-article-reading`) and restore in `theme-init.ts` before first paint with cross-tab sync and a one-click reset.
 - **Standalone Read Aloud:** Reuses the reader's sentence splitter, MathJax formula speech formatter, voice/speed selector, CSS Custom Highlight API word/sentence tracking, screen wake lock, and Media Session API controls, skipping folded `<details>` bodies and footnotes unless started from a selection.
 - **Per-page control:** Set `articleReading: false` in front matter to disable the toolbar on a single page, or `articleReading: true` to enable it on one page when disabled site-wide.
-- **Unified Export menu:** When a page has two or more download formats (Markdown, Org, PDF, or BibTeX), `layouts/partials/export-menu.html` groups them into one compact **Export** disclosure menu (`<details>`) in the article header.
+- **Unified Export menu:** When a page has two or more download formats (Markdown, Org, PDF, or BibTeX), `layouts/partials/pdf-export.html` groups them into one compact **Export** disclosure menu (`<details>`) in the article header.
 
 ### Optional Code Folding
 
@@ -311,6 +311,34 @@ Readers can run the R code of an article, change it, and see its output and its 
 - `webr/SOURCES.txt` names the version, the license and the source of each package, because many of the licenses ask for that.
 
 With a content security policy, your pages need `'wasm-unsafe-eval'` in `script-src` and `'self'` in `connect-src`. R also makes small pieces of JavaScript while it runs. Give the files below `webr/r/` a policy of their own that allows this with `'unsafe-eval'`, so that your pages can do without it. If it is missing, R does not answer, and the page says so after two minutes. The [`_headers` file of the example site](../exampleSite/static/_headers) has these rules for Cloudflare Pages. It also lets browsers keep R and the packages for good, because their names change with each version.
+
+### Code That Readers Can Run (Python)
+
+Readers can also run `python` / `py` fenced code blocks directly in the browser using a self-hosted [Pyodide](https://pyodide.org/) WebAssembly runtime in a same-origin ES module Web Worker, with zero third-party CDNs, zero `blob:` workers, and full matplotlib PNG plot capture.
+
+1. List the Python wheels that your articles need in `pyodide.lock.json`, next to your site configuration:
+
+   ```json
+   {"wanted": ["numpy", "scipy", "matplotlib"]}
+   ```
+
+2. Fetch Pyodide core and the verified wheels (and their dependencies) into `static/pyodide/`:
+
+   ```bash
+   node themes/hello-friend-ng-hz/scripts/fetch-pyodide.ts --update
+   ```
+
+   Commit `pyodide.lock.json` and leave `static/pyodide/` out of Git. Your CI build runs the same script without `--update` before `hugo`, reproducing the exact SRI- and SHA-256-verified assets and generating `static/pyodide/pyodide-worker.js`, `index.json`, and `SOURCES.txt`. Use `--mirror https://example.org/pyodide` to pull unchanged wheels from your live deployment.
+
+3. Enable Python execution in front matter or under `[params]`:
+
+   ```yaml
+   runCodePython: true
+   ```
+
+   Or pass a list of pre-requested packages (`runCodePython: ["scipy"]`) for imports that are only loaded dynamically. When `static/pyodide/index.json` exists, `runCode: true` also enables Python blocks automatically alongside R blocks; each language maintains its own independent session and cell queue. Use `{run=false}` on any fence to omit the controls, or `{run=true}` to opt in a single fence on a page without `runCodePython`.
+
+With a strict Content Security Policy, keep `'wasm-unsafe-eval'` in `script-src`, `'self'` in `worker-src` and `connect-src`, and apply the immutable cache headers for `/pyodide/py/*` and `/pyodide/packages/*` shown in [`exampleSite/static/_headers`](../exampleSite/static/_headers).
 
 ### Optional PrismJS
 

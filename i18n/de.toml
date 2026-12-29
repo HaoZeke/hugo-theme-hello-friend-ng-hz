@@ -1065,6 +1065,12 @@ other = "R ist fehlgeschlagen: {message}."
 [codeBlockNextRunRestartsR]
 other = "{reason} Beim nächsten Lauf wird R neu gestartet."
 
+[codeBlockPythonFailed]
+other = "Python ist fehlgeschlagen: {message}."
+
+[codeBlockNextRunRestartsPython]
+other = "{reason} Beim nächsten Lauf wird Python neu gestartet."
+
 [codeBlockRanAbove]
 one   = "Der Block darüber wurde zuerst ausgeführt."
 other = "Die {count} Blöcke darüber wurden zuerst ausgeführt."
@@ -1089,6 +1095,12 @@ other = "R wird geladen"
 
 [codeBlockStartingR]
 other = "R wird gestartet"
+
+[codeBlockLoadingPython]
+other = "Python wird geladen"
+
+[codeBlockStartingPython]
+other = "Python wird gestartet"
 
 [codeBlockLoadingProgress]
 other = "{what} wird geladen: {loaded} von {size} MB"

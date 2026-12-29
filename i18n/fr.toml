@@ -1065,6 +1065,12 @@ other = "R a échoué : {message}."
 [codeBlockNextRunRestartsR]
 other = "{reason} La prochaine exécution redémarrera R."
 
+[codeBlockPythonFailed]
+other = "Python a échoué : {message}."
+
+[codeBlockNextRunRestartsPython]
+other = "{reason} La prochaine exécution redémarrera Python."
+
 [codeBlockRanAbove]
 one   = "Le bloc précédent a d'abord été exécuté."
 other = "Les {count} blocs précédents ont d'abord été exécutés."
@@ -1089,6 +1095,12 @@ other = "Chargement de R"
 
 [codeBlockStartingR]
 other = "Démarrage de R"
+
+[codeBlockLoadingPython]
+other = "Chargement de Python"
+
+[codeBlockStartingPython]
+other = "Démarrage de Python"
 
 [codeBlockLoadingProgress]
 other = "Chargement de {what} : {loaded} sur {size} Mo"

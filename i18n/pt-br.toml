@@ -1065,6 +1065,12 @@ other = "O R falhou: {message}."
 [codeBlockNextRunRestartsR]
 other = "{reason} A próxima execução reiniciará o R."
 
+[codeBlockPythonFailed]
+other = "O Python falhou: {message}."
+
+[codeBlockNextRunRestartsPython]
+other = "{reason} A próxima execução reiniciará o Python."
+
 [codeBlockRanAbove]
 one   = "O bloco acima foi executado primeiro."
 other = "Os {count} blocos acima foram executados primeiro."
@@ -1089,6 +1095,12 @@ other = "Carregando R"
 
 [codeBlockStartingR]
 other = "Iniciando R"
+
+[codeBlockLoadingPython]
+other = "Carregando Python"
+
+[codeBlockStartingPython]
+other = "Iniciando Python"
 
 [codeBlockLoadingProgress]
 other = "Carregando {what}: {loaded} de {size} MB"

@@ -1065,6 +1065,12 @@ other = "R ha riscontrato un errore: {message}."
 [codeBlockNextRunRestartsR]
 other = "{reason} La prossima esecuzione riavvierà R."
 
+[codeBlockPythonFailed]
+other = "Python ha riscontrato un errore: {message}."
+
+[codeBlockNextRunRestartsPython]
+other = "{reason} La prossima esecuzione riavvierà Python."
+
 [codeBlockRanAbove]
 one   = "È stato eseguito prima il blocco precedente."
 other = "Sono stati eseguiti prima i {count} blocchi precedenti."
@@ -1089,6 +1095,12 @@ other = "Caricamento di R"
 
 [codeBlockStartingR]
 other = "Avvio di R"
+
+[codeBlockLoadingPython]
+other = "Caricamento di Python"
+
+[codeBlockStartingPython]
+other = "Avvio di Python"
 
 [codeBlockLoadingProgress]
 other = "Caricamento di {what}: {loaded} di {size} MB"
