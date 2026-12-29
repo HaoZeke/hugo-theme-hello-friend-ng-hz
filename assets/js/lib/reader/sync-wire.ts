@@ -91,14 +91,26 @@ export function resolveSyncEndpoint(raw: string, pageHref: string): URL | null {
   return null;
 }
 
-export function remote(endpoint: URL, pair: Pair, request: typeof fetch = fetch) {
+export interface RemoteCodec<Session extends { credential: string } = Pair> {
+  seal(session: Session, journal: Journal): Promise<ArrayBuffer>;
+  unseal(session: Session, received: ArrayBuffer): Promise<Journal>;
+}
+
+const defaultCodec: RemoteCodec<Pair> = { seal, unseal };
+
+export function remote<Session extends { credential: string } = Pair>(
+  endpoint: URL,
+  pair: Session,
+  request: typeof fetch = fetch,
+  codec: RemoteCodec<Session> = defaultCodec as unknown as RemoteCodec<Session>,
+) {
   const send = async (method: string, revision?: string, journal?: Journal): Promise<Response> => {
     const headers = new Headers({ Authorization: "Bearer " + pair.credential });
     if (revision) headers.set(method === "GET" ? "If-None-Match" : "If-Match", revision);
     if (journal) headers.set("Content-Type", "application/octet-stream");
     const response = await request(endpoint, {
       method, headers, credentials: "omit", redirect: "error", cache: "no-store", referrerPolicy: "no-referrer",
-      body: journal ? await seal(pair, journal) : null,
+      body: journal ? await codec.seal(pair, journal) : null,
       signal: AbortSignal.timeout(20_000),
     });
     if (response.status === 404) throw new Gone();
@@ -117,7 +129,7 @@ export function remote(endpoint: URL, pair: Pair, request: typeof fetch = fetch)
     async load(revision?: string): Promise<Copy | null> {
       const response = await send("GET", revision);
       if (response.status === 304 && revision) return null;
-      return { revision: tag(response), journal: await unseal(pair, await response.arrayBuffer()) };
+      return { revision: tag(response), journal: await codec.unseal(pair, await response.arrayBuffer()) };
     },
     async create(journal: Journal): Promise<string> {
       return tag(await send("POST", undefined, journal));

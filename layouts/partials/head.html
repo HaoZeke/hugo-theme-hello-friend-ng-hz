@@ -99,11 +99,12 @@
   {{- range resources.Match "fonts/{hyperlegible,opendyslexic}/*" }}{{ .Publish }}{{ end }}
   {{- /* Not deferred, so that nobody sees the shelf before an open book. */}}
   {{- $readerInit := resources.Get "js/reader-init.ts" | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
-  {{- if site.Params.readerSync }}
+  {{- $readerSyncCfg := partial "reader-sync-config.html" . }}
+  {{- if $readerSyncCfg.enabled }}
     {{- $syncStyle := resources.Get "scss/reader-sync.scss" | css.Sass (merge $options (dict "targetPath" "reader-sync.css")) | css.PostCSS (dict "use" "autoprefixer" "noMap" true) | resources.Minify | resources.Fingerprint }}
 <link rel="stylesheet" href="{{ $syncStyle.RelPermalink }}" integrity="{{ $syncStyle.Data.Integrity }}">
   {{- end }}
-<script{{ if site.Params.readerSync }} data-reader-sync{{ end }} src="{{ $readerInit.RelPermalink }}" integrity="{{ $readerInit.Data.Integrity }}"></script>
+<script{{ if $readerSyncCfg.enabled }} data-reader-sync{{ end }} src="{{ $readerInit.RelPermalink }}" integrity="{{ $readerInit.Data.Integrity }}"></script>
 {{- end }}
 {{- if partial "article-reading-active.html" . }}
   {{- $articleReadingCSS := resources.Get "scss/article-reading.scss" | css.Sass (merge $options (dict "targetPath" "article-reading.css")) | css.PostCSS (dict "use" "autoprefixer" "noMap" true) | resources.Minify | resources.Fingerprint }}

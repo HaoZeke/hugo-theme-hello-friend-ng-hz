@@ -34,7 +34,7 @@
     {{- end }}
     <noscript><p>{{ i18n "readerNeedsScript" | default "To read a book here, turn on JavaScript. Every e-reader can open the EPUB files." }}</p></noscript>
     <p role="status" data-reader-unknown hidden>{{ i18n "readerUnknown" | default "This book is not here. These are the books of this site." }}</p>
-    {{- with site.Params.readerSync }}{{ partial "reader-sync.html" . }}{{ end }}
+    {{- $readerSyncCfg := partial "reader-sync-config.html" . }}{{- if $readerSyncCfg.enabled }}{{ partial "reader-sync.html" $readerSyncCfg }}{{ end }}
     <div class="reader-shelf__cards" data-reader-cards-shelf hidden>
       <p class="reader-shelf__cards-summary" data-reader-cards-shelf-summary></p>
       <p class="reader__ways">

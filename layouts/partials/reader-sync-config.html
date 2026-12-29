@@ -1,0 +1,68 @@
+{{- /*
+  Parse and validate site.Params.readerSync.
+  Accepts either a string endpoint ("/api/reading" or "https://sync.example.org/api/reading")
+  or a table:
+    [params.readerSync]
+      endpoint = "/api/reading"
+      adapter = "/js/reader-sync-v2.js"   # optional same-origin ES module implementing ReaderSyncAdapter
+*/ -}}
+{{- $out := dict "enabled" false "endpoint" "" "adapter" "" -}}
+{{- $raw := site.Params.readerSync -}}
+{{- if ne $raw nil -}}
+  {{- $falsy := slice "false" "0" "no" "off" "" -}}
+  {{- $endpoint := "" -}}
+  {{- $rawAdapter := "" -}}
+  {{- $active := false -}}
+  {{- if reflect.IsMap $raw -}}
+    {{- if partial "integration-enabled.html" $raw -}}
+      {{- $active = true -}}
+      {{- $endpoint = strings.TrimSpace (printf "%v" (or (index $raw "endpoint") (index $raw "url") "")) -}}
+      {{- with index $raw "adapter" -}}
+        {{- $rawAdapter = strings.TrimSpace (printf "%v" .) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- else if not (reflect.IsSlice $raw) -}}
+    {{- $cand := strings.TrimSpace (printf "%v" $raw) -}}
+    {{- if not (in $falsy (lower $cand)) -}}
+      {{- $active = true -}}
+      {{- $endpoint = $cand -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- if $active -}}
+    {{- $isPath := findRE "^/[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$" $endpoint -}}
+    {{- $isHttps := false -}}
+    {{- if not $isPath -}}
+      {{- if findRE "^https://[A-Za-z0-9.-]+(?::[0-9]{1,5})?/[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$" $endpoint -}}
+        {{- $parsed := urls.Parse $endpoint -}}
+        {{- if and (eq $parsed.Scheme "https") $parsed.Hostname (not (strings.Contains $parsed.Hostname "..")) (not $parsed.User) (not $parsed.RawQuery) (not $parsed.Fragment) -}}
+          {{- $isHttps = true -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if not (or $isPath $isHttps) -}}
+      {{- errorf "readerSync needs a path such as /api/reading or an https:// URL without query or fragment" -}}
+    {{- end -}}
+
+    {{- $adapter := "" -}}
+    {{- if $rawAdapter -}}
+      {{- $badChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
+      {{- $trimmed := strings.TrimPrefix "/" $rawAdapter -}}
+      {{- $validAdapter := false -}}
+      {{- if and $trimmed (not (hasPrefix $trimmed "/")) (not (in $rawAdapter ":")) (not (in $rawAdapter "..")) (not (findRE $badChars $rawAdapter 1)) -}}
+        {{- with try (urls.Parse $trimmed) -}}
+          {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) (not .Value.RawQuery) (not .Value.Fragment) -}}
+            {{- $validAdapter = true -}}
+            {{- $adapter = relURL $trimmed -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+      {{- if not $validAdapter -}}
+        {{- errorf "readerSync.adapter must be a same-origin path such as /js/reader-sync-v2.js" -}}
+      {{- end -}}
+    {{- end -}}
+
+    {{- $out = dict "enabled" true "endpoint" $endpoint "adapter" $adapter -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

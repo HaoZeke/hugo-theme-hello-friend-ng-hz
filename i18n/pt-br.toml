@@ -1065,6 +1065,12 @@ other = "O R falhou: {message}."
 [codeBlockNextRunRestartsR]
 other = "{reason} A próxima execução reiniciará o R."
 
+[codeBlockPythonFailed]
+other = "O Python falhou: {message}."
+
+[codeBlockNextRunRestartsPython]
+other = "{reason} A próxima execução reiniciará o Python."
+
 [codeBlockRanAbove]
 one   = "O bloco acima foi executado primeiro."
 other = "Os {count} blocos acima foram executados primeiro."
@@ -1089,6 +1095,12 @@ other = "Carregando R"
 
 [codeBlockStartingR]
 other = "Iniciando R"
+
+[codeBlockLoadingPython]
+other = "Carregando Python"
+
+[codeBlockStartingPython]
+other = "Iniciando Python"
 
 [codeBlockLoadingProgress]
 other = "Carregando {what}: {loaded} de {size} MB"
@@ -1953,6 +1965,48 @@ other = "A cópia no servidor expira após 180 dias sem atividade. As notas fica
 
 [readerSyncFile]
 other = "O arquivo guarda a posição, marcas, notas e cartões com as datas de revisão. Abra-o no mesmo livro em outro dispositivo."
+
+[readerSyncRecoverLabel]
+other = "Frase de recuperação de 24 palavras"
+
+[readerSyncRecover]
+other = "Restaurar pela frase de recuperação"
+
+[readerSyncDevices]
+other = "Dispositivos pareados"
+
+[readerSyncRevoke]
+other = "Revogar"
+
+[readerSyncRevoked]
+other = "Dispositivo revogado e chave de sincronização rotacionada."
+
+[readerSyncShowRecovery]
+other = "Mostrar frase de recuperação"
+
+[readerSyncRecoveryPhrase]
+other = "Frase de recuperação"
+
+[readerSyncApproveOffer]
+other = "Pedido de pareamento de outro dispositivo"
+
+[readerSyncApproveStart]
+other = "Verificar dispositivo"
+
+[readerSyncSasCompare]
+other = "Confira se o outro dispositivo mostra estes seis dígitos:"
+
+[readerSyncSasEnter]
+other = "Digite os seis dígitos mostrados no outro dispositivo"
+
+[readerSyncSasConfirm]
+other = "Confirmar dígitos"
+
+[readerSyncSasOk]
+other = "Dispositivo aprovado e pareado."
+
+[readerSyncSasBad]
+other = "Os seis dígitos não conferem. Tente novamente."
 
 [readerColumns]
 other = "Páginas lado a lado"

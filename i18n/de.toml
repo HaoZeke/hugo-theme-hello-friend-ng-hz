@@ -1065,6 +1065,12 @@ other = "R ist fehlgeschlagen: {message}."
 [codeBlockNextRunRestartsR]
 other = "{reason} Beim nächsten Lauf wird R neu gestartet."
 
+[codeBlockPythonFailed]
+other = "Python ist fehlgeschlagen: {message}."
+
+[codeBlockNextRunRestartsPython]
+other = "{reason} Beim nächsten Lauf wird Python neu gestartet."
+
 [codeBlockRanAbove]
 one   = "Der Block darüber wurde zuerst ausgeführt."
 other = "Die {count} Blöcke darüber wurden zuerst ausgeführt."
@@ -1089,6 +1095,12 @@ other = "R wird geladen"
 
 [codeBlockStartingR]
 other = "R wird gestartet"
+
+[codeBlockLoadingPython]
+other = "Python wird geladen"
+
+[codeBlockStartingPython]
+other = "Python wird gestartet"
 
 [codeBlockLoadingProgress]
 other = "{what} wird geladen: {loaded} von {size} MB"
@@ -1953,6 +1965,48 @@ other = "Nach 180 Tagen ohne Nutzung verfällt die Kopie auf dem Server. Ihre No
 
 [readerSyncFile]
 other = "Eine Datei speichert Lesestelle, Markierungen, Notizen und Karten mit Lerndaten. Öffnen Sie die Datei im selben Buch auf einem anderen Gerät."
+
+[readerSyncRecoverLabel]
+other = "Wiederherstellungsphrase aus 24 Wörtern"
+
+[readerSyncRecover]
+other = "Mit Wiederherstellungsphrase wiederherstellen"
+
+[readerSyncDevices]
+other = "Gekoppelte Geräte"
+
+[readerSyncRevoke]
+other = "Widerrufen"
+
+[readerSyncRevoked]
+other = "Gerät widerrufen und Synchronisationsschlüssel rotiert."
+
+[readerSyncShowRecovery]
+other = "Wiederherstellungsphrase anzeigen"
+
+[readerSyncRecoveryPhrase]
+other = "Wiederherstellungsphrase"
+
+[readerSyncApproveOffer]
+other = "Kopplungsanfrage eines anderen Geräts"
+
+[readerSyncApproveStart]
+other = "Gerät prüfen"
+
+[readerSyncSasCompare]
+other = "Prüfen Sie, ob das andere Gerät diese sechs Ziffern zeigt:"
+
+[readerSyncSasEnter]
+other = "Geben Sie die sechs Ziffern ein, die das andere Gerät zeigt"
+
+[readerSyncSasConfirm]
+other = "Ziffern bestätigen"
+
+[readerSyncSasOk]
+other = "Gerät bestätigt und gekoppelt."
+
+[readerSyncSasBad]
+other = "Die sechs Ziffern stimmten nicht überein. Versuchen Sie es erneut."
 
 [readerColumns]
 other = "Seiten nebeneinander"
