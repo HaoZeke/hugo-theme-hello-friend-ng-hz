@@ -12,6 +12,7 @@ import { clip } from "../text.ts";
 import { groupByChapter } from "./by-chapter.ts";
 import type { Cards, Flashcard } from "./cards.ts";
 import { type Colors, displayColor, HIGHLIGHT_COLORS, type HighlightColor } from "./colors.ts";
+import { asObsidianMarkdown, asReadwiseCsv, asWebAnnotationsJsonLd, type ExportBookMeta } from "./exports.ts";
 import { CARD_STATE, formatInterval } from "./fsrs.ts";
 import { asMarkdown, type NotedChapter } from "./markdown.ts";
 import type { Mark, Marks, PlacedMark } from "./marks.ts";
@@ -22,6 +23,15 @@ const QUOTE = 200;
 
 export interface NotedBook {
   title: string;
+  /** Book slug used for deterministic annotation IDs in structured exports. */
+  name?: string | undefined;
+  authors?: readonly string[] | undefined;
+  date?: string | undefined;
+  identifier?: string | undefined;
+  /** Canonical web URL of the book in the reader. */
+  source?: string | undefined;
+  /** Full plain text of each chapter (used for W3C TextQuoteSelector context). */
+  texts?: readonly string[] | undefined;
   /** The chapters, and an entry without an address for the marks whose chapter is gone. */
   chapters: readonly NotedChapter[];
   marks: Marks;
@@ -66,7 +76,7 @@ interface Entry {
 export function mountNotes(
   panel: HTMLElement,
   status: HTMLElement,
-  { title, chapters, marks, colors, cards }: NotedBook,
+  { title, name, authors, date, identifier, source, texts, chapters, marks, colors, cards }: NotedBook,
   {
     goTo,
     remove,
@@ -86,6 +96,10 @@ export function mountNotes(
   const copy = partOf(panel, "copy");
   const downloadMd = partOf<HTMLButtonElement>(panel, "download-md");
   const share = partOf(panel, "share");
+  const exportsBox = panel.querySelector<HTMLElement>("[data-reader-exports]");
+  const exportObsidian = panel.querySelector<HTMLButtonElement>("[data-reader-export-obsidian]");
+  const exportReadwise = panel.querySelector<HTMLButtonElement>("[data-reader-export-readwise]");
+  const exportW3c = panel.querySelector<HTMLButtonElement>("[data-reader-export-w3c]");
   const sharedBox = partOf(panel, "shared");
   const sharedTitle = partOf(panel, "shared-title");
   const sharedList = partOf(panel, "shared-list");
@@ -333,6 +347,7 @@ export function mountNotes(
     filterEmpty.hidden = !placed.length || visible.length > 0;
     copy.hidden = !visible.length;
     downloadMd.hidden = !visible.length;
+    if (exportsBox) exportsBox.hidden = !visible.length;
     share.hidden = !placed.length;
     prepareShare(placed.length > 0);
     if (!copy.dataset.copied) {
@@ -372,13 +387,47 @@ export function mountNotes(
       }),
     });
   });
+  const safeFileBase = (): string => title.replace(/[\\/:*?"<>|]+/g, "-").trim() || "book";
+  const exportMeta = (): ExportBookMeta => ({
+    title,
+    name: name || safeFileBase(),
+    authors,
+    date,
+    identifier,
+    source,
+    texts,
+  });
+
   downloadMd.addEventListener("click", () => {
     const visible = marks.list().filter(matchesFilter);
     if (!visible.length) return;
     const markdown = asMarkdown(title, chapters, visible, (color) => colors.nameOf(color));
-    const safeTitle = title.replace(/[\\/:*?"<>|]+/g, "-").trim() || "book";
-    download(new Blob([markdown], { type: "text/markdown;charset=utf-8" }), `${safeTitle}-notes.md`);
+    download(new Blob([markdown], { type: "text/markdown;charset=utf-8" }), `${safeFileBase()}-notes.md`);
     announce(status, t("readerNotesDownloaded", "Notes downloaded as Markdown"));
+  });
+  exportObsidian?.addEventListener("click", () => {
+    const visible = marks.list().filter(matchesFilter);
+    if (!visible.length) return;
+    const content = asObsidianMarkdown(exportMeta(), chapters, visible, (color) => colors.nameOf(color));
+    download(new Blob([content], { type: "text/markdown;charset=utf-8" }), `${safeFileBase()}-obsidian.md`);
+    announce(status, t("readerExportedObsidian", "Notes downloaded for Obsidian"));
+  });
+  exportReadwise?.addEventListener("click", () => {
+    const visible = marks.list().filter(matchesFilter);
+    if (!visible.length) return;
+    const content = asReadwiseCsv(exportMeta(), chapters, visible);
+    download(new Blob([content], { type: "text/csv;charset=utf-8" }), `${safeFileBase()}-readwise.csv`);
+    announce(status, t("readerExportedReadwise", "Notes downloaded as Readwise CSV"));
+  });
+  exportW3c?.addEventListener("click", () => {
+    const visible = marks.list().filter(matchesFilter);
+    if (!visible.length) return;
+    const content = asWebAnnotationsJsonLd(exportMeta(), chapters, visible, (color) => colors.nameOf(color));
+    download(
+      new Blob([content], { type: "application/ld+json;charset=utf-8" }),
+      `${safeFileBase()}-annotations.jsonld`,
+    );
+    announce(status, t("readerExportedW3c", "Notes downloaded as Web Annotations"));
   });
   share.addEventListener("click", () => {
     const runCopy = (url: string): void => {

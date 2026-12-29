@@ -2262,3 +2262,42 @@ other = "इस ब्राउज़र में पढ़कर सुना�
 
 [articleAloudVoiceBroken]
 other = "यह आवाज़ यहाँ काम नहीं करती।"
+
+[readerCrossrefReference]
+other = "संदर्भ पूर्वावलोकन"
+
+[readerCrossrefFigure]
+other = "चित्र पूर्वावलोकन"
+
+[readerCrossrefTable]
+other = "तालिका पूर्वावलोकन"
+
+[readerCrossrefEquation]
+other = "समीकरण पूर्वावलोकन"
+
+[readerCrossrefJump]
+other = "लक्ष्य पर जाएँ"
+
+[readerCrossrefJumpLabel]
+other = "{label} पर जाएँ"
+
+[readerExportNotesMore]
+other = "अन्य निर्यात प्रारूप"
+
+[readerExportObsidian]
+other = "Obsidian के लिए (.md)"
+
+[readerExportReadwise]
+other = "Readwise के लिए (.csv)"
+
+[readerExportW3c]
+other = "W3C एनोटेशन (.jsonld)"
+
+[readerExportedObsidian]
+other = "Obsidian के लिए नोट्स डाउनलोड हुए"
+
+[readerExportedReadwise]
+other = "Readwise CSV के रूप में नोट्स डाउनलोड हुए"
+
+[readerExportedW3c]
+other = "वेब एनोटेशन के रूप में नोट्स डाउनलोड हुए"

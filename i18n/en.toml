@@ -2263,3 +2263,42 @@ other = "This browser has no voice for reading aloud. On Linux, voices come with
 
 [articleAloudVoiceBroken]
 other = "This voice does not work here."
+
+[readerCrossrefReference]
+other = "Reference preview"
+
+[readerCrossrefFigure]
+other = "Figure preview"
+
+[readerCrossrefTable]
+other = "Table preview"
+
+[readerCrossrefEquation]
+other = "Equation preview"
+
+[readerCrossrefJump]
+other = "Jump to target"
+
+[readerCrossrefJumpLabel]
+other = "Jump to {label}"
+
+[readerExportNotesMore]
+other = "More export formats"
+
+[readerExportObsidian]
+other = "For Obsidian (.md)"
+
+[readerExportReadwise]
+other = "For Readwise (.csv)"
+
+[readerExportW3c]
+other = "W3C Annotations (.jsonld)"
+
+[readerExportedObsidian]
+other = "Notes downloaded for Obsidian"
+
+[readerExportedReadwise]
+other = "Notes downloaded as Readwise CSV"
+
+[readerExportedW3c]
+other = "Notes downloaded as Web Annotations"

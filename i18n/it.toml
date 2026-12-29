@@ -2262,3 +2262,42 @@ other = "Questo browser non ha voci per leggere ad alta voce. Su Linux le voci a
 
 [articleAloudVoiceBroken]
 other = "Questa voce non funziona qui."
+
+[readerCrossrefReference]
+other = "Anteprima riferimento"
+
+[readerCrossrefFigure]
+other = "Anteprima figura"
+
+[readerCrossrefTable]
+other = "Anteprima tabella"
+
+[readerCrossrefEquation]
+other = "Anteprima equazione"
+
+[readerCrossrefJump]
+other = "Vai alla destinazione"
+
+[readerCrossrefJumpLabel]
+other = "Vai a {label}"
+
+[readerExportNotesMore]
+other = "Altri formati di esportazione"
+
+[readerExportObsidian]
+other = "Per Obsidian (.md)"
+
+[readerExportReadwise]
+other = "Per Readwise (.csv)"
+
+[readerExportW3c]
+other = "Annotazioni W3C (.jsonld)"
+
+[readerExportedObsidian]
+other = "Note scaricate per Obsidian"
+
+[readerExportedReadwise]
+other = "Note scaricate come CSV Readwise"
+
+[readerExportedW3c]
+other = "Note scaricate come annotazioni web"

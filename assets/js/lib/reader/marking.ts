@@ -168,7 +168,19 @@ export function mountMarking(
   const notes = mountNotes(
     panel,
     status,
-    { title: book.title, chapters, marks, colors, cards },
+    {
+      title: book.title,
+      name,
+      authors: book.authors,
+      date: book.date,
+      identifier: book.identifier,
+      source: new URL(writeAddress({ book: name, chapter: "", id: "" }), location.href).href,
+      texts,
+      chapters,
+      marks,
+      colors,
+      cards,
+    },
     {
       goTo,
       remove: (mark) => void remove([mark]),

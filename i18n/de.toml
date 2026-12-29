@@ -2262,3 +2262,42 @@ other = "Dieser Browser hat keine Stimme zum Vorlesen. Unter Linux kommen Stimme
 
 [articleAloudVoiceBroken]
 other = "Diese Stimme funktioniert hier nicht."
+
+[readerCrossrefReference]
+other = "Referenzvorschau"
+
+[readerCrossrefFigure]
+other = "Abbildungsvorschau"
+
+[readerCrossrefTable]
+other = "Tabellenvorschau"
+
+[readerCrossrefEquation]
+other = "Gleichungsvorschau"
+
+[readerCrossrefJump]
+other = "Zum Ziel springen"
+
+[readerCrossrefJumpLabel]
+other = "Zu {label} springen"
+
+[readerExportNotesMore]
+other = "Weitere Exportformate"
+
+[readerExportObsidian]
+other = "Für Obsidian (.md)"
+
+[readerExportReadwise]
+other = "Für Readwise (.csv)"
+
+[readerExportW3c]
+other = "W3C-Anmerkungen (.jsonld)"
+
+[readerExportedObsidian]
+other = "Notizen für Obsidian heruntergeladen"
+
+[readerExportedReadwise]
+other = "Notizen als Readwise-CSV heruntergeladen"
+
+[readerExportedW3c]
+other = "Notizen als Web-Anmerkungen heruntergeladen"
