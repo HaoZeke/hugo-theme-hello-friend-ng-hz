@@ -2199,3 +2199,21 @@ other = "उद्धरण पर वापस जाएं"
 
 [citationBacklinkNumbered]
 other = "उद्धरण {{ .Number }} पर वापस जाएं"
+
+[selectionQuoteLabel]
+other = "उद्धरण क्रियाएं"
+
+[selectionCopyLink]
+other = "लिंक कॉपी करें"
+
+[selectionCopyQuote]
+other = "उद्धरण कॉपी करें"
+
+[selectionLinkCopied]
+other = "उद्धरण का लिंक क्लिपबोर्ड पर कॉपी किया गया"
+
+[selectionQuoteCopied]
+other = "संदर्भ सहित उद्धरण क्लिपबोर्ड पर कॉपी किया गया"
+
+[selectionCouldNotCopy]
+other = "चयन कॉपी नहीं हो सका"

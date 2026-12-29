@@ -2200,3 +2200,21 @@ other = "Jump back to citation"
 
 [citationBacklinkNumbered]
 other = "Jump back to citation {{ .Number }}"
+
+[selectionQuoteLabel]
+other = "Quote actions"
+
+[selectionCopyLink]
+other = "Copy link"
+
+[selectionCopyQuote]
+other = "Copy quote"
+
+[selectionLinkCopied]
+other = "Link to quote copied to clipboard"
+
+[selectionQuoteCopied]
+other = "Quote with citation copied to clipboard"
+
+[selectionCouldNotCopy]
+other = "Could not copy selection"

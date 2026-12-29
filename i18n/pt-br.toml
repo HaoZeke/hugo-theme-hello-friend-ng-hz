@@ -2199,3 +2199,21 @@ other = "Voltar para a citação"
 
 [citationBacklinkNumbered]
 other = "Voltar para a citação {{ .Number }}"
+
+[selectionQuoteLabel]
+other = "Ações de citação"
+
+[selectionCopyLink]
+other = "Copiar link"
+
+[selectionCopyQuote]
+other = "Copiar citação"
+
+[selectionLinkCopied]
+other = "Link da citação copiado para a área de transferência"
+
+[selectionQuoteCopied]
+other = "Citação com fonte copiada para a área de transferência"
+
+[selectionCouldNotCopy]
+other = "Não foi possível copiar a seleção"

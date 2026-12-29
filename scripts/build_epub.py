@@ -97,6 +97,7 @@ DROP_CLASSES = frozenset(
         "ook-tools",
         "ook-copy",
         "footnote-popover",
+        "selection-quote",
         "article-contents",
         "shortcuts-dialog",
         "archive-filter",

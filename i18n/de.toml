@@ -2199,3 +2199,21 @@ other = "Zurück zum Zitat springen"
 
 [citationBacklinkNumbered]
 other = "Zurück zu Zitat {{ .Number }} springen"
+
+[selectionQuoteLabel]
+other = "Zitat-Aktionen"
+
+[selectionCopyLink]
+other = "Link kopieren"
+
+[selectionCopyQuote]
+other = "Zitat kopieren"
+
+[selectionLinkCopied]
+other = "Link zum Zitat in die Zwischenablage kopiert"
+
+[selectionQuoteCopied]
+other = "Zitat mit Quellenangabe in die Zwischenablage kopiert"
+
+[selectionCouldNotCopy]
+other = "Auswahl konnte nicht kopiert werden"
