@@ -665,7 +665,7 @@ class TestBuildEpub(unittest.TestCase):
                 self.assertIn('href="#fn:1"', ch1)
                 self.assertIn("Static Goldmark footnote body.", ch1)
                 self.assertIn('epub:type="noteref"', ch1)
-                self.assertIn('epub:type="footnote"', ch1)
+                self.assertIn('epub:type="endnote"', ch1)
 
                 fn_ref = ch1_root.find(".//x:a[@class='footnote-ref']", namespaces=xhtml_ns)
                 self.assertIsNotNone(fn_ref)
@@ -674,7 +674,7 @@ class TestBuildEpub(unittest.TestCase):
                 for note in ("fn:1", "h12fn:2"):
                     fn_item = ch1_root.find(f".//x:li[@id='{note}']", namespaces=xhtml_ns)
                     self.assertIsNotNone(fn_item)
-                    self.assertEqual(fn_item.attrib.get(epub_type_attr), "footnote")
+                    self.assertEqual(fn_item.attrib.get(epub_type_attr), "endnote")
 
                 # Interactive popovers and theme chrome are stripped
                 for stripped in (
@@ -1760,6 +1760,30 @@ class TestBuildEpub(unittest.TestCase):
             self.assertEqual(meta_values(missing_opf, "schema:accessModeSufficient"), ["textual,visual"])
             self.assertNotIn("alternativeText", meta_values(missing_opf, "schema:accessibilityFeature"))
             self.assertIn("2 visual elements lack alternative text.", meta_values(missing_opf, "schema:accessibilitySummary")[0])
+
+            # 4. OPF package xml:lang, AA contrast on code line numbers, and empty <th> demotion to <td>.
+            xml_lang = "{http://www.w3.org/XML/1998/namespace}lang"
+            self.assertEqual(opf.get(xml_lang), "en")
+            with zipfile.ZipFile(text_epub, "r") as zf:
+                css = zf.read("OEBPS/style.css").decode("utf-8")
+            self.assertIn(".ln {\n  color: #595959;\n}", css)
+            self.assertNotIn("color: #777;", css)
+
+            table_chapter = self._chapter(
+                "<table><thead><tr>"
+                '<th scope="col" abbr="empty"></th>'
+                '<th scope="col">&nbsp;</th>'
+                '<th scope="col" aria-label="Status"></th>'
+                '<th scope="col">Metric</th>'
+                "</tr></thead><tbody><tr><td>a</td><td>b</td><td>c</td><td>1</td></tr></tbody></table>"
+            )
+            header_cells = list(table_chapter.findall(f".//{XHTML}thead/{XHTML}tr/*"))
+            self.assertEqual([c.tag.removeprefix(XHTML) for c in header_cells], ["td", "td", "th", "th"])
+            self.assertNotIn("scope", header_cells[0].attrib)
+            self.assertNotIn("abbr", header_cells[0].attrib)
+            self.assertNotIn("scope", header_cells[1].attrib)
+            self.assertEqual(header_cells[2].get("aria-label"), "Status")
+            self.assertEqual(header_cells[3].get("scope"), "col")
 
 
 if __name__ == "__main__":

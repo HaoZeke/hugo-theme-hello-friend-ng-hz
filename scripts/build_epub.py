@@ -289,7 +289,7 @@ pre code {
 }
 
 .ln {
-  color: #777;
+  color: #595959;
 }
 
 figure {
@@ -1164,7 +1164,7 @@ def _serialize_xhtml_node(
         and "fn:" in (node.attr("id") or "")  # It can have a prefix.
         and "epub:type" not in seen_attrs
     ):
-        attrs_out.append(("epub:type", "footnote"))
+        attrs_out.append(("epub:type", "endnote"))
         seen_attrs.add("epub:type")
 
     # Record h2 headings with IDs for chapter navigation
@@ -1192,11 +1192,28 @@ def _serialize_xhtml_node(
         )
     else:
         inner = render(node.children)
+    if tag == "th" and not now_svg and not now_math and not _has_accessible_th_content(attrs_out, inner):
+        tag = "td"
+        attrs_out = [(k, v) for k, v in attrs_out if k not in ("scope", "abbr")]
+        attr_str = "".join(f' {k}="{_xml_escape(v, is_attr=True)}"' for k, v in attrs_out)
     if now_svg:
         tag = SVG_TAGS.get(tag, tag)
     # On the web, a style sheet keeps line numbers apart from the code. Not every reader has one.
     gap = "  " if tag == "span" and "ln" in classes else ""
     return f"<{tag}{attr_str}>{inner}</{tag}>{gap}"
+
+
+_XHTML_TAG_RE = re.compile(r"<[^>]+>")
+_NONEMPTY_ALT_RE = re.compile(r"""<img\b[^>]*\balt\s*=\s*(?:"[^"]*\S[^"]*"|'[^']*\S[^']*')""", re.I)
+
+
+def _has_accessible_th_content(attrs_out: list[tuple[str, str]], inner: str) -> bool:
+    for k, v in attrs_out:
+        if k in ("aria-label", "aria-labelledby", "title") and v.strip():
+            return True
+    if html.unescape(_XHTML_TAG_RE.sub("", inner)).strip():
+        return True
+    return bool(_NONEMPTY_ALT_RE.search(inner) or "<svg" in inner or "<math" in inner)
 
 
 def _quote_path(path: str) -> str:
@@ -1609,7 +1626,8 @@ def _render_content_opf(
 
     opf = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="pub-id">\n'
+        f'<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="pub-id" '
+        f'xml:lang="{_xml_escape(language, is_attr=True)}">\n'
         '  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">\n'
         f'    <dc:identifier id="pub-id">{_xml_escape(book_id)}</dc:identifier>\n'
         f"    <dc:title>{_xml_escape(book_title)}</dc:title>\n"
