@@ -46,6 +46,7 @@ VOID_ELEMENTS = frozenset(
 DROP_TAGS = frozenset(
     {
         "script",
+        "link",  # A shortcode can load a stylesheet in the article. The book has its own.
         "style",
         "noscript",
         "param",
@@ -780,6 +781,10 @@ class BundledAsset:
     data: bytes
 
 
+def _image_media_type(name: str) -> str:
+    return IMAGE_MIME_TYPES.get(posixpath.splitext(name)[1].lower()) or mimetypes.guess_type(name)[0] or ""
+
+
 class AssetRegistry:
     def __init__(self, site_root: Path, *, base_path: str = "") -> None:
         self.site_root = site_root
@@ -825,7 +830,7 @@ class AssetRegistry:
 
         if fs_path in self._href_by_source:
             return self._href_by_source[fs_path]
-        media_type = IMAGE_MIME_TYPES.get(ext) or mimetypes.guess_type(fs_path.name)[0] or ""
+        media_type = _image_media_type(fs_path.name)
         if not media_type.startswith("image/"):
             return None
 
@@ -976,8 +981,11 @@ def _serialize_xhtml_node(
         if dark_image and fallback.startswith("<img "):
             dark = assets.add_image(dark_image, page_url_path, base_origin=base_origin)
             if dark:
+                # The book may use a PNG in place of the WebP on the page.
+                media_type = _image_media_type(dark)
                 return (
                     '<picture><source media="(prefers-color-scheme: dark)" '
+                    f'type="{_xml_escape(media_type, is_attr=True)}" '
                     f'srcset="{_xml_escape(dark, is_attr=True)}" />{fallback}</picture>'
                 )
         return fallback
