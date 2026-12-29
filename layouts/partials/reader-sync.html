@@ -1,7 +1,18 @@
-{{- if not (findRE "^/[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$" .) -}}
-  {{- errorf "readerSync needs a path on this site such as /api/reader" -}}
+{{- $syncEndpoint := strings.TrimSpace (printf "%v" .) -}}
+{{- $isPath := findRE "^/[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$" $syncEndpoint -}}
+{{- $isHttps := false -}}
+{{- if not $isPath -}}
+  {{- if findRE "^https://[A-Za-z0-9.-]+(?::[0-9]{1,5})?/[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$" $syncEndpoint -}}
+    {{- $parsed := urls.Parse $syncEndpoint -}}
+    {{- if and (eq $parsed.Scheme "https") $parsed.Hostname (not (strings.Contains $parsed.Hostname "..")) (not $parsed.User) (not $parsed.RawQuery) (not $parsed.Fragment) -}}
+      {{- $isHttps = true -}}
+    {{- end -}}
+  {{- end -}}
 {{- end -}}
-<details class="reader-pair" data-pair="{{ . }}" data-pagefind-ignore hidden>
+{{- if not (or $isPath $isHttps) -}}
+  {{- errorf "readerSync needs a path such as /api/reading or an https:// URL without query or fragment" -}}
+{{- end -}}
+<details class="reader-pair" data-pair="{{ $syncEndpoint }}" data-pagefind-ignore hidden>
   <summary>{{ i18n "readerSyncHeading" }} <small data-pair-label hidden>{{ i18n "readerSyncOn" }}</small></summary>
   <p>{{ i18n "readerSyncAbout" }}</p>
   <p>{{ i18n "readerSyncPrivacy" }} {{ i18n "readerSyncExpiry" }}</p>
