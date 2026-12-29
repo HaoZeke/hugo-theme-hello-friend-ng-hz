@@ -629,6 +629,8 @@ $highlight-colors: (
     position: sticky;
     z-index: 2;
     flex: none;
+    inline-size: 100%;
+    contain: size layout style;
     background: var(--bg-header);
     font: 0.88rem/1.3 var(--font-sans);
   }
@@ -877,6 +879,7 @@ $highlight-colors: (
     align-self: flex-start;
     inline-size: 20rem;
     block-size: calc(100dvh - var(--reader-bar) - var(--reader-foot));
+    contain: size layout style;
     background: var(--bg);
     border-inline-end: 1px solid var(--border);
     font: 0.9rem/1.45 var(--font-sans);
@@ -2548,7 +2551,7 @@ $highlight-colors: (
   // Pages: columns as high as the window, one beside the other. js/lib/reader/flow.ts scrolls them.
 
   @media screen {
-    html:has(.reader[data-flow="pages"]) {
+    html[data-reading][data-reading-flow="pages"] {
       overflow: hidden;
     }
 

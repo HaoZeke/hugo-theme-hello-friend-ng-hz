@@ -35,6 +35,8 @@ export function mountOptions(form: HTMLFormElement, frame: HTMLElement, onChange
       if (output) output.textContent = text;
       frame.style.setProperty(`--reader-${name}`, String(Number(value) / 100));
     }
+    if (frame.dataset.flow) document.documentElement.dataset.readingFlow = frame.dataset.flow;
+    else delete document.documentElement.dataset.readingFlow;
   };
   const change = (): void => {
     show();
