@@ -50,6 +50,7 @@ export interface Page extends Content {
   title: string;
   isArticle: boolean;
   authors: string[];
+  citationKey?: string;
 }
 
 const OPML = "text/x-opml";
@@ -74,9 +75,13 @@ export function readPage(path: string, prefix: string, site: Site): Page {
   const isArticle = isArticlePath(place, sections);
   const authors = isArticle ? authorsOf(elements, strictAuthors, report) : [];
   const citationPdfUrl = isArticle ? checkScholarlyMeta(elements, authors, report) : undefined;
+  const citationKey = withClass(elements, "cite-this-page__file")
+    .map((link) => attribute(link, "download"))
+    .find((name) => name?.endsWith(".bib"))
+    ?.slice(0, -4);
   const content = readContent(elements, path, site, isArchive);
   if (citationPdfUrl) content.addresses.add(citationPdfUrl);
-  return { ...content, path, title, isArticle, authors };
+  return { ...content, path, title, isArticle, authors, citationKey };
 }
 
 /** Whether a page is below one of the sections, and is not a further page of the list of a section. */

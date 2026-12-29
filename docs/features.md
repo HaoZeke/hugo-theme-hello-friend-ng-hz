@@ -360,6 +360,18 @@ Authors are pulled from frontmatter `author` (single string or list) and fall ba
 
 A series that is [read as a book](#reading-the-books-in-the-browser-layout-reader) has the same citation for each of its chapters.
 
+When two articles have the same author, first three significant title words and year, their
+BibTeX entries can get the same key. `check-site.ts` reports both paths. Keep the first key
+and put the other article's key in `data/citation_keys.toml`. Use its path without a trailing slash.
+
+```toml
+"/posts/light-in-water-part-two" = "taylorLightWaterPart2020b"
+```
+
+The key starts with a letter or digit and can also contain periods, underscores and hyphens.
+It names the reference files, the BibTeX entry and the CSL-JSON record. The chapter uses the
+article's key wherever it appears on the shelf.
+
 To hide the card site-wide or on an individual post:
 
 ```toml
