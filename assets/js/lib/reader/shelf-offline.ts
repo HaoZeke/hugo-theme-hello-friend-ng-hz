@@ -35,6 +35,7 @@ export function collectBookAssets(book: Book, bookElement: HTMLElement): BookAss
     if (address) target.add(address);
   };
 
+  add(images, bookElement.ownerDocument.querySelector(".header .logo img")?.getAttribute("src"));
   add(images, bookElement.querySelector<HTMLImageElement>(".reader-book__cover img")?.getAttribute("src"));
 
   let hasFormulas = false;

@@ -232,6 +232,23 @@ test("the images come from the site, when the reader gets to them", async (t) =>
   assert.equal(content.textContent?.trim(), "C");
 });
 
+test("keeping one book saves the home logo, but no other cover or external image", async (t) => {
+  const book = await load(t, [{ post: `${SITE}/posts/heat/`, title: "Heat", body: "<p>Heat.</p>" }]);
+  const home = document.createElement("header");
+  home.className = "header";
+  home.innerHTML = '<a class="logo" href="/"><img src="/home.png" alt="Home"></a>';
+  const cover = (name: string): HTMLElement => {
+    const item = document.createElement("article");
+    item.innerHTML = `<a class="reader-book__cover"><img src="/${name}.png"></a>`;
+    return item;
+  };
+  const chosen = cover("heat");
+  document.body.append(home, chosen, cover("light"));
+  assert.deepEqual(collectBookAssets(book, chosen).images.sort(), [`${SITE}/heat.png`, `${SITE}/home.png`]);
+  home.querySelector("img")?.setAttribute("src", "https://other.example/home.png");
+  assert.deepEqual(collectBookAssets(book, chosen).images, [`${SITE}/heat.png`]);
+});
+
 test("the plot, its link and the offline shelf use both drawings of a chapter", async (t) => {
   const plot = '<img src="images/day.png" data-src="/day.png" alt="Exchange" />';
   const picture = `<picture><source media="(prefers-color-scheme: dark)" srcset="images/night.png" />${plot}</picture>`;
