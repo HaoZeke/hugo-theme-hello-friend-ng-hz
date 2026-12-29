@@ -108,7 +108,12 @@ export function mountFoot(
   });
 
   return ({ chapter, page, share, timeLeft }) => {
-    const nextValue = String(share * Number(slider.max));
+    const min = Number(slider.min) || 0;
+    const max = Number(slider.max) || 1000;
+    const raw = Math.min(max, Math.max(min, share * max));
+    const step = slider.step === "any" ? 0 : Number(slider.step) || 1;
+    const snapped = step > 0 ? Math.min(max, Math.max(min, min + Math.round((raw - min) / step) * step)) : raw;
+    const nextValue = String(snapped);
     if (slider.value !== nextValue) slider.value = nextValue;
     write(
       t("readerChapterOf", "Chapter {current} of {total}", { current: chapter + 1, total: titles.length }),
