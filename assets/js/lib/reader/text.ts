@@ -168,18 +168,25 @@ export function foldsAround({ pieces }: ChapterText, { from, to }: Part): HTMLDe
   return folds;
 }
 
-/** Brings a place into view in what stands around it: opens what folds it away, and scrolls a wide table. */
-export function reveal(text: ChapterText, offset: number): void {
-  for (const fold of foldsAround(text, { from: offset, to: offset + 1 })) fold.open = true;
+/** Brings a place into view in what stands around it: opens what folds it away, and scrolls a wide table. Returns any folds it opened. */
+export function reveal(text: ChapterText, offset: number): HTMLDetailsElement[] {
+  const opened: HTMLDetailsElement[] = [];
+  for (const fold of foldsAround(text, { from: offset, to: offset + 1 })) {
+    if (!fold.open) {
+      fold.open = true;
+      opened.push(fold);
+    }
+  }
   const piece = text.pieces[indexAt(text.pieces, offset)];
   const element = piece?.node.parentElement;
   const frame = element?.closest<HTMLElement>(SCROLLS);
-  if (!piece || !element || !frame || !isShown(element)) return;
+  if (!piece || !element || !frame || !isShown(element)) return opened;
   scrollToElement(frame, element);
   const [line] = linesOf(piece, Math.max(0, offset - piece.start));
-  if (!line) return;
+  if (!line) return opened;
   const { left, top } = scrolledTo(frame, line);
   frame.scrollBy({ left: line.left - left, top: line.top - top, behavior: "instant" });
+  return opened;
 }
 
 /**
@@ -201,7 +208,7 @@ function scrollToElement(frame: HTMLElement, element: HTMLElement): void {
 }
 
 /** The piece that a place is in, or the next one when it is between two. */
-function indexAt(pieces: readonly Piece[], offset: number): number {
+export function indexAt(pieces: readonly Piece[], offset: number): number {
   return firstWhere(pieces.length, (index) => (pieces[index]?.end ?? 0) > offset);
 }
 

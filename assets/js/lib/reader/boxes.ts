@@ -8,13 +8,16 @@ import { isFolded, partsOf } from "./columns.ts";
 const BOXES = "figure, blockquote, .alert, .sidenote, .code-block[data-rows]";
 
 /** Those that can be seen. A fold is measured when it opens. */
-const boxesIn = (text: Element): HTMLElement[] =>
-  [...text.querySelectorAll<HTMLElement>(BOXES)].filter((box) => !isFolded(box));
+const boxesIn = (text: Element): HTMLElement[] => {
+  const boxes = [...text.querySelectorAll<HTMLElement>(BOXES)];
+  return text.querySelector("details:not([open])") ? boxes.filter((box) => !isFolded(box)) : boxes;
+};
 
 const isParted = (box: Element): boolean => partsOf(box).length > 1;
 
 /** Whether a box is parted that the styles keep whole. */
-const isCut = (box: Element): boolean => isParted(box) && getComputedStyle(box).breakInside === "avoid";
+const isCut = (box: Element): boolean =>
+  box.getClientRects().length > 1 && getComputedStyle(box).breakInside === "avoid" && isParted(box);
 
 /** Forgets which boxes are higher than a page, and which begin a column. */
 export function freeBoxes(text: Element): void {

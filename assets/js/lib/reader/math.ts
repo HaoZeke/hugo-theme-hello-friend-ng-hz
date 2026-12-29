@@ -29,6 +29,11 @@ export function typesetter(template: HTMLTemplateElement | null): Typeset {
       window.MathJax?.texReset?.();
       await window.MathJax?.typesetPromise?.(formulas);
       if (signal.aborted || !chapter.isConnected) return;
+      for (const formula of formulas) {
+        if (formula.querySelector(':scope > mjx-container[display="true"]')) {
+          formula.setAttribute("data-display", "true");
+        }
+      }
       document.dispatchEvent(new CustomEvent("mathjax:typeset"));
     };
     // MathJax can only work on one chapter at a time.

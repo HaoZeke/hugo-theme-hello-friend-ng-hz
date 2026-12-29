@@ -60,6 +60,7 @@ export function prepareChapter(content: Element, addressFor: (href: string) => s
   for (const number of content.querySelectorAll(".ln")) {
     const code = number.nextSibling;
     if (code?.nodeType === Node.TEXT_NODE) code.nodeValue = (code.nodeValue ?? "").replace(/^ {2}/, "");
+    if (number.parentElement?.classList.contains("line")) number.parentElement.classList.add("line--numbered");
   }
 
   countRows(content);

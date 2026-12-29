@@ -177,11 +177,18 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   let isUnclipped = false;
   /** Runs until the text that the browser has moved stands still. */
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /** Whether scroll-padding-inline is currently set to TO_MIDDLE on view. */
+  let hasScrollPadding = false;
+  /** Lazy images in the open chapter still waiting to be switched to eager loading. */
+  let lazyImages = new Set<HTMLImageElement>();
+  /** Pre-load rendered boxes of pending images, so sized images whose load does not change layout skip refresh(). */
+  const imageSizes = new Map<HTMLImageElement, { width: number; height: number }>();
+  let refreshFrame: number | undefined;
+  let refreshQueued = false;
 
   const sizeOfView = (): string => `${view.clientWidth} x ${view.clientHeight}`;
-  const styleOfText = (): string => {
-    const style = getComputedStyle(box);
-    return [
+  const styleOfText = (style = getComputedStyle(box)): string =>
+    [
       style.fontSize,
       style.lineHeight,
       style.letterSpacing,
@@ -189,6 +196,13 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
       style.columnGap,
       style.getPropertyValue("--reader-paragraph-gap"),
     ].join("|");
+  const recordImageSizes = (): void => {
+    imageSizes.clear();
+    for (const image of box.querySelectorAll<HTMLImageElement>("img")) {
+      if (image.complete && image.naturalWidth > 0) continue;
+      const { width, height } = image.getBoundingClientRect();
+      if (width > 0 && height > 0) imageSizes.set(image, { width, height });
+    }
   };
   const offset = (): number => (isUnclipped ? position : view.scrollLeft);
   const shouldUnclip = (): boolean => isIosWebKit() && isTouch && position > 0;
@@ -218,10 +232,11 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   const measure = (): void => {
     reclip();
     size = sizeOfView();
-    letters = styleOfText();
-    const { columnCount, columnGap } = getComputedStyle(box);
-    const perPage = Number.parseInt(columnCount, 10) || 1;
-    const gap = Number.parseFloat(columnGap) || 0;
+    const style = getComputedStyle(box);
+    letters = styleOfText(style);
+    const perPage = Number.parseInt(style.columnCount, 10) || 1;
+    const gap = Number.parseFloat(style.columnGap) || 0;
+    const viewWidth = view.getBoundingClientRect().width;
     step = box.getBoundingClientRect().width + gap;
     // The browser rounds the width of a column, which adds up over many pages. The chapter has a box
     // in each column, and these tell how far the columns really are from each other.
@@ -229,12 +244,14 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     const [first] = boxes;
     const last = boxes.at(-1);
     if (first && last && boxes.length > 1) step = ((last.left - first.left) / (boxes.length - 1)) * perPage;
+    recordImageSizes();
     end.hidden = true;
     // Rounded, since something in the last column can be wider than the column.
     const columns = Math.round((view.scrollWidth + gap) / (step / perPage));
-    end.hidden = false;
     count = Math.max(1, Math.ceil(columns / perPage));
-    end.style.insetInlineStart = `${(count - 1) * step + view.getBoundingClientRect().width - 1}px`;
+    const inset = `${(count - 1) * step + viewWidth - 1}px`;
+    if (end.style.insetInlineStart !== inset) end.style.insetInlineStart = inset;
+    end.hidden = false;
     awaitFonts();
   };
   const start = (): number => view.getBoundingClientRect().left;
@@ -261,7 +278,11 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     const isInView = (line: DOMRect): boolean => line.right > left && line.left < left + step;
     selected = words && [...words.getClientRects()].some(isInView) ? words : undefined;
     // With the padding, the text would run away below the mouse.
-    view.style.setProperty("scroll-padding-inline", isPulled() ? "" : TO_MIDDLE);
+    const wantsPadding = !isPulled();
+    if (wantsPadding !== hasScrollPadding) {
+      hasScrollPadding = wantsPadding;
+      view.style.setProperty("scroll-padding-inline", wantsPadding ? TO_MIDDLE : "");
+    }
   };
   /** The nearest page to a place between the pages, of those that have some of an element or of some words. */
   const nearest = (to: number, part: Element | Range | undefined): number => {
@@ -280,8 +301,15 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
       view.scrollTo({ left: position, top: 0, behavior: "instant" });
     }
     // An image on the next page comes before that is turned. The browser waits until it is in view.
-    for (const image of box.querySelectorAll<HTMLImageElement>('img[loading="lazy"]')) {
-      if (pageOf(image.getBoundingClientRect()) <= at + 1) image.loading = "eager";
+    for (const image of lazyImages) {
+      if (image.loading !== "lazy" || !image.isConnected) {
+        lazyImages.delete(image);
+        continue;
+      }
+      if (pageOf(image.getBoundingClientRect()) <= at + 1) {
+        image.loading = "eager";
+        lazyImages.delete(image);
+      }
     }
     findSelected();
   };
@@ -312,14 +340,19 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     if (page !== at || isMoved()) turnTo(page);
   };
 
-  /** Counts the pages, and shows the one with the place that the reader is at, or with the selected words. */
-  const layOut = (): void => {
-    measure();
+  /** Shows the page with the place that the reader is at, or with the selected words. */
+  const showPlace = (): void => {
     const line = boxAt(text, place);
     const page = line ? pageOf(line) : count - 1;
     show(nearest(page, selected));
     if (at !== page) place = findPlace();
     onMove(); // The page can have another number now.
+  };
+
+  /** Counts the pages, and shows the one with the place that the reader is at, or with the selected words. */
+  const layOut = (): void => {
+    measure();
+    showPlace();
   };
 
   // The browser moves the text as well: to a word that it has found, or to the one that a screen reader is at. That
@@ -398,7 +431,25 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     keepHeadings(box);
     movePartedBoxes(box);
   };
+  const cancelScheduledRefresh = (): void => {
+    refreshQueued = false;
+    if (refreshFrame !== undefined && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(refreshFrame);
+    }
+    refreshFrame = undefined;
+  };
+  const scheduleRefresh = (): void => {
+    if (refreshQueued || stop.signal.aborted) return;
+    refreshQueued = true;
+    refreshFrame = requestAnimationFrame(() => {
+      refreshFrame = undefined;
+      if (!refreshQueued || stop.signal.aborted) return;
+      refreshQueued = false;
+      refresh();
+    });
+  };
   const refresh = (): void => {
+    cancelScheduledRefresh();
     const wasMoved = isMoved();
     reclip();
     if (letters !== styleOfText() || size !== sizeOfView()) startAfresh();
@@ -407,12 +458,52 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     measure();
     alignSoon();
   };
+  const onMediaEvent = (event: Event): void => {
+    const target = event.target;
+    if (!(target instanceof Element) || target.localName !== "img") {
+      refresh();
+      return;
+    }
+    const image = target as HTMLImageElement;
+    const previous = imageSizes.get(image);
+    imageSizes.delete(image);
+    if (event.type === "load" && previous) {
+      const { width, height } = image.getBoundingClientRect();
+      if (Math.abs(width - previous.width) <= 0.5 && Math.abs(height - previous.height) <= 0.5) return;
+    }
+    scheduleRefresh();
+  };
   /** The title of the fold that the reader opens or closes. It can go to another page, which is shown then. */
   let title: Element | null = null;
+  /** Folds toggled synchronously during reveal(), plus folds awaiting their async browser toggle event. */
+  let revealing: Set<Element> | undefined;
+  const ignoredToggles = new WeakSet<Element>();
+  const revealForFlow = (offset: number): boolean => {
+    const seen = new Set<Element>();
+    revealing = seen;
+    let opened: HTMLDetailsElement[];
+    try {
+      opened = reveal(text, offset);
+    } finally {
+      revealing = undefined;
+    }
+    for (const fold of opened) {
+      if (!seen.has(fold)) ignoredToggles.add(fold);
+    }
+    return opened.length > 0;
+  };
   const findTitle = ({ target }: Event): void => {
     title = (target as Element).closest("summary");
+    if (title?.parentElement) ignoredToggles.delete(title.parentElement);
   };
   const followFold = ({ target }: Event): void => {
+    if (target instanceof Element) {
+      if (revealing) {
+        revealing.add(target);
+        return;
+      }
+      if (ignoredToggles.delete(target)) return;
+    }
     refresh();
     if (!title || title.parentElement !== target) return;
     turnToElement(title);
@@ -461,7 +552,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   box.addEventListener("toggle", followFold, { capture: true, signal });
   // The box of the text has the size of a page, whatever is in it. Words stand in the place of an
   // image that has not come.
-  for (const type of ["load", "error"]) box.addEventListener(type, refresh, { capture: true, signal });
+  for (const type of ["load", "error"]) box.addEventListener(type, onMediaEvent, { capture: true, signal });
   document.addEventListener("mathjax:typeset", refresh, { signal });
   const awaitFonts = fontWaiter(() => {
     letters = ""; // These are others.
@@ -479,13 +570,17 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     if (target === "end") return turnTo(count - 1);
     place = target === "start" ? 0 : target;
     selected = undefined;
-    reveal(text, place);
-    layOut();
+    const opened = revealForFlow(place);
+    if (opened) keepTogether();
+    if (!size || opened || letters !== styleOfText()) layOut();
+    else showPlace();
   };
 
   return {
     open(next, target) {
       text = next;
+      lazyImages = new Set(box.querySelectorAll<HTMLImageElement>('img[loading="lazy"]'));
+      if (typeof target === "number") revealForFlow(target);
       keepTogether();
       measure();
       goTo(target);
@@ -509,10 +604,14 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     keepUp,
     stop() {
       stop.abort();
+      cancelScheduledRefresh();
+      lazyImages.clear();
+      imageSizes.clear();
       clearTimeout(timer);
       sizes.disconnect();
       reclip();
       end.remove();
+      hasScrollPadding = false;
       view.style.removeProperty("scroll-padding-inline");
       view.scrollTo({ left: 0, top: 0, behavior: "instant" });
     },
