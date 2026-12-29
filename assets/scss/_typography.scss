@@ -188,8 +188,12 @@
       scrollbar-width: thin;
     }
 
-    // The letters have boxes that are higher than what is drawn of them. Without the last line, the wheel
-    // would move the formula by a few pixels and not the page.
+    // The letters have boxes that are higher than what is drawn of them. Without overflow-y: hidden,
+    // the wheel can move the formula or its paragraph by a few pixels instead of the page.
+    p:has(> mjx-container[display="true"]) {
+      overflow-y: hidden;
+    }
+
     mjx-container[display="true"],
     :is(mjx-container, .katex).is-wide,
     .math-block,
