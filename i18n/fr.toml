@@ -2175,3 +2175,45 @@ other = "Imprimer tout le livre"
 
 [readerPrintBookPreparing]
 other = "Préparation du livre complet pour l'impression…"
+
+[copyTex]
+other = "Copier le TeX"
+
+[copyTexLabel]
+other = "Copier la source TeX"
+
+[texCopiedToClipboard]
+other = "TeX copié dans le presse-papiers"
+
+[couldNotCopyTex]
+other = "Impossible de copier le TeX"
+
+[linkPreviewJump]
+other = "Aller à la référence"
+
+[linkPreviewClose]
+other = "Fermer l'aperçu"
+
+[citationBacklink]
+other = "Revenir à la citation"
+
+[citationBacklinkNumbered]
+other = "Revenir à la citation {{ .Number }}"
+
+[selectionQuoteLabel]
+other = "Actions de citation"
+
+[selectionCopyLink]
+other = "Copier le lien"
+
+[selectionCopyQuote]
+other = "Copier la citation"
+
+[selectionLinkCopied]
+other = "Lien vers la citation copié dans le presse-papiers"
+
+[selectionQuoteCopied]
+other = "Citation avec source copiée dans le presse-papiers"
+
+[selectionCouldNotCopy]
+other = "Impossible de copier la sélection"

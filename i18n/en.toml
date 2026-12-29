@@ -2176,3 +2176,45 @@ other = "Print whole book"
 
 [readerPrintBookPreparing]
 other = "Preparing whole book for printing…"
+
+[copyTex]
+other = "Copy TeX"
+
+[copyTexLabel]
+other = "Copy TeX source"
+
+[texCopiedToClipboard]
+other = "TeX copied to clipboard"
+
+[couldNotCopyTex]
+other = "Could not copy TeX"
+
+[linkPreviewJump]
+other = "Jump to reference"
+
+[linkPreviewClose]
+other = "Close preview"
+
+[citationBacklink]
+other = "Jump back to citation"
+
+[citationBacklinkNumbered]
+other = "Jump back to citation {{ .Number }}"
+
+[selectionQuoteLabel]
+other = "Quote actions"
+
+[selectionCopyLink]
+other = "Copy link"
+
+[selectionCopyQuote]
+other = "Copy quote"
+
+[selectionLinkCopied]
+other = "Link to quote copied to clipboard"
+
+[selectionQuoteCopied]
+other = "Quote with citation copied to clipboard"
+
+[selectionCouldNotCopy]
+other = "Could not copy selection"

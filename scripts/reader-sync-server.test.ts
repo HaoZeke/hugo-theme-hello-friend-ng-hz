@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { devices, type Local } from "../assets/js/lib/reader/sync-client.ts";
-import { Changed, Gone, newCode, openCode, remote, seal, unseal } from "../assets/js/lib/reader/sync-wire.ts";
+import {
+  Changed, Gone, isStrongETag, newCode, openCode, remote, resolveSyncEndpoint, seal, unseal,
+} from "../assets/js/lib/reader/sync-wire.ts";
 import { key, merge, type Journal } from "../assets/js/lib/reader/sync-state.ts";
 import { readingData } from "../services/reader-sync/server.ts";
 import { readerStore } from "./test-support/reader-db.ts";
@@ -248,4 +250,69 @@ test("a poll reuses only ciphertext already opened for this pairing", async (t) 
   await a.exchange();
   assert.deepEqual(recorded.at(-1), [304, 0]);
   assert.notEqual(a.code(), b.code());
+});
+
+test("strong RFC 9110 ETags, 409 conflicts, and explicit HTTPS endpoints are supported", async () => {
+  for (const good of [
+    '"550e8400-e29b-41d4-a716-446655440000"',
+    '"d41d8cd98f00b204e9800998ecf8427e"',
+    '"d41d8cd98f00b204e9800998ecf8427e-2"',
+    '"' + "a".repeat(64) + '"',
+    '"rev_2026-12-29T10:00:00Z"',
+  ]) {
+    assert.equal(isStrongETag(good), true, good);
+  }
+  for (const bad of [
+    null, "", '""', 'W/"abc"', 'w/"abc"', "unquoted", '"has space"', '"has"quote"', '"' + "a".repeat(129) + '"',
+  ]) {
+    assert.equal(isStrongETag(bad), false, String(bad));
+  }
+
+  assert.equal(
+    resolveSyncEndpoint("/api/reading", "https://example.org/read/")?.href,
+    "https://example.org/api/reading",
+  );
+  assert.equal(
+    resolveSyncEndpoint("/api/reading", "http://127.0.0.1:1313/read/")?.href,
+    "http://127.0.0.1:1313/api/reading",
+  );
+  assert.equal(
+    resolveSyncEndpoint("https://sync.example.org/api/reading", "https://example.org/read/")?.href,
+    "https://sync.example.org/api/reading",
+  );
+  for (const bad of [
+    "http://sync.example.org/api/reading",
+    "https://user:pass@sync.example.org/api/reading",
+    "https://sync.example.org/api/reading?foo=1",
+    "https://sync.example.org/api/reading#frag",
+    "javascript:alert(1)",
+    "",
+  ]) {
+    assert.equal(resolveSyncEndpoint(bad, "https://example.org/read/"), null, bad);
+  }
+
+  const pair = await openCode(newCode());
+  const blake3Tag = '"' + "9f".repeat(32) + '"';
+  const sealed = await seal(pair, original);
+  let step = 0;
+  const backend: typeof fetch = async (_url, init) => {
+    step++;
+    if (init?.method === "POST" && step === 1) {
+      return new Response(null, { status: 201, headers: { ETag: blake3Tag } });
+    }
+    if (init?.method === "POST" && step === 2) {
+      return new Response(null, { status: 409 });
+    }
+    if (init?.method === "GET") {
+      return new Response(sealed, { status: 200, headers: { ETag: blake3Tag } });
+    }
+    return new Response(null, { status: 204, headers: { ETag: 'W/"weak-must-fail"' } });
+  };
+  const client = remote(new URL("https://sync.example.org/api/reading"), pair, backend);
+  assert.equal(await client.create(original), blake3Tag);
+  await assert.rejects(client.create(original), Changed);
+  const loaded = await client.load();
+  assert.equal(loaded?.revision, blake3Tag);
+  assert.deepEqual(loaded?.journal, original);
+  await assert.rejects(client.save({ revision: blake3Tag, journal: original }), /Missing reading revision/);
 });

@@ -1,7 +1,7 @@
 // Optional shelf controls. The page sends nothing to the sync service before the reader asks to pair.
 import encodeQR from "qr";
 import { devices, PAIRED } from "./lib/reader/sync-client.ts";
-import { Changed, Gone } from "./lib/reader/sync-wire.ts";
+import { Changed, Gone, resolveSyncEndpoint } from "./lib/reader/sync-wire.ts";
 
 const pane = document.querySelector<HTMLDetailsElement>("[data-pair]");
 if (pane) mount(pane);
@@ -12,8 +12,8 @@ function mount(panel: HTMLDetailsElement): void {
     if (!element) throw new Error("Missing pairing control");
     return element;
   };
-  const endpoint = new URL(panel.dataset.pair!, location.href);
-  if (endpoint.origin !== location.origin || endpoint.search || endpoint.hash || endpoint.username || endpoint.password) return;
+  const endpoint = resolveSyncEndpoint(panel.dataset.pair ?? "", location.href);
+  if (!endpoint) return;
   const status = find("status");
   const message = (name: string): void => {
     const label = status.dataset[name] ?? "";

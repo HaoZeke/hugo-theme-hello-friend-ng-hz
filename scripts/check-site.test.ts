@@ -1295,7 +1295,13 @@ test("fediverse:creator, Highwire Press citation_*, rich JSON-LD, and single LCP
 <script type="application/ld+json">${JSON.stringify({
     "@context": "https://schema.org",
     "@graph": [
-      { "@type": "BlogPosting", author: [{ name: "Ada" }], timeRequired: "PT4M", position: 1 },
+      {
+        "@type": ["BlogPosting", "ScholarlyArticle"],
+        author: [{ name: "Ada" }],
+        timeRequired: "PT4M",
+        position: 1,
+        citation: [{ "@type": "CreativeWork", url: "https://doi.org/10.1000/xyz", identifier: "https://doi.org/10.1000/xyz" }],
+      },
       { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: `${HOST}/` }, { "@type": "ListItem", position: 2, name: "Arrays", item: `${HOST}/posts/a/` }] },
     ],
   })}</script>`;
@@ -1320,7 +1326,7 @@ test("fediverse:creator, Highwire Press citation_*, rich JSON-LD, and single LCP
 <script type="application/ld+json">${JSON.stringify({
     "@context": "https://schema.org",
     "@graph": [
-      { "@type": "BlogPosting", author: [{ name: "Ada" }], timeRequired: "4 minutes", position: 0 },
+      { "@type": "BlogPosting", author: [{ name: "Ada" }], timeRequired: "4 minutes", position: 0, citation: [{ "@type": "CreativeWork", url: "not-a-url" }] },
       { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 2, name: "Wrong", item: "/relative" }] },
     ],
   })}</script>`;
@@ -1340,6 +1346,7 @@ test("fediverse:creator, Highwire Press citation_*, rich JSON-LD, and single LCP
     "/posts/a/: missing /pdf/missing.pdf",
     "/posts/a/: invalid JSON-LD BlogPosting timeRequired",
     "/posts/a/: invalid JSON-LD BlogPosting position",
+    "/posts/a/: invalid JSON-LD BlogPosting citation",
     "/posts/a/: invalid JSON-LD BreadcrumbList",
     "/posts/a/: multiple fetchpriority=high images in main",
   ]) {

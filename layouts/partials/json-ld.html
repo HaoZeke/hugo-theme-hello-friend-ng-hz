@@ -66,7 +66,28 @@
   {{- end -}}
   {{- $isPartOf = $parts -}}
 {{- end -}}
-{{- $posting := dict "@type" "BlogPosting" "headline" ($metaTitle | truncate 110 | htmlUnescape) "url" $page.Permalink "inLanguage" $inLang "isPartOf" $isPartOf "mainEntityOfPage" (dict "@type" "WebPage" "@id" $page.Permalink) "author" $authors "publisher" (dict "@id" $personID) -}}
+{{- $citedDOIs := slice -}}
+{{- $contentStr := $page.Content | string -}}
+{{- with findRE `(?s)<div\b[^>]*\bid="refs"[^>]*>.*` $contentStr 1 -}}
+  {{- range findRESubmatch `href="https?://(?:dx\.)?doi\.org/(10(?:\.\d+)?/[^"'\s<>#]+)"` (index . 0) -}}
+    {{- $rawDoi := htmlUnescape (index . 1) | strings.TrimRight ".,;)" -}}
+    {{- $doiUrl := printf "https://doi.org/%s" $rawDoi -}}
+    {{- if and $rawDoi (not (in $citedDOIs $doiUrl)) -}}
+      {{- $citedDOIs = $citedDOIs | append $doiUrl -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $isResearch := false -}}
+{{- with $page.Params.categories -}}
+  {{- range cond (reflect.IsSlice .) . (slice .) -}}
+    {{- if eq (lower (strings.TrimSpace (printf "%v" .))) "research" -}}
+      {{- $isResearch = true -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $isScholarly := or (ne $doi "") (gt (len $citedDOIs) 0) $isResearch -}}
+{{- $postingType := cond $isScholarly (slice "BlogPosting" "ScholarlyArticle") "BlogPosting" -}}
+{{- $posting := dict "@type" $postingType "headline" ($metaTitle | truncate 110 | htmlUnescape) "url" $page.Permalink "inLanguage" $inLang "isPartOf" $isPartOf "mainEntityOfPage" (dict "@type" "WebPage" "@id" $page.Permalink) "author" $authors "publisher" (dict "@id" $personID) -}}
 {{- with $metaDesc -}}{{- $posting = merge $posting (dict "description" .) -}}{{- end -}}
 {{- if gt $page.WordCount 0 -}}{{- $posting = merge $posting (dict "wordCount" $page.WordCount) -}}{{- end -}}
 {{- if gt $page.ReadingTime 0 -}}{{- $posting = merge $posting (dict "timeRequired" (printf "PT%dM" $page.ReadingTime)) -}}{{- end -}}
@@ -97,6 +118,13 @@
 {{- with $doi -}}
   {{- $identifier := dict "@type" "PropertyValue" "propertyID" "https://registry.identifiers.org/registry/doi" "value" (printf "doi:%s" .) "url" (printf "https://doi.org/%s" .) -}}
   {{- $posting = merge $posting (dict "identifier" $identifier) -}}
+{{- end -}}
+{{- if gt (len $citedDOIs) 0 -}}
+  {{- $citations := slice -}}
+  {{- range $citedDOIs -}}
+    {{- $citations = $citations | append (dict "@type" "CreativeWork" "url" . "identifier" .) -}}
+  {{- end -}}
+  {{- $posting = merge $posting (dict "citation" $citations) -}}
 {{- end -}}
 {{- $graph := slice $posting $person -}}
 {{- with partial "json-ld-breadcrumb.html" (dict "page" $page "title" $metaTitle) -}}

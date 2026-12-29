@@ -41,6 +41,9 @@
 <meta name="citation_publication_date" content="{{ $pubDate.Format "2006/01/02" }}" />
 <meta name="citation_online_date" content="{{ $pubDate.Format "2006/01/02" }}" />
 {{- end }}
+{{- with .metaDesc }}
+<meta name="citation_abstract" content="{{ . }}" />
+{{- end }}
 {{- with $lang }}
 <meta name="citation_language" content="{{ . }}" />
 {{- end }}

@@ -2146,7 +2146,8 @@ $highlight-colors: (
   }
 
   .reader[data-state="failed"] {
-    .reader__body {
+    .reader__body,
+    .reader__foot {
       display: none;
     }
 
