@@ -43,7 +43,7 @@ const MEDIA = "img, svg, math, canvas";
 const LEFT_OUT = [
   "script, style, link, template, iframe, object, embed, audio, video, dialog, form",
   "button, select, textarea, input:not([disabled])",
-  ".heading-anchor, .footnote-backref, .sidenote, .snapper-br",
+  ".heading-anchor, .footnote-backref, .citation-backrefs, .citation-backref, .sidenote, .snapper-br",
   FOOTNOTE_NUMBER,
 ].join();
 /** What only the original may have: its ID, its references to others, and what scripts have added to it. */
@@ -224,7 +224,17 @@ function copyOf(block: Element, address: string): Node[] {
   if (block.matches(LEFT_OUT)) return [];
   const copy = document.importNode(block, true);
   removeFootnoteNumbers(copy);
-  for (const element of copy.querySelectorAll(LEFT_OUT)) element.remove();
+  for (const element of copy.querySelectorAll(LEFT_OUT)) {
+    const prev = element.previousSibling;
+    if (
+      element.matches(".citation-backrefs, .citation-backref, .footnote-backref") &&
+      prev?.nodeType === Node.TEXT_NODE &&
+      prev.textContent
+    ) {
+      prev.textContent = prev.textContent.replace(/\s+$/, "");
+    }
+    element.remove();
+  }
   for (const element of [copy, ...copy.querySelectorAll("*")]) {
     if (element.closest("svg")) continue; // The parts of a drawing refer to each other.
     for (const name of NOT_COPIED) element.removeAttribute(name);

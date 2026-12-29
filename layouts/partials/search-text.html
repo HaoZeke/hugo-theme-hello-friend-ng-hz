@@ -7,7 +7,7 @@
 */ -}}
 {{- $html := replaceRE `(?is)<script\b[^>]*>.*?</script>|<style\b[^>]*>.*?</style>|<a\b[^>]*class="[^"]*\bheading-anchor\b[^"]*"[^>]*>.*?</a>` "" . -}}
 {{- /* Before a link back, there is a space that no line ends at. */ -}}
-{{- $html = replaceRE `(?is)(?:\s|&nbsp;|&#160;|\x{a0})*(?:<sup\b[^>]*\bid="?[^"\s>]*fnref[^>]*>.*?</sup>|<a\b[^>]*class="[^"]*\bfootnote-backref\b[^"]*"[^>]*>.*?</a>)` "" $html -}}
+{{- $html = replaceRE `(?is)(?:\s|&nbsp;|&#160;|\x{a0})*(?:<sup\b[^>]*\bid="?[^"\s>]*fnref[^>]*>.*?</sup>|<a\b[^>]*class="[^"]*\bfootnote-backref\b[^"]*"[^>]*>.*?</a>|<span\b[^>]*class="[^"]*\bcitation-backrefs\b[^"]*"[^>]*>.*?</span>)` "" $html -}}
 {{- /* With noClasses, a line number has no class but a style that keeps it out of copied text. */ -}}
 {{- $html = replaceRE `(?s)<span (?:class="(?:lnt?|code-block__lang)"|style="[^"]*user-select:none)[^>]*>.*?</span>` "" $html -}}
 {{- return ($html | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace) -}}

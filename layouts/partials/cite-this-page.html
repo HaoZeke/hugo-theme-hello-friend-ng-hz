@@ -137,6 +137,27 @@
 {{- end -}}
 {{- $cslJSON := (slice $cslEntry) | jsonify (dict "indent" "  ") -}}
 {{- $cslData := replace (urlquery (printf "%s\n" $cslJSON)) "+" "%20" -}}
+{{- /* OpenURL 1.0 COinS metadata span for Zotero, JabRef, and Mendeley discovery. */ -}}
+{{- $coinsParts := slice
+  "url_ver=Z39.88-2004"
+  "ctx_ver=Z39.88-2004"
+  "rft_val_fmt=info%3Aofi%2Ffmt%3Akev%3Amtx%3Adc"
+  "rft.type=blogPost"
+  (printf "rft.title=%s" (replace (urlquery $title) "+" "%20"))
+  (printf "rft.source=%s" (replace (urlquery site.Title) "+" "%20"))
+-}}
+{{- range $authors -}}
+  {{- $coinsParts = $coinsParts | append (printf "rft.creator=%s" (replace (urlquery .) "+" "%20")) -}}
+{{- end -}}
+{{- if $hasDate -}}
+  {{- $coinsParts = $coinsParts | append (printf "rft.date=%s" (replace (urlquery $date) "+" "%20")) -}}
+{{- end -}}
+{{- $coinsParts = $coinsParts | append (printf "rft.identifier=%s" (replace (urlquery .Permalink) "+" "%20")) -}}
+{{- with $doi -}}
+  {{- $coinsParts = $coinsParts | append (printf "rft_id=info%%3Adoi%%2F%s" (replace (urlquery .) "+" "%20")) -}}
+{{- end -}}
+{{- $coinsParts = $coinsParts | append (printf "rft.language=%s" (replace (urlquery $langLocale) "+" "%20")) -}}
+<span class="Z3988" title="{{ delimit $coinsParts "&" }}" aria-hidden="true"></span>
 <details class="cite-this-page"{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
   <summary>Cite this page</summary>
   <p class="cite-this-page__plain">{{ $authorField }} ({{ cond $hasDate $year "n.d." }}). <cite>{{ $title }}</cite>. {{ $address }}</p>

@@ -2175,3 +2175,45 @@ other = "Imprimir o livro inteiro"
 
 [readerPrintBookPreparing]
 other = "Preparando o livro inteiro para impressão…"
+
+[copyTex]
+other = "Copiar TeX"
+
+[copyTexLabel]
+other = "Copiar código TeX"
+
+[texCopiedToClipboard]
+other = "TeX copiado para a área de transferência"
+
+[couldNotCopyTex]
+other = "Não foi possível copiar o TeX"
+
+[linkPreviewJump]
+other = "Ir para a referência"
+
+[linkPreviewClose]
+other = "Fechar pré-visualização"
+
+[citationBacklink]
+other = "Voltar para a citação"
+
+[citationBacklinkNumbered]
+other = "Voltar para a citação {{ .Number }}"
+
+[selectionQuoteLabel]
+other = "Ações de citação"
+
+[selectionCopyLink]
+other = "Copiar link"
+
+[selectionCopyQuote]
+other = "Copiar citação"
+
+[selectionLinkCopied]
+other = "Link da citação copiado para a área de transferência"
+
+[selectionQuoteCopied]
+other = "Citação com fonte copiada para a área de transferência"
+
+[selectionCouldNotCopy]
+other = "Não foi possível copiar a seleção"
