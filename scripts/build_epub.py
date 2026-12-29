@@ -913,6 +913,7 @@ def _serialize_xhtml_node(
     assets: AssetRegistry,
     headings: list[tuple[str, str]],
     ids: set[str],
+    a11y_counts: dict[str, int] | None = None,
     in_svg: bool = False,
     in_math: bool = False,
     in_footnotes: bool = False,
@@ -951,6 +952,7 @@ def _serialize_xhtml_node(
                 assets=assets,
                 headings=headings,
                 ids=ids,
+                a11y_counts=a11y_counts,
                 in_svg=svg,
                 in_math=now_math,
                 in_footnotes=now_footnotes,
@@ -1096,12 +1098,64 @@ def _serialize_xhtml_node(
         seen_attrs.add(k)
         attrs_out.append((k, val))
 
-    if tag == "img" and "alt" not in seen_attrs:
-        attrs_out.append(("alt", ""))
+    if tag == "img":
+        role_val = (node.attr("role") or "").strip().lower()
+        decorative = (node.attr("aria-hidden") or "").strip().lower() == "true" or role_val in ("presentation", "none")
+        if a11y_counts is not None:
+            a11y_counts["visual"] += 1
+        if "alt" not in seen_attrs:
+            if a11y_counts is not None and not decorative:
+                a11y_counts["missing_alt"] += 1
+            attrs_out.append(("alt", ""))
+    elif tag == "svg" and not in_svg:
+        role_val = (node.attr("role") or "").strip().lower()
+        decorative = (node.attr("aria-hidden") or "").strip().lower() == "true" or role_val in ("presentation", "none")
+        if a11y_counts is not None:
+            a11y_counts["visual"] += 1
+            if not decorative:
+                has_label = bool(
+                    (node.attr("aria-label") or "").strip()
+                    or (node.attr("aria-labelledby") or "").strip()
+                    or any(
+                        isinstance(child, Node) and child.tag == "title" and child.text_content().strip()
+                        for child in node.children
+                    )
+                )
+                if not has_label:
+                    a11y_counts["missing_alt"] += 1
 
-    if tag == "a" and "footnote-ref" in classes and "epub:type" not in seen_attrs:
-        attrs_out.append(("epub:type", "noteref"))
-        seen_attrs.add("epub:type")
+    if tag == "a" and "footnote-ref" in classes:
+        if "epub:type" not in seen_attrs:
+            attrs_out.append(("epub:type", "noteref"))
+            seen_attrs.add("epub:type")
+        if "role" not in seen_attrs:
+            attrs_out.append(("role", "doc-noteref"))
+            seen_attrs.add("role")
+    elif tag == "a" and ({"footnote-backref", "citation-backref"} & classes):
+        if "role" not in seen_attrs:
+            attrs_out.append(("role", "doc-backlink"))
+            seen_attrs.add("role")
+    elif tag in ("div", "section") and "footnotes" in classes:
+        if "epub:type" not in seen_attrs:
+            attrs_out.append(("epub:type", "endnotes"))
+            seen_attrs.add("epub:type")
+        if "role" not in seen_attrs:
+            attrs_out.append(("role", "doc-endnotes"))
+            seen_attrs.add("role")
+    elif tag in ("div", "section") and (node.attr("id") or "") == "refs" and (
+        "csl-bib-body" in classes
+        or any(
+            child is not node
+            and ("csl-entry" in child.classes() or (child.attr("id") or "").startswith("ref-"))
+            for child in node.iter_elements()
+        )
+    ):
+        if "epub:type" not in seen_attrs:
+            attrs_out.append(("epub:type", "bibliography"))
+            seen_attrs.add("epub:type")
+        if "role" not in seen_attrs:
+            attrs_out.append(("role", "doc-bibliography"))
+            seen_attrs.add("role")
     elif (
         tag == "li"
         and in_footnotes
@@ -1219,6 +1273,13 @@ def _extract_origin(canonical: str) -> str:
     return ""
 
 
+@dataclasses.dataclass(frozen=True)
+class ChapterA11y:
+    has_mathml: bool = False
+    visual_count: int = 0
+    missing_alt_count: int = 0
+
+
 def _render_chapter_xhtml(
     article: ArticleData,
     *,
@@ -1228,10 +1289,11 @@ def _render_chapter_xhtml(
     chapter_map: dict[str, str],
     chapter_ids: dict[str, set[str]],
     assets: AssetRegistry,
-) -> tuple[str, list[tuple[str, str]], str, set[str]]:
-    """Return the chapter, its headings for the contents, its manifest properties, and its ids."""
+) -> tuple[str, list[tuple[str, str]], str, set[str], ChapterA11y]:
+    """Return the chapter, its headings for the contents, its manifest properties, its ids, and a11y signals."""
     headings: list[tuple[str, str]] = []
     ids: set[str] = set()
+    a11y_counts = {"visual": 0, "missing_alt": 0}
     body_inner = "".join(
         _serialize_xhtml_node(
             child,
@@ -1243,6 +1305,7 @@ def _render_chapter_xhtml(
             assets=assets,
             headings=headings,
             ids=ids,
+            a11y_counts=a11y_counts,
         )
         for child in article.body_node.children
     )
@@ -1282,14 +1345,16 @@ def _render_chapter_xhtml(
         '  <link rel="stylesheet" type="text/css" href="style.css" />\n'
         "</head>\n"
         "<body>\n"
-        '  <article epub:type="chapter">\n'
-        '    <header class="chapter-header">\n'
-        f"      <h1>{_xml_escape(article.title)}</h1>\n"
-        f"      {meta_html}\n"
-        f"      {source_html}\n"
-        "    </header>\n"
-        f'    <div class="chapter-body">{body_inner}</div>\n'
-        "  </article>\n"
+        f'  <section epub:type="chapter" role="doc-chapter" aria-label="{_xml_escape(article.title, is_attr=True)}">\n'
+        "    <article>\n"
+        '      <header class="chapter-header">\n'
+        f"        <h1>{_xml_escape(article.title)}</h1>\n"
+        f"        {meta_html}\n"
+        f"        {source_html}\n"
+        "      </header>\n"
+        f'      <div class="chapter-body">{body_inner}</div>\n'
+        "    </article>\n"
+        "  </section>\n"
         "</body>\n"
         "</html>\n"
     )
@@ -1297,12 +1362,23 @@ def _render_chapter_xhtml(
         parsed_root = ET.fromstring(xhtml.encode("utf-8"))
     except ET.ParseError as exc:
         raise ValueError(f"Generated invalid XHTML for {chapter_filename} ({article.url_path}): {exc}") from exc
+    has_mathml = parsed_root.find(".//{http://www.w3.org/1998/Math/MathML}math") is not None
     chapter_props: list[str] = []
-    if parsed_root.find(".//{http://www.w3.org/1998/Math/MathML}math") is not None:
+    if has_mathml:
         chapter_props.append("mathml")
     if parsed_root.find(".//{http://www.w3.org/2000/svg}svg") is not None:
         chapter_props.append("svg")
-    return xhtml, headings, " ".join(chapter_props), ids
+    return (
+        xhtml,
+        headings,
+        " ".join(chapter_props),
+        ids,
+        ChapterA11y(
+            has_mathml=has_mathml,
+            visual_count=a11y_counts["visual"],
+            missing_alt_count=a11y_counts["missing_alt"],
+        ),
+    )
 
 
 def _render_cover_xhtml(book_title: str, language: str, picture: str) -> str:
@@ -1373,8 +1449,8 @@ def _render_nav_xhtml(
         '  <link rel="stylesheet" type="text/css" href="style.css" />\n'
         "</head>\n"
         "<body>\n"
-        '  <nav epub:type="toc" id="toc">\n'
-        "    <h1>Table of Contents</h1>\n"
+        '  <nav epub:type="toc" role="doc-toc" id="toc" aria-labelledby="toc-heading">\n'
+        '    <h1 id="toc-heading">Table of Contents</h1>\n'
         "    <ol>\n"
         + "\n".join(items)
         + "\n    </ol>\n"
@@ -1439,6 +1515,49 @@ def _render_toc_ncx(
     return ncx
 
 
+def _render_a11y_metadata(a11y: ChapterA11y, *, has_cover: bool) -> str:
+    """Emit factual EPUB Accessibility 1.1 discovery metadata derived from the built chapters."""
+    has_visual = a11y.visual_count > 0 or has_cover
+    missing_alt = a11y.missing_alt_count
+    lines = ['    <meta property="schema:accessMode">textual</meta>']
+    if has_visual:
+        lines.append('    <meta property="schema:accessMode">visual</meta>')
+
+    if not has_visual or missing_alt == 0:
+        lines.append('    <meta property="schema:accessModeSufficient">textual</meta>')
+    if has_visual:
+        lines.append('    <meta property="schema:accessModeSufficient">textual,visual</meta>')
+
+    features = [
+        "displayTransformability",
+        "readingOrder",
+        "structuralNavigation",
+        "tableOfContents",
+    ]
+    if a11y.has_mathml:
+        features.append("MathML")
+    if has_visual and missing_alt == 0:
+        features.append("alternativeText")
+    for feat in features:
+        lines.append(f'    <meta property="schema:accessibilityFeature">{feat}</meta>')
+
+    lines.append('    <meta property="schema:accessibilityHazard">none</meta>')
+
+    summary_parts = [
+        "Reflowable EPUB 3 with structured headings, table of contents, and logical reading order."
+    ]
+    if a11y.has_mathml:
+        summary_parts.append("Mathematical notation is encoded as MathML.")
+    if has_visual and missing_alt == 0:
+        summary_parts.append("All images include alternative text or are marked decorative.")
+    elif missing_alt > 0:
+        noun = "visual element lacks" if missing_alt == 1 else "visual elements lack"
+        summary_parts.append(f"{missing_alt} {noun} alternative text.")
+    summary = " ".join(summary_parts)
+    lines.append(f'    <meta property="schema:accessibilitySummary">{_xml_escape(summary)}</meta>')
+    return "\n" + "\n".join(lines)
+
+
 def _render_content_opf(
     *,
     book_id: str,
@@ -1451,6 +1570,7 @@ def _render_content_opf(
     chapters: list[tuple[str, str, str]],
     assets: list[BundledAsset],
     cover: str = "",
+    a11y: ChapterA11y | None = None,
 ) -> str:
     creators = "\n".join(f"    <dc:creator>{_xml_escape(a)}</dc:creator>" for a in authors)
     desc_tag = f"\n    <dc:description>{_xml_escape(description)}</dc:description>" if description else ""
@@ -1483,6 +1603,7 @@ def _render_content_opf(
             f'    <item id="{asset.item_id}" href="{_xml_escape(href, is_attr=True)}" '
             f'media-type="{_xml_escape(asset.media_type, is_attr=True)}"{props_attr} />'
         )
+    a11y_meta = _render_a11y_metadata(a11y or ChapterA11y(), has_cover=bool(cover))
 
     opf = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -1492,7 +1613,7 @@ def _render_content_opf(
         f"    <dc:title>{_xml_escape(book_title)}</dc:title>\n"
         f"{creators}\n"
         f"    <dc:language>{_xml_escape(language)}</dc:language>{desc_tag}{rights}\n"
-        f'    <meta property="dcterms:modified">{_xml_escape(modified_iso)}</meta>{cover_tag}\n'
+        f'    <meta property="dcterms:modified">{_xml_escape(modified_iso)}</meta>{cover_tag}{a11y_meta}\n'
         "  </metadata>\n"
         "  <manifest>\n"
         + "\n".join(manifest_items)
@@ -1554,7 +1675,7 @@ def build_epub(
     assets = AssetRegistry(site_root, base_path=norm_base)
     chapter_ids: dict[str, set[str]] = {}
 
-    def render(art: ArticleData) -> tuple[str, list[tuple[str, str]], str, set[str]]:
+    def render(art: ArticleData) -> tuple[str, list[tuple[str, str]], str, set[str], ChapterA11y]:
         return _render_chapter_xhtml(
             art,
             chapter_filename=chapter_map[art.url_path],
@@ -1568,10 +1689,21 @@ def build_epub(
     # A link can lead into any chapter, so a first round finds out which ids there are.
     chapter_ids.update({chapter_map[art.url_path]: render(art)[3] for art in articles})
     chapter_payloads: list[tuple[str, str, str, str, list[tuple[str, str]], str]] = []
+    book_has_mathml = False
+    book_visuals = 0
+    book_missing_alt = 0
     for i, art in enumerate(articles, start=1):
-        xhtml, headings, props, _ = render(art)
+        xhtml, headings, props, _, ch_a11y = render(art)
         chapter_payloads.append((f"ch{i:02d}", chapter_map[art.url_path], art.title, xhtml, headings, props))
+        book_has_mathml = book_has_mathml or ch_a11y.has_mathml
+        book_visuals += ch_a11y.visual_count
+        book_missing_alt += ch_a11y.missing_alt_count
     cover_href = _add_cover(assets, cover, base_origin) if cover else ""
+    book_a11y = ChapterA11y(
+        has_mathml=book_has_mathml,
+        visual_count=book_visuals,
+        missing_alt_count=book_missing_alt,
+    )
 
     latest_mod = max((_normalize_iso_timestamp(a.modified) for a in articles), default=_normalize_iso_timestamp(""))
     book_id_seed = "|".join([base_origin, title, *(a.url_path for a in articles)])
@@ -1591,6 +1723,7 @@ def build_epub(
         chapters=[(cid, fname, props) for cid, fname, _, _, _, props in chapter_payloads],
         assets=assets.assets,
         cover=cover_href,
+        a11y=book_a11y,
     )
 
     # ZIP dates start in 1980. The timestamps all have one format, so they sort as text.
