@@ -2,6 +2,8 @@
 // same drawing at full size, even when the browser prefers the other theme.
 
 import type { ColorTheme } from "../color-theme.ts";
+import { isPlainClick } from "../dom.ts";
+import { download } from "../download.ts";
 import { sameOriginUrl } from "../urls.ts";
 
 /** Both versions come from the site that serves the book. */
@@ -24,6 +26,38 @@ export function showPlots(root: ParentNode, theme: ColorTheme): void {
     else plot.link.setAttribute("download", "");
     plot.link.setAttribute("href", plot[theme]);
   }
+}
+
+/** A browser can send a download straight to the network. Ask the worker for the PNG first. */
+export function mountPlotDownloads(article: HTMLElement, signal: AbortSignal): void {
+  article.addEventListener(
+    "click",
+    (event) => {
+      if (!isPlainClick(event) || !(event.target instanceof Element) || !navigator.serviceWorker?.controller) return;
+      const link = event.target.closest<HTMLAnchorElement>("figure[data-plot-pair] .figure-links a[download]");
+      const address = link && sameOriginUrl(link.href);
+      if (!address) return;
+      const name = new URL(address).pathname.split("/").at(-1);
+      if (!name?.endsWith(".png")) return;
+      event.preventDefault();
+      void saveDrawing(address, name);
+    },
+    { signal },
+  );
+}
+
+async function saveDrawing(address: string, name: string): Promise<void> {
+  const reply = await fetch(address, { mode: "same-origin" }).catch(() => undefined);
+  const file = reply?.ok && (await reply.blob().catch(() => undefined));
+  if (file && file.type === "image/png" && file.size) {
+    download(file, name);
+    return;
+  }
+  // Leave other responses to the browser, as with a link on the article itself.
+  const link = document.createElement("a");
+  link.href = address;
+  link.download = name;
+  link.click();
 }
 
 /** A printed chapter uses light paper whatever the reader chooses for the screen. */
