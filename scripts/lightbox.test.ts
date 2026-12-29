@@ -101,6 +101,21 @@ test("a caption keeps the signs that also have a meaning in markup", async (t) =
   assert.equal(picture().alt, "Layout of Vec<T>");
 });
 
+test("an enlarged plot keeps its credit and leaves the links in the article", async (t) => {
+  const note = '<sup id="fnref-plot-3-0"><a href="#fn:1">1</a></sup>';
+  const links = '<a href="/data">eOn archive</a>. <a href="/a.png" download>PNG</a>';
+  await openPost(
+    t,
+    `<figure><img src="/a.png" alt="Energy"><figcaption><p>Image 12.${note}</p><small class="figure-links">${links}</small></figcaption></figure>`,
+  );
+  open();
+  const description = "Image 12. eOn archive.";
+  assert.equal(find("dialog figcaption").textContent, description);
+  await until(() => status().textContent === description);
+  assert.equal(find("article figcaption sup a").getAttribute("href"), "#fn:1");
+  assert.equal(find("article figcaption a[download]").getAttribute("href"), "/a.png");
+});
+
 test("decoration, parts of a component and links to pages stay as they are", async (t) => {
   await openPost(
     t,
