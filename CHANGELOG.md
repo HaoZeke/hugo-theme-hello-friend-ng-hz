@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.45.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/6cc131c4d9645896627439d02b65f537cd02e5e2..v4.45.0) - 2026-12-29
+#### Features
+- (**reader-sync**) add open pluggable ReaderSyncAdapter contract and v2 UI hooks - ([67df089](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/67df089bcce1530334f48cddf7604b2087e66dbe)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**run-code**) add opt-in self-hosted Pyodide worker for runnable Python blocks - ([736d4b6](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/736d4b6821fc42751b60d48b96f010886f9d8a76)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.44.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/5f2aadc2bf38430edf2d1914484e43220626b8f0..v4.44.0) - 2026-12-29
 #### Features
 - (**blog**) add article reading-comfort toolbar and standalone Read Aloud - ([deb0fb9](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/deb0fb973d3b49642d91aeca6fc1129f8290e74f)) - [@HaoZeke](https://github.com/HaoZeke)
