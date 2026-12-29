@@ -31,6 +31,7 @@ function ownHeightOf(heading: Element): number {
 
 /** How far the letters of a heading reach over its upper edge. Safari begins a column with the letters. */
 function overhangOf(heading: Element): number {
+  if (!heading.hasChildNodes()) return 0;
   const [part] = partsOf(heading);
   if (!part) return 0;
   const tops = lettersIn(heading).flatMap(({ left, top }) => (left < part.right ? [top] : []));
@@ -186,7 +187,8 @@ export function freeHeadings(text: Element): void {
 
 /** Keeps all headings of a chapter, whenever something in it has got another size, or a fold has opened. */
 export function keepHeadings(text: Element): void {
-  const headings = [...text.querySelectorAll<HTMLElement>(ABOVE)].filter((heading) => !isFolded(heading));
+  const all = [...text.querySelectorAll<HTMLElement>(ABOVE)];
+  const headings = text.querySelector("details:not([open])") ? all.filter((heading) => !isFolded(heading)) : all;
   /** Frees those that are parted, also from the box below their words. */
   const freeParted = (from: HTMLElement[]): void => {
     const parted = from.filter((heading) => partsOf(heading).length > 1);

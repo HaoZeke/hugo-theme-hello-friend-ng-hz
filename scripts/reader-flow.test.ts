@@ -700,6 +700,82 @@ test("a place that is folded away is opened first", (t) => {
   }
 });
 
+test("jumping within an open chapter skips re-measuring when layout inputs are unchanged", (t) => {
+  const { flow, text } = openFlow(
+    t,
+    "pages",
+    `<p>${linesOf(23)}</p><details><summary>More</summary><p>hidden</p></details>`,
+  );
+  const end = find(".reader__end");
+  let measures = 0;
+  let hiddenValue = end.hidden;
+  Object.defineProperty(end, "hidden", {
+    get: () => hiddenValue,
+    set: (value: boolean) => {
+      if (value) measures += 1;
+      hiddenValue = value;
+    },
+    configurable: true,
+  });
+
+  flow.open(text, "start");
+  assert.equal(measures, 1, "open measures once instead of measuring again inside goTo");
+  flow.goTo(60);
+  flow.goTo(110);
+  flow.goTo(160);
+  assert.equal(flow.page()?.at, 3);
+  assert.equal(measures, 1, "unchanged goTo jumps skip re-measuring");
+  flow.goTo(text.text.indexOf("hidden"));
+  assert.equal(find<HTMLDetailsElement>("[data-reader-text] details").open, true);
+  assert.equal(measures, 2, "opening a fold during goTo re-measures once");
+  click(find("[data-reader-text] summary"));
+  assert.equal(find<HTMLDetailsElement>("[data-reader-text] details").open, false);
+  assert.equal(measures, 3, "a subsequent user fold toggle still re-measures");
+});
+
+test("sized image loads skip refresh while unsized image load bursts coalesce onto one frame", async (t) => {
+  const { flow, text } = openFlow(
+    t,
+    "pages",
+    `<p>${linesOf(23)}<img id="sized" src="/a.png" alt=""><img id="late1" src="/b.png" alt=""><img id="late2" src="/c.png" alt=""></p>`,
+  );
+  const sized = find<HTMLImageElement>("#sized");
+  const late1 = find<HTMLImageElement>("#late1");
+  const late2 = find<HTMLImageElement>("#late2");
+  sized.getBoundingClientRect = () => new DOMRect(0, 0, 200, 150);
+  late1.getBoundingClientRect = () => new DOMRect(0, 0, 0, 0);
+  late2.getBoundingClientRect = () => new DOMRect(0, 0, 0, 0);
+
+  const end = find(".reader__end");
+  let measures = 0;
+  let hiddenValue = end.hidden;
+  Object.defineProperty(end, "hidden", {
+    get: () => hiddenValue,
+    set: (value: boolean) => {
+      if (value) measures += 1;
+      hiddenValue = value;
+    },
+    configurable: true,
+  });
+
+  flow.open(text, "start");
+  assert.equal(measures, 1);
+
+  sized.dispatchEvent(new Event("load"));
+  await new Promise(requestAnimationFrame);
+  assert.equal(measures, 1, "an image whose rendered box did not change skips refresh");
+
+  enlarge(2);
+  late1.getBoundingClientRect = () => new DOMRect(0, 0, 200, 150);
+  late2.getBoundingClientRect = () => new DOMRect(0, 0, 200, 150);
+  late1.dispatchEvent(new Event("load"));
+  late2.dispatchEvent(new Event("load"));
+  assert.equal(measures, 1, "image load refreshes are coalesced until the next animation frame");
+  await new Promise(requestAnimationFrame);
+  assert.equal(measures, 2, "multiple image loads in the same frame run one refresh");
+  assert.equal(flow.page()?.count, 10);
+});
+
 test("pages leave nothing behind when the reader wants to scroll", async (t) => {
   const { flow, text, moves } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
   const { view, text: box } = frameOf();

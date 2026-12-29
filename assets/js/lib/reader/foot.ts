@@ -108,7 +108,8 @@ export function mountFoot(
   });
 
   return ({ chapter, page, share, timeLeft }) => {
-    slider.value = String(share * Number(slider.max));
+    const nextValue = String(share * Number(slider.max));
+    if (slider.value !== nextValue) slider.value = nextValue;
     write(
       t("readerChapterOf", "Chapter {current} of {total}", { current: chapter + 1, total: titles.length }),
       page ? t("readerPageOf", "Page {current} of {total}", { current: page.at + 1, total: page.count }) : "",

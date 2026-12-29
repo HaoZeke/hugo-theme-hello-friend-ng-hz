@@ -918,6 +918,8 @@ test("a formula in a colored part has a class, since the browser colors no drawi
   assert.deepEqual(textsOf(".reader-tex.reader-match"), ["m"]);
   colorParts("reader-match", text, [{ from: place("of"), to: place("atoms") }]);
   assert.deepEqual(textsOf(".reader-tex.reader-match"), ["n"]);
+  colorParts("reader-match", text, []);
+  assert.deepEqual(textsOf(".reader-tex.reader-match"), []);
 });
 
 test("words that are folded away have no color, which Safari would give to the next line", (t) => {
@@ -1182,6 +1184,29 @@ test("switching chapters mid-typeset drops stale events and recovers failed dyna
   await Promise.all([first, second]);
 
   assert.deepEqual(log, ["recover", "clear", "reset", "start:a", "done:a", "recover", "clear", "reset", "start:b", "done:b", "told"]);
+});
+
+test("typesetter marks display formula wrappers with data-display without touching inline formulas", async (t) => {
+  const { chapter, answer, typeset } = openMath(t);
+  Object.assign(window.MathJax ?? {}, {
+    typesetPromise: async (formulas: Element[]) => {
+      for (const formula of formulas) {
+        const container = document.createElement("mjx-container");
+        if (formula.textContent === "display") container.setAttribute("display", "true");
+        formula.replaceChildren(container);
+      }
+    },
+  });
+  const article = chapter("inline", "display");
+  const drawn = typeset(article, new AbortController().signal);
+  await settle();
+  answer("load");
+  await drawn;
+  const wrappers = [...article.querySelectorAll<HTMLElement>(".reader-tex")];
+  assert.deepEqual(
+    wrappers.map((el) => el.getAttribute("data-display")),
+    [null, "true"],
+  );
 });
 
 test("whole-book print view builds title page, TOC, unique anchors, highlights, and math, then cleans up", async (t) => {

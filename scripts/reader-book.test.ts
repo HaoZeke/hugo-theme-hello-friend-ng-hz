@@ -298,6 +298,7 @@ test("the numbers of the lines stand where the styles of the site put them", asy
 </span></span></code></pre>`,
   );
   assert.equal(content.querySelector("code")?.textContent, "1if x:\n2  y()\n");
+  assert.equal(content.querySelectorAll(".line.line--numbered").length, 2);
 });
 
 /** A listing with a line for each number, which says how many letters the line has. */

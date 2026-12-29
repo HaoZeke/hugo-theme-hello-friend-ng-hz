@@ -196,17 +196,21 @@ export function mountSpeaking(
   /** The sentence of the voice, or the first one in view when the reader has gone on without it. */
   const current = (): number => (at >= 0 && (isSpeaking || stage.flow().shows(place)) ? at : findInView());
 
-  /** Brings the word that the voice has reached into view, unless the reader looks at something else. */
-  const bring = (): void => {
+  /** Brings the word that the voice has reached into view, unless the reader looks at something else. Returns true when the stage moved. */
+  const bring = (): boolean => {
     const { index, text } = stage.chapter();
     const flow = stage.flow();
     if (flow.shows(place)) {
       isAway = false;
       reveal(text, place); // A wide table scrolls along.
       flow.hold(place);
-    } else if (!isAway && !isCovered()) {
-      asVoice(() => show(index, place));
+      return false;
     }
+    if (!isAway && !isCovered()) {
+      asVoice(() => show(index, place));
+      return true;
+    }
+    return false;
   };
   /** Goes to a sentence, and says it while the voice speaks. */
   const choose = (index: number): void => {
@@ -216,8 +220,7 @@ export function mountSpeaking(
     at = index;
     place = sentence.from;
     if (message.textContent) message.textContent = "";
-    bring();
-    asVoice(onMove);
+    if (!bring()) asVoice(onMove);
     colorSentence();
     colorWord();
     if (!row.hidden) mediaSession.update(chapterTitle(), isSpeaking ? "playing" : "paused");
