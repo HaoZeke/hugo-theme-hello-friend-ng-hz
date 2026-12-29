@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
 import { crc32 } from "node:zlib";
 import { type Book, loadBook } from "../assets/js/lib/reader/book.ts";
+import { showPlots } from "../assets/js/lib/reader/plots.ts";
+import { collectBookAssets } from "../assets/js/lib/reader/shelf-offline.ts";
 import { type Bytes, canUnzip, filesInZip, textInZip, zipWith } from "../assets/js/lib/zip.ts";
 import { bookFiles, SIZE_FOLLOWS, type TestChapter, zip } from "./test-support/epub.ts";
 import { answerFetches } from "./test-support/network.ts";
@@ -228,6 +230,49 @@ test("the images come from the site, when the reader gets to them", async (t) =>
     '<img src="data:image/gif;base64,R0lGODlh" alt="B">',
   ]);
   assert.equal(content.textContent?.trim(), "C");
+});
+
+test("the plot, its link and the offline shelf use both drawings of a chapter", async (t) => {
+  const plot = '<img src="images/day.png" data-src="/day.png" alt="Exchange" />';
+  const picture = `<picture><source media="(prefers-color-scheme: dark)" srcset="images/night.png" />${plot}</picture>`;
+  const body = [plot, picture]
+    .map(
+      (image) =>
+        `<figure data-plot-pair=""><a href="${SITE}/day.webp" data-light="/day.webp" data-dark="/night.webp">` +
+        `${image}</a><figcaption>Five atoms.</figcaption></figure>`,
+    )
+    .join("");
+  const book = await load(t, [{ post: `${SITE}/posts/heat/`, title: "Heat", body }]);
+  const chapter = book.chapters[0]?.content;
+  assert.ok(chapter);
+  const screen = document.importNode(chapter, true);
+  for (const theme of ["dark", "light", "dark"] as const) {
+    showPlots(screen, theme);
+    const expected = `${SITE}/${theme === "dark" ? "night" : "day"}.webp`;
+    const links = [...screen.querySelectorAll("figure a")];
+    assert.equal(links.length, 2);
+    for (const link of links) {
+      assert.equal(link.getAttribute("href"), expected);
+      assert.equal(link.querySelector("img")?.getAttribute("src"), expected);
+      assert.equal(link.querySelector("img")?.getAttribute("alt"), "Exchange");
+      assert.equal(link.querySelector("source"), null);
+    }
+  }
+  assert.equal(chapter.querySelector("figure img")?.getAttribute("src"), `${SITE}/day.webp`);
+  const { images } = collectBookAssets(book, document.body);
+  assert.deepEqual(images.sort(), [`${SITE}/day.webp`, `${SITE}/night.webp`]);
+});
+
+test("a plot keeps its usual picture when the second drawing is on another site", async (t) => {
+  const content = await chapterWith(
+    t,
+    `<figure data-plot-pair=""><a data-light="/day.png" data-dark="https://other.example/night.png" href="${SITE}/day.png">
+       <img src="images/day.png" data-src="/day.png" alt="Heat" />
+     </a></figure>`,
+  );
+  showPlots(content, "dark");
+  assert.equal(content.querySelector("img")?.getAttribute("src"), "/day.png");
+  assert.equal(content.querySelector("a")?.getAttribute("href"), `${SITE}/day.png`);
 });
 
 test("nothing stands between a heading and its text, not even the mark of a place", async (t) => {

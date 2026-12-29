@@ -4,6 +4,7 @@
 import { followTheme } from "../color-theme.ts";
 import { byId } from "../dom.ts";
 import { onPreferenceChange, readRecord, savePreference } from "../preference.ts";
+import { showPlots } from "./plots.ts";
 
 /** The name by which the browser keeps the choices. */
 export const LOOK = "hf-reader";
@@ -84,10 +85,11 @@ export function mountOptions(form: HTMLFormElement, frame: HTMLElement, onChange
 }
 
 /** The dark theme is a choice for the whole site. Its button is in the header, which an open book hides. */
-export function mountThemeSwitch(control: HTMLInputElement): void {
+export function mountThemeSwitch(control: HTMLInputElement, text?: Element): void {
   control.addEventListener("change", () => byId("toggleTheme")?.click());
   control.form?.addEventListener("submit", (event) => event.preventDefault()); // Enter on the switch.
   followTheme((theme) => {
     control.checked = theme === "dark";
+    if (text) showPlots(text, theme);
   });
 }
