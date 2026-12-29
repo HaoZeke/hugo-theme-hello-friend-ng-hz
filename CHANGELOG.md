@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.42.4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.42.3..v4.42.4) - 2026-12-28
+#### Performance
+- (**reader**) isolate paged MathJax typesetting and chrome layout containment - ([a137fa8](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a137fa8a63d9c29f89256a9343841ef3d4a36f11)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.42.3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.42.2..v4.42.3) - 2026-12-28
 #### Performance
 - (**reader**) eliminate redundant paged relayouts, image refreshes, and per-sentence scans - ([46281bb](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/46281bb57e100863731ecbeedab5a69bf2250f3d)) - [@HaoZeke](https://github.com/HaoZeke)
