@@ -74,6 +74,18 @@
 {{- if eq $key "" -}}
   {{- $key = "ref" -}}
 {{- end -}}
+{{- /* Parts of a series can share their first three words and year. A saved
+      key stays with its article even when the order of the series changes. */ -}}
+{{- $path := strings.TrimPrefix (strings.TrimSuffix "/" site.BaseURL) .Permalink | strings.TrimSuffix "/" -}}
+{{- with index (partial "site-data.html" .) "citation_keys" -}}
+  {{- if isset . $path -}}
+    {{- $given := index . $path -}}
+    {{- if not (findRE `^[A-Za-z0-9][A-Za-z0-9._-]*$` (printf "%v" $given) 1) -}}
+      {{- errorf "Invalid citation key %q for %s" $given $path -}}
+    {{- end -}}
+    {{- $key = printf "%v" $given -}}
+  {{- end -}}
+{{- end -}}
 {{- $authorField := delimit $authors " and " -}}
 {{- $bibTitle := partial "inline/bib-escape.html" $title -}}
 {{- $bibAuthor := partial "inline/bib-escape.html" $authorField -}}

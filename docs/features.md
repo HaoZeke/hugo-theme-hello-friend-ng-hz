@@ -360,6 +360,18 @@ Authors are pulled from frontmatter `author` (single string or list) and fall ba
 
 A series that is [read as a book](#reading-the-books-in-the-browser-layout-reader) has the same citation for each of its chapters.
 
+When two articles have the same author, first three significant title words and year, their
+BibTeX entries can get the same key. `check-site.ts` reports both paths. Keep the first key
+and put the other article's key in `data/citation_keys.toml`. Use its path without a trailing slash.
+
+```toml
+"/posts/light-in-water-part-two" = "taylorLightWaterPart2020b"
+```
+
+The key starts with a letter or digit and can also contain periods, underscores and hyphens.
+It names the reference files, the BibTeX entry and the CSL-JSON record. The chapter uses the
+article's key wherever it appears on the shelf.
+
 To hide the card site-wide or on an individual post:
 
 ```toml
@@ -1000,6 +1012,16 @@ It needs Node.js 22.18 or newer and `parse5`, which can be in the `node_modules`
 | `diagram` | Embedded SVGs that include `@media (prefers-color-scheme: dark)` rules | Sets `color-scheme: light` / `color-scheme: dark` on `figure.diagram img` so the SVG inherits the site's active theme toggle (see [MDN: inherited color scheme in embedded elements](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme#inherited_color_scheme_in_embedded_elements)) |
 | `plot` | Scientific charts on white paper with colored data series (Matplotlib, ggplot2, gnuplot, etc.) | Automatically injects the `#plot-ink` SVG filter (`assets/figures/plot-ink.svg`) on pages containing `class="plot"` — inverts neutral paper, axes, and gridlines while preserving chromatic data colors |
 | `drawing` | Monochrome sketches, handwriting, or black-and-white line art | Applies `filter: invert(92%) hue-rotate(180deg)` in dark mode |
+
+For a plot with two drawings, add `data-plot-pair` and the classes `plot no-invert` to the figure.
+Wrap its `picture` in a link with `data-light` and `data-dark` pointing to the full drawings on your site.
+In the caption, a download link inside `.figure-links` can use the same attributes for a pair of PNGs.
+When you change the page color in the reader, the drawing, the enlarged view and the download change together.
+**Keep offline** saves both sets of files. Printing uses the light drawing.
+
+The EPUB includes the dark drawing when the exporter can pack it.
+For WebP drawings, put a PNG of the same name beside each one.
+Reading apps that ignore the color preference in a `picture` show its light fallback.
 
 Example using Hugo's built-in `figure` shortcode:
 

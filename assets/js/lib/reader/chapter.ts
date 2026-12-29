@@ -3,6 +3,7 @@
 
 import { tieFormula } from "../formula-tie.ts";
 import { t } from "../i18n.ts";
+import { showPlots } from "./plots.ts";
 
 /** TeX, as MathJax finds it in a page. */
 const TEX =
@@ -43,6 +44,11 @@ export function prepareChapter(content: Element, addressFor: (href: string) => s
       image.replaceWith(image.getAttribute("alt") ?? "");
     }
   }
+
+  // A source in the file names the copy inside the EPUB. In the browser the
+  // chapter uses the site URLs. The copy for printing stays on light paper.
+  for (const source of content.querySelectorAll("a[data-dark][data-light] > picture > source")) source.remove();
+  showPlots(content, "light");
 
   // A paragraph with nothing but the mark of a place would part a heading from what it stands above.
   // A text takes the mark, and anything else, such as a figure or a listing, its ID.

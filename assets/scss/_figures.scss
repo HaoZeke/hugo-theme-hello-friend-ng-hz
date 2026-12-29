@@ -8,7 +8,8 @@
     block-size: auto;
   }
 
-  .post-content figure:is(.plot, .drawing) a {
+  // The caption can link to data, references and downloads beside the image.
+  .post-content figure:is(.plot, .drawing) a:has(img) {
     display: block;
     cursor: zoom-in;
     border: 0;

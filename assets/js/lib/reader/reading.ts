@@ -79,7 +79,7 @@ export function readBook(
     ruler?.sync();
   });
   colorDocument();
-  mountThemeSwitch(partOf<HTMLInputElement>(frame, "theme"));
+  mountThemeSwitch(partOf<HTMLInputElement>(frame, "theme"), box);
   ruler = mountRuler(
     { frame, bar, stage: stagePart, text: box, foot, ruler: partOf(frame, "ruler"), status },
     () => options.toggle("ruler"),

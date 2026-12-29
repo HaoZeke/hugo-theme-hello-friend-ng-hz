@@ -46,6 +46,7 @@ VOID_ELEMENTS = frozenset(
 DROP_TAGS = frozenset(
     {
         "script",
+        "link",  # A shortcode can load a stylesheet in the article. The book has its own.
         "style",
         "noscript",
         "param",
@@ -780,6 +781,10 @@ class BundledAsset:
     data: bytes
 
 
+def _image_media_type(name: str) -> str:
+    return IMAGE_MIME_TYPES.get(posixpath.splitext(name)[1].lower()) or mimetypes.guess_type(name)[0] or ""
+
+
 class AssetRegistry:
     def __init__(self, site_root: Path, *, base_path: str = "") -> None:
         self.site_root = site_root
@@ -825,7 +830,7 @@ class AssetRegistry:
 
         if fs_path in self._href_by_source:
             return self._href_by_source[fs_path]
-        media_type = IMAGE_MIME_TYPES.get(ext) or mimetypes.guess_type(fs_path.name)[0] or ""
+        media_type = _image_media_type(fs_path.name)
         if not media_type.startswith("image/"):
             return None
 
@@ -912,6 +917,7 @@ def _serialize_xhtml_node(
     in_math: bool = False,
     in_footnotes: bool = False,
     in_link: bool = False,
+    dark_image: str | None = None,
 ) -> str:
     if isinstance(node, str):
         return _xml_escape(node, is_attr=False)
@@ -949,6 +955,7 @@ def _serialize_xhtml_node(
                 in_math=now_math,
                 in_footnotes=now_footnotes,
                 in_link=in_link or tag == "a",
+                dark_image=node.attr("data-dark") if tag == "a" and node.attr("data-light") else None,
             )
             for child in children
         )
@@ -966,9 +973,22 @@ def _serialize_xhtml_node(
             return _xml_escape(f"[{text}]") if text else ""
         return f'<a href="{_xml_escape(target, is_attr=True)}">{_xml_escape(text or target)}</a>'
 
-    # Unwrap <picture>: drop <source> candidates and keep the raster fallback <img>
+    # The fallback is enough for different resolutions of the same image. An
+    # author can also supply a second drawing for a dark page. Keep both in
+    # the book, with an ordinary img for readers that ignore media queries.
     if tag == "picture":
-        return render(c for c in node.children if isinstance(c, Node) or c.strip())
+        fallback = render(c for c in node.children if isinstance(c, Node) or c.strip())
+        if dark_image and fallback.startswith("<img "):
+            dark = assets.add_image(dark_image, page_url_path, base_origin=base_origin)
+            if dark:
+                # The book may use a PNG in place of the WebP on the page.
+                media_type = _image_media_type(dark)
+                return (
+                    '<picture><source media="(prefers-color-scheme: dark)" '
+                    f'type="{_xml_escape(media_type, is_attr=True)}" '
+                    f'srcset="{_xml_escape(dark, is_attr=True)}" />{fallback}</picture>'
+                )
+        return fallback
     # A heading stands on one line with the link to it, which a book does not have.
     if "heading-line" in classes:
         return render(node.children)

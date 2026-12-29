@@ -1,6 +1,7 @@
 // Puts the chapters of a book into the page, one at a time, in the flow that the reader has chosen.
 
 import { mountImages } from "../article-images.ts";
+import { currentTheme } from "../color-theme.ts";
 import { mountCopyButtons } from "../copy-buttons.ts";
 import { append } from "../dom.ts";
 import { mountFootnotes } from "../footnotes.ts";
@@ -10,6 +11,7 @@ import { writeAddress } from "./address.ts";
 import type { Book } from "./book.ts";
 import { type Flow, type Frame, pagedFlow, scrollingFlow, type Target } from "./flow.ts";
 import { type Typeset, typesetter } from "./math.ts";
+import { mountPlotDownloads, preparePlotPrinting, showPlots } from "./plots.ts";
 import { placeIn, type Progress } from "./progress.ts";
 import { type ChapterText, elementIn, offsetOf, readText } from "./text.ts";
 import { mountTurning } from "./turning.ts";
@@ -94,10 +96,13 @@ export function mountStage(
     const { signal } = chapterEnds;
 
     const article = document.importNode(chapter.content, true) as HTMLElement;
+    showPlots(article, currentTheme());
+    preparePlotPrinting(article);
     trimEnd(article);
     box.replaceChildren(article);
     mountFootnotes(article, box, signal);
     mountCopyButtons(article, box, signal, { deferWrapSync: true, observe: parts.view });
+    mountPlotDownloads(article, signal);
     mountImages(article, openViewer);
     const end = addNext(index + 1);
     void typeset(box, signal); // The footnotes beside their numbers can have formulas as well.
