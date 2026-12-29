@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.42.3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.42.2..v4.42.3) - 2026-12-28
+#### Performance
+- (**reader**) eliminate redundant paged relayouts, image refreshes, and per-sentence scans - ([46281bb](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/46281bb57e100863731ecbeedab5a69bf2250f3d)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.42.2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.42.1..v4.42.2) - 2026-12-28
 #### Performance
 - (**reader**) exclude /read/* from speculation rules and observe single wrap container - ([f31eac0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f31eac0e14b4667010cca847d7094dc422c2906a)) - [@HaoZeke](https://github.com/HaoZeke)
