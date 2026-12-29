@@ -6,6 +6,7 @@
 @use "sass:list";
 @use "mixins/book-cover" as *;
 @use "mixins/highlighted" as *;
+@use "reading_fonts";
 
 // The parts of a chapter that stand above something else, and are kept together with it on a page. Its title is
 // one of them too, but begins a page anyway.
@@ -73,34 +74,7 @@ $highlight-colors: (
   }
 }
 
-// Two fonts that a reader can choose. The first is made for eyes that see little, the second for readers with dyslexia.
-// Their files are in assets/fonts, and partials/head.html puts them beside this sheet. A browser loads only those that
-// the text on the page needs.
-@each $ending, $style in ("": normal, "-Italic": italic) {
-  @font-face {
-    font-family: "Atkinson Hyperlegible Next";
-    font-style: $style;
-    font-display: swap;
-    font-weight: 200 800;
-    src: url("fonts/hyperlegible/AtkinsonHyperlegibleNext#{$ending}.woff2") format("woff2");
-  }
-}
-
-@each $ending, $style, $weight in
-  ("Regular", normal, 400),
-  ("Italic", italic, 400),
-  ("Bold", normal, 700 800),
-  ("BoldItalic", italic, 700 800)
-{
-  @font-face {
-    font-family: "OpenDyslexic";
-    font-style: $style;
-    font-display: swap;
-    font-weight: $weight;
-    src: url("fonts/opendyslexic/OpenDyslexic-#{$ending}.woff2") format("woff2");
-    size-adjust: 90%; // Its small letters are as high as those of the other fonts then.
-  }
-}
+// Accessibility font-faces ("Atkinson Hyperlegible Next" and "OpenDyslexic") are shared via _reading_fonts.scss.
 
 // Colors of the pages that a reader chooses. They hold for <body> as well, and stand outside of the layers. So they win
 // also where a site has colors of its own.

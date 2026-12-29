@@ -2242,3 +2242,24 @@ other = "Export"
 
 [exportPdf]
 other = "Download PDF"
+
+[articleReadingBar]
+other = "Reading tools"
+
+[articleFontUsual]
+other = "Default"
+
+[articleSurfacePaper]
+other = "Warm paper"
+
+[articleReadingReset]
+other = "Reading options reset to default."
+
+[articleAloudEnd]
+other = "Finished reading this article."
+
+[articleAloudNoVoice]
+other = "This browser has no voice for reading aloud. On Linux, voices come with speech-dispatcher."
+
+[articleAloudVoiceBroken]
+other = "This voice does not work here."

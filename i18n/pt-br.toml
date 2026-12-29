@@ -2241,3 +2241,24 @@ other = "Exportar"
 
 [exportPdf]
 other = "Baixar PDF"
+
+[articleReadingBar]
+other = "Ferramentas de leitura"
+
+[articleFontUsual]
+other = "Padrão"
+
+[articleSurfacePaper]
+other = "Papel suave"
+
+[articleReadingReset]
+other = "Opções de leitura redefinidas para o padrão."
+
+[articleAloudEnd]
+other = "Fim da leitura deste artigo."
+
+[articleAloudNoVoice]
+other = "Este navegador não tem voz para ler em voz alta. No Linux, as vozes vêm com o speech-dispatcher."
+
+[articleAloudVoiceBroken]
+other = "Esta voz não funciona aqui."

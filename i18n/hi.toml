@@ -2241,3 +2241,24 @@ other = "निर्यात"
 
 [exportPdf]
 other = "PDF डाउनलोड करें"
+
+[articleReadingBar]
+other = "पठन उपकरण"
+
+[articleFontUsual]
+other = "मानक"
+
+[articleSurfacePaper]
+other = "गर्म कागज़"
+
+[articleReadingReset]
+other = "पठन विकल्प मानक पर लौटाए गए।"
+
+[articleAloudEnd]
+other = "यह लेख पढ़ना पूरा हुआ।"
+
+[articleAloudNoVoice]
+other = "इस ब्राउज़र में पढ़कर सुनाने के लिए कोई आवाज़ नहीं है। Linux पर आवाज़ें speech-dispatcher के साथ आती हैं।"
+
+[articleAloudVoiceBroken]
+other = "यह आवाज़ यहाँ काम नहीं करती।"

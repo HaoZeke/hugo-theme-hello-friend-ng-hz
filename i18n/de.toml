@@ -2241,3 +2241,24 @@ other = "Exportieren"
 
 [exportPdf]
 other = "PDF herunterladen"
+
+[articleReadingBar]
+other = "Lesewerkzeuge"
+
+[articleFontUsual]
+other = "Standard"
+
+[articleSurfacePaper]
+other = "Warmes Papier"
+
+[articleReadingReset]
+other = "Leseoptionen auf Standard zurückgesetzt."
+
+[articleAloudEnd]
+other = "Artikel vollständig vorgelesen."
+
+[articleAloudNoVoice]
+other = "Dieser Browser hat keine Stimme zum Vorlesen. Unter Linux kommen Stimmen mit speech-dispatcher."
+
+[articleAloudVoiceBroken]
+other = "Diese Stimme funktioniert hier nicht."
