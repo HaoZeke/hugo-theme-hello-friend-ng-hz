@@ -478,6 +478,40 @@ class TestBuildEpub(unittest.TestCase):
             self.assertEqual(build_epub._safe_filename_slug("home..."), "home")
             self.assertEqual(build_epub._safe_filename_slug("c++-docs"), "c++-docs")
 
+    def test_dark_drawing_and_fallback_belong_to_the_book(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "public"
+            out = Path(tmp) / "book.epub"
+            body = (
+                '<figure data-plot-pair><a href="/day.png" data-light="/day.png" data-dark="/night.png">'
+                '<picture><source srcset="/preview.png 640w"><img src="/day.png" alt="Exchange"></picture>'
+                '</a><figcaption>Five atoms.</figcaption></figure>'
+            )
+            path = _write_post(root, "exchange", body)
+            (root / "day.png").write_bytes(SAMPLE_PNG)
+            (root / "night.png").write_bytes(SAMPLE_PNG + b"night")
+            build_epub.build_epub(root, [path], out)
+            book = _read_book(out)
+            chapter = book["ch01.xhtml"]
+            picture = chapter.find(f".//{XHTML}picture")
+            source, image = list(picture)
+            self.assertEqual(source.tag, f"{XHTML}source")
+            self.assertEqual(source.get("media"), "(prefers-color-scheme: dark)")
+            self.assertEqual(image.tag, f"{XHTML}img")
+            self.assertEqual(image.get("alt"), "Exchange")
+            self.assertEqual(chapter.find(f".//{XHTML}figcaption").text, "Five atoms.")
+            manifest = {item.get("href") for item in book["content.opf"].iter(f"{OPF}item")}
+            with zipfile.ZipFile(out) as archive:
+                for address, suffix in [(image.get("src"), b""), (source.get("srcset"), b"night")]:
+                    self.assertIn(address, manifest)
+                    self.assertEqual(archive.read("OEBPS/" + address), SAMPLE_PNG + suffix)
+            for case, missing in enumerate(("https://other.example/night.png", "/missing.png")):
+                post = _write_post(root, f"fallback-{case}", body.replace("/night.png", missing))
+                build_epub.build_epub(root, [post], out)
+                chapter = _read_book(out)["ch01.xhtml"]
+                self.assertIsNone(chapter.find(f".//{XHTML}source"))
+                self.assertEqual(chapter.find(f".//{XHTML}img").get("alt"), "Exchange")
+
     def test_picture_unwrapping_and_responsive_attr_stripping(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "public"

@@ -912,6 +912,7 @@ def _serialize_xhtml_node(
     in_math: bool = False,
     in_footnotes: bool = False,
     in_link: bool = False,
+    dark_image: str | None = None,
 ) -> str:
     if isinstance(node, str):
         return _xml_escape(node, is_attr=False)
@@ -949,6 +950,7 @@ def _serialize_xhtml_node(
                 in_math=now_math,
                 in_footnotes=now_footnotes,
                 in_link=in_link or tag == "a",
+                dark_image=node.attr("data-dark") if tag == "a" and node.attr("data-light") else None,
             )
             for child in children
         )
@@ -966,9 +968,19 @@ def _serialize_xhtml_node(
             return _xml_escape(f"[{text}]") if text else ""
         return f'<a href="{_xml_escape(target, is_attr=True)}">{_xml_escape(text or target)}</a>'
 
-    # Unwrap <picture>: drop <source> candidates and keep the raster fallback <img>
+    # The fallback is enough for different resolutions of the same image. An
+    # author can also supply a second drawing for a dark page. Keep both in
+    # the book, with an ordinary img for readers that ignore media queries.
     if tag == "picture":
-        return render(c for c in node.children if isinstance(c, Node) or c.strip())
+        fallback = render(c for c in node.children if isinstance(c, Node) or c.strip())
+        if dark_image and fallback.startswith("<img "):
+            dark = assets.add_image(dark_image, page_url_path, base_origin=base_origin)
+            if dark:
+                return (
+                    '<picture><source media="(prefers-color-scheme: dark)" '
+                    f'srcset="{_xml_escape(dark, is_attr=True)}" />{fallback}</picture>'
+                )
+        return fallback
     # A heading stands on one line with the link to it, which a book does not have.
     if "heading-line" in classes:
         return render(node.children)
