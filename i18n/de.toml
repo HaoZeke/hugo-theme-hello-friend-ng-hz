@@ -2217,3 +2217,27 @@ other = "Zitat mit Quellenangabe in die Zwischenablage kopiert"
 
 [selectionCouldNotCopy]
 other = "Auswahl konnte nicht kopiert werden"
+
+[downloadCode]
+other = "Herunterladen"
+
+[downloadCodeLabel]
+other = "{name} herunterladen"
+
+[codeDownloaded]
+other = "{name} heruntergeladen"
+
+[codeLineLinkLabel]
+other = "Link zu Zeile {line}"
+
+[codeLineLinkCopied]
+other = "Link zu Zeile {line} kopiert"
+
+[codeLineRangeCopied]
+other = "Link zu den Zeilen {start}-{end} kopiert"
+
+[exportPage]
+other = "Exportieren"
+
+[exportPdf]
+other = "PDF herunterladen"

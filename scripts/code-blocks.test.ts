@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
-import { mountCopyButtons } from "../assets/js/lib/copy-buttons.ts";
+import { downloadNameOf, mountCopyButtons } from "../assets/js/lib/copy-buttons.ts";
 import { type TestPage, click, find, openPage, settle } from "./test-support/page.ts";
 
 const HEADER = `<div class="code-block__header"><span class="code-block__lang">bash</span></div>`;
@@ -484,4 +484,55 @@ test("a block without an ID gets one that the page does not have yet", async (t)
       ["code-example-3", "Expand code, code example 3"],
     ],
   );
+});
+
+test("downloadNameOf sanitizes paths, preserves known filenames, and appends language extensions", () => {
+  assert.equal(downloadNameOf("src/solver/main.py", "python"), "main.py");
+  assert.equal(downloadNameOf("..\\..\\Cargo.toml", "toml"), "Cargo.toml");
+  assert.equal(downloadNameOf("Makefile", "makefile"), "Makefile");
+  assert.equal(downloadNameOf("Example script", "python"), "Example-script.py");
+  assert.equal(downloadNameOf(".env", "bash"), "env.sh");
+  assert.equal(downloadNameOf("...", "python"), "");
+  assert.equal(downloadNameOf("   ", "python"), "");
+});
+
+test("titled code blocks get a Download button before Copy that downloads plain code without line numbers", async (t) => {
+  const titled = `<div class="highlight-wrapper code-block code-block--titled" data-lang="python">
+    <div class="code-block__header"><span class="code-block__title">scripts/demo.py</span><span class="code-block__lang">python</span></div>
+    ${highlight("py", line(1, "import math") + line(2, "print(math.pi)"))}
+  </div>`;
+  await openPage(t, titled).run("copyClipboard.ts");
+
+  const contents = new Map<string, Blob>();
+  const downloads: { name: string; content: Blob }[] = [];
+  Object.assign(URL, {
+    createObjectURL: (blob: Blob) => {
+      const href = `blob:code-${contents.size}`;
+      contents.set(href, blob);
+      return href;
+    },
+    revokeObjectURL: () => {},
+  });
+  Object.assign(window.HTMLAnchorElement.prototype, {
+    click(this: HTMLAnchorElement): void {
+      downloads.push({ name: this.download, content: contents.get(this.href) ?? new Blob() });
+    },
+  });
+
+  const header = find(".code-block__header");
+  assert.deepEqual(childrenOf(header), [
+    "code-block__title",
+    "code-block__lang",
+    "code-block__button download-code-button",
+    "copy-code-button",
+  ]);
+  const dl = find<HTMLButtonElement>(".download-code-button", header);
+  assert.equal(dl.textContent, "Download");
+  assert.equal(dl.getAttribute("aria-label"), "Download demo.py");
+
+  await press(dl);
+  assert.equal(downloads.length, 1);
+  assert.equal(downloads[0]?.name, "demo.py");
+  assert.equal(await downloads[0]?.content.text(), "import math\nprint(math.pi)\n");
+  assert.equal(find("[role=status]").textContent, "Downloaded demo.py");
 });

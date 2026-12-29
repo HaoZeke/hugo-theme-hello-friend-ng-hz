@@ -2218,3 +2218,27 @@ other = "Quote with citation copied to clipboard"
 
 [selectionCouldNotCopy]
 other = "Could not copy selection"
+
+[downloadCode]
+other = "Download"
+
+[downloadCodeLabel]
+other = "Download {name}"
+
+[codeDownloaded]
+other = "Downloaded {name}"
+
+[codeLineLinkLabel]
+other = "Link to line {line}"
+
+[codeLineLinkCopied]
+other = "Link to line {line} copied"
+
+[codeLineRangeCopied]
+other = "Link to lines {start}-{end} copied"
+
+[exportPage]
+other = "Export"
+
+[exportPdf]
+other = "Download PDF"

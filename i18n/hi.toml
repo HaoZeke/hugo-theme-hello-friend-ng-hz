@@ -2217,3 +2217,27 @@ other = "संदर्भ सहित उद्धरण क्लिपब�
 
 [selectionCouldNotCopy]
 other = "चयन कॉपी नहीं हो सका"
+
+[downloadCode]
+other = "डाउनलोड करें"
+
+[downloadCodeLabel]
+other = "{name} डाउनलोड करें"
+
+[codeDownloaded]
+other = "{name} डाउनलोड हुआ"
+
+[codeLineLinkLabel]
+other = "पंक्ति {line} का लिंक"
+
+[codeLineLinkCopied]
+other = "पंक्ति {line} का लिंक कॉपी किया गया"
+
+[codeLineRangeCopied]
+other = "पंक्तियों {start}-{end} का लिंक कॉपी किया गया"
+
+[exportPage]
+other = "निर्यात"
+
+[exportPdf]
+other = "PDF डाउनलोड करें"

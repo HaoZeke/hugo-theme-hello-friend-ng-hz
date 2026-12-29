@@ -2217,3 +2217,27 @@ other = "Citação com fonte copiada para a área de transferência"
 
 [selectionCouldNotCopy]
 other = "Não foi possível copiar a seleção"
+
+[downloadCode]
+other = "Baixar"
+
+[downloadCodeLabel]
+other = "Baixar {name}"
+
+[codeDownloaded]
+other = "{name} baixado"
+
+[codeLineLinkLabel]
+other = "Link para a linha {line}"
+
+[codeLineLinkCopied]
+other = "Link para a linha {line} copiado"
+
+[codeLineRangeCopied]
+other = "Link para as linhas {start}-{end} copiado"
+
+[exportPage]
+other = "Exportar"
+
+[exportPdf]
+other = "Baixar PDF"

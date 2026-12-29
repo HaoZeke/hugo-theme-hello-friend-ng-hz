@@ -2217,3 +2217,27 @@ other = "Citazione con fonte copiata negli appunti"
 
 [selectionCouldNotCopy]
 other = "Impossibile copiare la selezione"
+
+[downloadCode]
+other = "Scarica"
+
+[downloadCodeLabel]
+other = "Scarica {name}"
+
+[codeDownloaded]
+other = "{name} scaricato"
+
+[codeLineLinkLabel]
+other = "Collegamento alla riga {line}"
+
+[codeLineLinkCopied]
+other = "Collegamento alla riga {line} copiato"
+
+[codeLineRangeCopied]
+other = "Collegamento alle righe {start}-{end} copiato"
+
+[exportPage]
+other = "Esporta"
+
+[exportPdf]
+other = "Scarica PDF"

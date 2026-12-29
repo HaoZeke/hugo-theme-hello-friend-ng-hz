@@ -2217,3 +2217,27 @@ other = "Citation avec source copiée dans le presse-papiers"
 
 [selectionCouldNotCopy]
 other = "Impossible de copier la sélection"
+
+[downloadCode]
+other = "Télécharger"
+
+[downloadCodeLabel]
+other = "Télécharger {name}"
+
+[codeDownloaded]
+other = "{name} téléchargé"
+
+[codeLineLinkLabel]
+other = "Lien vers la ligne {line}"
+
+[codeLineLinkCopied]
+other = "Lien vers la ligne {line} copié"
+
+[codeLineRangeCopied]
+other = "Lien vers les lignes {start}-{end} copié"
+
+[exportPage]
+other = "Exporter"
+
+[exportPdf]
+other = "Télécharger le PDF"

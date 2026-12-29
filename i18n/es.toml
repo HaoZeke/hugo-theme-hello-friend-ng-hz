@@ -2217,3 +2217,27 @@ other = "Cita con referencia copiada al portapapeles"
 
 [selectionCouldNotCopy]
 other = "No se pudo copiar la selección"
+
+[downloadCode]
+other = "Descargar"
+
+[downloadCodeLabel]
+other = "Descargar {name}"
+
+[codeDownloaded]
+other = "{name} descargado"
+
+[codeLineLinkLabel]
+other = "Enlace a la línea {line}"
+
+[codeLineLinkCopied]
+other = "Enlace a la línea {line} copiado"
+
+[codeLineRangeCopied]
+other = "Enlace a las líneas {start}-{end} copiado"
+
+[exportPage]
+other = "Exportar"
+
+[exportPdf]
+other = "Descargar PDF"
