@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.45.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/633a2ea2cfe4981fc903d7d798fff917e3d5ea93..v4.45.1) - 2026-12-29
+#### Bug Fixes
+- (**epub**) satisfy WCAG AA contrast, OPF xml:lang, endnote semantics, and non-empty table headers - ([81630ec](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/81630ecd453d9745e50661c890b604609bfe3727)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**math**) prevent display-equation paragraphs from capturing vertical wheel scroll - ([72a2b18](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/72a2b18a5838b269138191cadbea26a31234a5b5)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.45.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/6cc131c4d9645896627439d02b65f537cd02e5e2..v4.45.0) - 2026-12-29
 #### Features
 - (**reader-sync**) add open pluggable ReaderSyncAdapter contract and v2 UI hooks - ([67df089](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/67df089bcce1530334f48cddf7604b2087e66dbe)) - [@HaoZeke](https://github.com/HaoZeke)
