@@ -33,6 +33,7 @@ function update(region: HTMLElement): void {
  */
 export function updateFormulas(): void {
   const formulas = [...document.querySelectorAll<HTMLElement>(FORMULAS)].filter((formula) => !formula.closest(REGIONS));
+  if (!formulas.length) return;
   for (const { classList } of formulas) classList.add("is-wide"); // Only a box can say that it is too narrow.
   const wide = new Set(formulas.filter(isTooNarrow));
   for (const formula of formulas) {
@@ -45,7 +46,17 @@ export function updateFormulas(): void {
 
 export function mountScrollRegions(): void {
   const regions = new Set<HTMLElement>();
+  const dropDisconnected = (): void => {
+    for (const region of regions) {
+      if (region.isConnected) continue;
+      sizes.unobserve(region);
+      const table = region.querySelector("table");
+      if (table) sizes.unobserve(table);
+      regions.delete(region);
+    }
+  };
   const updateAll = (): void => {
+    dropDisconnected();
     regions.forEach(update);
     updateFormulas();
     awaitFonts();
@@ -56,11 +67,12 @@ export function mountScrollRegions(): void {
     for (const { target } of entries) {
       const box = target as HTMLElement;
       const region = regions.has(box) ? box : box.closest<HTMLElement>(REGIONS);
-      if (region) update(region);
+      if (region?.isConnected) update(region);
     }
     awaitFonts();
   });
   const findNew = (): void => {
+    dropDisconnected();
     for (const region of document.querySelectorAll<HTMLElement>(`${REGIONS}, ${PLAIN_CODE}`)) {
       if (regions.has(region)) continue;
       regions.add(region);
@@ -73,7 +85,20 @@ export function mountScrollRegions(): void {
 
   findNew();
   const main = document.querySelector("main");
-  if (main) new MutationObserver(findNew).observe(main, { childList: true, subtree: true });
+  if (main) {
+    let scanQueued = false;
+    new MutationObserver((records) => {
+      if (scanQueued) return;
+      if (!records.some(({ addedNodes }) => Array.from(addedNodes).some((node) => node.nodeType === Node.ELEMENT_NODE))) {
+        return;
+      }
+      scanQueued = true;
+      queueMicrotask(() => {
+        scanQueued = false;
+        findNew();
+      });
+    }).observe(main, { childList: true, subtree: true });
+  }
   updateFormulas();
   awaitFonts();
   window.addEventListener("resize", updateFormulas);

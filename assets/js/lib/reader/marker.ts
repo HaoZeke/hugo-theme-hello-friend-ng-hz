@@ -129,20 +129,23 @@ export function mountMarker(
     buttons.style.setProperty("--top", `${Math.round(y)}px`);
   };
   const follow = (words = shown): void => {
-    const lines = shown && !stage.inert ? linesOf(shown) : []; // A panel can lie over the text.
-    const [first] = lines;
-    const last = lines.at(-1);
-    if (!first && words && buttons.contains(document.activeElement)) leave(words);
-    buttons.hidden = !first;
-    if (!shown || !first || !last) {
-      if (!shown) {
-        lookup.hidden = true;
+    if (!shown) {
+      if (words && buttons.contains(document.activeElement)) leave(words);
+      if (!buttons.hidden) buttons.hidden = true;
+      if (!lookup.hidden) lookup.hidden = true;
+      if (lookup.hasAttribute("href")) {
         lookup.removeAttribute("href");
         lookup.removeAttribute("hreflang");
         lookup.removeAttribute("aria-label");
       }
       return;
     }
+    const lines = !stage.inert ? linesOf(shown) : []; // A panel can lie over the text.
+    const [first] = lines;
+    const last = lines.at(-1);
+    if (!first && words && buttons.contains(document.activeElement)) leave(words);
+    buttons.hidden = !first;
+    if (!first || !last) return;
     const mark = highlightAround(highlights(), shown)?.mark;
     add.hidden = mark !== undefined;
     remove.hidden = mark === undefined;

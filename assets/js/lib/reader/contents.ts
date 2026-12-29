@@ -312,7 +312,14 @@ export function mountContents(
         });
     },
     follow(place) {
-      const link = places.filter((line) => line.place <= place).at(-1)?.link;
+      let link: HTMLAnchorElement | undefined;
+      for (let index = places.length - 1; index >= 0; index -= 1) {
+        const line = places[index];
+        if (line && line.place <= place) {
+          link = line.link;
+          break;
+        }
+      }
       if (link === marked) return;
       marked?.removeAttribute("aria-current");
       link?.setAttribute("aria-current", "location");

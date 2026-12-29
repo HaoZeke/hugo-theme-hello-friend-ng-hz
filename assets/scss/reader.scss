@@ -2511,7 +2511,7 @@ $highlight-colors: (
     }
 
     // js/lib/reader/chapter.ts puts every formula into an element of its own.
-    .reader-tex:has(> mjx-container[display="true"]) {
+    .reader-tex[data-display="true"] {
       display: block;
       max-inline-size: 100%;
       overflow-x: auto;
@@ -2763,7 +2763,7 @@ $highlight-colors: (
 
       // These stay whole. Only Safari would cut what scrolls in a box of its own.
       :is(tr, .table-scroll, .reader__last, .code-block__header),
-      .reader-tex:has(> mjx-container[display="true"]) {
+      .reader-tex[data-display="true"] {
         break-inside: avoid;
       }
 
@@ -2841,7 +2841,7 @@ $highlight-colors: (
 
         // The rest of a long line stands beside its number, not below it. This is no flex box, since
         // Safari cuts through the letters of one that is higher than the page.
-        .line:has(> .ln) {
+        .line--numbered {
           display: flow-root;
           orphans: 1;
           widows: 1;
@@ -2863,7 +2863,7 @@ $highlight-colors: (
         object-fit: contain;
       }
 
-      .reader__text :is(.table-scroll, .reader-tex:has(> mjx-container[display="true"])) {
+      .reader__text :is(.table-scroll, .reader-tex[data-display="true"]) {
         max-block-size: max(100cqb - var(--kept-free, 2em), 50cqb);
         overflow: auto;
       }
