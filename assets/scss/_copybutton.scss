@@ -55,7 +55,7 @@
 
       // Tinted lines run from edge to edge; the text stays in line with its neighbours.
       // Chroma can open a diff row with an empty span of the previous kind.
-      .line:is(.hl, :where(:has(:is(.gi, .gd):not(:empty)))) {
+      .line:is(.hl, .line--linked, :where(:has(:is(.gi, .gd):not(:empty)))) {
         --bleed: calc(var(--code-pad-inline) + var(--code-indent, 0px));
 
         display: block;
@@ -67,6 +67,11 @@
       .line.hl {
         padding-inline-start: calc(var(--bleed) - 0.16rem);
       }
+
+      .line.line--linked {
+        background-color: color-mix(in oklch, var(--link) 22%, transparent);
+        box-shadow: inset 3px 0 0 var(--link);
+      }
     }
 
     // Line numbers in a table: [markup.highlight] lineNumbersInTable = true.
@@ -76,6 +81,33 @@
 
     .lntable {
       scrollbar-width: thin;
+
+      .lnt.line--linked {
+        display: block;
+        background-color: color-mix(in oklch, var(--link) 22%, transparent);
+        box-shadow: inset 3px 0 0 var(--link);
+      }
+
+      .lntd:last-child .line.line--linked {
+        display: block;
+        background-color: color-mix(in oklch, var(--link) 22%, transparent);
+      }
+    }
+
+    .code-line-anchor {
+      cursor: pointer;
+      border-radius: 2px;
+
+      &:hover {
+        color: var(--fg-code);
+        text-decoration: underline;
+        text-underline-offset: 0.14em;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--fg-code);
+        outline-offset: 1px;
+      }
     }
 
     .lntd {
@@ -297,6 +329,11 @@
   }
 
   @media (forced-colors: active) {
+    .highlight .line.line--linked,
+    .highlight .lntable .lnt.line--linked {
+      box-shadow: inset 3px 0 0 Highlight;
+    }
+
     .copy-code-button,
     .code-block__button,
     .copy-tex-button,

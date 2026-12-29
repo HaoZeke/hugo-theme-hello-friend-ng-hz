@@ -131,6 +131,12 @@ export const READER_PAGE = `
         <button data-reader-copy data-label-all="Copy all as Markdown" data-label-shown="Copy shown as Markdown" hidden>Copy all as Markdown</button>
         <button data-reader-download-md data-label-all="Download .md" data-label-shown="Download shown .md" hidden>Download .md</button>
         <button data-reader-share hidden>Copy link to notes</button>
+        <details data-reader-exports hidden>
+          <summary>More export formats</summary>
+          <button type="button" data-reader-export-obsidian>For Obsidian (.md)</button>
+          <button type="button" data-reader-export-readwise>For Readwise (.csv)</button>
+          <button type="button" data-reader-export-w3c>W3C Annotations (.jsonld)</button>
+        </details>
       </aside>
       <div data-reader-stage>
         <div tabindex="-1" data-reader-view>

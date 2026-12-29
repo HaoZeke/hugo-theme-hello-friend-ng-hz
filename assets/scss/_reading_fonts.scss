@@ -1,0 +1,29 @@
+// Two accessibility-oriented fonts that a reader can choose on demand. Their files live in
+// assets/fonts/ and partials/head.html publishes them when reader or article reading tools are
+// active. Browsers only fetch a face when the user chooses it.
+
+@each $ending, $style in ("": normal, "-Italic": italic) {
+  @font-face {
+    font-family: "Atkinson Hyperlegible Next";
+    font-style: $style;
+    font-display: swap;
+    font-weight: 200 800;
+    src: url("fonts/hyperlegible/AtkinsonHyperlegibleNext#{$ending}.woff2") format("woff2");
+  }
+}
+
+@each $ending, $style, $weight in
+  ("Regular", normal, 400),
+  ("Italic", italic, 400),
+  ("Bold", normal, 700 800),
+  ("BoldItalic", italic, 700 800)
+{
+  @font-face {
+    font-family: "OpenDyslexic";
+    font-style: $style;
+    font-display: swap;
+    font-weight: $weight;
+    src: url("fonts/opendyslexic/OpenDyslexic-#{$ending}.woff2") format("woff2");
+    size-adjust: 90%;
+  }
+}

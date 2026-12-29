@@ -132,6 +132,14 @@
           <button type="button" class="reader__copy" data-reader-copy data-label-all="{{ i18n "readerCopyNotes" | default "Copy all as Markdown" }}" data-label-shown="{{ i18n "readerCopyShownNotes" | default "Copy shown as Markdown" }}" hidden>{{ i18n "readerCopyNotes" | default "Copy all as Markdown" }}</button>
           <button type="button" class="reader__copy" data-reader-download-md data-label-all="{{ i18n "readerDownloadNotes" | default "Download .md" }}" data-label-shown="{{ i18n "readerDownloadShownNotes" | default "Download shown .md" }}" hidden>{{ i18n "readerDownloadNotes" | default "Download .md" }}</button>
           <button type="button" class="reader__copy" data-reader-share hidden>{{ i18n "readerShareNotes" | default "Copy link to notes" }}</button>
+          <details class="reader__transfer reader__notes-exports" data-reader-exports hidden>
+            <summary>{{ i18n "readerExportNotesMore" | default "More export formats" }}</summary>
+            <p class="reader__ways">
+              <button type="button" data-reader-export-obsidian>{{ i18n "readerExportObsidian" | default "For Obsidian (.md)" }}</button>
+              <button type="button" data-reader-export-readwise>{{ i18n "readerExportReadwise" | default "For Readwise (.csv)" }}</button>
+              <button type="button" data-reader-export-w3c>{{ i18n "readerExportW3c" | default "W3C Annotations (.jsonld)" }}</button>
+            </p>
+          </details>
         </div>
       </div>
     </aside>

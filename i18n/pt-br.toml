@@ -2217,3 +2217,87 @@ other = "Citação com fonte copiada para a área de transferência"
 
 [selectionCouldNotCopy]
 other = "Não foi possível copiar a seleção"
+
+[downloadCode]
+other = "Baixar"
+
+[downloadCodeLabel]
+other = "Baixar {name}"
+
+[codeDownloaded]
+other = "{name} baixado"
+
+[codeLineLinkLabel]
+other = "Link para a linha {line}"
+
+[codeLineLinkCopied]
+other = "Link para a linha {line} copiado"
+
+[codeLineRangeCopied]
+other = "Link para as linhas {start}-{end} copiado"
+
+[exportPage]
+other = "Exportar"
+
+[exportPdf]
+other = "Baixar PDF"
+
+[articleReadingBar]
+other = "Ferramentas de leitura"
+
+[articleFontUsual]
+other = "Padrão"
+
+[articleSurfacePaper]
+other = "Papel suave"
+
+[articleReadingReset]
+other = "Opções de leitura redefinidas para o padrão."
+
+[articleAloudEnd]
+other = "Fim da leitura deste artigo."
+
+[articleAloudNoVoice]
+other = "Este navegador não tem voz para ler em voz alta. No Linux, as vozes vêm com o speech-dispatcher."
+
+[articleAloudVoiceBroken]
+other = "Esta voz não funciona aqui."
+
+[readerCrossrefReference]
+other = "Prévia da referência"
+
+[readerCrossrefFigure]
+other = "Prévia da figura"
+
+[readerCrossrefTable]
+other = "Prévia da tabela"
+
+[readerCrossrefEquation]
+other = "Prévia da equação"
+
+[readerCrossrefJump]
+other = "Ir para o destino"
+
+[readerCrossrefJumpLabel]
+other = "Ir para {label}"
+
+[readerExportNotesMore]
+other = "Mais formatos de exportação"
+
+[readerExportObsidian]
+other = "Para Obsidian (.md)"
+
+[readerExportReadwise]
+other = "Para Readwise (.csv)"
+
+[readerExportW3c]
+other = "Anotações W3C (.jsonld)"
+
+[readerExportedObsidian]
+other = "Notas baixadas para Obsidian"
+
+[readerExportedReadwise]
+other = "Notas baixadas como CSV do Readwise"
+
+[readerExportedW3c]
+other = "Notas baixadas como anotações web"

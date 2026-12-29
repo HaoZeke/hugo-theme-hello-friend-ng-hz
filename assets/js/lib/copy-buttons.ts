@@ -1,12 +1,93 @@
-// Copy and wrap controls for code blocks, citation boxes, and heading permalink anchors.
+// Copy, download, and wrap controls for code blocks, citation boxes, and heading permalink anchors.
 
 import { copyFor } from "./clipboard.ts";
 import { isPlainClick } from "./dom.ts";
+import { download } from "./download.ts";
 import { t } from "./i18n.ts";
 import { codeIn, textOf } from "./listing.ts";
 import { addStatus, announce } from "./status.ts";
 
+const EXTENSIONLESS_NAMES = new Set([
+  "makefile",
+  "dockerfile",
+  "containerfile",
+  "justfile",
+  "procfile",
+  "license",
+  "readme",
+  "rakefile",
+  "gemfile",
+  "vagrantfile",
+  "cmakelists.txt",
+]);
+
+const LANG_EXTENSIONS: Readonly<Record<string, string>> = {
+  bash: "sh",
+  c: "c",
+  cpp: "cpp",
+  "c++": "cpp",
+  css: "css",
+  diff: "diff",
+  dockerfile: "dockerfile",
+  fortran: "f90",
+  f90: "f90",
+  go: "go",
+  html: "html",
+  ini: "ini",
+  java: "java",
+  javascript: "js",
+  js: "js",
+  json: "json",
+  julia: "jl",
+  latex: "tex",
+  lua: "lua",
+  makefile: "mk",
+  markdown: "md",
+  md: "md",
+  nix: "nix",
+  org: "org",
+  python: "py",
+  py: "py",
+  r: "R",
+  ruby: "rb",
+  rust: "rs",
+  rs: "rs",
+  scss: "scss",
+  sh: "sh",
+  shell: "sh",
+  sql: "sql",
+  svelte: "svelte",
+  tex: "tex",
+  toml: "toml",
+  ts: "ts",
+  typescript: "ts",
+  xml: "xml",
+  yaml: "yaml",
+  yml: "yml",
+  zig: "zig",
+};
+
+/** Turns a code block title into a safe download filename, or "" when no usable name exists. */
+export function downloadNameOf(rawTitle: string, lang = ""): string {
+  const trimmed = rawTitle.trim();
+  if (!trimmed) return "";
+  const segments = trimmed.split(/[\\/]+/).filter(Boolean);
+  let base = (segments.at(-1) ?? "")
+    .replace(/[\x00-\x1f\x7f<>:"|?*]+/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/^\.+/, "")
+    .replace(/\.+$/, "");
+  if (!base || base === "." || base === "..") return "";
+  if (/\.[A-Za-z0-9_-]{1,12}$/.test(base) || EXTENSIONLESS_NAMES.has(base.toLowerCase())) {
+    return base;
+  }
+  const ext = LANG_EXTENSIONS[lang.trim().toLowerCase()];
+  if (ext) base = `${base}.${ext}`;
+  return base;
+}
+
 const mountedButtons = new WeakSet<Element>();
+const mountedDownloads = new WeakSet<Element>();
 const mountedWrapBlocks = new WeakSet<Element>();
 const mountedAnchors = new WeakSet<Element>();
 
@@ -61,6 +142,28 @@ export function mountCopyButtons(
     }
 
     const wrapper = block.parentElement?.classList.contains("code-block") ? block.parentElement : null;
+    if (header && wrapper?.classList.contains("code-block--titled")) {
+      const titleEl = header.querySelector<HTMLElement>(":scope > .code-block__title");
+      const filename = downloadNameOf(titleEl?.textContent ?? "", wrapper.dataset.lang ?? "");
+      if (filename && !header.querySelector(":scope > .download-code-button")) {
+        const dl = document.createElement("button");
+        dl.type = "button";
+        dl.className = "code-block__button download-code-button";
+        dl.textContent = t("downloadCode", "Download");
+        dl.setAttribute("aria-label", t("downloadCodeLabel", "Download {name}", { name: filename }));
+        const copyButton = header.querySelector(":scope > .copy-code-button");
+        if (copyButton) header.insertBefore(dl, copyButton);
+        else header.append(dl);
+        if (!mountedDownloads.has(dl)) {
+          mountedDownloads.add(dl);
+          dl.addEventListener("click", () => {
+            download(new Blob([textOf(code)], { type: "text/plain;charset=utf-8" }), filename);
+            announce(getStatus(), t("codeDownloaded", "Downloaded {name}", { name: filename }));
+          });
+        }
+      }
+    }
+
     if (
       wrapper &&
       header &&
@@ -230,8 +333,8 @@ function applyWrapButton(
     button = document.createElement("button");
     button.type = "button";
     button.className = "code-block__button wrap-code-button";
-    const copyButton = target.header.querySelector(":scope > .copy-code-button");
-    if (copyButton) target.header.insertBefore(button, copyButton);
+    const anchorButton = target.header.querySelector(":scope > .download-code-button, :scope > .copy-code-button");
+    if (anchorButton) target.header.insertBefore(button, anchorButton);
     else target.header.append(button);
     const wrapButton = button;
     target.button = wrapButton;

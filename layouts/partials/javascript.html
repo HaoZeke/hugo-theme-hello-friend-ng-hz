@@ -321,6 +321,13 @@
   {{- end -}}
 {{- end -}}
 
+{{- if partial "article-reading-active.html" . -}}
+  {{- with resources.Get "js/article-reading.ts" -}}
+    {{- $articleReadingJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $articleReadingJS.RelPermalink }}" integrity="{{ $articleReadingJS.Data.Integrity }}"></script>
+  {{- end -}}
+{{- end -}}
+
 {{- if eq .Layout "reader" -}}
   {{- if site.Params.readerSync -}}
     {{- $syncJS := resources.Get "js/reader-sync.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}

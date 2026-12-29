@@ -6,6 +6,8 @@
 @use "sass:list";
 @use "mixins/book-cover" as *;
 @use "mixins/highlighted" as *;
+@use "mixins/popover" as *;
+@use "reading_fonts";
 
 // The parts of a chapter that stand above something else, and are kept together with it on a page. Its title is
 // one of them too, but begins a page anyway.
@@ -73,34 +75,7 @@ $highlight-colors: (
   }
 }
 
-// Two fonts that a reader can choose. The first is made for eyes that see little, the second for readers with dyslexia.
-// Their files are in assets/fonts, and partials/head.html puts them beside this sheet. A browser loads only those that
-// the text on the page needs.
-@each $ending, $style in ("": normal, "-Italic": italic) {
-  @font-face {
-    font-family: "Atkinson Hyperlegible Next";
-    font-style: $style;
-    font-display: swap;
-    font-weight: 200 800;
-    src: url("fonts/hyperlegible/AtkinsonHyperlegibleNext#{$ending}.woff2") format("woff2");
-  }
-}
-
-@each $ending, $style, $weight in
-  ("Regular", normal, 400),
-  ("Italic", italic, 400),
-  ("Bold", normal, 700 800),
-  ("BoldItalic", italic, 700 800)
-{
-  @font-face {
-    font-family: "OpenDyslexic";
-    font-style: $style;
-    font-display: swap;
-    font-weight: $weight;
-    src: url("fonts/opendyslexic/OpenDyslexic-#{$ending}.woff2") format("woff2");
-    size-adjust: 90%; // Its small letters are as high as those of the other fonts then.
-  }
-}
+// Accessibility font-faces ("Atkinson Hyperlegible Next" and "OpenDyslexic") are shared via _reading_fonts.scss.
 
 // Colors of the pages that a reader chooses. They hold for <body> as well, and stand outside of the layers. So they win
 // also where a site has colors of its own.
@@ -950,6 +925,8 @@ $highlight-colors: (
   .reader__panel-body {
     display: flex;
     flex-direction: column;
+    // Safari scrolls to the text caret in an input field, which leaves its upper focus ring clipped at 1rem.
+    scroll-padding-block: 1.5rem;
   }
 
   .reader__entries,
@@ -1395,6 +1372,17 @@ $highlight-colors: (
     .reader__copy {
       flex: 1 1 auto;
       margin: 0;
+    }
+
+    .reader__notes-exports {
+      flex: 1 0 100%;
+      margin: 0.25rem 0 0;
+
+      .reader__ways {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        margin: 0.5rem 0 0;
+      }
     }
   }
 
@@ -2249,9 +2237,112 @@ $highlight-colors: (
         .footnote-popover__head,
         .footnote-popover__body,
         .footnote-popover__body p,
+        .reader-crossref-popover__head,
+        .reader-crossref-popover__body,
+        .reader-crossref-popover__body p,
         .code-block__header
       ) {
         font-family: inherit;
+      }
+    }
+  }
+
+  .reader-crossref {
+    text-decoration-style: dotted;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.18em;
+
+    &[aria-expanded="true"] {
+      text-decoration-style: solid;
+    }
+  }
+
+  .reader-crossref-popover {
+    inset: auto;
+    left: var(--fn-left, 1rem);
+    top: var(--fn-top, 1rem);
+    inline-size: min(28rem, calc(100vw - 1.5rem));
+    max-block-size: min(60dvh, 26rem);
+    line-height: var(--popover-line-height, 1.566);
+    @include popover-box;
+
+    &__head {
+      @include popover-head;
+      gap: 0.5rem;
+    }
+
+    &__title {
+      font-weight: 600;
+    }
+
+    &__actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    &__jump {
+      padding: 0 0.65rem;
+      min-block-size: 2rem;
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--link);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color var(--transition), color var(--transition), border-color var(--transition);
+
+      &:where(:hover, :focus-visible) {
+        background: var(--link);
+        color: var(--bg);
+        border-color: var(--link);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+      }
+    }
+
+    &__close {
+      padding: 0;
+      font-size: 1.15rem;
+      @include popover-button;
+    }
+
+    &__body {
+      padding: 0.75rem 1rem;
+      overflow-wrap: anywhere;
+
+      > :first-child {
+        margin-block-start: 0;
+      }
+
+      > :last-child {
+        margin-block-end: 0;
+      }
+
+      figure {
+        margin: 0;
+      }
+
+      img,
+      svg {
+        max-inline-size: 100%;
+        block-size: auto;
+        max-block-size: 16rem;
+        object-fit: contain;
+      }
+
+      table {
+        font-size: 0.85em;
+      }
+
+      a {
+        color: var(--link);
+        text-decoration: underline;
+        text-underline-offset: 0.18em;
       }
     }
   }
@@ -3153,7 +3244,30 @@ $highlight-colors: (
     }
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    .reader-crossref-popover,
+    .reader-crossref-popover__jump {
+      transition: none;
+    }
+
+    .reader-crossref-popover {
+      transform: none;
+    }
+  }
+
   @media (forced-colors: active) {
+    .reader-crossref-popover {
+      border-color: CanvasText;
+    }
+
+    .reader-crossref-popover__jump {
+      border-color: ButtonBorder;
+
+      &:where(:hover, :focus-visible) {
+        @include highlighted;
+      }
+    }
+
     .reader__ruler {
       &::before,
       &::after {
@@ -3283,6 +3397,7 @@ $highlight-colors: (
     .reader__jump-back,
     .reader__marker,
     .reader__sheet,
+    .reader-crossref-popover,
     .reader__cite,
     .reader__dialog,
     .reader__end,
