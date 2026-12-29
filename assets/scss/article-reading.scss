@@ -78,61 +78,62 @@
   }
 }
 
+// Reader-selected typography and measure preferences stand outside cascade layers so explicit
+// choices override site typography stylesheets cleanly without requiring !important.
+html[data-article-reading][data-article-font="serif"] .post-content {
+  font-family: var(--font-serif);
+}
+
+html[data-article-reading][data-article-font="sans"] .post-content {
+  font-family: var(--font-sans);
+}
+
+html[data-article-reading][data-article-font="hyperlegible"] {
+  .post-title,
+  .post-content {
+    --article-font: "Atkinson Hyperlegible Next", var(--font-sans);
+    --font-sans: var(--article-font);
+    --font-serif: var(--article-font);
+    font-family: var(--article-font);
+  }
+}
+
+html[data-article-reading][data-article-font="opendyslexic"] {
+  .post-title,
+  .post-content {
+    --article-font: "OpenDyslexic", var(--font-sans);
+    --font-sans: var(--article-font);
+    --font-serif: var(--article-font);
+    font-family: var(--article-font);
+  }
+}
+
+html[data-article-reading][data-article-size] .post-content {
+  font-size: calc(var(--article-size, 1) * 1rem);
+}
+
+html[data-article-reading][data-article-lines="tight"] .post-content {
+  line-height: 1.45;
+}
+
+html[data-article-reading][data-article-lines="loose"] .post-content {
+  line-height: 1.9;
+}
+
+html[data-article-reading][data-article-measure="narrow"] .post {
+  --measure: 36rem;
+}
+
+html[data-article-reading][data-article-measure="wide"] .post {
+  --measure: 56rem;
+  max-inline-size: min(76vw, var(--measure));
+
+  @media (max-width: 74.999rem) {
+    max-inline-size: var(--measure);
+  }
+}
+
 @layer components {
-  // Typography preferences applied to the article content.
-  html[data-article-reading][data-article-font="serif"] .post-content {
-    font-family: var(--font-serif);
-  }
-
-  html[data-article-reading][data-article-font="sans"] .post-content {
-    font-family: var(--font-sans);
-  }
-
-  html[data-article-reading][data-article-font="hyperlegible"] {
-    .post-title,
-    .post-content {
-      --article-font: "Atkinson Hyperlegible Next", var(--font-sans);
-      --font-sans: var(--article-font);
-      --font-serif: var(--article-font);
-      font-family: var(--article-font);
-    }
-  }
-
-  html[data-article-reading][data-article-font="opendyslexic"] {
-    .post-title,
-    .post-content {
-      --article-font: "OpenDyslexic", var(--font-sans);
-      --font-sans: var(--article-font);
-      --font-serif: var(--article-font);
-      font-family: var(--article-font);
-    }
-  }
-
-  html[data-article-reading][data-article-size] .post-content {
-    font-size: calc(var(--article-size, 1) * 1rem);
-  }
-
-  html[data-article-reading][data-article-lines="tight"] .post-content {
-    line-height: 1.45;
-  }
-
-  html[data-article-reading][data-article-lines="loose"] .post-content {
-    line-height: 1.9;
-  }
-
-  html[data-article-reading][data-article-measure="narrow"] .post {
-    --measure: 36rem;
-  }
-
-  html[data-article-reading][data-article-measure="wide"] .post {
-    --measure: 56rem;
-    max-inline-size: min(76vw, var(--measure));
-
-    @media (max-width: 74.999rem) {
-      max-inline-size: var(--measure);
-    }
-  }
-
   // Spoken sentence and word highlights (CSS Custom Highlight API + formula element class fallback).
   .post-content ::highlight(article-spoken),
   .post-content .article-spoken,
