@@ -64,6 +64,15 @@ function checkBlogPosting(node: Record<string, unknown>, report: (reason: string
   if (node.position !== undefined && (!Number.isInteger(node.position) || (node.position as number) < 1)) {
     report("invalid JSON-LD BlogPosting position");
   }
+  if (node.citation !== undefined) {
+    const items = Array.isArray(node.citation) ? node.citation : [node.citation];
+    const ok = items.every(
+      (entry) =>
+        (typeof entry === "string" && entry.trim().length > 0) ||
+        (isRecord(entry) && typeof entry.url === "string" && HTTP_URL.test(entry.url)),
+    );
+    if (!items.length || !ok) report("invalid JSON-LD BlogPosting citation");
+  }
 }
 
 function checkSeries(node: Record<string, unknown>, report: (reason: string) => void): void {

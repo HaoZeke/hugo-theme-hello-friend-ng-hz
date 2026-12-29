@@ -424,7 +424,7 @@
 {{- end }}
 {{- if and .IsPage (in $contentSections .Section) }}
 <meta name="prism.genre" content="blogentry">
-{{- partial "scholarly-meta.html" (dict "page" . "title" $metaTitle "lang" $inLang "authorFullName" $authorFullName "authorByline" $authorByline) }}
+{{- partial "scholarly-meta.html" (dict "page" . "title" $metaTitle "metaDesc" $metaDesc "lang" $inLang "authorFullName" $authorFullName "authorByline" $authorByline) }}
 {{- end }}
 {{- partial "json-ld.html" (dict "page" . "homeTrim" $homeTrim "metaTitle" $metaTitle "metaDesc" $metaDesc "inLang" $inLang "img" $img "license" $license "doi" $doi "sameAs" $sameAs "person" $person "personID" $personID "authorCfg" $authorCfg "authorFullName" $authorFullName "authorByline" $authorByline "contentSections" $contentSections) }}
 
