@@ -181,6 +181,140 @@
     border-radius: var(--radius-pill);
   }
 
+  .babbler-anchor-block {
+    position: relative;
+
+    &--jumped {
+      background: color-mix(in oklch, var(--link) 12%, transparent);
+      border-radius: var(--radius-sm);
+      outline: 2px solid color-mix(in oklch, var(--link) 45%, transparent);
+      outline-offset: 0.2rem;
+      transition: background var(--transition), outline-color var(--transition);
+    }
+  }
+
+  .post-content ::highlight(babbler-quote-jump),
+  .post-content .babbler-quote-jump {
+    background-color: color-mix(in oklch, var(--link) 24%, transparent);
+    color: inherit;
+  }
+
+  .babbler-anchor-marker {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 1.65rem;
+    min-block-size: 1.65rem;
+    margin-inline-start: 0.45rem;
+    padding: 0 0.45rem;
+    vertical-align: middle;
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--link);
+    background: var(--highlight);
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    transition: background var(--transition), border-color var(--transition), color var(--transition);
+
+    &:hover,
+    &:focus-visible {
+      color: var(--bg);
+      background: var(--link);
+      border-color: var(--link);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  @media screen and (min-width: 75rem) {
+    .post-content .babbler-anchor-marker {
+      position: absolute;
+      inset-block-start: 0.1rem;
+      inset-inline-end: -2.6rem;
+      margin-inline-start: 0;
+    }
+
+    .article-body:has(.article-contents) .post-content .babbler-anchor-marker {
+      inset-inline-end: auto;
+      inset-inline-start: -2.6rem;
+    }
+  }
+
+  .babbler-anchor-menu {
+    inset: auto;
+    top: var(--babbler-anchor-menu-top, 1rem);
+    left: var(--babbler-anchor-menu-left, 1rem);
+    margin: 0;
+    padding: 0.35rem;
+    inline-size: min(20rem, calc(100vw - 1.5rem));
+    max-block-size: min(20rem, calc(100dvh - 2rem));
+    overflow: auto;
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-md);
+    background: var(--bg-secondary);
+    color: var(--fg);
+    box-shadow: var(--shadow-md);
+    font-family: var(--font-sans);
+
+    &:not(:popover-open) {
+      display: none;
+    }
+
+    &__list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    &__item {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.2rem;
+      inline-size: 100%;
+      padding: 0.45rem 0.6rem;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--fg);
+      text-align: start;
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        background: var(--highlight);
+        border-color: var(--border-control);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: -2px;
+      }
+    }
+
+    &__author {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--link);
+    }
+
+    &__quote {
+      font-size: 0.82rem;
+      line-height: 1.4;
+      color: var(--fg-secondary);
+    }
+  }
+
   .sembr-inline-toggle {
     display: inline-flex;
     align-items: center;
@@ -234,6 +368,8 @@
 @layer utilities {
   @media (prefers-reduced-motion: reduce) {
     .babbler-exports a,
+    .babbler-anchor-marker,
+    .babbler-anchor-block--jumped,
     .sembr-inline-toggle {
       transition: none;
     }
@@ -242,13 +378,20 @@
   @media (forced-colors: active) {
     .antics-widget,
     .ttech-comments__noscript,
-    .babbler-count {
+    .babbler-count,
+    .babbler-anchor-menu {
       border: 1px solid CanvasText;
     }
 
     .babbler-exports a,
+    .babbler-anchor-marker,
+    .babbler-anchor-menu__item,
     .sembr-inline-toggle {
       border: 1px solid ButtonBorder;
+    }
+
+    .babbler-anchor-block--jumped {
+      outline: 2px solid Highlight;
     }
   }
 
@@ -257,6 +400,8 @@
     .antics-widget,
     .babbler-exports,
     .babbler-count,
+    .babbler-anchor-marker,
+    .babbler-anchor-menu,
     .sembr-inline-toggle,
     .sembr-toggle,
     #ttech-comments,

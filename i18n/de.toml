@@ -2308,6 +2308,16 @@ other = "Zitat mit Quellenangabe in die Zwischenablage kopiert"
 [selectionCouldNotCopy]
 other = "Auswahl konnte nicht kopiert werden"
 
+[selectionComment]
+other = "Kommentieren"
+
+[babblerAnchorMarkerLabel]
+one = "1 Kommentar zu diesem Abschnitt"
+other = "{count} Kommentare zu diesem Abschnitt"
+
+[babblerJumpedToQuote]
+other = "Zur zitierten Stelle gesprungen"
+
 [downloadCode]
 other = "Herunterladen"
 
