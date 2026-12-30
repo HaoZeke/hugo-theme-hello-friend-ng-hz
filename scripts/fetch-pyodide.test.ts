@@ -115,8 +115,9 @@ test("readOptions parses folder, lock file, repository, and mirror flags", () =>
 });
 
 test("pyPackagesIn and pyWithNeeds resolve transitive wheel dependencies and respect without", () => {
-  const { version, packages } = pyPackagesIn(PYODIDE_LOCK);
+  const { version, python, packages } = pyPackagesIn(PYODIDE_LOCK);
   assert.equal(version, "0.27.5");
+  assert.equal(python, "3.12.7");
   const selected = pyWithNeeds(["scipy"], packages, ["cloud"]);
   assert.deepEqual(Object.keys(selected), ["numpy", "scipy"]);
   assert.deepEqual(selected.scipy?.needs, ["numpy"]);
@@ -139,8 +140,14 @@ test("--update locks Pyodide and wheels, generates same-origin worker, and repla
   const index = first.index();
   assert.equal(index.py.folder, "py/0.27.5");
   assert.equal(index.py.worker, "py/0.27.5/pyodide-worker.js");
-  assert.match(String(first.read("py/0.27.5/pyodide-worker.js")), /loadPyodide/);
+  assert.equal(index.py.python, "3.12.7");
+  const workerSource = String(first.read("py/0.27.5/pyodide-worker.js"));
+  assert.match(workerSource, /loadPyodide/);
+  assert.match(workerSource, /_hf_capture_outputs/);
+  assert.match(workerSource, /_repr_svg_/);
+  assert.match(workerSource, /_repr_html_/);
   assert.equal(index.packages.scipy?.file, `packages/${sha256(SCIPY_WHL).slice(0, 8)}/scipy-1.14.1-cp312-cp312-pyodide.whl`);
+  assert.equal(index.packages.scipy?.version, "1.14.1");
   assert.deepEqual(index.packages.scipy?.imports, ["scipy"]);
   assert.deepEqual(index.packages.scipy?.needs, ["numpy"]);
   assert.match(String(first.read("SOURCES.txt")), /Pyodide 0\.27\.5/);

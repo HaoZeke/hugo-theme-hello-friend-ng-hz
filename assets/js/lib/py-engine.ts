@@ -13,6 +13,13 @@ const PATIENCE = 120_000;
 const COMMENTS = /#[^\n]*/g;
 const IMPORT_STMT = /(?:^|[;\n])[ \t]*(?:import[ \t]+([\w., \t]+)|from[ \t]+([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)[ \t]+import\b)/g;
 
+export type PyPlotFormat = "auto" | "svg" | "png";
+
+export interface PyEngineOptions {
+  plotFormat?: PyPlotFormat;
+  loadIndex?: () => Promise<PyIndex>;
+}
+
 type Packages = Map<string, PyPackageFile>;
 
 interface WorkerOutputPiece {
@@ -20,9 +27,23 @@ interface WorkerOutputPiece {
   text: string;
 }
 
+interface WorkerRichPiece {
+  kind: "svg" | "html";
+  svg?: string;
+  html?: string;
+  title?: string;
+}
+
 type WorkerReply =
   | { id: number; kind: "ok" }
-  | { id: number; kind: "result"; output: WorkerOutputPiece[]; plots: (ArrayBuffer | ImageBitmap)[] }
+  | {
+      id: number;
+      kind: "result";
+      output: WorkerOutputPiece[];
+      plots: (ArrayBuffer | ImageBitmap)[];
+      plotTitles?: string[];
+      rich?: WorkerRichPiece[];
+    }
   | { id: number; kind: "error"; message: string };
 
 interface Pending {
@@ -33,6 +54,13 @@ interface Pending {
 interface Running {
   call: (message: Record<string, unknown>) => Promise<WorkerReply>;
   close: () => void;
+}
+
+/** Fetches the site's Pyodide index.json from the same-origin folder. */
+export async function fetchPyIndex(folder: string): Promise<PyIndex> {
+  const response = await fetch(new URL("index.json", folder), { cache: "no-cache" });
+  if (!response.ok) throw new StatusError(response.status);
+  return (await response.json()) as PyIndex;
 }
 
 /** Top-level Python module names imported by `code`. Comments are ignored. */
@@ -58,11 +86,11 @@ export function pyImportsIn(code: string): string[] {
 }
 
 /** Python from a folder of this site. `always` are packages that the code needs and does not name. */
-export function pyEngine(folder: string, always: readonly string[]): StartEngine {
+export function pyEngine(folder: string, always: readonly string[], options: PyEngineOptions = {}): StartEngine {
+  const plotFormat: PyPlotFormat = options.plotFormat ?? "auto";
+  const fetchRawIndex = options.loadIndex ?? once(() => fetchPyIndex(folder));
   const loadIndex = once(async () => {
-    const response = await fetch(new URL("index.json", folder), { cache: "no-cache" });
-    if (!response.ok) throw new StatusError(response.status);
-    const { py, packages }: PyIndex = await response.json();
+    const { py, packages } = await fetchRawIndex();
     const map: Packages = new Map(Object.entries(packages));
     const byImport = new Map<string, string>();
     for (const [name, entry] of map) {
@@ -178,9 +206,9 @@ export function pyEngine(folder: string, always: readonly string[]): StartEngine
 
     async function run(code: string): Promise<Piece[]> {
       if (!py) throw new Error("Python has not started");
-      const reply = await py.call({ kind: "run", code });
+      const reply = await py.call({ kind: "run", code, plotFormat });
       if (reply.kind !== "result") throw new Error("Unexpected Python worker reply");
-      return piecesOf(reply.output, reply.plots);
+      return piecesOf(reply.output, reply.plots, reply.plotTitles, reply.rich);
     }
 
     return {
@@ -227,6 +255,8 @@ async function download(url: URL, signal: AbortSignal, add: (bytes: number) => v
 async function piecesOf(
   output: readonly WorkerOutputPiece[],
   plots: readonly (ArrayBuffer | ImageBitmap)[],
+  plotTitles: readonly string[] = [],
+  rich: readonly WorkerRichPiece[] = [],
 ): Promise<Piece[]> {
   const pieces: Piece[] = [];
   for (const { kind, text } of output) {
@@ -234,12 +264,21 @@ async function piecesOf(
     if (last && last.kind === kind) last.text += `\n${text}`;
     else pieces.push({ kind, text });
   }
-  for (const raw of plots) {
+  for (const [index, raw] of plots.entries()) {
+    const title = plotTitles[index]?.trim();
     if (isImageBitmap(raw)) {
-      pieces.push({ kind: "plot", image: raw });
+      pieces.push({ kind: "plot", image: raw, ...(title ? { title } : {}) });
     } else if (typeof createImageBitmap === "function") {
       const image = await createImageBitmap(new Blob([raw], { type: "image/png" }));
-      pieces.push({ kind: "plot", image });
+      pieces.push({ kind: "plot", image, ...(title ? { title } : {}) });
+    }
+  }
+  for (const item of rich) {
+    const title = item.title?.trim();
+    if (item.kind === "svg" && item.svg) {
+      pieces.push({ kind: "svg", svg: item.svg, ...(title ? { title } : {}) });
+    } else if (item.kind === "html" && item.html) {
+      pieces.push({ kind: "html", html: item.html, ...(title ? { title } : {}) });
     }
   }
   return pieces;

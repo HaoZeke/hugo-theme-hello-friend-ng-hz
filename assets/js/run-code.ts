@@ -3,11 +3,21 @@
 // share their session state, so earlier blocks of that language run before a later one unless they
 // have already run unchanged.
 
+import {
+  type ExportBlock,
+  buildNotebook,
+  buildPep723Script,
+  buildRScript,
+  exportSlugOf,
+} from "./lib/code-export.ts";
 import { type CodeResult, codeResult } from "./lib/code-result.ts";
 import { append } from "./lib/dom.ts";
+import { download } from "./lib/download.ts";
 import { t, tn } from "./lib/i18n.ts";
 import { codeIn, textOf } from "./lib/listing.ts";
-import { pyEngine } from "./lib/py-engine.ts";
+import { once } from "./lib/once.ts";
+import { type PyPlotFormat, fetchPyIndex, pyEngine } from "./lib/py-engine.ts";
+import type { PyIndex } from "./lib/py-files.ts";
 import { rEngine } from "./lib/r-engine.ts";
 import { type Engine, type Piece, type StartEngine, StoppedError } from "./lib/run-engine.ts";
 import { addStatus, announce } from "./lib/status.ts";
@@ -37,10 +47,19 @@ interface Runtime {
 
 const settings: DOMStringMap = document.currentScript?.dataset ?? {};
 const status = addStatus(document.body);
+status.dataset.runCodeStatus = "";
 let totalBlocks = 0;
 
 const splitPackages = (value: string | undefined): string[] =>
   value && value.trim() ? value.trim().split(/\s+/) : [];
+
+const rAlways = splitPackages(settings.packages);
+const pyAlways = splitPackages(settings.pyPackages);
+const pyFolder = settings.pyodide ? requireSameOriginUrl(settings.pyodide) : undefined;
+const loadPyIndex = pyFolder ? once(() => fetchPyIndex(pyFolder)) : undefined;
+
+const plotFormatOf = (raw: string | undefined): PyPlotFormat =>
+  raw === "svg" || raw === "png" || raw === "auto" ? raw : "auto";
 
 function createRuntime(kind: Language, startEngine: StartEngine): Runtime {
   return { kind, startEngine, blocks: [], queue: [], ran: [], engine: undefined };
@@ -49,19 +68,25 @@ function createRuntime(kind: Language, startEngine: StartEngine): Runtime {
 // Every browser since 2023 has DecompressionStream and Worker. The reader can have turned off WebAssembly.
 if ("WebAssembly" in globalThis) {
   if (settings.webr && "DecompressionStream" in globalThis) {
-    const runtime = createRuntime("r", rEngine(requireSameOriginUrl(settings.webr), splitPackages(settings.packages)));
+    const runtime = createRuntime("r", rEngine(requireSameOriginUrl(settings.webr), rAlways));
     document.querySelectorAll<HTMLElement>('.code-block[data-run="r"]').forEach((wrapper) => mount(wrapper, runtime));
   }
-  if (settings.pyodide && "Worker" in globalThis) {
+  if (pyFolder && "Worker" in globalThis) {
     const runtime = createRuntime(
       "python",
-      pyEngine(requireSameOriginUrl(settings.pyodide), splitPackages(settings.pyPackages)),
+      pyEngine(pyFolder, pyAlways, {
+        plotFormat: plotFormatOf(settings.pyPlotFormat),
+        ...(loadPyIndex ? { loadIndex: loadPyIndex } : {}),
+      }),
     );
     document
       .querySelectorAll<HTMLElement>('.code-block[data-run="python"]')
       .forEach((wrapper) => mount(wrapper, runtime));
   }
 }
+
+const exportBar = document.querySelector<HTMLElement>("[data-run-export-bar]");
+if (exportBar) mountExports(exportBar);
 
 function mount(wrapper: HTMLElement, runtime: Runtime): void {
   const header = wrapper.querySelector(".code-block__header");
@@ -84,6 +109,86 @@ function mount(wrapper: HTMLElement, runtime: Runtime): void {
     else ask(runtime, block);
   });
   mountEditor(runtime, block, wrapper);
+}
+
+/** Binds static reproducible export controls (.py PEP 723, .R, and .ipynb) with zero layout shift. */
+function mountExports(bar: HTMLElement): void {
+  const buttons = bar.querySelectorAll<HTMLButtonElement>("[data-run-export]");
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      void handleExport(bar, button.dataset.runExport ?? "");
+    });
+  }
+}
+
+async function handleExport(bar: HTMLElement, format: string): Promise<void> {
+  const title =
+    bar.dataset.exportTitle?.trim() ||
+    document.querySelector("h1")?.textContent?.trim() ||
+    document.title.trim() ||
+    "Article";
+  const url = bar.dataset.exportUrl?.trim() || location.href;
+  const slug = bar.dataset.exportSlug?.trim() || exportSlugOf(location.pathname, title);
+
+  if (format === "py" || format === "ipynb-python") {
+    const blocks = collectExportBlocks("python");
+    if (!blocks.length) return;
+    let pyIndex: PyIndex | undefined;
+    if (loadPyIndex) {
+      try {
+        pyIndex = await loadPyIndex();
+      } catch {
+        pyIndex = undefined;
+      }
+    }
+    const meta = { title, url, slug, alwaysPackages: pyAlways, ...(pyIndex ? { pyIndex } : {}) };
+    const filename = format === "py" ? `${slug}.py` : `${slug}.ipynb`;
+    const body = format === "py" ? buildPep723Script(blocks, meta) : buildNotebook("python", blocks, meta);
+    download(new Blob([body]), filename);
+    announce(status, t("codeExportDownloaded", "Downloaded {name}", { name: filename }));
+    return;
+  }
+
+  if (format === "r" || format === "ipynb-r") {
+    const blocks = collectExportBlocks("r");
+    if (!blocks.length) return;
+    const meta = { title, url, slug, alwaysPackages: rAlways };
+    const filename = format === "r" ? `${slug}.R` : `${slug}.ipynb`;
+    const body = format === "r" ? buildRScript(blocks, meta) : buildNotebook("r", blocks, meta);
+    download(new Blob([body]), filename);
+    announce(status, t("codeExportDownloaded", "Downloaded {name}", { name: filename }));
+  }
+}
+
+function collectExportBlocks(language: Language): ExportBlock[] {
+  const blocks: ExportBlock[] = [];
+  for (const wrapper of document.querySelectorAll<HTMLElement>(`.code-block[data-run="${language}"]`)) {
+    const code = codeIn(wrapper);
+    if (!code) continue;
+    const title = wrapper.querySelector(".code-block__title")?.textContent?.trim();
+    const heading = headingBefore(wrapper);
+    blocks.push({
+      code: textOf(code).trimEnd(),
+      ...(title ? { title } : {}),
+      ...(heading ? { heading } : {}),
+    });
+  }
+  return blocks;
+}
+
+function headingBefore(wrapper: HTMLElement): string | undefined {
+  const scope = wrapper.closest(".post-content, article, main") ?? document.body;
+  let nearest: HTMLElement | undefined;
+  for (const heading of scope.querySelectorAll<HTMLElement>("h2, h3, h4")) {
+    if ((heading.compareDocumentPosition(wrapper) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0) {
+      nearest = heading;
+    }
+  }
+  if (!nearest) return undefined;
+  const clone = nearest.cloneNode(true) as HTMLElement;
+  clone.querySelectorAll(".heading-anchor, .hanchor, .footnote-ref").forEach((el) => el.remove());
+  const text = clone.textContent?.replace(/\s+/g, " ").trim();
+  return text || undefined;
 }
 
 /** The text says what the button does. Its name also says for which block, because a page has many of them. */

@@ -463,7 +463,7 @@ test("ecosystem demo (lightbox, reading shelf, meerkat contributions) and runnab
     ]),
   );
 
-  // Runnable R code block buttons
+  // Runnable R code block buttons and reproducible export controls
   const rPost = await site.postWith(/data-run="?r\b/);
   assert.ok(rPost, "German exampleSite needs the runnable R post");
   await tab.go(rPost);
@@ -475,6 +475,25 @@ test("ecosystem demo (lightbox, reading shelf, meerkat contributions) and runnab
     ]),
   );
   recordAll("run-code-buttons", rButtons);
+
+  const exportTexts = await tab.run(() => {
+    const bar = document.querySelector<HTMLElement>("[data-run-export-bar]");
+    return [
+      bar?.getAttribute("aria-label"),
+      bar?.querySelector(".run-code-exports__label")?.textContent,
+      ...[...document.querySelectorAll("[data-run-export]")].map((btn) => btn.textContent),
+    ];
+  });
+  recordAll("run-code-exports", exportTexts);
+  await tab.run(() => {
+    HTMLAnchorElement.prototype.click = () => {};
+  });
+  await tab.click('[data-run-export="r"]');
+  await tab.until(() => (document.querySelector("[data-run-code-status]")?.textContent?.trim() ?? "") !== "");
+  recordScriptText(
+    "run-code-export-status",
+    await tab.run(() => document.querySelector("[data-run-code-status]")?.textContent),
+  );
 });
 
 test("search, filters (series, tags, stats, packages, write-access), and smart 404 produce zero English text", async (ctx) => {
