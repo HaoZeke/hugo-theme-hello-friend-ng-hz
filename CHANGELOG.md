@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.50.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/464bd5f089a3caea041558089ab3a15ed48a7fab..v4.50.0) - 2026-12-30
+#### Features
+- (**bibliography**) add per-post bibliography drawer and cross-post citation graph - ([d6dc0b1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d6dc0b12e72dcb0c65e1cdb627087313a8e875d5)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.49.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/58c615953d8e14fafa05892b1b31711e2347269b..v4.49.0) - 2026-12-30
 #### Features
 - (**article-reading**) add standalone highlights, bookmarks, margin notes, PKM exports, and sync - ([8bdb9f2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/8bdb9f256cb0b1dbe4eaa163b1f6e14d05074bd7)) - [@HaoZeke](https://github.com/HaoZeke)
