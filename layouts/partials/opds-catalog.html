@@ -1,0 +1,22 @@
+{{- /*
+  Returns the OPDS 2.0 OutputFormat of the site's reader page when the reader page publishes OPDS
+  and at least one series book is available in the current language, or false otherwise.
+*/ -}}
+{{- $catalog := false -}}
+{{- $reader := partialCached "reader-page.html" . (partial "language.html" site.Language).name -}}
+{{- if $reader -}}
+  {{- with $reader.OutputFormats.Get "OPDS" -}}
+    {{- $hasBooks := false -}}
+    {{- with site.Taxonomies.series -}}
+      {{- range .Alphabetical -}}
+        {{- if and (not $hasBooks) (partial "series-epub-href.html" .Page) -}}
+          {{- $hasBooks = true -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if $hasBooks -}}
+      {{- $catalog = . -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $catalog -}}

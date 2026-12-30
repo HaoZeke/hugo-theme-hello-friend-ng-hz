@@ -931,11 +931,14 @@ The books can also be read on the site itself, as on an e-reader. This needs `[p
 ---
 title: "Read"
 layout: "reader"
+outputs: ["HTML", "OPDS"]
 description: "Read each series as a book in the browser, or download it as an EPUB."
 ---
 
 Every series on this site is also a book.
 ```
+
+Adding `"OPDS"` to `outputs` on the reader page (or via `[[cascade]]` targeting `"/read"`) publishes an [OPDS 2.0](https://drafts.opds.io/opds-2.0) catalog at `/read/opds.json` with publication metadata, cover links, descriptions, languages, Readium accessibility metadata, and open-access EPUB 3 acquisition links, advertises `<link rel="catalog" type="application/opds+json" href="...">` in `<head>`, and links the catalog from `/read/` and `/feeds/` for Thorium Reader, Readium, KOReader, and mobile e-readers. Serve `/read/opds.json` with `Content-Type: application/opds+json; charset=utf-8` in `static/_headers`.
 
 The shelf shows the [cover](#covers-for-the-books-paramsepubcovers) of each book, status filter pills (**All**, **In progress**, **Unread**, **Finished**, **Annotated**), sort controls (**Recent**, **Title (A–Z)**, **Length**), per-book badges for highlights, notes, bookmarks, flashcards, and offline availability, and (when `[params.offline]` is enabled) a one-click **Keep offline** / **Remove offline** button that caches the whole EPUB, its cover, chapter images, and MathJax scripts via the service worker. The series index links to the shelf. A series has a **Read** link beside **EPUB**. On each post, **Open in book reader** beside the part number and below the article leads straight to its chapter. A post in two books has a link for each. These links need both the reader page and a book for the series.
 

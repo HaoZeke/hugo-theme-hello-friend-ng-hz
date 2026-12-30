@@ -369,6 +369,9 @@ other = "यहाँ पुस्तक पढ़ने के लिए JavaSc
 [readerUnknown]
 other = "यह पुस्तक यहाँ नहीं है। ये इस साइट की पुस्तकें हैं।"
 
+[readerOpdsCatalog]
+other = "OPDS 2.0 कैटलॉग"
+
 [readerBooks]
 other = "सभी पुस्तकें"
 
