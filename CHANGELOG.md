@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.53.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.52.0..v4.53.0) - 2026-12-30
+#### Features
+- (**antics**) let a visitor turn the count off in the footer - ([f346fce](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f346fce1d18dda4c70955ac157e824ce8d620156)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.52.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/5830f98cfd04c032692075e05c93ad6e46e93e1e..v4.52.0) - 2026-12-30
 #### Features
 - (**babbler**) add selection quote bridge and margin comment markers - ([012c69f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/012c69f2d5b9103b4c117fcb4c4c1e81796887f8)) - [@HaoZeke](https://github.com/HaoZeke)
