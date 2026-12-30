@@ -1933,6 +1933,14 @@ jobs:
               process.exit(1);
             }
           ' "$other_html"
+          # Verify bibliography drawer and cross-post Cited-together graph on exampleSite posts.
+          grep -Eq 'class="?bib-drawer\b' "$other_html"
+          grep -Eq 'data-bib-data' "$other_html"
+          grep -Eq '/js/bibliography\.[^"]+\.js' "$other_html"
+          grep -Eq 'id="?cited-together-heading"?' "$other_html"
+          grep -Eq 'class="?bib-drawer\b' "$demo_html"
+          grep -Eq 'id="?cited-together-heading"?' "$demo_html"
+          grep -Eq 'class="?backlinks__reader"?' "$demo_html"
           # Hugo prints this word in place of a URL or attribute it refuses to emit.
           if grep -rl 'ZgotmplZ' exampleSite/public exampleSite/public-subpath; then
             echo "Hugo blocked a URL or attribute in the files above" >&2

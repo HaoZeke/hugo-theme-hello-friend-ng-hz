@@ -324,6 +324,13 @@
   {{- end -}}
 {{- end -}}
 
+{{- if .Scratch.Get "hasBibliographyDrawer" -}}
+  {{- with resources.Get "js/bibliography.ts" -}}
+    {{- $bibliographyJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $bibliographyJS.RelPermalink }}" integrity="{{ $bibliographyJS.Data.Integrity }}"></script>
+  {{- end -}}
+{{- end -}}
+
 {{- if partial "article-reading-active.html" . -}}
   {{- with resources.Get "js/article-reading.ts" -}}
     {{- $articleReadingJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}

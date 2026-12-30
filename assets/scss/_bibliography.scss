@@ -1,0 +1,215 @@
+@layer components {
+  .bib-drawer {
+    margin: 1.5em 0 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+
+    &__summary {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      cursor: pointer;
+      min-block-size: var(--touch-target);
+      padding: 0.65rem 0.85rem;
+      font-family: var(--font-sans);
+      font-weight: 600;
+
+      &:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: -2px;
+        border-radius: 5px;
+      }
+    }
+
+    &[open] &__summary {
+      border-block-end: 1px solid var(--border);
+    }
+
+    &__count {
+      font-weight: 400;
+      font-variant-numeric: tabular-nums;
+      color: var(--fg-secondary);
+    }
+
+    &__body {
+      padding: 0.85rem;
+      display: grid;
+      gap: 0.9rem;
+    }
+
+    &__controls {
+      display: grid;
+      gap: 0.65rem;
+    }
+
+    &__formats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    &__format,
+    &__btn,
+    &__entry-copy {
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      min-block-size: var(--touch-target);
+      padding: 0.3rem 0.7rem;
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-sm);
+      background: var(--bg-secondary);
+      color: var(--fg);
+      cursor: pointer;
+
+      &:hover {
+        border-color: var(--link);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+      }
+
+      &:disabled {
+        opacity: 0.6;
+        cursor: progress;
+      }
+    }
+
+    &__format[aria-pressed="true"] {
+      background: var(--link);
+      border-color: var(--link);
+      color: var(--bg);
+      font-weight: 600;
+    }
+
+    &__actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem 0.6rem;
+    }
+
+    &__status {
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      color: var(--fg-secondary);
+    }
+
+    &__preview {
+      margin: 0;
+      padding: 0.85rem;
+      max-block-size: 20rem;
+      overflow: auto;
+      overscroll-behavior: contain;
+      background: var(--bg-secondary);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+
+      &:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+      }
+
+      code {
+        background: none;
+        padding: 0;
+        font-size: 0.83rem;
+        line-height: 1.5;
+      }
+    }
+
+    &__list {
+      margin: 0;
+      padding-inline-start: 1.35rem;
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    &__item {
+      padding-block-end: 0.65rem;
+      border-block-end: 1px solid color-mix(in oklch, var(--border) 60%, transparent);
+
+      &:last-child {
+        padding-block-end: 0;
+        border-block-end: 0;
+      }
+    }
+
+    &__text {
+      margin: 0 0 0.4rem;
+      font-size: 0.92rem;
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+    }
+
+    &__item-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem 0.8rem;
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+    }
+
+    &__link {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--touch-target);
+      color: var(--link);
+      text-decoration: none;
+      text-underline-offset: 0.18em;
+
+      &:hover,
+      &:focus-visible {
+        text-decoration: underline;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+        border-radius: var(--radius-sm);
+      }
+    }
+  }
+}
+
+@layer utilities {
+  @media (forced-colors: active) {
+    .bib-drawer {
+      border-color: CanvasText;
+    }
+
+    .bib-drawer__format,
+    .bib-drawer__btn,
+    .bib-drawer__entry-copy {
+      border: 1px solid ButtonBorder;
+    }
+
+    .bib-drawer__format[aria-pressed="true"] {
+      background: Highlight;
+      color: HighlightText;
+      border-color: Highlight;
+    }
+  }
+
+  @media print {
+    .bib-drawer__controls,
+    .bib-drawer__entry-copy {
+      display: none;
+    }
+
+    .bib-drawer {
+      break-inside: avoid;
+    }
+
+    .bib-drawer__preview {
+      max-block-size: none;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      overflow: visible;
+    }
+  }
+}

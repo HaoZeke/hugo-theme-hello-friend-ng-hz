@@ -263,6 +263,20 @@ test("article scripts (footnotes, copy, code fold, sembr, link previews, command
   recordAll("footnotes", footnoteTexts);
   await tab.press("Escape");
 
+  // Bibliography drawer
+  if (await tab.run(() => document.querySelector("[data-bib-drawer]") !== null)) {
+    await tab.until(() => document.querySelector("[data-bib-controls]:not([hidden])") !== null);
+    await tab.click("[data-bib-drawer] > summary");
+    await tab.click('[data-bib-format="biblatex"]');
+    await tab.until(() => (document.querySelector("[data-bib-status]")?.textContent?.trim() ?? "") !== "");
+    const bibTexts = await tab.run(() => [
+      document.querySelector("[data-bib-status]")?.textContent,
+      document.querySelector("[data-bib-entry-copy]")?.getAttribute("aria-label"),
+    ]);
+    recordAll("bibliography-drawer", bibTexts);
+    await tab.click("[data-bib-drawer] > summary");
+  }
+
   // Copy buttons
   const copyBefore = await tab.run(() => {
     const btn = document.querySelector(".copy-code-button");

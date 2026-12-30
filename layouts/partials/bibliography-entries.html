@@ -1,0 +1,292 @@
+{{- /*
+  bibliography-entries.html — extract cited references (#refs .csl-entry items,
+  ookcite-work cards, and standalone DOI links) from a page's rendered content,
+  merging optional local data/bibliography.* CSL-JSON records and optional
+  build-time OokCite export.bib enrichment.
+*/ -}}
+{{- define "partials/inline/bib-clean-doi.html" -}}
+  {{- $d := strings.TrimSpace (printf "%v" .) -}}
+  {{- $d = replaceRE `(?i)^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)` "" $d -}}
+  {{- $d = strings.TrimRight ".,;:!?" $d -}}
+  {{- if and (hasSuffix $d ")") (not (strings.Contains $d "(")) -}}
+    {{- $d = strings.TrimRight ")" $d -}}
+  {{- end -}}
+  {{- $d = strings.TrimRight ".,;:!?" $d -}}
+  {{- $out := "" -}}
+  {{- if findRE `^10(?:\.\d+)?/[^\s<>"{}|\\^\x60]+$` $d 1 -}}
+    {{- $out = $d -}}
+  {{- end -}}
+  {{- return $out -}}
+{{- end -}}
+
+{{- $html := .Content | string -}}
+{{- $ownDoi := lower (partial "doi.html" .) -}}
+
+{{- /* 1. Optional local Hugo data/bibliography (or [params.bibliography] dataFile) */ -}}
+{{- $localByKey := newScratch -}}
+{{- $localByDoi := newScratch -}}
+{{- $dataName := "bibliography" -}}
+{{- if and (isset site.Params "bibliography") (reflect.IsMap (index site.Params "bibliography")) -}}
+  {{- with or (index site.Params.bibliography "datafile") (index site.Params.bibliography "dataFile") (index site.Params.bibliography "data_file") -}}
+    {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+    {{- if $cand -}}{{- $dataName = $cand -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $siteData := partial "site-data.html" . -}}
+{{- $rawData := index $siteData $dataName -}}
+{{- if reflect.IsSlice $rawData -}}
+  {{- range $item := $rawData -}}
+    {{- if reflect.IsMap $item -}}
+      {{- with or (index $item "id") (index $item "key") -}}
+        {{- $localByKey.Set (lower (strings.TrimSpace (printf "%v" .))) $item -}}
+      {{- end -}}
+      {{- with or (index $item "DOI") (index $item "doi") -}}
+        {{- $d := lower (partial "inline/bib-clean-doi.html" .) -}}
+        {{- if $d -}}{{- $localByDoi.Set $d $item -}}{{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- else if reflect.IsMap $rawData -}}
+  {{- range $k, $item := $rawData -}}
+    {{- if reflect.IsMap $item -}}
+      {{- $localByKey.Set (lower (strings.TrimSpace (printf "%v" $k))) $item -}}
+      {{- with or (index $item "id") (index $item "key") -}}
+        {{- $localByKey.Set (lower (strings.TrimSpace (printf "%v" .))) $item -}}
+      {{- end -}}
+      {{- with or (index $item "DOI") (index $item "doi") -}}
+        {{- $d := lower (partial "inline/bib-clean-doi.html" .) -}}
+        {{- if $d -}}{{- $localByDoi.Set $d $item -}}{{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* 2. Optional build-time OokCite BibTeX enrichment (reuses Hugo's GetRemote cache) */ -}}
+{{- $ookToken := partial "ookcite-token.html" . -}}
+{{- $ookCfg := partial "ookcite-config.html" . -}}
+{{- $ookBibByDoi := newScratch -}}
+{{- $ookBibByKey := newScratch -}}
+{{- $ookEnriched := false -}}
+{{- $fetchRemote := true -}}
+{{- $cfg := site.Params.Ookcite -}}
+{{- $falsy := slice "false" "0" "no" "off" "" -}}
+{{- if reflect.IsMap $cfg -}}
+  {{- if and (isset $cfg "fetchremotebib") (ne (index $cfg "fetchremotebib") nil) -}}
+    {{- $v := index $cfg "fetchremotebib" -}}
+    {{- $fetchRemote = and (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+  {{- else if and (isset $cfg "fetch_remote_bib") (ne (index $cfg "fetch_remote_bib") nil) -}}
+    {{- $v := index $cfg "fetch_remote_bib" -}}
+    {{- $fetchRemote = and (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+  {{- end -}}
+{{- end -}}
+{{- if and $ookToken $ookCfg.enabled $fetchRemote (hasPrefix $ookCfg.apiHost "https://") -}}
+  {{- $url := printf "%s/api/v1/shared/%s/export.bib" $ookCfg.apiHost $ookToken -}}
+  {{- with try (resources.GetRemote $url) -}}
+    {{- if not .Err -}}
+      {{- with .Value -}}
+        {{- $bibEntries := findRE `(?ms)^@[a-zA-Z]+\{[^\n]+,\r?\n.*?^\}\r?$` .Content -}}
+        {{- if gt (len $bibEntries) 0 -}}{{- $ookEnriched = true -}}{{- end -}}
+        {{- range $entry := $bibEntries -}}
+          {{- $bib := replaceRE `(?m)^  (abstract|affiliation|cited_by_count|user_fields|oo_\w+) = .*\r?\n` "" $entry -}}
+          {{- with findRESubmatch `(?m)^@[a-zA-Z]+\{([^,\s]+),` $entry 1 -}}
+            {{- $ek := lower (index . 0 1) -}}
+            {{- if and $ek (not ($ookBibByKey.Get $ek)) -}}
+              {{- $ookBibByKey.Set $ek $bib -}}
+            {{- end -}}
+          {{- end -}}
+          {{- with findRESubmatch `(?im)^ +doi = \{(10(?:\.\d+)?/[^{}\s]+)\},?\r?$` $entry 1 -}}
+            {{- $ed := lower (index . 0 1) -}}
+            {{- if $ookBibByDoi.Get $ed -}}
+              {{- $ookBibByDoi.Set $ed "ambiguous" -}}
+            {{- else -}}
+              {{- $ookBibByDoi.Set $ed $bib -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $entries := slice -}}
+{{- $seenDoi := newScratch -}}
+{{- $seenKey := newScratch -}}
+
+{{- /* 3. Pandoc #refs .csl-entry items */ -}}
+{{- $cslRe := `(?s)<div\b[^>]*\bid="(ref-[^"]+)"[^>]*\bclass="[^"]*\bcsl-entry\b[^"]*"[^>]*>((?:(?:[^<]|</?[^d/]|</?d[^i]|</?di[^v])*<div\b[^>]*>(?:[^<]|</?[^d/]|</?d[^i]|</?di[^v])*</div>)*(?:[^<]|</?[^d/]|</?d[^i]|</?di[^v])*)</div>` -}}
+{{- range findRESubmatch $cslRe $html -}}
+  {{- $refId := index . 1 -}}
+  {{- $inner := index . 2 -}}
+  {{- $key := strings.TrimPrefix "ref-" $refId -}}
+  {{- $keyLower := lower $key -}}
+
+  {{- /* Strip injected ook-copy and citation-backrefs fragments before reading text. */ -}}
+  {{- $cleanInner := replaceRE `(?s)<div\b[^>]*\bclass="[^"]*\book-copy\b[^"]*"[^>]*>.*?</div>` "" $inner -}}
+  {{- $cleanInner = replaceRE `(?s)<span\b[^>]*\bclass="[^"]*\bcitation-backrefs\b[^"]*"[^>]*>.*?</span>` "" $cleanInner -}}
+
+  {{- $doi := "" -}}
+  {{- with findRESubmatch `(?i)href="(https?://(?:dx\.)?doi\.org/[^"]+)"` $cleanInner 1 -}}
+    {{- $doi = partial "inline/bib-clean-doi.html" (htmlUnescape (index . 0 1)) -}}
+  {{- end -}}
+  {{- if not $doi -}}
+    {{- with findRESubmatch `(?i)https?://(?:dx\.)?doi\.org/(10(?:\.\d+)?/[^\s"'<>)\]]+)` $cleanInner 1 -}}
+      {{- $doi = partial "inline/bib-clean-doi.html" (htmlUnescape (index . 0 1)) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $doiLower := lower $doi -}}
+
+  {{- $url := cond (ne $doi "") (printf "https://doi.org/%s" $doi) "" -}}
+  {{- if not $url -}}
+    {{- with findRESubmatch `href="(https?://[^"]+)"` $cleanInner 1 -}}
+      {{- $url = htmlUnescape (index . 0 1) -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $italic := "" -}}
+  {{- with findRESubmatch `(?s)<(?:em|i)\b[^>]*>(.*?)</(?:em|i)>` $cleanInner 1 -}}
+    {{- $italic = index . 0 1 | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+  {{- end -}}
+
+  {{- $text := $cleanInner | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+
+  {{- $bibtex := "" -}}
+  {{- if $doiLower -}}
+    {{- with $ookBibByDoi.Get $doiLower -}}
+      {{- if ne . "ambiguous" -}}{{- $bibtex = . -}}{{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and (not $bibtex) $keyLower -}}
+    {{- with $ookBibByKey.Get $keyLower -}}{{- $bibtex = . -}}{{- end -}}
+  {{- end -}}
+
+  {{- $csl := dict -}}
+  {{- if $doiLower -}}
+    {{- with $localByDoi.Get $doiLower -}}{{- $csl = . -}}{{- end -}}
+  {{- end -}}
+  {{- if and (eq (len $csl) 0) $keyLower -}}
+    {{- with $localByKey.Get $keyLower -}}{{- $csl = . -}}{{- end -}}
+  {{- end -}}
+
+  {{- if $doiLower -}}{{- $seenDoi.Set $doiLower true -}}{{- end -}}
+  {{- if $keyLower -}}{{- $seenKey.Set $keyLower true -}}{{- end -}}
+
+  {{- $rec := dict "id" $refId "key" $key "doi" $doi "url" $url "text" $text "italic" $italic -}}
+  {{- if $bibtex -}}{{- $rec = merge $rec (dict "bibtex" $bibtex) -}}{{- end -}}
+  {{- if gt (len $csl) 0 -}}{{- $rec = merge $rec (dict "csl" $csl) -}}{{- end -}}
+  {{- $entries = $entries | append $rec -}}
+{{- end -}}
+
+{{- /* 4. ookcite-work single-paper cards rendered in .Content */ -}}
+{{- range findRESubmatch `(?s)<article\b[^>]*\bclass="[^"]*\book-work\b[^"]*"[^>]*>(.*?)</article>` $html -}}
+  {{- $inner := index . 1 -}}
+  {{- $doi := "" -}}
+  {{- with findRESubmatch `(?i)href="(https?://(?:dx\.)?doi\.org/[^"]+)"` $inner 1 -}}
+    {{- $doi = partial "inline/bib-clean-doi.html" (htmlUnescape (index . 0 1)) -}}
+  {{- end -}}
+  {{- $doiLower := lower $doi -}}
+  {{- if and $doiLower (or (eq $doiLower $ownDoi) ($seenDoi.Get $doiLower)) -}}{{- continue -}}{{- end -}}
+
+  {{- $bibtex := "" -}}
+  {{- with findRESubmatch `(?s)<textarea\b[^>]*>(.*?)</textarea>` $inner 1 -}}
+    {{- $bibtex = htmlUnescape (index . 0 1) | strings.TrimSpace -}}
+  {{- end -}}
+  {{- if and (not $bibtex) $doiLower -}}
+    {{- with $ookBibByDoi.Get $doiLower -}}
+      {{- if ne . "ambiguous" -}}{{- $bibtex = . -}}{{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $title := "" -}}
+  {{- with findRESubmatch `(?s)<h[2-6]\b[^>]*\bclass="[^"]*\book-work__title\b[^"]*"[^>]*>(.*?)</h[2-6]>` $inner 1 -}}
+    {{- $title = index . 0 1 | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+  {{- end -}}
+  {{- $authors := "" -}}
+  {{- with findRESubmatch `(?s)<span\b[^>]*\bclass="[^"]*\book-work__authors\b[^"]*"[^>]*>(.*?)</span>` $inner 1 -}}
+    {{- $authors = index . 0 1 | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+  {{- end -}}
+  {{- $venue := "" -}}
+  {{- with findRESubmatch `(?s)<cite\b[^>]*\bclass="[^"]*\book-work__venue\b[^"]*"[^>]*>(.*?)</cite>` $inner 1 -}}
+    {{- $venue = index . 0 1 | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+  {{- end -}}
+  {{- $meta := "" -}}
+  {{- with findRESubmatch `(?s)<p\b[^>]*\bclass="[^"]*\book-work__meta\b[^"]*"[^>]*>(.*?)</p>` $inner 1 -}}
+    {{- $meta = index . 0 1 | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+  {{- end -}}
+  {{- $year := "" -}}
+  {{- with findRE `\b(?:19|20)\d{2}\b` $meta 1 -}}{{- $year = index . 0 -}}{{- end -}}
+
+  {{- $url := cond (ne $doi "") (printf "https://doi.org/%s" $doi) "" -}}
+  {{- $key := "" -}}
+  {{- if $bibtex -}}
+    {{- with findRESubmatch `(?m)^@[a-zA-Z]+\{([^,\s]+),` $bibtex 1 -}}{{- $key = index . 0 1 -}}{{- end -}}
+  {{- end -}}
+  {{- if not $key -}}
+    {{- $key = replaceRE `[^A-Za-z0-9._-]+` "-" (or $doi $title (printf "ref-%d" (add (len $entries) 1))) -}}
+  {{- end -}}
+  {{- $keyLower := lower $key -}}
+  {{- if and $keyLower ($seenKey.Get $keyLower) -}}{{- continue -}}{{- end -}}
+
+  {{- $parts := slice -}}
+  {{- if $authors -}}{{- $parts = $parts | append $authors -}}{{- end -}}
+  {{- if $year -}}{{- $parts = $parts | append (printf "(%s)." $year) -}}{{- end -}}
+  {{- if $title -}}{{- $parts = $parts | append (printf "%s." $title) -}}{{- end -}}
+  {{- if $venue -}}{{- $parts = $parts | append (printf "%s." $venue) -}}{{- end -}}
+  {{- if $url -}}{{- $parts = $parts | append $url -}}{{- end -}}
+  {{- $text := delimit $parts " " -}}
+  {{- if not $text -}}{{- $text = or $doi $title $key -}}{{- end -}}
+
+  {{- $csl := dict -}}
+  {{- if $doiLower -}}
+    {{- with $localByDoi.Get $doiLower -}}{{- $csl = . -}}{{- end -}}
+  {{- end -}}
+  {{- if and (eq (len $csl) 0) $keyLower -}}
+    {{- with $localByKey.Get $keyLower -}}{{- $csl = . -}}{{- end -}}
+  {{- end -}}
+
+  {{- if $doiLower -}}{{- $seenDoi.Set $doiLower true -}}{{- end -}}
+  {{- if $keyLower -}}{{- $seenKey.Set $keyLower true -}}{{- end -}}
+
+  {{- $rec := dict "id" "" "key" $key "doi" $doi "url" $url "text" $text "italic" $venue "title" $title "authors" $authors "year" $year "venue" $venue -}}
+  {{- if $bibtex -}}{{- $rec = merge $rec (dict "bibtex" $bibtex) -}}{{- end -}}
+  {{- if gt (len $csl) 0 -}}{{- $rec = merge $rec (dict "csl" $csl) -}}{{- end -}}
+  {{- $entries = $entries | append $rec -}}
+{{- end -}}
+
+{{- /* 5. Standalone DOI links in .Content outside #refs and ook-work */ -}}
+{{- range findRESubmatch `(?i)<a\b[^>]*\bhref="(https?://(?:dx\.)?doi\.org/[^"]+)"[^>]*>(.*?)</a>` $html -}}
+  {{- $doi := partial "inline/bib-clean-doi.html" (htmlUnescape (index . 1)) -}}
+  {{- $doiLower := lower $doi -}}
+  {{- if or (not $doiLower) (eq $doiLower $ownDoi) ($seenDoi.Get $doiLower) -}}{{- continue -}}{{- end -}}
+  {{- $seenDoi.Set $doiLower true -}}
+
+  {{- $linkText := index . 2 | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+  {{- $url := printf "https://doi.org/%s" $doi -}}
+  {{- $key := printf "doi-%s" (replaceRE `[^A-Za-z0-9._-]+` "-" $doiLower) -}}
+  {{- $bibtex := "" -}}
+  {{- with $ookBibByDoi.Get $doiLower -}}
+    {{- if ne . "ambiguous" -}}{{- $bibtex = . -}}{{- end -}}
+  {{- end -}}
+  {{- if $bibtex -}}
+    {{- with findRESubmatch `(?m)^@[a-zA-Z]+\{([^,\s]+),` $bibtex 1 -}}{{- $key = index . 0 1 -}}{{- end -}}
+  {{- end -}}
+  {{- $csl := $localByDoi.Get $doiLower | default (dict) -}}
+  {{- $title := "" -}}
+  {{- if and $linkText (not (findRE `(?i)^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)?10(?:\.\d+)?/` $linkText 1)) -}}
+    {{- $title = $linkText -}}
+  {{- end -}}
+  {{- $text := cond (ne $title "") (printf "%s (%s)" $title $url) $url -}}
+
+  {{- $rec := dict "id" "" "key" $key "doi" $doi "url" $url "text" $text "italic" "" -}}
+  {{- if $title -}}{{- $rec = merge $rec (dict "title" $title) -}}{{- end -}}
+  {{- if $bibtex -}}{{- $rec = merge $rec (dict "bibtex" $bibtex) -}}{{- end -}}
+  {{- if gt (len $csl) 0 -}}{{- $rec = merge $rec (dict "csl" $csl) -}}{{- end -}}
+  {{- $entries = $entries | append $rec -}}
+{{- end -}}
+
+{{- return (dict
+  "entries" $entries
+  "ookToken" $ookToken
+  "ookApiHost" $ookCfg.apiHost
+  "ookEnabled" $ookCfg.enabled
+  "ookEnriched" $ookEnriched
+) -}}

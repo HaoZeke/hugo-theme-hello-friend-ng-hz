@@ -80,6 +80,7 @@ DROP_CLASSES = frozenset(
         "copy-tex-button",
         "copy-button",
         "post-series-bottom",
+        "bib-drawer",
         "cite-this-page",
         "pdf-export",
         "reading-progress",

@@ -1,0 +1,15 @@
+{{- /*
+  Whether the per-post bibliography drawer is active on this page.
+  Opt-in via `[params] bibliography = true` or `[params.bibliography] enabled = true`.
+  Per-page override: `bibliography = true|false` in front matter.
+*/ -}}
+{{- $enabled := false -}}
+{{- if .IsPage -}}
+  {{- if isset site.Params "bibliography" -}}
+    {{- $enabled = partial "integration-enabled.html" (index site.Params "bibliography") -}}
+  {{- end -}}
+  {{- if isset .Params "bibliography" -}}
+    {{- $enabled = partial "integration-enabled.html" (index .Params "bibliography") -}}
+  {{- end -}}
+{{- end -}}
+{{- return $enabled -}}

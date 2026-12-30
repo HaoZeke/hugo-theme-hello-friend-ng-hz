@@ -1,11 +1,32 @@
 {{- /*
-  backlinks.html — build-time internal backlinks ("Referenced by").
+  backlinks.html — build-time internal backlinks ("Referenced by") and
+  cross-post citation graph ("Cited by" and "Cited together"), linking both
+  blog posts and /read/ book chapters when a post belongs to a series book.
+
   Opt-in via `[params] backlinks = true` or `[params.backlinks] enabled = true`.
   Per-page override: `backlinks = false` in frontmatter.
 */ -}}
+{{- define "partials/inline/backlinks-reader-href.html" -}}
+  {{- $href := "" -}}
+  {{- $seriesName := "" -}}
+  {{- range .GetTerms "series" -}}
+    {{- if not $href -}}
+      {{- with partial "reader-href.html" (dict "term" . "page" $) -}}
+        {{- $href = . -}}
+      {{- end -}}
+      {{- if $href -}}
+        {{- $seriesName = .Title | markdownify | plainify | htmlUnescape -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- return (dict "href" $href "series" $seriesName) -}}
+{{- end -}}
+
 {{- $enabled := false -}}
 {{- $limit := 10 -}}
 {{- $heading := i18n "backlinks" | default "Referenced by" -}}
+{{- $citedByHeading := i18n "citedBy" | default "Cited by" -}}
+{{- $citedTogetherHeading := i18n "citedTogether" | default "Cited together" -}}
 {{- if isset site.Params "backlinks" -}}
   {{- $cfg := index site.Params "backlinks" -}}
   {{- $enabled = partial "integration-enabled.html" $cfg -}}
@@ -45,28 +66,100 @@
   {{- $key := lower (printf "/%s/" (strings.Trim $rel "/")) -}}
   {{- if eq $key "//" -}}{{- $key = "/" -}}{{- end -}}
 
-  {{- $index := partialCached "backlinks-index.html" site site.BaseURL -}}
-  {{- $refs := index $index $key | default (slice) -}}
-  {{- $total := len $refs -}}
-  {{- if gt $total 0 -}}
+  {{- $graph := partialCached "backlinks-index.html" site site.BaseURL -}}
+  {{- $linksMap := index $graph "links" | default (dict) -}}
+  {{- $citedByMap := index $graph "citedBy" | default (dict) -}}
+  {{- $citedTogetherMap := index $graph "citedTogether" | default (dict) -}}
+
+  {{- $refs := index $linksMap $key | default (slice) -}}
+  {{- $citedBy := index $citedByMap $key | default (slice) -}}
+  {{- $citedTogether := index $citedTogetherMap $key | default (slice) -}}
+  {{- $dateFmt := site.Params.dateform | default "Jan 2, 2006" -}}
+
+  {{- $totalRefs := len $refs -}}
+  {{- if gt $totalRefs 0 -}}
     {{- $shown := $refs | first $limit -}}
     {{- $shownCount := len $shown -}}
 <section class="backlinks" aria-labelledby="backlinks-heading" data-pagefind-ignore>
-  <h2 id="backlinks-heading" class="backlinks__heading">{{ $heading }} <span class="backlinks__count">({{ $total }})</span></h2>
+  <h2 id="backlinks-heading" class="backlinks__heading">{{ $heading }} <span class="backlinks__count">({{ $totalRefs }})</span></h2>
   <ul class="backlinks__list" role="list">
-    {{- range $shown }}
+    {{- range $p := $shown }}
+      {{- $reader := partial "inline/backlinks-reader-href.html" $p -}}
     <li class="backlinks__item">
-      <a class="backlinks__link" href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>
-      {{- if not .Date.IsZero }}
+      <a class="backlinks__link" href="{{ $p.RelPermalink }}">{{ $p.LinkTitle }}</a>
       <span class="backlinks__meta">
-        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format (site.Params.dateform | default "Jan 2, 2006") }}</time>
+        {{- with $reader.href }}
+        <a class="backlinks__reader" href="{{ . }}">{{ i18n "readChapter" | default "Open in book reader" }}<span class="screen-reader-text">: {{ $p.LinkTitle | plainify }}</span></a>
+        {{- end }}
+        {{- if not $p.Date.IsZero }}
+        <time datetime="{{ $p.Date.Format "2006-01-02" }}">{{ $p.Date.Format $dateFmt }}</time>
+        {{- end }}
       </span>
-      {{- end }}
     </li>
     {{- end }}
   </ul>
-  {{- if gt $total $shownCount }}
-  <p class="backlinks__more">{{ i18n "backlinksMore" (dict "Count" (sub $total $shownCount)) | default (printf "and %d more" (sub $total $shownCount)) }}</p>
+  {{- if gt $totalRefs $shownCount }}
+  <p class="backlinks__more">{{ i18n "backlinksMore" (dict "Count" (sub $totalRefs $shownCount)) | default (printf "and %d more" (sub $totalRefs $shownCount)) }}</p>
+  {{- end }}
+</section>
+  {{- end -}}
+
+  {{- $totalCitedBy := len $citedBy -}}
+  {{- if gt $totalCitedBy 0 -}}
+    {{- $shownCB := $citedBy | first $limit -}}
+    {{- $shownCBCount := len $shownCB -}}
+<section class="backlinks backlinks--cited-by" aria-labelledby="cited-by-heading" data-pagefind-ignore>
+  <h2 id="cited-by-heading" class="backlinks__heading">{{ $citedByHeading }} <span class="backlinks__count">({{ $totalCitedBy }})</span></h2>
+  <ul class="backlinks__list" role="list">
+    {{- range $p := $shownCB }}
+      {{- $reader := partial "inline/backlinks-reader-href.html" $p -}}
+    <li class="backlinks__item">
+      <a class="backlinks__link" href="{{ $p.RelPermalink }}">{{ $p.LinkTitle }}</a>
+      <span class="backlinks__meta">
+        {{- with $reader.href }}
+        <a class="backlinks__reader" href="{{ . }}">{{ i18n "readChapter" | default "Open in book reader" }}<span class="screen-reader-text">: {{ $p.LinkTitle | plainify }}</span></a>
+        {{- end }}
+        {{- if not $p.Date.IsZero }}
+        <time datetime="{{ $p.Date.Format "2006-01-02" }}">{{ $p.Date.Format $dateFmt }}</time>
+        {{- end }}
+      </span>
+    </li>
+    {{- end }}
+  </ul>
+  {{- if gt $totalCitedBy $shownCBCount }}
+  <p class="backlinks__more">{{ i18n "backlinksMore" (dict "Count" (sub $totalCitedBy $shownCBCount)) | default (printf "and %d more" (sub $totalCitedBy $shownCBCount)) }}</p>
+  {{- end }}
+</section>
+  {{- end -}}
+
+  {{- $totalCT := len $citedTogether -}}
+  {{- if gt $totalCT 0 -}}
+    {{- $shownCT := $citedTogether | first $limit -}}
+    {{- $shownCTCount := len $shownCT -}}
+<section class="backlinks backlinks--cited-together" aria-labelledby="cited-together-heading" data-pagefind-ignore>
+  <h2 id="cited-together-heading" class="backlinks__heading">{{ $citedTogetherHeading }} <span class="backlinks__count">({{ $totalCT }})</span></h2>
+  <ul class="backlinks__list" role="list">
+    {{- range $row := $shownCT }}
+      {{- $p := $row.page -}}
+      {{- $cnt := $row.count -}}
+      {{- $shared := $row.shared -}}
+      {{- $reader := partial "inline/backlinks-reader-href.html" $p -}}
+    <li class="backlinks__item">
+      <a class="backlinks__link" href="{{ $p.RelPermalink }}">{{ $p.LinkTitle }}</a>
+      <span class="backlinks__meta">
+        <span class="backlinks__shared" title="{{ delimit $shared ", " }}">{{ i18n "citedSharedCount" (dict "Count" $cnt) | default (cond (eq $cnt 1) "1 shared reference" (printf "%d shared references" $cnt)) }}</span>
+        {{- with $reader.href }}
+        <a class="backlinks__reader" href="{{ . }}">{{ i18n "readChapter" | default "Open in book reader" }}<span class="screen-reader-text">: {{ $p.LinkTitle | plainify }}</span></a>
+        {{- end }}
+        {{- if not $p.Date.IsZero }}
+        <time datetime="{{ $p.Date.Format "2006-01-02" }}">{{ $p.Date.Format $dateFmt }}</time>
+        {{- end }}
+      </span>
+    </li>
+    {{- end }}
+  </ul>
+  {{- if gt $totalCT $shownCTCount }}
+  <p class="backlinks__more">{{ i18n "backlinksMore" (dict "Count" (sub $totalCT $shownCTCount)) | default (printf "and %d more" (sub $totalCT $shownCTCount)) }}</p>
   {{- end }}
 </section>
   {{- end -}}

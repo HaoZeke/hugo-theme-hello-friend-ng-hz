@@ -71,12 +71,42 @@
   .related-posts__meta,
   .backlinks__meta {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.35rem 0.6rem;
     font-family: var(--font-sans);
     font-size: 0.82rem;
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
     color: var(--fg-secondary);
+  }
+
+  .backlinks__shared {
+    padding: 0.08rem 0.45rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--bg-secondary);
+    color: var(--fg-secondary);
+    white-space: nowrap;
+  }
+
+  .backlinks__reader {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--touch-target);
+    color: var(--link);
+    text-decoration: none;
+    text-underline-offset: 0.18em;
+    white-space: nowrap;
+
+    &:hover,
+    &:focus-visible {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+      border-radius: var(--radius-sm);
+    }
   }
 }
