@@ -2308,6 +2308,16 @@ other = "Citation avec source copiée dans le presse-papiers"
 [selectionCouldNotCopy]
 other = "Impossible de copier la sélection"
 
+[selectionComment]
+other = "Commenter"
+
+[babblerAnchorMarkerLabel]
+one = "1 commentaire sur ce passage"
+other = "{count} commentaires sur ce passage"
+
+[babblerJumpedToQuote]
+other = "Déplacé vers le passage cité"
+
 [downloadCode]
 other = "Télécharger"
 

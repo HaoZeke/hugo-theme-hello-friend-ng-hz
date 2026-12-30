@@ -84,6 +84,13 @@
         outline-offset: -2px;
       }
     }
+
+    &__sep {
+      inline-size: 1px;
+      block-size: 1.15rem;
+      margin-inline: 0.1rem;
+      background: var(--border-control);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

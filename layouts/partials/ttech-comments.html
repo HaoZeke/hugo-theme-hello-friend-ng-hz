@@ -14,6 +14,7 @@
   {{- $canvas := cond (findRE `^rgba?\(\s*(?:\d{1,3}\s*,\s*){2}\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$` $rawCanvas) $rawCanvas "" -}}
   {{- $exports := $cfg.exports -}}
   {{- $rss := $cfg.rss -}}
+  {{- $selectionQuotes := $cfg.selectionquotes -}}
 
   {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
   {{- $siteIDPattern := `^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$` -}}
@@ -99,7 +100,7 @@
         {{- with $font }}{{ $iframeSrc = printf "%s&font=%s" $iframeSrc (. | urlquery) }}{{ end -}}
         {{- with $size }}{{ $iframeSrc = printf "%s&size=%s" $iframeSrc (. | urlquery) }}{{ end -}}
         {{- with $canvas }}{{ $iframeSrc = printf "%s&canvas=%s" $iframeSrc (. | urlquery) }}{{ end -}}
-<div id="ttech-comments" data-site="{{ $siteID }}" data-page="{{ $pageURL }}" data-host="{{ $validHost }}" data-babbler-host="{{ $validHost }}" data-babbler-origin="{{ $origin }}" data-babbler-theme="{{ $theme }}" data-pagefind-ignore>
+<div id="ttech-comments" data-site="{{ $siteID }}" data-page="{{ $pageURL }}" data-host="{{ $validHost }}" data-babbler-host="{{ $validHost }}" data-babbler-origin="{{ $origin }}" data-babbler-theme="{{ $theme }}"{{ if $selectionQuotes }} data-babbler-selection-quotes="true"{{ end }} data-pagefind-ignore>
   <iframe
     class="ttech-comments__frame"
     src="{{ $iframeSrc }}"
@@ -119,6 +120,7 @@
   data-babbler-host="{{ $validHost }}"
   data-babbler-origin="{{ $origin }}"
   data-babbler-theme="{{ $theme }}"
+  {{- if $selectionQuotes }} data-babbler-selection-quotes="true"{{ end -}}
   {{- with $font }} data-font="{{ . }}"{{ end -}}
   {{- with $size }} data-size="{{ . }}"{{ end -}}
   {{- with $canvas }} data-canvas="{{ . }}"{{ end }}

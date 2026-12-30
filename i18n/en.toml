@@ -2309,6 +2309,16 @@ other = "Quote with citation copied to clipboard"
 [selectionCouldNotCopy]
 other = "Could not copy selection"
 
+[selectionComment]
+other = "Comment"
+
+[babblerAnchorMarkerLabel]
+one = "1 comment on this passage"
+other = "{count} comments on this passage"
+
+[babblerJumpedToQuote]
+other = "Jumped to quoted passage"
+
 [downloadCode]
 other = "Download"
 

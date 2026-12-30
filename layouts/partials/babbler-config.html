@@ -98,6 +98,18 @@
       {{- $counts = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
     {{- end -}}
 
+    {{- $selectionQuotes := false -}}
+    {{- if isset $raw "selectionquotes" -}}
+      {{- $v := index $raw "selectionquotes" -}}
+      {{- $selectionQuotes = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+    {{- else if isset $raw "selectionQuotes" -}}
+      {{- $v := index $raw "selectionQuotes" -}}
+      {{- $selectionQuotes = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+    {{- else if isset $raw "selection_quotes" -}}
+      {{- $v := index $raw "selection_quotes" -}}
+      {{- $selectionQuotes = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+    {{- end -}}
+
     {{- $hasIncludeComments := false -}}
     {{- $includeComments := false -}}
     {{- if isset $raw "includecomments" -}}
@@ -165,6 +177,7 @@
       "rss" $rss
       "exports" $exports
       "counts" $counts
+      "selectionquotes" $selectionQuotes
       "version" $version
       "font" $font
       "size" $size
