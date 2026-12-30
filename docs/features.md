@@ -1784,7 +1784,10 @@ Cookieless analytics rendered by `layouts/partials/antics.html`, with optional e
   # shareWidgetUrl = "https://antics-api.turtletech.us/d/<token>.<mac>/widget" # default widget iframe URL
   badge = true                                     # show Antics in the footer service badges bar
   url = "https://antics.turtletech.us/"            # footer attribution & badge link
+  visitorSwitch = true                             # small footer button with which a visitor turns the count off
 ```
+
+The footer has a small button that says **analytics: on**. A press turns the count off for that visitor on the whole site, and a second press turns it on again. The tracker writes the text of the button, so it stays hidden while the tracker is missing or older than Antics v0.4.12. After a visitor has turned the count off, the browser keeps the word `off` under `antics` in its local storage. A browser that sends Global Privacy Control or `DNT: 1` is never counted, and the button says so.
 
 With `readerChapters = true`, the browser reports a chapter when the book opens it. For the article at `/posts/a/`, the event names in the Antics export have these meanings.
 
