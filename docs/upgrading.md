@@ -4,6 +4,16 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.52 to 4.53
+
+There is nothing to set. Sites with `[params.antics]` get a small **analytics: on** button in the footer, with which a visitor turns the count off. See [Antics](features.md#antics).
+
+- **Your own `layouts/partials/footer.html`:** Copy it from the theme again, or add `<button type="button" hidden class="analytics-switch" data-antics-switch></button>` to yours.
+- **Your own privacy page:** The browser keeps the word `off` under `antics` in its local storage after a visitor has turned the count off, and nothing before that.
+- **A footer without the button:** Set `visitorSwitch = false` under `[params.antics]`.
+
+---
+
 ## From Version 4.46 to 4.47
 
 There is nothing to set. Sites with `[params.epub]` and a `layout: "reader"` page can now publish an [OPDS 2.0](features.md#reading-the-books-in-the-browser-layout-reader) catalog at `/read/opds.json` by adding `"OPDS"` to `outputs` on the reader page (or via `[[cascade]]` targeting `"/read"`). When enabled, the theme emits `<link rel="catalog" type="application/opds+json" href="...">` in `<head>`, links the catalog from `/read/` and `/feeds/`, and validates the catalog and its book/cover links in `scripts/check-site.ts`.

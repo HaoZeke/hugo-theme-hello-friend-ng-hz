@@ -243,6 +243,7 @@ enableMissingTranslationPlaceholders = false
 #   host = "https://antics-api.turtletech.us"
 #   errors = true
 #   outboundLinks = false
+#   visitorSwitch = true               # small footer button with which a visitor turns the count off
 #   # token = "your-site-token"
 #   # hash = "your-adblock-resistant-script-hash"
 #   # siteId = "your-site-id"            # default for antics-badge
