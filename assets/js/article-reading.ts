@@ -1,7 +1,9 @@
-// Entry point for article reading-comfort options and standalone Read Aloud.
+// Entry point for article reading-comfort options, standalone Read Aloud, highlights/notes, and sync.
 
 import { mountArticleAloud } from "./lib/article-aloud.ts";
+import { mountArticleNotes } from "./lib/article-notes.ts";
 import { mountArticleOptions } from "./lib/article-options.ts";
+import { mountArticleSync } from "./lib/article-sync.ts";
 
 const root = document.querySelector<HTMLElement>("[data-article-reading-root]");
 if (root) {
@@ -16,5 +18,7 @@ if (root) {
       .map((el) => el.textContent?.trim() ?? "")
       .filter(Boolean);
     mountArticleAloud(root, content, { title, authors });
+    const notes = mountArticleNotes(root, content, { title, authors });
+    if (notes) mountArticleSync(root, notes.scope);
   }
 }

@@ -1,7 +1,26 @@
-// Standalone blog reading-comfort toolbar, surface themes, typography preferences, and Read Aloud.
+// Standalone blog reading-comfort toolbar, surface themes, typography preferences, Read Aloud,
+// and four-color article highlights / margin notes.
 // Loaded only on pages where partials/article-reading-active.html returns true.
 
+@use "sass:list";
 @use "reading_fonts";
+
+// Four highlight colors: (light text, light bg, dark text, dark bg, light swatch, dark swatch).
+// Every text pair reaches at least 7.5:1 contrast in both themes; every swatch reaches at least 4.3:1.
+$highlight-colors: (
+  "green": (#1b1b1b, #c5ecc9, #f2fbf4, #2b5a43, #2b7a4b, #7cd99b),
+  "yellow": (#1b1b1b, #f7e58c, #fefbe8, #634f10, #8f6b00, #f0cc5c),
+  "blue": (#1b1b1b, #c6e2ff, #edf6ff, #254d7a, #1d5fa8, #84bfff),
+  "pink": (#1b1b1b, #fccfd9, #fff1f5, #732e4a, #a82d5c, #f79ab8),
+);
+
+@mixin article-colored($name) {
+  .post-content ::highlight(#{$name}),
+  .post-content .#{$name},
+  .post-content .#{$name} > mjx-container {
+    @content;
+  }
+}
 
 @mixin article-surface($name) {
   html[data-article-reading][data-article-surface="#{$name}"] {
@@ -134,6 +153,83 @@ html[data-article-reading][data-article-measure="wide"] .post {
 }
 
 @layer components {
+  // Four-color saved article highlights (CSS Custom Highlight API + formula element class fallback).
+  @each $key, $values in $highlight-colors {
+    $suffix: "";
+
+    @if $key != "green" {
+      $suffix: "-#{$key}";
+    }
+
+    @each $name in "reader-mark#{$suffix}", "reader-note#{$suffix}" {
+      @include article-colored($name) {
+        color: list.nth($values, 1);
+        background-color: list.nth($values, 2);
+      }
+
+      @include in-dark-theme {
+        @include article-colored($name) {
+          color: list.nth($values, 3);
+          background-color: list.nth($values, 4);
+        }
+      }
+    }
+
+    .post-content ::highlight(reader-note#{$suffix}) {
+      text-decoration: underline dotted;
+      text-underline-offset: 0.2em;
+    }
+
+    .reader__swatch[data-color="#{$key}"] {
+      --swatch: light-dark(#{list.nth($values, 5)}, #{list.nth($values, 6)});
+    }
+  }
+
+  .reader__swatch {
+    display: inline-block;
+    flex: none;
+    inline-size: 0.78em;
+    block-size: 0.78em;
+    background: var(--swatch);
+    border: 1px solid color-mix(in oklch, var(--fg) 25%, transparent);
+    border-radius: 50%;
+    vertical-align: -0.08em;
+  }
+
+  .selection-quote {
+    flex-wrap: wrap;
+
+    &__sep {
+      inline-size: 1px;
+      block-size: 1.15rem;
+      margin-inline: 0.1rem;
+      background: var(--border-control);
+    }
+
+    &__colors {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.15rem;
+    }
+
+    &__color {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-inline-size: 1.85rem;
+      padding: 0 0.35rem;
+
+      .reader__swatch {
+        inline-size: 0.9rem;
+        block-size: 0.9rem;
+      }
+
+      &[aria-pressed="true"] .reader__swatch {
+        box-shadow: 0 0 0 2px var(--bg-secondary), 0 0 0 3.5px var(--fg);
+      }
+    }
+  }
+
   // Spoken sentence and word highlights (CSS Custom Highlight API + formula element class fallback).
   .post-content ::highlight(article-spoken),
   .post-content .article-spoken,
@@ -202,9 +298,30 @@ html[data-article-reading][data-article-measure="wide"] .post {
         border-color: var(--link);
       }
 
-      &[aria-expanded="true"] {
+      &[aria-expanded="true"],
+      &[aria-pressed="true"] {
         background: var(--highlight);
         border-color: var(--link);
+        color: var(--link);
+      }
+    }
+
+    &__count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-inline-size: 1.3rem;
+      padding: 0.05rem 0.35rem;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border-control);
+      color: var(--fg);
+      font-size: 0.75rem;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+
+      &[hidden] {
+        display: none;
       }
     }
 
@@ -403,6 +520,243 @@ html[data-article-reading][data-article-measure="wide"] .post {
         border-color: var(--link);
       }
     }
+
+    &__sheet--notes {
+      inline-size: min(28rem, calc(100vw - 1.5rem));
+      gap: 0.65rem;
+
+      &:popover-open {
+        display: grid;
+      }
+    }
+
+    &__notes-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    &__notes-title {
+      margin: 0;
+      font: 700 1.05rem/1.25 var(--font-sans);
+    }
+
+    &__hint {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--fg-secondary);
+
+      &[hidden] {
+        display: none;
+      }
+    }
+
+    &__fold {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-secondary);
+
+      &[hidden] {
+        display: none;
+      }
+
+      > summary {
+        padding: 0.45rem 0.65rem;
+        font-weight: 600;
+        font-size: 0.86rem;
+        cursor: pointer;
+      }
+    }
+
+    &__color-fields {
+      display: grid;
+      gap: 0.4rem;
+      padding: 0.35rem 0.65rem 0.65rem;
+    }
+
+    &__color-row {
+      display: grid;
+      grid-template-columns: auto minmax(3.2rem, auto) minmax(0, 1fr);
+      align-items: center;
+      gap: 0.45rem;
+      font-weight: 600;
+      font-size: 0.85rem;
+
+      input {
+        inline-size: 100%;
+        min-block-size: var(--touch-target);
+        padding: 0.3rem 0.55rem;
+        color: var(--fg);
+        background: var(--bg);
+        border: 1px solid var(--border-control);
+        border-radius: var(--radius-sm);
+        font: 0.88rem/1.3 var(--font-sans);
+      }
+    }
+
+    &__filter {
+      display: grid;
+      gap: 0.45rem;
+
+      &[hidden] {
+        display: none;
+      }
+    }
+
+    &__filter-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+
+      label {
+        font-weight: 600;
+        font-size: 0.85rem;
+      }
+
+      select {
+        flex: 1 1 auto;
+        min-block-size: var(--touch-target);
+        padding: 0 0.55rem;
+        color: var(--fg);
+        background: var(--bg);
+        border: 1px solid var(--border-control);
+        border-radius: var(--radius-sm);
+        font: 0.88rem/1.3 var(--font-sans);
+      }
+    }
+
+    &__notes-search {
+      inline-size: 100%;
+      min-block-size: var(--touch-target);
+      padding: 0.35rem 0.6rem;
+      color: var(--fg);
+      background: var(--bg);
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-sm);
+      font: 0.88rem/1.3 var(--font-sans);
+    }
+
+    &__marks {
+      display: grid;
+      gap: 0.55rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    &__mark {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.35rem;
+      padding: 0.55rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-secondary);
+    }
+
+    &__mark-btn {
+      display: grid;
+      gap: 0.2rem;
+      padding: 0.2rem 0.25rem;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--fg);
+      text-align: start;
+      font: 0.88rem/1.4 var(--font-sans);
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        background: var(--highlight);
+        color: var(--link);
+      }
+
+      &:disabled {
+        opacity: 0.65;
+        cursor: default;
+      }
+    }
+
+    &__mark-place {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--fg-secondary);
+    }
+
+    &__mark-remove {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      align-self: start;
+      min-inline-size: var(--touch-target);
+      min-block-size: var(--touch-target);
+      padding: 0;
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--fg);
+      font: 600 1.15rem/1 var(--font-sans);
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        background: var(--highlight);
+        color: var(--link);
+        border-color: var(--link);
+      }
+    }
+
+    &__mark-note {
+      grid-column: 1 / -1;
+      inline-size: 100%;
+      min-block-size: 2.35rem;
+      padding: 0.4rem 0.55rem;
+      color: var(--fg);
+      background: var(--bg);
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-sm);
+      font: 0.86rem/1.4 var(--font-sans);
+      resize: vertical;
+    }
+
+    &__notes-actions {
+      display: grid;
+      gap: 0.45rem;
+    }
+
+    &__export-ways {
+      display: grid;
+      gap: 0.4rem;
+      padding: 0.35rem 0.65rem 0.65rem;
+    }
+
+    &__action {
+      inline-size: 100%;
+      min-block-size: var(--touch-target);
+      padding: 0.4rem 0.75rem;
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--fg);
+      font: 600 0.85rem/1.2 var(--font-sans);
+      cursor: pointer;
+
+      &[hidden] {
+        display: none;
+      }
+
+      &:hover,
+      &:focus-visible {
+        background: var(--highlight);
+        color: var(--link);
+        border-color: var(--link);
+      }
+    }
   }
 }
 
@@ -420,23 +774,79 @@ html[data-article-reading][data-article-measure="wide"] .post {
     .article-reading__tool,
     .article-reading__close,
     .article-reading__reset,
+    .article-reading__action,
+    .article-reading__mark-remove,
     .article-reading__choice label,
     .article-reading__voice,
-    .article-reading__sheet {
+    .article-reading__sheet,
+    .article-reading__fold,
+    .article-reading__mark {
       border-color: ButtonBorder;
       background-color: Canvas;
       color: CanvasText;
     }
 
-    .article-reading__choice label:has(input:checked) {
+    .article-reading__choice label:has(input:checked),
+    .article-reading__btn[aria-pressed="true"] {
       border-color: Highlight;
       color: Highlight;
+    }
+
+    .selection-quote__color {
+      padding: 0 0.5rem;
+
+      .reader__swatch {
+        display: none;
+      }
+
+      .screen-reader-text {
+        position: static;
+        inline-size: auto;
+        block-size: auto;
+        overflow: visible;
+        clip-path: none;
+        white-space: normal;
+      }
+    }
+
+    @each $key, $_ in $highlight-colors {
+      $suffix: "";
+
+      @if $key != "green" {
+        $suffix: "-#{$key}";
+      }
+
+      @each $name in "reader-mark#{$suffix}", "reader-note#{$suffix}" {
+        @include article-colored($name) {
+          color: MarkText;
+          background-color: Mark;
+        }
+      }
     }
   }
 
   @media print {
     .article-reading {
       display: none;
+    }
+
+    @each $key, $values in $highlight-colors {
+      $suffix: "";
+
+      @if $key != "green" {
+        $suffix: "-#{$key}";
+      }
+
+      @each $name in "reader-mark#{$suffix}", "reader-note#{$suffix}" {
+        @include article-colored($name) {
+          color: list.nth($values, 1);
+          background-color: list.nth($values, 2);
+        }
+      }
+
+      .post-content ::highlight(reader-mark#{$suffix}) {
+        text-decoration: underline;
+      }
     }
   }
 }

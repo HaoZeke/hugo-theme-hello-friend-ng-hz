@@ -94,11 +94,33 @@ export function formatQuotedCitation(rawQuote: string, meta: CitationMeta): stri
   return `> "${quote}"\n>\n> -- ${parts.join(", ")}`;
 }
 
+export interface SelectionQuoteHandle {
+  bar: HTMLElement;
+  /** The Range currently shown in the selection toolbar, when active. */
+  range(): Range | undefined;
+  /** Clears the browser selection and hides the toolbar. */
+  clear(): void;
+  /** Hides the toolbar without changing the selection. */
+  hide(): void;
+  /** Registers a callback invoked whenever the toolbar opens or updates for a selection. */
+  onUpdate(fn: (range: Range) => void): void;
+}
+
+export const SELECTION_QUOTE_EVENT = "hf-selection-quote-bar";
+
+const handles = new WeakMap<Document, SelectionQuoteHandle>();
+
+/** Returns the selection toolbar handle for a document once the bar has been created. */
+export function getSelectionQuoteHandle(doc: Document): SelectionQuoteHandle | undefined {
+  return handles.get(doc);
+}
+
 interface Captured {
   quote: string;
   prefix: string;
   suffix: string;
   rect: DOMRect;
+  range: Range;
 }
 
 /** Mounts a lazy popover selection toolbar on standalone blog articles (.post-content). */
@@ -114,6 +136,7 @@ export function mountSelectionQuote(doc: Document, box: ParentNode): void {
   let open = false;
   let pointerDown = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const updateListeners: Array<(range: Range) => void> = [];
 
   const getStatus = (): HTMLElement => (status ??= addStatus(box));
 
@@ -172,6 +195,22 @@ export function mountSelectionQuote(doc: Document, box: ParentNode): void {
       });
     });
 
+    const handle: SelectionQuoteHandle = {
+      bar,
+      range: () => active?.range,
+      clear: () => {
+        doc.getSelection()?.removeAllRanges();
+        hide();
+      },
+      hide,
+      onUpdate(fn) {
+        updateListeners.push(fn);
+        if (active?.range) fn(active.range);
+      },
+    };
+    handles.set(doc, handle);
+    doc.dispatchEvent(new CustomEvent<SelectionQuoteHandle>(SELECTION_QUOTE_EVENT, { detail: handle }));
+
     return bar;
   };
 
@@ -203,7 +242,8 @@ export function mountSelectionQuote(doc: Document, box: ParentNode): void {
       range.endContainer.nodeType === Node.TEXT_NODE
         ? (range.endContainer.textContent ?? "").slice(range.endOffset)
         : "";
-    return { quote, prefix, suffix, rect };
+    const capturedRange = typeof range.cloneRange === "function" ? range.cloneRange() : range;
+    return { quote, prefix, suffix, rect, range: capturedRange };
   };
 
   const update = (): void => {
@@ -214,6 +254,7 @@ export function mountSelectionQuote(doc: Document, box: ParentNode): void {
     }
     active = next;
     const root = ensureBar();
+    for (const fn of updateListeners) fn(next.range);
     if (!open) {
       open = true;
       root.showPopover();
