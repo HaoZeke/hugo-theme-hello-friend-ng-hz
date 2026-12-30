@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.51.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/62a71b408deef8e82e7c1e9eba58142fcd997893..v4.51.0) - 2026-12-30
+#### Features
+- (**run-code**) capture Pyodide SVG/HTML outputs and export PEP 723 / .ipynb - ([0570de0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/0570de02c076504d351ccfc35e7cd797c050f19b)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.50.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/464bd5f089a3caea041558089ab3a15ed48a7fab..v4.50.0) - 2026-12-30
 #### Features
 - (**bibliography**) add per-post bibliography drawer and cross-post citation graph - ([d6dc0b1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d6dc0b12e72dcb0c65e1cdb627087313a8e875d5)) - [@HaoZeke](https://github.com/HaoZeke)
