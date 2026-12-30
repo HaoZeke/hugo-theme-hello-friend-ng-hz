@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.47.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/97029ac49d9af66746f18b5a07403425a028210c..v4.47.0) - 2026-12-30
+#### Features
+- (**reader**) publish OPDS 2.0 catalog (/read/opds.json) - ([2dc84c4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2dc84c4364a95643bc0a0edd9be23df730653411)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.46.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/43132f36811074c6692ca6edc5a563cca56e372f..v4.46.0) - 2026-12-29
 #### Features
 - (**css**) bundle article-reading and opt-in local customCSS into one stylesheet - ([5ee0fef](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/5ee0fef9b045bcacd69a807087bac99de1ddd8cb)) - [@HaoZeke](https://github.com/HaoZeke)
