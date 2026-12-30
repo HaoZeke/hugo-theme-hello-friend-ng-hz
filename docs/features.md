@@ -314,7 +314,7 @@ With a content security policy, your pages need `'wasm-unsafe-eval'` in `script-
 
 ### Code That Readers Can Run (Python)
 
-Readers can also run `python` / `py` fenced code blocks directly in the browser using a self-hosted [Pyodide](https://pyodide.org/) WebAssembly runtime in a same-origin ES module Web Worker, with zero third-party CDNs, zero `blob:` workers, and full matplotlib PNG plot capture.
+Readers can also run `python` / `py` fenced code blocks directly in the browser using a self-hosted [Pyodide](https://pyodide.org/) WebAssembly runtime in a same-origin ES module Web Worker, with zero third-party CDNs, zero `blob:` workers, crisp Matplotlib SVG/PNG figure capture, sanitized rich HTML table output (`_repr_html_()` / `_repr_svg_()` / `display()`), and one-click reproducible script and notebook exports.
 
 1. List the Python wheels that your articles need in `pyodide.lock.json`, next to your site configuration:
 
@@ -328,7 +328,7 @@ Readers can also run `python` / `py` fenced code blocks directly in the browser 
    node themes/hello-friend-ng-hz/scripts/fetch-pyodide.ts --update
    ```
 
-   Commit `pyodide.lock.json` and leave `static/pyodide/` out of Git. Your CI build runs the same script without `--update` before `hugo`, reproducing the exact SRI- and SHA-256-verified assets and generating `static/pyodide/pyodide-worker.js`, `index.json`, and `SOURCES.txt`. Use `--mirror https://example.org/pyodide` to pull unchanged wheels from your live deployment.
+   Commit `pyodide.lock.json` and leave `static/pyodide/` out of Git. Your CI build runs the same script without `--update` before `hugo`, reproducing the exact SRI- and SHA-256-verified assets and generating `static/pyodide/pyodide-worker.js`, `index.json` (including locked Python and wheel versions), and `SOURCES.txt`. Use `--mirror https://example.org/pyodide` to pull unchanged wheels from your live deployment.
 
 3. Enable Python execution in front matter or under `[params]`:
 
@@ -337,6 +337,9 @@ Readers can also run `python` / `py` fenced code blocks directly in the browser 
    ```
 
    Or pass a list of pre-requested packages (`runCodePython: ["scipy"]`) for imports that are only loaded dynamically. When `static/pyodide/index.json` exists, `runCode: true` also enables Python blocks automatically alongside R blocks; each language maintains its own independent session and cell queue. Use `{run=false}` on any fence to omit the controls, or `{run=true}` to opt in a single fence on a page without `runCodePython`.
+
+- **Figures and tables**: In default `auto` mode (`runCodePlotFormat: "auto"`), vector Matplotlib plots render as sanitized inline SVG figures (automatically inverted with `#plot-ink` in dark theme and namespaced against ID collisions), while raster `imshow` figures and dense plots (`> 2500` vertices) render as 144 DPI PNG canvases. Set `runCodePlotFormat: "svg"` or `"png"` per page or site-wide to force one format. Trailing expressions or `display(obj, title=...)` calls implementing `_repr_svg_()` or `_repr_html_()` (such as pandas/polars DataFrames) render inside strictly sanitized, WCAG-compliant responsive containers.
+- **Reproducible exports**: Every page with runnable code renders a static zero-CLS export bar offering **Download .py (PEP 723)** (a `uv run`-ready inline script metadata block pinned to the site's locked wheels and Python version), **Download .R**, and **Download .ipynb** (valid Jupyter nbformat 4.5 notebooks with section headings and live edits reflected).
 
 With a strict Content Security Policy, keep `'wasm-unsafe-eval'` in `script-src`, `'self'` in `worker-src` and `connect-src`, and apply the immutable cache headers for `/pyodide/py/*` and `/pyodide/packages/*` shown in [`exampleSite/static/_headers`](../exampleSite/static/_headers).
 

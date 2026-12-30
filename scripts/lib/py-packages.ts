@@ -27,9 +27,10 @@ const SAFE_FILE = /^[A-Za-z0-9._+-]+\.(?:whl|zip|tar(?:\.gz|\.bz2)?)$/;
 const SAFE_NAME = /^[A-Za-z0-9._-]+$/;
 
 /** Parses Pyodide's pyodide-lock.json into a validated map of packages. */
-export function pyPackagesIn(json: string): { version: string; packages: Map<string, PyLockPackage> } {
+export function pyPackagesIn(json: string): { version: string; python: string; packages: Map<string, PyLockPackage> } {
   const parsed: RawPyodideLock = JSON.parse(json);
   const version = String(parsed.info?.version ?? "");
+  const python = String(parsed.info?.python ?? "");
   const packages = new Map<string, PyLockPackage>();
   for (const [rawKey, entry] of Object.entries(parsed.packages ?? {})) {
     const name = rawKey.toLowerCase();
@@ -43,7 +44,7 @@ export function pyPackagesIn(json: string): { version: string; packages: Map<str
     const needs = [...new Set((entry.depends ?? []).map((item) => item.toLowerCase()).filter((item) => SAFE_NAME.test(item)))].sort();
     packages.set(name, { version: pkgVersion, fileName, sha256, imports, needs });
   }
-  return { version, packages };
+  return { version, python, packages };
 }
 
 /** The packages that were asked for, and everything that they need except what is in `without`. */

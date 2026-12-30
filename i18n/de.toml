@@ -1093,6 +1093,39 @@ other = "Ergebnis von {name}"
 [codeBlockPlotLabel]
 other = "Grafik {number} von {name}"
 
+[codeBlockPlotTitledLabel]
+other = "Grafik {number} von {name}: {title}"
+
+[codeBlockTableLabel]
+other = "Tabelle {number} von {name}"
+
+[codeBlockTableTitledLabel]
+other = "Tabelle {number} von {name}: {title}"
+
+[codeExportRegionLabel]
+other = "Reproduzierbare Code-Exporte"
+
+[codeExportLabel]
+other = "Ausführbaren Code exportieren"
+
+[codeExportPythonScript]
+other = ".py (PEP 723) herunterladen"
+
+[codeExportNotebook]
+other = ".ipynb herunterladen"
+
+[codeExportPythonNotebook]
+other = "Python-.ipynb herunterladen"
+
+[codeExportRNotebook]
+other = "R-.ipynb herunterladen"
+
+[codeExportRScript]
+other = ".R herunterladen"
+
+[codeExportDownloaded]
+other = "{name} heruntergeladen"
+
 [codeBlockLoadingR]
 other = "R wird geladen"
 

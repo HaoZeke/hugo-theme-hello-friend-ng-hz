@@ -28,6 +28,7 @@
             {{- partial "indieweb-context.html" . -}}
             {{- partial "post-freshness.html" . -}}
             {{- partial "post-code.html" . -}}
+            {{- partial "run-code-exports.html" . -}}
 
             {{- with .Params.Cover }}
                 {{- if and (not (reflect.IsMap .)) (not (reflect.IsSlice .)) -}}

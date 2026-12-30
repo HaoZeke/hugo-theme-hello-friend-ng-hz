@@ -106,6 +106,7 @@ DROP_CLASSES = frozenset(
         "lightbox-dialog",
         "lightbox",
         "post-freshness",
+        "run-code-exports",
     }
 )
 
