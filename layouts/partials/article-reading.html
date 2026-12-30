@@ -24,7 +24,8 @@
     (slice "sepia" (i18n "readerPaperSepia" | default "Sepia"))
     (slice "contrast" (i18n "readerPaperContrast" | default "High contrast"))))
 -}}
-<div class="article-reading" data-article-reading-root data-pagefind-ignore>
+{{- $sync := partial "reader-sync-config.html" . -}}
+<div class="article-reading" data-article-reading-root{{ if $sync.enabled }} data-article-sync="{{ $sync.endpoint }}"{{ with $sync.adapter }} data-article-sync-adapter="{{ . }}"{{ end }}{{ end }} data-pagefind-ignore>
   <div class="article-reading__bar" role="group" aria-label="{{ i18n "articleReadingBar" | default "Reading tools" }}">
     <button type="button" class="article-reading__btn" popovertarget="article-reading-options">
       <span class="article-reading__letters" aria-hidden="true">Aa</span>
@@ -33,6 +34,15 @@
     <button type="button" class="article-reading__btn article-reading__aloud" aria-expanded="false" data-article-aloud hidden>
       {{- partial "reader-icon.html" "aloud" }}
       <span>{{ i18n "readerAloud" | default "Read aloud" }}</span>
+    </button>
+    <button type="button" class="article-reading__btn" aria-pressed="false" data-article-bookmark>
+      {{- partial "reader-icon.html" "bookmark" }}
+      <span>{{ i18n "readerBookmark" | default "Bookmark" }}</span>
+    </button>
+    <button type="button" class="article-reading__btn" popovertarget="article-reading-notes" data-article-notes-open>
+      {{- partial "reader-icon.html" "notes" }}
+      <span>{{ i18n "readerNotes" | default "Notes" }}</span>
+      <span class="article-reading__count" data-article-notes-count hidden></span>
     </button>
   </div>
 
@@ -74,6 +84,62 @@
       {{- end }}
       <button type="reset" class="article-reading__reset">{{ i18n "readerReset" | default "Back to the usual look" }}</button>
     </form>
+  </div>
+
+  <div class="article-reading__sheet article-reading__sheet--notes" id="article-reading-notes" role="dialog" aria-label="{{ i18n "readerNotes" | default "Notes" }}" tabindex="-1" popover data-article-notes-panel>
+    <div class="article-reading__notes-head">
+      <h2 class="article-reading__notes-title">{{ i18n "readerNotes" | default "Notes" }}</h2>
+      <button type="button" class="article-reading__close" popovertarget="article-reading-notes" popovertargetaction="hide" aria-label="{{ i18n "readerCloseNotes" | default "Close the notes" }}">&times;</button>
+    </div>
+    <p class="article-reading__hint" data-article-notes-hint>{{ i18n "readerNotesHint" | default "Select words in the text to highlight them or to write a note. Everything stays in this browser." }}</p>
+    <p class="article-reading__hint" data-article-unkept hidden>{{ i18n "readerNotesUnkept" | default "This browser refuses to keep your notes. They are gone when you leave this page, so copy them or save them as a file before." }}</p>
+    <details class="article-reading__fold">
+      <summary>{{ i18n "readerNameColors" | default "Name the highlight colors" }}</summary>
+      <div class="article-reading__color-fields">
+        {{- range slice
+          (dict "id" "green" "key" "readerColorGreen" "fallback" "Green")
+          (dict "id" "yellow" "key" "readerColorYellow" "fallback" "Yellow")
+          (dict "id" "blue" "key" "readerColorBlue" "fallback" "Blue")
+          (dict "id" "pink" "key" "readerColorPink" "fallback" "Pink")
+        }}
+        {{- $label := i18n .key | default .fallback }}
+        <label class="article-reading__color-row">
+          <span class="reader__swatch" data-color="{{ .id }}" aria-hidden="true"></span>
+          <span>{{ $label }}</span>
+          <input type="text" maxlength="40" autocomplete="off" placeholder="{{ $label }}" data-article-color-name="{{ .id }}">
+        </label>
+        {{- end }}
+      </div>
+    </details>
+    <div class="article-reading__filter" data-article-filter-bar hidden>
+      <div class="article-reading__filter-row">
+        <label for="article-notes-filter">{{ i18n "readerShowMarks" | default "Show" }}</label>
+        <select id="article-notes-filter" autocomplete="off" data-article-filter>
+          <option value="all">{{ i18n "filterAll" | default "All" }}</option>
+          <option value="green">{{ i18n "readerColorGreen" | default "Green" }}</option>
+          <option value="yellow">{{ i18n "readerColorYellow" | default "Yellow" }}</option>
+          <option value="blue">{{ i18n "readerColorBlue" | default "Blue" }}</option>
+          <option value="pink">{{ i18n "readerColorPink" | default "Pink" }}</option>
+          <option value="page">{{ i18n "readerBookmarks" | default "Bookmarks" }}</option>
+        </select>
+      </div>
+      <label class="screen-reader-text" for="article-notes-search">{{ i18n "readerSearchNotes" | default "Search notes" }}</label>
+      <input id="article-notes-search" class="article-reading__notes-search" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="{{ i18n "readerSearchNotesPlaceholder" | default "Filter notes and highlights…" }}" data-article-notes-search>
+    </div>
+    <p class="article-reading__hint" role="status" data-article-filter-empty hidden>{{ i18n "readerFilterEmpty" | default "No marks in this view." }}</p>
+    <ol class="article-reading__marks" role="list" data-article-marks></ol>
+    <div class="article-reading__notes-actions">
+      <button type="button" class="article-reading__action" data-article-copy data-label-all="{{ i18n "readerCopyNotes" | default "Copy all as Markdown" }}" data-label-shown="{{ i18n "readerCopyShownNotes" | default "Copy shown as Markdown" }}" hidden>{{ i18n "readerCopyNotes" | default "Copy all as Markdown" }}</button>
+      <button type="button" class="article-reading__action" data-article-download-md data-label-all="{{ i18n "readerDownloadNotes" | default "Download .md" }}" data-label-shown="{{ i18n "readerDownloadShownNotes" | default "Download shown .md" }}" hidden>{{ i18n "readerDownloadNotes" | default "Download .md" }}</button>
+      <details class="article-reading__fold" data-article-exports hidden>
+        <summary>{{ i18n "readerExportNotesMore" | default "More export formats" }}</summary>
+        <div class="article-reading__export-ways">
+          <button type="button" class="article-reading__action" data-article-export-obsidian>{{ i18n "readerExportObsidian" | default "For Obsidian (.md)" }}</button>
+          <button type="button" class="article-reading__action" data-article-export-readwise>{{ i18n "readerExportReadwise" | default "For Readwise (.csv)" }}</button>
+          <button type="button" class="article-reading__action" data-article-export-w3c>{{ i18n "readerExportW3c" | default "W3C Annotations (.jsonld)" }}</button>
+        </div>
+      </details>
+    </div>
   </div>
 
   <span class="screen-reader-text" role="status" aria-live="polite" aria-atomic="true" data-article-status></span>

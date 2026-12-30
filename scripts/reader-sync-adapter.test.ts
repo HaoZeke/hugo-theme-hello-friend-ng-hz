@@ -432,3 +432,71 @@ test("DOM panel keeps v2 sections hidden under built-in v1 adapter and exposes t
   await settle();
   await until(() => v2Panel.querySelectorAll(".reader-pair__device").length === 2);
 });
+
+test("v2 adapter syncs article:* marks alongside /read/ books and propagates deletion tombstones", async (ctx) => {
+  const { db, serve } = memoryServer();
+  ctx.after(() => db.close());
+  const { adapter } = createMockV2Adapter();
+
+  const iterableStore = (): Local & Pick<Storage, "length" | "key"> & { values: Map<string, string> } => {
+    const values = new Map<string, string>();
+    return {
+      values,
+      get length() {
+        return values.size;
+      },
+      key: (index) => [...values.keys()][index] ?? null,
+      getItem: (name) => values.get(name) ?? null,
+      setItem: (name, value) => {
+        values.set(name, value);
+      },
+      removeItem: (name) => {
+        values.delete(name);
+      },
+    };
+  };
+
+  const laptopStore = iterableStore();
+  const phoneStore = iterableStore();
+  laptopStore.setItem(
+    "hf-marks:article:/posts/neb",
+    JSON.stringify({
+      marks: [
+        {
+          at: 1000,
+          id: "neb-hl-1",
+          kind: "words",
+          chapter: "article",
+          offset: 10,
+          words: "saddle point",
+          note: "Check climbing image",
+          color: "blue",
+        },
+      ],
+    }),
+  );
+
+  const laptop = devices(endpoint, ["geometry"], laptopStore, () => {}, serve, adapter);
+  const phone = devices(endpoint, ["geometry"], phoneStore, () => {}, serve, adapter);
+  await laptop.start();
+  const phoneCode = laptop.code()!.replace(/dev-\d+-a$/, (m) => m.replace("-a", "-b"));
+  await phone.exchange(phoneCode);
+
+  const synced = JSON.parse(phoneStore.getItem("hf-marks:article:/posts/neb")!) as {
+    marks: Array<{ id: string; note: string; color: string }>;
+  };
+  assert.equal(synced.marks.length, 1);
+  assert.equal(synced.marks[0]!.note, "Check climbing image");
+  assert.equal(synced.marks[0]!.color, "blue");
+
+  // Delete on laptop and verify tombstone propagates to phone.
+  laptopStore.setItem("hf-marks:article:/posts/neb", JSON.stringify({ marks: [], deleted: { "neb-hl-1": 2000 } }));
+  await laptop.exchange();
+  await phone.exchange();
+  const afterDelete = JSON.parse(phoneStore.getItem("hf-marks:article:/posts/neb")!) as {
+    marks: unknown[];
+    deleted?: Record<string, number>;
+  };
+  assert.deepEqual(afterDelete.marks, []);
+  assert.ok((afterDelete.deleted?.["neb-hl-1"] ?? 0) > 0);
+});
