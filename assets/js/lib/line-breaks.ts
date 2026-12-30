@@ -31,6 +31,7 @@ export const NO_TEXT = [
   ".article-terms",
   ".babbler-comments",
   ".babbler-exports",
+  ".bib-drawer",
   ".byline",
   ".cite-this-page",
   ".collection-controls",

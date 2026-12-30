@@ -1,8 +1,28 @@
 {{- /*
-  backlinks-index.html — cached O(N) build-time map of internal backlinks
-  using .RawContent (deadlock-free, no recursive .Content evaluation).
-  Returns a map: canonical target path -> slice of referencing Page objects (newest first).
+  backlinks-index.html — cached O(N) build-time map of internal backlinks and
+  cross-post citation graph ("Cited by" and "Cited together") using .RawContent
+  (deadlock-free, no recursive .Content evaluation).
+
+  Returns a dict:
+    "links"         -> canonical target path -> slice of referencing Page objects (newest first)
+    "citedBy"       -> canonical target path -> slice of Page objects citing target's DOI or citation key
+    "citedTogether" -> canonical page path   -> slice of dict("page", "shared", "count", "sortKey")
 */ -}}
+{{- define "partials/inline/normalize-doi.html" -}}
+  {{- $d := strings.TrimSpace (printf "%v" .) -}}
+  {{- $d = replaceRE `(?i)^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)` "" $d -}}
+  {{- $d = strings.TrimRight ".,;:!?" $d -}}
+  {{- if and (hasSuffix $d ")") (not (strings.Contains $d "(")) -}}
+    {{- $d = strings.TrimRight ")" $d -}}
+  {{- end -}}
+  {{- $d = strings.TrimRight ".,;:!?" $d -}}
+  {{- $out := "" -}}
+  {{- if findRE `^10(?:\.\d+)?/[^\s<>"{}|\\^\x60]+$` $d 1 -}}
+    {{- $out = lower $d -}}
+  {{- end -}}
+  {{- return $out -}}
+{{- end -}}
+
 {{- $siteHost := "" -}}
 {{- $basePath := "" -}}
 {{- with try (urls.Parse site.BaseURL) -}}
@@ -16,7 +36,12 @@
 
 {{- $known := newScratch -}}
 {{- $byBaseName := newScratch -}}
+{{- $pageKeys := newScratch -}}
 {{- $allPages := sort site.RegularPages "Date" "desc" -}}
+{{- $siteData := partial "site-data.html" site.Home -}}
+{{- $savedCiteKeys := index $siteData "citation_keys" | default (dict) -}}
+{{- $baseTrimmed := strings.TrimSuffix "/" site.BaseURL -}}
+
 {{- range $allPages -}}
   {{- $rel := .RelPermalink -}}
   {{- with try (urls.Parse $rel) -}}
@@ -31,6 +56,7 @@
   {{- if eq $norm "//" -}}{{- $norm = "/" -}}{{- end -}}
   {{- $normKey := lower $norm -}}
   {{- $known.Set $normKey true -}}
+  {{- $pageKeys.Set .RelPermalink $normKey -}}
   {{- with .File -}}
     {{- $bn := lower .ContentBaseName -}}
     {{- if and $bn (not ($byBaseName.Get $bn)) -}}
@@ -39,10 +65,20 @@
   {{- end -}}
 {{- end -}}
 
-{{- $index := newScratch -}}
+{{- $linkIndex := newScratch -}}
+{{- $ownDoiToPage := newScratch -}}
+{{- $ownKeyToPage := newScratch -}}
+{{- $globalRefToDoi := newScratch -}}
+{{- $citeLabel := newScratch -}}
+{{- $pageRawDois := newScratch -}}
+{{- $pageRawRefs := newScratch -}}
+{{- $pageOwnDoi := newScratch -}}
+{{- $contentPages := slice -}}
 {{- $contentSections := partialCached "content-sections.html" site.Home "site" -}}
+
 {{- range $src := $allPages -}}
   {{- if not (in $contentSections $src.Section) -}}{{- continue -}}{{- end -}}
+  {{- $contentPages = $contentPages | append $src -}}
   {{- $srcRel := $src.RelPermalink -}}
   {{- with try (urls.Parse $srcRel) -}}
     {{- if and (not .Err) .Value .Value.Path -}}
@@ -53,8 +89,21 @@
     {{- $srcRel = strings.TrimPrefix $basePath $srcRel -}}
   {{- end -}}
   {{- $srcDir := path.Dir $srcRel -}}
-  {{- $srcKey := lower (printf "/%s/" (strings.Trim $srcRel "/")) -}}
-  {{- if eq $srcKey "//" -}}{{- $srcKey = "/" -}}{{- end -}}
+  {{- $srcKey := $pageKeys.Get $src.RelPermalink -}}
+
+  {{- /* Record this page's own DOI and saved citation key for Cited-by matching. */ -}}
+  {{- $ownDoi := lower (partial "doi.html" $src) -}}
+  {{- if $ownDoi -}}
+    {{- $pageOwnDoi.Set $srcKey $ownDoi -}}
+    {{- $ownDoiToPage.Add $ownDoi (slice $srcKey) -}}
+  {{- end -}}
+  {{- $permPath := strings.TrimPrefix $baseTrimmed $src.Permalink | strings.TrimSuffix "/" -}}
+  {{- if isset $savedCiteKeys $permPath -}}
+    {{- $ck := lower (strings.TrimSpace (printf "%v" (index $savedCiteKeys $permPath))) -}}
+    {{- if $ck -}}
+      {{- $ownKeyToPage.Add $ck (slice $srcKey) -}}
+    {{- end -}}
+  {{- end -}}
 
   {{- $raw := replace $src.RawContent "\r\n" "\n" -}}
   {{- $raw = replaceRE "(?m)^[ \\t]{0,3}`{4,}[^\\n]*\\n[\\s\\S]*?(?:^[ \\t]{0,3}`{4,}[ \\t]*$|\\z)" "" $raw -}}
@@ -63,6 +112,8 @@
   {{- $raw = replaceRE `(?m)^[ \t]{0,3}~{3,}[^\n]*\n[\s\S]*?(?:^[ \t]{0,3}~{3,}[ \t]*$|\z)` "" $raw -}}
   {{- $raw = replaceRE "``(?:[^`\\n]|`[^`\\n])*?``" "" $raw -}}
   {{- $raw = replaceRE "`[^`\\n]+`" "" $raw -}}
+
+  {{- /* 1. Internal backlinks */ -}}
   {{- $candidates := slice -}}
 
   {{- /* Markdown links: [text](url) */ -}}
@@ -142,11 +193,176 @@
           {{- if eq $key "//" -}}{{- $key = "/" -}}{{- end -}}
           {{- if and (ne $key $srcKey) ($known.Get $key) (not ($seenTargets.Get $key)) -}}
             {{- $seenTargets.Set $key true -}}
-            {{- $index.Add $key (slice $src) -}}
+            {{- $linkIndex.Add $key (slice $src) -}}
           {{- end -}}
         {{- end -}}
       {{- end -}}
     {{- end -}}
   {{- end -}}
+
+  {{- /* 2. Cited DOIs and Pandoc #refs citation keys */ -}}
+  {{- $srcDois := slice -}}
+  {{- $seenDois := newScratch -}}
+  {{- $srcRefs := slice -}}
+  {{- $seenRefs := newScratch -}}
+
+  {{- /* Associate Pandoc #ref-<key> entries with any DOI they contain so one work is counted once. */ -}}
+  {{- range findRESubmatch `(?s)<div\b[^>]*\bid="(ref-[A-Za-z0-9_.:-]+)"[^>]*>((?:[^<]|</?[^d/]|</?d[^i]|</?di[^v])*)</div>` $raw -}}
+    {{- $refRaw := strings.TrimPrefix "ref-" (index . 1) -}}
+    {{- $refLower := lower $refRaw -}}
+    {{- if and $refLower (not ($seenRefs.Get $refLower)) -}}
+      {{- $seenRefs.Set $refLower true -}}
+      {{- $srcRefs = $srcRefs | append $refLower -}}
+      {{- if not ($citeLabel.Get (printf "key:%s" $refLower)) -}}
+        {{- $citeLabel.Set (printf "key:%s" $refLower) $refRaw -}}
+      {{- end -}}
+    {{- end -}}
+    {{- with findRESubmatch `(?i)https?://(?:dx\.)?doi\.org/(10(?:\.\d+)?/[^\s"'<>)\]]+)` (index . 2) 1 -}}
+      {{- $normDoi := partial "inline/normalize-doi.html" (index . 0 1) -}}
+      {{- if and $normDoi $refLower -}}
+        {{- $globalRefToDoi.Set $refLower $normDoi -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- /* Inline #ref-<key> links */ -}}
+  {{- range findRESubmatch `#(ref-[A-Za-z0-9_.:-]+)` $raw -}}
+    {{- $refRaw := strings.TrimPrefix "ref-" (index . 1) -}}
+    {{- $refLower := lower $refRaw -}}
+    {{- if and $refLower (not ($seenRefs.Get $refLower)) -}}
+      {{- $seenRefs.Set $refLower true -}}
+      {{- $srcRefs = $srcRefs | append $refLower -}}
+      {{- if not ($citeLabel.Get (printf "key:%s" $refLower)) -}}
+        {{- $citeLabel.Set (printf "key:%s" $refLower) $refRaw -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- /* DOI URLs in prose, markdown links, and #refs */ -}}
+  {{- range findRESubmatch `(?i)https?://(?:dx\.)?doi\.org/(10(?:\.\d+)?/[^\s"'<>)\]]+)` $raw -}}
+    {{- $normDoi := partial "inline/normalize-doi.html" (index . 1) -}}
+    {{- if and $normDoi (ne $normDoi $ownDoi) (not ($seenDois.Get $normDoi)) -}}
+      {{- $seenDois.Set $normDoi true -}}
+      {{- $srcDois = $srcDois | append $normDoi -}}
+      {{- $citeLabel.Set (printf "doi:%s" $normDoi) $normDoi -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- /* Shortcode or HTML attribute DOIs (e.g. ookcite-work doi="...") */ -}}
+  {{- range findRESubmatch `(?i)\bdoi\s*=\s*["'](10(?:\.\d+)?/[^"'\s]+)["']` $raw -}}
+    {{- $normDoi := partial "inline/normalize-doi.html" (index . 1) -}}
+    {{- if and $normDoi (ne $normDoi $ownDoi) (not ($seenDois.Get $normDoi)) -}}
+      {{- $seenDois.Set $normDoi true -}}
+      {{- $srcDois = $srcDois | append $normDoi -}}
+      {{- $citeLabel.Set (printf "doi:%s" $normDoi) $normDoi -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- if gt (len $srcDois) 0 -}}{{- $pageRawDois.Set $srcKey $srcDois -}}{{- end -}}
+  {{- if gt (len $srcRefs) 0 -}}{{- $pageRawRefs.Set $srcKey $srcRefs -}}{{- end -}}
 {{- end -}}
-{{- return $index.Values -}}
+
+{{- /* Pass 2: canonicalize per-page citations, build inverted index and Cited-by edges. */ -}}
+{{- $byCite := newScratch -}}
+{{- $pageCanonCites := newScratch -}}
+{{- $citedByIndex := newScratch -}}
+
+{{- range $src := $contentPages -}}
+  {{- $srcKey := $pageKeys.Get $src.RelPermalink -}}
+  {{- $ownDoi := $pageOwnDoi.Get $srcKey | default "" -}}
+  {{- $seenCanon := newScratch -}}
+  {{- $canon := slice -}}
+  {{- $seenCitedBy := newScratch -}}
+
+  {{- range $doi := ($pageRawDois.Get $srcKey | default (slice)) -}}
+    {{- $cid := printf "doi:%s" $doi -}}
+    {{- if not ($seenCanon.Get $cid) -}}
+      {{- $seenCanon.Set $cid true -}}
+      {{- $canon = $canon | append $cid -}}
+      {{- $byCite.Add $cid (slice $src) -}}
+    {{- end -}}
+    {{- range $targetKey := ($ownDoiToPage.Get $doi | default (slice)) -}}
+      {{- if and (ne $targetKey $srcKey) (not ($seenCitedBy.Get $targetKey)) -}}
+        {{- $seenCitedBy.Set $targetKey true -}}
+        {{- $citedByIndex.Add $targetKey (slice $src) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- range $refLower := ($pageRawRefs.Get $srcKey | default (slice)) -}}
+    {{- $mappedDoi := $globalRefToDoi.Get $refLower | default "" -}}
+    {{- if and $mappedDoi (ne $mappedDoi $ownDoi) -}}
+      {{- $cid := printf "doi:%s" $mappedDoi -}}
+      {{- if not ($seenCanon.Get $cid) -}}
+        {{- $seenCanon.Set $cid true -}}
+        {{- $canon = $canon | append $cid -}}
+        {{- $byCite.Add $cid (slice $src) -}}
+        {{- if not ($citeLabel.Get $cid) -}}{{- $citeLabel.Set $cid $mappedDoi -}}{{- end -}}
+      {{- end -}}
+      {{- range $targetKey := ($ownDoiToPage.Get $mappedDoi | default (slice)) -}}
+        {{- if and (ne $targetKey $srcKey) (not ($seenCitedBy.Get $targetKey)) -}}
+          {{- $seenCitedBy.Set $targetKey true -}}
+          {{- $citedByIndex.Add $targetKey (slice $src) -}}
+        {{- end -}}
+      {{- end -}}
+    {{- else if not $mappedDoi -}}
+      {{- $cid := printf "key:%s" $refLower -}}
+      {{- if not ($seenCanon.Get $cid) -}}
+        {{- $seenCanon.Set $cid true -}}
+        {{- $canon = $canon | append $cid -}}
+        {{- $byCite.Add $cid (slice $src) -}}
+      {{- end -}}
+    {{- end -}}
+    {{- range $targetKey := ($ownKeyToPage.Get $refLower | default (slice)) -}}
+      {{- if and (ne $targetKey $srcKey) (not ($seenCitedBy.Get $targetKey)) -}}
+        {{- $seenCitedBy.Set $targetKey true -}}
+        {{- $citedByIndex.Add $targetKey (slice $src) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- if gt (len $canon) 0 -}}
+    {{- $pageCanonCites.Set $srcKey $canon -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* Pass 3: compute Cited-together co-citation neighbors sorted by shared count desc, date desc. */ -}}
+{{- $coCiteIndex := newScratch -}}
+{{- range $src := $contentPages -}}
+  {{- $srcKey := $pageKeys.Get $src.RelPermalink -}}
+  {{- $cites := $pageCanonCites.Get $srcKey | default (slice) -}}
+  {{- if eq (len $cites) 0 -}}{{- continue -}}{{- end -}}
+  {{- $sharedWith := newScratch -}}
+  {{- $otherPages := newScratch -}}
+  {{- range $cid := $cites -}}
+    {{- $lbl := $citeLabel.Get $cid | default (strings.TrimPrefix "doi:" (strings.TrimPrefix "key:" $cid)) -}}
+    {{- range $other := ($byCite.Get $cid | default (slice)) -}}
+      {{- $otherKey := $pageKeys.Get $other.RelPermalink -}}
+      {{- if ne $otherKey $srcKey -}}
+        {{- $otherPages.Set $otherKey $other -}}
+        {{- $prev := $sharedWith.Get $otherKey | default (slice) -}}
+        {{- if not (in $prev $lbl) -}}
+          {{- $sharedWith.Set $otherKey ($prev | append $lbl) -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $rows := slice -}}
+  {{- range $otherKey, $other := $otherPages.Values -}}
+    {{- $shared := $sharedWith.Get $otherKey | default (slice) -}}
+    {{- $cnt := len $shared -}}
+    {{- $unix := cond (not $other.Date.IsZero) $other.Date.Unix 0 -}}
+    {{- if lt $unix 0 -}}{{- $unix = 0 -}}{{- end -}}
+    {{- $sortKey := printf "%06d-%012d" $cnt $unix -}}
+    {{- $rows = $rows | append (dict "page" $other "shared" $shared "count" $cnt "sortKey" $sortKey) -}}
+  {{- end -}}
+  {{- if gt (len $rows) 0 -}}
+    {{- $coCiteIndex.Set $srcKey (sort $rows "sortKey" "desc") -}}
+  {{- end -}}
+{{- end -}}
+
+{{- return (dict
+  "links" $linkIndex.Values
+  "citedBy" $citedByIndex.Values
+  "citedTogether" $coCiteIndex.Values
+) -}}

@@ -2377,3 +2377,67 @@ other = "Notes downloaded as Readwise CSV"
 
 [readerExportedW3c]
 other = "Notes downloaded as Web Annotations"
+
+# Bibliography drawer & cross-post citation graph
+#
+[citedBy]
+other = "Cited by"
+
+[citedTogether]
+other = "Cited together"
+
+[citedSharedCount]
+one = "1 shared reference"
+other = "{{ .Count }} shared references"
+
+[bibliographyDrawer]
+other = "References in this post"
+
+[bibliographyFormats]
+other = "Citation format"
+
+[bibliographyCopyAll]
+other = "Copy all"
+
+[bibliographyDownload]
+other = "Download"
+
+[bibliographyEnrichOokcite]
+other = "Enrich from OokCite"
+
+[bibliographyPreviewLabel]
+other = "Formatted bibliography"
+
+[bibliographyJumpToRef]
+other = "Jump to reference"
+
+[bibliographyCopyEntry]
+other = "Copy entry"
+
+[bibliographyFormatShown]
+other = "Showing {format} format"
+
+[bibliographyCopied]
+other = "Copied {format} bibliography"
+
+[bibliographyEntryCopied]
+other = "Copied {format} entry"
+
+[bibliographyCopyEntryLabel]
+other = "Copy entry {number} as {format}"
+
+[bibliographyDownloaded]
+other = "Downloaded {filename}"
+
+[bibliographyEnriching]
+other = "Fetching BibTeX from OokCite…"
+
+[bibliographyEnrichFailed]
+other = "Could not fetch BibTeX from OokCite."
+
+[bibliographyNoEnrichMatch]
+other = "No matching entries found in OokCite."
+
+[bibliographyEnriched]
+one = "Enriched 1 reference from OokCite"
+other = "Enriched {count} references from OokCite"

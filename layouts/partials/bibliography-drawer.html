@@ -1,0 +1,79 @@
+{{- /*
+  bibliography-drawer.html — opt-in collapsible per-post bibliography drawer
+  extracting cited DOIs and Pandoc #refs entries with instant BibTeX, BibLaTeX,
+  CSL-JSON, RIS, APA, and IEEE copy/download and optional OokCite enrichment.
+*/ -}}
+{{- if partial "bibliography-active.html" . -}}
+  {{- $data := partial "bibliography-entries.html" . -}}
+  {{- $entries := index $data "entries" | default (slice) -}}
+  {{- $total := len $entries -}}
+  {{- if gt $total 0 -}}
+    {{- .Scratch.Set "hasBibliographyDrawer" true -}}
+    {{- $heading := i18n "bibliographyDrawer" | default "References in this post" -}}
+    {{- if and (isset site.Params "bibliography") (reflect.IsMap (index site.Params "bibliography")) -}}
+      {{- with index site.Params.bibliography "title" -}}
+        {{- $t := strings.TrimSpace (printf "%v" .) -}}
+        {{- if $t -}}{{- $heading = $t -}}{{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $slug := "" -}}
+    {{- with .File -}}{{- $slug = .ContentBaseName -}}{{- end -}}
+    {{- if not $slug -}}{{- $slug = path.Base (strings.TrimRight "/" .RelPermalink) | default "references" -}}{{- end -}}
+    {{- $slug = replaceRE `[^A-Za-z0-9._-]+` "-" (lower $slug) | strings.Trim "-" -}}
+    {{- if not $slug -}}{{- $slug = "references" -}}{{- end -}}
+
+    {{- $ookToken := index $data "ookToken" | default "" -}}
+    {{- $ookApiHost := index $data "ookApiHost" | default "" -}}
+    {{- $ookEnabled := index $data "ookEnabled" | default false -}}
+    {{- $ookEnriched := index $data "ookEnriched" | default false -}}
+    {{- $canEnrich := and $ookEnabled (ne $ookToken "") (hasPrefix $ookApiHost "https://") (not $ookEnriched) -}}
+    {{- $enrichURL := cond $canEnrich (printf "%s/api/v1/shared/%s/export.bib" $ookApiHost $ookToken) "" -}}
+
+    {{- $payload := dict "slug" $slug "entries" $entries -}}
+    {{- $json := replace (replace (jsonify $payload) "<" `\u003c`) ">" `\u003e` -}}
+<details class="bib-drawer no-sembr" data-bib-drawer data-bib-slug="{{ $slug }}"{{ with $enrichURL }} data-bib-enrich-url="{{ . }}"{{ end }}{{ if partial "pagefind-enabled.html" . }} data-pagefind-ignore{{ end }}>
+  <summary class="bib-drawer__summary">
+    <span>{{ $heading }}</span>
+    <span class="bib-drawer__count">({{ $total }})</span>
+  </summary>
+  <div class="bib-drawer__body">
+    <div class="bib-drawer__controls" data-bib-controls hidden>
+      <div class="bib-drawer__formats" role="group" aria-label="{{ i18n "bibliographyFormats" | default "Citation format" }}">
+        <button type="button" class="bib-drawer__format" data-bib-format="bibtex" aria-pressed="true">BibTeX</button>
+        <button type="button" class="bib-drawer__format" data-bib-format="biblatex" aria-pressed="false">BibLaTeX</button>
+        <button type="button" class="bib-drawer__format" data-bib-format="csl-json" aria-pressed="false">CSL-JSON</button>
+        <button type="button" class="bib-drawer__format" data-bib-format="ris" aria-pressed="false">RIS</button>
+        <button type="button" class="bib-drawer__format" data-bib-format="apa" aria-pressed="false">APA</button>
+        <button type="button" class="bib-drawer__format" data-bib-format="ieee" aria-pressed="false">IEEE</button>
+      </div>
+      <div class="bib-drawer__actions">
+        <button type="button" class="bib-drawer__btn" data-bib-copy>{{ i18n "bibliographyCopyAll" | default "Copy all" }}</button>
+        <button type="button" class="bib-drawer__btn" data-bib-download>{{ i18n "bibliographyDownload" | default "Download" }}</button>
+        {{- if $canEnrich }}
+        <button type="button" class="bib-drawer__btn bib-drawer__btn--enrich" data-bib-enrich>{{ i18n "bibliographyEnrichOokcite" | default "Enrich from OokCite" }}</button>
+        {{- end }}
+        <span class="bib-drawer__status" role="status" aria-live="polite" aria-atomic="true" data-bib-status></span>
+      </div>
+      <pre class="bib-drawer__preview" tabindex="0" role="region" aria-label="{{ i18n "bibliographyPreviewLabel" | default "Formatted bibliography" }}" data-bib-preview><code></code></pre>
+    </div>
+    <ol class="bib-drawer__list" role="list" data-bib-list>
+      {{- range $i, $entry := $entries }}
+      <li class="bib-drawer__item" data-bib-index="{{ $i }}">
+        <p class="bib-drawer__text">{{ $entry.text }}</p>
+        <div class="bib-drawer__item-links">
+          {{- with $entry.id }}
+          <a class="bib-drawer__link" href="#{{ . }}">{{ i18n "bibliographyJumpToRef" | default "Jump to reference" }}<span class="screen-reader-text"> ({{ add $i 1 }})</span></a>
+          {{- end }}
+          {{- with $entry.doi }}
+          <a class="bib-drawer__link" href="https://doi.org/{{ . }}" target="_blank" rel="noopener noreferrer">DOI: {{ . }}</a>
+          {{- end }}
+          <button type="button" class="bib-drawer__entry-copy" data-bib-entry-copy="{{ $i }}" hidden>{{ i18n "bibliographyCopyEntry" | default "Copy entry" }}</button>
+        </div>
+      </li>
+      {{- end }}
+    </ol>
+  </div>
+  <script type="application/json" data-bib-data>{{ $json | safeJS }}</script>
+</details>
+  {{- end -}}
+{{- end -}}
