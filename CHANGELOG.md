@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.48.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/97b68cbf0513671c96cf49192ddf3465f6bdca6a..v4.48.0) - 2026-12-30
+#### Features
+- (**previews**) add blog cross-reference popovers and jump-back chip - ([b381210](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b381210167eb70344e2fa018042e6c6319258d9e)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.47.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/97029ac49d9af66746f18b5a07403425a028210c..v4.47.0) - 2026-12-30
 #### Features
 - (**reader**) publish OPDS 2.0 catalog (/read/opds.json) - ([2dc84c4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2dc84c4364a95643bc0a0edd9be23df730653411)) - [@HaoZeke](https://github.com/HaoZeke)
