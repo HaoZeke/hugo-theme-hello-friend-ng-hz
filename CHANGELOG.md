@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.49.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/58c615953d8e14fafa05892b1b31711e2347269b..v4.49.0) - 2026-12-30
+#### Features
+- (**article-reading**) add standalone highlights, bookmarks, margin notes, PKM exports, and sync - ([8bdb9f2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/8bdb9f256cb0b1dbe4eaa163b1f6e14d05074bd7)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.48.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/97b68cbf0513671c96cf49192ddf3465f6bdca6a..v4.48.0) - 2026-12-30
 #### Features
 - (**previews**) add blog cross-reference popovers and jump-back chip - ([b381210](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b381210167eb70344e2fa018042e6c6319258d9e)) - [@HaoZeke](https://github.com/HaoZeke)
