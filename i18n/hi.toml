@@ -2376,3 +2376,67 @@ other = "Readwise CSV के रूप में नोट्स डाउनल
 
 [readerExportedW3c]
 other = "वेब एनोटेशन के रूप में नोट्स डाउनलोड हुए"
+
+# Bibliography drawer & cross-post citation graph
+#
+[citedBy]
+other = "इनके द्वारा उद्धृत"
+
+[citedTogether]
+other = "साथ में उद्धृत"
+
+[citedSharedCount]
+one = "1 साझा संदर्भ"
+other = "{{ .Count }} साझा संदर्भ"
+
+[bibliographyDrawer]
+other = "इस लेख के संदर्भ"
+
+[bibliographyFormats]
+other = "उद्धरण प्रारूप"
+
+[bibliographyCopyAll]
+other = "सभी कॉपी करें"
+
+[bibliographyDownload]
+other = "डाउनलोड करें"
+
+[bibliographyEnrichOokcite]
+other = "OokCite से समृद्ध करें"
+
+[bibliographyPreviewLabel]
+other = "प्रारूपित ग्रंथसूची"
+
+[bibliographyJumpToRef]
+other = "संदर्भ पर जाएँ"
+
+[bibliographyCopyEntry]
+other = "प्रविष्टि कॉपी करें"
+
+[bibliographyFormatShown]
+other = "{format} प्रारूप दिखाया जा रहा है"
+
+[bibliographyCopied]
+other = "{format} ग्रंथसूची कॉपी की गई"
+
+[bibliographyEntryCopied]
+other = "{format} प्रविष्टि कॉपी की गई"
+
+[bibliographyCopyEntryLabel]
+other = "प्रविष्टि {number} को {format} के रूप में कॉपी करें"
+
+[bibliographyDownloaded]
+other = "{filename} डाउनलोड किया गया"
+
+[bibliographyEnriching]
+other = "OokCite से BibTeX लाया जा रहा है…"
+
+[bibliographyEnrichFailed]
+other = "OokCite से BibTeX नहीं लाया जा सका।"
+
+[bibliographyNoEnrichMatch]
+other = "OokCite में कोई मेल खाती प्रविष्टि नहीं मिली।"
+
+[bibliographyEnriched]
+one = "OokCite से 1 संदर्भ समृद्ध किया गया"
+other = "OokCite से {count} संदर्भ समृद्ध किए गए"

@@ -1137,15 +1137,20 @@ Supplementary note rendered as a margin aside on wide viewports (`>= 75rem`) and
 
 `assets/js/sidenotes.ts` loads only on pages containing sidenotes and responds live to viewport breakpoint changes.
 
-### Related Posts & Build-Time Internal Backlinks
+### Related Posts, Backlinks, Cross-Post Citation Graph & Per-Post Bibliography Drawer
 
-Opt in via `hugo.toml` (disable per page with `relatedPosts: false` or `backlinks: false`):
+Opt in via `hugo.toml` (disable per page with `relatedPosts: false`, `backlinks: false`, or `bibliography: false`):
 
 ```toml
 [params]
   relatedPosts = true # uses Hugo's [related] indices
-  backlinks = true    # build-time cached scan of internal links & ref/relref shortcodes
+  backlinks = true    # build-time cached scan of internal links, Cited-by edges, and Cited-together co-citations
+  bibliography = true # collapsible per-post bibliography drawer (BibTeX, BibLaTeX, CSL-JSON, RIS, APA, IEEE)
 ```
+
+When `backlinks = true`, `layouts/partials/backlinks-index.html` scans raw content in a single cached pass to compute **Referenced by** internal backlinks, **Cited by** edges (posts citing a page's DOI or `citation_keys` entry), and **Cited together** co-citation neighbors (posts sharing cited DOIs or `#ref-...` keys, ranked by shared reference count), linking directly to `/read/` book chapters when a post belongs to a series book.
+
+When `bibliography = true`, articles containing Pandoc `#refs` entries, `ookcite-work` cards, or standalone DOI links render a collapsible **References in this post** drawer (`layouts/partials/bibliography-drawer.html`) that degrades cleanly without JavaScript and upgrades via `assets/js/bibliography.ts` with instant BibTeX, BibLaTeX, CSL-JSON, RIS, APA, and IEEE preview, copy, download, optional local `data/bibliography.json` CSL-JSON merging (`[params.bibliography] dataFile`), and on-demand OokCite BibTeX enrichment when an `ookcite` collection token is attached.
 
 ---
 

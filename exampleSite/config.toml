@@ -118,6 +118,7 @@ enableMissingTranslationPlaceholders = false
   codefold = true
   relatedPosts = true
   backlinks = true
+  bibliography = true
   postPdf = false
   # What others may do with the texts. It is in the footer, in the head of each page, and in the feeds.
   license = "CC BY-NC 4.0"

@@ -2376,3 +2376,67 @@ other = "Notes téléchargées en CSV Readwise"
 
 [readerExportedW3c]
 other = "Notes téléchargées en annotations web"
+
+# Bibliography drawer & cross-post citation graph
+#
+[citedBy]
+other = "Cité par"
+
+[citedTogether]
+other = "Cités ensemble"
+
+[citedSharedCount]
+one = "1 référence partagée"
+other = "{{ .Count }} références partagées"
+
+[bibliographyDrawer]
+other = "Références de cet article"
+
+[bibliographyFormats]
+other = "Format de citation"
+
+[bibliographyCopyAll]
+other = "Tout copier"
+
+[bibliographyDownload]
+other = "Télécharger"
+
+[bibliographyEnrichOokcite]
+other = "Enrichir via OokCite"
+
+[bibliographyPreviewLabel]
+other = "Bibliographie formatée"
+
+[bibliographyJumpToRef]
+other = "Aller à la référence"
+
+[bibliographyCopyEntry]
+other = "Copier l'entrée"
+
+[bibliographyFormatShown]
+other = "Affichage du format {format}"
+
+[bibliographyCopied]
+other = "Bibliographie {format} copiée"
+
+[bibliographyEntryCopied]
+other = "Entrée {format} copiée"
+
+[bibliographyCopyEntryLabel]
+other = "Copier l'entrée {number} au format {format}"
+
+[bibliographyDownloaded]
+other = "{filename} téléchargé"
+
+[bibliographyEnriching]
+other = "Récupération du BibTeX depuis OokCite…"
+
+[bibliographyEnrichFailed]
+other = "Impossible de récupérer le BibTeX depuis OokCite."
+
+[bibliographyNoEnrichMatch]
+other = "Aucune entrée correspondante trouvée sur OokCite."
+
+[bibliographyEnriched]
+one = "1 référence enrichie via OokCite"
+other = "{count} références enrichies via OokCite"

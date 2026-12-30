@@ -261,6 +261,7 @@ Every post can bind directly to a pinned repository state and produce ready-to-u
 - **Reproducible code checkout panel:** Look at the [code panel at the top of this article](#article-code), driven by `[theme-showcase]` in `data/post_code.toml`. It links to the pinned commit and provides one-click copyable `git switch --detach` commands.
 - **Series navigation:** Posts with a `series` taxonomy display reading-order navigation at both the top and bottom of the page, and appear together under [Series](/series/).
 - **Cite this page:** Open the **Cite this page** card below to copy a formatted plain citation or `@online` BibTeX entry, or to save the entry as a RIS file for EndNote, RefWorks, or Zotero. It is generated from the article's authors, title, date, and permalink.
+- **Per-post bibliography drawer:** Articles with Pandoc `#refs` entries or cited DOIs such as [Doe and Rivera (2026)](#ref-doe2026workflows) collect every reference into a collapsible drawer with BibTeX, BibLaTeX, CSL-JSON, RIS, APA, and IEEE export.
 - **Feeds and search:** Subscribe via [RSS](/posts/index.xml) or [JSON Feed](/feed.json), or filter all content live on the [Search](/search/) page.
 
 ## Ecosystem Integrations
@@ -274,6 +275,24 @@ The theme ships opt-in partials, shortcodes, assets, and footer badges for compa
 - **Meerkat adoption metrics:** Browse the build-time package rollup on the [Adoption Stats](/stats/) page, generated from `data/adoption_rollup.json` via `{{</* meerkat-rollup */>}}`.
 - **Snapper semantic line breaks:** Toggle **One sentence per line** in the footer to read prose one sentence per line. The sentences are marked after the build, or found in the browser.
 - **Antics, Babbler, and PDF export:** Configure `[params.antics]`, `[params.babbler]`, or `postPdf = true` in `config.toml` to enable cookieless analytics, theme-synced comments, or light/dark PDF downloads.
+
+## References
+
+<div id="refs" class="references csl-bib-body hanging-indent">
+
+<div id="ref-doe2026workflows" class="csl-entry">
+
+Doe, Jane, and Alex Rivera. 2026a. "Reproducible Scientific Workflows." *Journal of Open Tooling* 12 (3): 45--62. <https://doi.org/10.5281/zenodo.0000001>.
+
+</div>
+
+<div id="ref-doe2026pipelines" class="csl-entry">
+
+---------. 2026b. *Notes on Reproducible Pipelines*. Open Science Press.
+
+</div>
+
+</div>
 
 [^1]: Every interactive enhancement (copy buttons, native Popover API footnotes, full-text search, and theme toggling) degrades gracefully when JavaScript is disabled.
 [^2]: The external pre-paint script (`assets/js/theme-init.ts`) runs synchronously before first paint with SHA-512 SRI (strict-CSP compatible, no `'unsafe-inline'`) so light and dark readers never see a flash of unstyled colors.
