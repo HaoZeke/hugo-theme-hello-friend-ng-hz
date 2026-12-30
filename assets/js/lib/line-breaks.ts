@@ -47,6 +47,7 @@ export const NO_TEXT = [
   ".packages-catalog",
   ".post-code",
   ".post-freshness",
+  ".run-code-exports",
   ".search-container",
   ".series-index",
   ".series-position",

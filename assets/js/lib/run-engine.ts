@@ -3,7 +3,9 @@
 /** Something that code has put out. A message is what a terminal would show beside the output. */
 export type Piece =
   | { kind: "output" | "message" | "error"; text: string }
-  | { kind: "plot"; image: ImageBitmap };
+  | { kind: "plot"; image: ImageBitmap; title?: string }
+  | { kind: "svg"; svg: string; title?: string }
+  | { kind: "html"; html: string; title?: string };
 
 /** Says what the engine does, and how much of it is done: from 0 to 1, or undefined when it cannot know. */
 export type Report = (state: string, share?: number) => void;

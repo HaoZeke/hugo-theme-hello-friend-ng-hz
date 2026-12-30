@@ -218,7 +218,9 @@
 {{- $hasPy := in .Content "data-run=\"python\"" }}
 {{- $packages := .Param "runCode" }}
 {{- $pyPackages := .Param "runCodePython" }}
-<script defer src="{{ $runCode.RelPermalink }}" integrity="{{ $runCode.Data.Integrity }}"{{ if $hasR }} data-webr="{{ "webr/" | relURL }}"{{ if reflect.IsSlice $packages }} data-packages="{{ delimit $packages " " }}"{{ end }}{{ end }}{{ if $hasPy }} data-pyodide="{{ "pyodide/" | relURL }}"{{ if reflect.IsSlice $pyPackages }} data-py-packages="{{ delimit $pyPackages " " }}"{{ else if and (not $hasR) (reflect.IsSlice $packages) }} data-py-packages="{{ delimit $packages " " }}"{{ end }}{{ end }}></script>
+{{- $pyPlotFormat := lower (strings.TrimSpace (printf "%v" (.Param "runCodePlotFormat" | default ""))) }}
+{{- if not (in (slice "auto" "svg" "png") $pyPlotFormat) }}{{- $pyPlotFormat = "" -}}{{- end }}
+<script defer src="{{ $runCode.RelPermalink }}" integrity="{{ $runCode.Data.Integrity }}"{{ if $hasR }} data-webr="{{ "webr/" | relURL }}"{{ if reflect.IsSlice $packages }} data-packages="{{ delimit $packages " " }}"{{ end }}{{ end }}{{ if $hasPy }} data-pyodide="{{ "pyodide/" | relURL }}"{{ if reflect.IsSlice $pyPackages }} data-py-packages="{{ delimit $pyPackages " " }}"{{ else if and (not $hasR) (reflect.IsSlice $packages) }} data-py-packages="{{ delimit $packages " " }}"{{ end }}{{ with $pyPlotFormat }} data-py-plot-format="{{ . }}"{{ end }}{{ end }}></script>
 {{- end }}
 
 {{- if or (and .IsPage (or (in (partial "content-sections.html" .) .Section) (partial "post-code-data.html" .) (in .Content "heading-anchor"))) (findRE "<pre" .Content 1) }}

@@ -1,0 +1,30 @@
+{{- /*
+  Reproducible script and notebook export controls for pages with runnable code blocks
+  (Python PEP 723 .py / Jupyter .ipynb, R .R / Jupyter .ipynb). Rendered statically by Hugo
+  so binding click handlers in run-code.ts produces zero layout shift; hidden under
+  @media (scripting: none), print.
+*/ -}}
+{{- if partial "run-code-active.html" . -}}
+  {{- $hasPy := in .Content "data-run=\"python\"" -}}
+  {{- $hasR := in .Content "data-run=\"r\"" -}}
+  {{- $both := and $hasPy $hasR -}}
+  {{- $slug := "" -}}
+  {{- with .File -}}{{- $slug = .ContentBaseName -}}{{- end -}}
+  {{- if or (eq $slug "") (eq $slug "index") (eq $slug "_index") -}}
+    {{- $slug = path.Base (strings.TrimSuffix "/" .RelPermalink) -}}
+  {{- end -}}
+  {{- if or (eq $slug "") (eq $slug ".") (eq $slug "/") -}}{{- $slug = "article" -}}{{- end -}}
+<aside class="run-code-exports no-sembr" data-run-export-bar data-export-slug="{{ $slug }}" data-export-title="{{ .Title | plainify }}" data-export-url="{{ .Permalink }}" aria-label="{{ i18n "codeExportRegionLabel" | default "Reproducible code exports" }}" data-pagefind-ignore>
+  <span class="run-code-exports__label">{{ i18n "codeExportLabel" | default "Export runnable code" }}</span>
+  <div class="run-code-exports__actions">
+    {{- if $hasPy }}
+    <button type="button" class="run-code-exports__button" data-run-export="py">{{ i18n "codeExportPythonScript" | default "Download .py (PEP 723)" }}</button>
+    <button type="button" class="run-code-exports__button" data-run-export="ipynb-python">{{ if $both }}{{ i18n "codeExportPythonNotebook" | default "Download Python .ipynb" }}{{ else }}{{ i18n "codeExportNotebook" | default "Download .ipynb" }}{{ end }}</button>
+    {{- end }}
+    {{- if $hasR }}
+    <button type="button" class="run-code-exports__button" data-run-export="ipynb-r">{{ if $both }}{{ i18n "codeExportRNotebook" | default "Download R .ipynb" }}{{ else }}{{ i18n "codeExportNotebook" | default "Download .ipynb" }}{{ end }}</button>
+    <button type="button" class="run-code-exports__button" data-run-export="r">{{ i18n "codeExportRScript" | default "Download .R" }}</button>
+    {{- end }}
+  </div>
+</aside>
+{{- end -}}

@@ -6,6 +6,8 @@ export interface PyIndex {
     folder: string;
     /** Same-origin module worker script that hosts Pyodide. */
     worker: string;
+    /** Python interpreter version shipped by this Pyodide runtime (such as "3.12.7"). */
+    python?: string;
     /** The runtime files preloaded before Python starts. */
     files: PyFile[];
   };
@@ -21,6 +23,8 @@ export interface PyFile {
 }
 
 export interface PyPackageFile extends PyFile {
+  /** Locked package version from pyodide-lock.json (such as "2.2.3"). */
+  version?: string;
   /** Top-level Python module names provided by this package (such as "sklearn" for scikit-learn). */
   imports: string[];
   /** Other locked packages that this package depends on. */

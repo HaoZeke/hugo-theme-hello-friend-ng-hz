@@ -13,6 +13,7 @@ const INDEX: PyIndex = {
   py: {
     folder: "py/0.27.5",
     worker: "py/0.27.5/pyodide-worker.js",
+    python: "3.12.7",
     files: [
       { file: "py/0.27.5/pyodide-worker.js", size: 1_000_000, length: 6 },
       { file: "py/0.27.5/pyodide.asm.wasm", size: 1_000_000, length: 4 },
@@ -23,6 +24,7 @@ const INDEX: PyIndex = {
       file: "packages/11111111/numpy-2.2.3-cp312-cp312-pyodide.whl",
       size: 1_000_000,
       length: 5,
+      version: "2.2.3",
       imports: ["numpy"],
       needs: [],
     },
@@ -30,6 +32,7 @@ const INDEX: PyIndex = {
       file: "packages/22222222/scipy-1.14.1-cp312-cp312-pyodide.whl",
       size: 1_000_000,
       length: 5,
+      version: "1.14.1",
       imports: ["scipy"],
       needs: ["numpy"],
     },
@@ -37,6 +40,7 @@ const INDEX: PyIndex = {
       file: "packages/33333333/scikit_learn-1.6.0-cp312-cp312-pyodide.whl",
       size: 1_000_000,
       length: 5,
+      version: "1.6.0",
       imports: ["sklearn"],
       needs: ["scipy"],
     },
@@ -44,6 +48,7 @@ const INDEX: PyIndex = {
       file: "packages/44444444/helper-1.0.0-py3-none-any.whl",
       size: 1_000_000,
       length: 6,
+      version: "1.0.0",
       imports: ["helper"],
       needs: [],
     },
@@ -70,16 +75,33 @@ function gate(): { passed: Promise<void>; open: () => void } {
 
 interface Setup {
   packages?: string;
+  plotFormat?: string;
+  exportBar?: boolean;
   started?: Promise<void>;
   waited?: Promise<void>;
   answer?: (path: string) => Promise<Response> | Response | undefined;
 }
 
 async function openPythonArticle(t: TestContext, codes: string[], setup: Setup = {}) {
-  const { packages = "", started = Promise.resolve(), waited = new Promise(() => {}), answer } = setup;
+  const {
+    packages = "",
+    plotFormat = "",
+    exportBar = false,
+    started = Promise.resolve(),
+    waited = new Promise(() => {}),
+    answer,
+  } = setup;
+  const barMarkup = exportBar
+    ? `<aside class="run-code-exports" data-run-export-bar data-export-slug="py-demo" data-export-title="Python Demo" data-export-url="https://example.com/posts/py/">
+        <button type="button" data-run-export="py">Download .py (PEP 723)</button>
+        <button type="button" data-run-export="ipynb-python">Download .ipynb</button>
+      </aside>`
+    : "";
+  const formatAttr = plotFormat ? ` data-py-plot-format="${plotFormat}"` : "";
   const page = openPage(
     t,
-    `${codes.map(blockOf).join("")}<script data-pyodide="/pyodide/" data-py-packages="${packages}"></script>`,
+    `<article><div class="post-content"><h2>Simulation</h2>${barMarkup}${codes.map(blockOf).join("")}</div></article>
+     <script data-pyodide="/pyodide/" data-py-packages="${packages}"${formatAttr}></script>`,
     "https://example.com/posts/py/",
   );
   Object.defineProperty(document, "currentScript", { value: find("script"), configurable: true });
@@ -127,6 +149,8 @@ async function openPythonArticle(t: TestContext, codes: string[], setup: Setup =
         this.session.ran.push(code);
         const output: { kind: "output" | "message" | "error"; text: string }[] = [];
         const plots: object[] = [];
+        const plotTitles: string[] = [];
+        const rich: { kind: "svg" | "html"; svg?: string; html?: string; title?: string }[] = [];
         for (const line of code.split("\n")) {
           const [, call, text = ""] = /^(\w+)\("?([^"]*)"?\)$/.exec(line.trim()) ?? [];
           if (call === "wait") await waited;
@@ -140,10 +164,27 @@ async function openPythonArticle(t: TestContext, codes: string[], setup: Setup =
             const image: object = { width: 640, height: 480, close: () => this.session.images.delete(image) };
             this.session.images.add(image);
             plots.push(image);
+            plotTitles.push(text);
+          }
+          if (call === "svgplot") {
+            rich.push({
+              kind: "svg",
+              svg: '<svg viewBox="0 0 120 80"><path d="M 0 40 L 120 10" style="stroke: #1f77b4"/></svg>',
+              title: text,
+            });
+          }
+          if (call === "table") {
+            rich.push({
+              kind: "html",
+              html: "<table><thead><tr><th></th><th>val</th></tr></thead><tbody><tr><th>0</th><td>3.14</td></tr></tbody></table>",
+              title: text,
+            });
           }
         }
         if (this.session.terminated) return;
-        this.dispatchEvent(new MessageEvent("message", { data: { id: data.id, kind: "result", output, plots } }));
+        this.dispatchEvent(
+          new MessageEvent("message", { data: { id: data.id, kind: "result", output, plots, plotTitles, rich } }),
+        );
       }
     }
     terminate(): void {
@@ -273,4 +314,70 @@ test("Python errors and HTTP failures report Python-specific status messages", a
   fail = false;
   await runBlock(1);
   assert.deepEqual(resultOf(1), [["error", "ValueError: bad shape"]]);
+});
+
+test("Python worker SVG figures and HTML tables render sanitized outputs with sequential labels", async (t) => {
+  await openPythonArticle(t, ['svgplot("Potential")\ntable("Energies")']);
+  await runBlock(1);
+  assert.deepEqual(resultOf(1), [
+    ["figure", "Plot 1 of block 1: Potential"],
+    ["table", "Table 1 of block 1: Energies"],
+  ]);
+  assert.ok(document.querySelector(".code-result__figure svg.code-result__plot--svg"));
+  assert.equal(document.querySelector(".code-result__table td")?.textContent, "");
+  assert.equal(document.querySelector(".code-result__table thead th")?.getAttribute("scope"), "col");
+});
+
+test("export bar downloads pinned PEP 723 .py and .ipynb reflecting live edits without unsolicited fetches", async (t) => {
+  const { requests } = await openPythonArticle(t, ["import numpy as np\nprint(1)"], {
+    packages: "helper",
+    exportBar: true,
+  });
+  await settle();
+  assert.deepEqual(requests, []);
+
+  const blobs = new Map<string, Blob>();
+  const downloads: Array<{ filename: string; text: string }> = [];
+  const origCreate = URL.createObjectURL;
+  const origRevoke = URL.revokeObjectURL;
+  Object.assign(URL, {
+    createObjectURL: (blob: Blob): string => {
+      const href = `blob:exp-${blobs.size}`;
+      blobs.set(href, blob);
+      return href;
+    },
+    revokeObjectURL: (): void => {},
+  });
+  t.after(() => Object.assign(URL, { createObjectURL: origCreate, revokeObjectURL: origRevoke }));
+  Object.assign(window.HTMLAnchorElement.prototype, {
+    click(this: HTMLAnchorElement): void {
+      const blob = blobs.get(this.href);
+      if (blob) void blob.text().then((text) => downloads.push({ filename: this.download, text }));
+    },
+  });
+
+  // Edit block 1 before exporting so exports prove they reflect live changes.
+  click(button("Edit", 1));
+  const field = find<HTMLTextAreaElement>("textarea");
+  field.value = "import numpy as np\nprint(99)";
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+
+  click(find('[data-run-export="py"]'));
+  await until(() => downloads.length === 1);
+  assert.equal(downloads[0]?.filename, "py-demo.py");
+  assert.match(downloads[0]?.text ?? "", /# requires-python = ">=3\.12"/);
+  assert.match(downloads[0]?.text ?? "", /"helper==1\.0\.0"/);
+  assert.match(downloads[0]?.text ?? "", /"numpy==2\.2\.3"/);
+  assert.match(downloads[0]?.text ?? "", /# ## Simulation/);
+  assert.match(downloads[0]?.text ?? "", /print\(99\)/);
+  assert.equal(requests.length, 1);
+
+  click(find('[data-run-export="ipynb-python"]'));
+  await until(() => downloads.length === 2);
+  assert.equal(downloads[1]?.filename, "py-demo.ipynb");
+  assert.equal(requests.length, 1, "index.json is cached across exports");
+  const notebook = JSON.parse(downloads[1]?.text ?? "{}") as { nbformat: number; nbformat_minor: number; cells: { source: string[] }[] };
+  assert.equal(notebook.nbformat, 4);
+  assert.equal(notebook.nbformat_minor, 5);
+  assert.match(notebook.cells.map((c) => c.source.join("")).join("\n"), /print\(99\)/);
 });

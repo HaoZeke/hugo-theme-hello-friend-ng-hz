@@ -1093,6 +1093,39 @@ other = "{name} का परिणाम"
 [codeBlockPlotLabel]
 other = "{name} का आरेख {number}"
 
+[codeBlockPlotTitledLabel]
+other = "{name} का आरेख {number}: {title}"
+
+[codeBlockTableLabel]
+other = "{name} की तालिका {number}"
+
+[codeBlockTableTitledLabel]
+other = "{name} की तालिका {number}: {title}"
+
+[codeExportRegionLabel]
+other = "पुनरुत्पादनीय कोड निर्यात"
+
+[codeExportLabel]
+other = "चलाने योग्य कोड निर्यात करें"
+
+[codeExportPythonScript]
+other = ".py (PEP 723) डाउनलोड करें"
+
+[codeExportNotebook]
+other = ".ipynb डाउनलोड करें"
+
+[codeExportPythonNotebook]
+other = "Python .ipynb डाउनलोड करें"
+
+[codeExportRNotebook]
+other = "R .ipynb डाउनलोड करें"
+
+[codeExportRScript]
+other = ".R डाउनलोड करें"
+
+[codeExportDownloaded]
+other = "{name} डाउनलोड किया गया"
+
 [codeBlockLoadingR]
 other = "R लोड हो रहा है"
 
