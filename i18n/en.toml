@@ -370,6 +370,9 @@ other = "To read a book here, turn on JavaScript. Every e-reader can open the EP
 [readerUnknown]
 other = "This book is not here. These are the books of this site."
 
+[readerOpdsCatalog]
+other = "OPDS 2.0 catalog"
+
 [readerBooks]
 other = "All books"
 

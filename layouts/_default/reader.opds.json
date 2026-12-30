@@ -1,0 +1,225 @@
+{{- /*
+  OPDS 2.0 catalog (/read/opds.json) for all [params.epub] series books.
+  Conforms to OPDS 2.0 (https://drafts.opds.io/opds-2.0) and Readium Web Publication Manifest
+  accessibility metadata (a11y.schema.json).
+*/ -}}
+{{- $origin := strings.TrimSuffix "/" site.BaseURL -}}
+{{- with try (urls.Parse site.BaseURL) -}}
+  {{- if and (not .Err) .Value.Scheme .Value.Host -}}
+    {{- $origin = printf "%s://%s" .Value.Scheme .Value.Host -}}
+  {{- end -}}
+{{- end -}}
+{{- $lang := (partial "language.html" site.Language).locale -}}
+{{- $publisher := strings.TrimSpace (site.Title | default "") -}}
+{{- $entries := slice -}}
+{{- $catalogModified := false -}}
+
+{{- with site.Taxonomies.series -}}
+  {{- range .Alphabetical -}}
+    {{- $term := .Page -}}
+    {{- $epub := partial "series-epub-href.html" $term -}}
+    {{- $read := partial "reader-href.html" (dict "term" $term) -}}
+    {{- if and $epub $read -}}
+      {{- $chapters := $term.Pages.ByDate -}}
+      {{- $title := $term.LinkTitle | markdownify | plainify | htmlUnescape | strings.TrimSpace -}}
+      {{- $authors := slice -}}
+      {{- $authorNames := slice -}}
+      {{- $subjects := slice -}}
+      {{- $publishedTime := false -}}
+      {{- $modifiedTime := false -}}
+      {{- $hasVisual := false -}}
+      {{- $hasMathML := false -}}
+      {{- $licenseMap := false -}}
+      {{- $licenseMixed := false -}}
+
+      {{- range $chapters -}}
+        {{- range partial "article-authors.html" . -}}
+          {{- if not (in $authorNames .) -}}
+            {{- $authorNames = $authorNames | append . -}}
+            {{- $authorObj := dict "name" . -}}
+            {{- with partialCached "author-orcid.html" . . -}}
+              {{- $authorObj = merge $authorObj (dict "identifier" .) -}}
+            {{- end -}}
+            {{- $authors = $authors | append $authorObj -}}
+          {{- end -}}
+        {{- end -}}
+        {{- with .Params.tags -}}
+          {{- range cond (reflect.IsSlice .) . (slice .) -}}
+            {{- $tag := strings.TrimSpace (printf "%v" .) -}}
+            {{- if and $tag (not (in $subjects $tag)) -}}
+              {{- $subjects = $subjects | append $tag -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+        {{- if not .Date.IsZero -}}
+          {{- if or (not $publishedTime) (.Date.Before $publishedTime) -}}
+            {{- $publishedTime = .Date -}}
+          {{- end -}}
+        {{- end -}}
+        {{- $pageMod := cond (not .Lastmod.IsZero) .Lastmod .Date -}}
+        {{- if not $pageMod.IsZero -}}
+          {{- if or (not $modifiedTime) ($pageMod.After $modifiedTime) -}}
+            {{- $modifiedTime = $pageMod -}}
+          {{- end -}}
+        {{- end -}}
+        {{- $html := .Content -}}
+        {{- if and (not $hasVisual) (findRE `(?i)<(?:img|svg)\b` $html 1) -}}
+          {{- $hasVisual = true -}}
+        {{- end -}}
+        {{- if and (not $hasMathML) (findRE `(?i)<math\b` $html 1) -}}
+          {{- $hasMathML = true -}}
+        {{- end -}}
+        {{- if not $licenseMixed -}}
+          {{- $lic := partial "license.html" . -}}
+          {{- if and $lic $lic.url -}}
+            {{- if not $licenseMap -}}
+              {{- $licenseMap = $lic -}}
+            {{- else if ne $licenseMap.url $lic.url -}}
+              {{- $licenseMixed = true -}}
+            {{- end -}}
+          {{- else -}}
+            {{- $licenseMixed = true -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+
+      {{- $cover := partial "series-cover.html" $term -}}
+      {{- if $cover.src -}}
+        {{- $hasVisual = true -}}
+      {{- end -}}
+
+      {{- $desc := "" -}}
+      {{- if or $term.Description $term.Content -}}
+        {{- $desc = partial "plain-text.html" (dict "html" (or $term.Description $term.Content) "length" 500 "lead" true) -}}
+      {{- else if gt (len $chapters) 0 -}}
+        {{- $first := index $chapters 0 -}}
+        {{- $desc = partial "plain-text.html" (dict "html" (or $first.Description $first.Summary) "length" 500 "lead" true) -}}
+      {{- end -}}
+
+      {{- $accessMode := cond $hasVisual (slice "textual" "visual") (slice "textual") -}}
+      {{- $accessModeSufficient := cond $hasVisual (slice (slice "textual" "visual")) (slice (slice "textual")) -}}
+      {{- $features := slice "displayTransformability" "readingOrder" "structuralNavigation" "tableOfContents" -}}
+      {{- if $hasMathML -}}
+        {{- $features = $features | append "MathML" -}}
+      {{- end -}}
+      {{- $a11ySummary := "Reflowable EPUB 3 with structured headings, table of contents, and logical reading order." -}}
+      {{- if $hasMathML -}}
+        {{- $a11ySummary = printf "%s Mathematical notation is encoded as MathML." $a11ySummary -}}
+      {{- end -}}
+      {{- $accessibility := dict
+        "accessMode" $accessMode
+        "accessModeSufficient" $accessModeSufficient
+        "feature" $features
+        "hazard" (slice "none")
+        "summary" $a11ySummary
+      -}}
+
+      {{- $pubMeta := dict
+        "@type" "http://schema.org/Book"
+        "title" $title
+        "identifier" $term.Permalink
+        "language" $lang
+        "readingProgression" "ltr"
+        "accessibility" $accessibility
+      -}}
+      {{- if gt (len $authors) 0 -}}
+        {{- $pubMeta = merge $pubMeta (dict "author" $authors) -}}
+      {{- end -}}
+      {{- if $publisher -}}
+        {{- $pubMeta = merge $pubMeta (dict "publisher" $publisher) -}}
+      {{- end -}}
+      {{- if $publishedTime -}}
+        {{- $pubMeta = merge $pubMeta (dict "published" ($publishedTime.UTC.Format "2006-01-02T15:04:05Z")) -}}
+      {{- end -}}
+      {{- $updatedUnix := 0 -}}
+      {{- if $modifiedTime -}}
+        {{- $updatedUnix = $modifiedTime.Unix -}}
+        {{- $pubMeta = merge $pubMeta (dict "modified" ($modifiedTime.UTC.Format "2006-01-02T15:04:05Z")) -}}
+        {{- if or (not $catalogModified) ($modifiedTime.After $catalogModified) -}}
+          {{- $catalogModified = $modifiedTime -}}
+        {{- end -}}
+      {{- end -}}
+      {{- if $desc -}}
+        {{- $pubMeta = merge $pubMeta (dict "description" $desc) -}}
+      {{- end -}}
+      {{- if gt (len $subjects) 0 -}}
+        {{- $pubMeta = merge $pubMeta (dict "subject" $subjects) -}}
+      {{- end -}}
+
+      {{- $epubAbs := cond (or (hasPrefix $epub "http://") (hasPrefix $epub "https://")) $epub (printf "%s%s" $origin $epub) -}}
+      {{- $readAbs := cond (or (hasPrefix $read "http://") (hasPrefix $read "https://")) $read (printf "%s%s" $origin $read) -}}
+      {{- $pubLinks := slice
+        (dict "rel" "http://opds-spec.org/acquisition/open-access" "href" $epubAbs "type" "application/epub+zip")
+        (dict "rel" "alternate" "href" $readAbs "type" "text/html" "title" "Read in browser")
+        (dict "rel" "related" "href" $term.Permalink "type" "text/html" "title" "Series posts")
+      -}}
+      {{- if and (not $licenseMixed) $licenseMap $licenseMap.url -}}
+        {{- $pubLinks = $pubLinks | append (dict "rel" "license" "href" $licenseMap.url "title" $licenseMap.name) -}}
+      {{- end -}}
+
+      {{- $pub := dict "metadata" $pubMeta "links" $pubLinks -}}
+      {{- if $cover.src -}}
+        {{- $images := slice -}}
+        {{- if and $cover.draw (strings.HasSuffix (lower $cover.src) ".svg") -}}
+          {{- $pngRel := replaceRE `(?i)\.svg$` ".png" $cover.src -}}
+          {{- $pngAbs := cond (or (hasPrefix $pngRel "http://") (hasPrefix $pngRel "https://")) $pngRel (printf "%s%s" $origin $pngRel) -}}
+          {{- $svgAbs := cond (or (hasPrefix $cover.src "http://") (hasPrefix $cover.src "https://")) $cover.src (printf "%s%s" $origin $cover.src) -}}
+          {{- $images = slice
+            (dict "href" $pngAbs "type" "image/png" "width" 1600 "height" 2400)
+            (dict "href" $svgAbs "type" "image/svg+xml" "width" 600 "height" 900)
+          -}}
+        {{- else -}}
+          {{- $ext := lower (path.Ext $cover.src) -}}
+          {{- $mime := "image/png" -}}
+          {{- if or (eq $ext ".jpg") (eq $ext ".jpeg") -}}{{- $mime = "image/jpeg" -}}
+          {{- else if eq $ext ".webp" -}}{{- $mime = "image/webp" -}}
+          {{- else if eq $ext ".gif" -}}{{- $mime = "image/gif" -}}
+          {{- else if eq $ext ".avif" -}}{{- $mime = "image/avif" -}}
+          {{- else if eq $ext ".svg" -}}{{- $mime = "image/svg+xml" -}}
+          {{- end -}}
+          {{- $imgAbs := cond (or (hasPrefix $cover.src "http://") (hasPrefix $cover.src "https://")) $cover.src (printf "%s%s" $origin $cover.src) -}}
+          {{- $images = slice (dict "href" $imgAbs "type" $mime) -}}
+        {{- end -}}
+        {{- $pub = merge $pub (dict "images" $images) -}}
+      {{- end -}}
+
+      {{- $entries = $entries | append (dict "updatedUnix" $updatedUnix "title" $title "publication" $pub) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $publications := slice -}}
+{{- range sort $entries "updatedUnix" "desc" -}}
+  {{- $publications = $publications | append .publication -}}
+{{- end -}}
+
+{{- $opdsOut := .OutputFormats.Get "OPDS" -}}
+{{- $selfHref := cond (ne $opdsOut nil) $opdsOut.Permalink (printf "%sopds.json" .Permalink) -}}
+{{- $feedTitle := cond (ne $publisher "") (printf "%s — %s" (.Title | default "Books") $publisher) (.Title | default "Books") -}}
+{{- $feedMeta := dict
+  "title" $feedTitle
+  "numberOfItems" (len $publications)
+  "language" $lang
+-}}
+{{- if $publisher -}}
+  {{- $feedMeta = merge $feedMeta (dict "publisher" $publisher) -}}
+{{- end -}}
+{{- with or .Description .Summary site.Params.description -}}
+  {{- $feedDesc := partial "plain-text.html" (dict "html" . "length" 300 "lead" true) -}}
+  {{- if $feedDesc -}}
+    {{- $feedMeta = merge $feedMeta (dict "description" $feedDesc) -}}
+  {{- end -}}
+{{- end -}}
+{{- if $catalogModified -}}
+  {{- $feedMeta = merge $feedMeta (dict "modified" ($catalogModified.UTC.Format "2006-01-02T15:04:05Z")) -}}
+{{- else if not site.Lastmod.IsZero -}}
+  {{- $feedMeta = merge $feedMeta (dict "modified" (site.Lastmod.UTC.Format "2006-01-02T15:04:05Z")) -}}
+{{- end -}}
+
+{{- $feedLinks := slice
+  (dict "rel" "self" "href" $selfHref "type" "application/opds+json")
+  (dict "rel" "start" "href" $selfHref "type" "application/opds+json")
+  (dict "rel" "alternate" "href" .Permalink "type" "text/html")
+-}}
+
+{{- dict "metadata" $feedMeta "links" $feedLinks "publications" $publications | jsonify -}}

@@ -369,6 +369,9 @@ other = "Um ein Buch hier zu lesen, aktivieren Sie JavaScript. Jeder E-Reader ka
 [readerUnknown]
 other = "Dieses Buch ist hier nicht vorhanden. Dies sind die Bücher dieser Website."
 
+[readerOpdsCatalog]
+other = "OPDS-2.0-Katalog"
+
 [readerBooks]
 other = "Alle Bücher"
 

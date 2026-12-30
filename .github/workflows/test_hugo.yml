@@ -251,6 +251,26 @@ jobs:
           for file in $(cat "$site/fonts.txt") fonts/hyperlegible/OFL.txt fonts/opendyslexic/OFL.txt; do
             cmp "assets/$file" "$site/public/$file"
           done
+          # Adding "OPDS" to outputs publishes /read/opds.json and advertises it in <head>, /read/, and /feeds/.
+          printf '%s\n' '---' 'title: Read' 'layout: reader' 'outputs: ["HTML", "OPDS"]' '---' > "$site/content/read.md"
+          printf '%s\n' '---' 'title: Feeds' 'layout: feeds' '---' > "$site/content/feeds.md"
+          hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
+          grep -qF '<link rel="catalog" type="application/opds+json" href="https://example.com/read/opds.json"' "$site/public/index.html"
+          grep -qF 'href="/read/opds.json"' "$site/public/read/index.html"
+          grep -qF 'href="/read/opds.json"' "$site/public/feeds/index.html"
+          node -e '
+            const assert = require("node:assert/strict");
+            const doc = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
+            assert.equal(doc.metadata.numberOfItems, doc.publications.length);
+            assert.ok(doc.publications.length >= 4);
+            assert.ok(doc.links.some((l) => l.rel === "self" && l.type === "application/opds+json" && l.href === "https://example.com/read/opds.json"));
+            for (const pub of doc.publications) {
+              assert.equal(pub.metadata["@type"], "http://schema.org/Book");
+              assert.ok(pub.metadata.title);
+              assert.ok(pub.metadata.accessibility?.feature?.includes("readingOrder"));
+              assert.ok(pub.links.some((l) => l.rel === "http://opds-spec.org/acquisition/open-access" && l.type === "application/epub+zip"));
+            }
+          ' "$site/public/read/opds.json"
 
       - name: Verify the covers that a site asks for
         run: |

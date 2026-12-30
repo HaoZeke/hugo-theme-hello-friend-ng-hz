@@ -32,6 +32,12 @@
     {{- with .Content }}
     <div class="archive-intro">{{ . }}</div>
     {{- end }}
+    {{- $opds := .OutputFormats.Get "OPDS" -}}
+    {{- if and $opds $books }}
+    <p class="archive-feeds reader-shelf__catalog" data-pagefind-ignore>
+      <a class="archive-feeds__link" href="{{ $opds.RelPermalink }}" type="application/opds+json">{{ i18n "readerOpdsCatalog" | default "OPDS 2.0 catalog" }}</a>
+    </p>
+    {{- end }}
     <noscript><p>{{ i18n "readerNeedsScript" | default "To read a book here, turn on JavaScript. Every e-reader can open the EPUB files." }}</p></noscript>
     <p role="status" data-reader-unknown hidden>{{ i18n "readerUnknown" | default "This book is not here. These are the books of this site." }}</p>
     {{- $readerSyncCfg := partial "reader-sync-config.html" . }}{{- if $readerSyncCfg.enabled }}{{ partial "reader-sync.html" $readerSyncCfg }}{{ end }}

@@ -194,7 +194,16 @@ function problemsWith(markup: string, files = SITE, ...argv: string[]): string[]
 test("a site in which everything is right passes", () => {
   const { errors, ...counts } = check(SITE);
   assert.deepEqual(errors, []);
-  assert.deepEqual(counts, { pages: 8, articles: 2, searchEntries: 2, feedItems: 2, rssFeeds: 2, atomFeeds: 0, opmlFeeds: 1 });
+  assert.deepEqual(counts, {
+    pages: 8,
+    articles: 2,
+    searchEntries: 2,
+    feedItems: 2,
+    rssFeeds: 2,
+    atomFeeds: 0,
+    opmlFeeds: 1,
+    opdsFeeds: 0,
+  });
   const required = ["index", "feed", "rss", "404", "alt"].map((name) => `--require-${name}`);
   const files = { ...SITE, "/snippets/index.xml": rss(BINDINGS) };
   assert.deepEqual(check(files, "--strict-authors", "--feed-limit=2", ...required).errors, []);
@@ -1081,7 +1090,16 @@ const LANGUAGES: Files = {
 test("every language of a site is checked, with its own search index and feeds", () => {
   const { errors, ...counts } = check(LANGUAGES, "--strict-authors", "--require-index", "--require-feed");
   assert.deepEqual(errors, []);
-  assert.deepEqual(counts, { pages: 16, articles: 4, searchEntries: 4, feedItems: 4, rssFeeds: 4, atomFeeds: 0, opmlFeeds: 2 });
+  assert.deepEqual(counts, {
+    pages: 16,
+    articles: 4,
+    searchEntries: 4,
+    feedItems: 4,
+    rssFeeds: 4,
+    atomFeeds: 0,
+    opmlFeeds: 2,
+    opdsFeeds: 0,
+  });
 
   const cases: [path: string, ...change: Change][] = [
     ["/de/index.json", "[", "", "de/index.json: invalid JSON"],
@@ -1207,7 +1225,8 @@ function onDisk(t: TestContext, files: Files): string {
 }
 
 test("the command prints how much it has checked, and then what is wrong", (t) => {
-  const summary = "Checked 9 pages, 2 articles, 2 search entries, 2 feed items, 2 RSS feeds, 0 Atom feeds, 1 OPML feeds\n";
+  const summary =
+    "Checked 9 pages, 2 articles, 2 search entries, 2 feed items, 2 RSS feeds, 0 Atom feeds, 1 OPML feeds, 0 OPDS catalogs\n";
   // The address of a page can leave out the slash at its end.
   const files = { ...SITE, "/about/": page("About"), "/sitemap.xml": sitemap(...Object.keys(PAGES), "/about") };
   const links = (...paths: string[]): string => paths.map((path) => `<a href="${path}">Link</a>`).join("");
@@ -1351,5 +1370,128 @@ test("fediverse:creator, Highwire Press citation_*, rich JSON-LD, and single LCP
     "/posts/a/: multiple fetchpriority=high images in main",
   ]) {
     assert.ok(broken.errors.includes(expected), `missing expected error: ${expected}\nactual: ${broken.errors.join("\n")}`);
+  }
+});
+
+test("OPDS 2.0 catalogs follow the specification and link to existing books and covers", () => {
+  const catalog = {
+    metadata: {
+      title: "Read — Notes",
+      modified: "2026-12-21T08:00:00Z",
+      numberOfItems: 1,
+      language: "en-us",
+      publisher: "Notes",
+    },
+    links: [
+      { rel: "self", href: `${HOST}/read/opds.json`, type: "application/opds+json" },
+      { rel: "start", href: `${HOST}/read/opds.json`, type: "application/opds+json" },
+      { rel: "alternate", href: `${HOST}/read/`, type: "text/html" },
+    ],
+    publications: [
+      {
+        metadata: {
+          "@type": "http://schema.org/Book",
+          title: "Letters",
+          identifier: `${HOST}/series/letters/`,
+          author: [{ name: "Ada" }, { name: "Emmy" }],
+          publisher: "Notes",
+          language: "en-us",
+          published: "2026-12-20T08:00:00Z",
+          modified: "2026-12-21T08:00:00Z",
+          description: "About letters.",
+          subject: ["C++"],
+          readingProgression: "ltr",
+          accessibility: {
+            accessMode: ["textual", "visual"],
+            accessModeSufficient: [["textual", "visual"]],
+            feature: ["displayTransformability", "readingOrder", "structuralNavigation", "tableOfContents"],
+            hazard: ["none"],
+            summary: "Reflowable EPUB 3 with structured headings, table of contents, and logical reading order.",
+          },
+        },
+        links: [
+          {
+            rel: "http://opds-spec.org/acquisition/open-access",
+            href: `${HOST}/epub/series-letters.epub`,
+            type: "application/epub+zip",
+          },
+          { rel: "alternate", href: `${HOST}/read/?book=letters`, type: "text/html", title: "Read in browser" },
+          { rel: "related", href: `${HOST}/series/letters/`, type: "text/html", title: "Series posts" },
+        ],
+        images: [
+          { href: `${HOST}/epub/series-letters.png`, type: "image/png", width: 1600, height: 2400 },
+          { href: `${HOST}/epub/series-letters.svg`, type: "image/svg+xml", width: 600, height: 900 },
+        ],
+      },
+    ],
+  };
+
+  const withOpds: Files = withPages({
+    "/": page("Notes", '<a href="/posts/">Posts</a>', '<link rel="catalog" type="application/opds+json" href="/read/opds.json">'),
+    "/read/": page("Read", '<a href="/read/opds.json" type="application/opds+json">OPDS 2.0 catalog</a>'),
+    "/feeds/": page(
+      "Feeds",
+      '<a href="/index.xml">RSS</a> <a href="/feed.json">JSON</a> <a href="/blogroll.opml">OPML</a> <a href="/read/opds.json">OPDS</a>',
+    ),
+  });
+  withOpds["/read/opds.json"] = JSON.stringify(catalog);
+  withOpds["/epub/series-letters.epub"] = "PK";
+  withOpds["/epub/series-letters.png"] = "PNG";
+  withOpds["/epub/series-letters.svg"] = "<svg/>";
+  withOpds["/_headers"] = "/read/opds.json\n  Content-Type: application/opds+json; charset=utf-8\n";
+
+  const ok = check(withOpds);
+  assert.deepEqual([ok.opdsFeeds, ok.errors], [1, []]);
+
+  assert.deepEqual(
+    check({ ...withOpds, "/feeds/": page("Feeds", '<a href="/index.xml">RSS</a> <a href="/feed.json">JSON</a> <a href="/blogroll.opml">OPML</a>') }).errors,
+    ["/feeds/: missing link to OPDS catalog"],
+  );
+  assert.deepEqual(
+    check({ ...withOpds, "/read/": page("Read", "<p>Shelf</p>") }).errors,
+    ["/read/: missing link to OPDS catalog"],
+  );
+  assert.deepEqual(
+    check({ ...withOpds, "/_headers": "/read/opds.json\n  Content-Type: application/json\n" }).errors,
+    ["_headers: /read/opds.json needs Content-Type: application/opds+json, got application/json"],
+  );
+
+  const missingEpub = { ...withOpds };
+  delete missingEpub["/epub/series-letters.epub"];
+  assert.deepEqual(check(missingEpub).errors, ["read/opds.json: missing /epub/series-letters.epub"]);
+
+  const missingCover = { ...withOpds };
+  delete missingCover["/epub/series-letters.png"];
+  assert.deepEqual(check(missingCover).errors, ["read/opds.json: missing /epub/series-letters.png"]);
+
+  const badCatalog = {
+    metadata: { title: " ", modified: "not-a-date", numberOfItems: 2 },
+    links: [{ rel: "self", href: `${HOST}/wrong.json`, type: "application/json" }],
+    publications: [
+      {
+        metadata: {
+          title: "",
+          published: "2026-12-20",
+          accessibility: { accessMode: [], accessModeSufficient: ["textual"] },
+        },
+        links: [{ rel: "alternate", href: `${HOST}/read/?book=letters`, type: "text/html" }],
+        images: [],
+      },
+    ],
+  };
+  const bad = check({ ...withOpds, "/read/opds.json": JSON.stringify(badCatalog) }).errors;
+  for (const expected of [
+    "read/opds.json: missing metadata.title",
+    "read/opds.json: invalid metadata.modified not-a-date",
+    "read/opds.json: wrong self link https://example.org/wrong.json",
+    "read/opds.json: metadata.numberOfItems (2) does not match publications (1)",
+    "read/opds.json: publications[0] missing metadata.title",
+    "read/opds.json: publications[0] invalid metadata.published 2026-12-20",
+    "read/opds.json: publications[0].metadata.accessibility.accessMode must be a non-empty array of strings",
+    "read/opds.json: publications[0].metadata.accessibility.accessModeSufficient must be a non-empty array of string arrays",
+    "read/opds.json: publications[0] missing EPUB open-access acquisition link",
+    "read/opds.json: publications[0].images must be a non-empty array when present",
+  ]) {
+    assert.ok(bad.includes(expected), `missing expected error: ${expected}\nactual: ${bad.join("\n")}`);
   }
 });

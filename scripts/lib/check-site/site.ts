@@ -4,11 +4,12 @@
 import type { Parser } from "../html.ts";
 import { checkAtomFeeds } from "./atom.ts";
 import { checkCodeLinks } from "./code-links.ts";
-import { checkBlogroll, checkFeedsPage } from "./directories.ts";
+import { checkBlogroll, checkFeedsPage, checkReaderPage } from "./directories.ts";
 import { checkWorker, readRules } from "./headers.ts";
 import { checkJsonFeed } from "./json-feed.ts";
 import { checkLinks, linkedPaths } from "./links.ts";
 import { checkManifest } from "./manifest.ts";
+import { checkOpds, opdsFilesOf } from "./opds.ts";
 import { checkOpml, opmlFilesOf } from "./opml.ts";
 import { type Page, readPage } from "./page.ts";
 import { type Policy, readPolicy } from "./policy.ts";
@@ -77,6 +78,7 @@ export interface Result {
   rssFeeds: number;
   atomFeeds: number;
   opmlFeeds: number;
+  opdsFeeds: number;
   errors: string[];
 }
 
@@ -89,6 +91,7 @@ export function checkSite(files: SiteFiles, options: Options, parser: Parser): R
     rssFeeds: 0,
     atomFeeds: 0,
     opmlFeeds: 0,
+    opdsFeeds: 0,
     errors: [],
   };
   const fail = (reason: string): Result => ({ ...result, errors: [`sitemap.xml: ${reason}`] });
@@ -125,6 +128,7 @@ export function checkSite(files: SiteFiles, options: Options, parser: Parser): R
   checkSpeculationRules(rules, site);
 
   const opmlFiles = new Set(pages.flatMap((page) => page.opmlFiles).filter((path) => files.exists(path)));
+  const opdsFiles = new Set(pages.flatMap((page) => page.opdsFiles).filter((path) => files.exists(path)));
   for (const language of languages) {
     const home = `${language.prefix}/`;
     if (!site.pages.has(home)) site.report(language.sitemap, `missing home page ${home}`);
@@ -142,14 +146,24 @@ export function checkSite(files: SiteFiles, options: Options, parser: Parser): R
     result.atomFeeds += checkAtomFeeds(language, site);
     const ownFiles = opmlFilesOf(language, site);
     for (const file of ownFiles) opmlFiles.add(file);
-    checkFeedsPage(language, ownFiles, site);
+    const ownOpds = opdsFilesOf(language, site);
+    for (const file of ownOpds) opdsFiles.add(file);
+    checkFeedsPage(language, ownFiles, ownOpds, site);
+    checkReaderPage(language, ownOpds, site);
     checkBlogroll(language, ownFiles, site);
   }
   for (const file of opmlFiles) checkOpml(file, site);
+  for (const file of opdsFiles) checkOpds(file, rules, site);
   // Without articles there is nothing that a required file could leave out.
   const needsArticles = [options.searchIndex, options.jsonFeed, options.rss, options.atom].includes("require");
   if (needsArticles && !result.articles) site.report("sitemap.xml", `no articles in ${options.sections.join(", ")}`);
-  return { ...result, pages: pages.length, opmlFeeds: opmlFiles.size, errors: [...errors] };
+  return {
+    ...result,
+    pages: pages.length,
+    opmlFeeds: opmlFiles.size,
+    opdsFeeds: opdsFiles.size,
+    errors: [...errors],
+  };
 }
 
 /** Checks the page for addresses that lead nowhere. It is in no sitemap. */
