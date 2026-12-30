@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.52.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/5830f98cfd04c032692075e05c93ad6e46e93e1e..v4.52.0) - 2026-12-30
+#### Features
+- (**babbler**) add selection quote bridge and margin comment markers - ([012c69f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/012c69f2d5b9103b4c117fcb4c4c1e81796887f8)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.51.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/62a71b408deef8e82e7c1e9eba58142fcd997893..v4.51.0) - 2026-12-30
 #### Features
 - (**run-code**) capture Pyodide SVG/HTML outputs and export PEP 723 / .ipynb - ([0570de0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/0570de02c076504d351ccfc35e7cd797c050f19b)) - [@HaoZeke](https://github.com/HaoZeke)
