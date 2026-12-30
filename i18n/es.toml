@@ -2332,6 +2332,24 @@ other = "Vista previa de tabla"
 [readerCrossrefEquation]
 other = "Vista previa de ecuación"
 
+[readerCrossrefTheorem]
+other = "Vista previa de teorema"
+
+[articleJumpBackRegion]
+other = "Volver a la posición de lectura anterior"
+
+[articleJumpBackButton]
+other = "Volver a {label}"
+
+[articleJumpBackFallback]
+other = "posición anterior"
+
+[articleJumpBackDismiss]
+other = "Ocultar botón de retorno"
+
+[articleJumpBackReturned]
+other = "De vuelta a la posición anterior."
+
 [readerCrossrefJump]
 other = "Ir al destino"
 

@@ -2,11 +2,19 @@
 // inside the book reader. Keeps each link as an <a> so chapter text, search, highlights, and
 // read-aloud stay intact, and lets the reader jump to the target with the jump-back chip active.
 
+import {
+  BIB_CONTAINER,
+  type CrossrefKind,
+  classifyCrossref,
+  crossrefTitle,
+} from "../crossref.ts";
 import { append, isPlainClick } from "../dom.ts";
 import { t } from "../i18n.ts";
 import { decoded, readAddress } from "./address.ts";
 import type { Book } from "./book.ts";
 import { elementIn } from "./text.ts";
+
+export { classifyCrossref, type CrossrefKind };
 
 const SHOW_AFTER = 220;
 const HIDE_AFTER = 280;
@@ -15,18 +23,9 @@ const GAP = 10;
 
 const SKIP_LINK =
   ".footnote-ref, .footnote-backref, .citation-backref, .heading-anchor, [role='doc-noteref'], [role='doc-backlink']";
-const SKIP_CONTAINER = ".footnotes, .references, .csl-bib-body, #refs, .chapter-meta, [role='doc-bibliography']";
-const BIB_CONTAINER = "#refs, .references, .csl-bib-body, [role='doc-bibliography']";
+const SKIP_CONTAINER = `${BIB_CONTAINER}, .footnotes, .chapter-meta`;
 const STRIP_FROM_CLONE =
   ".footnote-backref, .citation-backref, [role='doc-backlink'], .heading-anchor, .copy-code-button, .code-block__header, .reader__plot-download, .copy-tex-btn";
-const DISPLAY_MATH = '.reader-tex[data-tex], .math-block, math[display="block"], mjx-container[display="true"]';
-
-const REF_ID = /^(?:ref|bib|cite)[-_.:]/i;
-const FIG_ID = /^(?:fig|figure)[-_.:]/i;
-const TBL_ID = /^(?:tbl|tab|table)[-_.:]/i;
-const EQ_ID = /^(?:eq|eqn|equation|mjx-eqn)[-_.:]/i;
-
-export type CrossrefKind = "reference" | "figure" | "table" | "equation";
 
 export interface CrossrefContext {
   book: Book;
@@ -41,64 +40,6 @@ export interface CrossrefContext {
 interface Entry {
   link: HTMLAnchorElement;
   popover: HTMLElement;
-}
-
-/** Classifies a fragment target as a previewable scholarly cross-reference, or null for ordinary anchors. */
-export function classifyCrossref(id: string, element: HTMLElement): { kind: CrossrefKind; source: HTMLElement } | null {
-  if (element.matches(BIB_CONTAINER)) return null;
-
-  const isBibEntry =
-    REF_ID.test(id) || element.matches(".csl-entry") || element.closest(BIB_CONTAINER) !== null;
-  if (isBibEntry) {
-    const source = resolvePreviewSource(element, ".csl-entry, li, p");
-    return source ? { kind: "reference", source } : null;
-  }
-
-  const isTableElement =
-    element.localName === "table" ||
-    (element.localName === "figure" &&
-      Boolean(element.querySelector("table")) &&
-      !element.querySelector("img, svg, picture"));
-  if (isTableElement || TBL_ID.test(id)) {
-    const source = resolvePreviewSource(element, "figure, table, .table-scroll");
-    return source ? { kind: "table", source } : null;
-  }
-
-  if (element.localName === "figure" || FIG_ID.test(id)) {
-    const source = resolvePreviewSource(element, "figure");
-    return source ? { kind: "figure", source } : null;
-  }
-
-  const isEquationElement =
-    EQ_ID.test(id) ||
-    element.matches(DISPLAY_MATH) ||
-    (element.matches("p, div.equation, div.math-block, span.equation") &&
-      element.querySelector(DISPLAY_MATH) !== null);
-  if (isEquationElement) {
-    const source = resolvePreviewSource(element, ".math-block, div.equation, p");
-    return source ? { kind: "equation", source } : null;
-  }
-
-  return null;
-}
-
-/** Resolves an empty anchor span/link (common in Org/Pandoc output) to its enclosing or following preview block. */
-function resolvePreviewSource(element: HTMLElement, enclosingSelector: string): HTMLElement | null {
-  const hasVisibleContent = (node: Element): boolean =>
-    Boolean(node.textContent?.trim() || node.querySelector("img, svg, picture, math, table, mjx-container"));
-
-  if (hasVisibleContent(element)) {
-    if (element.matches("figcaption, caption")) {
-      const parent = element.closest<HTMLElement>("figure, table");
-      if (parent) return parent;
-    }
-    return element;
-  }
-  const enclosing = element.closest<HTMLElement>(enclosingSelector);
-  if (enclosing && hasVisibleContent(enclosing)) return enclosing;
-  const next = element.nextElementSibling;
-  if (next instanceof HTMLElement && hasVisibleContent(next)) return next;
-  return null;
 }
 
 /** Mounts inline cross-reference popovers on qualifying links inside an open reader chapter. */
@@ -250,19 +191,6 @@ function resolveLinkTarget(
   return target ? { chapter: targetChapter, id: address.id, target } : null;
 }
 
-function titleOf(kind: CrossrefKind): string {
-  switch (kind) {
-    case "reference":
-      return t("readerCrossrefReference", "Reference preview");
-    case "figure":
-      return t("readerCrossrefFigure", "Figure preview");
-    case "table":
-      return t("readerCrossrefTable", "Table preview");
-    case "equation":
-      return t("readerCrossrefEquation", "Equation preview");
-  }
-}
-
 function buildPopover(
   box: ParentNode,
   kind: CrossrefKind,
@@ -270,7 +198,7 @@ function buildPopover(
   source: HTMLElement,
   onJump: () => void,
 ): HTMLElement {
-  const title = titleOf(kind);
+  const title = crossrefTitle(kind);
   const popover = append(box, "aside", "reader-crossref-popover");
   popover.dataset.readerCrossrefPopover = "";
   popover.dataset.kind = kind;

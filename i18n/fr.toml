@@ -2332,6 +2332,24 @@ other = "Aperçu du tableau"
 [readerCrossrefEquation]
 other = "Aperçu de l'équation"
 
+[readerCrossrefTheorem]
+other = "Aperçu du théorème"
+
+[articleJumpBackRegion]
+other = "Revenir à la position de lecture précédente"
+
+[articleJumpBackButton]
+other = "Retour à {label}"
+
+[articleJumpBackFallback]
+other = "position précédente"
+
+[articleJumpBackDismiss]
+other = "Masquer le bouton de retour"
+
+[articleJumpBackReturned]
+other = "Retour à la position précédente."
+
 [readerCrossrefJump]
 other = "Aller à la cible"
 

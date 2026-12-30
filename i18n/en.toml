@@ -2333,6 +2333,24 @@ other = "Table preview"
 [readerCrossrefEquation]
 other = "Equation preview"
 
+[readerCrossrefTheorem]
+other = "Theorem preview"
+
+[articleJumpBackRegion]
+other = "Return to previous reading position"
+
+[articleJumpBackButton]
+other = "Back to {label}"
+
+[articleJumpBackFallback]
+other = "previous position"
+
+[articleJumpBackDismiss]
+other = "Dismiss return button"
+
+[articleJumpBackReturned]
+other = "Returned to previous position."
+
 [readerCrossrefJump]
 other = "Jump to target"
 

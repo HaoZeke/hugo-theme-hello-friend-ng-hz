@@ -2332,6 +2332,24 @@ other = "तालिका पूर्वावलोकन"
 [readerCrossrefEquation]
 other = "समीकरण पूर्वावलोकन"
 
+[readerCrossrefTheorem]
+other = "प्रमेय पूर्वावलोकन"
+
+[articleJumpBackRegion]
+other = "पिछले पठन स्थान पर लौटें"
+
+[articleJumpBackButton]
+other = "{label} पर वापस जाएँ"
+
+[articleJumpBackFallback]
+other = "पिछला स्थान"
+
+[articleJumpBackDismiss]
+other = "वापसी बटन बंद करें"
+
+[articleJumpBackReturned]
+other = "पिछले स्थान पर लौट आए।"
+
 [readerCrossrefJump]
 other = "लक्ष्य पर जाएँ"
 
