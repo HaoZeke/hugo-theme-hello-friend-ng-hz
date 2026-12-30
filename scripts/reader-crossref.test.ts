@@ -38,7 +38,7 @@ const CHAPTERS: TestChapter[] = [
   },
 ];
 
-test("classifyCrossref identifies bibliography entries, figures, tables, equations, and skips headings", (t) => {
+test("classifyCrossref identifies bibliography entries, figures, tables, equations, theorems, and skips headings", (t) => {
   openPage(
     t,
     `
@@ -46,6 +46,9 @@ test("classifyCrossref identifies bibliography entries, figures, tables, equatio
       <figure id="fig-1"><figcaption>Plot</figcaption></figure>
       <table id="tbl-1"><tr><td>42</td></tr></table>
       <span id="eq-anchor"></span><p class="math-block"><span class="reader-tex" data-tex="$$a+b$$">$$a+b$$</span></p>
+      <mjx-container id="mjx-box" display="true"><mjx-math><mjx-mtd id="mjx-eqn:2">(2)</mjx-mtd></mjx-math></mjx-container>
+      <div id="thm-1" class="theorem"><p>Conservation holds.</p></div>
+      <p><a id="thm--ox"></a></p><blockquote class="alert"><p>Key lemma.</p></blockquote>
       <h2 id="intro">Introduction</h2>
     `,
   );
@@ -56,6 +59,13 @@ test("classifyCrossref identifies bibliography entries, figures, tables, equatio
   const eq = classifyCrossref("eq-anchor", find("#eq-anchor"));
   assert.equal(eq?.kind, "equation");
   assert.equal(eq?.source.className, "math-block");
+  const mjx = classifyCrossref("mjx-eqn:2", find("#mjx-eqn\\:2"));
+  assert.equal(mjx?.kind, "equation");
+  assert.equal(mjx?.source.id, "mjx-box");
+  assert.equal(classifyCrossref("thm-1", find("#thm-1"))?.kind, "theorem");
+  const oxThm = classifyCrossref("thm--ox", find("#thm--ox"));
+  assert.equal(oxThm?.kind, "theorem");
+  assert.equal(oxThm?.source.className, "alert");
   assert.equal(classifyCrossref("intro", find("#intro")), null);
 });
 

@@ -1,5 +1,7 @@
 {{- /*
-  Whether a page has previews of what its links lead to: an article with links, where the site or
-  the page has turned them on. The links in an open book mostly lead to another part of it.
+  Whether a page has previews of what its links lead to: an article with links (or LaTeX \eqref/\ref
+  targets that MathJax turns into links), where the site or the page has turned previews on.
+  The links in an open book mostly lead to another part of it.
 */ -}}
-{{- return (and .IsPage (ne .Layout "reader") (partial "integration-enabled.html" (.Param "linkPreviews")) (in .Content "<a ")) -}}
+{{- $hasTrigger := or (in .Content "<a ") (in .Content `\eqref`) (in .Content `\ref{`) -}}
+{{- return (and .IsPage (ne .Layout "reader") (partial "integration-enabled.html" (.Param "linkPreviews")) $hasTrigger) -}}
