@@ -2308,6 +2308,16 @@ other = "Cita con referencia copiada al portapapeles"
 [selectionCouldNotCopy]
 other = "No se pudo copiar la selección"
 
+[selectionComment]
+other = "Comentar"
+
+[babblerAnchorMarkerLabel]
+one = "1 comentario sobre este pasaje"
+other = "{count} comentarios sobre este pasaje"
+
+[babblerJumpedToQuote]
+other = "Salto al pasaje citado"
+
 [downloadCode]
 other = "Descargar"
 

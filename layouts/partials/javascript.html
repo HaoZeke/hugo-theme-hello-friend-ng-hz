@@ -282,6 +282,12 @@
       {{- end -}}
     {{- end -}}
   {{- end -}}
+  {{- if and (reflect.IsMap .) (index . "enabled") (index . "selectionquotes") $.IsPage -}}
+    {{- with resources.Get "js/babbler-anchors.ts" -}}
+      {{- $babblerAnchors := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $babblerAnchors.RelPermalink }}" integrity="{{ $babblerAnchors.Data.Integrity }}"></script>
+    {{- end -}}
+  {{- end -}}
 {{- end -}}
 
 {{- if or (.HasShortcode "code-tabs") (in .Content "data-code-tabs") -}}

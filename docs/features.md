@@ -1700,6 +1700,7 @@ Resolved by `layouts/partials/babbler-config.html` in precedence order `[params.
   rss = false                             # emit site + per-page comment RSS <link rel="alternate"> tags and export link
   exports = false                         # render HTML / PDF / JSON discussion export links under comments
   counts = false                          # hydrate {{ partial "babbler-count.html" . }} placeholders via babbler-count.ts
+  selectionQuotes = false                 # add Comment button to article selection toolbar and margin markers for W3C TextQuoteSelector comments
   version = "4"                           # cache-bust ?v= query param (default: "4")
   # font = "Geomanist, sans-serif"        # optional typography override
   # size = "15px"                         # optional base font-size override
@@ -1714,6 +1715,7 @@ Resolved by `layouts/partials/babbler-config.html` in precedence order `[params.
 - **RSS discovery (`rss = true`):** Emits `<link rel="alternate" type="application/rss+xml">` in `<head>` for the site-wide comment feed (`/api/sites/<siteID>/rss`) and, on single pages, an additional per-page comment feed (`?url=<Permalink>`), plus an `RSS` link in `.babbler-exports`.
 - **Exports (`exports = true`):** Adds a `<nav class="babbler-exports">` bar linking to `/api/comments/export.{html,pdf,json}` for the current page.
 - **Live comment counts (`counts = true`):** Loads deferred SRI-fingerprinted `assets/js/babbler-count.ts` to populate `<span class="babbler-count" data-babbler-count>` elements emitted by `{{ partial "babbler-count.html" . }}` in custom list cards or post headers (elements stay `hidden` when the count is `0` or unreachable).
+- **Selection-anchored comment quotes (`selectionQuotes = true`):** Loads deferred SRI-fingerprinted `assets/js/babbler-anchors.ts` on single pages to add a **Comment** action to the article text-selection toolbar (sending a W3C `TextQuoteSelector` via origin-checked `postMessage` and hydrating `loading = "lazy"` comments on demand), display accessible margin comment markers beside quoted passages, and jump smoothly between comments and article passages.
 - For hosted site search backed by Babbler, see [Babbler Hosted Search](#babbler-hosted-search-with-automatic-local-fallback).
 
 ### GraphComments

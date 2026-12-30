@@ -2308,6 +2308,16 @@ other = "Citazione con fonte copiata negli appunti"
 [selectionCouldNotCopy]
 other = "Impossibile copiare la selezione"
 
+[selectionComment]
+other = "Commenta"
+
+[babblerAnchorMarkerLabel]
+one = "1 commento su questo passaggio"
+other = "{count} commenti su questo passaggio"
+
+[babblerJumpedToQuote]
+other = "Spostato al passaggio citato"
+
 [downloadCode]
 other = "Scarica"
 

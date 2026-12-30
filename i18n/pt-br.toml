@@ -2308,6 +2308,16 @@ other = "Citação com fonte copiada para a área de transferência"
 [selectionCouldNotCopy]
 other = "Não foi possível copiar a seleção"
 
+[selectionComment]
+other = "Comentar"
+
+[babblerAnchorMarkerLabel]
+one = "1 comentário sobre esta passagem"
+other = "{count} comentários sobre esta passagem"
+
+[babblerJumpedToQuote]
+other = "Saltou para a passagem citada"
+
 [downloadCode]
 other = "Baixar"
 

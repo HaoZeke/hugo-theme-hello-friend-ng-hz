@@ -29,6 +29,8 @@ export const NO_TEXT = [
   ".archive-filter",
   ".article-fact",
   ".article-terms",
+  ".babbler-anchor-marker",
+  ".babbler-anchor-menu",
   ".babbler-comments",
   ".babbler-exports",
   ".bib-drawer",

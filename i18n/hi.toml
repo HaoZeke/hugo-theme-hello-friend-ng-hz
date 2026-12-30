@@ -2308,6 +2308,16 @@ other = "संदर्भ सहित उद्धरण क्लिपब�
 [selectionCouldNotCopy]
 other = "चयन कॉपी नहीं हो सका"
 
+[selectionComment]
+other = "टिप्पणी करें"
+
+[babblerAnchorMarkerLabel]
+one = "इस अंश पर 1 टिप्पणी"
+other = "इस अंश पर {count} टिप्पणियाँ"
+
+[babblerJumpedToQuote]
+other = "उद्धृत अंश पर पहुँचे"
+
 [downloadCode]
 other = "डाउनलोड करें"
 
