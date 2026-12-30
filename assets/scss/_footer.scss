@@ -156,7 +156,8 @@
 
 @layer components {
   .footer {
-    button.sembr-toggle {
+    button.sembr-toggle,
+    button.analytics-switch {
       display: inline-flex;
       align-items: center;
       min-block-size: var(--touch-target);
@@ -174,6 +175,18 @@
       &:hover,
       &:focus-visible {
         color: var(--link);
+      }
+    }
+
+    // Dashes tell the button from the links beside it. The width keeps the place of its text.
+    button.analytics-switch {
+      min-inline-size: 7em;
+      text-decoration: underline dashed 1px;
+      text-underline-offset: 0.3em;
+
+      &:disabled {
+        text-decoration: none;
+        cursor: default;
       }
     }
 
@@ -218,7 +231,8 @@
 
   @media print {
     .footer__tools,
-    .site-services {
+    .site-services,
+    .analytics-switch {
       display: none;
     }
   }
