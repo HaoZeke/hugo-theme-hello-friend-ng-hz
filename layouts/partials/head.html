@@ -601,6 +601,9 @@
 {{- with site.Home.OutputFormats.Get "opensearch" }}
 <link rel="search" type="application/opensearchdescription+xml" href="{{ .Permalink }}" title="{{ site.Title }}" />
 {{- end }}
+{{- with partialCached "opds-catalog.html" . (partial "language.html" site.Language).name }}
+<link rel="catalog" type="application/opds+json" href="{{ .Permalink }}" title="{{ site.Title }} — {{ i18n "readerOpdsCatalog" | default "OPDS 2.0 catalog" }}" />
+{{- end }}
 
 {{- with partial "babbler-config.html" . -}}
   {{- if and (reflect.IsMap .) (index . "enabled") (index . "rss") -}}

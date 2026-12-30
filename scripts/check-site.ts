@@ -110,7 +110,8 @@ async function check({ folder, ...options }: CommandOptions): Promise<number> {
     console.log(
       `Checked ${result.pages} pages, ${result.articles} articles, ` +
         `${result.searchEntries} search entries, ${result.feedItems} feed items, ` +
-        `${result.rssFeeds} RSS feeds, ${result.atomFeeds} Atom feeds, ${result.opmlFeeds} OPML feeds`,
+        `${result.rssFeeds} RSS feeds, ${result.atomFeeds} Atom feeds, ${result.opmlFeeds} OPML feeds, ` +
+        `${result.opdsFeeds} OPDS catalogs`,
     );
     for (const error of result.errors) console.error(error);
     return result.errors.length ? 1 : 0;
