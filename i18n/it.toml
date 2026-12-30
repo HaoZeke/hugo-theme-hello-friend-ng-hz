@@ -2332,6 +2332,24 @@ other = "Anteprima tabella"
 [readerCrossrefEquation]
 other = "Anteprima equazione"
 
+[readerCrossrefTheorem]
+other = "Anteprima teorema"
+
+[articleJumpBackRegion]
+other = "Torna alla posizione di lettura precedente"
+
+[articleJumpBackButton]
+other = "Torna a {label}"
+
+[articleJumpBackFallback]
+other = "posizione precedente"
+
+[articleJumpBackDismiss]
+other = "Chiudi pulsante di ritorno"
+
+[articleJumpBackReturned]
+other = "Tornato alla posizione precedente."
+
 [readerCrossrefJump]
 other = "Vai alla destinazione"
 

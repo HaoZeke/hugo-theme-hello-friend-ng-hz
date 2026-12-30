@@ -2332,6 +2332,24 @@ other = "Tabellenvorschau"
 [readerCrossrefEquation]
 other = "Gleichungsvorschau"
 
+[readerCrossrefTheorem]
+other = "Satzvorschau"
+
+[articleJumpBackRegion]
+other = "Zur vorherigen Leseposition zurückkehren"
+
+[articleJumpBackButton]
+other = "Zurück zu {label}"
+
+[articleJumpBackFallback]
+other = "vorherige Position"
+
+[articleJumpBackDismiss]
+other = "Zurück-Schaltfläche ausblenden"
+
+[articleJumpBackReturned]
+other = "Zur vorherigen Position zurückgekehrt."
+
 [readerCrossrefJump]
 other = "Zum Ziel springen"
 
