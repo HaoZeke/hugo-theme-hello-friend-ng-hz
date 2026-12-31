@@ -1,5 +1,6 @@
 // The copy of an article in Markdown, for people and programs that want its text without the page around it.
 
+import { createHash } from "node:crypto";
 import {
   type Element,
   attribute,
@@ -57,6 +58,8 @@ export function copyOf(html: string, parser: Parser): Copy | undefined {
   return { date, text: `${text}\n` };
 }
 
+export const AGENTSKILLS_SCHEMA = "https://schemas.agentskills.io/discovery/0.2.0/schema.json";
+
 /**
  * The text of all articles, the newest one first. It starts with what the index of the site has
  * above its first list of links.
@@ -65,6 +68,67 @@ export function fullText(index: string, copies: Copy[]): string {
   const [introduction = ""] = index.split(/^## /m);
   const articles = [...copies].sort((a, b) => b.date.localeCompare(a.date)).map(({ text }) => text);
   return [introduction, ...articles].map((text) => `${text.trim()}\n`).join("\n");
+}
+
+/**
+ * Resolves the site base URL from the home link in the index or from the canonical URL of the
+ * first article copy, falling back to "/".
+ */
+export function siteBaseUrl(index: string, copies: Copy[]): string {
+  const homeMatch = index.match(/^- \[Home\]\((https?:\/\/[^)\s]+)\)/m);
+  if (homeMatch?.[1]) return homeMatch[1].endsWith("/") ? homeMatch[1] : `${homeMatch[1]}/`;
+  for (const copy of copies) {
+    const urlMatch = copy.text.match(/^url: "(https?:\/\/[^"]+)"/m);
+    if (urlMatch?.[1]) return `${new URL(urlMatch[1]).origin}/`;
+  }
+  return "/";
+}
+
+/**
+ * Builds the /.well-known/agent-skills/index.json document referencing the site index and full
+ * Markdown archive with exact SHA-256 content digests.
+ */
+export function agentSkillsIndex(
+  indexText: string,
+  fullArchiveText: string,
+  baseUrl: string,
+  indexFile = "llms.txt",
+  fullArchiveFile = "llms-full.txt",
+): string {
+  const title = indexText.match(/^#\s+(.+)$/m)?.[1]?.trim() || "Site";
+  const summary = indexText.match(/^>\s+(.+)$/m)?.[1]?.trim() || "";
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "site";
+  const normalizedBase = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
+  const resolveUrl = (file: string): string =>
+    normalizedBase.startsWith("http://") || normalizedBase.startsWith("https://")
+      ? new URL(file, normalizedBase).href
+      : `/${file}`;
+  const digestOf = (content: string): string =>
+    `sha256:${createHash("sha256").update(content, "utf8").digest("hex")}`;
+
+  return `${JSON.stringify(
+    {
+      $schema: AGENTSKILLS_SCHEMA,
+      skills: [
+        {
+          name: `${slug}-guide`,
+          type: "guide",
+          description: summary ? `${title} site index: ${summary}` : `Structured Markdown navigation index for ${title}.`,
+          url: resolveUrl(indexFile),
+          digest: digestOf(indexText),
+        },
+        {
+          name: `${slug}-full-archive`,
+          type: "guide",
+          description: `Complete Markdown text archive of articles published on ${title}.`,
+          url: resolveUrl(fullArchiveFile),
+          digest: digestOf(fullArchiveText),
+        },
+      ],
+    },
+    null,
+    2,
+  )}\n`;
 }
 
 /** Facts in YAML, without those that an article does not have. YAML can have its texts and lists as in JSON. */
