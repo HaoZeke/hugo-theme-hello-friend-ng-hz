@@ -259,6 +259,30 @@
 <script defer src="{{ $shortcuts.RelPermalink }}" integrity="{{ $shortcuts.Data.Integrity }}"></script>
 {{- end }}
 
+{{- $webmcpHasIndex := and (site.Home.OutputFormats.Get "JSON") true -}}
+{{- $webmcpHasMarkdown := partial "integration-enabled.html" site.Params.markdownCopy -}}
+{{- $webmcpHasAgentSearch := partial "integration-enabled.html" site.Params.agentSearch -}}
+{{- $webmcpEnabled := or $webmcpHasIndex $webmcpHasMarkdown $webmcpHasAgentSearch -}}
+{{- if isset site.Params "webmcp" -}}
+  {{- $webmcpEnabled = partial "integration-enabled.html" (index site.Params "webmcp") -}}
+{{- end -}}
+{{- if $webmcpEnabled }}
+{{- $webmcpJS := resources.Get "js/webmcp.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $webmcpIndex := cond $webmcpHasIndex (partial "search-index.html" .) dict }}
+{{- $webmcpSiteIndex := site.Home.OutputFormats.Get "LLMsTxt" }}
+{{- $webmcpAgentSearch := "" }}
+{{- if $webmcpHasAgentSearch }}
+  {{- $agentCfg := cond (reflect.IsMap site.Params.agentSearch) site.Params.agentSearch dict -}}
+  {{- $agentRaw := strings.TrimSpace (printf "%v" (index $agentCfg "endpoint" | default "/.well-known/search?q={query}")) -}}
+  {{- if not (hasPrefix $agentRaw "http") -}}
+    {{- $webmcpAgentSearch = strings.TrimPrefix "/" $agentRaw | relURL -}}
+  {{- else -}}
+    {{- $webmcpAgentSearch = $agentRaw -}}
+  {{- end -}}
+{{- end }}
+<script defer src="{{ $webmcpJS.RelPermalink }}" integrity="{{ $webmcpJS.Data.Integrity }}" data-webmcp data-site-title="{{ site.Title }}"{{- with $webmcpIndex.json }} data-index="{{ . }}"{{ end }}{{- with $webmcpIndex.reader }} data-index-reader="{{ . }}" data-index-pages="{{ $webmcpIndex.pages }}" data-index-text="{{ $webmcpIndex.text }}"{{ end }}{{- with $webmcpSiteIndex }} data-markdown-index="{{ .RelPermalink }}"{{ end }}{{- with $webmcpAgentSearch }} data-agent-search="{{ . }}"{{ end }}></script>
+{{- end }}
+
 {{- with partial "babbler-config.html" . -}}
   {{- if and (reflect.IsMap .) (index . "enabled") (index . "counts") -}}
     {{- $bRawHost := strings.TrimSpace (printf "%v" (index . "host" | default "")) -}}

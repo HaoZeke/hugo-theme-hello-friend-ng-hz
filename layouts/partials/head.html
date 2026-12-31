@@ -1,5 +1,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+{{- $defaultColorScheme := cond (eq (lower (strings.TrimSpace (printf "%v" (site.Params.defaultTheme | default "dark")))) "light") "light dark" "dark light" -}}
+<meta name="color-scheme" content="{{ $defaultColorScheme }}" />
 <meta name="author" content="{{ delimit (partial "article-authors.html" .) ", " }}">
 {{- $summary := or .Description .Summary -}}
 {{- if and (not $summary) (eq .Kind "term") (eq .Data.Plural "tags") -}}
@@ -498,6 +500,25 @@
 <meta name="fediverse:creator" content="{{ . }}" />
 {{- end }}
 {{- if and .IsPage (in $contentSections .Section) }}
+{{- range $author := partial "article-authors.html" . }}
+  {{- with partial "author-orcid.html" $author }}
+<link rel="author" href="{{ . }}" />
+  {{- end }}
+{{- end }}
+<link rel="type" href="https://schema.org/BlogPosting" />
+{{- $isResearchPost := false -}}
+{{- with .Params.categories -}}
+  {{- range cond (reflect.IsSlice .) . (slice .) -}}
+    {{- if eq (lower (strings.TrimSpace (printf "%v" .))) "research" -}}{{- $isResearchPost = true -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if or (ne $doi "") $isResearchPost (gt (len (findRE `(?s)<div\b[^>]*\bid="refs"[^>]*>.*doi\.org/10\.` (.Content | string) 1)) 0) }}
+<link rel="type" href="https://schema.org/ScholarlyArticle" />
+{{- end }}
+{{- with partial "markdown-copy.html" . }}
+  {{- $metadataCopy := . | replaceRE `/index\.md$` "/metadata.json" | replaceRE `\.md$` ".metadata.json" }}
+<link rel="describedby" type="application/ld+json" href="{{ $metadataCopy }}" />
+{{- end }}
 <meta name="prism.genre" content="blogentry">
 {{- partial "scholarly-meta.html" (dict "page" . "title" $metaTitle "metaDesc" $metaDesc "lang" $inLang "authorFullName" $authorFullName "authorByline" $authorByline) }}
 {{- end }}
@@ -657,6 +678,17 @@
     {{- end -}}
   {{- end -}}
 {{- end -}}
+
+{{- if partial "integration-enabled.html" site.Params.agentSearch }}
+  {{- $agentCfg := cond (reflect.IsMap site.Params.agentSearch) site.Params.agentSearch dict -}}
+  {{- $agentInstructions := strings.TrimSpace (printf "%v" (index $agentCfg "instructions" | default "Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.")) -}}
+  {{- $agentRawEndpoint := strings.TrimSpace (printf "%v" (index $agentCfg "endpoint" | default ".well-known/search?q={query}")) -}}
+  {{- $agentEndpoint := cond (or (hasPrefix $agentRawEndpoint "https://") (hasPrefix $agentRawEndpoint "http://")) $agentRawEndpoint (strings.TrimPrefix "/" $agentRawEndpoint | absURL) }}
+<meta name="agent:instructions" content="{{ $agentInstructions }}" />
+<meta name="agent:endpoint" content="{{ $agentEndpoint }}" />
+<meta name="agent:method" content="GET" />
+<meta name="agent:documentation" content="https://developers.cloudflare.com/ai-search/how-to/search-for-agents/" />
+{{- end }}
 
 {{- if templates.Exists "partials/extra-head.html" -}}
     {{ partial "extra-head.html" . }}

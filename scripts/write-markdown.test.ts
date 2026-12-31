@@ -114,22 +114,63 @@ test("each copy is beside its page, and each index has the articles below it bes
       s.digest,
     ]),
     [
-      ["the-site-guide", "guide", "https://site.example/llms.txt", sha("llms.txt")],
-      ["the-site-full-archive", "guide", "https://site.example/llms-full.txt", sha("llms-full.txt")],
+      [
+        "the-site-site-guide",
+        "skill-md",
+        "https://site.example/.well-known/agent-skills/the-site-site-guide/SKILL.md",
+        sha(".well-known/agent-skills/the-site-site-guide/SKILL.md"),
+      ],
+      [
+        "the-site-markdown-archive",
+        "skill-md",
+        "https://site.example/.well-known/agent-skills/the-site-markdown-archive/SKILL.md",
+        sha(".well-known/agent-skills/the-site-markdown-archive/SKILL.md"),
+      ],
     ],
   );
+  const guideSkill = readFileSync(join(site, ".well-known/agent-skills/the-site-site-guide/SKILL.md"), "utf8");
+  assert.match(guideSkill, /^---\nname: the-site-site-guide\ndescription: /);
+  assert.ok(guideSkill.includes("https://site.example/llms.txt"));
 });
 
 test("the discovery manifest resolves subpath home URLs from the root index", (t) => {
   const site = folderWith(t, {
     "llms.txt": "# Research Blog\n\n> Notes on physics.\n\n## Navigation\n\n- [Home](https://example.org/blog/)\n",
-    "posts/ice/index.html": pageOf("/blog/posts/ice/", "Ice", published("1935-12-01")),
+    "posts/ice/index.html": pageOf(
+      "/blog/posts/ice/",
+      "Ice",
+      published("1935-12-01"),
+      `<link rel="describedby" type="application/ld+json" href="https://example.org/blog/posts/ice/metadata.json">
+      <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Ice"}</script>`,
+    ),
   });
   assert.equal(runScript("write-markdown.ts", site).status, 0);
   const manifest = JSON.parse(readFileSync(join(site, ".well-known/agent-skills/index.json"), "utf8"));
-  assert.equal(manifest.skills[0].url, "https://example.org/blog/llms.txt");
-  assert.equal(manifest.skills[1].url, "https://example.org/blog/llms-full.txt");
-  assert.equal(manifest.skills[0].description, "Research Blog site index: Notes on physics.");
+  assert.equal(
+    manifest.skills[0].url,
+    "https://example.org/blog/.well-known/agent-skills/research-blog-site-guide/SKILL.md",
+  );
+  assert.equal(
+    manifest.skills[1].url,
+    "https://example.org/blog/.well-known/agent-skills/research-blog-markdown-archive/SKILL.md",
+  );
+  assert.equal(manifest.skills[0].description, "Research Blog site navigation guide: Notes on physics.");
+  const metadata = JSON.parse(readFileSync(join(site, "posts/ice/metadata.json"), "utf8"));
+  assert.equal(metadata.headline, "Ice");
+});
+
+test("the discovery manifest normalizes uglyURLs home index.html links", (t) => {
+  const site = folderWith(t, {
+    "llms.txt": "# Ugly Blog\n\n## Navigation\n\n- [Home](https://example.org/blog/index.html)\n",
+    "posts/ice.html": pageOf("/blog/posts/ice.html", "Ice", published("1935-12-01")),
+  });
+  assert.equal(runScript("write-markdown.ts", site).status, 0);
+  const manifest = JSON.parse(readFileSync(join(site, ".well-known/agent-skills/index.json"), "utf8"));
+  assert.equal(
+    manifest.skills[0].url,
+    "https://example.org/blog/.well-known/agent-skills/ugly-blog-site-guide/SKILL.md",
+  );
+  assert.ok(existsSync(join(site, ".well-known/agent-skills/ugly-blog-site-guide/SKILL.md")));
 });
 
 test("a site without an index has only the copies", (t) => {

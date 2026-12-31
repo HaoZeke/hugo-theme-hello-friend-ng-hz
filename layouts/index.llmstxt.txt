@@ -82,6 +82,15 @@
 - [Full text of all articles]({{ "llms-full.txt" | absLangURL }})
 - [Agent Skills discovery index]({{ ".well-known/agent-skills/index.json" | absURL }})
 {{- end }}
+{{- if partial "integration-enabled.html" site.Params.agentSearch }}
+  {{- $agentCfg := cond (reflect.IsMap site.Params.agentSearch) site.Params.agentSearch dict -}}
+  {{- $agentRawEndpoint := strings.TrimSpace (printf "%v" (index $agentCfg "endpoint" | default ".well-known/search?q={query}")) -}}
+  {{- $agentEndpoint := cond (or (hasPrefix $agentRawEndpoint "https://") (hasPrefix $agentRawEndpoint "http://")) $agentRawEndpoint (strings.TrimPrefix "/" $agentRawEndpoint | absURL) }}
+- [Search for Agents]({{ $agentEndpoint }})
+{{- end }}
+{{- if fileExists "static/.well-known/api-catalog" }}
+- [API Catalog (RFC 9727)]({{ ".well-known/api-catalog" | absURL }})
+{{- end }}
 {{- with site.Home.OutputFormats.Get "rss" }}
 - [RSS Feed]({{ .Permalink }})
 {{- end }}
