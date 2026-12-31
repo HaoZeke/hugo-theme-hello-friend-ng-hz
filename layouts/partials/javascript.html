@@ -8,30 +8,14 @@
 {{- $secureJS := resources.Get "js/bundle.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script src="{{ $secureJS.RelPermalink }}" integrity="{{ $secureJS.Data.Integrity }}" async></script>
 
-{{- if partial "snapper-active.html" . }}
-{{- $snapper := partial "snapper-config.html" . }}
-{{- $sembr := resources.Get "js/sembr.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script src="{{ $sembr.RelPermalink }}" integrity="{{ $sembr.Data.Integrity }}" defer data-sembr-default="{{ $snapper.default }}"{{ with $snapper.wasm }} data-snapper-wasm="{{ . }}"{{ end }}></script>
-{{- end }}
-
 {{- $hasFootnotes := and .IsPage (in .Content "footnote-ref") -}}
 {{- $fnMode := partial "footnotes-mode.html" . -}}
-{{- if and (eq $fnMode "popover") $hasFootnotes }}
-{{- $fnJS := resources.Get "js/footnotes.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script src="{{ $fnJS.RelPermalink }}" integrity="{{ $fnJS.Data.Integrity }}" defer></script>
-{{- else if and (eq $fnMode "littlefoot") $hasFootnotes }}
+{{- if and (eq $fnMode "littlefoot") $hasFootnotes }}
 <script src="https://cdn.jsdelivr.net/npm/littlefoot@4.1.2/dist/littlefoot.js" integrity="sha384-f+YQtY2v1+/+qF0HN7s+o9f9SYSsSVLu4CHeEK7as6JBmIeocw4f3qCTxp08XcvU" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
 {{- with resources.Get "js/littlefoot-init.ts" -}}
   {{- $lfInit := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script src="{{ $lfInit.RelPermalink }}" integrity="{{ $lfInit.Data.Integrity }}" defer></script>
 {{- end -}}
-{{- end }}
-
-{{- if partial "link-previews-active.html" . }}
-{{- $previews := resources.Get "js/link-previews.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-{{- /* "with partial" would write the empty string that it gets here, and a tag has no place for one. */ -}}
-{{- $otherSites := partial "link-previews-file.html" . }}
-<script defer src="{{ $previews.RelPermalink }}" integrity="{{ $previews.Data.Integrity }}"{{ with $otherSites }} data-other-sites="{{ . }}"{{ end }}></script>
 {{- end }}
 
 {{- with .Site.Params.MicrosoftClarity -}}
@@ -165,9 +149,8 @@
   {{- end -}}
 {{- end }}
 
-{{- partial "antics.html" . -}}
-
-{{- partial "offline.html" . -}}
+{{- $ac := partial "antics-config.html" . -}}
+{{- partial "antics.html" (dict "page" . "bundle" true) -}}
 
 {{- with .Site.Params.Clicky -}}
   {{- if partial "integration-enabled.html" . -}}
@@ -201,17 +184,120 @@
 <script defer src="https://cdn.jsdelivr.net/combine/npm/prismjs@1.29.0,npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" integrity="sha384-xc93350HsCKy2qb+vCQ9KX9YOpMvd0TFDN89lZn2Hc2ifnQyMhpTWrYt9Wr4VmEk" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 {{- end }}
 
-{{- if and .IsPage .Params.toc (in .TableOfContents "<li>") }}
-{{- $tocSpy := resources.Get "js/toc-scrollspy.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script defer src="{{ $tocSpy.RelPermalink }}" integrity="{{ $tocSpy.Data.Integrity }}"></script>
+{{- /* Bundle 1 (site-defer): site-wide deferred scripts deduplicated into one immutable cached bundle. */ -}}
+{{- $siteMods := slice -}}
+
+{{- if and $ac.enabled (not $ac.optOutGlobal) $ac.src $ac.outbound -}}
+  {{- $siteMods = $siteMods | append "./antics-outbound.ts" -}}
+{{- end -}}
+
+{{- $offlineWorker := partialCached "offline-worker.html" . -}}
+{{- $isOfflineList := eq .Layout "offline" -}}
+{{- $offlineListPage := "" -}}
+{{- $offlineMaxPages := 60 -}}
+{{- $offlineTitle := "" -}}
+{{- $offlineKeepsBooks := false -}}
+{{- if and $offlineWorker (not $isOfflineList) -}}
+  {{- $offlineSettings := cond (reflect.IsMap site.Params.offline) site.Params.offline dict -}}
+  {{- with partialCached "offline-page.html" . (partial "language.html" site.Language).name -}}
+    {{- $offlineListPage = .RelPermalink -}}
+  {{- end -}}
+  {{- $offlineMaxPages = index $offlineSettings "maxpages" | default 60 -}}
+  {{- $isOfflineWanted := partial "integration-enabled.html" (.Param "offline") -}}
+  {{- if and .IsPage (not .Layout) .Content $isOfflineWanted -}}
+    {{- $offlineTitle = partial "topic-title.html" . | markdownify | plainify | htmlUnescape | strings.TrimSpace -}}
+  {{- end -}}
+  {{- $offlineKeepsBooks = and (eq .Layout "reader") $isOfflineWanted -}}
+  {{- $siteMods = $siteMods | append "./offline.ts" -}}
+{{- end -}}
+
+{{- $useDocSearch := and .Site.Params.Search.Enable (eq .Site.Params.Search.Backend "docsearch") (reflect.IsMap .Site.Params.Algolia) -}}
+{{- if $useDocSearch -}}
+  {{- $siteMods = $siteMods | append "./quick-search.ts" -}}
+{{- end -}}
+{{- if .Site.Params.Search.Enable -}}
+  {{- $siteMods = $siteMods | append "./command-palette.ts" -}}
+{{- end -}}
+{{- if ne .Site.Params.keyboardShortcuts false -}}
+  {{- $siteMods = $siteMods | append "./keyboard-shortcuts.ts" -}}
+{{- end -}}
+
+{{- $webmcpHasIndex := and (site.Home.OutputFormats.Get "JSON") true -}}
+{{- $webmcpHasMarkdown := partial "integration-enabled.html" site.Params.markdownCopy -}}
+{{- $webmcpHasAgentSearch := partial "integration-enabled.html" site.Params.agentSearch -}}
+{{- $webmcpEnabled := or $webmcpHasIndex $webmcpHasMarkdown $webmcpHasAgentSearch -}}
+{{- if isset site.Params "webmcp" -}}
+  {{- $webmcpEnabled = partial "integration-enabled.html" (index site.Params "webmcp") -}}
+{{- end -}}
+{{- $webmcpIndex := dict -}}
+{{- $webmcpSiteIndex := false -}}
+{{- $webmcpAgentSearch := "" -}}
+{{- if $webmcpEnabled -}}
+  {{- $webmcpIndex = cond $webmcpHasIndex (partial "search-index.html" .) dict -}}
+  {{- $webmcpSiteIndex = site.Home.OutputFormats.Get "LLMsTxt" -}}
+  {{- if $webmcpHasAgentSearch -}}
+    {{- $agentCfg := cond (reflect.IsMap site.Params.agentSearch) site.Params.agentSearch dict -}}
+    {{- $agentRaw := strings.TrimSpace (printf "%v" (index $agentCfg "endpoint" | default "/.well-known/search?q={query}")) -}}
+    {{- if not (hasPrefix $agentRaw "http") -}}
+      {{- $webmcpAgentSearch = strings.TrimPrefix "/" $agentRaw | relURL -}}
+    {{- else -}}
+      {{- $webmcpAgentSearch = $agentRaw -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $siteMods = $siteMods | append "./webmcp.ts" -}}
+{{- end -}}
+
+{{- $babblerCfg := partial "babbler-config.html" . -}}
+{{- $babblerCountHost := "" -}}
+{{- $babblerCountSite := "" -}}
+{{- if and $babblerCfg (reflect.IsMap $babblerCfg) (index $babblerCfg "enabled") (index $babblerCfg "counts") -}}
+  {{- $bRawHost := strings.TrimSpace (printf "%v" (index $babblerCfg "host" | default "")) -}}
+  {{- $bSiteID := strings.TrimSpace (printf "%v" (or (index $babblerCfg "siteid") (index $babblerCfg "siteID") "")) -}}
+  {{- $bHost := "" -}}
+  {{- if and (hasPrefix $bRawHost "https://") (not (findRE $badURLChars $bRawHost 1)) -}}
+    {{- with try (urls.Parse $bRawHost) -}}
+      {{- if not .Err -}}
+        {{- with .Value -}}
+          {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (eq .RawQuery "") (eq .Fragment "") -}}
+            {{- $bHost = printf "https://%s%s" .Host (strings.TrimRight "/" .EscapedPath) -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and $bHost (findRE `^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$` $bSiteID) -}}
+    {{- $babblerCountHost = $bHost -}}
+    {{- $babblerCountSite = $bSiteID -}}
+    {{- $siteMods = $siteMods | append "./babbler-count.ts" -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if gt (len $siteMods) 0 -}}
+  {{- $siteLines := slice -}}
+  {{- range $siteMods -}}
+    {{- $siteLines = $siteLines | append (printf "import %q;" .) -}}
+  {{- end -}}
+  {{- $siteSrc := printf "%s\n" (delimit $siteLines "\n") -}}
+  {{- $siteKey := substr (md5 $siteSrc) 0 12 -}}
+  {{- $siteBundle := resources.FromString (printf "js/site-defer-%s.ts" $siteKey) $siteSrc | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $siteBundle.RelPermalink }}" integrity="{{ $siteBundle.Data.Integrity }}"{{- if and $offlineWorker (not $isOfflineList) }} data-worker="{{ $offlineWorker }}"{{ with $offlineListPage }} data-list-page="{{ . }}"{{ end }} data-max-pages="{{ $offlineMaxPages }}"{{ with $offlineTitle }} data-title="{{ . }}"{{ end }}{{ if $offlineKeepsBooks }} data-keeps-books{{ end }}{{- end }}{{- if $useDocSearch }} data-quick-search{{- end }}{{- if .Site.Params.Search.Enable }} data-command-palette{{- end }}{{- if $webmcpEnabled }} data-webmcp data-site-title="{{ site.Title }}"{{ with $webmcpIndex.json }} data-index="{{ . }}"{{ end }}{{ with $webmcpIndex.reader }} data-index-reader="{{ . }}" data-index-pages="{{ $webmcpIndex.pages }}" data-index-text="{{ $webmcpIndex.text }}"{{ end }}{{ with $webmcpSiteIndex }} data-markdown-index="{{ .RelPermalink }}"{{ end }}{{ with $webmcpAgentSearch }} data-agent-search="{{ . }}"{{ end }}{{- end }}{{- with $babblerCountHost }} data-babbler-host="{{ . }}" data-babbler-site="{{ $babblerCountSite }}"{{ end }}></script>
+{{- end -}}
+
+{{- if and $offlineWorker $isOfflineList -}}
+  {{- partial "offline.html" . -}}
+{{- end -}}
+
+{{- if and (eq .Kind "404") (site.Home.OutputFormats.Get "JSON") }}
+{{- $smart404 := resources.Get "js/smart-404.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $smart404.RelPermalink }}" integrity="{{ $smart404.Data.Integrity }}"></script>
 {{- end }}
 
-{{- if and .Site.Params.Codefold .IsPage (findRE `\bclass="[^"]*\bhighlight\b` .Content 1) }}
-{{- $codefold := resources.Get "js/codefold.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script defer src="{{ $codefold.RelPermalink }}" integrity="{{ $codefold.Data.Integrity }}"></script>
+{{- if .Scratch.Get "webmentionsNeedsPagination" }}
+{{- $webmentionJS := resources.Get "js/webmention-pagination.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $webmentionJS.RelPermalink }}" integrity="{{ $webmentionJS.Data.Integrity }}"></script>
 {{- end }}
 
-{{- /* Before the script with the Copy buttons, so that the one that runs the code comes first. */ -}}
+{{- /* Before article-defer (which carries copyClipboard.ts), so the Run button precedes Copy. */ -}}
 {{- if partial "run-code-active.html" . }}
 {{- $runCode := resources.Get "js/run-code.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 {{- $hasR := in .Content "data-run=\"r\"" }}
@@ -223,102 +309,57 @@
 <script defer src="{{ $runCode.RelPermalink }}" integrity="{{ $runCode.Data.Integrity }}"{{ if $hasR }} data-webr="{{ "webr/" | relURL }}"{{ if reflect.IsSlice $packages }} data-packages="{{ delimit $packages " " }}"{{ end }}{{ end }}{{ if $hasPy }} data-pyodide="{{ "pyodide/" | relURL }}"{{ if reflect.IsSlice $pyPackages }} data-py-packages="{{ delimit $pyPackages " " }}"{{ else if and (not $hasR) (reflect.IsSlice $packages) }} data-py-packages="{{ delimit $packages " " }}"{{ end }}{{ with $pyPlotFormat }} data-py-plot-format="{{ . }}"{{ end }}{{ end }}></script>
 {{- end }}
 
-{{- if or (and .IsPage (or (in (partial "content-sections.html" .) .Section) (partial "post-code-data.html" .) (in .Content "heading-anchor"))) (findRE "<pre" .Content 1) }}
-{{- $copyClipboard := resources.Get "js/copyClipboard.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script defer src="{{ $copyClipboard.RelPermalink }}" integrity="{{ $copyClipboard.Data.Integrity }}"></script>
-{{- end }}
+{{- /* Bundle 2 (article-defer): article-level deferred scripts deduplicated into one bundle after run-code. */ -}}
+{{- $articleMods := slice -}}
+
+{{- $snapperActive := partial "snapper-active.html" . -}}
+{{- $snapper := dict -}}
+{{- if $snapperActive -}}
+  {{- $snapper = partial "snapper-config.html" . -}}
+  {{- $articleMods = $articleMods | append "./sembr.ts" -}}
+{{- end -}}
+
+{{- $linkPreviewsActive := partial "link-previews-active.html" . -}}
+{{- $otherSites := "" -}}
+{{- if $linkPreviewsActive -}}
+  {{- $otherSites = partial "link-previews-file.html" . -}}
+  {{- $articleMods = $articleMods | append "./link-previews.ts" -}}
+{{- end -}}
+
+{{- $hasPopoverFootnotes := and (eq $fnMode "popover") $hasFootnotes -}}
+{{- if $hasPopoverFootnotes -}}
+  {{- $articleMods = $articleMods | append "./footnotes.ts" -}}
+{{- end -}}
+
+{{- $hasAnticsChapters := and $ac.enabled (not $ac.optOutGlobal) $ac.src (or $ac.chapterPaths $ac.seriesPost) -}}
+{{- if $hasAnticsChapters -}}
+  {{- $articleMods = $articleMods | append "./antics-chapters.ts" -}}
+{{- end -}}
+
+{{- if and .IsPage .Params.toc (in .TableOfContents "<li>") -}}
+  {{- $articleMods = $articleMods | append "./toc-scrollspy.ts" -}}
+{{- end -}}
+
+{{- if and .Site.Params.Codefold .IsPage (findRE `\bclass="[^"]*\bhighlight\b` .Content 1) -}}
+  {{- $articleMods = $articleMods | append "./codefold.ts" -}}
+{{- end -}}
+
+{{- if or (and .IsPage (or (in (partial "content-sections.html" .) .Section) (partial "post-code-data.html" .) (in .Content "heading-anchor"))) (findRE "<pre" .Content 1) -}}
+  {{- $articleMods = $articleMods | append "./copyClipboard.ts" -}}
+{{- end -}}
 
 {{- $ookDisabled := and (ne .Site.Params.Ookcite nil) (not (partial "integration-enabled.html" .Site.Params.Ookcite)) -}}
-{{- if and (not $ookDisabled) (or (ne (partial "ookcite-token.html" .) "") (.HasShortcode "ookcite-collection") (.HasShortcode "ookcite-work") (.HasShortcode "ookcite-bib") (.HasShortcode "ookcite-reading-list") (in .Content "ook-copy") (in .Content "ook-tools")) }}
-{{- $ookciteJS := resources.Get "js/ookcite-embed.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script defer src="{{ $ookciteJS.RelPermalink }}" integrity="{{ $ookciteJS.Data.Integrity }}"></script>
-{{- end }}
-
-{{- if .Scratch.Get "webmentionsNeedsPagination" }}
-{{- $webmentionJS := resources.Get "js/webmention-pagination.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script defer src="{{ $webmentionJS.RelPermalink }}" integrity="{{ $webmentionJS.Data.Integrity }}"></script>
-{{- end }}
-
-{{- $useDocSearch := and .Site.Params.Search.Enable (eq .Site.Params.Search.Backend "docsearch") (reflect.IsMap .Site.Params.Algolia) -}}
-{{- if $useDocSearch }}
-{{- $search := resources.Get "js/quick-search.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script defer src="{{ $search.RelPermalink }}" integrity="{{ $search.Data.Integrity }}"></script>
-{{- end }}
-{{- if .Site.Params.Search.Enable }}
-{{- $palette := resources.Get "js/command-palette.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script defer src="{{ $palette.RelPermalink }}" integrity="{{ $palette.Data.Integrity }}"></script>
-{{- end }}
-
-{{- if and (eq .Kind "404") (site.Home.OutputFormats.Get "JSON") }}
-{{- $smart404 := resources.Get "js/smart-404.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script defer src="{{ $smart404.RelPermalink }}" integrity="{{ $smart404.Data.Integrity }}"></script>
-{{- end }}
-
-{{- if ne .Site.Params.keyboardShortcuts false }}
-{{- $shortcuts := resources.Get "js/keyboard-shortcuts.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script defer src="{{ $shortcuts.RelPermalink }}" integrity="{{ $shortcuts.Data.Integrity }}"></script>
-{{- end }}
-
-{{- $webmcpHasIndex := and (site.Home.OutputFormats.Get "JSON") true -}}
-{{- $webmcpHasMarkdown := partial "integration-enabled.html" site.Params.markdownCopy -}}
-{{- $webmcpHasAgentSearch := partial "integration-enabled.html" site.Params.agentSearch -}}
-{{- $webmcpEnabled := or $webmcpHasIndex $webmcpHasMarkdown $webmcpHasAgentSearch -}}
-{{- if isset site.Params "webmcp" -}}
-  {{- $webmcpEnabled = partial "integration-enabled.html" (index site.Params "webmcp") -}}
+{{- if and (not $ookDisabled) (or (ne (partial "ookcite-token.html" .) "") (.HasShortcode "ookcite-collection") (.HasShortcode "ookcite-work") (.HasShortcode "ookcite-bib") (.HasShortcode "ookcite-reading-list") (in .Content "ook-copy") (in .Content "ook-tools")) -}}
+  {{- $articleMods = $articleMods | append "./ookcite-embed.ts" -}}
 {{- end -}}
-{{- if $webmcpEnabled }}
-{{- $webmcpJS := resources.Get "js/webmcp.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-{{- $webmcpIndex := cond $webmcpHasIndex (partial "search-index.html" .) dict }}
-{{- $webmcpSiteIndex := site.Home.OutputFormats.Get "LLMsTxt" }}
-{{- $webmcpAgentSearch := "" }}
-{{- if $webmcpHasAgentSearch }}
-  {{- $agentCfg := cond (reflect.IsMap site.Params.agentSearch) site.Params.agentSearch dict -}}
-  {{- $agentRaw := strings.TrimSpace (printf "%v" (index $agentCfg "endpoint" | default "/.well-known/search?q={query}")) -}}
-  {{- if not (hasPrefix $agentRaw "http") -}}
-    {{- $webmcpAgentSearch = strings.TrimPrefix "/" $agentRaw | relURL -}}
-  {{- else -}}
-    {{- $webmcpAgentSearch = $agentRaw -}}
-  {{- end -}}
-{{- end }}
-<script defer src="{{ $webmcpJS.RelPermalink }}" integrity="{{ $webmcpJS.Data.Integrity }}" data-webmcp data-site-title="{{ site.Title }}"{{- with $webmcpIndex.json }} data-index="{{ . }}"{{ end }}{{- with $webmcpIndex.reader }} data-index-reader="{{ . }}" data-index-pages="{{ $webmcpIndex.pages }}" data-index-text="{{ $webmcpIndex.text }}"{{ end }}{{- with $webmcpSiteIndex }} data-markdown-index="{{ .RelPermalink }}"{{ end }}{{- with $webmcpAgentSearch }} data-agent-search="{{ . }}"{{ end }}></script>
-{{- end }}
 
-{{- with partial "babbler-config.html" . -}}
-  {{- if and (reflect.IsMap .) (index . "enabled") (index . "counts") -}}
-    {{- $bRawHost := strings.TrimSpace (printf "%v" (index . "host" | default "")) -}}
-    {{- $bSiteID := strings.TrimSpace (printf "%v" (or (index . "siteid") (index . "siteID") "")) -}}
-    {{- $bHost := "" -}}
-    {{- if and (hasPrefix $bRawHost "https://") (not (findRE $badURLChars $bRawHost 1)) -}}
-      {{- with try (urls.Parse $bRawHost) -}}
-        {{- if not .Err -}}
-          {{- with .Value -}}
-            {{- if and (eq .Scheme "https") (ne .Hostname "") (not .User) (eq .RawQuery "") (eq .Fragment "") -}}
-              {{- $bHost = printf "https://%s%s" .Host (strings.TrimRight "/" .EscapedPath) -}}
-            {{- end -}}
-          {{- end -}}
-        {{- end -}}
-      {{- end -}}
-    {{- end -}}
-    {{- if and $bHost (findRE `^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$` $bSiteID) -}}
-      {{- with resources.Get "js/babbler-count.ts" -}}
-        {{- $babblerCount := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script defer src="{{ $babblerCount.RelPermalink }}" integrity="{{ $babblerCount.Data.Integrity }}" data-babbler-host="{{ $bHost }}" data-babbler-site="{{ $bSiteID }}"></script>
-      {{- end -}}
-    {{- end -}}
-  {{- end -}}
-  {{- if and (reflect.IsMap .) (index . "enabled") (index . "selectionquotes") $.IsPage -}}
-    {{- with resources.Get "js/babbler-anchors.ts" -}}
-      {{- $babblerAnchors := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script defer src="{{ $babblerAnchors.RelPermalink }}" integrity="{{ $babblerAnchors.Data.Integrity }}"></script>
-    {{- end -}}
-  {{- end -}}
+{{- $hasBabblerAnchors := and $babblerCfg (reflect.IsMap $babblerCfg) (index $babblerCfg "enabled") (index $babblerCfg "selectionquotes") .IsPage -}}
+{{- if $hasBabblerAnchors -}}
+  {{- $articleMods = $articleMods | append "./babbler-anchors.ts" -}}
 {{- end -}}
 
 {{- if or (.HasShortcode "code-tabs") (in .Content "data-code-tabs") -}}
-  {{- with resources.Get "js/code-tabs.ts" -}}
-    {{- $codeTabsJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script defer src="{{ $codeTabsJS.RelPermalink }}" integrity="{{ $codeTabsJS.Data.Integrity }}"></script>
-  {{- end -}}
+  {{- $articleMods = $articleMods | append "./code-tabs.ts" -}}
 {{- end -}}
 
 {{- $lightboxEnabled := true -}}
@@ -328,18 +369,33 @@
 {{- if isset .Params "lightbox" -}}
   {{- $lightboxEnabled = partial "integration-enabled.html" (index .Params "lightbox") -}}
 {{- end -}}
-{{- if and $lightboxEnabled .IsPage (or (in .Content "<img") (in .Content "<figure") (in .Content "<picture")) -}}
-  {{- with resources.Get "js/lightbox.ts" -}}
-    {{- $lightboxJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script defer src="{{ $lightboxJS.RelPermalink }}" integrity="{{ $lightboxJS.Data.Integrity }}"></script>
-  {{- end -}}
+{{- $hasLightbox := and $lightboxEnabled .IsPage (or (in .Content "<img") (in .Content "<figure") (in .Content "<picture")) -}}
+{{- if $hasLightbox -}}
+  {{- $articleMods = $articleMods | append "./lightbox.ts" -}}
 {{- end -}}
 
 {{- if and .IsPage (or (.HasShortcode "sidenote") (in .Content "class=\"sidenote")) -}}
-  {{- with resources.Get "js/sidenotes.ts" -}}
-    {{- $sidenoteJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script defer src="{{ $sidenoteJS.RelPermalink }}" integrity="{{ $sidenoteJS.Data.Integrity }}"></script>
+  {{- $articleMods = $articleMods | append "./sidenotes.ts" -}}
+{{- end -}}
+
+{{- $hasBibliography := and (.Scratch.Get "hasBibliographyDrawer") true -}}
+{{- if $hasBibliography -}}
+  {{- $articleMods = $articleMods | append "./bibliography.ts" -}}
+{{- end -}}
+
+{{- if partial "article-reading-active.html" . -}}
+  {{- $articleMods = $articleMods | append "./article-reading.ts" -}}
+{{- end -}}
+
+{{- if gt (len $articleMods) 0 -}}
+  {{- $articleLines := slice -}}
+  {{- range $articleMods -}}
+    {{- $articleLines = $articleLines | append (printf "import %q;" .) -}}
   {{- end -}}
+  {{- $articleSrc := printf "%s\n" (delimit $articleLines "\n") -}}
+  {{- $articleKey := substr (md5 $articleSrc) 0 12 -}}
+  {{- $articleBundle := resources.FromString (printf "js/article-defer-%s.ts" $articleKey) $articleSrc | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $articleBundle.RelPermalink }}" integrity="{{ $articleBundle.Data.Integrity }}"{{- if $snapperActive }} data-sembr-default="{{ $snapper.default }}"{{ with $snapper.wasm }} data-snapper-wasm="{{ . }}"{{ end }}{{- end }}{{- if $linkPreviewsActive }} data-link-previews{{ with $otherSites }} data-other-sites="{{ . }}"{{ end }}{{- end }}{{- if $hasPopoverFootnotes }} data-footnotes{{- end }}{{- if $hasAnticsChapters }}{{ with $ac.chapterPaths }} data-chapter-paths="{{ delimit . " " }}"{{ end }}{{ with $ac.seriesPost }} data-series-post="{{ . }}"{{ end }}{{- end }}{{- if $hasBabblerAnchors }} data-babbler-anchors{{- end }}{{- if $hasLightbox }} data-lightbox{{- end }}{{- if $hasBibliography }} data-bibliography{{- end }}></script>
 {{- end -}}
 
 {{- if .Scratch.Get "hasArchiveFilter" -}}
@@ -353,20 +409,6 @@
   {{- with resources.Get "js/packages-catalog.ts" -}}
     {{- $packagesJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $packagesJS.RelPermalink }}" integrity="{{ $packagesJS.Data.Integrity }}"></script>
-  {{- end -}}
-{{- end -}}
-
-{{- if .Scratch.Get "hasBibliographyDrawer" -}}
-  {{- with resources.Get "js/bibliography.ts" -}}
-    {{- $bibliographyJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script defer src="{{ $bibliographyJS.RelPermalink }}" integrity="{{ $bibliographyJS.Data.Integrity }}"></script>
-  {{- end -}}
-{{- end -}}
-
-{{- if partial "article-reading-active.html" . -}}
-  {{- with resources.Get "js/article-reading.ts" -}}
-    {{- $articleReadingJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script defer src="{{ $articleReadingJS.RelPermalink }}" integrity="{{ $articleReadingJS.Data.Integrity }}"></script>
   {{- end -}}
 {{- end -}}
 

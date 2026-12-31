@@ -1,0 +1,156 @@
+{{- /* Resolve and validate [params.antics] configuration for antics.html and javascript.html. */ -}}
+{{- $cfg := site.Params.Antics -}}
+{{- $enabled := partial "integration-enabled.html" $cfg -}}
+{{- $defaultHost := "https://antics-api.turtletech.us" -}}
+{{- $host := $defaultHost -}}
+{{- $script := "/antics.js?v=2026-04-19-attention" -}}
+{{- $errors := false -}}
+{{- $outbound := false -}}
+{{- $optOutGlobal := false -}}
+{{- $token := "" -}}
+{{- $api := "" -}}
+{{- $hash := "" -}}
+{{- $integrity := "" -}}
+{{- $src := "" -}}
+{{- $validHost := "" -}}
+{{- $isCrossOrigin := false -}}
+{{- $chapterPaths := slice -}}
+{{- $seriesPost := "" -}}
+{{- if $enabled -}}
+  {{- $sriPattern := `^(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==)(?:\s+(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==))*$` -}}
+  {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
+  {{- $falsy := slice "false" "0" "no" "off" "" -}}
+  {{- $tokenPattern := `^[A-Za-z0-9_-]{1,128}$` -}}
+  {{- $hashPattern := `^[0-9a-fA-F]{8,64}$` -}}
+  {{- if reflect.IsMap $cfg -}}
+    {{- with index $cfg "host" }}{{ $host = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- with index $cfg "script" }}{{ $script = strings.TrimSpace (printf "%v" .) }}{{ end -}}
+    {{- if isset $cfg "errors" -}}
+      {{- $v := index $cfg "errors" -}}
+      {{- $errors = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+    {{- end -}}
+    {{- if isset $cfg "trackerrors" -}}
+      {{- $v := index $cfg "trackerrors" -}}
+      {{- $errors = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+    {{- end -}}
+    {{- if isset $cfg "outboundlinks" -}}
+      {{- $v := index $cfg "outboundlinks" -}}
+      {{- $outbound = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+    {{- end -}}
+    {{- if isset $cfg "optoutglobal" -}}
+      {{- $v := index $cfg "optoutglobal" -}}
+      {{- $optOutGlobal = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+    {{- end -}}
+    {{- with index $cfg "token" -}}
+      {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+      {{- if findRE $tokenPattern $cand -}}
+        {{- $token = $cand -}}
+      {{- else if $cand -}}
+        {{- warnf "Invalid params.antics.token ignored: %q" $cand -}}
+      {{- end -}}
+    {{- end -}}
+    {{- with index $cfg "api" -}}
+      {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+      {{- if and (hasPrefix $cand "https://") (not (findRE $badURLChars $cand 1)) -}}
+        {{- with try (urls.Parse $cand) -}}
+          {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) (eq .Value.RawQuery "") (eq .Value.Fragment "") -}}
+            {{- $api = printf "https://%s%s" .Value.Host (strings.TrimRight "/" .Value.EscapedPath) -}}
+          {{- else -}}
+            {{- warnf "Invalid params.antics.api ignored: %q" $cand -}}
+          {{- end -}}
+        {{- end -}}
+      {{- else if $cand -}}
+        {{- warnf "Invalid params.antics.api (must be https://) ignored: %q" $cand -}}
+      {{- end -}}
+    {{- end -}}
+    {{- with index $cfg "hash" -}}
+      {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+      {{- if findRE $hashPattern $cand -}}
+        {{- $hash = lower $cand -}}
+      {{- else if $cand -}}
+        {{- warnf "Invalid params.antics.hash ignored: %q" $cand -}}
+      {{- end -}}
+    {{- end -}}
+    {{- with index $cfg "integrity" -}}
+      {{- $cand := strings.TrimSpace (printf "%v" .) -}}
+      {{- if findRE $sriPattern $cand -}}
+        {{- $integrity = $cand -}}
+      {{- else if $cand -}}
+        {{- errorf "Invalid params.antics.integrity SRI hash: %q" $cand -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $scriptPath := cond (ne $hash "") (printf "antics/h/%s" $hash) $script -}}
+  {{- $scriptClean := "" -}}
+  {{- if and $scriptPath (not (hasPrefix $scriptPath "//")) (not (findRE $badURLChars $scriptPath 1)) (not (in $scriptPath ":")) (not (in $scriptPath `\`)) (not (in $scriptPath "..")) -}}
+    {{- $candScript := strings.TrimPrefix "/" $scriptPath -}}
+    {{- if and $candScript (not (hasPrefix $candScript "/")) -}}
+      {{- with try (urls.Parse $candScript) -}}
+        {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) -}}
+          {{- $scriptClean = $candScript -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and $scriptPath (not $scriptClean) -}}
+    {{- warnf "Invalid params.antics.script ignored: %q" $scriptPath -}}
+  {{- end -}}
+  {{- if $scriptClean -}}
+    {{- if and (hasPrefix $host "https://") (not (findRE $badURLChars $host 1)) -}}
+      {{- with try (urls.Parse $host) -}}
+        {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) (eq .Value.RawQuery "") (eq .Value.Fragment "") -}}
+          {{- $validHost = printf "https://%s%s" .Value.Host (strings.TrimRight "/" .Value.EscapedPath) -}}
+          {{- $src = printf "%s/%s" $validHost $scriptClean -}}
+          {{- $isCrossOrigin = true -}}
+        {{- end -}}
+      {{- end -}}
+    {{- else if eq $host "/" -}}
+      {{- $src = $scriptClean | relURL -}}
+    {{- else if and (hasPrefix $host "/") (not (hasPrefix $host "//")) (not (findRE $badURLChars $host 1)) (not (in $host ":")) (not (in $host `\`)) (not (in $host "..")) -}}
+      {{- $trimmedHost := strings.TrimPrefix "/" $host -}}
+      {{- with try (urls.Parse $trimmedHost) -}}
+        {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) (eq .Value.RawQuery "") (eq .Value.Fragment "") -}}
+          {{- $prefix := strings.TrimRight "/" $trimmedHost -}}
+          {{- if $prefix -}}
+            {{- $src = printf "%s/%s" $prefix $scriptClean | relURL -}}
+          {{- else -}}
+            {{- $src = $scriptClean | relURL -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and $host (not $src) -}}
+      {{- warnf "Invalid params.antics.host ignored: %q" $host -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and (not $optOutGlobal) $src (reflect.IsMap $cfg) (eq (index $cfg "readerchapters") true) -}}
+    {{- if eq .Layout "reader" -}}
+      {{- range site.Taxonomies.series -}}
+        {{- range .Pages -}}
+          {{- $chapterPaths = $chapterPaths | append .RelPermalink -}}
+        {{- end -}}
+      {{- end -}}
+    {{- else if .IsPage -}}
+      {{- range .GetTerms "series" -}}
+        {{- if partial "reader-href.html" (dict "term" . "page" $) -}}
+          {{- $seriesPost = $.RelPermalink -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return (dict
+  "enabled" $enabled
+  "optOutGlobal" $optOutGlobal
+  "src" $src
+  "validHost" $validHost
+  "defaultHost" $defaultHost
+  "isCrossOrigin" $isCrossOrigin
+  "errors" $errors
+  "token" $token
+  "api" $api
+  "integrity" $integrity
+  "outbound" $outbound
+  "chapterPaths" ($chapterPaths | uniq)
+  "seriesPost" $seriesPost
+) -}}

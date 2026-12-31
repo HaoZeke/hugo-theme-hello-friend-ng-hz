@@ -1,164 +1,36 @@
 {{- /* Cookieless privacy-friendly analytics via Antics ([params.antics]). */ -}}
-{{- $cfg := site.Params.Antics -}}
-{{- if partial "integration-enabled.html" $cfg -}}
-  {{- $defaultHost := "https://antics-api.turtletech.us" -}}
-  {{- $host := $defaultHost -}}
-  {{- $script := "/antics.js?v=2026-04-19-attention" -}}
-  {{- $errors := false -}}
-  {{- $outbound := false -}}
-  {{- $optOutGlobal := false -}}
-  {{- $token := "" -}}
-  {{- $api := "" -}}
-  {{- $hash := "" -}}
-  {{- $integrity := "" -}}
-  {{- $sriPattern := `^(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==)(?:\s+(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==))*$` -}}
-  {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
-  {{- $falsy := slice "false" "0" "no" "off" "" -}}
-  {{- $tokenPattern := `^[A-Za-z0-9_-]{1,128}$` -}}
-  {{- $hashPattern := `^[0-9a-fA-F]{8,64}$` -}}
-  {{- if reflect.IsMap $cfg -}}
-    {{- with index $cfg "host" }}{{ $host = strings.TrimSpace (printf "%v" .) }}{{ end -}}
-    {{- with index $cfg "script" }}{{ $script = strings.TrimSpace (printf "%v" .) }}{{ end -}}
-    {{- if isset $cfg "errors" -}}
-      {{- $v := index $cfg "errors" -}}
-      {{- $errors = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
-    {{- end -}}
-    {{- if isset $cfg "trackerrors" -}}
-      {{- $v := index $cfg "trackerrors" -}}
-      {{- $errors = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
-    {{- end -}}
-    {{- if isset $cfg "outboundlinks" -}}
-      {{- $v := index $cfg "outboundlinks" -}}
-      {{- $outbound = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
-    {{- end -}}
-    {{- if isset $cfg "optoutglobal" -}}
-      {{- $v := index $cfg "optoutglobal" -}}
-      {{- $optOutGlobal = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
-    {{- end -}}
-    {{- with index $cfg "token" -}}
-      {{- $cand := strings.TrimSpace (printf "%v" .) -}}
-      {{- if findRE $tokenPattern $cand -}}
-        {{- $token = $cand -}}
-      {{- else if $cand -}}
-        {{- warnf "Invalid params.antics.token ignored: %q" $cand -}}
-      {{- end -}}
-    {{- end -}}
-    {{- with index $cfg "api" -}}
-      {{- $cand := strings.TrimSpace (printf "%v" .) -}}
-      {{- if and (hasPrefix $cand "https://") (not (findRE $badURLChars $cand 1)) -}}
-        {{- with try (urls.Parse $cand) -}}
-          {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) (eq .Value.RawQuery "") (eq .Value.Fragment "") -}}
-            {{- $api = printf "https://%s%s" .Value.Host (strings.TrimRight "/" .Value.EscapedPath) -}}
-          {{- else -}}
-            {{- warnf "Invalid params.antics.api ignored: %q" $cand -}}
-          {{- end -}}
-        {{- end -}}
-      {{- else if $cand -}}
-        {{- warnf "Invalid params.antics.api (must be https://) ignored: %q" $cand -}}
-      {{- end -}}
-    {{- end -}}
-    {{- with index $cfg "hash" -}}
-      {{- $cand := strings.TrimSpace (printf "%v" .) -}}
-      {{- if findRE $hashPattern $cand -}}
-        {{- $hash = lower $cand -}}
-      {{- else if $cand -}}
-        {{- warnf "Invalid params.antics.hash ignored: %q" $cand -}}
-      {{- end -}}
-    {{- end -}}
-    {{- with index $cfg "integrity" -}}
-      {{- $cand := strings.TrimSpace (printf "%v" .) -}}
-      {{- if findRE $sriPattern $cand -}}
-        {{- $integrity = $cand -}}
-      {{- else if $cand -}}
-        {{- errorf "Invalid params.antics.integrity SRI hash: %q" $cand -}}
-      {{- end -}}
-    {{- end -}}
-  {{- end -}}
-  {{- $scriptPath := cond (ne $hash "") (printf "antics/h/%s" $hash) $script -}}
-  {{- $scriptClean := "" -}}
-  {{- if and $scriptPath (not (hasPrefix $scriptPath "//")) (not (findRE $badURLChars $scriptPath 1)) (not (in $scriptPath ":")) (not (in $scriptPath `\`)) (not (in $scriptPath "..")) -}}
-    {{- $candScript := strings.TrimPrefix "/" $scriptPath -}}
-    {{- if and $candScript (not (hasPrefix $candScript "/")) -}}
-      {{- with try (urls.Parse $candScript) -}}
-        {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) -}}
-          {{- $scriptClean = $candScript -}}
-        {{- end -}}
-      {{- end -}}
-    {{- end -}}
-  {{- end -}}
-  {{- if and $scriptPath (not $scriptClean) -}}
-    {{- warnf "Invalid params.antics.script ignored: %q" $scriptPath -}}
-  {{- end -}}
-  {{- $src := "" -}}
-  {{- $validHost := "" -}}
-  {{- $isCrossOrigin := false -}}
-  {{- if $scriptClean -}}
-    {{- if and (hasPrefix $host "https://") (not (findRE $badURLChars $host 1)) -}}
-      {{- with try (urls.Parse $host) -}}
-        {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Hostname "") (not .Value.User) (eq .Value.RawQuery "") (eq .Value.Fragment "") -}}
-          {{- $validHost = printf "https://%s%s" .Value.Host (strings.TrimRight "/" .Value.EscapedPath) -}}
-          {{- $src = printf "%s/%s" $validHost $scriptClean -}}
-          {{- $isCrossOrigin = true -}}
-        {{- end -}}
-      {{- end -}}
-    {{- else if eq $host "/" -}}
-      {{- $src = $scriptClean | relURL -}}
-    {{- else if and (hasPrefix $host "/") (not (hasPrefix $host "//")) (not (findRE $badURLChars $host 1)) (not (in $host ":")) (not (in $host `\`)) (not (in $host "..")) -}}
-      {{- $trimmedHost := strings.TrimPrefix "/" $host -}}
-      {{- with try (urls.Parse $trimmedHost) -}}
-        {{- if and (not .Err) (not .Value.Scheme) (not .Value.Host) (not .Value.User) (eq .Value.RawQuery "") (eq .Value.Fragment "") -}}
-          {{- $prefix := strings.TrimRight "/" $trimmedHost -}}
-          {{- if $prefix -}}
-            {{- $src = printf "%s/%s" $prefix $scriptClean | relURL -}}
-          {{- else -}}
-            {{- $src = $scriptClean | relURL -}}
-          {{- end -}}
-        {{- end -}}
-      {{- end -}}
-    {{- end -}}
-    {{- if and $host (not $src) -}}
-      {{- warnf "Invalid params.antics.host ignored: %q" $host -}}
-    {{- end -}}
-  {{- end -}}
+{{- $page := . -}}
+{{- $bundle := false -}}
+{{- if reflect.IsMap . -}}
+  {{- $page = index . "page" -}}
+  {{- $bundle = index . "bundle" | default false -}}
+{{- end -}}
+{{- $ac := partial "antics-config.html" $page -}}
+{{- if $ac.enabled -}}
   {{- $jsOpts := dict "minify" true "target" "es2020" -}}
-  {{- if $optOutGlobal -}}
+  {{- if $ac.optOutGlobal -}}
     {{- with resources.Get "js/antics-optout.ts" -}}
       {{- $optOutJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $optOutJS.RelPermalink }}" integrity="{{ $optOutJS.Data.Integrity }}"></script>
     {{- end -}}
-  {{- else if $src -}}
-    {{- if and $isCrossOrigin (ne $validHost $defaultHost) (eq $integrity "") -}}
-      {{- warnf "Custom params.antics.host (%s) has no params.antics.integrity SRI hash set." $validHost -}}
+  {{- else if $ac.src -}}
+    {{- if and $ac.isCrossOrigin (ne $ac.validHost $ac.defaultHost) (eq $ac.integrity "") -}}
+      {{- warnf "Custom params.antics.host (%s) has no params.antics.integrity SRI hash set." $ac.validHost -}}
     {{- end }}
-<script defer{{ if $errors }} data-errors="true"{{ end }}{{ with $token }} data-token="{{ . }}"{{ end }}{{ with $api }} data-api="{{ . }}"{{ end }} src="{{ $src }}"{{ with $integrity }} integrity="{{ . }}"{{ end }}{{ if or $isCrossOrigin $integrity }} crossorigin="anonymous"{{ end }} referrerpolicy="strict-origin-when-cross-origin"></script>
-    {{- if and (reflect.IsMap $cfg) (eq (index $cfg "readerchapters") true) -}}
-      {{- $paths := slice -}}
-      {{- $post := "" -}}
-      {{- if eq .Layout "reader" -}}
-        {{- range site.Taxonomies.series -}}
-          {{- range .Pages -}}
-            {{- $paths = $paths | append .RelPermalink -}}
-          {{- end -}}
-        {{- end -}}
-      {{- else if .IsPage -}}
-        {{- range .GetTerms "series" -}}
-          {{- if partial "reader-href.html" (dict "term" . "page" $) -}}
-            {{- $post = $.RelPermalink -}}
-          {{- end -}}
-        {{- end -}}
-      {{- end -}}
-      {{- if or $paths $post -}}
+<script defer{{ if $ac.errors }} data-errors="true"{{ end }}{{ with $ac.token }} data-token="{{ . }}"{{ end }}{{ with $ac.api }} data-api="{{ . }}"{{ end }} src="{{ $ac.src }}"{{ with $ac.integrity }} integrity="{{ . }}"{{ end }}{{ if or $ac.isCrossOrigin $ac.integrity }} crossorigin="anonymous"{{ end }} referrerpolicy="strict-origin-when-cross-origin"></script>
+    {{- if not $bundle -}}
+      {{- if or $ac.chapterPaths $ac.seriesPost -}}
         {{- with resources.Get "js/antics-chapters.ts" -}}
           {{- $chapters := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script defer src="{{ $chapters.RelPermalink }}" integrity="{{ $chapters.Data.Integrity }}"{{ with $paths }} data-chapter-paths="{{ delimit (. | uniq) " " }}"{{ end }}{{ with $post }} data-series-post="{{ . }}"{{ end }}></script>
+<script defer src="{{ $chapters.RelPermalink }}" integrity="{{ $chapters.Data.Integrity }}"{{ with $ac.chapterPaths }} data-chapter-paths="{{ delimit . " " }}"{{ end }}{{ with $ac.seriesPost }} data-series-post="{{ . }}"{{ end }}></script>
+        {{- end -}}
+      {{- end -}}
+      {{- if $ac.outbound -}}
+        {{- with resources.Get "js/antics-outbound.ts" -}}
+          {{- $outboundJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $outboundJS.RelPermalink }}" integrity="{{ $outboundJS.Data.Integrity }}"></script>
         {{- end -}}
       {{- end -}}
     {{- end -}}
-    {{- if $outbound -}}
-      {{- with resources.Get "js/antics-outbound.ts" -}}
-        {{- $outboundJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
-<script defer src="{{ $outboundJS.RelPermalink }}" integrity="{{ $outboundJS.Data.Integrity }}"></script>
-      {{- end -}}
-    {{- end -}}
-  {{- end }}
+  {{- end -}}
 {{- end -}}

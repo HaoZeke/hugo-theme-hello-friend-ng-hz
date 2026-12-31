@@ -2,6 +2,8 @@
 // (Matplotlib SVG figures, _repr_svg_(), and _repr_html_() DataFrame/HTML tables).
 // Zero external dependencies; enforces strict allowlists, SVG ID namespacing, and WCAG table structure.
 
+import { parseMarkup } from "./trusted-types.ts";
+
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 const SVG_TAGS: ReadonlyMap<string, string> = new Map(
@@ -244,7 +246,7 @@ const VALID_SCOPES = new Set(["col", "row", "colgroup", "rowgroup"]);
 export function sanitizeSvg(rawSvg: string, idPrefix: string): SVGSVGElement | null {
   const trimmed = rawSvg.trim();
   if (!trimmed || !trimmed.includes("<svg")) return null;
-  const parsed = new DOMParser().parseFromString(trimmed, "image/svg+xml");
+  const parsed = parseMarkup(trimmed, "image/svg+xml");
   if (parsed.querySelector("parsererror")) return null;
   const sourceRoot = parsed.documentElement;
   if (!sourceRoot || sourceRoot.localName.toLowerCase() !== "svg") return null;
@@ -367,7 +369,7 @@ function parseSvgLength(value: string | null): number | undefined {
 export function sanitizeHtmlOutput(rawHtml: string): DocumentFragment | null {
   const trimmed = rawHtml.trim();
   if (!trimmed) return null;
-  const parsed = new DOMParser().parseFromString(trimmed, "text/html");
+  const parsed = parseMarkup(trimmed, "text/html");
   const fragment = document.createDocumentFragment();
 
   for (const child of [...parsed.body.childNodes]) {

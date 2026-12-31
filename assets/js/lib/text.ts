@@ -1,3 +1,5 @@
+import { parseMarkup } from "./trusted-types.ts";
+
 /** Turns every run of white space into one space. */
 export function collapse(text: string): string {
   return text.replace(/\s+/g, " ").trim();
@@ -7,7 +9,7 @@ export function collapse(text: string): string {
 export function plainText(markup: unknown): string {
   const text = markup == null ? "" : String(markup);
   if (!/[<&]/.test(text)) return collapse(text);
-  return collapse(new DOMParser().parseFromString(text, "text/html").body.textContent ?? "");
+  return collapse(parseMarkup(text, "text/html").body.textContent ?? "");
 }
 
 /** Only the letters and digits, without accents, to see whether two texts say the same. */

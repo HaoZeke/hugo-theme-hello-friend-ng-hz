@@ -2,6 +2,7 @@
 
 import { t } from "../i18n.ts";
 import { collapse } from "../text.ts";
+import { parseMarkup } from "../trusted-types.ts";
 import { localizedUrl } from "../urls.ts";
 import { type Bytes, filesInZip } from "../zip.ts";
 import { decoded, writeAddress } from "./address.ts";
@@ -235,7 +236,7 @@ function lastPart(path: string): string {
 }
 
 function parseXml(text: string): Document {
-  const document = new DOMParser().parseFromString(text, "application/xhtml+xml");
+  const document = parseMarkup(text, "application/xhtml+xml");
   if (document.querySelector("parsererror")) throw new Error(t("readerDamagedBook", "A part of the book is damaged."));
   return document;
 }

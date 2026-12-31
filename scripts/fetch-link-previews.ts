@@ -187,7 +187,7 @@ function linksIn({ publicDir, siteUrl, skip }: Options, { parse }: Parser): Map<
   const links = new Map<string, Place>();
   for (const path of filesIn(publicDir, ".html")) {
     const html = readFileSync(path, "utf8");
-    if (!html.includes("/link-previews.")) continue; // This page has no previews.
+    if (!html.includes("/link-previews.") && !html.includes("data-link-previews")) continue; // This page has no previews.
     const elements = elementsIn(parse(html));
     const place = { page: relative(publicDir, path), language: valuesOf(withTag(elements, "html"), "lang")[0] ?? "" };
     for (const link of withClass(elements, "post-content").flatMap(linksWithPreview)) {
