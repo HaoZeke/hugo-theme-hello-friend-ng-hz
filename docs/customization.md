@@ -335,6 +335,13 @@ Setting `[params.search] enable = true` also adds a `Search` link in the center 
 
 ---
 
+## Tag previews
+
+The title in `content/tags/_index.md` supplies the first part of `Tags / C++`.
+Set it in each language. To describe a particular tag in your own words, set
+`description` on its page, for example in `content/tags/cpp/_index.md`.
+The theme uses the page summary or the latest titles when that field is empty.
+
 ## Homepage Configuration
 
 `layouts/index.html` renders the centered landing layout controlled by these `[params]` keys:

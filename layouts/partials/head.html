@@ -1,7 +1,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="author" content="{{ delimit (partial "article-authors.html" .) ", " }}">
-{{- $summary := or .Description .Summary site.Params.description site.Params.summary -}}
+{{- $summary := or .Description .Summary -}}
+{{- if and (not $summary) (eq .Kind "term") (eq .Data.Plural "tags") -}}
+  {{- $titles := slice -}}
+  {{- range first 3 .Pages.ByDate.Reverse -}}
+    {{- $titles = $titles | append (printf "<p>%s</p>" (.LinkTitle | htmlEscape)) -}}
+  {{- end -}}
+  {{- $summary = delimit $titles "" -}}
+{{- end -}}
+{{- $summary = or $summary site.Params.description site.Params.summary -}}
 {{- $metaDesc := partial "plain-text.html" (dict "html" $summary "length" 155 "lead" true) -}}
 {{- with $metaDesc }}
 <meta name="description" content="{{ . }}" />
@@ -41,7 +49,7 @@
     {{- if .IsHome -}}
     {{ site.Title }}{{ with site.Params.Subtitle }} — {{ . }}{{ end }}
     {{- else -}}
-    {{ partial "topic-title.html" . | markdownify | plainify | htmlUnescape | strings.TrimSpace }} :: {{ site.Title }}{{ with site.Params.Subtitle }} — {{ . }}{{ end }}
+    {{ partial "preview-title.html" . }} :: {{ site.Title }}{{ with site.Params.Subtitle }} — {{ . }}{{ end }}
     {{- end -}}
 </title>
 {{ end }}
@@ -505,7 +513,8 @@
 {{- end }}
 <meta property="og:url" content="{{ .Permalink }}" />
 <meta property="og:site_name" content="{{ site.Title }}" />
-<meta property="og:title" content="{{ $metaTitle }}" />
+{{- $previewTitle := partial "preview-title.html" . }}
+<meta property="og:title" content="{{ $previewTitle }}" />
 {{- /* A card for a link has more room for the text than a list of search results. */}}
 {{- with partial "plain-text.html" (dict "html" $summary "length" 300 "lead" true) }}
 <meta property="og:description" content="{{ . }}" />
@@ -548,7 +557,7 @@
 {{- end }}
 
 <meta name="twitter:card" content="{{ $twitterCard }}" />
-<meta name="twitter:title" content="{{ $metaTitle }}" />
+<meta name="twitter:title" content="{{ $previewTitle }}" />
 {{- with $metaDesc }}
 <meta name="twitter:description" content="{{ . }}" />
 {{- end }}
