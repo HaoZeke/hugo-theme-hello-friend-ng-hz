@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.55.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.54.0..v4.55.0) - 2026-12-31
+#### Features
+- (**agent-webmcp**) add Agent Skills v0.2.0, WebMCP, FAIR Signposting, Zotero RDFa, and prerender - ([6df569c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6df569cfc34095760e5e65fb7e8ff014df9f95b1)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.54.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/12a9ab6c8f14aa29d80c8693b4953931ff7f8c9c..v4.54.0) - 2026-12-31
 #### Features
 - (**discovery**) emit .well-known/agent-skills/index.json with SHA-256 digests - ([12a9ab6](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/12a9ab6c8f14aa29d80c8693b4953931ff7f8c9c)) - [@HaoZeke](https://github.com/HaoZeke)
