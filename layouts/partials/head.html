@@ -315,6 +315,11 @@
 
 {{- $relMe := slice -}}
 {{- $sameAs := slice -}}
+{{- $hasCuratedSameAs := false -}}
+{{- with index $authorCfg "sameas" -}}
+  {{- $entries := cond (reflect.IsSlice .) . (slice .) -}}
+  {{- if gt (len $entries) 0 -}}{{- $hasCuratedSameAs = true -}}{{- end -}}
+{{- end -}}
 {{- if reflect.IsSlice site.Params.social -}}
   {{- range site.Params.social -}}
     {{- if reflect.IsMap . -}}
@@ -328,10 +333,11 @@
             {{- if and (not $personIdentifier) (eq $name "orcid") -}}
               {{- $personIdentifier = $u -}}
             {{- end -}}
-            {{- if and (in $relTokens "me") (ne (strings.TrimSuffix "/" $u) $homeTrim) (not (in $relMe $u)) -}}
+            {{- $isRelMe := in $relTokens "me" -}}
+            {{- if and $isRelMe (ne (strings.TrimSuffix "/" $u) $homeTrim) (not (in $relMe $u)) -}}
               {{- $relMe = $relMe | append $u -}}
             {{- end -}}
-            {{- if not (in $sameAs $u) -}}
+            {{- if and (or $isRelMe (not $hasCuratedSameAs)) (not (in $sameAs $u)) -}}
               {{- $sameAs = $sameAs | append $u -}}
             {{- end -}}
           {{- end -}}
