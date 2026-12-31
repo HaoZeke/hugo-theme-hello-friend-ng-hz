@@ -1553,6 +1553,11 @@ nixos = "NixOS"
 
 Both the slug (`cpp`) and display title (`C++`) match in the live tag filter on `/tags/`, while the URL stays `/tags/cpp/`.
 
+If a series and a tag both have the name C++, the tab and link preview for the tag
+say `Tags / C++`. The heading, the filter and the search results still say `C++`.
+The preview takes its description from the tag page. Without one, it lists up to
+three titles in the order they appear on the page.
+
 ### Featured Tags & Live Filtering
 
 Pin frequently visited tags as quick-pick pills at the top of `/tags/`:

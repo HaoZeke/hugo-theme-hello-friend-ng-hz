@@ -1,0 +1,8 @@
+{{- /* The same word can name a series, a page and a tag. Keep the heading and the tag filter short. */ -}}
+{{- $title := cond .IsHome site.Title (partial "topic-title.html" . | markdownify | plainify | htmlUnescape | strings.TrimSpace) -}}
+{{- if and (eq .Kind "term") (eq .Data.Plural "tags") -}}
+  {{- with .Parent -}}
+    {{- $title = printf "%s / %s" (.Title | plainify | htmlUnescape | strings.TrimSpace) $title -}}
+  {{- end -}}
+{{- end -}}
+{{- return $title -}}
