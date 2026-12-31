@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.53.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/b151db51e1ec4efdc9d638434dec14e95c54c21a..v4.53.1) - 2026-12-31
+#### Bug Fixes
+- (**tags**) name the archive in link previews and show the latest titles - ([b151db5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b151db51e1ec4efdc9d638434dec14e95c54c21a)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.53.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.52.0..v4.53.0) - 2026-12-30
 #### Features
 - (**antics**) let a visitor turn the count off in the footer - ([f346fce](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f346fce1d18dda4c70955ac157e824ce8d620156)) - [@HaoZeke](https://github.com/HaoZeke)
