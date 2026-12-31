@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.54.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/12a9ab6c8f14aa29d80c8693b4953931ff7f8c9c..v4.54.0) - 2026-12-31
+#### Features
+- (**discovery**) emit .well-known/agent-skills/index.json with SHA-256 digests - ([12a9ab6](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/12a9ab6c8f14aa29d80c8693b4953931ff7f8c9c)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v4.53.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/b151db51e1ec4efdc9d638434dec14e95c54c21a..v4.53.1) - 2026-12-31
 #### Bug Fixes
 - (**tags**) name the archive in link previews and show the latest titles - ([b151db5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b151db51e1ec4efdc9d638434dec14e95c54c21a)) - [@HaoZeke](https://github.com/HaoZeke)
