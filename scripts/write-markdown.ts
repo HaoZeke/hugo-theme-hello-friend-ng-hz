@@ -1,17 +1,18 @@
 // Writes the articles of a built site in Markdown: each beside its page, and all of them in one file.
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { isCommand, messageOf, runCommand, siteFolder } from "./lib/command.ts";
 import { filesIn, replaceFile } from "./lib/files.ts";
 import { loadParser } from "./lib/html.ts";
-import { type Copy, copyOf, fullText } from "./lib/markdown-copy.ts";
+import { type Copy, agentSkillsIndex, copyOf, fullText, siteBaseUrl } from "./lib/markdown-copy.ts";
 
 const USAGE = `Usage: node scripts/write-markdown.ts [publicDir]
 
 Write the articles of a built Hugo site in Markdown. Each page that links to a copy of
 itself gets one beside it, so that posts/ice/index.html has posts/ice/index.md. Beside
-llms.txt, llms-full.txt has the text of all of them.
+llms.txt, llms-full.txt has the text of all of them, and .well-known/agent-skills/index.json
+publishes their SHA-256 discovery manifest at the site root.
 
 Run this before the commands that check the site or mark its sentences.
 
@@ -20,6 +21,7 @@ Options:
 
 const INDEX = "llms.txt";
 const FULL_TEXT = "llms-full.txt";
+const SKILLS_INDEX = join(".well-known", "agent-skills", "index.json");
 
 async function writeCopies(site: string): Promise<number> {
   const parser = await loadParser();
@@ -44,7 +46,17 @@ async function writeCopies(site: string): Promise<number> {
     return 1;
   }
   for (const [folder, copies] of listed) {
-    replaceFile(join(folder, FULL_TEXT), fullText(readFileSync(join(folder, INDEX), "utf8"), copies));
+    const indexText = readFileSync(join(folder, INDEX), "utf8");
+    const archiveText = fullText(indexText, copies);
+    replaceFile(join(folder, FULL_TEXT), archiveText);
+    if (folder === site) {
+      const skillsPath = join(site, SKILLS_INDEX);
+      mkdirSync(dirname(skillsPath), { recursive: true });
+      replaceFile(
+        skillsPath,
+        agentSkillsIndex(indexText, archiveText, siteBaseUrl(indexText, copies), INDEX, FULL_TEXT),
+      );
+    }
   }
   console.log(`Wrote ${written} articles in Markdown`);
   return 0;

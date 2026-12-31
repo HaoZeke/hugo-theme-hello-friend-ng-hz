@@ -1,11 +1,12 @@
 // The copies in Markdown that write-markdown puts beside the articles of a built site.
 
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { loadParser } from "./lib/html.ts";
-import { copyOf, fullText } from "./lib/markdown-copy.ts";
+import { AGENTSKILLS_SCHEMA, copyOf, fullText } from "./lib/markdown-copy.ts";
 import { folderWith, runScript } from "./test-support/folder.ts";
 import { run } from "./write-markdown.ts";
 
@@ -99,6 +100,36 @@ test("each copy is beside its page, and each index has the articles below it bes
   assert.deepEqual(headingsIn("llms-full.txt"), ["# The Site", "# Snow", "# Ice"]);
   assert.deepEqual(headingsIn("fr/llms-full.txt"), ["# Le site", "# Glace"]);
   assert.equal(existsSync(join(site, "index.md")), false);
+
+  const manifest = JSON.parse(readFileSync(join(site, ".well-known/agent-skills/index.json"), "utf8"));
+  assert.equal(manifest.$schema, AGENTSKILLS_SCHEMA);
+  assert.equal(manifest.skills.length, 2);
+  const sha = (rel: string): string =>
+    `sha256:${createHash("sha256").update(readFileSync(join(site, rel))).digest("hex")}`;
+  assert.deepEqual(
+    manifest.skills.map((s: { name: string; type: string; url: string; digest: string }) => [
+      s.name,
+      s.type,
+      s.url,
+      s.digest,
+    ]),
+    [
+      ["the-site-guide", "guide", "https://site.example/llms.txt", sha("llms.txt")],
+      ["the-site-full-archive", "guide", "https://site.example/llms-full.txt", sha("llms-full.txt")],
+    ],
+  );
+});
+
+test("the discovery manifest resolves subpath home URLs from the root index", (t) => {
+  const site = folderWith(t, {
+    "llms.txt": "# Research Blog\n\n> Notes on physics.\n\n## Navigation\n\n- [Home](https://example.org/blog/)\n",
+    "posts/ice/index.html": pageOf("/blog/posts/ice/", "Ice", published("1935-12-01")),
+  });
+  assert.equal(runScript("write-markdown.ts", site).status, 0);
+  const manifest = JSON.parse(readFileSync(join(site, ".well-known/agent-skills/index.json"), "utf8"));
+  assert.equal(manifest.skills[0].url, "https://example.org/blog/llms.txt");
+  assert.equal(manifest.skills[1].url, "https://example.org/blog/llms-full.txt");
+  assert.equal(manifest.skills[0].description, "Research Blog site index: Notes on physics.");
 });
 
 test("a site without an index has only the copies", (t) => {
@@ -106,6 +137,7 @@ test("a site without an index has only the copies", (t) => {
   assert.equal(runScript("write-markdown.ts", site).status, 0);
   assert.ok(existsSync(join(site, "ice/index.md")));
   assert.equal(existsSync(join(site, "llms-full.txt")), false);
+  assert.equal(existsSync(join(site, ".well-known/agent-skills/index.json")), false);
 });
 
 test("the command says when no page has a copy, and which page it cannot read", async (t) => {

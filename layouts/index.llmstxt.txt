@@ -80,6 +80,7 @@
 ## Feeds & Discovery
 {{- if partial "integration-enabled.html" site.Params.markdownCopy }}
 - [Full text of all articles]({{ "llms-full.txt" | absLangURL }})
+- [Agent Skills discovery index]({{ ".well-known/agent-skills/index.json" | absURL }})
 {{- end }}
 {{- with site.Home.OutputFormats.Get "rss" }}
 - [RSS Feed]({{ .Permalink }})
