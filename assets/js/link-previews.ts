@@ -2,7 +2,7 @@
 // for a moment, or once the keyboard has reached it. The reader can turn this off for the whole site.
 
 import { isDialogOpen } from "./lib/dialog.ts";
-import { append, byId } from "./lib/dom.ts";
+import { append, byId, isPlainClick } from "./lib/dom.ts";
 import { t } from "./lib/i18n.ts";
 import { otherSites } from "./lib/other-sites.ts";
 import { onPreferenceChange, readPreference, savePreference } from "./lib/preference.ts";
@@ -13,7 +13,7 @@ import { addStatus, announce } from "./lib/status.ts";
 const PREFERENCE = "hf-link-previews";
 const LINKS = ".post-content a[href]";
 /** Links that are tools of the page. */
-const TOOLS = ".footnote-ref, .footnote-backref, .heading-anchor, [download]";
+const TOOLS = ".footnote-ref, .footnote-backref, .citation-backref, .heading-anchor, [download]";
 /** Parts of a page whose links have no previews, or a single link without one. */
 const NO_PREVIEWS = "pre, [data-no-preview]";
 
@@ -32,22 +32,45 @@ const REACH = 40;
 
 interface Box {
   root: HTMLElement;
+  head: HTMLElement;
   place: HTMLElement;
   text: HTMLElement;
 }
 
-const sources = [previewSource(), otherSites(document.currentScript?.dataset.otherSites)];
+interface JumpBackChip {
+  root: HTMLElement;
+  go: HTMLButtonElement;
+}
+
+interface JumpEntry {
+  y: number;
+  link: HTMLAnchorElement;
+  label: string;
+}
+
+const MAX_JUMP_HISTORY = 10;
+
+const localSource = previewSource();
+const sources = [localSource, otherSites(document.currentScript?.dataset.otherSites)];
 /** The switch in the list of keyboard shortcuts, on a site that has the list. */
 const setting = byId<HTMLInputElement>("link-previews-enabled");
 
 let isOn = true;
 let box: Box | undefined;
+let statusRegion: HTMLElement | undefined;
+let statusSilence: ReturnType<typeof setTimeout> | undefined;
+let jumpChip: JumpBackChip | undefined;
+const jumpHistory: JumpEntry[] = [];
 /** The link that the reader is on, also when its preview is not open yet, or not any more. */
 let current: HTMLAnchorElement | null = null;
 /** The link whose preview is open. */
 let shown: HTMLAnchorElement | undefined;
 /** Where the mouse is. Undefined when the reader has come to the link with the keyboard. */
 let mouse: { x: number; y: number } | undefined;
+/** Last pointer type seen on pointerdown so touch/pen taps on in-page references can open a popover. */
+let lastPointerType = "";
+/** Link whose tap preview was just dismissed by a second tap on the same link. */
+let dismissedByTap: HTMLAnchorElement | undefined;
 /** Goes up with everything that the reader does. A preview that was planned before then does not open. */
 let turn = 0;
 let closing: ReturnType<typeof setTimeout> | undefined;
@@ -84,13 +107,45 @@ function mount(): void {
     goTo(link, SHOW_AFTER_FOCUS);
   });
 
-  document.addEventListener("pointerdown", ({ target }) => {
+  document.addEventListener("pointerdown", ({ pointerType, target }) => {
+    lastPointerType = pointerType;
+    dismissedByTap = pointerType === "touch" || pointerType === "pen" ? shown : undefined;
     if (!isInBox(target)) dismiss();
   });
+  document.addEventListener("click", (event) => {
+    if (event.defaultPrevented) return;
+    if (isInBox(event.target)) return;
+    const link = linkAt(event.target);
+    if (!link) return;
+    const rawHref = link.getAttribute("href") ?? "";
+    if (!rawHref.startsWith("#") || rawHref.length <= 1) return;
+    const isTouchOrPen = lastPointerType === "touch" || lastPointerType === "pen";
+    if (isTouchOrPen && isOn) {
+      if (dismissedByTap === link) {
+        dismissedByTap = undefined;
+        void maybeRecordDirectCrossrefJump(link);
+        return;
+      }
+      const source = sourceFor(link);
+      if (!source) return;
+      event.preventDefault();
+      mouse = undefined;
+      void openTap(link, source);
+      return;
+    }
+    if (isPlainClick(event)) void maybeRecordDirectCrossrefJump(link);
+  });
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !shown) return;
-    event.preventDefault();
-    dismiss();
+    if (event.key !== "Escape") return;
+    if (shown) {
+      event.preventDefault();
+      dismiss();
+      return;
+    }
+    if (jumpChip && !jumpChip.root.hidden && jumpChip.root.contains(document.activeElement)) {
+      event.preventDefault();
+      dismissJumpBack();
+    }
   });
 
   // The browser scrolls to a link that gets the focus. So only the mouse can be on another one now.
@@ -144,15 +199,47 @@ async function plan(link: HTMLAnchorElement, source: PreviewSource, showAfter: n
   if (preview && planned === turn) show(link, preview);
 }
 
+async function openTap(link: HTMLAnchorElement, source: PreviewSource): Promise<void> {
+  const planned = (turn += 1);
+  const preview = await source.read(link).catch(() => undefined);
+  if (preview && planned === turn) show(link, preview, true);
+}
+
 function pause(time: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, time));
 }
 
-function show(link: HTMLAnchorElement, { place, title, details, content, lang }: Preview): void {
+function show(
+  link: HTMLAnchorElement,
+  { place, title, details, content, lang, crossref }: Preview,
+  interactive = false,
+): void {
   hide();
   box ??= buildBox();
-  const { root, text } = box;
+  const { root, head, text } = box;
   box.place.textContent = place;
+  if (crossref) root.dataset.crossrefKind = crossref;
+  else delete root.dataset.crossrefKind;
+  head.querySelector(".link-preview__actions")?.remove();
+  if (interactive || crossref !== undefined) {
+    const actions = append(head, "div", "link-preview__actions");
+    const rawHref = link.getAttribute("href");
+    if (rawHref) {
+      const jump = append(actions, "a", "link-preview__jump", t("linkPreviewJump", "Jump to reference"));
+      jump.href = rawHref;
+      jump.addEventListener("click", () => {
+        if (crossref !== undefined) pushJumpBack(link);
+        dismiss();
+      });
+    }
+    const close = append(actions, "button", "link-preview__close", "×");
+    close.type = "button";
+    close.setAttribute("aria-label", t("linkPreviewClose", "Close preview"));
+    close.addEventListener("click", () => {
+      dismiss();
+      link.focus({ preventScroll: true });
+    });
+  }
   text.replaceChildren();
   text.lang = lang;
   if (title) append(text, "p", "link-preview__title", title);
@@ -205,7 +292,7 @@ function buildBox(): Box {
     button.setAttribute("aria-label", t("linkPreviewTurnOffLabel", "Turn off link previews"));
     button.addEventListener("click", () => setting.click());
   }
-  return { root, place, text: append(root, "div", "link-preview__text") };
+  return { root, head, place, text: append(root, "div", "link-preview__text") };
 }
 
 /**
@@ -231,21 +318,94 @@ function putBeside(link: HTMLAnchorElement, root: HTMLElement): void {
 }
 
 function mountSetting(field: HTMLInputElement): void {
-  const status = addStatus(document.body, "link-previews-status");
-  let silence: ReturnType<typeof setTimeout> | undefined;
+  statusRegion ??= addStatus(document.body, "link-previews-status");
   field.addEventListener("change", () => {
     savePreference(PREFERENCE, field.checked ? "on" : "off");
     showChoice();
     if (isDialogOpen()) return; // The switch is in view there.
-    announce(
-      status,
+    say(
       isOn
         ? t("linkPreviewsOn", "Link previews are on.")
         : `${t("linkPreviewsOff", "Link previews are off.")} ${wayBack()}`,
     );
-    clearTimeout(silence);
-    silence = setTimeout(() => status.replaceChildren(), SAY_FOR);
   });
+}
+
+function say(message: string): void {
+  statusRegion ??= addStatus(document.body, "link-previews-status");
+  announce(statusRegion, message);
+  clearTimeout(statusSilence);
+  statusSilence = setTimeout(() => statusRegion?.replaceChildren(), SAY_FOR);
+}
+
+/** Records a jump-back position when a plain click follows an out-of-view same-page scholarly cross-reference. */
+async function maybeRecordDirectCrossrefJump(link: HTMLAnchorElement): Promise<void> {
+  if (link.matches(TOOLS) || link.closest(NO_PREVIEWS) || !localSource.has(link)) return;
+  const preview = await localSource.read(link).catch(() => undefined);
+  if (preview?.crossref !== undefined) pushJumpBack(link);
+}
+
+function pushJumpBack(link: HTMLAnchorElement): void {
+  const y = window.scrollY;
+  const label = jumpOriginLabel(link);
+  if (jumpHistory.length >= MAX_JUMP_HISTORY) jumpHistory.shift();
+  jumpHistory.push({ y, link, label });
+  showJumpBack(label);
+}
+
+function jumpOriginLabel(link: HTMLAnchorElement): string {
+  const section = link.closest(".post-content");
+  if (section) {
+    let previous: Element | null = null;
+    for (const heading of section.querySelectorAll("h2, h3, h4")) {
+      if (heading.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING) previous = heading;
+      else break;
+    }
+    const text = previous?.textContent?.replace(/#$/, "").trim();
+    if (text) return text;
+  }
+  return link.textContent?.trim() || t("articleJumpBackFallback", "previous position");
+}
+
+function showJumpBack(label: string): void {
+  jumpChip ??= buildJumpBackChip();
+  jumpChip.go.textContent = t("articleJumpBackButton", "Back to {label}", { label });
+  jumpChip.root.hidden = false;
+}
+
+function returnFromJump(): void {
+  const entry = jumpHistory.pop();
+  if (!entry) {
+    if (jumpChip) jumpChip.root.hidden = true;
+    return;
+  }
+  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
+  window.scrollTo?.({ top: entry.y, behavior: reduced ? "auto" : "smooth" });
+  if (entry.link.isConnected) entry.link.focus({ preventScroll: true });
+  const next = jumpHistory.at(-1);
+  if (next) showJumpBack(next.label);
+  else if (jumpChip) jumpChip.root.hidden = true;
+  say(t("articleJumpBackReturned", "Returned to previous position."));
+}
+
+function dismissJumpBack(): void {
+  jumpHistory.length = 0;
+  if (jumpChip) jumpChip.root.hidden = true;
+}
+
+function buildJumpBackChip(): JumpBackChip {
+  const root = append(document.body, "aside", "article-jump-back");
+  root.setAttribute("role", "region");
+  root.setAttribute("aria-label", t("articleJumpBackRegion", "Return to previous reading position"));
+  root.hidden = true;
+  const go = append(root, "button", "article-jump-back__go");
+  go.type = "button";
+  go.addEventListener("click", returnFromJump);
+  const dismissBtn = append(root, "button", "article-jump-back__dismiss", "\u00d7");
+  dismissBtn.type = "button";
+  dismissBtn.setAttribute("aria-label", t("articleJumpBackDismiss", "Dismiss return button"));
+  dismissBtn.addEventListener("click", dismissJumpBack);
+  return { root, go };
 }
 
 function wayBack(): string {

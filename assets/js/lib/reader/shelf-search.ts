@@ -269,6 +269,15 @@ export function mountShelfSearch(shelf: HTMLElement, origins: ReadonlySet<string
     void runSearch(field.value);
   });
 
+  // Safari can leave the next title or match below the window. Let its own scroll go first.
+  results.addEventListener("focusin", ({ target }) => {
+    if (!(target instanceof HTMLElement)) return;
+    requestAnimationFrame(() => {
+      if (target.ownerDocument.activeElement !== target || !target.matches(":focus-visible:not([data-quiet])")) return;
+      target.scrollIntoView({ block: "nearest" });
+    });
+  });
+
   clearButton?.addEventListener("click", () => {
     field.value = "";
     syncClear();

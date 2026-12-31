@@ -68,18 +68,53 @@ export interface Copy {
   journal: Journal;
 }
 
-export function remote(endpoint: URL, pair: Pair, request: typeof fetch = fetch) {
+const STRONG_ETAG = /^"[\x21\x23-\x7e]{1,128}"$/;
+
+export function isStrongETag(value: string | null): value is string {
+  return value !== null && STRONG_ETAG.test(value);
+}
+
+export function resolveSyncEndpoint(raw: string, pageHref: string): URL | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  let page: URL;
+  let endpoint: URL;
+  try {
+    page = new URL(pageHref);
+    endpoint = new URL(trimmed, page);
+  } catch {
+    return null;
+  }
+  if (endpoint.search || endpoint.hash || endpoint.username || endpoint.password) return null;
+  if (endpoint.origin === page.origin) return endpoint;
+  if (endpoint.protocol === "https:") return endpoint;
+  return null;
+}
+
+export interface RemoteCodec<Session extends { credential: string } = Pair> {
+  seal(session: Session, journal: Journal): Promise<ArrayBuffer>;
+  unseal(session: Session, received: ArrayBuffer): Promise<Journal>;
+}
+
+const defaultCodec: RemoteCodec<Pair> = { seal, unseal };
+
+export function remote<Session extends { credential: string } = Pair>(
+  endpoint: URL,
+  pair: Session,
+  request: typeof fetch = fetch,
+  codec: RemoteCodec<Session> = defaultCodec as unknown as RemoteCodec<Session>,
+) {
   const send = async (method: string, revision?: string, journal?: Journal): Promise<Response> => {
     const headers = new Headers({ Authorization: "Bearer " + pair.credential });
     if (revision) headers.set(method === "GET" ? "If-None-Match" : "If-Match", revision);
     if (journal) headers.set("Content-Type", "application/octet-stream");
     const response = await request(endpoint, {
       method, headers, credentials: "omit", redirect: "error", cache: "no-store", referrerPolicy: "no-referrer",
-      body: journal ? await seal(pair, journal) : null,
+      body: journal ? await codec.seal(pair, journal) : null,
       signal: AbortSignal.timeout(20_000),
     });
     if (response.status === 404) throw new Gone();
-    if (response.status === 412) throw new Changed();
+    if (response.status === 412 || response.status === 409) throw new Changed();
     if (response.status === 413) throw new RangeError("Reading data too large");
     if (response.status !== 304 && !response.ok) throw new Error("Cannot reach reading data");
     return response;
@@ -87,14 +122,14 @@ export function remote(endpoint: URL, pair: Pair, request: typeof fetch = fetch)
 
   const tag = (response: Response): string => {
     const etag = response.headers.get("ETag");
-    if (!etag || !/^"[0-9a-f-]{36}"$/.test(etag)) throw new Error("Missing reading revision");
+    if (!isStrongETag(etag)) throw new Error("Missing reading revision");
     return etag;
   };
   return {
     async load(revision?: string): Promise<Copy | null> {
       const response = await send("GET", revision);
       if (response.status === 304 && revision) return null;
-      return { revision: tag(response), journal: await unseal(pair, await response.arrayBuffer()) };
+      return { revision: tag(response), journal: await codec.unseal(pair, await response.arrayBuffer()) };
     },
     async create(journal: Journal): Promise<string> {
       return tag(await send("POST", undefined, journal));

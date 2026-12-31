@@ -1,0 +1,15 @@
+{{- /* Return true when the article reading-comfort toolbar and Read Aloud are active for this page. */ -}}
+{{- $falsy := slice "false" "0" "no" "off" "" -}}
+{{- $on := false -}}
+{{- $explicitPage := false -}}
+{{- if isset site.Params "articlereading" -}}
+  {{- $on = partial "integration-enabled.html" (index site.Params "articlereading") -}}
+{{- end -}}
+{{- if isset .Params "articlereading" -}}
+  {{- $v := index .Params "articlereading" -}}
+  {{- $on = and (ne $v nil) (not (not $v)) (not (in $falsy (lower (strings.TrimSpace (printf "%v" $v))))) -}}
+  {{- $explicitPage = $on -}}
+{{- end -}}
+{{- $inSection := in (partial "content-sections.html" .) .Section -}}
+{{- $allowed := and $on .IsPage (or $inSection $explicitPage) (not (in (slice "search" "reader") .Layout)) (not (.HasShortcode "packages-catalog")) -}}
+{{- return $allowed -}}

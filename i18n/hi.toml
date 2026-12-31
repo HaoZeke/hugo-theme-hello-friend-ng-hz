@@ -369,6 +369,9 @@ other = "यहाँ पुस्तक पढ़ने के लिए JavaSc
 [readerUnknown]
 other = "यह पुस्तक यहाँ नहीं है। ये इस साइट की पुस्तकें हैं।"
 
+[readerOpdsCatalog]
+other = "OPDS 2.0 कैटलॉग"
+
 [readerBooks]
 other = "सभी पुस्तकें"
 
@@ -1065,6 +1068,12 @@ other = "R विफल रहा: {message}।"
 [codeBlockNextRunRestartsR]
 other = "{reason} अगली बार चलने पर R फिर से शुरू होगा।"
 
+[codeBlockPythonFailed]
+other = "Python विफल रहा: {message}।"
+
+[codeBlockNextRunRestartsPython]
+other = "{reason} अगली बार चलने पर Python फिर से शुरू होगा।"
+
 [codeBlockRanAbove]
 one   = "पहले ऊपर का ब्लॉक चलाया गया।"
 other = "पहले ऊपर के {count} ब्लॉक चलाए गए।"
@@ -1084,11 +1093,50 @@ other = "{name} का परिणाम"
 [codeBlockPlotLabel]
 other = "{name} का आरेख {number}"
 
+[codeBlockPlotTitledLabel]
+other = "{name} का आरेख {number}: {title}"
+
+[codeBlockTableLabel]
+other = "{name} की तालिका {number}"
+
+[codeBlockTableTitledLabel]
+other = "{name} की तालिका {number}: {title}"
+
+[codeExportRegionLabel]
+other = "पुनरुत्पादनीय कोड निर्यात"
+
+[codeExportLabel]
+other = "चलाने योग्य कोड निर्यात करें"
+
+[codeExportPythonScript]
+other = ".py (PEP 723) डाउनलोड करें"
+
+[codeExportNotebook]
+other = ".ipynb डाउनलोड करें"
+
+[codeExportPythonNotebook]
+other = "Python .ipynb डाउनलोड करें"
+
+[codeExportRNotebook]
+other = "R .ipynb डाउनलोड करें"
+
+[codeExportRScript]
+other = ".R डाउनलोड करें"
+
+[codeExportDownloaded]
+other = "{name} डाउनलोड किया गया"
+
 [codeBlockLoadingR]
 other = "R लोड हो रहा है"
 
 [codeBlockStartingR]
 other = "R शुरू हो रहा है"
+
+[codeBlockLoadingPython]
+other = "Python लोड हो रहा है"
+
+[codeBlockStartingPython]
+other = "Python शुरू हो रहा है"
 
 [codeBlockLoadingProgress]
 other = "{what} लोड हो रहा है: {size} MB में से {loaded}"
@@ -1954,6 +2002,48 @@ other = "180 दिन तक उपयोग न करने पर सर्�
 [readerSyncFile]
 other = "फ़ाइल में आपकी पढ़ने की जगह, निशान, नोट और कार्ड उनकी समीक्षा की तारीखों के साथ रखे जाते हैं. दूसरे डिवाइस पर उसी किताब में फ़ाइल खोलें."
 
+[readerSyncRecoverLabel]
+other = "24 शब्दों का रिकवरी वाक्यांश"
+
+[readerSyncRecover]
+other = "रिकवरी वाक्यांश से पुनर्स्थापित करें"
+
+[readerSyncDevices]
+other = "जुड़े हुए डिवाइस"
+
+[readerSyncRevoke]
+other = "निरस्त करें"
+
+[readerSyncRevoked]
+other = "डिवाइस निरस्त कर दिया गया और सिंक कुंजी बदल दी गई."
+
+[readerSyncShowRecovery]
+other = "रिकवरी वाक्यांश दिखाएँ"
+
+[readerSyncRecoveryPhrase]
+other = "रिकवरी वाक्यांश"
+
+[readerSyncApproveOffer]
+other = "दूसरे डिवाइस से जोड़ने का अनुरोध"
+
+[readerSyncApproveStart]
+other = "डिवाइस सत्यापित करें"
+
+[readerSyncSasCompare]
+other = "जाँचें कि दूसरे डिवाइस पर ये छह अंक दिख रहे हैं:"
+
+[readerSyncSasEnter]
+other = "दूसरे डिवाइस पर दिख रहे छह अंक दर्ज करें"
+
+[readerSyncSasConfirm]
+other = "अंकों की पुष्टि करें"
+
+[readerSyncSasOk]
+other = "डिवाइस स्वीकृत होकर जुड़ गया."
+
+[readerSyncSasBad]
+other = "छह अंक मेल नहीं खाए. फिर कोशिश करें."
+
 [readerColumns]
 other = "पृष्ठों का क्रम"
 
@@ -2175,3 +2265,221 @@ other = "पूरी पुस्तक छापें"
 
 [readerPrintBookPreparing]
 other = "पूरी पुस्तक छपाई के लिए तैयार की जा रही है…"
+
+[copyTex]
+other = "TeX कॉपी करें"
+
+[copyTexLabel]
+other = "TeX स्रोत कॉपी करें"
+
+[texCopiedToClipboard]
+other = "TeX क्लिपबोर्ड पर कॉपी किया गया"
+
+[couldNotCopyTex]
+other = "TeX कॉपी नहीं हो सका"
+
+[linkPreviewJump]
+other = "संदर्भ पर जाएं"
+
+[linkPreviewClose]
+other = "पूर्वावलोकन बंद करें"
+
+[citationBacklink]
+other = "उद्धरण पर वापस जाएं"
+
+[citationBacklinkNumbered]
+other = "उद्धरण {{ .Number }} पर वापस जाएं"
+
+[selectionQuoteLabel]
+other = "उद्धरण क्रियाएं"
+
+[selectionCopyLink]
+other = "लिंक कॉपी करें"
+
+[selectionCopyQuote]
+other = "उद्धरण कॉपी करें"
+
+[selectionLinkCopied]
+other = "उद्धरण का लिंक क्लिपबोर्ड पर कॉपी किया गया"
+
+[selectionQuoteCopied]
+other = "संदर्भ सहित उद्धरण क्लिपबोर्ड पर कॉपी किया गया"
+
+[selectionCouldNotCopy]
+other = "चयन कॉपी नहीं हो सका"
+
+[selectionComment]
+other = "टिप्पणी करें"
+
+[babblerAnchorMarkerLabel]
+one = "इस अंश पर 1 टिप्पणी"
+other = "इस अंश पर {count} टिप्पणियाँ"
+
+[babblerJumpedToQuote]
+other = "उद्धृत अंश पर पहुँचे"
+
+[downloadCode]
+other = "डाउनलोड करें"
+
+[downloadCodeLabel]
+other = "{name} डाउनलोड करें"
+
+[codeDownloaded]
+other = "{name} डाउनलोड हुआ"
+
+[codeLineLinkLabel]
+other = "पंक्ति {line} का लिंक"
+
+[codeLineLinkCopied]
+other = "पंक्ति {line} का लिंक कॉपी किया गया"
+
+[codeLineRangeCopied]
+other = "पंक्तियों {start}-{end} का लिंक कॉपी किया गया"
+
+[exportPage]
+other = "निर्यात"
+
+[exportPdf]
+other = "PDF डाउनलोड करें"
+
+[articleReadingBar]
+other = "पठन उपकरण"
+
+[articleFontUsual]
+other = "मानक"
+
+[articleSurfacePaper]
+other = "गर्म कागज़"
+
+[articleReadingReset]
+other = "पठन विकल्प मानक पर लौटाए गए।"
+
+[articleAloudEnd]
+other = "यह लेख पढ़ना पूरा हुआ।"
+
+[articleAloudNoVoice]
+other = "इस ब्राउज़र में पढ़कर सुनाने के लिए कोई आवाज़ नहीं है। Linux पर आवाज़ें speech-dispatcher के साथ आती हैं।"
+
+[articleAloudVoiceBroken]
+other = "यह आवाज़ यहाँ काम नहीं करती।"
+
+[readerCrossrefReference]
+other = "संदर्भ पूर्वावलोकन"
+
+[readerCrossrefFigure]
+other = "चित्र पूर्वावलोकन"
+
+[readerCrossrefTable]
+other = "तालिका पूर्वावलोकन"
+
+[readerCrossrefEquation]
+other = "समीकरण पूर्वावलोकन"
+
+[readerCrossrefTheorem]
+other = "प्रमेय पूर्वावलोकन"
+
+[articleJumpBackRegion]
+other = "पिछले पठन स्थान पर लौटें"
+
+[articleJumpBackButton]
+other = "{label} पर वापस जाएँ"
+
+[articleJumpBackFallback]
+other = "पिछला स्थान"
+
+[articleJumpBackDismiss]
+other = "वापसी बटन बंद करें"
+
+[articleJumpBackReturned]
+other = "पिछले स्थान पर लौट आए।"
+
+[readerCrossrefJump]
+other = "लक्ष्य पर जाएँ"
+
+[readerCrossrefJumpLabel]
+other = "{label} पर जाएँ"
+
+[readerExportNotesMore]
+other = "अन्य निर्यात प्रारूप"
+
+[readerExportObsidian]
+other = "Obsidian के लिए (.md)"
+
+[readerExportReadwise]
+other = "Readwise के लिए (.csv)"
+
+[readerExportW3c]
+other = "W3C एनोटेशन (.jsonld)"
+
+[readerExportedObsidian]
+other = "Obsidian के लिए नोट्स डाउनलोड हुए"
+
+[readerExportedReadwise]
+other = "Readwise CSV के रूप में नोट्स डाउनलोड हुए"
+
+[readerExportedW3c]
+other = "वेब एनोटेशन के रूप में नोट्स डाउनलोड हुए"
+
+# Bibliography drawer & cross-post citation graph
+#
+[citedBy]
+other = "इनके द्वारा उद्धृत"
+
+[citedTogether]
+other = "साथ में उद्धृत"
+
+[citedSharedCount]
+one = "1 साझा संदर्भ"
+other = "{{ .Count }} साझा संदर्भ"
+
+[bibliographyDrawer]
+other = "इस लेख के संदर्भ"
+
+[bibliographyFormats]
+other = "उद्धरण प्रारूप"
+
+[bibliographyCopyAll]
+other = "सभी कॉपी करें"
+
+[bibliographyDownload]
+other = "डाउनलोड करें"
+
+[bibliographyEnrichOokcite]
+other = "OokCite से समृद्ध करें"
+
+[bibliographyPreviewLabel]
+other = "प्रारूपित ग्रंथसूची"
+
+[bibliographyJumpToRef]
+other = "संदर्भ पर जाएँ"
+
+[bibliographyCopyEntry]
+other = "प्रविष्टि कॉपी करें"
+
+[bibliographyFormatShown]
+other = "{format} प्रारूप दिखाया जा रहा है"
+
+[bibliographyCopied]
+other = "{format} ग्रंथसूची कॉपी की गई"
+
+[bibliographyEntryCopied]
+other = "{format} प्रविष्टि कॉपी की गई"
+
+[bibliographyCopyEntryLabel]
+other = "प्रविष्टि {number} को {format} के रूप में कॉपी करें"
+
+[bibliographyDownloaded]
+other = "{filename} डाउनलोड किया गया"
+
+[bibliographyEnriching]
+other = "OokCite से BibTeX लाया जा रहा है…"
+
+[bibliographyEnrichFailed]
+other = "OokCite से BibTeX नहीं लाया जा सका।"
+
+[bibliographyNoEnrichMatch]
+other = "OokCite में कोई मेल खाती प्रविष्टि नहीं मिली।"
+
+[bibliographyEnriched]
+one = "OokCite से 1 संदर्भ समृद्ध किया गया"
+other = "OokCite से {count} संदर्भ समृद्ध किए गए"

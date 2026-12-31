@@ -6,7 +6,7 @@ import { linkedPaths } from "./links.ts";
 import type { Site } from "./site.ts";
 import type { Language } from "./sitemap.ts";
 
-export function checkFeedsPage({ prefix }: Language, opmlFiles: string[], site: Site): void {
+export function checkFeedsPage({ prefix }: Language, opmlFiles: string[], opdsFiles: string[], site: Site): void {
   const page = site.pages.get(`${prefix}/feeds/`);
   if (!page) return;
   const linked = linkedPaths(page, site);
@@ -15,6 +15,18 @@ export function checkFeedsPage({ prefix }: Language, opmlFiles: string[], site: 
   }
   if (opmlFiles.length && !opmlFiles.some((file) => linked.has(file))) {
     site.report(page.path, "missing link to OPML feed");
+  }
+  if (opdsFiles.length && !opdsFiles.some((file) => linked.has(file))) {
+    site.report(page.path, "missing link to OPDS catalog");
+  }
+}
+
+export function checkReaderPage({ prefix }: Language, opdsFiles: string[], site: Site): void {
+  const page = site.pages.get(`${prefix}/read/`);
+  if (!page || !opdsFiles.length) return;
+  const linked = linkedPaths(page, site);
+  if (!opdsFiles.some((file) => linked.has(file))) {
+    site.report(page.path, "missing link to OPDS catalog");
   }
 }
 

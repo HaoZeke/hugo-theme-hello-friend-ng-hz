@@ -98,31 +98,23 @@
 {{- end -}}
 {{- $sassVars := merge (dict "site_url" (strings.TrimSuffix "/" site.BaseURL)) $logoVars (site.Params.style | default dict) -}}
 {{- $options := (dict "targetPath" "main.css" "outputStyle" "compressed" "transpiler" "dartsass" "vars" $sassVars) -}}
-{{- $style := resources.Get "scss/main.scss" | css.Sass $options | css.PostCSS (dict "use" "autoprefixer" "noMap" true) | resources.Minify | resources.Fingerprint -}}
-<link rel="stylesheet" href="{{ $style.RelPermalink }}" integrity="{{ $style.Data.Integrity }}">
-{{- if eq .Layout "reader" }}
-  {{- $reader := resources.Get "scss/reader.scss" | css.Sass (merge $options (dict "targetPath" "reader.css")) | css.PostCSS (dict "use" "autoprefixer" "noMap" true) | resources.Minify | resources.Fingerprint }}
-<link rel="stylesheet" href="{{ $reader.RelPermalink }}" integrity="{{ $reader.Data.Integrity }}">
-  {{- /* The fonts that only a reader of the books can choose, with their licenses. No other site has these files. */}}
-  {{- range resources.Match "fonts/{hyperlegible,opendyslexic}/*" }}{{ .Publish }}{{ end }}
-  {{- /* Not deferred, so that nobody sees the shelf before an open book. */}}
-  {{- $readerInit := resources.Get "js/reader-init.ts" | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
-  {{- if site.Params.readerSync }}
-    {{- $syncStyle := resources.Get "scss/reader-sync.scss" | css.Sass (merge $options (dict "targetPath" "reader-sync.css")) | css.PostCSS (dict "use" "autoprefixer" "noMap" true) | resources.Minify | resources.Fingerprint }}
-<link rel="stylesheet" href="{{ $syncStyle.RelPermalink }}" integrity="{{ $syncStyle.Data.Integrity }}">
-  {{- end }}
-<script{{ if site.Params.readerSync }} data-reader-sync{{ end }} src="{{ $readerInit.RelPermalink }}" integrity="{{ $readerInit.Data.Integrity }}"></script>
-{{- end }}
-
+{{- $articleReadingActive := partial "article-reading-active.html" . -}}
 {{- $sriPattern := `^(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==)(?:\s+(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==))*$` -}}
 {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
+{{- $bundledCustomCSS := slice -}}
+{{- $bundledCustomKeys := slice -}}
+{{- $separateCustomCSS := slice -}}
 {{- range $entry := site.Params.customCSS -}}
   {{- $path := "" -}}
   {{- $scope := "all" -}}
   {{- $integrity := "" -}}
+  {{- $bundle := false -}}
   {{- if reflect.IsMap $entry -}}
     {{- $path = strings.TrimSpace (printf "%v" (index $entry "path" | default (index $entry "href") | default (index $entry "src") | default "")) -}}
     {{- with index $entry "scope" -}}{{- $scope = . -}}{{- end -}}
+    {{- if isset $entry "bundle" -}}
+      {{- $bundle = partial "integration-enabled.html" (index $entry "bundle") -}}
+    {{- end -}}
     {{- with index $entry "integrity" -}}
       {{- $cand := strings.TrimSpace (printf "%v" .) -}}
       {{- if findRE $sriPattern $cand -}}
@@ -150,14 +142,89 @@
       {{- end -}}
     {{- end -}}
     {{- if $match -}}
-      {{- with partialCached "static-asset.html" $path $path site.BaseURL }}
-        {{- $isExt := hasPrefix . "https://" }}
-        {{- if and $isExt (not $integrity) -}}
-          {{- warnf "customCSS: external stylesheet %q has no integrity SRI hash" . -}}
-        {{- end }}
-<link rel="stylesheet" href="{{ . }}"{{ with $integrity }} integrity="{{ . }}"{{ end }}{{ if $isExt }} crossorigin="anonymous" referrerpolicy="no-referrer"{{ else if $integrity }} crossorigin="anonymous"{{ end }}>
+      {{- $didBundle := false -}}
+      {{- if and $bundle (not (hasPrefix $path "https://")) (not (hasPrefix $path "//")) (not (in $path ":")) (not (in $path "?")) (not (in $path "#")) (not (findRE `[\x00-\x1f\x7f\\<>"'\x60]` $path 1)) -}}
+        {{- $clean := path.Clean (strings.TrimLeft "/" $path) -}}
+        {{- $segs := split $clean "/" -}}
+        {{- $safe := and (ne $clean "") (ne $clean ".") (not (hasPrefix $clean "/")) (not (in $segs "..")) -}}
+        {{- if $safe -}}
+          {{- with try (urls.Parse $clean) -}}
+            {{- if or .Err .Value.Scheme .Value.Host .Value.User -}}
+              {{- $safe = false -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+        {{- if $safe -}}
+          {{- with resources.Get $clean -}}
+            {{- $bundledCustomCSS = $bundledCustomCSS | append (. | resources.Minify) -}}
+            {{- $bundledCustomKeys = $bundledCustomKeys | append $clean -}}
+            {{- $didBundle = true -}}
+          {{- else -}}
+            {{- $staticFile := printf "static/%s" $clean -}}
+            {{- if and (not hugo.IsServer) (fileExists $staticFile) -}}
+              {{- $bundledCustomCSS = $bundledCustomCSS | append (resources.FromString $clean (readFile $staticFile) | resources.Minify) -}}
+              {{- $bundledCustomKeys = $bundledCustomKeys | append $clean -}}
+              {{- $didBundle = true -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+      {{- if not $didBundle -}}
+        {{- $separateCustomCSS = $separateCustomCSS | append (dict "path" $path "integrity" $integrity) -}}
       {{- end -}}
     {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $mainCSS := resources.Get "scss/main.scss" | css.Sass $options | css.PostCSS (dict "use" "autoprefixer" "noMap" true) | resources.Minify -}}
+{{- $cssParts := slice $mainCSS -}}
+{{- if $articleReadingActive -}}
+  {{- $articleReadingCSS := resources.Get "scss/article-reading.scss" | css.Sass (merge $options (dict "targetPath" "article-reading.css")) | css.PostCSS (dict "use" "autoprefixer" "noMap" true) | resources.Minify -}}
+  {{- $cssParts = $cssParts | append $articleReadingCSS -}}
+{{- end -}}
+{{- range $bundledCustomCSS -}}
+  {{- $cssParts = $cssParts | append . -}}
+{{- end -}}
+{{- $style := $mainCSS -}}
+{{- if gt (len $cssParts) 1 -}}
+  {{- $bundleName := "main-reading.css" -}}
+  {{- if gt (len $bundledCustomKeys) 0 -}}
+    {{- $keyParts := slice "main" -}}
+    {{- if $articleReadingActive -}}{{- $keyParts = $keyParts | append "reading" -}}{{- end -}}
+    {{- range $bundledCustomKeys -}}{{- $keyParts = $keyParts | append . -}}{{- end -}}
+    {{- $bundleName = printf "main-%s.css" (substr (sha256 (delimit $keyParts "|")) 0 8) -}}
+  {{- end -}}
+  {{- $style = $cssParts | resources.Concat $bundleName | resources.Minify | resources.Fingerprint -}}
+{{- else -}}
+  {{- $style = $mainCSS | resources.Fingerprint -}}
+{{- end -}}
+<link rel="stylesheet" href="{{ $style.RelPermalink }}" integrity="{{ $style.Data.Integrity }}">
+{{- if eq .Layout "reader" }}
+  {{- $reader := resources.Get "scss/reader.scss" | css.Sass (merge $options (dict "targetPath" "reader.css")) | css.PostCSS (dict "use" "autoprefixer" "noMap" true) | resources.Minify | resources.Fingerprint }}
+<link rel="stylesheet" href="{{ $reader.RelPermalink }}" integrity="{{ $reader.Data.Integrity }}">
+  {{- /* The fonts that only a reader of the books can choose, with their licenses. No other site has these files. */}}
+  {{- range resources.Match "fonts/{hyperlegible,opendyslexic}/*" }}{{ .Publish }}{{ end }}
+  {{- /* Not deferred, so that nobody sees the shelf before an open book. */}}
+  {{- $readerInit := resources.Get "js/reader-init.ts" | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
+  {{- $readerSyncCfg := partial "reader-sync-config.html" . }}
+  {{- if $readerSyncCfg.enabled }}
+    {{- $syncStyle := resources.Get "scss/reader-sync.scss" | css.Sass (merge $options (dict "targetPath" "reader-sync.css")) | css.PostCSS (dict "use" "autoprefixer" "noMap" true) | resources.Minify | resources.Fingerprint }}
+<link rel="stylesheet" href="{{ $syncStyle.RelPermalink }}" integrity="{{ $syncStyle.Data.Integrity }}">
+  {{- end }}
+<script{{ if $readerSyncCfg.enabled }} data-reader-sync{{ end }} src="{{ $readerInit.RelPermalink }}" integrity="{{ $readerInit.Data.Integrity }}"></script>
+{{- end }}
+{{- if $articleReadingActive }}
+  {{- range resources.Match "fonts/{hyperlegible,opendyslexic}/*" }}{{ .Publish }}{{ end }}
+{{- end }}
+
+{{- range $item := $separateCustomCSS -}}
+  {{- $path := index $item "path" -}}
+  {{- $integrity := index $item "integrity" -}}
+  {{- with partialCached "static-asset.html" $path $path site.BaseURL }}
+    {{- $isExt := hasPrefix . "https://" }}
+    {{- if and $isExt (not $integrity) -}}
+      {{- warnf "customCSS: external stylesheet %q has no integrity SRI hash" . -}}
+    {{- end }}
+<link rel="stylesheet" href="{{ . }}"{{ with $integrity }} integrity="{{ . }}"{{ end }}{{ if $isExt }} crossorigin="anonymous" referrerpolicy="no-referrer"{{ else if $integrity }} crossorigin="anonymous"{{ end }}>
   {{- end -}}
 {{- end -}}
 
@@ -432,7 +499,7 @@
 {{- end }}
 {{- if and .IsPage (in $contentSections .Section) }}
 <meta name="prism.genre" content="blogentry">
-{{- partial "scholarly-meta.html" (dict "page" . "title" $metaTitle "lang" $inLang "authorFullName" $authorFullName "authorByline" $authorByline) }}
+{{- partial "scholarly-meta.html" (dict "page" . "title" $metaTitle "metaDesc" $metaDesc "lang" $inLang "authorFullName" $authorFullName "authorByline" $authorByline) }}
 {{- end }}
 {{- partial "json-ld.html" (dict "page" . "homeTrim" $homeTrim "metaTitle" $metaTitle "metaDesc" $metaDesc "inLang" $inLang "img" $img "license" $license "doi" $doi "sameAs" $sameAs "person" $person "personID" $personID "authorCfg" $authorCfg "authorFullName" $authorFullName "authorByline" $authorByline "contentSections" $contentSections) }}
 
@@ -542,6 +609,9 @@
 {{- end }}
 {{- with site.Home.OutputFormats.Get "opensearch" }}
 <link rel="search" type="application/opensearchdescription+xml" href="{{ .Permalink }}" title="{{ site.Title }}" />
+{{- end }}
+{{- with partialCached "opds-catalog.html" . (partial "language.html" site.Language).name }}
+<link rel="catalog" type="application/opds+json" href="{{ .Permalink }}" title="{{ site.Title }} — {{ i18n "readerOpdsCatalog" | default "OPDS 2.0 catalog" }}" />
 {{- end }}
 
 {{- with partial "babbler-config.html" . -}}

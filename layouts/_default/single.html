@@ -23,10 +23,12 @@
                 {{- if not (.HasShortcode "packages-catalog") }}{{- partial "pdf-export.html" . -}}{{ end }}
             </div>
             {{- if in (partial "content-sections.html" .) .Section }}{{ partial "article-byline.html" . }}{{ end }}
+            {{- partial "article-reading.html" . -}}
             {{- partial "series-position.html" . -}}
             {{- partial "indieweb-context.html" . -}}
             {{- partial "post-freshness.html" . -}}
             {{- partial "post-code.html" . -}}
+            {{- partial "run-code-exports.html" . -}}
             {{- with .Params.Cover }}
                 {{- if and (not (reflect.IsMap .)) (not (reflect.IsSlice .)) -}}
                     {{- $cov := strings.TrimSpace (printf "%v" .) -}}
@@ -56,10 +58,11 @@
             <div class="article-body">
                 {{- partial "article-contents.html" . -}}
                 <div class="post-content e-content">
-                    {{ partial "footnote-numbers.html" (partial "ookcite-bibliography.html" .) }}
+                    {{ partial "footnote-numbers.html" (partial "citation-backlinks.html" (partial "ookcite-bibliography.html" .)) }}
                 </div>
             </div>
             {{- partial "series.html" . -}}
+            {{- partial "bibliography-drawer.html" . -}}
             {{- partial "syndication.html" . -}}
             {{ partial "article-terms.html" . }}
         </article>

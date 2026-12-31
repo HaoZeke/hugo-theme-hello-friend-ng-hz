@@ -1,8 +1,57 @@
-// Code that readers can change and run, and what it puts out. The buttons are in _copybutton.scss.
+// Code that readers can change and run, rich figure/table outputs, and reproducible script/notebook exports.
+// Block header buttons live in _copybutton.scss.
 @layer components {
   .code-block[data-run] > .code-block__header {
     flex-wrap: wrap;
     gap: 0.5rem;
+  }
+
+  .run-code-exports {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.75rem;
+    margin-block: 0.85rem 1rem;
+    padding: 0.55rem 0.8rem;
+    border-inline-start: 0.2rem solid var(--link);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    background: var(--highlight);
+    font: 0.88rem/1.4 var(--font-sans);
+
+    &__label {
+      color: var(--fg-secondary);
+      font-weight: 600;
+    }
+
+    &__actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    &__button {
+      min-block-size: var(--touch-target);
+      margin: 0;
+      padding: 0.35rem 0.75rem;
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--fg);
+      font: 600 0.82rem/1.2 var(--font-sans);
+      cursor: pointer;
+
+      &:hover {
+        background: var(--bg-secondary);
+        border-color: var(--link);
+        color: var(--link);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+      }
+    }
   }
 
   // Takes the place of the listing, with every line where it was.
@@ -91,10 +140,87 @@
       }
     }
 
+    &__figure,
+    &__table {
+      margin: 0.45rem 0;
+      padding: 0 var(--code-pad-inline);
+    }
+
     &__plot {
       display: block;
       inline-size: min(100%, 42rem);
+      block-size: auto;
       margin: 0.4rem auto;
+
+      &--svg {
+        background: #fff;
+        border-radius: var(--radius-sm);
+
+        * {
+          stroke-linejoin: round;
+          stroke-linecap: butt;
+        }
+      }
+    }
+
+    &__caption {
+      margin-block-start: 0.35rem;
+      color: var(--code-label);
+      font-family: var(--font-sans);
+      font-size: 0.88em;
+      text-align: center;
+    }
+
+    &__table-scroll {
+      max-inline-size: 100%;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      border: 1px solid var(--code-rule);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-sans);
+
+      &:focus-visible {
+        outline: 2px solid var(--fg-code);
+        outline-offset: 2px;
+      }
+    }
+
+    &__data-table {
+      inline-size: 100%;
+      border-collapse: collapse;
+      margin: 0;
+      font-size: 0.9em;
+      font-variant-numeric: tabular-nums;
+
+      th,
+      td {
+        padding: 0.35rem 0.6rem;
+        border-block-end: 1px solid var(--border);
+        border-inline-end: 1px solid var(--border);
+        text-align: start;
+        vertical-align: top;
+      }
+
+      th:last-child,
+      td:last-child {
+        border-inline-end: 0;
+      }
+
+      tr:last-child > :is(th, td) {
+        border-block-end: 0;
+      }
+
+      thead th,
+      thead td {
+        background: var(--bg-secondary);
+        font-weight: 600;
+      }
+
+      tbody tr:nth-child(even) {
+        background: var(--highlight);
+      }
     }
   }
 
@@ -115,6 +241,27 @@
 
 // On paper a listing breaks its lines, and an editor would cut them. The listing has the same code.
 @layer utilities {
+  @media (scripting: none), print {
+    .run-code-exports {
+      display: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .run-code-exports {
+      border: 1px solid CanvasText;
+      border-inline-start-width: 4px;
+
+      &__button {
+        border-color: ButtonBorder;
+
+        &:focus-visible {
+          outline: 2px solid Highlight;
+        }
+      }
+    }
+  }
+
   @media print {
     .code-block__editor {
       display: none;
@@ -129,6 +276,10 @@
 
       &__text {
         max-block-size: none;
+        overflow: visible;
+      }
+
+      &__table-scroll {
         overflow: visible;
       }
     }

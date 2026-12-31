@@ -370,6 +370,9 @@ other = "To read a book here, turn on JavaScript. Every e-reader can open the EP
 [readerUnknown]
 other = "This book is not here. These are the books of this site."
 
+[readerOpdsCatalog]
+other = "OPDS 2.0 catalog"
+
 [readerBooks]
 other = "All books"
 
@@ -1066,6 +1069,12 @@ other = "R has failed: {message}."
 [codeBlockNextRunRestartsR]
 other = "{reason} The next run starts R again."
 
+[codeBlockPythonFailed]
+other = "Python has failed: {message}."
+
+[codeBlockNextRunRestartsPython]
+other = "{reason} The next run starts Python again."
+
 [codeBlockRanAbove]
 one   = "Ran the block above first."
 other = "Ran the {count} blocks above first."
@@ -1085,11 +1094,50 @@ other = "Result of {name}"
 [codeBlockPlotLabel]
 other = "Plot {number} of {name}"
 
+[codeBlockPlotTitledLabel]
+other = "Plot {number} of {name}: {title}"
+
+[codeBlockTableLabel]
+other = "Table {number} of {name}"
+
+[codeBlockTableTitledLabel]
+other = "Table {number} of {name}: {title}"
+
+[codeExportRegionLabel]
+other = "Reproducible code exports"
+
+[codeExportLabel]
+other = "Export runnable code"
+
+[codeExportPythonScript]
+other = "Download .py (PEP 723)"
+
+[codeExportNotebook]
+other = "Download .ipynb"
+
+[codeExportPythonNotebook]
+other = "Download Python .ipynb"
+
+[codeExportRNotebook]
+other = "Download R .ipynb"
+
+[codeExportRScript]
+other = "Download .R"
+
+[codeExportDownloaded]
+other = "Downloaded {name}"
+
 [codeBlockLoadingR]
 other = "Loading R"
 
 [codeBlockStartingR]
 other = "Starting R"
+
+[codeBlockLoadingPython]
+other = "Loading Python"
+
+[codeBlockStartingPython]
+other = "Starting Python"
 
 [codeBlockLoadingProgress]
 other = "Loading {what}: {loaded} of {size} MB"
@@ -1955,6 +2003,48 @@ other = "After 180 days of inactivity the server copy expires. You keep the note
 [readerSyncFile]
 other = "A file saves your place, marks, notes and cards with their review dates. Open it in the same book on another device."
 
+[readerSyncRecoverLabel]
+other = "24-word recovery phrase"
+
+[readerSyncRecover]
+other = "Restore from recovery phrase"
+
+[readerSyncDevices]
+other = "Paired devices"
+
+[readerSyncRevoke]
+other = "Revoke"
+
+[readerSyncRevoked]
+other = "Device revoked and sync key rotated."
+
+[readerSyncShowRecovery]
+other = "Show recovery phrase"
+
+[readerSyncRecoveryPhrase]
+other = "Recovery phrase"
+
+[readerSyncApproveOffer]
+other = "Pairing request from another device"
+
+[readerSyncApproveStart]
+other = "Verify device"
+
+[readerSyncSasCompare]
+other = "Check that the other device shows these six digits:"
+
+[readerSyncSasEnter]
+other = "Enter the six digits shown on the other device"
+
+[readerSyncSasConfirm]
+other = "Confirm digits"
+
+[readerSyncSasOk]
+other = "Device approved and paired."
+
+[readerSyncSasBad]
+other = "The six digits did not match. Try again."
+
 [readerColumns]
 other = "Pages side by side"
 
@@ -2176,3 +2266,221 @@ other = "Print whole book"
 
 [readerPrintBookPreparing]
 other = "Preparing whole book for printing…"
+
+[copyTex]
+other = "Copy TeX"
+
+[copyTexLabel]
+other = "Copy TeX source"
+
+[texCopiedToClipboard]
+other = "TeX copied to clipboard"
+
+[couldNotCopyTex]
+other = "Could not copy TeX"
+
+[linkPreviewJump]
+other = "Jump to reference"
+
+[linkPreviewClose]
+other = "Close preview"
+
+[citationBacklink]
+other = "Jump back to citation"
+
+[citationBacklinkNumbered]
+other = "Jump back to citation {{ .Number }}"
+
+[selectionQuoteLabel]
+other = "Quote actions"
+
+[selectionCopyLink]
+other = "Copy link"
+
+[selectionCopyQuote]
+other = "Copy quote"
+
+[selectionLinkCopied]
+other = "Link to quote copied to clipboard"
+
+[selectionQuoteCopied]
+other = "Quote with citation copied to clipboard"
+
+[selectionCouldNotCopy]
+other = "Could not copy selection"
+
+[selectionComment]
+other = "Comment"
+
+[babblerAnchorMarkerLabel]
+one = "1 comment on this passage"
+other = "{count} comments on this passage"
+
+[babblerJumpedToQuote]
+other = "Jumped to quoted passage"
+
+[downloadCode]
+other = "Download"
+
+[downloadCodeLabel]
+other = "Download {name}"
+
+[codeDownloaded]
+other = "Downloaded {name}"
+
+[codeLineLinkLabel]
+other = "Link to line {line}"
+
+[codeLineLinkCopied]
+other = "Link to line {line} copied"
+
+[codeLineRangeCopied]
+other = "Link to lines {start}-{end} copied"
+
+[exportPage]
+other = "Export"
+
+[exportPdf]
+other = "Download PDF"
+
+[articleReadingBar]
+other = "Reading tools"
+
+[articleFontUsual]
+other = "Default"
+
+[articleSurfacePaper]
+other = "Warm paper"
+
+[articleReadingReset]
+other = "Reading options reset to default."
+
+[articleAloudEnd]
+other = "Finished reading this article."
+
+[articleAloudNoVoice]
+other = "This browser has no voice for reading aloud. On Linux, voices come with speech-dispatcher."
+
+[articleAloudVoiceBroken]
+other = "This voice does not work here."
+
+[readerCrossrefReference]
+other = "Reference preview"
+
+[readerCrossrefFigure]
+other = "Figure preview"
+
+[readerCrossrefTable]
+other = "Table preview"
+
+[readerCrossrefEquation]
+other = "Equation preview"
+
+[readerCrossrefTheorem]
+other = "Theorem preview"
+
+[articleJumpBackRegion]
+other = "Return to previous reading position"
+
+[articleJumpBackButton]
+other = "Back to {label}"
+
+[articleJumpBackFallback]
+other = "previous position"
+
+[articleJumpBackDismiss]
+other = "Dismiss return button"
+
+[articleJumpBackReturned]
+other = "Returned to previous position."
+
+[readerCrossrefJump]
+other = "Jump to target"
+
+[readerCrossrefJumpLabel]
+other = "Jump to {label}"
+
+[readerExportNotesMore]
+other = "More export formats"
+
+[readerExportObsidian]
+other = "For Obsidian (.md)"
+
+[readerExportReadwise]
+other = "For Readwise (.csv)"
+
+[readerExportW3c]
+other = "W3C Annotations (.jsonld)"
+
+[readerExportedObsidian]
+other = "Notes downloaded for Obsidian"
+
+[readerExportedReadwise]
+other = "Notes downloaded as Readwise CSV"
+
+[readerExportedW3c]
+other = "Notes downloaded as Web Annotations"
+
+# Bibliography drawer & cross-post citation graph
+#
+[citedBy]
+other = "Cited by"
+
+[citedTogether]
+other = "Cited together"
+
+[citedSharedCount]
+one = "1 shared reference"
+other = "{{ .Count }} shared references"
+
+[bibliographyDrawer]
+other = "References in this post"
+
+[bibliographyFormats]
+other = "Citation format"
+
+[bibliographyCopyAll]
+other = "Copy all"
+
+[bibliographyDownload]
+other = "Download"
+
+[bibliographyEnrichOokcite]
+other = "Enrich from OokCite"
+
+[bibliographyPreviewLabel]
+other = "Formatted bibliography"
+
+[bibliographyJumpToRef]
+other = "Jump to reference"
+
+[bibliographyCopyEntry]
+other = "Copy entry"
+
+[bibliographyFormatShown]
+other = "Showing {format} format"
+
+[bibliographyCopied]
+other = "Copied {format} bibliography"
+
+[bibliographyEntryCopied]
+other = "Copied {format} entry"
+
+[bibliographyCopyEntryLabel]
+other = "Copy entry {number} as {format}"
+
+[bibliographyDownloaded]
+other = "Downloaded {filename}"
+
+[bibliographyEnriching]
+other = "Fetching BibTeX from OokCite…"
+
+[bibliographyEnrichFailed]
+other = "Could not fetch BibTeX from OokCite."
+
+[bibliographyNoEnrichMatch]
+other = "No matching entries found in OokCite."
+
+[bibliographyEnriched]
+one = "Enriched 1 reference from OokCite"
+other = "Enriched {count} references from OokCite"

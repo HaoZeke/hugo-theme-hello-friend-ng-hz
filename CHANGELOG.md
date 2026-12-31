@@ -5,6 +5,109 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.53.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.52.0..v4.53.0) - 2026-12-30
+#### Features
+- (**antics**) let a visitor turn the count off in the footer - ([f346fce](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f346fce1d18dda4c70955ac157e824ce8d620156)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+## [v4.52.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/5830f98cfd04c032692075e05c93ad6e46e93e1e..v4.52.0) - 2026-12-30
+#### Features
+- (**babbler**) add selection quote bridge and margin comment markers - ([012c69f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/012c69f2d5b9103b4c117fcb4c4c1e81796887f8)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
+## [v4.51.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/62a71b408deef8e82e7c1e9eba58142fcd997893..v4.51.0) - 2026-12-30
+#### Features
+- (**run-code**) capture Pyodide SVG/HTML outputs and export PEP 723 / .ipynb - ([0570de0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/0570de02c076504d351ccfc35e7cd797c050f19b)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+## [v4.50.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/464bd5f089a3caea041558089ab3a15ed48a7fab..v4.50.0) - 2026-12-30
+#### Features
+- (**bibliography**) add per-post bibliography drawer and cross-post citation graph - ([d6dc0b1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d6dc0b12e72dcb0c65e1cdb627087313a8e875d5)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+## [v4.49.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/58c615953d8e14fafa05892b1b31711e2347269b..v4.49.0) - 2026-12-30
+#### Features
+- (**article-reading**) add standalone highlights, bookmarks, margin notes, PKM exports, and sync - ([8bdb9f2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/8bdb9f256cb0b1dbe4eaa163b1f6e14d05074bd7)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
+## [v4.48.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/97b68cbf0513671c96cf49192ddf3465f6bdca6a..v4.48.0) - 2026-12-30
+#### Features
+- (**previews**) add blog cross-reference popovers and jump-back chip - ([b381210](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b381210167eb70344e2fa018042e6c6319258d9e)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
+## [v4.47.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/97029ac49d9af66746f18b5a07403425a028210c..v4.47.0) - 2026-12-30
+#### Features
+- (**reader**) publish OPDS 2.0 catalog (/read/opds.json) - ([2dc84c4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2dc84c4364a95643bc0a0edd9be23df730653411)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
+## [v4.46.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/43132f36811074c6692ca6edc5a563cca56e372f..v4.46.0) - 2026-12-29
+#### Features
+- (**css**) bundle article-reading and opt-in local customCSS into one stylesheet - ([5ee0fef](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/5ee0fef9b045bcacd69a807087bac99de1ddd8cb)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**article-reading**) place reader typography overrides outside cascade layers - ([630dab3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/630dab379b33f5eea84257f9c51f3fd2ab161976)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
+## [v4.45.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/633a2ea2cfe4981fc903d7d798fff917e3d5ea93..v4.45.1) - 2026-12-29
+#### Bug Fixes
+- (**epub**) satisfy WCAG AA contrast, OPF xml:lang, endnote semantics, and non-empty table headers - ([81630ec](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/81630ecd453d9745e50661c890b604609bfe3727)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**math**) prevent display-equation paragraphs from capturing vertical wheel scroll - ([72a2b18](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/72a2b18a5838b269138191cadbea26a31234a5b5)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
+## [v4.45.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/6cc131c4d9645896627439d02b65f537cd02e5e2..v4.45.0) - 2026-12-29
+#### Features
+- (**reader-sync**) add open pluggable ReaderSyncAdapter contract and v2 UI hooks - ([67df089](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/67df089bcce1530334f48cddf7604b2087e66dbe)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**run-code**) add opt-in self-hosted Pyodide worker for runnable Python blocks - ([736d4b6](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/736d4b6821fc42751b60d48b96f010886f9d8a76)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
+## [v4.44.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/5f2aadc2bf38430edf2d1914484e43220626b8f0..v4.44.0) - 2026-12-29
+#### Features
+- (**blog**) add article reading-comfort toolbar and standalone Read Aloud - ([deb0fb9](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/deb0fb973d3b49642d91aeca6fc1129f8290e74f)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**blog**) add code download button, line-range permalinks, and unified export menu - ([82c9c23](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/82c9c2364cc4be5450b942240209d8805a35d36d)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) add cross-reference popovers and Obsidian, Readwise, and W3C note exports - ([3e1c416](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/3e1c41649edf97be7df3f88a5902823c9434eac0)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
+## [v4.43.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/fed7face9fbecd0fac0925f930671a40330d15ac..v4.43.0) - 2026-12-29
+#### Features
+- (**blog**) add selection toolbar for Text Fragment permalinks and quoted citations - ([dcb01d7](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/dcb01d72f79fa78b86f1f8b10887413fc5b6fa50)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**citations**) add Pandoc bibliography back-links and touch preview popovers - ([cca8c5a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/cca8c5a94500804322cff58db5f1185049fcfc45)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**epub**) emit factual Accessibility 1.1 metadata and DPUB-ARIA roles - ([32e24d5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/32e24d513c9db529628761d7daead37bea22d6ca)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**math**) add Copy TeX controls on pre-rendered and live display formulas - ([277233c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/277233c1992c1f3dc8b15ee8b9bb4e974442af7c)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader-sync**) accept RFC 9110 strong ETags and explicit HTTPS endpoints - ([1aca6cf](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/1aca6cf68501b20ac1ae2c8bc18ca60f9b6341e6)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**scholarly**) emit JSON-LD citations, ScholarlyArticle typing, citation_abstract, and COinS - ([337e185](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/337e1850d28b3635cc554461067443e74c385307)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**reader**) hide empty footer bar on failed book state - ([558cd08](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/558cd0827dc99f9174798aa786cd9aff6824a601)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**features**) document scholarly metadata, Copy TeX, citation back-links, selection quotes, and EPUB accessibility - ([714cfca](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/714cfcad28cf9285b6f32aa49556559267122d60)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
+## [v4.42.5](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.42.4..v4.42.5) - 2026-12-29
+#### Bug Fixes
+- (**citations**) distinguish articles with the same short title and year - ([cfc1cf7](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/cfc1cf7de10834d15d4e22673e0a3496ee4a6d89)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**epub**) include the dark drawing with its light fallback - ([0e077b0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/0e077b0f53f83a5cde20646e21f450c074d79624)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**epub**) keep site styles out and declare the type of each dark drawing - ([d0ef938](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d0ef938e89ab29f3ae2a73925c41ff1f85e1d2e9)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**figures**) keep caption links inline and reserve zoom for the image - ([2e8780e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2e8780ef39a246ecffda89268c4af3c0de10a083)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**figures**) separate source credits in enlarged captions - ([01c24ec](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/01c24ec653c2c96ca4f29fa2f3fb014a7dd7a72c)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**offline**) save the home logo with the selected book - ([45372a2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/45372a21fe84d21229874815f4698ebe11340d89)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**offline**) serve a saved PNG as a file and as an image - ([2e13a04](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2e13a0437028c791316ababccea0cafcdb948c16)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) download the saved drawing without a second network request - ([adacc7f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/adacc7f8e46f898eb82844cff6555669307ff318)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) follow the page colour for plots and their full-size links - ([d01cce3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d01cce3daffb978cea648779e876dc35e80a3504)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) keep the focused shelf result in view - ([2c8e966](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2c8e966523d45fd3c2bb0ca681fbb4df63cde52b)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) save both PNG downloads with the chapter - ([032e85f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/032e85f5820f9629e8fd8bffc2a184c072d5d8bc)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) select the PNG when the caption itself holds the links - ([e8fac80](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e8fac8015c1f4e67814cd3f828cd2b26dc3c61e3)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) use the light drawing when printing a dark chapter - ([2c1233f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2c1233ff393c6104af282737b2c407e83fe8cd71)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Performance
+- (**reader**) keep the spacer and a linked picture in one flex column - ([d0b15b8](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d0b15b86abdd2ac7275ab8358dd14e0d7443053f)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.42.4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.42.3..v4.42.4) - 2026-12-28
 #### Performance
 - (**reader**) isolate paged MathJax typesetting and chrome layout containment - ([a137fa8](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a137fa8a63d9c29f89256a9343841ef3d4a36f11)) - [@HaoZeke](https://github.com/HaoZeke)

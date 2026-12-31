@@ -478,6 +478,64 @@ class TestBuildEpub(unittest.TestCase):
             self.assertEqual(build_epub._safe_filename_slug("home..."), "home")
             self.assertEqual(build_epub._safe_filename_slug("c++-docs"), "c++-docs")
 
+    def test_dark_drawing_and_fallback_belong_to_the_book(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "public"
+            out = Path(tmp) / "book.epub"
+            body = (
+                '<figure data-plot-pair><a href="/day.png" data-light="/day.png" data-dark="/night.png">'
+                '<picture><source srcset="/preview.png 640w"><img src="/day.png" alt="Exchange"></picture>'
+                '</a><figcaption>Five atoms.</figcaption></figure>'
+            )
+            path = _write_post(root, "exchange", body)
+            (root / "day.png").write_bytes(SAMPLE_PNG)
+            (root / "night.png").write_bytes(SAMPLE_PNG + b"night")
+            build_epub.build_epub(root, [path], out)
+            book = _read_book(out)
+            chapter = book["ch01.xhtml"]
+            picture = chapter.find(f".//{XHTML}picture")
+            source, image = list(picture)
+            self.assertEqual(source.tag, f"{XHTML}source")
+            self.assertEqual(source.get("media"), "(prefers-color-scheme: dark)")
+            self.assertEqual(image.tag, f"{XHTML}img")
+            self.assertEqual(image.get("alt"), "Exchange")
+            self.assertEqual(chapter.find(f".//{XHTML}figcaption").text, "Five atoms.")
+            manifest = {item.get("href") for item in book["content.opf"].iter(f"{OPF}item")}
+            with zipfile.ZipFile(out) as archive:
+                for address, suffix in [(image.get("src"), b""), (source.get("srcset"), b"night")]:
+                    self.assertIn(address, manifest)
+                    self.assertEqual(archive.read("OEBPS/" + address), SAMPLE_PNG + suffix)
+            for case, missing in enumerate(("https://other.example/night.png", "/missing.png")):
+                post = _write_post(root, f"fallback-{case}", body.replace("/night.png", missing))
+                build_epub.build_epub(root, [post], out)
+                chapter = _read_book(out)["ch01.xhtml"]
+                self.assertIsNone(chapter.find(f".//{XHTML}source"))
+                self.assertEqual(chapter.find(f".//{XHTML}img").get("alt"), "Exchange")
+
+    def test_a_plot_uses_the_book_styles_and_the_type_of_its_bundled_image(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "public"
+            out = Path(tmp) / "book.epub"
+            path = _write_post(
+                root,
+                "two-curves",
+                '<link rel="stylesheet" href="/css/drawing.css">'
+                '<figure><a href="/day.png" data-light="/day.png" data-dark="/night.webp">'
+                '<picture><img src="/day.png" alt="Two curves"></picture></a></figure>',
+            )
+            (root / "day.png").write_bytes(SAMPLE_PNG)
+            (root / "night.webp").write_bytes(b"web version")
+            (root / "night.png").write_bytes(SAMPLE_PNG + b"night")
+            build_epub.build_epub(root, [path], out)
+            book = _read_book(out)
+            page = book["ch01.xhtml"]
+            self.assertIsNone(page.find(f"{XHTML}body//{XHTML}link"))
+            self.assertIsNotNone(page.find(f"{XHTML}head/{XHTML}link"))
+            source = page.find(f".//{XHTML}picture/{XHTML}source")
+            self.assertEqual(source.get("type"), "image/png")
+            manifest = {item.get("href"): item.get("media-type") for item in book["content.opf"].iter(f"{OPF}item")}
+            self.assertEqual(manifest[source.get("srcset")], source.get("type"))
+
     def test_picture_unwrapping_and_responsive_attr_stripping(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "public"
@@ -607,7 +665,7 @@ class TestBuildEpub(unittest.TestCase):
                 self.assertIn('href="#fn:1"', ch1)
                 self.assertIn("Static Goldmark footnote body.", ch1)
                 self.assertIn('epub:type="noteref"', ch1)
-                self.assertIn('epub:type="footnote"', ch1)
+                self.assertIn('epub:type="endnote"', ch1)
 
                 fn_ref = ch1_root.find(".//x:a[@class='footnote-ref']", namespaces=xhtml_ns)
                 self.assertIsNotNone(fn_ref)
@@ -616,7 +674,7 @@ class TestBuildEpub(unittest.TestCase):
                 for note in ("fn:1", "h12fn:2"):
                     fn_item = ch1_root.find(f".//x:li[@id='{note}']", namespaces=xhtml_ns)
                     self.assertIsNotNone(fn_item)
-                    self.assertEqual(fn_item.attrib.get(epub_type_attr), "footnote")
+                    self.assertEqual(fn_item.attrib.get(epub_type_attr), "endnote")
 
                 # Interactive popovers and theme chrome are stripped
                 for stripped in (
@@ -1618,6 +1676,114 @@ class TestBuildEpub(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertIn("part-one.epub (1 chapter)", stdout)
             self.assertEqual(run("--series", "nowhere")[0], 1)
+
+    def test_accessibility_metadata_and_dpub_aria_roles_are_factual(self) -> None:
+        def meta_values(opf_root: ET.Element, prop: str) -> list[str]:
+            return [
+                (el.text or "").strip()
+                for el in opf_root.findall(f".//{OPF}metadata/{OPF}meta[@property='{prop}']")
+            ]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "public"
+            (root / "img").mkdir(parents=True)
+            (root / "img" / "a.png").write_bytes(SAMPLE_PNG)
+
+            # 1. Text-only book: no visual accessMode, no alternativeText, no MathML.
+            text_post = _write_post(root, "plain", "<h2 id='s1'>Section</h2><p>Pure text.</p>")
+            text_epub = Path(tmp) / "plain.epub"
+            build_epub.build_epub(root, [text_post], text_epub)
+            plain_book = _read_book(text_epub)
+            opf = plain_book["content.opf"]
+            self.assertEqual(meta_values(opf, "schema:accessMode"), ["textual"])
+            self.assertEqual(meta_values(opf, "schema:accessModeSufficient"), ["textual"])
+            feats = meta_values(opf, "schema:accessibilityFeature")
+            for required in ("displayTransformability", "readingOrder", "structuralNavigation", "tableOfContents"):
+                self.assertIn(required, feats)
+            self.assertNotIn("MathML", feats)
+            self.assertNotIn("alternativeText", feats)
+            self.assertEqual(meta_values(opf, "schema:accessibilityHazard"), ["none"])
+            self.assertTrue(meta_values(opf, "schema:accessibilitySummary"))
+
+            # 2. Math + described image + footnotes + bibliography: factual MathML, alternativeText, DPUB-ARIA roles.
+            rich_body = (
+                "<p>Note<sup id='fnref:1'><a class='footnote-ref' href='#fn:1'>1</a></sup> and "
+                "<math><mi>E</mi><mo>=</mo><mi>m</mi><msup><mi>c</mi><mn>2</mn></msup></math>.</p>"
+                "<p><img src='/img/a.png' alt='Sample curve'><img src='/img/a.png' alt=''></p>"
+                "<div id='refs'><div id='ref-knuth' class='csl-entry'>Knuth (1984) "
+                "<a class='citation-backref' href='#fnref:1'>&#8617;</a></div></div>"
+                "<div class='footnotes'><ol><li id='fn:1'><p>Body "
+                "<a class='footnote-backref' href='#fnref:1'>&#8617;</a></p></li></ol></div>"
+            )
+            rich_post = _write_post(root, "rich", rich_body)
+            rich_epub = Path(tmp) / "rich.epub"
+            build_epub.build_epub(root, [rich_post], rich_epub)
+            rich_book = _read_book(rich_epub)
+            rich_opf = rich_book["content.opf"]
+            self.assertEqual(meta_values(rich_opf, "schema:accessMode"), ["textual", "visual"])
+            self.assertEqual(meta_values(rich_opf, "schema:accessModeSufficient"), ["textual", "textual,visual"])
+            rich_feats = meta_values(rich_opf, "schema:accessibilityFeature")
+            self.assertIn("MathML", rich_feats)
+            self.assertIn("alternativeText", rich_feats)
+
+            nav_toc = rich_book["nav.xhtml"].find(f".//{XHTML}nav[@id='toc']")
+            self.assertIsNotNone(nav_toc)
+            self.assertEqual(nav_toc.get("role"), "doc-toc")
+            self.assertEqual(nav_toc.get("aria-labelledby"), "toc-heading")
+
+            ch1 = rich_book["ch01.xhtml"]
+            chapter_sec = ch1.find(f".//{XHTML}section[@role='doc-chapter']")
+            self.assertIsNotNone(chapter_sec)
+            self.assertEqual(chapter_sec.get("{http://www.idpf.org/2007/ops}type"), "chapter")
+            self.assertIsNotNone(chapter_sec.find(f"{XHTML}article"))
+            noteref = ch1.find(f".//{XHTML}a[@class='footnote-ref']")
+            self.assertEqual(noteref.get("role"), "doc-noteref")
+            endnotes = ch1.find(f".//{XHTML}div[@class='footnotes']")
+            self.assertEqual(endnotes.get("role"), "doc-endnotes")
+            self.assertEqual(endnotes.get("{http://www.idpf.org/2007/ops}type"), "endnotes")
+            backrefs = ch1.findall(f".//{XHTML}a[@role='doc-backlink']")
+            self.assertEqual(len(backrefs), 2)
+            bib = ch1.find(f".//{XHTML}div[@id='refs']")
+            self.assertEqual(bib.get("role"), "doc-bibliography")
+            self.assertEqual(bib.get("{http://www.idpf.org/2007/ops}type"), "bibliography")
+
+            # 3. Missing-alt image and unlabelled SVG must NOT claim alternativeText or textual-only sufficiency.
+            missing_body = (
+                "<p><img src='/img/a.png'></p>"
+                "<svg width='10' height='10'><rect width='10' height='10'/></svg>"
+            )
+            missing_post = _write_post(root, "missing-alt", missing_body)
+            missing_epub = Path(tmp) / "missing.epub"
+            build_epub.build_epub(root, [missing_post], missing_epub)
+            missing_opf = _read_book(missing_epub)["content.opf"]
+            self.assertEqual(meta_values(missing_opf, "schema:accessMode"), ["textual", "visual"])
+            self.assertEqual(meta_values(missing_opf, "schema:accessModeSufficient"), ["textual,visual"])
+            self.assertNotIn("alternativeText", meta_values(missing_opf, "schema:accessibilityFeature"))
+            self.assertIn("2 visual elements lack alternative text.", meta_values(missing_opf, "schema:accessibilitySummary")[0])
+
+            # 4. OPF package xml:lang, AA contrast on code line numbers, and empty <th> demotion to <td>.
+            xml_lang = "{http://www.w3.org/XML/1998/namespace}lang"
+            self.assertEqual(opf.get(xml_lang), "en")
+            with zipfile.ZipFile(text_epub, "r") as zf:
+                css = zf.read("OEBPS/style.css").decode("utf-8")
+            self.assertIn(".ln {\n  color: #595959;\n}", css)
+            self.assertNotIn("color: #777;", css)
+
+            table_chapter = self._chapter(
+                "<table><thead><tr>"
+                '<th scope="col" abbr="empty"></th>'
+                '<th scope="col">&nbsp;</th>'
+                '<th scope="col" aria-label="Status"></th>'
+                '<th scope="col">Metric</th>'
+                "</tr></thead><tbody><tr><td>a</td><td>b</td><td>c</td><td>1</td></tr></tbody></table>"
+            )
+            header_cells = list(table_chapter.findall(f".//{XHTML}thead/{XHTML}tr/*"))
+            self.assertEqual([c.tag.removeprefix(XHTML) for c in header_cells], ["td", "td", "th", "th"])
+            self.assertNotIn("scope", header_cells[0].attrib)
+            self.assertNotIn("abbr", header_cells[0].attrib)
+            self.assertNotIn("scope", header_cells[1].attrib)
+            self.assertEqual(header_cells[2].get("aria-label"), "Status")
+            self.assertEqual(header_cells[3].get("scope"), "col")
 
 
 if __name__ == "__main__":

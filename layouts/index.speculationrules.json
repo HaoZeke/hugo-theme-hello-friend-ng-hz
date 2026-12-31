@@ -15,6 +15,7 @@
   (printf "%sepub/*" $base)
   (printf "%spdf/*" $base)
   (printf "%swebr/*" $base)
+  (printf "%spyodide/*" $base)
   (printf "%spagefind/*" $base)
   (printf "%ssnapper-wasm/*" $base)
   (printf "%smathjax/*" $base)

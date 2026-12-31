@@ -23,10 +23,12 @@
                 {{- partial "pdf-export.html" . -}}
             </div>
             {{- partial "article-byline.html" . -}}
+            {{- partial "article-reading.html" . -}}
             {{- partial "series-position.html" . -}}
             {{- partial "indieweb-context.html" . -}}
             {{- partial "post-freshness.html" . -}}
             {{- partial "post-code.html" . -}}
+            {{- partial "run-code-exports.html" . -}}
 
             {{- with .Params.Cover }}
                 {{- if and (not (reflect.IsMap .)) (not (reflect.IsSlice .)) -}}
@@ -57,7 +59,7 @@
                 {{ partial "article-contents.html" . }}
                 <div class="post-content e-content">
 
-                    {{ partial "footnote-numbers.html" (partial "ookcite-bibliography.html" .) }}
+                    {{ partial "footnote-numbers.html" (partial "citation-backlinks.html" (partial "ookcite-bibliography.html" .)) }}
                 </div>
             </div>
             {{- if .Params.series }}
@@ -66,6 +68,7 @@
                     {{ partial "series.html" . }}
                 </div>
             {{- end }}
+            {{ partial "bibliography-drawer.html" . }}
             {{ partial "cite-this-page.html" . }}
             {{- partial "syndication.html" . -}}
             {{ partial "article-terms.html" . }}

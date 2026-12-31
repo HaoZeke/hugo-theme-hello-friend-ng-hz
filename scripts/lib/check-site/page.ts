@@ -37,6 +37,8 @@ export interface Content {
   manifests: string[];
   /** The paths of OPML files on this site. */
   opmlFiles: string[];
+  /** The paths of OPDS 2.0 catalogs on this site. */
+  opdsFiles: string[];
   /** The links in a list of sites. */
   directory: { href: string; target: Target; label: string }[];
   /** The names of the topics of an article, by the paths of their pages. */
@@ -50,11 +52,13 @@ export interface Page extends Content {
   title: string;
   isArticle: boolean;
   authors: string[];
+  citationKey?: string;
 }
 
 const OPML = "text/x-opml";
+const OPDS = "application/opds+json";
 /** Files that a page names as another form of itself or of its site. Its translations are pages. */
-const FORMS = ["application/rss+xml", "application/atom+xml", "application/feed+json", "text/markdown", OPML];
+const FORMS = ["application/rss+xml", "application/atom+xml", "application/feed+json", "text/markdown", OPML, OPDS];
 
 /** Reads the page at a path. `prefix` is the folder of its language, such as "/en", or "". */
 export function readPage(path: string, prefix: string, site: Site): Page {
@@ -74,9 +78,13 @@ export function readPage(path: string, prefix: string, site: Site): Page {
   const isArticle = isArticlePath(place, sections);
   const authors = isArticle ? authorsOf(elements, strictAuthors, report) : [];
   const citationPdfUrl = isArticle ? checkScholarlyMeta(elements, authors, report) : undefined;
+  const citationKey = withClass(elements, "cite-this-page__file")
+    .map((link) => attribute(link, "download"))
+    .find((name) => name?.endsWith(".bib"))
+    ?.slice(0, -4);
   const content = readContent(elements, path, site, isArchive);
   if (citationPdfUrl) content.addresses.add(citationPdfUrl);
-  return { ...content, path, title, isArticle, authors };
+  return { ...content, path, title, isArticle, authors, citationKey };
 }
 
 /** Whether a page is below one of the sections, and is not a further page of the list of a section. */
@@ -93,14 +101,16 @@ export function readContent(elements: Element[], name: string, site: Site, isArc
   const links = valuesOf(withTag(elements, "a"), "href");
   const loads = loadsOf(elements).map(({ address }) => address);
   const forms = withRelation(elements, "alternate").filter((link) => FORMS.includes(mediaType(link)));
+  const catalogs = withRelation(elements, "catalog").filter((link) => mediaType(link) === OPDS);
   const styles = withRelation(elements, "stylesheet").filter((link) => attribute(link, "id") !== FORMULA_STYLES);
   return {
     ids: new Set(valuesOf(elements, "id")),
     links,
-    addresses: new Set([...links, ...loads, ...valuesOf(forms, "href")]),
+    addresses: new Set([...links, ...loads, ...valuesOf(forms, "href"), ...valuesOf(catalogs, "href")]),
     stylesheets: targets(styles),
     manifests: targets(withRelation(elements, "manifest")),
     opmlFiles: targets(forms.filter((link) => mediaType(link) === OPML)),
+    opdsFiles: targets([...catalogs, ...forms.filter((link) => mediaType(link) === OPDS)]),
     directory: withClass(elements, "directory-list").flatMap(linksIn).map((link) => ({
       href: attribute(link, "href") ?? "",
       target: target(link),

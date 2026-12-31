@@ -42,6 +42,57 @@
     }
   }
 
+  .selection-quote {
+    inset: auto;
+    top: var(--selection-quote-top, 1rem);
+    left: var(--selection-quote-left, 1rem);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0.25rem;
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-md);
+    background-color: var(--bg-secondary);
+    color: var(--fg);
+    box-shadow: var(--shadow-md);
+
+    &:not(:popover-open) {
+      display: none;
+    }
+
+    &__btn {
+      min-block-size: 1.85rem;
+      padding: 0 0.65rem;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background-color: transparent;
+      color: var(--fg);
+      font: 600 0.8rem/1 var(--font-sans);
+      white-space: nowrap;
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        background-color: var(--highlight);
+        color: var(--link);
+        border-color: var(--border-control);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--link);
+        outline-offset: -2px;
+      }
+    }
+
+    &__sep {
+      inline-size: 1px;
+      block-size: 1.15rem;
+      margin-inline: 0.1rem;
+      background: var(--border-control);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .reading-progress {
       display: none;
@@ -56,12 +107,22 @@
     .article-contents a[aria-current="location"] {
       border-inline-start-color: Highlight;
     }
+
+    .selection-quote {
+      border-color: CanvasText;
+      background-color: Canvas;
+
+      &__btn:focus-visible {
+        outline: 2px solid Highlight;
+      }
+    }
   }
 }
 
 @layer utilities {
   @media print {
-    .reading-progress {
+    .reading-progress,
+    .selection-quote {
       display: none;
     }
   }

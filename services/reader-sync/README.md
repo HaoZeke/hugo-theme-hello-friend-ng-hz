@@ -28,14 +28,17 @@ export function onRequest({ request, env }: { request: Request; env: { READER_SY
 }
 ```
 
-4. In the site's Hugo configuration set the path under the existing parameters.
+4. In the site's Hugo configuration set either a same-origin path or an explicit `https://` endpoint URL under the existing parameters.
 
 ```toml
 [params]
   readerSync = "/api/reading"
+  # or an explicit HTTPS object-store/API endpoint that sends CORS headers
+  # and RFC 9110 strong quoted ETags with 409/412 conditional conflict responses:
+  # readerSync = "https://sync.example.org/api/reading"
 ```
 
-5. Allow requests to the same origin in the page's `connect-src` policy. Exclude the route from caching and redirects. Keep authorization headers and request bodies out of logs. Check how much traffic the site and database can serve and limit new pairings at the edge.
+5. Allow requests to the configured endpoint origin in the page's `connect-src` policy. Exclude the route from caching and redirects. Keep authorization headers and request bodies out of logs. Check how much traffic the site and database can serve and limit new pairings at the edge.
 
 ## What the server receives
 

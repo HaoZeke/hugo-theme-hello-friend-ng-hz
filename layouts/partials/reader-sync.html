@@ -1,7 +1,25 @@
-{{- if not (findRE "^/[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$" .) -}}
-  {{- errorf "readerSync needs a path on this site such as /api/reader" -}}
+{{- $syncEndpoint := "" -}}
+{{- $syncAdapter := "" -}}
+{{- if reflect.IsMap . -}}
+  {{- $syncEndpoint = strings.TrimSpace (printf "%v" (index . "endpoint" | default "")) -}}
+  {{- $syncAdapter = strings.TrimSpace (printf "%v" (index . "adapter" | default "")) -}}
+{{- else -}}
+  {{- $syncEndpoint = strings.TrimSpace (printf "%v" .) -}}
 {{- end -}}
-<details class="reader-pair" data-pair="{{ . }}" data-pagefind-ignore hidden>
+{{- $isPath := findRE "^/[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$" $syncEndpoint -}}
+{{- $isHttps := false -}}
+{{- if not $isPath -}}
+  {{- if findRE "^https://[A-Za-z0-9.-]+(?::[0-9]{1,5})?/[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$" $syncEndpoint -}}
+    {{- $parsed := urls.Parse $syncEndpoint -}}
+    {{- if and (eq $parsed.Scheme "https") $parsed.Hostname (not (strings.Contains $parsed.Hostname "..")) (not $parsed.User) (not $parsed.RawQuery) (not $parsed.Fragment) -}}
+      {{- $isHttps = true -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if not (or $isPath $isHttps) -}}
+  {{- errorf "readerSync needs a path such as /api/reading or an https:// URL without query or fragment" -}}
+{{- end -}}
+<details class="reader-pair" data-pair="{{ $syncEndpoint }}"{{ with $syncAdapter }} data-pair-adapter="{{ . }}"{{ end }} data-pagefind-ignore hidden>
   <summary>{{ i18n "readerSyncHeading" }} <small data-pair-label hidden>{{ i18n "readerSyncOn" }}</small></summary>
   <p>{{ i18n "readerSyncAbout" }}</p>
   <p>{{ i18n "readerSyncPrivacy" }} {{ i18n "readerSyncExpiry" }}</p>
@@ -11,6 +29,13 @@
     <div class="reader-pair__row">
       <input type="text" id="reader-pair-input" data-pair-input dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false">
       <button type="button" data-pair-join>{{ i18n "readerSyncJoin" }}</button>
+    </div>
+    <div class="reader-pair__section" data-pair-v2-recover hidden>
+      <label for="reader-pair-recover-input">{{ i18n "readerSyncRecoverLabel" }}</label>
+      <textarea id="reader-pair-recover-input" data-pair-recover-input rows="3" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      <div class="reader-pair__row">
+        <button type="button" data-pair-recover-btn>{{ i18n "readerSyncRecover" }}</button>
+      </div>
     </div>
   </div>
   <div data-pair-active hidden>
@@ -29,6 +54,31 @@
         <button type="button" data-pair-copy>{{ i18n "readerSyncCopy" }}</button>
       </div>
     </div>
+    <div class="reader-pair__section" data-pair-v2-devices data-revoke-label="{{ i18n "readerSyncRevoke" }}" hidden>
+      <p class="reader-pair__subheading">{{ i18n "readerSyncDevices" }}</p>
+      <ul class="reader-pair__devices" role="list" data-pair-device-list></ul>
+    </div>
+    <div class="reader-pair__section" data-pair-v2-sas hidden>
+      <label for="reader-pair-sas-offer">{{ i18n "readerSyncApproveOffer" }}</label>
+      <div class="reader-pair__row">
+        <input type="text" id="reader-pair-sas-offer" data-pair-sas-offer dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button type="button" data-pair-sas-start>{{ i18n "readerSyncApproveStart" }}</button>
+      </div>
+      <div id="reader-pair-sas-pending" data-pair-sas-pending hidden>
+        <p>{{ i18n "readerSyncSasCompare" }} <code class="reader-pair__sas-digits" data-pair-sas-digits></code></p>
+        <label for="reader-pair-sas-input">{{ i18n "readerSyncSasEnter" }}</label>
+        <div class="reader-pair__row">
+          <input type="text" id="reader-pair-sas-input" data-pair-sas-input inputmode="numeric" pattern="[0-9]{6}" maxlength="6" dir="ltr" autocomplete="off" spellcheck="false">
+          <button type="button" data-pair-sas-confirm>{{ i18n "readerSyncSasConfirm" }}</button>
+        </div>
+      </div>
+    </div>
+    <div class="reader-pair__section" data-pair-v2-recovery hidden>
+      <div class="reader-pair__row">
+        <button type="button" data-pair-recovery-show aria-expanded="false" aria-controls="reader-pair-recovery-phrase">{{ i18n "readerSyncShowRecovery" }}</button>
+      </div>
+      <textarea id="reader-pair-recovery-phrase" data-pair-recovery-phrase rows="3" dir="ltr" autocomplete="off" spellcheck="false" aria-label="{{ i18n "readerSyncRecoveryPhrase" }}" readonly hidden></textarea>
+    </div>
     <div class="reader-pair__row">
       <button type="button" data-pair-leave>{{ i18n "readerSyncLeave" }}</button>
       <button type="button" data-pair-forget aria-controls="reader-pair-confirm">{{ i18n "readerSyncForget" }}</button>
@@ -46,6 +96,9 @@
     data-waiting="{{ i18n "readerSyncWaiting" }}"
     data-left="{{ i18n "readerSyncLeft" }}"
     data-removed="{{ i18n "readerSyncRemoved" }}"
+    data-revoked="{{ i18n "readerSyncRevoked" }}"
+    data-sas-ok="{{ i18n "readerSyncSasOk" }}"
+    data-sas-bad="{{ i18n "readerSyncSasBad" }}"
     data-bad="{{ i18n "readerSyncBad" }}"
     data-gone="{{ i18n "readerSyncGone" }}"
     data-retry="{{ i18n "readerSyncRetry" }}"

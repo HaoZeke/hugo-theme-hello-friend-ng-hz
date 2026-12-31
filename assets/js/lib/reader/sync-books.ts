@@ -5,8 +5,39 @@ import { asMark, idOf, type Mark } from "./marks.ts";
 import { asProgress } from "./progress.ts";
 import { items, key, type Journal, type Page } from "./sync-state.ts";
 
-type Read = Pick<Storage, "getItem">;
+export const ARTICLE_SCOPE_PREFIX = "article:";
+const MARKS_PREFIX = "hf-marks:";
+const ARTICLE_MARKS_PREFIX = MARKS_PREFIX + ARTICLE_SCOPE_PREFIX;
+
+type Read = Pick<Storage, "getItem"> & Partial<Pick<Storage, "length" | "key">>;
 export type Updates = Map<string, string | null>;
+
+/** Canonical sync/storage scope key for a standalone blog article pathname. */
+export function articleScopeKey(pathname: string): string {
+  const clean = pathname.replace(/\/+$/, "") || "/";
+  return `${ARTICLE_SCOPE_PREFIX}${clean}`;
+}
+
+function scopesOf(books: readonly string[], store: Read, journal?: Journal): string[] {
+  const result = new Set<string>(books);
+  if (typeof store.length === "number" && typeof store.key === "function") {
+    for (let index = 0; index < store.length; index += 1) {
+      const storageKey = store.key(index);
+      if (storageKey?.startsWith(ARTICLE_MARKS_PREFIX)) {
+        result.add(storageKey.slice(MARKS_PREFIX.length));
+      }
+    }
+  }
+  if (journal) {
+    for (const entryKey of journal.keys()) {
+      const parsed: unknown = JSON.parse(entryKey);
+      if (Array.isArray(parsed) && typeof parsed[0] === "string" && parsed[0].startsWith(ARTICLE_SCOPE_PREFIX)) {
+        result.add(parsed[0]);
+      }
+    }
+  }
+  return [...result];
+}
 
 function read(store: Read, name: string): Record<string, unknown> {
   const raw = store.getItem(name);
@@ -24,7 +55,7 @@ function list(value: unknown): Record<string, unknown>[] {
 
 export function entries(books: readonly string[], store: Read): Map<string, Page> {
   const result = new Map<string, Page>();
-  for (const book of books) {
+  for (const book of scopesOf(books, store)) {
     const page: Page = new Map();
     result.set(book, page);
     const put = (name: string, data: unknown, at: number): void => {
@@ -66,7 +97,7 @@ export function prepare(books: readonly string[], journal: Journal, store: Read)
   const change = (name: string, value: string | null): void => {
     if (value !== store.getItem(name)) changes.set(name, value);
   };
-  for (const book of books) {
+  for (const book of scopesOf(books, store, journal)) {
     const progress = journal.get(key(book, "place"));
     if (progress) {
       const value = progress[2] === null ? null : asProgress(object(progress[2]));
@@ -96,7 +127,33 @@ export function prepare(books: readonly string[], journal: Journal, store: Read)
     if (marks.length || store.getItem(marked) !== null) {
       const current = read(store, marked);
       marks.sort((a, b) => a.at - b.at);
-      change(marked, JSON.stringify({ ...current, marks }));
+      const deleted: Record<string, number> = {};
+      if (isRecord(current.deleted) && !Array.isArray(current.deleted)) {
+        for (const [id, when] of Object.entries(current.deleted)) {
+          const ms = Number(when);
+          if (id && Number.isFinite(ms) && ms > 0) deleted[id] = ms;
+        }
+      }
+      for (const [entryKey, [when, , value]] of journal) {
+        if (value !== null) continue;
+        const parsed: unknown = JSON.parse(entryKey);
+        if (
+          Array.isArray(parsed) &&
+          parsed[0] === book &&
+          parsed[1] === "mark" &&
+          typeof parsed[2] === "string" &&
+          parsed[2]
+        ) {
+          deleted[parsed[2]] = Math.max(deleted[parsed[2]] ?? 0, when);
+        }
+      }
+      for (const mark of marks) {
+        delete deleted[idOf(book, mark)];
+      }
+      const nextPayload: Record<string, unknown> = { ...current, marks };
+      if (Object.keys(deleted).length) nextPayload.deleted = deleted;
+      else delete nextPayload.deleted;
+      change(marked, JSON.stringify(nextPayload));
     }
 
     const cards = items(journal, book, "card").map((id) => {

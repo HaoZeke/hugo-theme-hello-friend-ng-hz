@@ -166,7 +166,7 @@ They look the same, since each page gets what MathJax writes in a browser. But t
 - **Order:** Run it after the commands that read the text of the pages, such as those for Pagefind, for [e-books](#opt-in-epub-3-series-books-paramsepub), or for [copies in Markdown](#a-copy-of-each-page-in-markdown-markdowncopy), and before [`check-site.ts`](#scriptscheck-sitets-built-site--feed-validator). It can come before or after [`prepare-snapper.ts`](#preparing-the-pages-after-the-build).
 - **Settings:** Those in `assets/js/mathjax-config.ts` count here as well, except for `startup` and the menu. What depends on the width of the window, such as `displayOverflow: "linebreak"`, does not work.
 - **Mistakes:** The command names every formula that MathJax cannot read, and ends with an error.
-- **What readers lose:** The menu of a formula, and with it the TeX source, SVG, speech, and braille. Screen readers still find the MathML, and the copy of a page in Markdown has the TeX.
+- **What readers lose:** The menu of a formula, and with it SVG, speech, and braille. Screen readers still find the MathML, every display formula still carries a **Copy TeX** button that copies its raw TeX source, and the copy of a page in Markdown has the TeX.
 - **What keeps MathJax:** The [reader of books](#reading-the-books-in-the-browser-layout-reader), which draws a chapter when somebody opens it. If the command cannot change a page, for example because of a mistake in its HTML, it says so, and the page draws its formulas in the browser as before.
 
 ### Opt-In Build-Time KaTeX (`transform.ToMath`)
@@ -245,11 +245,27 @@ uv pip install numpy
 `assets/js/copyClipboard.ts` loads automatically (deferred and SRI-fingerprinted) on posts and any page containing `<pre>` or `post_code` data:
 
 - Adds a keyboard-accessible **Copy** button to every `.highlight` code block: in the header bar when there is one, otherwise beside or above the code. It never covers the code.
+- Adds a **Download** button beside **Copy** that saves the raw source of a code block using its header filename (or `<slug>-snippet.<ext>` inferred from the language).
 - Adds a **Wrap** / **Unwrap** (`aria-pressed`) toggle beside **Copy** whenever a multi-line `.code-block` overflows horizontally, announcing wrap state changes via the live region.
-- Automatically strips Chroma line numbers from copied text. They are also left out when a reader selects code by hand.
+- Turns Chroma line numbers into interactive line-range permalinks (`#<block-id>-L12` on click, `#<block-id>-L12-L18` on `Shift+click`), updating the URL hash, copying the permalink, highlighting the target lines on load and hash changes, and auto-opening folded code blocks that contain a targeted line.
+- Automatically strips Chroma line numbers from copied and downloaded text. They are also left out when a reader selects code by hand.
 - Announces status changes to screen readers via a polite `role="status"` live region and selects the code text as a fallback if clipboard access is blocked.
 - Also powers one-click copying for `.post-code` git checkout commands, `.cite-this-page` plain and BibTeX citations, and article `.heading-anchor` section permalinks (updating the URL fragment and announcing the copy without altering screen-reader link names).
 - Under `@media print`, external prose links print their URLs inline while same-site links and citation download links stay clean.
+
+### Article Reading Comfort & Standalone Read Aloud (`[params.articleReading]`)
+
+Individual posts and single pages can offer an opt-in reading-comfort bar and standalone Web Speech Read Aloud without opening a series book:
+
+```toml
+[params.articleReading]
+  enabled = true
+```
+
+- **Zero-FOUC typography & surfaces:** Readers choose text size (80 % to 160 %), font (`Default`, `Serif`, `Sans`, `Atkinson Hyperlegible Next`, `OpenDyslexic`), line spacing, measure, and surface (`Usual`, `Warm paper`, `Sepia`, `High contrast`, targeting WCAG AAA 7:1 contrast). Preferences persist in `localStorage` (`hf-article-reading`) and restore in `theme-init.ts` before first paint with cross-tab sync and a one-click reset.
+- **Standalone Read Aloud:** Reuses the reader's sentence splitter, MathJax formula speech formatter, voice/speed selector, CSS Custom Highlight API word/sentence tracking, screen wake lock, and Media Session API controls, skipping folded `<details>` bodies and footnotes unless started from a selection.
+- **Per-page control:** Set `articleReading: false` in front matter to disable the toolbar on a single page, or `articleReading: true` to enable it on one page when disabled site-wide.
+- **Unified Export menu:** When a page has two or more download formats (Markdown, Org, PDF, or BibTeX), `layouts/partials/pdf-export.html` groups them into one compact **Export** disclosure menu (`<details>`) in the article header.
 
 ### Optional Code Folding
 
@@ -295,6 +311,37 @@ Readers can run the R code of an article, change it, and see its output and its 
 - `webr/SOURCES.txt` names the version, the license and the source of each package, because many of the licenses ask for that.
 
 With a content security policy, your pages need `'wasm-unsafe-eval'` in `script-src` and `'self'` in `connect-src`. R also makes small pieces of JavaScript while it runs. Give the files below `webr/r/` a policy of their own that allows this with `'unsafe-eval'`, so that your pages can do without it. If it is missing, R does not answer, and the page says so after two minutes. The [`_headers` file of the example site](../exampleSite/static/_headers) has these rules for Cloudflare Pages. It also lets browsers keep R and the packages for good, because their names change with each version.
+
+### Code That Readers Can Run (Python)
+
+Readers can also run `python` / `py` fenced code blocks directly in the browser using a self-hosted [Pyodide](https://pyodide.org/) WebAssembly runtime in a same-origin ES module Web Worker, with zero third-party CDNs, zero `blob:` workers, crisp Matplotlib SVG/PNG figure capture, sanitized rich HTML table output (`_repr_html_()` / `_repr_svg_()` / `display()`), and one-click reproducible script and notebook exports.
+
+1. List the Python wheels that your articles need in `pyodide.lock.json`, next to your site configuration:
+
+   ```json
+   {"wanted": ["numpy", "scipy", "matplotlib"]}
+   ```
+
+2. Fetch Pyodide core and the verified wheels (and their dependencies) into `static/pyodide/`:
+
+   ```bash
+   node themes/hello-friend-ng-hz/scripts/fetch-pyodide.ts --update
+   ```
+
+   Commit `pyodide.lock.json` and leave `static/pyodide/` out of Git. Your CI build runs the same script without `--update` before `hugo`, reproducing the exact SRI- and SHA-256-verified assets and generating `static/pyodide/pyodide-worker.js`, `index.json` (including locked Python and wheel versions), and `SOURCES.txt`. Use `--mirror https://example.org/pyodide` to pull unchanged wheels from your live deployment.
+
+3. Enable Python execution in front matter or under `[params]`:
+
+   ```yaml
+   runCodePython: true
+   ```
+
+   Or pass a list of pre-requested packages (`runCodePython: ["scipy"]`) for imports that are only loaded dynamically. When `static/pyodide/index.json` exists, `runCode: true` also enables Python blocks automatically alongside R blocks; each language maintains its own independent session and cell queue. Use `{run=false}` on any fence to omit the controls, or `{run=true}` to opt in a single fence on a page without `runCodePython`.
+
+- **Figures and tables**: In default `auto` mode (`runCodePlotFormat: "auto"`), vector Matplotlib plots render as sanitized inline SVG figures (automatically inverted with `#plot-ink` in dark theme and namespaced against ID collisions), while raster `imshow` figures and dense plots (`> 2500` vertices) render as 144 DPI PNG canvases. Set `runCodePlotFormat: "svg"` or `"png"` per page or site-wide to force one format. Trailing expressions or `display(obj, title=...)` calls implementing `_repr_svg_()` or `_repr_html_()` (such as pandas/polars DataFrames) render inside strictly sanitized, WCAG-compliant responsive containers.
+- **Reproducible exports**: Every page with runnable code renders a static zero-CLS export bar offering **Download .py (PEP 723)** (a `uv run`-ready inline script metadata block pinned to the site's locked wheels and Python version), **Download .R**, and **Download .ipynb** (valid Jupyter nbformat 4.5 notebooks with section headings and live edits reflected).
+
+With a strict Content Security Policy, keep `'wasm-unsafe-eval'` in `script-src`, `'self'` in `worker-src` and `connect-src`, and apply the immutable cache headers for `/pyodide/py/*` and `/pyodide/packages/*` shown in [`exampleSite/static/_headers`](../exampleSite/static/_headers).
 
 ### Optional PrismJS
 
@@ -359,6 +406,18 @@ Post pages (`layouts/posts/single.html`) automatically include a collapsible **C
 Authors are pulled from frontmatter `author` (single string or list) and fall back to `params.author.byline` -> `params.author.name` -> `site.Title`.
 
 A series that is [read as a book](#reading-the-books-in-the-browser-layout-reader) has the same citation for each of its chapters.
+
+When two articles have the same author, first three significant title words and year, their
+BibTeX entries can get the same key. `check-site.ts` reports both paths. Keep the first key
+and put the other article's key in `data/citation_keys.toml`. Use its path without a trailing slash.
+
+```toml
+"/posts/light-in-water-part-two" = "taylorLightWaterPart2020b"
+```
+
+The key starts with a letter or digit and can also contain periods, underscores and hyphens.
+It names the reference files, the BibTeX entry and the CSL-JSON record. The chapter uses the
+article's key wherever it appears on the shelf.
 
 To hide the card site-wide or on an individual post:
 
@@ -500,7 +559,7 @@ Integrate [OokCite](https://ookcite.turtletech.us/) shared reading lists, single
 
 ### Pandoc `#refs` Enrichment & Auto-Detection
 
-1. **Frontmatter token:** Set `ookcite: "your_share_token"` (alias `ookciteToken`) in frontmatter. At build time (`layouts/partials/ookcite-bibliography.html`), when `fetchRemoteBib = true`, Hugo fetches `<apiHost>/api/v1/shared/<token>/export.bib`, matches DOIs inside Pandoc `<div id="refs"><div class="csl-entry">` blocks, attaches accessible **Copy BibTeX** / **View BibTeX** controls (`ookcite-copy.html`) without the abstract and the fields that OokCite keeps for itself, and places the **Browse in OokCite / Cite & save / Download .bib** toolbar (`ookcite-tools.html`) above `#refs`.
+1. **Frontmatter token:** Set `ookcite: "your_share_token"` (alias `ookciteToken`) in frontmatter. At build time (`layouts/partials/ookcite-bibliography.html`), when `fetchRemoteBib = true`, Hugo fetches `<apiHost>/api/v1/shared/<token>/export.bib`, matches DOIs inside Pandoc `<div id="refs"><div class="csl-entry">` blocks, attaches accessible **Copy BibTeX** / **View BibTeX** controls (`ookcite-copy.html`) without the abstract and the fields that OokCite keeps for itself, and places the **Browse in OokCite / Cite & save / Download .bib** toolbar (`ookcite-tools.html`) above `#refs`. Every Pandoc `#refs` bibliography entry cited via `#ref-...` links also receives accessible `role="doc-backlink"` return arrows (`layouts/partials/citation-backlinks.html`) jumping back to each citing occurrence in the text.
 2. **Auto-detected link:** With `autoDetect = true`, linking to `<host>/shared/<token>` anywhere in a post automatically attaches the toolbar and deep-links the footer OokCite badge to that collection.
 
 ### `ookcite-collection` Shortcode & `ookcite-tools.html` Partial
@@ -777,7 +836,7 @@ What the theme renders automatically:
 
 ### Opt-In EPUB 3 Series Books (`[params.epub]`)
 
-Generate valid, zero-dependency EPUB 3 anthologies for every series (with embedded raster fallbacks, MathML/SVG declarations, NCX + EPUB 3 nav landmarks, and e-ink CSS) and expose **EPUB** download pills on default-language `/series/`, `/series/<slug>/` (alongside RSS/JSON), and in-article series reading lists:
+Generate valid, zero-dependency EPUB 3 anthologies for every series (with embedded raster fallbacks, MathML/SVG declarations, NCX + EPUB 3 nav landmarks, factual EPUB Accessibility 1.1 OPF discovery metadata, DPUB-ARIA roles on footnotes and bibliographies, and e-ink CSS) and expose **EPUB** download pills on default-language `/series/`, `/series/<slug>/` (alongside RSS/JSON), and in-article series reading lists:
 
 ```toml
 [params.epub]
@@ -875,11 +934,14 @@ The books can also be read on the site itself, as on an e-reader. This needs `[p
 ---
 title: "Read"
 layout: "reader"
+outputs: ["HTML", "OPDS"]
 description: "Read each series as a book in the browser, or download it as an EPUB."
 ---
 
 Every series on this site is also a book.
 ```
+
+Adding `"OPDS"` to `outputs` on the reader page (or via `[[cascade]]` targeting `"/read"`) publishes an [OPDS 2.0](https://drafts.opds.io/opds-2.0) catalog at `/read/opds.json` with publication metadata, cover links, descriptions, languages, Readium accessibility metadata, and open-access EPUB 3 acquisition links, advertises `<link rel="catalog" type="application/opds+json" href="...">` in `<head>`, and links the catalog from `/read/` and `/feeds/` for Thorium Reader, Readium, KOReader, and mobile e-readers. Serve `/read/opds.json` with `Content-Type: application/opds+json; charset=utf-8` in `static/_headers`.
 
 The shelf shows the [cover](#covers-for-the-books-paramsepubcovers) of each book, status filter pills (**All**, **In progress**, **Unread**, **Finished**, **Annotated**), sort controls (**Recent**, **Title (A–Z)**, **Length**), per-book badges for highlights, notes, bookmarks, flashcards, and offline availability, and (when `[params.offline]` is enabled) a one-click **Keep offline** / **Remove offline** button that caches the whole EPUB, its cover, chapter images, and MathJax scripts via the service worker. The series index links to the shelf. A series has a **Read** link beside **EPUB**. On each post, **Open in book reader** beside the part number and below the article leads straight to its chapter. A post in two books has a link for each. These links need both the reader page and a book for the series.
 
@@ -889,8 +951,17 @@ The shelf shows the [cover](#covers-for-the-books-paramsepubcovers) of each book
 - **Fonts:** Besides the fonts of your site and the one of the reader's system, there are two for all words of a book. [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) is made for readers with low vision: letters that look alike in other fonts do not in this one. [OpenDyslexic](https://opendyslexic.org/) is made for readers with dyslexia. Many of them find such a font more comfortable, but an [analysis of 15 studies](https://doi.org/10.1007/s11881-026-00389-8) has found no reliable gain in speed or accuracy.
 - **Colors:** The pages can be sepia or have a high contrast, each in the light and in the dark theme. The whole window has these colors while a book is open. Every text of a book has a contrast of at least 7 to 1 with what lies behind it, also in the usual colors. Colored code has at least 4.5 to 1.
 - **Contents, asset tabs, jump-back, and search:** Both panels cover the whole book. They stand beside the text, and on a phone they lie over it. When a book contains figures, tables, code listings, or display equations, the Contents panel adds WAI-ARIA tabs for each non-empty category so readers can jump straight to any figure, table, listing, or equation across chapters. Any non-linear jump (via contents, asset tabs, search, slider, chapter links, or `n`/`p`) shows a dismissible **Back to ...** chip that returns to the exact prior chapter and page without cluttering browser history. The search marks what it has found in the text. Enter leads from one match to the next, and the panel says which one that is, as in "Match 3 of 12". The `/read/` shelf also has a search field that searches the text of all books (streaming only the text files before images, one book at a time until the first match renders, and caching chapter text in memory), lists matches by book with surrounding words, and opens any match straight at its passage.
-- **Highlights, bookmarks, and notes:** Buttons beside selected words highlight them in one of four colors, open a note about them, copy a direct link to those words (`#quote=...`), or copy the quotation with its author, title, date, and link. Selecting a single word also adds a **Look up** link to its Wiktionary entry in the language of the book, without making any network request until followed. Each color can be renamed, and its text has a contrast of at least 7.5 to 1 in both themes. A page can have a bookmark, which can have a note as well. A panel lists all of these in the order of the book, filters by color, bookmarks, or live multi-word search across quotes, notes, chapter titles, and color names, leads back to each one, copies or downloads (`<book>-notes.md`) the shown list as Markdown with color names and a link to every chapter, and builds a link carrying all highlights and notes after `#` (`#notes=...`, never sent to any server) so another reader sees them apart from their own and can add them.
-- **Sync devices** (optional). With `params.readerSync = "/api/reading"` and a [Pages Function and D1](../services/reader-sync/README.md), readers can join two devices by code, link or QR image. The browser encrypts the records before it sends them. The controls only appear on sites that offer the service.
+- **Highlights, bookmarks, and notes:** Buttons beside selected words highlight them in one of four colors, open a note about them, copy a direct link to those words (`#quote=...`), or copy the quotation with its author, title, date, and link. Selecting a single word also adds a **Look up** link to its Wiktionary entry in the language of the book, without making any network request until followed. Each color can be renamed, and its text has a contrast of at least 7.5 to 1 in both themes. A page can have a bookmark, which can have a note as well. A panel lists all of these in the order of the book, filters by color, bookmarks, or live multi-word search across quotes, notes, chapter titles, and color names, leads back to each one, copies or downloads (`<book>-notes.md`) the shown list as Markdown with color names and a link to every chapter, exports the shown marks for **Obsidian** (YAML frontmatter, highlight color tags, and callouts), **Readwise** (RFC 4180 CSV), or **W3C Web Annotations** (`http://www.w3.org/ns/anno.jsonld` JSON-LD `AnnotationPage` with `TextQuoteSelector` and `TextPositionSelector`), and builds a link carrying all highlights and notes after `#` (`#notes=...`, never sent to any server) so another reader sees them apart from their own and can add them.
+- **Inline cross-reference popovers:** Links inside a chapter pointing to bibliography entries (`#ref-*`, `.csl-entry`), figures (`#fig-*`, `<figure>`), tables (`#tbl-*`, `<table>`), or display equations (`#eq-*`, `.math-block`) open in a native HTML Popover on hover or click (both same-chapter and cross-chapter), keeping the inline link text intact for search, highlights, and read-aloud. Each popover includes a **Jump to target** button that navigates to the target and activates the jump-back chip.
+- **Sync devices** (optional). With `params.readerSync` set to a same-origin path (such as `"/api/reading"`) or an explicit `https://` endpoint and a compatible conditional-put backend (such as the bundled [Pages Function and D1](../services/reader-sync/README.md) or an S3/object-store gateway returning RFC 9110 strong ETags), readers can join two devices by code, link or QR image. The browser encrypts the records before it sends them. The controls only appear on sites that offer the service. Sites that need epoch-versioned envelopes, per-device revocation with key rotation, six-digit SAS device verification, or 24-word recovery phrases can also configure `[params.readerSync]` as a table with an optional same-origin ES module implementing the open `ReaderSyncAdapter` interface (`assets/js/lib/reader/sync-adapter.ts`):
+
+  ```toml
+  [params.readerSync]
+    endpoint = "/api/reading"
+    adapter = "/js/reader-sync-v2.js"
+  ```
+
+  When `adapter` is omitted, the built-in v1 WebCrypto adapter (`hf-reader:1`) is used and all v2 controls stay hidden.
 - **Notes on another device:** The same panel saves the highlights, bookmarks, notes, deletion tombstones (`hf:deleted`), and flashcards as a file, with their colors, custom color names, FSRS-6 schedules, and the place where the reader is. Opened in the same book on another device, the file adds what is not there yet, keeps the newer text and more-progressed schedule of each card, honours newer removals so deleted highlights do not resurrect, and offers a button to jump to the saved place. The file has the form of the [EPUB Annotations](https://www.w3.org/TR/epub-anno-10/), a draft of the W3C for programs that show e-books, with flashcards stored under `hf:cards`.
 - **Flashcards and spaced repetition:** Selected words (`f` or **Card** in the selection bar) or any highlight or bookmark in the Notes panel (**Card**) open a flashcard editor prefilled from the quotation and its note, with **Swap front and back** to turn a quotation into a question-and-answer prompt. Cards are scheduled with FSRS-6 across **Again**, **Hard**, **Good**, and **Easy** ratings (`1` to `4` after **Show answer** with `Space` or `Enter`), and can be reviewed per book (`v`, the Notes panel, or the **More** menu) or across all books from the `/read/` shelf. Any book or the whole shelf exports to Anki plain-text TSV (`#separator:tab`, `#html:false`, `#columns:Front`, `Back`, `Tags`) ready for direct import in Anki 2.1.54+.
 - **Reading aloud:** A voice of the browser reads the book from the page in view, or from the selected words, to the end. The sentence and the word that it says have a color, and the pages turn along. The buttons below the text let it pause, lead to the sentence before or after, set a sleep timer (15, 30, 45, or 60 minutes, or **End of chapter**, pausing cleanly at a sentence or chapter boundary), and choose its speed and another voice. When supported by the browser, the Media Session API exposes the current chapter, book, author, and cover artwork with OS and lock-screen play/pause/previous/next/stop controls. On a narrow phone, the speed, voice, and sleep timer sit in a second row below the playback buttons so you can read the name. In a short window the controls share one line. It leaves out code, and also the footnotes and the list of references, unless the reader begins there. A short formula is said in words, and a long one is "formula".
@@ -963,7 +1034,7 @@ While the mouse rests on a link, or the keyboard is on it, a box beside the link
 | A part of the same page | The same, as long as it is not in view |
 | Another site | The title and the description of the page, or the authors, the journal and the abstract of a paper, [once you have asked for them](#previews-of-other-sites) |
 
-- `assets/js/link-previews.ts` loads only on single pages with links in their text. It reads a page of your site once the mouse has rested on its link for a moment, and asks no other site for anything. Nothing happens on a touch screen, and no page is loaded for readers who have told their browser to save data.
+- `assets/js/link-previews.ts` loads only on single pages with links in their text. It reads a page of your site once the mouse has rested on its link for a moment, and asks no other site for anything. On touch and pen screens, tapping a previewable link opens its popover first with a direct open action, and tapping the link again follows it. No page is loaded for readers who have told their browser to save data.
 - The mouse can go onto the box, to scroll it or to follow a link in it. `Esc` closes it.
 - Readers turn the previews off with the button in the box, and off or on with the key `l` or the switch in the list of [keyboard shortcuts](#command-palette-smart-404-archive-filter--keyboard-shortcuts). The browser remembers the choice (in `localStorage`, under `"hf-link-previews"`). All three need that list, which a site has unless it sets `keyboardShortcuts = false`.
 - `linkPreviews: false` in the front matter turns them off for the links of one page, and `linkPreviews: true` on for one page of a site without them. Links inside an element with `data-no-preview` never have one.
@@ -1000,6 +1071,16 @@ It needs Node.js 22.18 or newer and `parse5`, which can be in the `node_modules`
 | `diagram` | Embedded SVGs that include `@media (prefers-color-scheme: dark)` rules | Sets `color-scheme: light` / `color-scheme: dark` on `figure.diagram img` so the SVG inherits the site's active theme toggle (see [MDN: inherited color scheme in embedded elements](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme#inherited_color_scheme_in_embedded_elements)) |
 | `plot` | Scientific charts on white paper with colored data series (Matplotlib, ggplot2, gnuplot, etc.) | Automatically injects the `#plot-ink` SVG filter (`assets/figures/plot-ink.svg`) on pages containing `class="plot"` — inverts neutral paper, axes, and gridlines while preserving chromatic data colors |
 | `drawing` | Monochrome sketches, handwriting, or black-and-white line art | Applies `filter: invert(92%) hue-rotate(180deg)` in dark mode |
+
+For a plot with two drawings, add `data-plot-pair` and the classes `plot no-invert` to the figure.
+Wrap its `picture` in a link with `data-light` and `data-dark` pointing to the full drawings on your site.
+In the caption, a download link inside `.figure-links` can use the same attributes for a pair of PNGs.
+When you change the page color in the reader, the drawing, the enlarged view and the download change together.
+**Keep offline** saves both sets of files. Printing uses the light drawing.
+
+The EPUB includes the dark drawing when the exporter can pack it.
+For WebP drawings, put a PNG of the same name beside each one.
+Reading apps that ignore the color preference in a `picture` show its light fallback.
 
 Example using Hugo's built-in `figure` shortcode:
 
@@ -1059,15 +1140,20 @@ Supplementary note rendered as a margin aside on wide viewports (`>= 75rem`) and
 
 `assets/js/sidenotes.ts` loads only on pages containing sidenotes and responds live to viewport breakpoint changes.
 
-### Related Posts & Build-Time Internal Backlinks
+### Related Posts, Backlinks, Cross-Post Citation Graph & Per-Post Bibliography Drawer
 
-Opt in via `hugo.toml` (disable per page with `relatedPosts: false` or `backlinks: false`):
+Opt in via `hugo.toml` (disable per page with `relatedPosts: false`, `backlinks: false`, or `bibliography: false`):
 
 ```toml
 [params]
   relatedPosts = true # uses Hugo's [related] indices
-  backlinks = true    # build-time cached scan of internal links & ref/relref shortcodes
+  backlinks = true    # build-time cached scan of internal links, Cited-by edges, and Cited-together co-citations
+  bibliography = true # collapsible per-post bibliography drawer (BibTeX, BibLaTeX, CSL-JSON, RIS, APA, IEEE)
 ```
+
+When `backlinks = true`, `layouts/partials/backlinks-index.html` scans raw content in a single cached pass to compute **Referenced by** internal backlinks, **Cited by** edges (posts citing a page's DOI or `citation_keys` entry), and **Cited together** co-citation neighbors (posts sharing cited DOIs or `#ref-...` keys, ranked by shared reference count), linking directly to `/read/` book chapters when a post belongs to a series book.
+
+When `bibliography = true`, articles containing Pandoc `#refs` entries, `ookcite-work` cards, or standalone DOI links render a collapsible **References in this post** drawer (`layouts/partials/bibliography-drawer.html`) that degrades cleanly without JavaScript and upgrades via `assets/js/bibliography.ts` with instant BibTeX, BibLaTeX, CSL-JSON, RIS, APA, and IEEE preview, copy, download, optional local `data/bibliography.json` CSL-JSON merging (`[params.bibliography] dataFile`), and on-demand OokCite BibTeX enrichment when an `ookcite` collection token is attached.
 
 ---
 
@@ -1619,6 +1705,7 @@ Resolved by `layouts/partials/babbler-config.html` in precedence order `[params.
   rss = false                             # emit site + per-page comment RSS <link rel="alternate"> tags and export link
   exports = false                         # render HTML / PDF / JSON discussion export links under comments
   counts = false                          # hydrate {{ partial "babbler-count.html" . }} placeholders via babbler-count.ts
+  selectionQuotes = false                 # add Comment button to article selection toolbar and margin markers for W3C TextQuoteSelector comments
   version = "4"                           # cache-bust ?v= query param (default: "4")
   # font = "Geomanist, sans-serif"        # optional typography override
   # size = "15px"                         # optional base font-size override
@@ -1633,6 +1720,7 @@ Resolved by `layouts/partials/babbler-config.html` in precedence order `[params.
 - **RSS discovery (`rss = true`):** Emits `<link rel="alternate" type="application/rss+xml">` in `<head>` for the site-wide comment feed (`/api/sites/<siteID>/rss`) and, on single pages, an additional per-page comment feed (`?url=<Permalink>`), plus an `RSS` link in `.babbler-exports`.
 - **Exports (`exports = true`):** Adds a `<nav class="babbler-exports">` bar linking to `/api/comments/export.{html,pdf,json}` for the current page.
 - **Live comment counts (`counts = true`):** Loads deferred SRI-fingerprinted `assets/js/babbler-count.ts` to populate `<span class="babbler-count" data-babbler-count>` elements emitted by `{{ partial "babbler-count.html" . }}` in custom list cards or post headers (elements stay `hidden` when the count is `0` or unreachable).
+- **Selection-anchored comment quotes (`selectionQuotes = true`):** Loads deferred SRI-fingerprinted `assets/js/babbler-anchors.ts` on single pages to add a **Comment** action to the article text-selection toolbar (sending a W3C `TextQuoteSelector` via origin-checked `postMessage` and hydrating `loading = "lazy"` comments on demand), display accessible margin comment markers beside quoted passages, and jump smoothly between comments and article passages.
 - For hosted site search backed by Babbler, see [Babbler Hosted Search](#babbler-hosted-search-with-automatic-local-fallback).
 
 ### GraphComments
@@ -1701,7 +1789,10 @@ Cookieless analytics rendered by `layouts/partials/antics.html`, with optional e
   # shareWidgetUrl = "https://antics-api.turtletech.us/d/<token>.<mac>/widget" # default widget iframe URL
   badge = true                                     # show Antics in the footer service badges bar
   url = "https://antics.turtletech.us/"            # footer attribution & badge link
+  visitorSwitch = true                             # small footer button with which a visitor turns the count off
 ```
+
+The footer has a small button that says **analytics: on**. A press turns the count off for that visitor on the whole site, and a second press turns it on again. The tracker writes the text of the button, so it stays hidden while the tracker is missing or older than Antics v0.4.12. After a visitor has turned the count off, the browser keeps the word `off` under `antics` in its local storage. A browser that sends Global Privacy Control or `DNT: 1` is never counted, and the button says so.
 
 With `readerChapters = true`, the browser reports a chapter when the book opens it. For the article at `/posts/a/`, the event names in the Antics export have these meanings.
 
@@ -2098,7 +2189,9 @@ The organizations that you belong to, or have belonged to, go into `[[params.aut
 ```
 
 - Homepage emits `@graph` combining `schema.org/WebSite` (`publisher` linked by `@id`) and `schema.org/Person` (`identifier`, `sameAs`, `alternateName`).
-- Single pages in configured content sections (`posts`, `snippets`, etc.) emit `@graph` combining `schema.org/BlogPosting` (linking matching authors to the `Person` entity) and `schema.org/Person`, plus `<meta name="prism.genre" content="blogentry">` for Zotero and reference managers.
+- Single pages in configured content sections (`posts`, `snippets`, etc.) emit `@graph` combining `schema.org/BlogPosting` (upgraded to `["BlogPosting", "ScholarlyArticle"]` with `citation` entries whenever the article has a DOI or cited DOIs, linking matching authors to the `Person` entity) and `schema.org/Person`, plus Highwire Press scholarly tags (`citation_abstract`, `citation_doi`, `citation_author`, `prism.genre`) and an OpenURL 1.0 COinS (`Z3988`) span inside `cite-this-page.html` for Zotero and reference managers.
+- Selecting prose inside an article opens a lightweight Popover API selection toolbar (`assets/js/lib/selection-quote.ts`) with one-click **Copy link to text** (WICG `#:~:text=` Text Fragment permalink) and **Copy quote** (formatted Markdown blockquote with author, year, title, and DOI/canonical URL attribution).
+- Display formulas (`mjx-container[display="true"]`, `.katex-display`) inside articles get an accessible **Copy TeX** button (`assets/js/lib/formula-copy.ts`) whether rendered at build time or in the browser.
 - `[[params.social]]` entries with `rel` containing `me`, `[params.author].sameAs`, and `orcid` automatically populate `<link rel="me">` in `<head>`.
 - The description of a page is `description` in its front matter. Without one, it is the first text that stands before a heading, a note, code, a table or a figure. It has no footnote numbers, and entries of a list get a full stop between them. `llms.txt`, the JSON feed and the cards of links use the same text, each up to a length of its own.
 - OpenGraph (skipped only when `params.isTheme = true`), Twitter Cards (`summary_large_image` when a page image or cover is present), and Schema microdata are included automatically.

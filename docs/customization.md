@@ -34,7 +34,7 @@ The theme declares its canonical layer order at the top of `assets/scss/css/mode
 | `components` | Alerts, buttons, code copy & fold buttons, code that readers can run, figures/plots, footnotes, link previews, archive lists, logo, maintained packages catalog, Meerkat rollups/projects/contributions, OokCite collections/works/reading lists & BibTeX rows, Antics & Babbler widgets/exports, PDF export controls, `.post-code`, search page, series, sharing links, single-post layout & sticky TOC, Chroma syntax, tags/topics, webmentions |
 | `utilities` | Visibility helpers (`.hidden`, `.hide-on-phone`, `.hide-on-tablet`), Snapper `[data-sembr="on"]` rules, `.screen-reader-text`, `@media (prefers-reduced-motion: reduce)`, `@media print` |
 
-The theme contains **zero `!important` declarations**. Only three small vendor-integration blocks sit outside `@layer` so they can cleanly style third-party stylesheets without `!important`: Littlefoot (`_footnotes.scss`), DocSearch (`_search.scss`), and IntenseDebate (`_layout.scss`). The colors that a reader can choose for the [pages of a book](features.md#reading-the-books-in-the-browser-layout-reader) (`reader.scss`) are outside as well, so the choice also holds on a site with colors of its own.
+The theme contains **zero `!important` declarations**. Only three small vendor-integration blocks sit outside `@layer` so they can cleanly style third-party stylesheets without `!important`: Littlefoot (`_footnotes.scss`), DocSearch (`_search.scss`), and IntenseDebate (`_layout.scss`). The surfaces and typography choices that a reader picks in the [book reader](features.md#reading-the-books-in-the-browser-layout-reader) (`reader.scss`) or the article reading-comfort toolbar (`article-reading.scss`) sit outside as well, so explicit reader choices override site styles cleanly.
 
 ### Overriding Without `!important`
 
@@ -418,6 +418,7 @@ Append site-specific assets without modifying `head.html` or `javascript.html`. 
 [[params.customCSS]]
   path = "/css/article-tweaks.css"
   scope = ["single", "list"]
+  bundle = true                     # optional: fold into the main fingerprinted stylesheet (root-relative URLs only)
 
 [[params.customJS]]
   path = "js/post-enhancer.js"      # alias: src
@@ -429,6 +430,7 @@ Paths are resolved through `layouts/partials/static-asset.html`:
 
 - Files found in `assets/` are automatically fingerprinted (`resources.Fingerprint`) and served from their fingerprinted `RelPermalink`.
 - A style sheet, a script, or an SVG picture in `static/` is published once more, in the same folder, under a name with its checksum, and the page uses that name. After a change, no browser and no CDN goes on with the old file. `hugo server` uses the plain names of style sheets and scripts.
+- Setting `bundle = true` on a local `customCSS` entry (without a query string or fragment) concatenates it after the theme's compiled stylesheet into one fingerprinted, SRI-verified CSS request, avoiding an extra render-blocking network round trip. Use root-relative (`/fonts/...`) or absolute URLs inside bundled stylesheets because the combined file is served from the site root. Under `hugo server`, `static/` files fall back to a separate `<link>` so live edits remain immediate.
 - Other site-relative paths under `static/` are passed through `relURL` so subpath deployments work without hardcoding the base path.
 - `https://` URLs are validated (no embedded credentials) and emitted with `crossorigin="anonymous" referrerpolicy="no-referrer"`, with optional canonical SRI via `integrity`.
 
@@ -436,6 +438,7 @@ Paths are resolved through `layouts/partials/static-asset.html`:
 | :--- | :--- | :--- | :--- |
 | `path` | CSS & JS | — | Asset path (`assets/`, `static/`, or `https://`); aliases `href` (CSS) and `src` (CSS/JS) |
 | `scope` | CSS & JS | `"all"` | Page scope(s): `"all"`, `"home"` (`.IsHome`), `"single"` (`.IsPage`), `"list"` (section/taxonomy list pages), or a slice such as `["single", "list"]` |
+| `bundle` | CSS only | `false` | Concatenate a local stylesheet (`assets/` or production `static/`) into the page's single fingerprinted main stylesheet |
 | `defer` | JS only | `true` | Emit the `defer` attribute on `<script>` |
 | `integrity` | CSS & JS | — | Optional canonical SRI hash (`sha256-...`, `sha384-...`, or `sha512-...`) for external `https://` assets |
 
@@ -466,7 +469,7 @@ Any file you place in your site's `layouts/` or `i18n/` directory overrides the 
 | `layouts/partials/article-byline.html` | Change author, date, or reading-time presentation |
 | `layouts/partials/footnote-numbers.html` | Choose what stays beside the number of a footnote |
 | `layouts/partials/affiliations.html` | Choose which organizations of the author a page names for programs |
-| `layouts/partials/cite-this-page.html` | Customize the fields of the BibTeX entry and the RIS file, or the citation format |
+| `layouts/partials/cite-this-page.html` | Customize the reference fields or format. Set individual [citation keys](features.md#bibtex-citation-box-cite-this-page) in `data/citation_keys.toml`. |
 | `layouts/partials/doi.html` | Choose where the DOI of a page comes from |
 | `layouts/partials/follow-links.html` | Change the line below an article with the ways to follow the site |
 | `layouts/partials/home-card.html` | Change what the h-card of the home page says about the site |

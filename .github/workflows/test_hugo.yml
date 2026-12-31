@@ -251,6 +251,26 @@ jobs:
           for file in $(cat "$site/fonts.txt") fonts/hyperlegible/OFL.txt fonts/opendyslexic/OFL.txt; do
             cmp "assets/$file" "$site/public/$file"
           done
+          # Adding "OPDS" to outputs publishes /read/opds.json and advertises it in <head>, /read/, and /feeds/.
+          printf '%s\n' '---' 'title: Read' 'layout: reader' 'outputs: ["HTML", "OPDS"]' '---' > "$site/content/read.md"
+          printf '%s\n' '---' 'title: Feeds' 'layout: feeds' '---' > "$site/content/feeds.md"
+          hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")"
+          grep -qF '<link rel="catalog" type="application/opds+json" href="https://example.com/read/opds.json"' "$site/public/index.html"
+          grep -qF 'href="/read/opds.json"' "$site/public/read/index.html"
+          grep -qF 'href="/read/opds.json"' "$site/public/feeds/index.html"
+          node -e '
+            const assert = require("node:assert/strict");
+            const doc = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
+            assert.equal(doc.metadata.numberOfItems, doc.publications.length);
+            assert.ok(doc.publications.length >= 4);
+            assert.ok(doc.links.some((l) => l.rel === "self" && l.type === "application/opds+json" && l.href === "https://example.com/read/opds.json"));
+            for (const pub of doc.publications) {
+              assert.equal(pub.metadata["@type"], "http://schema.org/Book");
+              assert.ok(pub.metadata.title);
+              assert.ok(pub.metadata.accessibility?.feature?.includes("readingOrder"));
+              assert.ok(pub.links.some((l) => l.rel === "http://opds-spec.org/acquisition/open-access" && l.type === "application/epub+zip"));
+            }
+          ' "$site/public/read/opds.json"
 
       - name: Verify the covers that a site asks for
         run: |
@@ -447,6 +467,22 @@ jobs:
             grep -Fq " data-$service-integrity=\"$sum\"" <<< "$tags"
           done
 
+      - name: Verify the button with which visitors turn the count off
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts"
+          printf '%s\n' '---' 'title: Post' 'date: 2026-01-01' '---' 'Text.' > "$site/content/posts/post.md"
+          # Prints how many of these buttons the post has. The arguments are the lines with the settings.
+          buttons() {
+            printf '%s\n' 'baseURL = "https://example.com/"' "$@" > "$site/hugo.toml" &&
+              hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" > "$site/build.log" &&
+              (grep -o '<button type="button" hidden[^>]* data-antics-switch></button>' "$site/public/posts/post/index.html" || true) | wc -l
+          }
+          test "$(buttons)" -eq 0
+          test "$(buttons '[params.antics]' 'enabled = true')" -eq 1
+          test "$(buttons '[params.antics]' 'enabled = true' 'visitorSwitch = false')" -eq 0
+
       - name: Verify that comments can wait for the reader
         run: |
           set -euo pipefail
@@ -464,6 +500,15 @@ jobs:
           grep -q "<template data-when-near>$widget</template>" "$site/lazy.html"
           grep -q "$widget" "$site/eager.html"
           if grep -q "data-when-near" "$site/eager.html"; then exit 1; fi
+          if grep -q 'data-babbler-selection-quotes="true"' "$site/eager.html"; then exit 1; fi
+          if grep -q 'babbler-anchors' "$site/eager.html"; then exit 1; fi
+          printf '%s\n' 'baseURL = "https://example.com/"' '[params.comments.babbler]' 'siteID = "my-site"' \
+            'loading = "lazy"' 'selectionQuotes = true' > "$site/hugo.toml"
+          hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" > "$site/build.log"
+          tr '\n' ' ' < "$site/public/posts/post/index.html" > "$site/quotes.html"
+          grep -q 'data-babbler-selection-quotes="true"' "$site/quotes.html"
+          grep -q 'babbler-anchors' "$site/quotes.html"
+          grep -q "<template data-when-near>$widget</template>" "$site/quotes.html"
 
       - name: Verify the text of entries in feeds and in the search index
         run: |
@@ -1408,6 +1453,53 @@ jobs:
           grep -q 'href="/blog/css/own.css?a=1"' "$site/served.html"
           grep -q 'src="/blog/js/own.js"' "$site/served.html"
 
+      - name: Verify single-request CSS bundling for articleReading and opt-in customCSS
+        run: |
+          set -euo pipefail
+          site="$(mktemp -d)"
+          mkdir -p "$site/content/posts" "$site/static/css"
+          printf '%s\n' '---' 'title: About' '---' 'About page.' > "$site/content/about.md"
+          printf '%s\n' '---' 'title: Post One' 'date: 2026-01-01' '---' 'Body text.' > "$site/content/posts/one.md"
+          printf '%s\n' '.site-reading-marker { color: #23242b; }' > "$site/static/css/reading.css"
+          cat > "$site/hugo.toml" <<'TOML'
+          baseURL = "https://example.com/"
+          [params.articleReading]
+            enabled = true
+          [[params.customCSS]]
+            path = "/css/reading.css"
+            scope = "single"
+            bundle = true
+          TOML
+          hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" > "$site/build.log"
+          # Home page uses plain main.min.*.css (1 stylesheet).
+          home_links="$(grep -oE '<link rel="stylesheet" href="[^"]*"' "$site/public/index.html")"
+          test "$(wc -l <<< "$home_links")" -eq 1
+          grep -qE 'href="/main\.min\.[0-9a-f]{64}\.css"' <<< "$home_links"
+          # About page bundles main + reading.css without article-reading (1 stylesheet).
+          about_links="$(grep -oE '<link rel="stylesheet" href="[^"]*"' "$site/public/about/index.html")"
+          test "$(wc -l <<< "$about_links")" -eq 1
+          about_css="$(sed -E 's/.*href="\/([^"]+)".*/\1/' <<< "$about_links")"
+          grep -q 'site-reading-marker' "$site/public/$about_css"
+          if grep -q 'article-reading__bar' "$site/public/$about_css"; then exit 1; fi
+          # Single post bundles main + article-reading + reading.css into a distinct single stylesheet.
+          post_links="$(grep -oE '<link rel="stylesheet" href="[^"]*"' "$site/public/posts/one/index.html")"
+          test "$(wc -l <<< "$post_links")" -eq 1
+          post_css="$(sed -E 's/.*href="\/([^"]+)".*/\1/' <<< "$post_links")"
+          test "$post_css" != "$about_css"
+          grep -q 'site-reading-marker' "$site/public/$post_css"
+          grep -q 'article-reading__bar' "$site/public/$post_css"
+          # Without bundled customCSS, single post emits main-reading.min.*.css.
+          cat > "$site/hugo.toml" <<'TOML'
+          baseURL = "https://example.com/"
+          [params.articleReading]
+            enabled = true
+          TOML
+          rm -rf "$site/public"
+          hugo --source "$site" --themesDir "$(dirname "$PWD")" --theme "$(basename "$PWD")" > "$site/build.log"
+          post_links2="$(grep -oE '<link rel="stylesheet" href="[^"]*"' "$site/public/posts/one/index.html")"
+          test "$(wc -l <<< "$post_links2")" -eq 1
+          grep -qE 'href="/main-reading\.min\.[0-9a-f]{64}\.css"' <<< "$post_links2"
+
       - name: Verify which fonts a page asks for first
         run: |
           set -euo pipefail
@@ -1866,6 +1958,14 @@ jobs:
               process.exit(1);
             }
           ' "$other_html"
+          # Verify bibliography drawer and cross-post Cited-together graph on exampleSite posts.
+          grep -Eq 'class="?bib-drawer\b' "$other_html"
+          grep -Eq 'data-bib-data' "$other_html"
+          grep -Eq '/js/bibliography\.[^"]+\.js' "$other_html"
+          grep -Eq 'id="?cited-together-heading"?' "$other_html"
+          grep -Eq 'class="?bib-drawer\b' "$demo_html"
+          grep -Eq 'id="?cited-together-heading"?' "$demo_html"
+          grep -Eq 'class="?backlinks__reader"?' "$demo_html"
           # Hugo prints this word in place of a URL or attribute it refuses to emit.
           if grep -rl 'ZgotmplZ' exampleSite/public exampleSite/public-subpath; then
             echo "Hugo blocked a URL or attribute in the files above" >&2

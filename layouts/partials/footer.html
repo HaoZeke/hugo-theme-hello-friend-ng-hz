@@ -98,7 +98,11 @@
                 {{- $badURLChars := `[\x00-\x1f\x7f\s\\<>"'\x60]` -}}
                 {{- $anticsOn := partial "integration-enabled.html" .Site.Params.Antics -}}
                 {{- $anticsURL := "https://antics.turtletech.us/" -}}
+                {{- $anticsSwitch := true -}}
                 {{- if reflect.IsMap .Site.Params.Antics -}}
+                    {{- if isset .Site.Params.Antics "visitorswitch" -}}
+                        {{- $anticsSwitch = partial "integration-enabled.html" (index .Site.Params.Antics "visitorswitch") -}}
+                    {{- end -}}
                     {{- with index .Site.Params.Antics "url" -}}
                         {{- $cand := strings.TrimSpace (printf "%v" .) -}}
                         {{- if and (hasPrefix $cand "https://") (not (findRE $badURLChars $cand 1)) -}}
@@ -124,6 +128,8 @@
                     {{- end -}}
                 {{- end -}}
                 {{- if $anticsOn }}<span>Analytics by <a href="{{ $anticsURL }}" target="_blank" rel="noopener noreferrer">Antics</a></span>{{- end }}
+                {{- /* The tracker writes the text of this button and shows it. A press turns the count off for the visitor. */ -}}
+                {{- if and $anticsOn $anticsSwitch }}<button type="button" hidden class="analytics-switch" data-antics-switch></button>{{- end }}
                 {{- if $snapperOn }}<span>Prose wrapped with <a href="{{ $snapperURL }}" target="_blank" rel="noopener noreferrer">Snapper</a></span>{{- end }}
             </div>
             {{- $babCfg := partial "babbler-config.html" . -}}

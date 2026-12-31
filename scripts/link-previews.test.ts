@@ -631,3 +631,147 @@ test("without popovers, links stay as they are", async (t) => {
   await settle();
   assert.deepEqual(requests, []);
 });
+
+test("touch tap on an out-of-view in-page citation opens a preview with jump and close controls", async (t) => {
+  const markup = articleWith(
+    '<p><a id="cite-ref-pauling-1" href="#ref-pauling">Pauling 1935</a> and <a id="ext" href="/posts/ice/">Ice</a>.</p>' +
+      '<div id="refs"><div id="ref-pauling" class="csl-entry"><p>Pauling, L. 1935. ' +
+      '<span class="citation-backrefs"><a class="citation-backref" href="#cite-ref-pauling-1">&#8617;</a></span></p></div></div>',
+  );
+  const { preview } = await openArticle(t, { markup });
+  const cite = find("#cite-ref-pauling-1");
+  const ref = find("#ref-pauling");
+  put(ref, { top: 2000, bottom: 2040 });
+
+  const tap = (el: Element): MouseEvent => {
+    el.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch", bubbles: true }));
+    const ev = new MouseEvent("click", { bubbles: true, cancelable: true });
+    el.dispatchEvent(ev);
+    return ev;
+  };
+
+  // Cross-page links navigate directly on touch without being intercepted.
+  const crossTap = tap(find("#ext"));
+  await settle();
+  assert.equal(crossTap.defaultPrevented, false);
+  assert.equal(preview(), undefined);
+
+  // First tap on an out-of-view in-page citation opens the popover and strips back-links from the preview copy.
+  const firstTap = tap(cite);
+  await settle();
+  assert.equal(firstTap.defaultPrevented, true);
+  assert.equal(preview()?.content, '<div class="csl-entry"><p>Pauling, L. 1935.</p></div>');
+  assert.equal(find<HTMLAnchorElement>(".link-preview__jump").getAttribute("href"), "#ref-pauling");
+  assert.equal(find(".link-preview__close").getAttribute("aria-label"), "Close preview");
+
+  // Second tap on the same link while preview is open follows the jump natively.
+  const secondTap = tap(cite);
+  await settle();
+  assert.equal(secondTap.defaultPrevented, false);
+  assert.equal(preview(), undefined);
+
+  // Close button dismisses cleanly and restores focus.
+  tap(cite);
+  await settle();
+  assert.ok(preview());
+  click(find(".link-preview__close"));
+  await settle();
+  assert.equal(preview(), undefined);
+});
+
+test("same-page equation, figure, table, theorem, and reference links open typed crossref popovers with jump-back", async (t) => {
+  const markup = articleWith(`
+    <h2 id="method">Method</h2>
+    <p>
+      From <a id="l-eq" href="#mjx-eqn:1">(1)</a>,
+      <a id="l-fig" href="#figure--plot">Fig. 1</a>,
+      <a id="l-tbl" href="#table--data">Table 1</a>,
+      <a id="l-thm" href="#thm-energy">Theorem 1</a>,
+      <a id="l-ref" href="#ref-pauling">Pauling 1935</a>,
+      and <a id="l-sec" href="#results">Results</a>.
+    </p>
+    <mjx-container id="eq-box" display="true"><mjx-math><mjx-mtd id="mjx-eqn:1">(1)</mjx-mtd><mjx-mi>E</mjx-mi><mjx-mo>=</mjx-mo><mjx-mi>m</mjx-mi><mjx-msup><mjx-mi>c</mjx-mi><mjx-mn>2</mjx-mn></mjx-msup></mjx-math></mjx-container>
+    <p><a id="figure--plot"></a></p>
+    <figure id="fig-box"><img src="/plot.png" alt="Plot"><figcaption>Figure 1: Cooling.</figcaption></figure>
+    <p><a id="table--data"></a></p>
+    <div id="tbl-cap" class="table-caption">Table 1</div>
+    <table id="tbl-box"><tbody><tr><td>A</td><td>1</td></tr></tbody></table>
+    <div id="thm-energy" class="theorem"><p><strong>Theorem 1.</strong> Energy is conserved.</p></div>
+    <div id="refs" class="references"><div id="ref-pauling" class="csl-entry"><p>Pauling, L. 1935.</p></div></div>
+    ${heading("results", "Results")}
+    <p id="results-body">Ordinary section text.</p>
+  `);
+  const { pass, rest, preview } = await openArticle(t, { markup });
+
+  for (const selector of ["#eq-box", "#fig-box", "#tbl-cap", "#tbl-box", "#thm-energy", "#ref-pauling", "#results", "#results-body"]) {
+    put(find(selector), { top: 2400, bottom: 2500 });
+  }
+
+  const cases: Array<[id: string, kind: string, place: string, snippet: RegExp]> = [
+    ["#l-eq", "equation", "Equation preview", /<mjx-container display="true">.*\(1\).*E.*=/],
+    ["#l-fig", "figure", "Figure preview", /Figure 1: Cooling\./],
+    ["#l-tbl", "table", "Table preview", /Table 1.*<td>A<\/td>/],
+    ["#l-thm", "theorem", "Theorem preview", /Theorem 1\..*Energy is conserved\./],
+    ["#l-ref", "reference", "Reference preview", /Pauling, L\. 1935\./],
+  ];
+
+  for (const [selector, kind, place, snippet] of cases) {
+    move(document.body);
+    await pass(280);
+    await rest(find(selector));
+    const current = preview();
+    assert.ok(current, selector);
+    assert.equal(current.place, place, selector);
+    assert.match(current.content, snippet, selector);
+    const box = find("#link-preview");
+    assert.equal(box.dataset.crossrefKind, kind, selector);
+    assert.ok(box.querySelector(".link-preview__jump"), `${selector} jump button`);
+    assert.ok(box.querySelector(".link-preview__close"), `${selector} close button`);
+  }
+
+  // Cloned crossref targets must never duplicate DOM IDs.
+  assert.equal(document.querySelectorAll("#mjx-eqn\\:1").length, 1);
+  assert.equal(document.querySelectorAll("#thm-energy").length, 1);
+
+  // Ordinary section link stays a plain "On this page" preview without crossref metadata.
+  move(document.body);
+  await pass(280);
+  await rest(find("#l-sec"));
+  assert.equal(preview()?.place, "On this page");
+  assert.equal(find("#link-preview").dataset.crossrefKind, undefined);
+
+  // Clicking "Jump to reference" inside a crossref popover activates the jump-back chip.
+  const scrolledTo: Array<ScrollToOptions | undefined> = [];
+  Object.defineProperty(window, "scrollY", { value: 420, configurable: true });
+  window.scrollTo = ((options?: ScrollToOptions) => {
+    scrolledTo.push(options);
+  }) as typeof window.scrollTo;
+
+  move(document.body);
+  await pass(280);
+  await rest(find("#l-eq"));
+  click(find(".link-preview__jump"));
+  await settle();
+  assert.equal(preview(), undefined);
+  const chip = find(".article-jump-back");
+  assert.equal(chip.hidden, false);
+  assert.equal(find(".article-jump-back__go").textContent, "Back to Method");
+
+  // Returning restores scroll position, focuses the origin link, announces return, and hides the chip.
+  click(find(".article-jump-back__go"));
+  await settle();
+  assert.equal(chip.hidden, true);
+  assert.equal(scrolledTo.at(-1)?.top, 420);
+  assert.equal(document.activeElement, find("#l-eq"));
+  assert.equal(message(), "Returned to previous position.");
+
+  // Direct plain click on a crossref link also shows the jump-back chip, and Escape inside it dismisses.
+  click(find("#l-thm"));
+  await settle();
+  assert.equal(chip.hidden, false);
+  const goBtn = find<HTMLButtonElement>(".article-jump-back__go");
+  goBtn.focus();
+  press(goBtn, "Escape");
+  await settle();
+  assert.equal(chip.hidden, true);
+});

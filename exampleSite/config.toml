@@ -118,6 +118,7 @@ enableMissingTranslationPlaceholders = false
   codefold = true
   relatedPosts = true
   backlinks = true
+  bibliography = true
   postPdf = false
   # What others may do with the texts. It is in the footer, in the head of each page, and in the feeds.
   license = "CC BY-NC 4.0"
@@ -222,6 +223,10 @@ enableMissingTranslationPlaceholders = false
   # ookcite-work cards, and ookcite-reading-list shelves at build time.
   fetchRemoteBib = false
 
+# Optional: Per-article reading-comfort toolbar (font, size, line spacing, measure, paper surfaces) and standalone Read Aloud
+[params.articleReading]
+  enabled = true
+
 # Optional: Accessible post sharing buttons ([params.sharing])
 [params.sharing]
   enabled = true
@@ -238,6 +243,7 @@ enableMissingTranslationPlaceholders = false
 #   host = "https://antics-api.turtletech.us"
 #   errors = true
 #   outboundLinks = false
+#   visitorSwitch = true               # small footer button with which a visitor turns the count off
 #   # token = "your-site-token"
 #   # hash = "your-adblock-resistant-script-hash"
 #   # siteId = "your-site-id"            # default for antics-badge

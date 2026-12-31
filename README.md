@@ -196,6 +196,9 @@ When readers are offline, open `/search/` directly, or follow the DocSearch no-r
 
 ## Documentation
 
+For a series of articles, see how to [keep the citation keys distinct](docs/features.md#bibtex-citation-box-cite-this-page)
+and [supply light and dark plots](docs/features.md#dark-aware-scientific-plots-diagrams--drawings) for the reader.
+
 A tag and a series can have the same name. See [Tag previews](docs/customization.md#tag-previews)
 for the title and description that appear when you share a tag.
 

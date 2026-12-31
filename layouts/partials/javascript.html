@@ -214,8 +214,13 @@
 {{- /* Before the script with the Copy buttons, so that the one that runs the code comes first. */ -}}
 {{- if partial "run-code-active.html" . }}
 {{- $runCode := resources.Get "js/run-code.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+{{- $hasR := in .Content "data-run=\"r\"" }}
+{{- $hasPy := in .Content "data-run=\"python\"" }}
 {{- $packages := .Param "runCode" }}
-<script defer src="{{ $runCode.RelPermalink }}" integrity="{{ $runCode.Data.Integrity }}" data-webr="{{ "webr/" | relURL }}"{{ if reflect.IsSlice $packages }} data-packages="{{ delimit $packages " " }}"{{ end }}></script>
+{{- $pyPackages := .Param "runCodePython" }}
+{{- $pyPlotFormat := lower (strings.TrimSpace (printf "%v" (.Param "runCodePlotFormat" | default ""))) }}
+{{- if not (in (slice "auto" "svg" "png") $pyPlotFormat) }}{{- $pyPlotFormat = "" -}}{{- end }}
+<script defer src="{{ $runCode.RelPermalink }}" integrity="{{ $runCode.Data.Integrity }}"{{ if $hasR }} data-webr="{{ "webr/" | relURL }}"{{ if reflect.IsSlice $packages }} data-packages="{{ delimit $packages " " }}"{{ end }}{{ end }}{{ if $hasPy }} data-pyodide="{{ "pyodide/" | relURL }}"{{ if reflect.IsSlice $pyPackages }} data-py-packages="{{ delimit $pyPackages " " }}"{{ else if and (not $hasR) (reflect.IsSlice $packages) }} data-py-packages="{{ delimit $packages " " }}"{{ end }}{{ with $pyPlotFormat }} data-py-plot-format="{{ . }}"{{ end }}{{ end }}></script>
 {{- end }}
 
 {{- if or (and .IsPage (or (in (partial "content-sections.html" .) .Section) (partial "post-code-data.html" .) (in .Content "heading-anchor"))) (findRE "<pre" .Content 1) }}
@@ -277,6 +282,12 @@
       {{- end -}}
     {{- end -}}
   {{- end -}}
+  {{- if and (reflect.IsMap .) (index . "enabled") (index . "selectionquotes") $.IsPage -}}
+    {{- with resources.Get "js/babbler-anchors.ts" -}}
+      {{- $babblerAnchors := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $babblerAnchors.RelPermalink }}" integrity="{{ $babblerAnchors.Data.Integrity }}"></script>
+    {{- end -}}
+  {{- end -}}
 {{- end -}}
 
 {{- if or (.HasShortcode "code-tabs") (in .Content "data-code-tabs") -}}
@@ -321,8 +332,22 @@
   {{- end -}}
 {{- end -}}
 
+{{- if .Scratch.Get "hasBibliographyDrawer" -}}
+  {{- with resources.Get "js/bibliography.ts" -}}
+    {{- $bibliographyJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $bibliographyJS.RelPermalink }}" integrity="{{ $bibliographyJS.Data.Integrity }}"></script>
+  {{- end -}}
+{{- end -}}
+
+{{- if partial "article-reading-active.html" . -}}
+  {{- with resources.Get "js/article-reading.ts" -}}
+    {{- $articleReadingJS := . | js.Build $jsOpts | resources.Fingerprint "sha512" }}
+<script defer src="{{ $articleReadingJS.RelPermalink }}" integrity="{{ $articleReadingJS.Data.Integrity }}"></script>
+  {{- end -}}
+{{- end -}}
+
 {{- if eq .Layout "reader" -}}
-  {{- if site.Params.readerSync -}}
+  {{- if (partial "reader-sync-config.html" .).enabled -}}
     {{- $syncJS := resources.Get "js/reader-sync.ts" | js.Build $jsOpts | resources.Fingerprint "sha512" }}
 <script defer src="{{ $syncJS.RelPermalink }}" integrity="{{ $syncJS.Data.Integrity }}"></script>
   {{- end -}}

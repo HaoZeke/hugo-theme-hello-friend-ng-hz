@@ -55,7 +55,7 @@
 
       // Tinted lines run from edge to edge; the text stays in line with its neighbours.
       // Chroma can open a diff row with an empty span of the previous kind.
-      .line:is(.hl, :where(:has(:is(.gi, .gd):not(:empty)))) {
+      .line:is(.hl, .line--linked, :where(:has(:is(.gi, .gd):not(:empty)))) {
         --bleed: calc(var(--code-pad-inline) + var(--code-indent, 0px));
 
         display: block;
@@ -67,6 +67,11 @@
       .line.hl {
         padding-inline-start: calc(var(--bleed) - 0.16rem);
       }
+
+      .line.line--linked {
+        background-color: color-mix(in oklch, var(--link) 22%, transparent);
+        box-shadow: inset 3px 0 0 var(--link);
+      }
     }
 
     // Line numbers in a table: [markup.highlight] lineNumbersInTable = true.
@@ -76,6 +81,33 @@
 
     .lntable {
       scrollbar-width: thin;
+
+      .lnt.line--linked {
+        display: block;
+        background-color: color-mix(in oklch, var(--link) 22%, transparent);
+        box-shadow: inset 3px 0 0 var(--link);
+      }
+
+      .lntd:last-child .line.line--linked {
+        display: block;
+        background-color: color-mix(in oklch, var(--link) 22%, transparent);
+      }
+    }
+
+    .code-line-anchor {
+      cursor: pointer;
+      border-radius: 2px;
+
+      &:hover {
+        color: var(--fg-code);
+        text-decoration: underline;
+        text-underline-offset: 0.14em;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--fg-code);
+        outline-offset: 1px;
+      }
     }
 
     .lntd {
@@ -223,6 +255,55 @@
       color: var(--link);
     }
   }
+
+  .post-content :is(mjx-container[display="true"], .katex-display):has(> .copy-tex-button) {
+    position: relative;
+
+    &:is(:hover, :focus-within) > .copy-tex-button {
+      opacity: 1;
+    }
+  }
+
+  .copy-tex-button {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: 50%;
+    inset-inline-end: 0.25rem;
+    transform: translateY(-50%);
+    min-inline-size: 4rem;
+    min-block-size: 1.5rem;
+    max-block-size: calc(100% - 0.25rem);
+    margin: 0;
+    padding: 0 0.5rem;
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-secondary);
+    color: var(--fg);
+    font: 600 0.72rem/1 var(--font-sans);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+
+    &:where(:hover, :active, :focus-visible) {
+      opacity: 1;
+      background-color: var(--highlight);
+      color: var(--link);
+      border-color: var(--link);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--link);
+      outline-offset: -2px;
+    }
+  }
+
+  @media (hover: none) {
+    .copy-tex-button {
+      opacity: 0.85;
+    }
+  }
 }
 
 @layer utilities {
@@ -235,11 +316,27 @@
         content: none;
       }
     }
+
+    .copy-tex-button {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .copy-tex-button {
+      transition: none;
+    }
   }
 
   @media (forced-colors: active) {
+    .highlight .line.line--linked,
+    .highlight .lntable .lnt.line--linked {
+      box-shadow: inset 3px 0 0 Highlight;
+    }
+
     .copy-code-button,
     .code-block__button,
+    .copy-tex-button,
     .button.fold {
       border-color: ButtonBorder;
 
@@ -282,6 +379,7 @@
 
     .copy-code-button,
     .code-block__button,
+    .copy-tex-button,
     .fold {
       display: none;
     }

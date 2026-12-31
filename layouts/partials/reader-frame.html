@@ -56,12 +56,13 @@
         <button type="button" class="reader__close" data-reader-close aria-label="{{ i18n "readerCloseNotes" | default "Close the notes" }}">&times;</button>
       </div>
       <div class="reader__panel-body">
-        <p class="reader__hint">{{ if site.Params.readerSync }}{{ i18n "readerSyncNote" }}{{ else }}{{ i18n "readerNotesHint" | default "Select words in the text to highlight them or to write a note. Everything stays in this browser." }}{{ end }}</p>
+        {{- $readerSyncOn := (partial "reader-sync-config.html" .).enabled }}
+        <p class="reader__hint">{{ if $readerSyncOn }}{{ i18n "readerSyncNote" }}{{ else }}{{ i18n "readerNotesHint" | default "Select words in the text to highlight them or to write a note. Everything stays in this browser." }}{{ end }}</p>
         <p class="reader__hint reader__hint--warning" data-reader-unkept hidden>{{ i18n "readerNotesUnkept" | default "This browser refuses to keep your notes. They are gone when you leave this page, so copy them or save them as a file before." }}</p>
         <p class="reader__hint reader__hint--warning" data-reader-passing hidden>{{ i18n "readerNotesPassing" | default "This browser can delete your notes when you use it for seven days without coming back here. Save them as a file to keep them." }}</p>
         <details class="reader__transfer">
           <summary>{{ i18n "readerMoveNotes" | default "Save your notes, or take them to another device" }}</summary>
-          <p class="reader__hint">{{ if site.Params.readerSync }}{{ i18n "readerSyncFile" }}{{ else }}{{ i18n "readerMoveNotesHint" | default "Save a file here, and open it in this book on the other device. It has your highlights, bookmarks, notes, and flashcards with their dates and schedules, and the place where you are. Nothing is sent anywhere." }}{{ end }}</p>
+          <p class="reader__hint">{{ if $readerSyncOn }}{{ i18n "readerSyncFile" }}{{ else }}{{ i18n "readerMoveNotesHint" | default "Save a file here, and open it in this book on the other device. It has your highlights, bookmarks, notes, and flashcards with their dates and schedules, and the place where you are. Nothing is sent anywhere." }}{{ end }}</p>
           <p class="reader__ways">
             <button type="button" data-reader-save>{{ i18n "readerSaveNotes" | default "Save as a file" }}</button>
             <button type="button" data-reader-open>{{ i18n "readerOpenNotes" | default "Open a file" }}</button>
@@ -132,6 +133,14 @@
           <button type="button" class="reader__copy" data-reader-copy data-label-all="{{ i18n "readerCopyNotes" | default "Copy all as Markdown" }}" data-label-shown="{{ i18n "readerCopyShownNotes" | default "Copy shown as Markdown" }}" hidden>{{ i18n "readerCopyNotes" | default "Copy all as Markdown" }}</button>
           <button type="button" class="reader__copy" data-reader-download-md data-label-all="{{ i18n "readerDownloadNotes" | default "Download .md" }}" data-label-shown="{{ i18n "readerDownloadShownNotes" | default "Download shown .md" }}" hidden>{{ i18n "readerDownloadNotes" | default "Download .md" }}</button>
           <button type="button" class="reader__copy" data-reader-share hidden>{{ i18n "readerShareNotes" | default "Copy link to notes" }}</button>
+          <details class="reader__transfer reader__notes-exports" data-reader-exports hidden>
+            <summary>{{ i18n "readerExportNotesMore" | default "More export formats" }}</summary>
+            <p class="reader__ways">
+              <button type="button" data-reader-export-obsidian>{{ i18n "readerExportObsidian" | default "For Obsidian (.md)" }}</button>
+              <button type="button" data-reader-export-readwise>{{ i18n "readerExportReadwise" | default "For Readwise (.csv)" }}</button>
+              <button type="button" data-reader-export-w3c>{{ i18n "readerExportW3c" | default "W3C Annotations (.jsonld)" }}</button>
+            </p>
+          </details>
         </div>
       </div>
     </aside>

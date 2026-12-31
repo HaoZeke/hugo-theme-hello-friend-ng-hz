@@ -4,6 +4,26 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.52 to 4.53
+
+There is nothing to set. Sites with `[params.antics]` get a small **analytics: on** button in the footer, with which a visitor turns the count off. See [Antics](features.md#antics).
+
+- **Your own `layouts/partials/footer.html`:** Copy it from the theme again, or add `<button type="button" hidden class="analytics-switch" data-antics-switch></button>` to yours.
+- **Your own privacy page:** The browser keeps the word `off` under `antics` in its local storage after a visitor has turned the count off, and nothing before that.
+- **A footer without the button:** Set `visitorSwitch = false` under `[params.antics]`.
+
+---
+
+## From Version 4.46 to 4.47
+
+There is nothing to set. Sites with `[params.epub]` and a `layout: "reader"` page can now publish an [OPDS 2.0](features.md#reading-the-books-in-the-browser-layout-reader) catalog at `/read/opds.json` by adding `"OPDS"` to `outputs` on the reader page (or via `[[cascade]]` targeting `"/read"`). When enabled, the theme emits `<link rel="catalog" type="application/opds+json" href="...">` in `<head>`, links the catalog from `/read/` and `/feeds/`, and validates the catalog and its book/cover links in `scripts/check-site.ts`.
+
+- **Your own `layouts/partials/head.html`, `layouts/_default/reader.html`, or `layouts/_default/feeds.html`:** Copy them from the theme again so the OPDS discovery and subscription links take effect.
+- **Your own translations:** The text `readerOpdsCatalog` in `i18n/` is new.
+- **Static hosting headers:** Serve `/read/opds.json` with `Content-Type: application/opds+json; charset=utf-8` in `static/_headers`.
+
+---
+
 ## From Version 4.39 to 4.40
 
 There is nothing to set. Sites with `[params.search] enable = true` now keep the native `<dialog>` command palette available even when DocSearch is enabled (via `Ctrl+Shift+P` / `Cmd+Shift+P`, `>`, or the footer **Commands** button), overflowing multi-line code blocks offer a **Wrap** / **Unwrap** toggle, article citation panels offer one-click plain-text copy plus offline `.ris`, `.bib`, and `.json` (CSL-JSON) downloads, heading anchor links copy their section URL on click, and print styles show external prose link URLs inline.

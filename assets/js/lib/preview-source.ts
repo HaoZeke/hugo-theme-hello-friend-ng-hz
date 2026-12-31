@@ -1,5 +1,12 @@
 // What a link leads to, in short: the start of another page of this site, or a part of a page.
 
+import {
+  type CrossrefKind,
+  THEOREM_SELECTOR,
+  classifyCrossref,
+  crossrefTitle,
+  isDisplayMathTarget,
+} from "./crossref.ts";
 import { append, FOOTNOTE_NUMBER, fragmentTarget, isShown, removeFootnoteNumbers } from "./dom.ts";
 import { addFormulaStyles } from "./formula-styles.ts";
 import { t } from "./i18n.ts";
@@ -16,6 +23,8 @@ export interface Preview {
   content: Node[];
   /** The language that it is written in. */
   lang: string;
+  /** Scholarly cross-reference category for same-page references, figures, tables, equations, and theorems. */
+  crossref?: CrossrefKind;
 }
 
 export interface PreviewSource {
@@ -38,12 +47,12 @@ const HEADING_LINE = ".heading-line";
 const INLINE = "a, abbr, b, cite, code, dfn, em, i, img, kbd, mark, q, s, small, span, strong, sub, sup, u, var";
 const BLOCK = "p, li, dt, dd, th, td, blockquote, figure, pre, .csl-entry, mjx-container";
 /** Elements that hold something without having text. */
-const MEDIA = "img, svg, math, canvas";
+const MEDIA = "img, svg, math, canvas, mjx-container";
 /** What a copy leaves out: everything that needs a script or that belongs to the margin of its page. */
 const LEFT_OUT = [
   "script, style, link, template, iframe, object, embed, audio, video, dialog, form",
   "button, select, textarea, input:not([disabled])",
-  ".heading-anchor, .footnote-backref, .sidenote, .snapper-br",
+  ".heading-anchor, .footnote-backref, .citation-backrefs, .citation-backref, .sidenote, .snapper-br",
   FOOTNOTE_NUMBER,
 ].join();
 /** What only the original may have: its ID, its references to others, and what scripts have added to it. */
@@ -168,25 +177,54 @@ export function paragraphOf(text: string): HTMLElement | undefined {
 function partOf({ page, address }: Page, fragment: string): Preview | undefined {
   const blocks = blocksAt(page, fragment);
   if (blocks.reduce((length, block) => length + lengthOf(block), 0) > TOO_LONG) return undefined;
+  const isHere = page === document;
+  const crossref = isHere ? crossrefFor(page, fragment, blocks[0]) : undefined;
   const heading = blocks[0]?.matches(HEADING) ? blocks.shift() : undefined;
   const content = blocks.flatMap((block) => copyOf(block, address));
-  const isHere = page === document;
   if (!content.length || (!isHere && content.some(hasTeX))) return undefined;
   const pageTitle = isHere ? "" : titleOf(page);
   return {
-    place: isHere ? t("linkPreviewOnPage", "On this page") : t("linkPreviewOnSite", "On this site"),
+    place: crossref
+      ? crossrefTitle(crossref)
+      : isHere
+        ? t("linkPreviewOnPage", "On this page")
+        : t("linkPreviewOnSite", "On this site"),
     title: heading ? headingText(heading.textContent ?? "") : pageTitle,
     details: heading ? pageTitle : "",
     content,
     lang: page.documentElement.lang,
+    ...(crossref ? { crossref } : {}),
   };
+}
+
+/** Classifies a same-page fragment target when it points to a scholarly cross-reference. */
+function crossrefFor(page: Document, fragment: string, firstBlock: Element | undefined): CrossrefKind | undefined {
+  if (fragment.length <= 1 || !(firstBlock instanceof HTMLElement)) return undefined;
+  if (firstBlock.matches(HEADING)) return undefined;
+  let id = fragment.slice(1);
+  try {
+    id = decodeURIComponent(id);
+  } catch {
+    // Keep raw fragment when percent-encoding is malformed.
+  }
+  const target = fragmentTarget(fragment, page);
+  if (target instanceof HTMLElement) {
+    const direct = classifyCrossref(id, target);
+    if (direct) return direct.kind;
+  }
+  return classifyCrossref(id, firstBlock)?.kind;
 }
 
 /** The elements that a fragment stands for. Those of a section start with its heading. */
 function blocksAt(page: Document, fragment: string): Element[] {
   const target = fragment.length > 1 ? fragmentTarget(fragment, page) : null;
   if (!target?.closest(".post-content")) return [];
-  let block = target.closest(HEADING) ?? (target.matches(INLINE) ? target.closest(BLOCK) : null) ?? target;
+  const mathBox = isDisplayMathTarget(target);
+  let block: Element =
+    (mathBox ? (mathBox.closest(".math-block, div.equation") ?? mathBox) : null) ??
+    target.closest(HEADING) ??
+    (target.matches(INLINE) ? target.closest(BLOCK) : null) ??
+    target;
   // An empty anchor, or a paragraph with nothing else in it, marks what follows.
   while (isEmpty(block)) {
     if (!block.nextElementSibling) return [];
@@ -194,6 +232,8 @@ function blocksAt(page: Document, fragment: string): Element[] {
   }
   const heading = headingOf(block);
   if (heading) return [heading, ...sectionBelow(heading)];
+  const theorem = block.matches(THEOREM_SELECTOR) ? block : block.closest(THEOREM_SELECTOR);
+  if (theorem?.closest(".post-content")) block = theorem;
   const next = block.nextElementSibling;
   const isCaptioned = block.matches(".table-caption") || next?.matches(".src-block-caption");
   return next && isCaptioned ? [block, next] : [block];
@@ -224,7 +264,17 @@ function copyOf(block: Element, address: string): Node[] {
   if (block.matches(LEFT_OUT)) return [];
   const copy = document.importNode(block, true);
   removeFootnoteNumbers(copy);
-  for (const element of copy.querySelectorAll(LEFT_OUT)) element.remove();
+  for (const element of copy.querySelectorAll(LEFT_OUT)) {
+    const prev = element.previousSibling;
+    if (
+      element.matches(".citation-backrefs, .citation-backref, .footnote-backref") &&
+      prev?.nodeType === Node.TEXT_NODE &&
+      prev.textContent
+    ) {
+      prev.textContent = prev.textContent.replace(/\s+$/, "");
+    }
+    element.remove();
+  }
   for (const element of [copy, ...copy.querySelectorAll("*")]) {
     if (element.closest("svg")) continue; // The parts of a drawing refer to each other.
     for (const name of NOT_COPIED) element.removeAttribute(name);

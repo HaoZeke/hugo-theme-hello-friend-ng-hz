@@ -17,11 +17,24 @@
 {{- $isDiff := or (eq (lower $lang) "diff") (partial "integration-enabled.html" (index $attrs "diff")) -}}
 {{- $isFocus := partial "integration-enabled.html" (index $attrs "focus") -}}
 {{- $run := "" -}}
-{{- if and (eq (lower $lang) "r") (partial "integration-enabled.html" (index $attrs "run" | default (.Page.Param "runCode"))) -}}
+{{- $langLower := lower $lang -}}
+{{- $fenceRun := index $attrs "run" -}}
+{{- if and (eq $langLower "r") (partial "integration-enabled.html" ($fenceRun | default (.Page.Param "runCode"))) -}}
   {{- if fileExists "static/webr/index.json" -}}
     {{- $run = "r" -}}
   {{- else -}}
     {{- warnidf "run-code-files" "Readers cannot run the code in %s, because static/webr is not there. Fetch it with scripts/fetch-webr.ts." .Page.File -}}
+  {{- end -}}
+{{- else if in (slice "python" "py") $langLower -}}
+  {{- $hasFenceRun := isset $attrs "run" -}}
+  {{- $explicitPy := partial "integration-enabled.html" (cond $hasFenceRun $fenceRun (.Page.Param "runCodePython")) -}}
+  {{- $generalPy := and (not $hasFenceRun) (partial "integration-enabled.html" (.Page.Param "runCode")) -}}
+  {{- if or $explicitPy $generalPy -}}
+    {{- if fileExists "static/pyodide/index.json" -}}
+      {{- $run = "python" -}}
+    {{- else if $explicitPy -}}
+      {{- warnidf "run-code-pyodide-files" "Readers cannot run the Python code in %s, because static/pyodide is not there. Fetch it with scripts/fetch-pyodide.ts." .Page.File -}}
+    {{- end -}}
   {{- end -}}
 {{- end -}}
 {{- $extraClass := strings.TrimSpace (printf "%v" (index $attrs "class" | default "")) -}}

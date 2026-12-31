@@ -60,6 +60,7 @@
   {{- end -}}
 {{- end -}}
 {{- $showOpml := and $opml $hasOpmlFeed -}}
+{{- $opds := partialCached "opds-catalog.html" . (partial "language.html" site.Language).name -}}
 {{- $babbler := partial "babbler-config.html" . -}}
 {{- $babblerFeed := "" -}}
 {{- if and (reflect.IsMap $babbler) (index $babbler "enabled") (index $babbler "rss") -}}
@@ -153,7 +154,7 @@
     <div class="archive-intro">{{ . }}</div>
   {{- end }}
 
-  {{- if or $owlURL $blogrollPage $showOpml }}
+  {{- if or $owlURL $blogrollPage $showOpml $opds }}
   <div class="directory-actions">
     {{- with $owlURL }}
       <a class="directory-action" href="{{ . }}" rel="noopener noreferrer">Open with OwlRSS</a>
@@ -164,10 +165,13 @@
     {{- if $showOpml }}
       <a class="directory-action" href="{{ $opml.RelPermalink }}" rel="alternate" type="text/x-opml">Blogroll OPML</a>
     {{- end }}
+    {{- with $opds }}
+      <a class="directory-action" href="{{ .RelPermalink }}" type="application/opds+json">OPDS 2.0</a>
+    {{- end }}
   </div>
   {{- end }}
 
-  {{- if or $homeRSS $homeAtom $homeJSON $babblerFeed }}
+  {{- if or $homeRSS $homeAtom $homeJSON $opds $babblerFeed }}
   <section class="directory-group" aria-labelledby="feeds-site">
     <h2 id="feeds-site">Site-wide feeds</h2>
     <ul class="directory-list" role="list">
@@ -199,6 +203,15 @@
           <a class="directory-feed-link" href="{{ .RelPermalink }}" type="application/feed+json">{{ .RelPermalink }}</a>
         </div>
         <p class="directory-item__desc">Structured JSON Feed with full HTML content, authors, timestamps, and tags.</p>
+      </li>
+      {{- end }}
+      {{- with $opds }}
+      <li class="directory-item">
+        <div class="directory-item__head">
+          <span class="directory-item__title">Books (OPDS 2.0)</span>
+          <a class="directory-feed-link" href="{{ .RelPermalink }}" type="application/opds+json">{{ .RelPermalink }}</a>
+        </div>
+        <p class="directory-item__desc">EPUB 3 series catalog for Thorium Reader, Readium, KOReader, and other OPDS e-readers.</p>
       </li>
       {{- end }}
       {{- with $babblerFeed }}

@@ -369,6 +369,9 @@ other = "Para ler um livro aqui, ative o JavaScript. Qualquer leitor digital pod
 [readerUnknown]
 other = "Este livro não está aqui. Estes são os livros deste site."
 
+[readerOpdsCatalog]
+other = "Catálogo OPDS 2.0"
+
 [readerBooks]
 other = "Todos os livros"
 
@@ -1065,6 +1068,12 @@ other = "O R falhou: {message}."
 [codeBlockNextRunRestartsR]
 other = "{reason} A próxima execução reiniciará o R."
 
+[codeBlockPythonFailed]
+other = "O Python falhou: {message}."
+
+[codeBlockNextRunRestartsPython]
+other = "{reason} A próxima execução reiniciará o Python."
+
 [codeBlockRanAbove]
 one   = "O bloco acima foi executado primeiro."
 other = "Os {count} blocos acima foram executados primeiro."
@@ -1084,11 +1093,50 @@ other = "Resultado de {name}"
 [codeBlockPlotLabel]
 other = "Gráfico {number} de {name}"
 
+[codeBlockPlotTitledLabel]
+other = "Gráfico {number} de {name}: {title}"
+
+[codeBlockTableLabel]
+other = "Tabela {number} de {name}"
+
+[codeBlockTableTitledLabel]
+other = "Tabela {number} de {name}: {title}"
+
+[codeExportRegionLabel]
+other = "Exportações de código reproduzível"
+
+[codeExportLabel]
+other = "Exportar código executável"
+
+[codeExportPythonScript]
+other = "Baixar .py (PEP 723)"
+
+[codeExportNotebook]
+other = "Baixar .ipynb"
+
+[codeExportPythonNotebook]
+other = "Baixar .ipynb Python"
+
+[codeExportRNotebook]
+other = "Baixar .ipynb R"
+
+[codeExportRScript]
+other = "Baixar .R"
+
+[codeExportDownloaded]
+other = "{name} baixado"
+
 [codeBlockLoadingR]
 other = "Carregando R"
 
 [codeBlockStartingR]
 other = "Iniciando R"
+
+[codeBlockLoadingPython]
+other = "Carregando Python"
+
+[codeBlockStartingPython]
+other = "Iniciando Python"
 
 [codeBlockLoadingProgress]
 other = "Carregando {what}: {loaded} de {size} MB"
@@ -1954,6 +2002,48 @@ other = "A cópia no servidor expira após 180 dias sem atividade. As notas fica
 [readerSyncFile]
 other = "O arquivo guarda a posição, marcas, notas e cartões com as datas de revisão. Abra-o no mesmo livro em outro dispositivo."
 
+[readerSyncRecoverLabel]
+other = "Frase de recuperação de 24 palavras"
+
+[readerSyncRecover]
+other = "Restaurar pela frase de recuperação"
+
+[readerSyncDevices]
+other = "Dispositivos pareados"
+
+[readerSyncRevoke]
+other = "Revogar"
+
+[readerSyncRevoked]
+other = "Dispositivo revogado e chave de sincronização rotacionada."
+
+[readerSyncShowRecovery]
+other = "Mostrar frase de recuperação"
+
+[readerSyncRecoveryPhrase]
+other = "Frase de recuperação"
+
+[readerSyncApproveOffer]
+other = "Pedido de pareamento de outro dispositivo"
+
+[readerSyncApproveStart]
+other = "Verificar dispositivo"
+
+[readerSyncSasCompare]
+other = "Confira se o outro dispositivo mostra estes seis dígitos:"
+
+[readerSyncSasEnter]
+other = "Digite os seis dígitos mostrados no outro dispositivo"
+
+[readerSyncSasConfirm]
+other = "Confirmar dígitos"
+
+[readerSyncSasOk]
+other = "Dispositivo aprovado e pareado."
+
+[readerSyncSasBad]
+other = "Os seis dígitos não conferem. Tente novamente."
+
 [readerColumns]
 other = "Páginas lado a lado"
 
@@ -2175,3 +2265,221 @@ other = "Imprimir o livro inteiro"
 
 [readerPrintBookPreparing]
 other = "Preparando o livro inteiro para impressão…"
+
+[copyTex]
+other = "Copiar TeX"
+
+[copyTexLabel]
+other = "Copiar código TeX"
+
+[texCopiedToClipboard]
+other = "TeX copiado para a área de transferência"
+
+[couldNotCopyTex]
+other = "Não foi possível copiar o TeX"
+
+[linkPreviewJump]
+other = "Ir para a referência"
+
+[linkPreviewClose]
+other = "Fechar pré-visualização"
+
+[citationBacklink]
+other = "Voltar para a citação"
+
+[citationBacklinkNumbered]
+other = "Voltar para a citação {{ .Number }}"
+
+[selectionQuoteLabel]
+other = "Ações de citação"
+
+[selectionCopyLink]
+other = "Copiar link"
+
+[selectionCopyQuote]
+other = "Copiar citação"
+
+[selectionLinkCopied]
+other = "Link da citação copiado para a área de transferência"
+
+[selectionQuoteCopied]
+other = "Citação com fonte copiada para a área de transferência"
+
+[selectionCouldNotCopy]
+other = "Não foi possível copiar a seleção"
+
+[selectionComment]
+other = "Comentar"
+
+[babblerAnchorMarkerLabel]
+one = "1 comentário sobre esta passagem"
+other = "{count} comentários sobre esta passagem"
+
+[babblerJumpedToQuote]
+other = "Saltou para a passagem citada"
+
+[downloadCode]
+other = "Baixar"
+
+[downloadCodeLabel]
+other = "Baixar {name}"
+
+[codeDownloaded]
+other = "{name} baixado"
+
+[codeLineLinkLabel]
+other = "Link para a linha {line}"
+
+[codeLineLinkCopied]
+other = "Link para a linha {line} copiado"
+
+[codeLineRangeCopied]
+other = "Link para as linhas {start}-{end} copiado"
+
+[exportPage]
+other = "Exportar"
+
+[exportPdf]
+other = "Baixar PDF"
+
+[articleReadingBar]
+other = "Ferramentas de leitura"
+
+[articleFontUsual]
+other = "Padrão"
+
+[articleSurfacePaper]
+other = "Papel suave"
+
+[articleReadingReset]
+other = "Opções de leitura redefinidas para o padrão."
+
+[articleAloudEnd]
+other = "Fim da leitura deste artigo."
+
+[articleAloudNoVoice]
+other = "Este navegador não tem voz para ler em voz alta. No Linux, as vozes vêm com o speech-dispatcher."
+
+[articleAloudVoiceBroken]
+other = "Esta voz não funciona aqui."
+
+[readerCrossrefReference]
+other = "Prévia da referência"
+
+[readerCrossrefFigure]
+other = "Prévia da figura"
+
+[readerCrossrefTable]
+other = "Prévia da tabela"
+
+[readerCrossrefEquation]
+other = "Prévia da equação"
+
+[readerCrossrefTheorem]
+other = "Prévia do teorema"
+
+[articleJumpBackRegion]
+other = "Voltar à posição de leitura anterior"
+
+[articleJumpBackButton]
+other = "Voltar para {label}"
+
+[articleJumpBackFallback]
+other = "posição anterior"
+
+[articleJumpBackDismiss]
+other = "Dispensar botão de retorno"
+
+[articleJumpBackReturned]
+other = "Voltou à posição anterior."
+
+[readerCrossrefJump]
+other = "Ir para o destino"
+
+[readerCrossrefJumpLabel]
+other = "Ir para {label}"
+
+[readerExportNotesMore]
+other = "Mais formatos de exportação"
+
+[readerExportObsidian]
+other = "Para Obsidian (.md)"
+
+[readerExportReadwise]
+other = "Para Readwise (.csv)"
+
+[readerExportW3c]
+other = "Anotações W3C (.jsonld)"
+
+[readerExportedObsidian]
+other = "Notas baixadas para Obsidian"
+
+[readerExportedReadwise]
+other = "Notas baixadas como CSV do Readwise"
+
+[readerExportedW3c]
+other = "Notas baixadas como anotações web"
+
+# Bibliography drawer & cross-post citation graph
+#
+[citedBy]
+other = "Citado por"
+
+[citedTogether]
+other = "Citados juntos"
+
+[citedSharedCount]
+one = "1 referência compartilhada"
+other = "{{ .Count }} referências compartilhadas"
+
+[bibliographyDrawer]
+other = "Referências nesta publicação"
+
+[bibliographyFormats]
+other = "Formato de citação"
+
+[bibliographyCopyAll]
+other = "Copiar tudo"
+
+[bibliographyDownload]
+other = "Baixar"
+
+[bibliographyEnrichOokcite]
+other = "Enriquecer via OokCite"
+
+[bibliographyPreviewLabel]
+other = "Bibliografia formatada"
+
+[bibliographyJumpToRef]
+other = "Ir para a referência"
+
+[bibliographyCopyEntry]
+other = "Copiar entrada"
+
+[bibliographyFormatShown]
+other = "Exibindo formato {format}"
+
+[bibliographyCopied]
+other = "Bibliografia {format} copiada"
+
+[bibliographyEntryCopied]
+other = "Entrada {format} copiada"
+
+[bibliographyCopyEntryLabel]
+other = "Copiar entrada {number} como {format}"
+
+[bibliographyDownloaded]
+other = "{filename} baixado"
+
+[bibliographyEnriching]
+other = "Buscando BibTeX no OokCite…"
+
+[bibliographyEnrichFailed]
+other = "Não foi possível buscar o BibTeX no OokCite."
+
+[bibliographyNoEnrichMatch]
+other = "Nenhuma entrada correspondente encontrada no OokCite."
+
+[bibliographyEnriched]
+one = "1 referência enriquecida via OokCite"
+other = "{count} referências enriquecidas via OokCite"
