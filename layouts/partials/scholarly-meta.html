@@ -25,6 +25,7 @@
   {{- end -}}
 {{- end -}}
 {{- $pdfURL := partial "pdf-url.html" $page -}}
+<meta property="zotero:itemType" content="blogPost" />
 <meta name="citation_title" content="{{ $title }}" />
 {{- range $author := partial "article-authors.html" $page }}
 <meta name="citation_author" content="{{ $author }}" />

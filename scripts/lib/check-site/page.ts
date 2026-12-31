@@ -101,12 +101,19 @@ export function readContent(elements: Element[], name: string, site: Site, isArc
   const links = valuesOf(withTag(elements, "a"), "href");
   const loads = loadsOf(elements).map(({ address }) => address);
   const forms = withRelation(elements, "alternate").filter((link) => FORMS.includes(mediaType(link)));
+  const descriptions = withRelation(elements, "describedby").filter((link) => mediaType(link) === "application/ld+json");
   const catalogs = withRelation(elements, "catalog").filter((link) => mediaType(link) === OPDS);
   const styles = withRelation(elements, "stylesheet").filter((link) => attribute(link, "id") !== FORMULA_STYLES);
   return {
     ids: new Set(valuesOf(elements, "id")),
     links,
-    addresses: new Set([...links, ...loads, ...valuesOf(forms, "href"), ...valuesOf(catalogs, "href")]),
+    addresses: new Set([
+      ...links,
+      ...loads,
+      ...valuesOf(forms, "href"),
+      ...valuesOf(descriptions, "href"),
+      ...valuesOf(catalogs, "href"),
+    ]),
     stylesheets: targets(styles),
     manifests: targets(withRelation(elements, "manifest")),
     opmlFiles: targets(forms.filter((link) => mediaType(link) === OPML)),

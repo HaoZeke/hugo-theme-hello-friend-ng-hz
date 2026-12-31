@@ -8,6 +8,7 @@ import {
   labelOf,
   linksIn,
   mediaType,
+  textOf,
   valuesOf,
   withClass,
   withRelation,
@@ -61,6 +62,24 @@ export function copyOf(html: string, parser: Parser): Copy | undefined {
 export const AGENTSKILLS_SCHEMA = "https://schemas.agentskills.io/discovery/0.2.0/schema.json";
 
 /**
+ * Extracts the JSON-LD metadata graph of an article when the page links to a
+ * FAIR Signposting Level 2 metadata document via <link rel="describedby" type="application/ld+json">.
+ */
+export function metadataOf(html: string, parser: Parser): string | undefined {
+  const elements = elementsIn(parser.parse(html));
+  const isMetadata = (link: Element): boolean => mediaType(link) === "application/ld+json";
+  if (!withRelation(elements, "describedby").some(isMetadata)) return undefined;
+  const scripts = withTag(elements, "script").filter((script) => mediaType(script) === "application/ld+json");
+  for (const script of scripts) {
+    const raw = textOf(script).trim();
+    if (!raw) continue;
+    const parsed: unknown = JSON.parse(raw);
+    return `${JSON.stringify(parsed, null, 2)}\n`;
+  }
+  return undefined;
+}
+
+/**
  * The text of all articles, the newest one first. It starts with what the index of the site has
  * above its first list of links.
  */
@@ -70,13 +89,28 @@ export function fullText(index: string, copies: Copy[]): string {
   return [introduction, ...articles].map((text) => `${text.trim()}\n`).join("\n");
 }
 
+function normalizeSiteRoot(rawUrl: string): string {
+  if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) {
+    const url = new URL(rawUrl);
+    url.search = "";
+    url.hash = "";
+    if (/\/[^/]+\.[a-z0-9]+$/i.test(url.pathname)) {
+      url.pathname = url.pathname.replace(/\/[^/]+$/, "/");
+    } else if (!url.pathname.endsWith("/")) {
+      url.pathname += "/";
+    }
+    return url.href;
+  }
+  return rawUrl.endsWith("/") ? rawUrl : `${rawUrl}/`;
+}
+
 /**
  * Resolves the site base URL from the home link in the index or from the canonical URL of the
  * first article copy, falling back to "/".
  */
 export function siteBaseUrl(index: string, copies: Copy[]): string {
   const homeMatch = index.match(/^- \[Home\]\((https?:\/\/[^)\s]+)\)/m);
-  if (homeMatch?.[1]) return homeMatch[1].endsWith("/") ? homeMatch[1] : `${homeMatch[1]}/`;
+  if (homeMatch?.[1]) return normalizeSiteRoot(homeMatch[1]);
   for (const copy of copies) {
     const urlMatch = copy.text.match(/^url: "(https?:\/\/[^"]+)"/m);
     if (urlMatch?.[1]) return `${new URL(urlMatch[1]).origin}/`;
@@ -84,9 +118,156 @@ export function siteBaseUrl(index: string, copies: Copy[]): string {
   return "/";
 }
 
+export interface SkillArtifact {
+  name: string;
+  /** Path relative to the built site root, e.g. ".well-known/agent-skills/<name>/SKILL.md". */
+  relPath: string;
+  description: string;
+  content: string;
+  digest: string;
+}
+
+export interface AgentSkillsBundle {
+  indexJson: string;
+  skills: SkillArtifact[];
+}
+
+function skillNameOf(title: string, suffix: string): string {
+  const base =
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "site";
+  const maxBase = Math.max(1, 64 - suffix.length - 1);
+  const trimmed = base.slice(0, maxBase).replace(/-+$/g, "") || "site";
+  return `${trimmed}-${suffix}`;
+}
+
+function yamlQuoted(value: string): string {
+  return JSON.stringify(value.replace(/[\r\n]+/g, " ").trim());
+}
+
 /**
- * Builds the /.well-known/agent-skills/index.json document referencing the site index and full
- * Markdown archive with exact SHA-256 content digests.
+ * Builds the Agent Skills Discovery RFC v0.2.0 bundle: individual SKILL.md documents
+ * (type "skill-md") and /.well-known/agent-skills/index.json with exact SHA-256 digests.
+ */
+export function agentSkillsBundle(
+  indexText: string,
+  _fullArchiveText: string,
+  baseUrl: string,
+  indexFile = "llms.txt",
+  fullArchiveFile = "llms-full.txt",
+): AgentSkillsBundle {
+  const title = indexText.match(/^#\s+(.+)$/m)?.[1]?.trim() || "Site";
+  const summary = indexText.match(/^>\s+(.+)$/m)?.[1]?.trim() || "";
+  const normalizedBase = normalizeSiteRoot(baseUrl);
+  const resolveUrl = (file: string): string =>
+    normalizedBase.startsWith("http://") || normalizedBase.startsWith("https://")
+      ? new URL(file, normalizedBase).href
+      : `/${file}`;
+  const digestOf = (content: string): string =>
+    `sha256:${createHash("sha256").update(content, "utf8").digest("hex")}`;
+
+  const indexUrl = resolveUrl(indexFile);
+  const fullArchiveUrl = resolveUrl(fullArchiveFile);
+  const sitemapUrl = resolveUrl("sitemap.xml");
+  const searchMatch = indexText.match(/\((https?:\/\/[^)\s]+\/\.well-known\/search[^)\s]*)\)/);
+  const catalogMatch = indexText.match(/\((https?:\/\/[^)\s]+\/\.well-known\/api-catalog[^)\s]*)\)/);
+
+  const guideName = skillNameOf(title, "site-guide");
+  const guideDescription = summary
+    ? `${title} site navigation guide: ${summary}`
+    : `Structured Markdown navigation guide for ${title}.`;
+  const guideExtraLines = [
+    ...(searchMatch?.[1] ? [`- Search for Agents (Markdown): \`${searchMatch[1]}\``] : []),
+    ...(catalogMatch?.[1] ? [`- API Catalog (RFC 9727 linkset): \`${catalogMatch[1]}\``] : []),
+  ];
+  const guideContent = [
+    "---",
+    `name: ${guideName}`,
+    `description: ${yamlQuoted(guideDescription)}`,
+    "---",
+    "",
+    `# ${title} Site Guide`,
+    "",
+    `Use this skill to navigate and retrieve content from ${title} in Markdown without scraping HTML.`,
+    "",
+    "## Entry points",
+    "",
+    `- Site index (Markdown): \`${indexUrl}\``,
+    `- Complete Markdown archive: \`${fullArchiveUrl}\``,
+    `- Sitemap: \`${sitemapUrl}\``,
+    ...guideExtraLines,
+    "",
+    "## Workflow",
+    "",
+    `1. Fetch \`${indexUrl}\` for section structure, navigation links, recent articles, and licenses.`,
+    "2. Request any article URL with `Accept: text/markdown` (or append `index.md` to its canonical URL) for clean Markdown with YAML frontmatter.",
+    "3. When available, request `metadata.json` beside an article for its Schema.org JSON-LD graph.",
+    "",
+  ].join("\n");
+
+  const archiveName = skillNameOf(title, "markdown-archive");
+  const archiveDescription = `Read and synthesize the complete Markdown archive of articles published on ${title}.`;
+  const archiveContent = [
+    "---",
+    `name: ${archiveName}`,
+    `description: ${yamlQuoted(archiveDescription)}`,
+    "---",
+    "",
+    `# ${title} Markdown Archive`,
+    "",
+    `Use this skill when answering cross-article questions across ${title}.`,
+    "",
+    "## Retrieval",
+    "",
+    `- Complete corpus (newest article first): \`${fullArchiveUrl}\``,
+    `- Compact index for selective lookup: \`${indexUrl}\``,
+    "",
+    "## Attribution",
+    "",
+    "Preserve each article's canonical URL, author, publication date, DOI (when present), and license from its YAML frontmatter.",
+    "",
+  ].join("\n");
+
+  const skills: SkillArtifact[] = [
+    {
+      name: guideName,
+      relPath: `.well-known/agent-skills/${guideName}/SKILL.md`,
+      description: guideDescription,
+      content: guideContent,
+      digest: digestOf(guideContent),
+    },
+    {
+      name: archiveName,
+      relPath: `.well-known/agent-skills/${archiveName}/SKILL.md`,
+      description: archiveDescription,
+      content: archiveContent,
+      digest: digestOf(archiveContent),
+    },
+  ];
+
+  const indexJson = `${JSON.stringify(
+    {
+      $schema: AGENTSKILLS_SCHEMA,
+      skills: skills.map((skill) => ({
+        name: skill.name,
+        type: "skill-md",
+        description: skill.description,
+        url: resolveUrl(skill.relPath),
+        digest: skill.digest,
+      })),
+    },
+    null,
+    2,
+  )}\n`;
+
+  return { indexJson, skills };
+}
+
+/**
+ * Builds the /.well-known/agent-skills/index.json document referencing the site's SKILL.md
+ * documents with exact SHA-256 content digests.
  */
 export function agentSkillsIndex(
   indexText: string,
@@ -95,40 +276,7 @@ export function agentSkillsIndex(
   indexFile = "llms.txt",
   fullArchiveFile = "llms-full.txt",
 ): string {
-  const title = indexText.match(/^#\s+(.+)$/m)?.[1]?.trim() || "Site";
-  const summary = indexText.match(/^>\s+(.+)$/m)?.[1]?.trim() || "";
-  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "site";
-  const normalizedBase = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
-  const resolveUrl = (file: string): string =>
-    normalizedBase.startsWith("http://") || normalizedBase.startsWith("https://")
-      ? new URL(file, normalizedBase).href
-      : `/${file}`;
-  const digestOf = (content: string): string =>
-    `sha256:${createHash("sha256").update(content, "utf8").digest("hex")}`;
-
-  return `${JSON.stringify(
-    {
-      $schema: AGENTSKILLS_SCHEMA,
-      skills: [
-        {
-          name: `${slug}-guide`,
-          type: "guide",
-          description: summary ? `${title} site index: ${summary}` : `Structured Markdown navigation index for ${title}.`,
-          url: resolveUrl(indexFile),
-          digest: digestOf(indexText),
-        },
-        {
-          name: `${slug}-full-archive`,
-          type: "guide",
-          description: `Complete Markdown text archive of articles published on ${title}.`,
-          url: resolveUrl(fullArchiveFile),
-          digest: digestOf(fullArchiveText),
-        },
-      ],
-    },
-    null,
-    2,
-  )}\n`;
+  return agentSkillsBundle(indexText, fullArchiveText, baseUrl, indexFile, fullArchiveFile).indexJson;
 }
 
 /** Facts in YAML, without those that an article does not have. YAML can have its texts and lists as in JSON. */

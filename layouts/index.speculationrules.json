@@ -65,4 +65,38 @@
   ))
 -}}
 {{- $doc := dict "prefetch" (slice $rule) -}}
+{{- $prerenderCfg := index $cfg "prerender" -}}
+{{- if partial "integration-enabled.html" $prerenderCfg -}}
+  {{- $prEagerness := $eagerness -}}
+  {{- $prExcludes := $excludes -}}
+  {{- $prSelector := printf "%s, [data-no-prerender]" $selector -}}
+  {{- if reflect.IsMap $prerenderCfg -}}
+    {{- $rawPrEag := lower (strings.TrimSpace (printf "%v" (index $prerenderCfg "eagerness" | default $prEagerness))) -}}
+    {{- if in (slice "conservative" "moderate" "eager" "immediate") $rawPrEag -}}{{- $prEagerness = $rawPrEag -}}{{- end -}}
+    {{- with index $prerenderCfg "exclude" -}}
+      {{- $extraPr := cond (reflect.IsSlice .) . (slice .) -}}
+      {{- range $extraPr -}}
+        {{- $pat := strings.TrimSpace (printf "%v" .) -}}
+        {{- if $pat -}}
+          {{- if and (hasPrefix $pat "/") (not (hasPrefix $pat $base)) -}}
+            {{- $pat = printf "%s%s" $base (strings.TrimPrefix "/" $pat) -}}
+          {{- end -}}
+          {{- if not (in $prExcludes $pat) -}}
+            {{- $prExcludes = $prExcludes | append $pat -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $prerenderRule := dict
+    "source" "document"
+    "eagerness" $prEagerness
+    "where" (dict "and" (slice
+      (dict "href_matches" (printf "%s*" $base))
+      (dict "not" (dict "href_matches" $prExcludes))
+      (dict "not" (dict "selector_matches" $prSelector))
+    ))
+  -}}
+  {{- $doc = merge $doc (dict "prerender" (slice $prerenderRule)) -}}
+{{- end -}}
 {{- $doc | jsonify (dict "indent" "  ") }}
