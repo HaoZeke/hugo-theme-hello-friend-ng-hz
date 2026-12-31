@@ -141,7 +141,23 @@ jobs:
             printf '%s\n' "$about" "$ice" | diff - "$site/links.txt"
             # The command puts a file where each of these links leads, and none anywhere else.
             node scripts/write-markdown.ts "$site/public"
-            (cd "$site/public" && find . -name '*.md') | cut -c 3- | sort | diff - "$site/links.txt"
+            (cd "$site/public" && find . -name '*.md' ! -path './.well-known/*') | cut -c 3- | sort | diff - "$site/links.txt"
+            node -e '
+              const assert = require("node:assert/strict");
+              const { createHash } = require("node:crypto");
+              const { readFileSync } = require("node:fs");
+              const manifest = JSON.parse(readFileSync(`${process.argv[1]}/.well-known/agent-skills/index.json`, "utf8"));
+              assert.equal(manifest.$schema, "https://schemas.agentskills.io/discovery/0.2.0/schema.json");
+              assert.equal(manifest.skills.length, 2);
+              for (const skill of manifest.skills) {
+                assert.equal(skill.type, "skill-md");
+                const rel = skill.url.replace("https://example.com/blog/", "");
+                const body = readFileSync(`${process.argv[1]}/${rel}`, "utf8");
+                assert.match(body, /^---\nname: /);
+                const digest = `sha256:${createHash("sha256").update(body, "utf8").digest("hex")}`;
+                assert.equal(skill.digest, digest);
+              }
+            ' "$site/public"
             grep -qF "[ice](https://example.com/blog/$ice) (2026-01-01)" "$index"
             grep -Eq '^- \[water\]\([^)]*/posts/water(/|\.html)\)' "$index"
             grep -qxF -- '- [Full text of all articles](https://example.com/blog/llms-full.txt)' "$index"
