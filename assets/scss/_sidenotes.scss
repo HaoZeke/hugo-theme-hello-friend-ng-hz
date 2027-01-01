@@ -98,22 +98,18 @@
       font-size: 0.82rem;
     }
 
-    .article-body:has(.article-contents) .post-content .sidenote,
+    .post-content .sidenote--right {
+      text-align: start;
+    }
+
+    // The outline stands before the text, and beside it on the right.
+    .article-contents ~ .post-content .sidenote,
     .post-content .sidenote--left {
       float: left;
       clear: left;
       margin-inline: calc(-1 * var(--sidenote-width) - 1.5rem) 1rem;
       border-inline-start: 0;
       border-inline-end: 2px solid var(--border-control);
-      text-align: start;
-    }
-
-    .article-body:not(:has(.article-contents)) .post-content .sidenote--right {
-      float: right;
-      clear: right;
-      margin-inline: 1rem calc(-1 * var(--sidenote-width) - 1.5rem);
-      border-inline-start: 2px solid var(--border-control);
-      border-inline-end: 0;
       text-align: start;
     }
   }

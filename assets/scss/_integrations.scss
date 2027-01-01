@@ -241,7 +241,7 @@
       margin-inline-start: 0;
     }
 
-    .article-body:has(.article-contents) .post-content .babbler-anchor-marker {
+    .article-contents ~ .post-content .babbler-anchor-marker {
       inset-inline-end: auto;
       inset-inline-start: -2.6rem;
     }

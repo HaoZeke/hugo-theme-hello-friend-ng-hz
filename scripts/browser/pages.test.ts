@@ -553,6 +553,81 @@ test("the table of contents marks the section that the reader jumps into", async
   }
 });
 
+/**
+ * Rules that go with :has() from a part that holds the whole text to something in it, for example ".post:has(.a) p".
+ * With each change in that part, the browser computes the styles of everything again that such a rule can mean.
+ */
+const farReachingRules = (): string[] => {
+  /** Cuts a selector at a sign that stands outside of brackets. Returns where. */
+  const cutsIn = (selector: string, sign: RegExp): number[] => {
+    let depth = 0;
+    return Array.from(selector, (letter, index) => {
+      if (/[([]/.test(letter)) depth += 1;
+      else if (/[)\]]/.test(letter)) depth -= 1;
+      return !depth && sign.test(letter) ? index : -1;
+    }).filter((index) => index >= 0);
+  };
+  const selectorsIn = (list: string): string[] => {
+    const cuts = [...cutsIn(list, /,/), list.length];
+    return cuts.map((cut, index) => list.slice(index ? (cuts[index - 1] ?? 0) + 1 : 0, cut).trim());
+  };
+  /** What a selector means without its :has(), so that it also finds the elements for which that is false now. */
+  const withoutHas = (selector: string): string => {
+    const start = selector.indexOf(":has(");
+    if (start < 0) return selector.replace(/:(?:not|is|where)\(\s*\)/g, "").replace(/(^|[\s>+~])$/, "$1*");
+    let depth = 0;
+    let end = start + ":has".length;
+    do {
+      if (selector[end] === "(") depth += 1;
+      else if (selector[end] === ")") depth -= 1;
+      end += 1;
+    } while (depth);
+    return withoutHas(selector.slice(0, start) + selector.slice(end));
+  };
+  /** The elements that a selector asks for what is in them, for the sake of others. ":has(+ b)" asks for a neighbor. */
+  const askedBy = (selector: string): Element[] => {
+    const cuts = cutsIn(selector, /\s/);
+    return cuts.flatMap((cut, index) => {
+      const part = selector.slice(index ? (cuts[index - 1] ?? 0) + 1 : 0, cut);
+      if (!/:has\((?!\s*[+~])/.test(part)) return [];
+      return [...document.querySelectorAll(withoutHas(selector.slice(0, cut)))];
+    });
+  };
+  const rulesIn = (rules: CSSRuleList): CSSStyleRule[] =>
+    [...rules].flatMap((rule) => {
+      if (rule instanceof CSSStyleRule) return [rule];
+      if (rule instanceof CSSMediaRule && !matchMedia(rule.conditionText).matches) return [];
+      return rule instanceof CSSGroupingRule ? rulesIn(rule.cssRules) : [];
+    });
+  const holdsText = (element: Element): boolean =>
+    element.matches(".post-content") || element.querySelector(".post-content") !== null;
+  return [...document.styleSheets]
+    .filter(({ href }) => !href || href.startsWith(location.origin))
+    .flatMap(({ cssRules }) => rulesIn(cssRules))
+    .filter(({ selectorText }) => selectorText.includes(":has("))
+    .flatMap(({ selectorText }) => selectorsIn(selectorText))
+    .filter((selector) => askedBy(selector).some(holdsText));
+};
+
+test("no rule looks into the whole text of a post for the sake of something else in it", async (t) => {
+  const link = await postWith(/\sclass="?post-content\b/);
+  if (!link) return skip(t, "post");
+  const tab = await openTab(t);
+  for (const width of [380, 1300]) {
+    await tab.resize(width);
+    await tab.go(link);
+    assert.deepEqual(await tab.run(farReachingRules), [], `${link} at ${width} px`);
+  }
+  // Two rules that do so, one that is only for the part itself, and one that asks for what follows it.
+  await tab.run(() => {
+    const sheet = [...document.styleSheets].find(({ href }) => href?.startsWith(location.origin));
+    for (const selector of [".post:has(.a) .b", ".post:not(:has(.c)) > p", ".post:has(.d)", ".post:has(+ .e) .f"]) {
+      sheet?.insertRule(`${selector} { order: 1 }`, sheet.cssRules.length);
+    }
+  });
+  assert.deepEqual(await tab.run(farReachingRules), [".post:has(.a) .b", ".post:not(:has(.c)) > p"]);
+});
+
 test("the count of the table of contents stands beside its title, also with two digits", async (t) => {
   const link = await postWith(/\sclass="?article-contents__count\b/);
   if (!link) return skip(t, "table of contents");
