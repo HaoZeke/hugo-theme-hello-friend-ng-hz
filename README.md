@@ -50,16 +50,16 @@ Import the theme in `hugo.toml` (or `config.toml`):
 ```toml
 [module]
   [[module.imports]]
-    path = "github.com/HaoZeke/hugo-theme-hello-friend-ng-hz"
+    path = "github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/v5"
 ```
 
-`hugo mod get -u` moves your site to the newest commit on `main`, which is the latest release. To choose a release yourself, name its commit, which the [releases](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/releases) show beside each tag:
+`hugo mod get -u` moves your site to the latest release of version 5. To choose a [release](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/releases) yourself, name it:
 
 ```bash
-hugo mod get github.com/HaoZeke/hugo-theme-hello-friend-ng-hz@<commit>
+hugo mod get github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/v5@v5.0.0
 ```
 
-A version number such as `v4.1.3` does not work here. For version 4 of a module, Go wants a path that ends in `/v4`, and this one does not.
+The `/v5` is a part of the path, because Go wants the major version of a module there. The next one will have a path of its own, so an update never brings your site to it by itself.
 
 ### Option B: Git Submodule
 

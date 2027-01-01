@@ -4,6 +4,15 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4 to 5
+
+Only a site that loads the theme as a [Hugo Module](../README.md#option-a-hugo-modules-recommended) has something to change. With a Git submodule, there is nothing to set.
+
+- **A Hugo Module:** The path of the theme ends in `/v5` now. Write `path = "github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/v5"` below `[[module.imports]]`, and run `hugo mod get -u` and then `hugo mod tidy`. You can name a release by its number from now on, for example `hugo mod get github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/v5@v5.0.0`.
+- **With the old path:** Your site stays at the commit that its `go.mod` names, and `hugo mod get -u` ends with an error.
+
+---
+
 ## From Version 4.56 to 4.57
 
 There is nothing to set. The viewer for pictures has a button **Actual size** when a picture is larger than the window. See [Actual size](features.md#dark-aware-scientific-plots-diagrams--drawings).

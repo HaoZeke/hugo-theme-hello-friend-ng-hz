@@ -106,6 +106,7 @@ All theme styles must participate in the canonical cascade layer order declared 
 - Develop on topic branches branched from `develop` and merge back to `develop`.
 - Write [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `security:`, `perf:`, `refactor:`, `docs:`, `test:`, `build:`, `ci:`, `chore:`) verified via [Cocogitto](https://docs.cocogitto.io/) (`cog.toml`).
 - Releases merge `develop` into `main` (`--no-ff`) and tag with `v`-prefixed semver tags (`cog bump --auto`). In the new heading of `CHANGELOG.md`, let the link start at the tag before, because Cocogitto starts it at the first new commit and so leaves that one out. The page of a release comes once the tests have passed on its tag.
+- A new major version has a module path of its own, since Go wants the number there. Change the end of the path in `go.mod`, in the README, and in a section of `docs/upgrading.md`. The tests on the tag load the theme by its version, and fail when the path has another number.
 
 ## Pull Request Checklist
 
