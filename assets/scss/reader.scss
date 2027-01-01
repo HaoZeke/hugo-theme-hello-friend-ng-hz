@@ -53,9 +53,10 @@ $highlight-colors: (
 
 // Parts of the text that js/lib/reader/highlight.ts gives a color. The browser cannot color a drawn
 // formula, so its element has a class with the same name. While a dialog is open, Safari gives the
-// color to the title of the dialog, so the rule names the box of the text.
+// color to the title of the dialog, so the rule names the box of the text. The script puts "data-highlights" on
+// the page with the first color. A rule without it would cost time for each element of a text that has none.
 @mixin colored($name) {
-  .reader__text ::highlight(#{$name}),
+  [data-highlights] .reader__text ::highlight(#{$name}),
   .reader-tex.#{$name},
   .reader-tex.#{$name} > mjx-container {
     @content;
@@ -1563,7 +1564,7 @@ $highlight-colors: (
     }
 
     // A highlight with a note
-    .reader__text ::highlight(reader-note#{$suffix}) {
+    [data-highlights] .reader__text ::highlight(reader-note#{$suffix}) {
       text-decoration: underline dotted;
       text-underline-offset: 0.2em;
     }
@@ -1582,7 +1583,7 @@ $highlight-colors: (
     }
   }
 
-  .reader__text ::highlight(reader-shared) {
+  [data-highlights] .reader__text ::highlight(reader-shared) {
     text-decoration: underline dashed;
     text-underline-offset: 0.2em;
   }
@@ -1600,7 +1601,7 @@ $highlight-colors: (
     }
   }
 
-  .reader__text ::highlight(reader-linked) {
+  [data-highlights] .reader__text ::highlight(reader-linked) {
     text-decoration: underline double;
     text-underline-offset: 0.2em;
   }
@@ -3506,7 +3507,7 @@ $highlight-colors: (
         }
       }
 
-      .reader__text ::highlight(reader-mark#{$suffix}) {
+      [data-highlights] .reader__text ::highlight(reader-mark#{$suffix}) {
         text-decoration: underline;
       }
 

@@ -179,6 +179,38 @@ test("selection toolbar highlights in four colors, attaches notes, filters, and 
   assert.equal(find("[data-article-notes-count]").textContent, "2");
 });
 
+test("the text in view is looked for only once the article has a bookmark", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  openPage(t, ARTICLE_NOTES_MARKUP, "https://example.org/posts/ice/");
+  addPopovers(t);
+  addHighlights(t);
+  let searches = 0; // Each one asks for the height of the window.
+  Object.defineProperty(window, "innerHeight", {
+    configurable: true,
+    get: () => {
+      searches += 1;
+      return 800;
+    },
+  });
+  const scroll = (): void => {
+    window.dispatchEvent(new Event("scroll"));
+    t.mock.timers.tick(200);
+  };
+  mountSelectionQuote(document, document.body);
+  mountArticleNotes(find("[data-article-reading-root]"), find(".post-content"));
+  scroll();
+  assert.equal(searches, 0);
+
+  const button = find("[data-article-bookmark]");
+  click(button);
+  await settle();
+  assert.equal(button.getAttribute("aria-pressed"), "true");
+  searches = 0;
+  scroll();
+  assert.equal(searches, 1);
+  assert.equal(button.getAttribute("aria-pressed"), "true");
+});
+
 test("PKM exports produce valid Obsidian Markdown, Readwise CSV, and W3C Web Annotation JSON-LD", async (t) => {
   openPage(t, ARTICLE_NOTES_MARKUP, "https://example.org/posts/ice/");
   addPopovers(t);

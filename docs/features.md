@@ -802,7 +802,7 @@ Built-in capabilities:
 - **Native `<progress>` distribution meters:** Renders per-ecosystem package count bars and jump links above the ledger.
 - **Lazy multi-forge write-access ledger:** When `upstream.data_url` points to a same-origin JSON manifest, expanding the **Write access** `<details>` panel fetches it once on demand and renders forge filter tabs, live organization filtering with zero-match clear recovery, **Most repos** / **A–Z** organization sorting, and public repository tables. The line below the heading gives the figures of `upstream` (`total`, `forge_count`, `org_count`) and, with `upstream.updated`, the date they were taken on, which can be older than that of the catalog (`updated`).
 - **Retired registries:** Collapsible **Retired** section grouped into per-registry `<details>` disclosures with `last_touched` metadata.
-- **Single-page ergonomics:** Pages using `{{< packages-catalog >}}` automatically suppress the Snapper toggle (`snapper-active.html`) and avoid duplicating header PDF buttons (`layouts/_default/single.html`).
+- **Single-page ergonomics:** Pages using `{{< packages-catalog >}}` automatically suppress the Snapper toggle (`snapper-active.html`) and avoid duplicating header PDF buttons (`layouts/_default/single.html`). Their `<main>` has the class `post--packages`, for styles that only such a page needs, or that it should not get.
 
 ---
 

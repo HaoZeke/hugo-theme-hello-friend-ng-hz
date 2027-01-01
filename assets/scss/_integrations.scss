@@ -193,7 +193,7 @@
     }
   }
 
-  .post-content ::highlight(babbler-quote-jump),
+  [data-highlights] .post-content ::highlight(babbler-quote-jump),
   .post-content .babbler-quote-jump {
     background-color: color-mix(in oklch, var(--link) 24%, transparent);
     color: inherit;
@@ -241,7 +241,7 @@
       margin-inline-start: 0;
     }
 
-    .article-body:has(.article-contents) .post-content .babbler-anchor-marker {
+    .article-contents ~ .post-content .babbler-anchor-marker {
       inset-inline-end: auto;
       inset-inline-start: -2.6rem;
     }

@@ -6,10 +6,12 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ## From Version 4 to 5
 
-Only a site that loads the theme as a [Hugo Module](../README.md#option-a-hugo-modules-recommended) has something to change. With a Git submodule, there is nothing to set.
+A site that loads the theme as a [Hugo Module](../README.md#option-a-hugo-modules-recommended) has to change a path. With a Git submodule, there is nothing to set. The last two points are for sites with templates or styles of their own.
 
 - **A Hugo Module:** The path of the theme ends in `/v5` now. Write `path = "github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/v5"` below `[[module.imports]]`, and run `hugo mod get -u` and then `hugo mod tidy`. You can name a release by its number from now on, for example `hugo mod get github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/v5@v5.0.0`.
-- **With the old path:** Your site stays at the commit that its `go.mod` names, and `hugo mod get -u` ends with an error.
+- **With the old path:** Your site still builds, and stays at the commit of version 4 that its `go.mod` names. `hugo mod get -u` changes nothing there, and does not say so. A new site cannot load the theme from the old path: Go answers `no matching versions for query "upgrade"`.
+- **Your own `layouts/_default/single.html` or `layouts/posts/single.html`:** Copy it from the theme again. The `<main>` of a page with the [catalog of packages](features.md#maintained-packages-catalog) has the class `post--packages` now. Without it, the page has a gap above and below the catalog.
+- **Your own styles with `:has(.packages-catalog)`:** Ask for that class instead. A rule such as `.post:has(.packages-catalog) p` makes long articles slow on a phone while they load. See [Performance](../CONTRIBUTING.md#performance--progressive-enhancement).
 
 ---
 

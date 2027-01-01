@@ -77,6 +77,9 @@ All theme styles must participate in the canonical cascade layer order declared 
 - Do not introduce jQuery or heavy runtime libraries into the critical bundle.
 - Gate optional scripts and stylesheets strictly to pages that need them (following the existing pattern for MathJax, Littlefoot, code folding, copy buttons, `#plot-ink`, and lazy DocSearch).
 - Keep reading, navigation, and fallback links usable when JavaScript is disabled.
+- A rule with `:has()` on a part that holds the whole text, such as `.post` or `.article-body`, may set the style of that part only. If it goes on to something in there, as `.post:has(.a) p` does, each change in the text makes browsers compute the styles of all links, pictures, paragraphs, and formulas again. Ask for a class from the template or for an element before the text instead. `scripts/browser/pages.test.ts` looks for such rules, also in the styles of your own site.
+- A rule for `::highlight()` starts with `[data-highlights]`, which `assets/js/lib/reader/highlight.ts` puts on the page with the first color. Without that, browsers compute each of these colors for every element of an article, also when nothing in it is colored. On a long article, that was more than half of the time for styles and layout.
+- A script that measures several elements reads all sizes first, and changes the page after that. A size that is read after a change makes the browser compute the whole page again.
 
 ### Browser Scripts
 

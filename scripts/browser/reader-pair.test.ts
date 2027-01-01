@@ -15,7 +15,8 @@ for (const [width, height] of [[1280, 800], [390, 844], [844, 390], [320, 256]] 
       return;
     }
     const summary = "[data-pair] summary";
-    await tab.until(isShown, summary);
+    await tab.until(isThere, "[data-pair]:not([hidden])"); // The panel has its place before its script comes.
+    assert.equal(await tab.run(isShown, summary), true);
     for (const step of [0, 1, 2]) {
       const open = step === 1;
       await tab.run(settle);
