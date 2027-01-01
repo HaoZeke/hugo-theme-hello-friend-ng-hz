@@ -1,6 +1,7 @@
 // Scripts and stylesheets that a script adds to the page.
 
 import { once } from "./once.ts";
+import { trustedScriptURL } from "./trusted-types.ts";
 import { assetUrl } from "./urls.ts";
 
 const CHECKSUM = /^(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==)$/;
@@ -50,7 +51,7 @@ function fileElement(
   const file =
     tag === "link"
       ? Object.assign(document.createElement("link"), { rel: "stylesheet", href: url.href })
-      : Object.assign(document.createElement("script"), { src: url.href });
+      : Object.assign(document.createElement("script"), { src: trustedScriptURL(url.href) });
   // A policy that trusts the running script by its nonce then trusts this file as well.
   const nonce = document.currentScript?.nonce;
   if (nonce) file.nonce = nonce;

@@ -134,7 +134,10 @@ window.MathJax = {
 /** Starts the worker from a file of the site. MathJax would do it from a "blob:" address, which a policy can forbid. */
 async function createWorker(listener: Worker["onmessage"], { path, worker, maps }: WorkerFiles): Promise<Worker> {
   const files = new URLSearchParams({ worker: `${path}/${worker}`, maps });
-  const started = new Worker(`${mathjaxWorker}?${files}`);
+  const target = `${mathjaxWorker}?${files}`;
+  const tt = (globalThis as { trustedTypes?: { defaultPolicy?: { createScriptURL(input: string): string } | null } })
+    .trustedTypes;
+  const started = new Worker(tt?.defaultPolicy ? tt.defaultPolicy.createScriptURL(target) : target);
   started.onmessage = listener;
   return started;
 }

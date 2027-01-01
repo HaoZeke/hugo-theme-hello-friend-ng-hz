@@ -199,6 +199,7 @@
 {{- else -}}
   {{- $style = $mainCSS | resources.Fingerprint -}}
 {{- end -}}
+<link rel="preload" href="{{ $style.RelPermalink }}" as="style">
 <link rel="stylesheet" href="{{ $style.RelPermalink }}" integrity="{{ $style.Data.Integrity }}">
 {{- if eq .Layout "reader" }}
   {{- $reader := resources.Get "scss/reader.scss" | css.Sass (merge $options (dict "targetPath" "reader.css")) | css.PostCSS (dict "use" "autoprefixer" "noMap" true) | resources.Minify | resources.Fingerprint }}

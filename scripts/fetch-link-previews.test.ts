@@ -112,14 +112,25 @@ test("each link to another site is asked once, when it can have a preview", asyn
       <pre><a href="https://c.example/code">Code</a></pre>
       <p data-no-preview><a href="https://c.example/none">Without a preview</a></p>
       <a href="https://www.skipped.example/">Skipped</a> <a href="https://notskipped.example/">Not skipped</a>`),
+    "posts/bundled": `<html lang="en"><script defer src="/js/article-defer-a1b2c3d4e5f6.9999.js" data-link-previews></script><main class="post-content"><a href="https://d.example/bundled">Bundled</a></main>`,
     "posts/off": `<main class="post-content">${linksTo("https://c.example/off")}</main>`,
     tags: `<script src="/js/link-previews.1a2b.js"></script><nav>${linksTo("https://c.example/menu")}</nav>`,
   };
   const { ask, asked, saved } = siteWith(t, pages, () => html("<title>Water</title>"));
-  assert.deepEqual(await ask(["--skip", "skipped.example"]), { links: 3, asked: 3, withPreview: 3 });
-  assert.deepEqual(asked(), ["http://b.example/Snow", "https://a.example/ice?x=1&y=2", "https://notskipped.example/"]);
+  assert.deepEqual(await ask(["--skip", "skipped.example"]), { links: 4, asked: 4, withPreview: 4 });
+  assert.deepEqual(asked(), [
+    "http://b.example/Snow",
+    "https://a.example/ice?x=1&y=2",
+    "https://d.example/bundled",
+    "https://notskipped.example/",
+  ]);
   // The template looks for the addresses as the page has them.
-  const addresses = ["HTTP://B.example/Snow", "https://a.example/ice?x=1&y=2", "https://notskipped.example/"];
+  const addresses = [
+    "HTTP://B.example/Snow",
+    "https://a.example/ice?x=1&y=2",
+    "https://d.example/bundled",
+    "https://notskipped.example/",
+  ];
   assert.deepEqual(Object.keys(saved()), addresses);
 });
 

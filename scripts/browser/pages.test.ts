@@ -600,7 +600,7 @@ test("a footnote that the mouse has opened stays open once the reader clicks on 
   if (!link) return skip(t, "footnotes");
   const tab = await openTab(t);
   await tab.go(link);
-  if (!(await has(tab, 'script[src*="/footnotes."]'))) return skip(t, "popovers for its footnotes");
+  if (!(await has(tab, 'script[src*="/footnotes."], script[data-footnotes]'))) return skip(t, "popovers for its footnotes");
   const number = ".footnote-popover__btn";
   const isOpen = (wanted: boolean): boolean => (document.querySelector(":popover-open") !== null) === wanted;
   const hasFocus = (wanted: string): boolean => document.activeElement?.matches(wanted) ?? false;
@@ -661,7 +661,7 @@ test("the mouse shows a preview of a page beside its link, and a key turns the p
   await tab.reduceMotion();
   const post = await findInPosts(tab, markLinkToPage);
   if (!post) return skip(t, "links from one post to another page");
-  if (!(await has(tab, 'script[src*="/link-previews."]'))) return skip(t, "previews of links");
+  if (!(await has(tab, 'script[src*="/link-previews."], script[data-link-previews]'))) return skip(t, "previews of links");
   const link = "#link-to-page";
   const isOpen = (wanted: boolean): boolean =>
     (document.querySelector(".link-preview:popover-open") !== null) === wanted;

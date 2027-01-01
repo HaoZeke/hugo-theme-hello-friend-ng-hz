@@ -12,6 +12,7 @@ import { addFormulaStyles } from "./formula-styles.ts";
 import { t } from "./i18n.ts";
 import { once } from "./once.ts";
 import { collapse, headingText } from "./text.ts";
+import { parseMarkup } from "./trusted-types.ts";
 import { localizedUrl, trustedOrigins, webUrl } from "./urls.ts";
 
 export interface Preview {
@@ -122,7 +123,7 @@ async function fetchPage(
   const response = await fetch(address, { signal: AbortSignal.timeout(TIMEOUT) });
   const type = response.headers.get("content-type") ?? "";
   if (!response.ok || !type.startsWith("text/html")) return undefined;
-  const page = new DOMParser().parseFromString(await response.text(), "text/html");
+  const page = parseMarkup(await response.text(), "text/html");
   // At an old address of a page, Hugo leaves one that only leads to the new address.
   const refresh = page.querySelector('meta[http-equiv="refresh"]')?.getAttribute("content") ?? "";
   const next = localizedUrl(/url=(.+)/i.exec(refresh)?.[1], origins);

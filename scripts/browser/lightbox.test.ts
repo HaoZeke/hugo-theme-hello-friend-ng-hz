@@ -24,7 +24,7 @@ const STYLES = [
 async function findPicture(tab: Tab): Promise<{ page: string; address: string }> {
   for (const { link } of site.rows) {
     const html = await (await fetch(new URL(link, site.origin))).text();
-    if (!html.includes("/js/lightbox")) continue;
+    if (!html.includes("/js/lightbox") && !html.includes("data-lightbox")) continue;
     await tab.go(link);
     const address = await tab.run(() => document.querySelector<HTMLImageElement>("[data-lightbox-ready]")?.src);
     if (address) return { page: link, address };
@@ -59,7 +59,7 @@ const measure = (): number[][] =>
 /** Runs the script of the viewer that the page names. */
 const startViewer = (): Promise<void> =>
   new Promise((resolve, reject) => {
-    const named = document.querySelector<HTMLScriptElement>('script[src*="/js/lightbox"]');
+    const named = document.querySelector<HTMLScriptElement>('script[src*="/js/lightbox"], script[data-lightbox]');
     const script = document.createElement("script");
     script.src = named?.src ?? "";
     script.integrity = named?.integrity ?? "";
@@ -73,7 +73,7 @@ async function openPictures(t: TestContext): Promise<Tab> {
   const tab = await chrome.openTab();
   t.after(() => tab.close());
   const { page, address } = await findPicture(tab);
-  await tab.block(["*/js/lightbox*"]);
+  await tab.block(["*/js/lightbox*", "*/js/article-defer*"]);
   await tab.go(page);
   await tab.run(addPictures, address, STYLES);
   await tab.block([]);
