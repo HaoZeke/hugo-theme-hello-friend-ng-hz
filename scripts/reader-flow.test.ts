@@ -670,6 +670,27 @@ test("Safari scrolls to the focus a little later, and its page stays in view whe
   assert.equal(flow.page()?.at, 3, "the browser shows something else now, and the link still has the focus");
 });
 
+test("a busy Safari scrolls to the focus after some frames, and its page stays in view all the same", async (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(13)}<a href="/">link</a></p><p>${linesOf(14)}</p>`);
+  const { view } = frameOf();
+  flow.open(text, "start");
+  await settle();
+  // On a busy computer, all frames come before the timers have their turn. Safari scrolls from one that starts
+  // with the focus, and tells of the scroll in the next frame.
+  t.mock.method(globalThis, "requestAnimationFrame", (run: FrameRequestCallback) => {
+    queueMicrotask(() => run(performance.now()));
+    return 0;
+  });
+  find("[data-reader-text] a").focus();
+  setTimeout(() => {
+    view.scrollLeft = 3.2 * PAGE.width;
+  });
+  await rest();
+  for (const type of ["scroll", "scrollend"]) view.dispatchEvent(new Event(type));
+  assert.equal(view.scrollLeft, 2 * PAGE.width);
+  assert.equal(flow.page()?.at, 2);
+});
+
 test("the page of a wide table is shown when something in it gets the focus that the table hides", async (t) => {
   const table = `<div class="table-scroll">${linesOf(2)}<a href="/">link</a></div>`;
   const { flow, text } = openFlow(t, "pages", `<p>${linesOf(7)}</p>${table}<p>${linesOf(9)}</p>`);
