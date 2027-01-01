@@ -93,6 +93,25 @@ test("initTrustedTypes registers named and audited default policies", (t) => {
   assert.doesNotMatch(cleaned, /<script|<iframe|onclick|javascript:/i);
 });
 
+test("the theme and the reader share one registration across separate bundles", async (t) => {
+  openPage(t, "<p>Book</p>", "https://example.org/read/");
+  const mock = installMockTrustedTypes(t);
+  // A URL with a query gives the second entry point its own module state.
+  const url = new URL("../assets/js/lib/trusted-types.ts?reader", import.meta.url);
+  const reader = (await import(url.href)) as typeof import("../assets/js/lib/trusted-types.ts");
+  assert.notEqual(reader.initTrustedTypes, initTrustedTypes);
+  initTrustedTypes();
+  reader.initTrustedTypes();
+  const chapter = '<html xmlns="http://www.w3.org/1999/xhtml"><body>Page 12</body></html>';
+  const doc = reader.parseMarkup(chapter, "application/xhtml+xml");
+  assert.equal(doc.documentElement.textContent, "Page 12");
+  assert.equal(String(reader.trustedScriptURL("/mathjax/worker.js")), "/mathjax/worker.js");
+  assert.deepEqual([...mock.policies.keys()], ["hello-friend-ng-hz", "default"]);
+  assert.throws(() => mock.defaultPolicy!.createScript(""), TypeError);
+  assert.throws(() => mock.defaultPolicy!.createScriptURL("https://other.example/file.js"), TypeError);
+  assert.throws(() => reader.trustedScriptURL("javascript:void(0)"), TypeError);
+});
+
 test("trustedScriptURL and parseMarkup wrap values through hello-friend-ng-hz policy", (t) => {
   openPage(t, "<p>hello</p>", "https://rgoswami.me/posts/test/");
   const mock = installMockTrustedTypes(t);
