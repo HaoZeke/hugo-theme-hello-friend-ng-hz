@@ -4,6 +4,15 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.56 to 4.57
+
+There is nothing to set. The viewer for pictures has a button **Actual size** when a picture is larger than the window. See [Actual size](features.md#dark-aware-scientific-plots-diagrams--drawings).
+
+- **Your own `layouts/partials/script-i18n.html`:** Copy it from the theme again, or add `"imageViewerActualSize"` to its list.
+- **Your own translations:** The text `imageViewerActualSize` in `i18n/` is new.
+
+---
+
 ## From Version 4.55 to 4.56
 
 There is nothing to set. The scripts of the theme now turn text into markup and into addresses of scripts through one [Trusted Types](https://developer.mozilla.org/en-US/docs/Web/API/Trusted_Types_API) policy, so your site can refuse all other text there.
