@@ -1778,7 +1778,10 @@ jobs:
           mkdir "$sites/folder" "$sites/module"
           # The settings of the example site name formats of the theme, and Hugo refuses them without it.
           touch "$sites/module/config.toml"
-          (cd "$sites/module" && hugo mod init example.com/site && hugo mod get "$module@$GITHUB_SHA")
+          # A release is downloaded by its number, as a site does it. Go refuses that when the path has another one.
+          version="$GITHUB_SHA"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then version="$GITHUB_REF_NAME"; fi
+          (cd "$sites/module" && hugo mod init example.com/site && hugo mod get "$module@$version")
           for way in folder module; do
             cp -r exampleSite/{assets,content,data,static} "$sites/$way"
             sed -E '/^theme(sDir)? *=/d' exampleSite/config.toml > "$sites/$way/config.toml"
