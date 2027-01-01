@@ -628,6 +628,39 @@ test("no rule looks into the whole text of a post for the sake of something else
   assert.deepEqual(await tab.run(farReachingRules), [".post:has(.a) .b", ".post:not(:has(.c)) > p"]);
 });
 
+/**
+ * Rules for the color of highlights that count although nothing on the page is colored. The browser then computes
+ * such a color for each element, for each of these names.
+ */
+const idleHighlightRules = (): string[] => {
+  const rulesIn = (rules: CSSRuleList): CSSStyleRule[] =>
+    [...rules].flatMap((rule) =>
+      rule instanceof CSSStyleRule ? [rule] : rule instanceof CSSGroupingRule ? rulesIn(rule.cssRules) : [],
+    );
+  return [...document.styleSheets]
+    .filter(({ href }) => !href || href.startsWith(location.origin))
+    .flatMap(({ cssRules }) => rulesIn(cssRules))
+    .flatMap(({ selectorText }) => selectorText.split(/,\s*(?![^()]*\))/))
+    .filter((selector) => {
+      const [element = "", name] = selector.split("::highlight(");
+      return name !== undefined && document.querySelector(element.replace(/(^|\s)$/, "$1*")) !== null;
+    });
+};
+
+test("no rule for the color of a highlight counts on a post in which nothing is colored", async (t) => {
+  const link = await postWith(/\sclass="?post-content\b/);
+  if (!link) return skip(t, "post");
+  const tab = await openTab(t);
+  await tab.go(link);
+  assert.deepEqual(await tab.run(idleHighlightRules), [], link);
+  await tab.run(() => {
+    const sheet = [...document.styleSheets].find(({ href }) => href?.startsWith(location.origin));
+    sheet?.insertRule(".post-content ::highlight(a) { color: red }", sheet.cssRules.length);
+    sheet?.insertRule(".no-such-part ::highlight(b) { color: red }", sheet.cssRules.length);
+  });
+  assert.deepEqual(await tab.run(idleHighlightRules), [".post-content ::highlight(a)"]);
+});
+
 test("the count of the table of contents stands beside its title, also with two digits", async (t) => {
   const link = await postWith(/\sclass="?article-contents__count\b/);
   if (!link) return skip(t, "table of contents");

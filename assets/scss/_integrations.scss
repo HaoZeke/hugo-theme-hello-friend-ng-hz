@@ -193,7 +193,7 @@
     }
   }
 
-  .post-content ::highlight(babbler-quote-jump),
+  [data-highlights] .post-content ::highlight(babbler-quote-jump),
   .post-content .babbler-quote-jump {
     background-color: color-mix(in oklch, var(--link) 24%, transparent);
     color: inherit;
