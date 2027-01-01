@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.57.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.56.1..v4.57.0) - 2027-01-01
+#### Features
+- (**images**) inspect a full size figure in the article or book - ([b40780ad](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b40780adfda248fc39d394f488fbb5056a48495b)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**images**) keep the navigation arrows below a panned plot in view - ([96326278](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/9632627897462e18ca6f25fa7d8a2527f26731e4)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**lists**) restore the filter Chrome blurs before pagehide - ([67db7a64](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/67db7a64271cb811a7ecaf1c7ca798165b58f354)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) keep the focused control in view when Safari scrolls to it late - ([b197bed3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b197bed3be722718bfabc5fce3481816a9dfcb1b)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**upgrading**) name the new text of the picture viewer - ([7f38b0c9](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7f38b0c932c69aa1ac13d79332b167e8ea4a149e)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**fonts**) say when a computer has no font for a stand-in - ([d9f420f0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d9f420f0ee2b834e35037c3df95f88dc7c635533)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**images**) check scrolling and focus at a picture's actual size - ([8060a17d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/8060a17d2fc6fc09e8e0f8dcda1fd88b4dfae2f0)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**lists**) cover losing focus as the browser hides a page - ([d41c7d06](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d41c7d06138f12d0e3c995927ed62a91988590f3)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**math**) read the reader page as a document under the enforced policy - ([0ac40db4](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/0ac40db4676dbc2c42c3185b1c7295d56cb76538)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**offline**) say when a Firefox cannot open a tab - ([46293986](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/46293986b7e6335909e283c55123911d1cc67287)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) enforce the blog's Trusted Types policy on the example site - ([048be522](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/048be522cc8a02eadb4bb5b751130e8ed0d440e8)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) let a busy Safari scroll to the focus after some frames - ([1878996b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/1878996b7b56722ee66f1997b7401da6363b39bc)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) look at a focus ring after Safari has scrolled to it - ([10da562d](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/10da562db0138a31e4345ab74a430537ddd4e74c)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.56.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.56.0..v4.56.1) - 2027-01-01
 #### Bug Fixes
 - (**css**) match the integrity of the preloaded stylesheet - ([5d7eaa5e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/5d7eaa5ee2cb1e95f4b497a5dec03a795448dae2)) - [@HaoZeke](https://github.com/HaoZeke)
