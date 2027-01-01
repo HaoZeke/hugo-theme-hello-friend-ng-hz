@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.56.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.55.1..v4.56.0) - 2027-01-01
+#### Features
+- (**perf,security**) bundle deferred scripts, add Trusted Types policies, and emit style preload hint - ([af5bb756](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/af5bb756875d90eeb534bfdbece5acf42f4bbafd)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.55.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/0677fe1b2b208274cbb63ec3dc881b87dbdcdf0f..v4.55.1) - 2026-12-31
 #### Bug Fixes
 - (**seo**) respect curated author sameAs without leaking non-rel-me social icons - ([35e1675](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/35e1675ed7e6b6509b644f317fd26234150d7666)) - [@HaoZeke](https://github.com/HaoZeke)
