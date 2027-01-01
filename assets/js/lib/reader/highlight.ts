@@ -6,6 +6,16 @@ import { type ChapterText, foldsAround, indexAt, type Part, rangeOf } from "./te
 const coloredByText = new WeakMap<ChapterText, Map<string, Set<Element>>>();
 
 /**
+ * Tells the styles that the page has a highlight. The rules for the colors ask for this mark. Without it they would
+ * count for every element of a text from the start, and a browser would need twice the time for the styles of an
+ * article, although most readers never color anything.
+ */
+function markPage(): void {
+  const { dataset } = document.body;
+  if (!("highlights" in dataset)) dataset.highlights = "";
+}
+
+/**
  * Gives a color to these parts of a chapter, and takes it from every other one. scss/reader.scss has
  * the color under this name. Where two of them meet, the one with the higher priority is seen.
  */
@@ -24,6 +34,7 @@ export function colorParts(
       CSS.highlights.set(name, empty);
     }
   } else {
+    markPage();
     const highlight = new Highlight();
     highlight.priority = priority;
     const colorAgain = (): void => {

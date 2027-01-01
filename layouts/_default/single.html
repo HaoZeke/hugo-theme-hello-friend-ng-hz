@@ -1,5 +1,5 @@
 {{ define "main" }}
-    <main class="post" id="main-content" tabindex="-1">
+    <main class="post{{ if .HasShortcode "packages-catalog" }} post--packages{{ end }}" id="main-content" tabindex="-1">
         {{- partial "reading-progress.html" . -}}
 
         {{- if .IsTranslated }}

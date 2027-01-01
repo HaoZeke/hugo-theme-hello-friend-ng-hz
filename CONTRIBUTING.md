@@ -77,6 +77,9 @@ All theme styles must participate in the canonical cascade layer order declared 
 - Do not introduce jQuery or heavy runtime libraries into the critical bundle.
 - Gate optional scripts and stylesheets strictly to pages that need them (following the existing pattern for MathJax, Littlefoot, code folding, copy buttons, `#plot-ink`, and lazy DocSearch).
 - Keep reading, navigation, and fallback links usable when JavaScript is disabled.
+- A rule with `:has()` on a part that holds the whole text, such as `.post` or `.article-body`, may set the style of that part only. If it goes on to something in there, as `.post:has(.a) p` does, each change in the text makes browsers compute the styles of all links, pictures, paragraphs, and formulas again. Ask for a class from the template or for an element before the text instead. `scripts/browser/pages.test.ts` looks for such rules, also in the styles of your own site.
+- A rule for `::highlight()` starts with `[data-highlights]`, which `assets/js/lib/reader/highlight.ts` puts on the page with the first color. Without that, browsers compute each of these colors for every element of an article, also when nothing in it is colored. On a long article, that was more than half of the time for styles and layout.
+- A script that measures several elements reads all sizes first, and changes the page after that. A size that is read after a change makes the browser compute the whole page again.
 
 ### Browser Scripts
 
@@ -106,6 +109,7 @@ All theme styles must participate in the canonical cascade layer order declared 
 - Develop on topic branches branched from `develop` and merge back to `develop`.
 - Write [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `security:`, `perf:`, `refactor:`, `docs:`, `test:`, `build:`, `ci:`, `chore:`) verified via [Cocogitto](https://docs.cocogitto.io/) (`cog.toml`).
 - Releases merge `develop` into `main` (`--no-ff`) and tag with `v`-prefixed semver tags (`cog bump --auto`). In the new heading of `CHANGELOG.md`, let the link start at the tag before, because Cocogitto starts it at the first new commit and so leaves that one out. The page of a release comes once the tests have passed on its tag.
+- A new major version has a module path of its own, since Go wants the number there. Change the end of the path in `go.mod`, in the README, and in a section of `docs/upgrading.md`. The tests on the tag load the theme by its version, and fail when the path has another number.
 
 ## Pull Request Checklist
 

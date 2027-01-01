@@ -14,8 +14,10 @@ $highlight-colors: (
   "pink": (#1b1b1b, #fccfd9, #fff1f5, #732e4a, #a82d5c, #f79ab8),
 );
 
+// Text that js/lib/reader/highlight.ts gives a color. It marks the page with "data-highlights" then, and these rules
+// have to ask for the mark. Otherwise they cost time for each element of an article in which nothing is colored.
 @mixin article-colored($name) {
-  .post-content ::highlight(#{$name}),
+  [data-highlights] .post-content ::highlight(#{$name}),
   .post-content .#{$name},
   .post-content .#{$name} > mjx-container {
     @content;
@@ -175,7 +177,7 @@ html[data-article-reading][data-article-measure="wide"] .post {
       }
     }
 
-    .post-content ::highlight(reader-note#{$suffix}) {
+    [data-highlights] .post-content ::highlight(reader-note#{$suffix}) {
       text-decoration: underline dotted;
       text-underline-offset: 0.2em;
     }
@@ -231,14 +233,14 @@ html[data-article-reading][data-article-measure="wide"] .post {
   }
 
   // Spoken sentence and word highlights (CSS Custom Highlight API + formula element class fallback).
-  .post-content ::highlight(article-spoken),
+  [data-highlights] .post-content ::highlight(article-spoken),
   .post-content .article-spoken,
   .post-content .article-spoken > mjx-container {
     color: #1b1b1b;
     background-color: #e6dcff;
   }
 
-  .post-content ::highlight(article-spoken-word),
+  [data-highlights] .post-content ::highlight(article-spoken-word),
   .post-content .article-spoken-word,
   .post-content .article-spoken-word > mjx-container {
     color: #1b1b1b;
@@ -246,14 +248,14 @@ html[data-article-reading][data-article-measure="wide"] .post {
   }
 
   @include in-dark-theme {
-    .post-content ::highlight(article-spoken),
+    [data-highlights] .post-content ::highlight(article-spoken),
     .post-content .article-spoken,
     .post-content .article-spoken > mjx-container {
       color: #f4f0ff;
       background-color: #43376b;
     }
 
-    .post-content ::highlight(article-spoken-word),
+    [data-highlights] .post-content ::highlight(article-spoken-word),
     .post-content .article-spoken-word,
     .post-content .article-spoken-word > mjx-container {
       color: #fff;
@@ -844,7 +846,7 @@ html[data-article-reading][data-article-measure="wide"] .post {
         }
       }
 
-      .post-content ::highlight(reader-mark#{$suffix}) {
+      [data-highlights] .post-content ::highlight(reader-mark#{$suffix}) {
         text-decoration: underline;
       }
     }

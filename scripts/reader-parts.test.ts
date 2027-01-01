@@ -924,6 +924,17 @@ test("a formula in a colored part has a class, since the browser colors no drawi
   assert.deepEqual(textsOf(".reader-tex.reader-match"), []);
 });
 
+test("the page has a mark for the styles from the first color on", (t) => {
+  openPage(t, READER_PAGE);
+  addHighlights(t);
+  const text = showChapter("<p>warm air</p>");
+  const isMarked = (): boolean => document.body.hasAttribute("data-highlights");
+  colorParts("reader-match", text, []);
+  assert.equal(isMarked(), false, "nothing has a color");
+  colorParts("reader-match", text, [{ from: 0, to: 4 }]);
+  assert.equal(isMarked(), true);
+});
+
 test("words that are folded away have no color, which Safari would give to the next line", (t) => {
   openPage(t, READER_PAGE);
   const colored = addHighlights(t);

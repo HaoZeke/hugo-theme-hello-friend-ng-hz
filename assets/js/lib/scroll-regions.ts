@@ -51,20 +51,25 @@ function isClearlyNarrow(formula: HTMLElement, metrics: Map<HTMLElement, BlockMe
   return width > 0 && Math.max(width, formula.scrollWidth) < limit;
 }
 
-function update(region: HTMLElement): void {
-  const overflows = isTooNarrow(region);
-  if (overflows) region.tabIndex = 0;
-  else region.removeAttribute("tabindex");
+/** Sets an attribute, or takes it away. What is right already stays untouched. */
+function mark(element: HTMLElement, name: string, value: string | undefined): void {
+  if (value === undefined) element.removeAttribute(name);
+  else if (element.getAttribute(name) !== value) element.setAttribute(name, value);
+}
 
-  // A table with a caption has its name in the markup. Any other gets one while it is a stop.
-  const { scrollLabel } = region.dataset;
-  if (!scrollLabel || region.hasAttribute("aria-labelledby")) return;
-  if (overflows) {
-    region.setAttribute("role", "group");
-    region.setAttribute("aria-label", scrollLabel);
-  } else {
-    region.removeAttribute("role");
-    region.removeAttribute("aria-label");
+/**
+ * Makes each box a stop while it has something to scroll. The sizes of all boxes are read before the first of them
+ * changes. A size that is read after a change makes the browser compute the styles and the layout of the page again.
+ */
+function update(regions: Iterable<HTMLElement>): void {
+  const states = Array.from(regions, (region) => ({ region, overflows: isTooNarrow(region) }));
+  for (const { region, overflows } of states) {
+    mark(region, "tabindex", overflows ? "0" : undefined);
+    // A table with a caption has its name in the markup. Any other gets one while it is a stop.
+    const { scrollLabel } = region.dataset;
+    if (!scrollLabel || region.hasAttribute("aria-labelledby")) continue;
+    mark(region, "role", overflows ? "group" : undefined);
+    mark(region, "aria-label", overflows ? scrollLabel : undefined);
   }
 }
 
@@ -84,7 +89,7 @@ export function updateFormulas(): void {
   }
   for (const formula of narrow) {
     if (window.MathJax && formula.matches("mjx-container")) continue;
-    if (formula.hasAttribute("tabindex")) formula.removeAttribute("tabindex");
+    mark(formula, "tabindex", undefined);
   }
   if (!candidates.length) return;
   for (const { classList } of candidates) classList.add("is-wide"); // Only a box can say that it is too narrow.
@@ -92,8 +97,7 @@ export function updateFormulas(): void {
   for (const formula of candidates) {
     formula.classList.toggle("is-wide", wide.has(formula));
     if (window.MathJax && formula.matches("mjx-container")) continue; // MathJax makes it a stop, for its menu.
-    if (wide.has(formula)) formula.tabIndex = 0;
-    else if (formula.hasAttribute("tabindex")) formula.removeAttribute("tabindex");
+    mark(formula, "tabindex", wide.has(formula) ? "0" : undefined);
   }
 }
 
@@ -110,18 +114,20 @@ export function mountScrollRegions(): void {
   };
   const updateAll = (): void => {
     dropDisconnected();
-    regions.forEach(update);
+    update(regions);
     updateFormulas();
     awaitFonts();
   };
   // A formula is drawn into a box that keeps its size, and with other letters until its font has come.
   const awaitFonts = fontWaiter(updateAll);
   const sizes = new ResizeObserver((entries) => {
+    const resized = new Set<HTMLElement>();
     for (const { target } of entries) {
       const box = target as HTMLElement;
       const region = regions.has(box) ? box : box.closest<HTMLElement>(REGIONS);
-      if (region?.isConnected) update(region);
+      if (region?.isConnected) resized.add(region);
     }
+    update(resized);
     awaitFonts();
   });
   const findNew = (): void => {
@@ -152,8 +158,13 @@ export function mountScrollRegions(): void {
       });
     }).observe(main, { childList: true, subtree: true });
   }
-  updateFormulas();
-  awaitFonts();
+  // The browser lays the page out for its next frame anyway. Measured before that, each formula would ask for it at once.
+  requestAnimationFrame(() =>
+    setTimeout(() => {
+      updateFormulas();
+      awaitFonts();
+    }, 0),
+  );
   window.addEventListener("resize", updateFormulas);
   document.addEventListener("mathjax:typeset", updateAll);
   // What is folded away has no size in some browsers. Its formulas are measured when the fold opens.

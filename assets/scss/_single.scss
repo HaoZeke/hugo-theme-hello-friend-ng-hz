@@ -402,28 +402,30 @@
     min-inline-size: 0;
   }
 
-  // Keep the outline in the outer margin when there is space alongside the text.
+  // Keep the outline in the outer margin when there is space alongside the text. The rule with :has() is for the box
+  // itself only. If such a rule went on to something in the box, each change in the text would make the browser
+  // compute the styles of all its links, pictures, paragraphs and formulas again.
   @media screen and (min-width: 75rem) {
-    .article-body:has(.article-contents) {
+    .article-body:has(> .article-contents) {
       display: grid;
       grid-template-columns: minmax(0, 1fr) 0;
+    }
 
-      .article-contents {
-        grid-column: 2;
-        grid-row: 1;
-        align-self: start;
-        position: sticky;
-        inset-block-start: 1rem;
-        margin-block: 1rem 0;
-        margin-inline: 1rem 0;
-        inline-size: min(16rem, calc(20vw - 2rem));
-        max-block-size: calc(100dvh - 2rem);
-        padding: 4px 0.35rem; // The ring around its title needs so much.
-        overflow: auto;
-        overscroll-behavior: contain;
-        scrollbar-gutter: stable;
-        font-size: 0.8rem;
-      }
+    .article-body > .article-contents {
+      grid-column: 2;
+      grid-row: 1;
+      align-self: start;
+      position: sticky;
+      inset-block-start: 1rem;
+      margin-block: 1rem 0;
+      margin-inline: 1rem 0;
+      inline-size: min(16rem, calc(20vw - 2rem));
+      max-block-size: calc(100dvh - 2rem);
+      padding: 4px 0.35rem; // The ring around its title needs so much.
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-gutter: stable;
+      font-size: 0.8rem;
 
       // This column has no room for the frame of the count, which would fall below the title.
       .article-contents__count {
@@ -436,7 +438,7 @@
         vertical-align: baseline;
       }
 
-      .post-content {
+      ~ .post-content {
         grid-column: 1;
         grid-row: 1;
       }

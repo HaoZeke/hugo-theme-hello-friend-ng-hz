@@ -208,12 +208,12 @@ export function mountArticleNotes(
   };
 
   const bookmarksInView = (): Mark[] => {
+    const bookmarks = pageMarks();
+    if (!bookmarks.length) return []; // To find the text in view, the browser has to lay out the article first.
     const { top, bottom } = visibleBounds();
     const lo = Math.max(0, top - 16);
     const hi = Math.max(top + 240, bottom);
-    return pageMarks()
-      .filter(({ from }) => from >= lo && from <= hi)
-      .map(({ mark }) => mark);
+    return bookmarks.filter(({ from }) => from >= lo && from <= hi).map(({ mark }) => mark);
   };
 
   const syncBookmarkState = (): void => {

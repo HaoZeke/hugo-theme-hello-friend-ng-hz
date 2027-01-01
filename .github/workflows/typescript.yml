@@ -348,6 +348,11 @@ jobs:
         if: matrix.engine == 'firefox'
         run: ENGINE=chromium CHROME="$(command -v google-chrome)" SITE=exampleSite/public node --test --test-timeout=120000 scripts/reader-sync/browser.ts
 
+      # The site of the other job has no service for the sync, and so no panel for it.
+      - name: Check in Chrome that the shelf stays in its place when the panel for the sync comes
+        if: matrix.engine == 'firefox'
+        run: SITE=exampleSite/public node --test --test-timeout=120000 --test-name-pattern="nothing on /read/ moves" scripts/browser/steady.test.ts
+
       - name: Read the books
         run: SITE=exampleSite/public WITHOUT=DocSearch node --test --test-timeout=360000 scripts/browser/reader*.test.ts
 

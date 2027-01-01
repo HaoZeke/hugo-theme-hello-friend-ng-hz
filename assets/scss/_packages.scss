@@ -1414,7 +1414,7 @@
   }
 
   // Drop the empty post-content paragraph when the shortcode is the only content.
-  .post:has(.packages-catalog) .post-content > p:empty {
+  .post--packages .post-content > p:empty {
     display: none;
   }
 }

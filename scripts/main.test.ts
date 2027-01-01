@@ -65,6 +65,35 @@ test("code that is only indented is a stop for the keyboard while it is wider th
   assert.deepEqual(stops(), [null, "0"]);
 });
 
+test("the sizes of all boxes are read before one of them changes, and what is right stays untouched", async (t) => {
+  const box = `<div class="table-scroll" data-scroll-label="Table"><table></table></div>`;
+  await openPage(t, `<main><div class="post-content">${box.repeat(3)}</div></main>`).run("main.ts");
+  await settle();
+  const steps: string[] = [];
+  for (const region of document.querySelectorAll<HTMLElement>(".table-scroll")) {
+    Object.defineProperty(region, "clientWidth", { value: 300 });
+    Object.defineProperty(region, "scrollWidth", {
+      get: () => {
+        steps.push("read");
+        return 500;
+      },
+    });
+  }
+  const { setAttribute } = Element.prototype;
+  t.after(() => (Element.prototype.setAttribute = setAttribute));
+  Element.prototype.setAttribute = function (name: string, value: string): void {
+    steps.push(name);
+    setAttribute.call(this, name, value);
+  };
+  document.dispatchEvent(new Event("mathjax:typeset"));
+  const change = ["tabindex", "role", "aria-label"];
+  assert.deepEqual(steps, ["read", "read", "read", ...change, ...change, ...change]);
+
+  steps.length = 0;
+  document.dispatchEvent(new Event("mathjax:typeset"));
+  assert.deepEqual(steps, ["read", "read", "read"]);
+});
+
 test("a formula is measured again when it has been drawn", async (t) => {
   await openPage(t, TABLES).run("main.ts");
   await settle();

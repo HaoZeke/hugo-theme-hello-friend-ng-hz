@@ -10,6 +10,14 @@
   &:not([open]) > :not(summary),
   [hidden] { display: none; }
 
+  // The panel comes with its script. It keeps its place until then, so that the books below do not move.
+  @media screen and (scripting: enabled) {
+    &[hidden] {
+      display: block;
+      visibility: hidden;
+    }
+  }
+
   :is(button, summary, input, textarea) { scroll-margin-block: 0.65rem; }
 
   summary {
