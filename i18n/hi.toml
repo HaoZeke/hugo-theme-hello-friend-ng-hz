@@ -1184,6 +1184,9 @@ other = "और {count} अन्य"
 [imageViewerLabel]
 other = "चित्र दर्शक"
 
+[imageViewerActualSize]
+other = "वास्तविक आकार"
+
 [imageViewerOriginalColors]
 other = "मूल रंग"
 

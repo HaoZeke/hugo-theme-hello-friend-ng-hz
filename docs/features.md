@@ -1102,6 +1102,7 @@ Example using Hugo's built-in `figure` shortcode:
 ```
 
 - Linked `figure.plot` and `figure.drawing` elements show `cursor: zoom-in` so readers can inspect the unmodified original.
+- **Actual size.** When a picture is larger than the screen, choose **Actual size** to read the labels or inspect a detail. Drag the plot on a touch screen or use the arrow keys while the picture has focus. Press the same button to fit the picture again. Opening another picture also restores the fit.
 - **Native `<dialog>` Lightbox (`assets/js/lightbox.ts`):** Single pages containing images or figures automatically enable a keyboard-accessible lightbox (`Esc` to close, `←`/`→` and `Home`/`End` to move between the images, live `<picture>`/`srcset` resolution) with an **Original colors** toggle (`c` when single-key shortcuts are enabled) for `.plot` and `.drawing` figures. Each picture is itself the button that opens it, so it keeps the place and the size that your styles give it. `data-lightbox-src` on an image names another file to show there. Opt out site-wide with `[params] lightbox = false`, per page with `lightbox: false`, or for one image with `data-no-lightbox` or the class `no-lightbox` on it or around it.
 - Under `@media (forced-colors: active)` and `@media print`, `.plot` and `.drawing` filters automatically reset to `none`.
 - **Leave these classes off** photographs, UI screenshots, and plots where greyscale luminance carries numerical meaning.

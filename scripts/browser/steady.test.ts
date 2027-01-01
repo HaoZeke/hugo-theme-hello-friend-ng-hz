@@ -179,12 +179,20 @@ test("each sentence has its line before the scripts come, and a copy of the text
   assert.equal(joined.copy, copy);
 });
 
+/** How a web font compares with its stand-in. */
+interface StandIn {
+  name: string;
+  /** Whether this computer has a font for it. Otherwise the browser takes any other one. */
+  isThere: boolean;
+  /** The width, the ascent and the descent of a text, in percent of those in the web font. */
+  sizes: number[];
+}
+
 /**
- * How large text is in the stand-in for each web font: the width, the ascent and the descent, in
- * percent of those in the web font. The computer needs one font of each kind, for example the
- * Liberation fonts. Slanted faces do not count, since they are for single words.
+ * How large text is in the stand-in for each web font. The computer needs one font of each kind, for
+ * example the Liberation fonts. Slanted faces do not count, since they are for single words.
  */
-const compareStandIns = async (): Promise<[string, number[]][]> => {
+const compareStandIns = async (): Promise<StandIn[]> => {
   const canvas = document.createElement("canvas").getContext("2d");
   const text = document.querySelector("main")?.innerText.replace(/\s+/g, " ") ?? "";
   const measure = async (font: string): Promise<number[]> => {
@@ -195,17 +203,22 @@ const compareStandIns = async (): Promise<[string, number[]][]> => {
     const { width, fontBoundingBoxAscent, fontBoundingBoxDescent } = canvas.measureText(text);
     return [width, fontBoundingBoxAscent, fontBoundingBoxDescent];
   };
-  const faces = [...document.fonts].map(({ family, style, weight }) => ({
-    family: family.replaceAll('"', "").toLowerCase(),
-    style,
-    weight: weight.split(" ")[0],
+  const nameOf = ({ family }: FontFace): string => family.replaceAll('"', "").toLowerCase();
+  const faces = [...document.fonts].map((face) => ({
+    family: nameOf(face),
+    style: face.style,
+    weight: face.weight.split(" ")[0],
   }));
-  const rows: [string, number[]][] = [];
+  const rows: StandIn[] = [];
   for (const { family, style, weight } of faces) {
     if (style !== "normal" || !faces.some((face) => face.family === `${family} fallback`)) continue;
     const own = await measure(`${weight} 1000px "${family}"`);
     const other = await measure(`${weight} 1000px "${family} fallback"`);
-    rows.push([`${family} ${weight}`, other.map((size, index) => Math.round((100 * size) / (own[index] ?? 0)))]);
+    rows.push({
+      name: `${family} ${weight}`,
+      isThere: [...document.fonts].some((face) => nameOf(face) === `${family} fallback` && face.status === "loaded"),
+      sizes: other.map((size, index) => Math.round((100 * size) / (own[index] ?? 0))),
+    });
   }
   return rows;
 };
@@ -215,7 +228,9 @@ test("text takes as much room in the stand-in for a web font as in the font", as
   await tab.go("/posts/");
   const rows = await tab.run(compareStandIns);
   if (!rows.length) return skip(t, "stand-in for a font");
-  assert.deepEqual(rows.filter(([, sizes]) => sizes.some((size) => !(Math.abs(size - 100) <= 3))), []);
+  const missing = rows.filter(({ isThere }) => !isThere).map(({ name }) => name);
+  assert.deepEqual(missing, [], "This computer has no font for these stand-ins, or only a link to one that is gone");
+  assert.deepEqual(rows.filter(({ sizes }) => sizes.some((size) => !(Math.abs(size - 100) <= 3))), []);
 });
 
 /** Takes the web fonts out of the styles, so that the fonts of the system stand in for them. */

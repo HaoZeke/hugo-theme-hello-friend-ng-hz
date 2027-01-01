@@ -94,9 +94,15 @@ const fontsOf = async (): Promise<{ named: string[]; used: number }> => {
 
 /** Puts the TeX of the formulas back, and lets MathJax draw them here. The reader of books has its scripts. */
 const drawAgain = async (): Promise<void> => {
-  const answer = await fetch("/read/");
-  const reader = new DOMParser().parseFromString(await answer.text(), "text/html");
-  const template = reader.querySelector<HTMLTemplateElement>("[data-reader-math]");
+  // The policy of the site cleans markup that comes as text, and takes the scripts out of it.
+  const reader = await new Promise<Document | null>((resolve) => {
+    const request = new XMLHttpRequest();
+    request.responseType = "document";
+    request.addEventListener("loadend", () => resolve(request.responseXML));
+    request.open("GET", "/read/");
+    request.send();
+  });
+  const template = reader?.querySelector<HTMLTemplateElement>("[data-reader-math]");
   document.getElementById("formula-styles")?.remove();
   for (const formula of document.querySelectorAll("mjx-container")) {
     const tex = formula.querySelector("math")?.getAttribute("data-latex") ?? "";
