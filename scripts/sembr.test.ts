@@ -150,6 +150,42 @@ function snapper(calls: unknown[][], formatText = (text: string): string => text
   return { default: async () => {}, WasmConfig, WasmFormat: { Plaintext: 4 }, formatText };
 }
 
+test("sentence breaks leave the text intact until MathJax has used its offsets", async (t) => {
+  const source = String.raw`One. Two. Three with \(x\).`;
+  const page = openPost(t, `<p>${source}</p>`, { sembrDefault: "on" });
+  let finish = (): void => {};
+  const promise = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  Object.assign(window, { MathJax: { startup: { promise } } });
+  const text = find("p").firstChild as Text;
+  const start = source.indexOf("\\(");
+  await page.run("sembr.ts");
+  await settle();
+  assert.equal(text.data, source);
+  const formula = document.createElement("mjx-container");
+  formula.textContent = "x";
+  text.splitText(start).replaceWith(formula, ".");
+  finish();
+  await until(() => document.querySelector(".snapper-br") !== null);
+  assert.equal(linesOf("p"), "One. |Two. |Three with <mjx-container>x</mjx-container>.");
+});
+
+test("a failed typesetter leaves the original sentences available", async (t) => {
+  const page = openPost(t, "<p>One. Two.</p>", { sembrDefault: "on" });
+  let fail = (): void => {};
+  const promise = new Promise<void>((_, reject) => {
+    fail = () => reject(new Error("No formulas available"));
+  });
+  Object.assign(window, { MathJax: { startup: { promise } } });
+  await page.run("sembr.ts");
+  await settle();
+  assert.equal(linesOf("p"), "One. Two.");
+  fail();
+  await until(() => document.querySelector(".snapper-br") !== null);
+  assert.equal(linesOf("p"), "One. |Two.");
+});
+
 test("a site can have Snapper find the sentences, with its options", async (t) => {
   const calls: unknown[][] = [];
   let start = (): void => {};

@@ -115,6 +115,10 @@ async function markLines(): Promise<void> {
   if (!paragraphs.length) return;
   for (const paragraph of paragraphs) paragraph.dataset.snapperDone = "";
   const find = await findSentences();
+  // MathJax keeps offsets into the original text nodes until it replaces the TeX.
+  // A sentence break would split a node under it. If typesetting fails, keep the TeX.
+  const typesetting = window.MathJax?.startup?.promise;
+  if (typesetting) await typesetting.catch(() => undefined);
   for (const paragraph of paragraphs) {
     // Read again, since other scripts have had time to change it, for example for mathematics.
     const content = readParagraph(paragraph, nodes);

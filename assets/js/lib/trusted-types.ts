@@ -53,7 +53,6 @@ const VOID_HTML_ELEMENTS = new Set([
 const URL_ATTRS = new Set(["href", "src", "xlink:href", "action", "formaction", "poster"]);
 const UNSAFE_SCHEME = /^(?:(?:javascript|vbscript):|data:text\/html)/i;
 
-const namedPolicies = new WeakMap<TrustedTypePolicyFactory, TrustedTypePolicy>();
 const initializedFactories = new WeakSet<TrustedTypePolicyFactory>();
 
 function factory(): TrustedTypePolicyFactory | undefined {
@@ -154,8 +153,18 @@ function sanitizeFallbackHtml(input: string): string {
   return serializeChildNodes(doc.body);
 }
 
-function getNamedPolicy(tt: TrustedTypePolicyFactory): TrustedTypePolicy {
-  const cached = namedPolicies.get(tt);
+// The theme initializer, service worker setup and reader are built separately.
+// Keep the policy in a closure. Other bundles need only the inert parser and
+// the checked script URL operation, never a way to turn a string into TrustedHTML.
+const operationsKey = Symbol.for("hello-friend-ng-hz.trusted-types.v1");
+interface Operations {
+  parse(markup: string, type: DOMParserSupportedType): Document;
+  scriptURL(url: string): TrustedScriptURL;
+}
+
+function operations(tt: TrustedTypePolicyFactory): Operations {
+  const shared = tt as TrustedTypePolicyFactory & { readonly [operationsKey]?: Operations };
+  const cached = shared[operationsKey];
   if (cached) return cached;
   const policy = tt.createPolicy(POLICY_NAME, {
     createHTML: (input: string) => input,
@@ -164,8 +173,17 @@ function getNamedPolicy(tt: TrustedTypePolicyFactory): TrustedTypePolicy {
     },
     createScriptURL: (input: string) => validateScriptUrl(input, true),
   });
-  namedPolicies.set(tt, policy);
-  return policy;
+  const api = Object.freeze({
+    parse(markup: string, type: DOMParserSupportedType): Document {
+      const input = policy.createHTML(markup) as unknown as string;
+      return new DOMParser().parseFromString(input, type);
+    },
+    scriptURL(url: string): TrustedScriptURL {
+      return policy.createScriptURL(url);
+    },
+  });
+  Object.defineProperty(tt, operationsKey, { value: api });
+  return api;
 }
 
 /**
@@ -175,8 +193,8 @@ function getNamedPolicy(tt: TrustedTypePolicyFactory): TrustedTypePolicy {
 export function initTrustedTypes(): void {
   const tt = factory();
   if (!tt || initializedFactories.has(tt)) return;
+  operations(tt);
   initializedFactories.add(tt);
-  getNamedPolicy(tt);
   if (!tt.defaultPolicy) {
     try {
       tt.createPolicy("default", {
@@ -200,7 +218,7 @@ export function trustedScriptURL(url: string): string {
   const valid = validateScriptUrl(url, true);
   const tt = factory();
   if (!tt) return valid;
-  return getNamedPolicy(tt).createScriptURL(valid) as unknown as string;
+  return operations(tt).scriptURL(valid) as unknown as string;
 }
 
 /**
@@ -210,6 +228,6 @@ export function trustedScriptURL(url: string): string {
  */
 export function parseMarkup(markup: string, type: DOMParserSupportedType): Document {
   const tt = factory();
-  const input = tt ? (getNamedPolicy(tt).createHTML(markup) as unknown as string) : markup;
-  return new DOMParser().parseFromString(input, type);
+  if (tt) return operations(tt).parse(markup, type);
+  return new DOMParser().parseFromString(markup, type);
 }
