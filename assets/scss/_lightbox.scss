@@ -125,6 +125,12 @@
       padding: 0.85rem;
       overflow: auto;
       overscroll-behavior: contain;
+
+      // Keep the arrows in view while the full size picture scrolls inside its frame.
+      &:has(.lightbox__viewport[tabindex="0"]) {
+        min-block-size: 0;
+        grid-template-rows: minmax(0, 1fr);
+      }
     }
 
     &__nav {
@@ -160,6 +166,11 @@
       gap: 0.65rem;
       min-inline-size: 0;
 
+      &:has(.lightbox__viewport[tabindex="0"]) {
+        min-block-size: 0;
+        max-block-size: 100%;
+      }
+
       &[data-raw-colors="true"] {
         padding: 0.75rem;
         border-radius: var(--radius-sm);
@@ -172,8 +183,31 @@
       }
     }
 
+    &__viewport {
+      inline-size: 100%;
+      min-inline-size: 0;
+
+      &[tabindex="0"] {
+        min-block-size: 5rem;
+        max-block-size: max(8rem, calc(100dvh - 15rem));
+        overflow: auto;
+        overscroll-behavior: contain;
+
+        &:focus-visible {
+          outline: 2px solid var(--focus-ring);
+          outline-offset: -2px;
+        }
+
+        .lightbox__img {
+          max-inline-size: none;
+          max-block-size: none;
+        }
+      }
+    }
+
     &__img {
       display: block;
+      margin-inline: auto;
       max-inline-size: 100%;
       max-block-size: calc(100dvh - 11rem);
       inline-size: auto;
@@ -182,6 +216,7 @@
     }
 
     &__caption {
+      flex-shrink: 0;
       max-inline-size: 64ch;
       font-size: 0.92rem;
       line-height: 1.45;
@@ -204,6 +239,10 @@
         grid-template-columns: 1fr 1fr;
         gap: 0.65rem;
         padding-inline: 0;
+
+        &:has(.lightbox__viewport[tabindex="0"]) {
+          grid-template-rows: minmax(0, 1fr) auto;
+        }
       }
 
       &__figure {

@@ -1185,6 +1185,9 @@ other = "and {count} more"
 [imageViewerLabel]
 other = "Image viewer"
 
+[imageViewerActualSize]
+other = "Actual size"
+
 [imageViewerOriginalColors]
 other = "Original colors"
 

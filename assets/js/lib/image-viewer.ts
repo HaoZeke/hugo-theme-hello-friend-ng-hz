@@ -38,6 +38,8 @@ function buildImageViewer(): OpenViewer {
   counter.setAttribute("aria-hidden", "true"); // The status says it too.
   const status = addStatus(toolbar, "screen-reader-text lightbox__status");
   const actions = append(toolbar, "div", "lightbox__actions");
+  const size = addButton(actions, "lightbox__btn lightbox__size", t("imageViewerActualSize", "Actual size"));
+  size.hidden = true;
   const colors = addButton(
     actions,
     "lightbox__btn lightbox__toggle",
@@ -58,7 +60,12 @@ function buildImageViewer(): OpenViewer {
     t("imageViewerPrevious", "Previous image"),
   );
   const figure = append(stage, "figure", "lightbox__figure");
-  const picture = append(figure, "img", "lightbox__img");
+  const viewport = append(figure, "div", "lightbox__viewport");
+  viewport.id = "lightbox-viewport";
+  viewport.setAttribute("role", "group");
+  viewport.setAttribute("aria-label", t("imageViewerActualSize", "Actual size"));
+  size.setAttribute("aria-controls", viewport.id);
+  const picture = append(viewport, "img", "lightbox__img");
   picture.decoding = "async";
   const caption = append(figure, "figcaption", "lightbox__caption");
   const next = addButton(stage, "lightbox__nav lightbox__nav--next", "›", t("imageViewerNext", "Next image"));
@@ -66,6 +73,34 @@ function buildImageViewer(): OpenViewer {
 
   let images: readonly ViewedImage[] = [];
   let shown = 0;
+
+  // Only the picture scrolls. The caption, close button and navigation stay in place.
+  const fit = (): void => {
+    size.setAttribute("aria-pressed", "false");
+    viewport.removeAttribute("tabindex");
+    viewport.scrollLeft = 0;
+    viewport.scrollTop = 0;
+  };
+  const checkSize = (): void => {
+    if (!dialog.open || viewport.tabIndex === 0) return;
+    const fits = picture.naturalWidth <= picture.clientWidth && picture.naturalHeight <= picture.clientHeight;
+    if (fits && document.activeElement === size) close.focus();
+    size.hidden = fits || !picture.clientWidth;
+  };
+  new ResizeObserver(checkSize).observe(picture);
+  picture.addEventListener("load", checkSize);
+  size.addEventListener("click", () => {
+    if (viewport.tabIndex === 0) {
+      fit();
+      checkSize();
+      return;
+    }
+    size.setAttribute("aria-pressed", "true");
+    viewport.tabIndex = 0;
+    viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
+    viewport.scrollTop = (viewport.scrollHeight - viewport.clientHeight) / 2;
+    viewport.focus({ preventScroll: true });
+  });
 
   const showOriginalColors = (isOriginal: boolean): void => {
     figure.dataset.rawColors = String(isOriginal);
@@ -80,6 +115,8 @@ function buildImageViewer(): OpenViewer {
     const { img, link } = image;
     const address = fullImage(img, link);
     const name = image.caption || img.alt.trim();
+    if (document.activeElement === viewport) close.focus();
+    fit();
     picture.src = address;
     picture.alt = img.alt.trim() || name;
     caption.textContent = image.caption;
@@ -94,6 +131,7 @@ function buildImageViewer(): OpenViewer {
     if (!isInverted && document.activeElement === colors) close.focus();
     colors.hidden = !isInverted;
     showOriginalColors(false);
+    checkSize();
 
     counter.textContent = images.length > 1 ? `${shown + 1} / ${images.length}` : "";
     announce(status, [counter.textContent, name].filter(Boolean).join(": ") || t("imageViewerImage", "Image"));
@@ -105,6 +143,8 @@ function buildImageViewer(): OpenViewer {
   next.addEventListener("click", () => show(shown + 1));
   dialog.addEventListener("keydown", (event) => {
     if (!isPlainKey(event)) return;
+    // Arrow, Home and End keys scroll a focused image at its actual size.
+    if (event.target === viewport && /^(Arrow(Left|Right)|Home|End)$/.test(event.key)) return;
     const at = placeAfterKey(event.key, shown, images.length, ["ArrowRight", "ArrowLeft"]);
     if (at !== undefined && images.length > 1) show(at);
     else if (event.key === "c" && !colors.hidden && singleKeyShortcutsEnabled()) toggleColors();
@@ -117,6 +157,7 @@ function buildImageViewer(): OpenViewer {
     previous.hidden = next.hidden = images.length < 2;
     show(at);
     openDialog(dialog, opener);
+    checkSize();
   };
 }
 
