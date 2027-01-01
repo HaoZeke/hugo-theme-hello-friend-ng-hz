@@ -383,6 +383,17 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     };
     requestAnimationFrame(() => requestAnimationFrame(forget));
   };
+  /**
+   * Puts the page right after Safari has scrolled to the focus. It does that from a timer, and on a busy computer
+   * that moment is over before the timer has its turn. One that starts in the next frame has its turn after it.
+   */
+  const outlastScroll = (part: Element): void => {
+    const putRight = (): void => {
+      if (stop.signal.aborted || isPulled() || !isMoved() || document.activeElement !== part) return;
+      turnToElement(part);
+    };
+    requestAnimationFrame(() => setTimeout(putRight, 0));
+  };
   const keepUp = (): void => {
     if (size && size !== sizeOfView()) refresh();
   };
@@ -391,6 +402,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
     keepUp();
     expect(target as Element);
     turnToElement(target as Element);
+    outlastScroll(target as Element);
   };
   const followSelection = (): void => {
     pinAndroidTouchScroll();
