@@ -183,6 +183,8 @@ export const lookAtRings = async (parts: string, look: Look = {}): Promise<Rings
     control.focus();
     // For a text of many lines, every browser looks at the line with the cursor only.
     if (leavesParts || control.matches("textarea")) control.scrollIntoView({ block: "nearest", inline: "nearest" });
+    // Safari scrolls to the control from a timer. This one has its turn after it, however busy the computer is.
+    await new Promise((resolve) => setTimeout(resolve));
     for (let frame = 0; frame < frames; frame += 1) await new Promise(requestAnimationFrame);
     if (document.activeElement !== control) continue;
     count += 1;
