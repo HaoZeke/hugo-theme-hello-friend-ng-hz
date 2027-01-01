@@ -4,6 +4,15 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 4.55 to 4.56
+
+There is nothing to set. The scripts of the theme now turn text into markup and into addresses of scripts through one [Trusted Types](https://developer.mozilla.org/en-US/docs/Web/API/Trusted_Types_API) policy, so your site can refuse all other text there.
+
+- **To turn this on:** Use version 4.56.1 or newer, and add `require-trusted-types-for 'script'; trusted-types hello-friend-ng-hz default` to your `Content-Security-Policy`. All scripts of a page share the policy, so the header needs no `'allow-duplicates'`.
+- **With version 4.56.0:** Leave these two directives out. Only the first script of a page gets its policy there, and the browser refuses the next one. Books do not open then, and search, link previews, and reading offline can stop as well.
+
+---
+
 ## From Version 4.52 to 4.53
 
 There is nothing to set. Sites with `[params.antics]` get a small **analytics: on** button in the footer, with which a visitor turns the count off. See [Antics](features.md#antics).
