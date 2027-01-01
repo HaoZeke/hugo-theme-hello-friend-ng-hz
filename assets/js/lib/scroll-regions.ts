@@ -158,8 +158,13 @@ export function mountScrollRegions(): void {
       });
     }).observe(main, { childList: true, subtree: true });
   }
-  updateFormulas();
-  awaitFonts();
+  // The browser lays the page out for its next frame anyway. Measured before that, each formula would ask for it at once.
+  requestAnimationFrame(() =>
+    setTimeout(() => {
+      updateFormulas();
+      awaitFonts();
+    }, 0),
+  );
   window.addEventListener("resize", updateFormulas);
   document.addEventListener("mathjax:typeset", updateAll);
   // What is folded away has no size in some browsers. Its formulas are measured when the fold opens.
