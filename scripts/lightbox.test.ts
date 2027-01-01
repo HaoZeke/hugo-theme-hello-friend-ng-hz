@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
-import { click, expectElement, find, openPage, press, settle, textsOf, until } from "./test-support/page.ts";
+import { click, expectElement, find, openPage, press, resize, settle, textsOf, until } from "./test-support/page.ts";
 
 const SITE = "https://example.com";
 
@@ -223,6 +223,53 @@ test("keys and buttons lead round all images", async (t) => {
   click(find('[aria-label="Next image"]'));
   assert.equal(shown()[0], "3 / 3");
   await until(() => status().textContent === "3 / 3: Third");
+});
+
+test("the actual size view lets the focused picture scroll without changing images", async (t) => {
+  await openPost(t, THREE);
+  const trigger = open();
+  const image = picture();
+  const button = find<HTMLButtonElement>(".lightbox__size");
+  const viewport = find(".lightbox__viewport");
+  Object.defineProperties(image, { naturalWidth: { value: 1600 }, naturalHeight: { value: 900 } });
+  resize(image, { clientWidth: 320, clientHeight: 180 });
+  assert.equal(button.hidden, false);
+  assert.equal(button.getAttribute("aria-pressed"), "false");
+  assert.equal(viewport.hasAttribute("tabindex"), false);
+  click(button);
+  assert.equal(button.getAttribute("aria-pressed"), "true");
+  assert.equal(viewport.tabIndex, 0);
+  expectElement(document.activeElement, viewport);
+  for (const key of ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End"]) {
+    assert.equal(press(viewport, key).defaultPrevented, false, key);
+  }
+  assert.equal(picture().alt, "First");
+  click(find(".lightbox__nav--next"));
+  assert.equal(picture().alt, "Second");
+  assert.equal(button.getAttribute("aria-pressed"), "false");
+  assert.equal(viewport.hasAttribute("tabindex"), false);
+  resize(image, { clientWidth: 320, clientHeight: 180 });
+  click(button);
+  click(find(".lightbox__close"));
+  expectElement(document.activeElement, trigger);
+  open();
+  assert.equal(button.getAttribute("aria-pressed"), "false");
+});
+
+test("an image already at its own size needs no enlargement button", async (t) => {
+  await openPost(t, THREE);
+  open();
+  const image = picture();
+  const button = find<HTMLButtonElement>(".lightbox__size");
+  Object.defineProperties(image, { naturalWidth: { value: 500 }, naturalHeight: { value: 750 } });
+  resize(image, { clientWidth: 500, clientHeight: 750 });
+  assert.equal(button.hidden, true);
+  resize(image, { clientWidth: 200, clientHeight: 300 });
+  assert.equal(button.hidden, false);
+  button.focus();
+  resize(image, { clientWidth: 500, clientHeight: 750 });
+  assert.equal(button.hidden, true);
+  expectElement(document.activeElement, find(".lightbox__close"));
 });
 
 test("keys with a modifier are left to the browser", async (t) => {
