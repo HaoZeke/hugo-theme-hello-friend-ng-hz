@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v5.0.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.57.0..v5.0.0) - 2027-01-01
+#### Features
+- ![BREAKING](https://img.shields.io/badge/BREAKING-red) (**module**) end the module path in /v5 so that a site can name a release - ([d62ed99a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d62ed99a8bb46340f2b5f2c2f974ab25769d71dd)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Bug Fixes
+- (**reader**) keep the place of the panel for device sync until its script has come - ([f1e197b3](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/f1e197b3b580998dfec2a72fc17dd6a1641efb40)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Performance
+- (**highlights**) have rules for colored text only once something is colored - ([df476bde](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/df476bde9c8e3b36179daebf418432f58ed9360a)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**math**) measure the formulas after the first frame - ([4dca40da](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/4dca40dabb878a5fb31bbbb46c23957addb5b254)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**math**) read the sizes of all wide boxes before the first one changes - ([406e07e9](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/406e07e97f166584e2a9454b2028c1665f19973e)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**notes**) look for the text in view only when the article has a bookmark - ([7aaaac56](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7aaaac5657525185afc7e10f6c3e19b9bf77eb92)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**styles**) do not compute a whole article again with each change in it - ([d59d9bc2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d59d9bc24a715d2132b27275669579b54739affc)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**upgrading**) say what a site with the old module path gets - ([a9bd5435](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/a9bd5435b92d9815be3787f1bd793e6c0b80e35b)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Continuous Integration
+- (**module**) download the theme by its number on a tag - ([e1a1712b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e1a1712b09a0fd80c3fc295584ea22b9b8f86b02)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.57.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.56.1..v4.57.0) - 2027-01-01
 #### Features
 - (**images**) inspect a full size figure in the article or book - ([b40780ad](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/b40780adfda248fc39d394f488fbb5056a48495b)) - [@HaoZeke](https://github.com/HaoZeke)
