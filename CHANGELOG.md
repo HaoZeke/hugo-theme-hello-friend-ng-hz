@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v4.56.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.56.0..v4.56.1) - 2027-01-01
+#### Bug Fixes
+- (**css**) match the integrity of the preloaded stylesheet - ([5d7eaa5e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/5d7eaa5ee2cb1e95f4b497a5dec03a795448dae2)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**math**) place sentence breaks once the formulas have their text - ([bac2793b](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/bac2793b7d8fe309197f7b82fbb12c76653d2556)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) share the policy between the theme and chapter parser - ([7c9320a2](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7c9320a297570f488b7631f28dca4bb32e9d2b08)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**upgrading**) say how a site enforces Trusted Types - ([dffeb70e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/dffeb70e0ed5ffed21ffda8d276e558acbdbcbd6)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**math**) check sentence layout while formulas are being drawn - ([6392a614](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/6392a614a216686c95d71d7b71a75622b3d52971)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) exercise the theme and chapter parser as separate bundles - ([e7718d87](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/e7718d87784694d0e2007829f811dbff29300bab)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v4.56.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.55.1..v4.56.0) - 2027-01-01
 #### Features
 - (**perf,security**) bundle deferred scripts, add Trusted Types policies, and emit style preload hint - ([af5bb756](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/af5bb756875d90eeb534bfdbece5acf42f4bbafd)) - [@HaoZeke](https://github.com/HaoZeke)
