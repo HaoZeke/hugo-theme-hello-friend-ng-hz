@@ -198,7 +198,7 @@ jobs:
           test "$(grep -c 'data-worker="/blog/sw.js" data-list-page="/blog/list/"' "$site/tags.txt")" -eq "$pages"
           test "$(grep -rl 'class="\?footer__offline"\? href="\?/blog/list/' "$public" --include='*.html' | wc -l)" -eq "$pages"
           test "$(grep -c '/js/offline-page\.' "$site/tags.txt")" -eq 1
-          test "$(grep -c '/js/offline\..* data-max-pages="5"' "$site/tags.txt")" -eq "$((pages - 1))"
+          test "$(grep -Ec '/js/(offline|site-defer-[0-9a-f]+)\..* data-max-pages="5"' "$site/tags.txt")" -eq "$((pages - 1))"
           test "$(grep -oE ' data-title="[^"]*"' "$site/tags.txt" | sort | xargs)" = 'data-title=about data-title=ice'
           test "$(grep -rl ' data-keeps-books' "$public" --include='*.html')" = "$public/books/index.html"
 
@@ -1208,10 +1208,11 @@ jobs:
             const { readFileSync, readdirSync } = require("node:fs");
             const read = file => readFileSync(`${process.argv[1]}/${file}`, "utf8");
             const [withThem, without, off] = ["with", "without", "off"].map(name =>
-              read(`posts/${name}/index.html`).match(/<script\b[^>]*\/js\/link-previews\.[^>]*>/)?.[0]);
-            match(without, /^<script defer src="[^"]+" integrity="[^"]+">$/);
+              read(`posts/${name}/index.html`).match(/<script\b[^>]*\bdata-link-previews\b[^>]*>/)?.[0]);
+            match(without, /^<script defer src="[^"]+" integrity="[^"]+"[^>]*\bdata-link-previews\b[^>]*>$/);
+            equal(without.includes("data-other-sites="), false);
             equal(off, undefined);
-            const address = withThem.match(/ data-other-sites="([^"]*)">$/)[1];
+            const address = withThem.match(/ data-other-sites="([^"]*)"/)[1];
             match(address, /^\/blog\/link-previews\/[0-9a-f]{32}\.json$/);
             deepEqual(JSON.parse(read(address.slice("/blog/".length))), {
               "https://A.example/Ice?b=1&c=2": { title: "Ice & <snow>", details: "Me · 2026", text: "Cold.", lang: "en" },
@@ -1261,7 +1262,10 @@ jobs:
               // The page also has what a plot needs on a dark page, and says which key runs the code.
               for (const part of [`id="plot-ink"`, "<kbd>Enter</kbd>"]) equal(page.includes(part), marked.length > 0, part);
               // The Copy button comes after the others.
-              if (tag) equal(before.includes("/copyClipboard."), false);
+              if (tag) {
+                equal(before.includes("/copyClipboard."), false);
+                equal(before.includes("/js/article-defer-"), false);
+              }
             }
           ' "$site/public/posts"
           # Without the files there is nothing to run, and the build says so for each page.
@@ -1753,8 +1757,9 @@ jobs:
             ok(home.includes(`id="command-palette"`));
             ok(home.includes(`data-docsearch="true"`));
             ok(home.includes(`data-command-palette-trigger`));
-            ok(home.includes(`/js/quick-search.`));
-            ok(home.includes(`/js/command-palette.`));
+            ok(home.includes(`/js/site-defer-`));
+            ok(home.includes(`data-quick-search`));
+            ok(home.includes(`data-command-palette`));
           ' "$site/public"
 
       - name: Verify that a site gets the whole theme when Hugo downloads it as a module
@@ -1977,7 +1982,7 @@ jobs:
           # Verify bibliography drawer and cross-post Cited-together graph on exampleSite posts.
           grep -Eq 'class="?bib-drawer\b' "$other_html"
           grep -Eq 'data-bib-data' "$other_html"
-          grep -Eq '/js/bibliography\.[^"]+\.js' "$other_html"
+          grep -Eq '(/js/bibliography\.[^"]+\.js|\bdata-bibliography\b)' "$other_html"
           grep -Eq 'id="?cited-together-heading"?' "$other_html"
           grep -Eq 'class="?bib-drawer\b' "$demo_html"
           grep -Eq 'id="?cited-together-heading"?' "$demo_html"

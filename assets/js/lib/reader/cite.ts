@@ -4,6 +4,7 @@ import { mountCopyButtons } from "../copy-buttons.ts";
 import { mountDialog, openDialog } from "../dialog.ts";
 import { append } from "../dom.ts";
 import { t } from "../i18n.ts";
+import { parseMarkup } from "../trusted-types.ts";
 import { partOf } from "./parts.ts";
 
 /** Lets the menu show the citation in a dialog. The page has neither when the site has no citations. */
@@ -42,7 +43,7 @@ export function mountCitation(frame: HTMLElement, articleOf: () => HTMLElement):
 /** The parts of the citation on the page of a post. There they stand below a summary. */
 async function fetchCitation(post: string): Promise<Element[] | undefined> {
   const response = await fetch(post);
-  const page = new DOMParser().parseFromString(await response.text(), "text/html");
+  const page = parseMarkup(await response.text(), "text/html");
   const citation = page.querySelector(".cite-this-page");
   return citation ? [...citation.children].filter((part) => part.localName !== "summary") : undefined;
 }

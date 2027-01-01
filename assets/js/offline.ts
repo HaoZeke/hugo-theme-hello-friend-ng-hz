@@ -3,11 +3,13 @@
 // service-worker.ts.
 
 import { tellWorker } from "./lib/offline-visit.ts";
+import { trustedScriptURL } from "./lib/trusted-types.ts";
 
 const settings = document.currentScript?.dataset ?? {};
 
 async function start(): Promise<void> {
-  await navigator.serviceWorker.register(settings.worker ?? "");
+  if (!settings.worker) return;
+  await navigator.serviceWorker.register(trustedScriptURL(settings.worker));
   await tellWorker(settings, { address: location.origin + location.pathname, title: settings.title });
 }
 

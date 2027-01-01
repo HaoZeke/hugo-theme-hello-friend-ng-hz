@@ -4,7 +4,9 @@
 import { applyArticleReading, readArticleReading } from "./lib/article-reading-prefs.ts";
 import { applyTheme, themeForReader } from "./lib/color-theme.ts";
 import { applySentenceLines } from "./lib/sentence-lines.ts";
+import { initTrustedTypes } from "./lib/trusted-types.ts";
 
+initTrustedTypes();
 applyTheme(themeForReader());
 
 // Only a page with text that can have a line for each sentence says what is usual.

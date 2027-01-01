@@ -14,8 +14,37 @@
     {{- $adaptiveSyntax = true -}}
   {{- end -}}
 {{- end -}}
+{{- $trustedOrigins := slice -}}
+{{- with partial "babbler-config.html" . -}}
+  {{- if and (reflect.IsMap .) (index . "enabled") -}}
+    {{- with try (urls.Parse (printf "%v" (index . "host" | default ""))) -}}
+      {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Host "") -}}
+        {{- $trustedOrigins = $trustedOrigins | append (printf "https://%s" .Value.Host) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- with partial "antics-config.html" . -}}
+  {{- if and .enabled (not .optOutGlobal) .isCrossOrigin .validHost -}}
+    {{- with try (urls.Parse .validHost) -}}
+      {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Host "") -}}
+        {{- $trustedOrigins = $trustedOrigins | append (printf "https://%s" .Value.Host) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- with partial "ookcite-config.html" . -}}
+  {{- if and .enabled .apiHost -}}
+    {{- with try (urls.Parse .apiHost) -}}
+      {{- if and (not .Err) (eq .Value.Scheme "https") (ne .Value.Host "") -}}
+        {{- $trustedOrigins = $trustedOrigins | append (printf "https://%s" .Value.Host) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $trustedOrigins = $trustedOrigins | uniq -}}
 {{- $themeInit := resources.Get "js/theme-init.ts" | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" -}}
-<html lang="{{ (partial "language.html" site.Language).locale }}" prefix="og: http://ogp.me/ns# article: http://ogp.me/ns/article# zotero: http://www.zotero.org/namespaces/export#" data-theme="{{ $defaultTheme }}" data-default-theme="{{ $defaultTheme }}" data-footnote-mode="{{ partial "footnotes-mode.html" . }}"{{ if $adaptiveSyntax }} data-syntax-theme="auto"{{ end }}{{ if partial "article-reading-active.html" . }} data-article-reading{{ end }}{{ with $snapAttrs.default }} data-sembr-default="{{ . }}"{{ end }}{{ with $snapAttrs.engine }} data-snapper-engine="{{ . }}"{{ end }}{{ with $snapAttrs.lang }} data-snapper-lang="{{ . }}"{{ end }}{{ with $snapAttrs.clauseBreaks }} data-snapper-clause-breaks="{{ . }}"{{ end }}{{ with $snapAttrs.lowercaseStarts }} data-snapper-lowercase-starts="{{ . }}"{{ end }}{{ with $snapAttrs.maxWidth }} data-snapper-max-width="{{ . }}"{{ end }}{{ with $snapAttrs.extraAbbr }} data-snapper-extra-abbr="{{ . }}"{{ end }}>
+<html lang="{{ (partial "language.html" site.Language).locale }}" prefix="og: http://ogp.me/ns# article: http://ogp.me/ns/article# zotero: http://www.zotero.org/namespaces/export#" data-theme="{{ $defaultTheme }}" data-default-theme="{{ $defaultTheme }}" data-footnote-mode="{{ partial "footnotes-mode.html" . }}"{{ if $adaptiveSyntax }} data-syntax-theme="auto"{{ end }}{{ if partial "article-reading-active.html" . }} data-article-reading{{ end }}{{ with $trustedOrigins }} data-trusted-script-origins="{{ delimit . " " }}"{{ end }}{{ with $snapAttrs.default }} data-sembr-default="{{ . }}"{{ end }}{{ with $snapAttrs.engine }} data-snapper-engine="{{ . }}"{{ end }}{{ with $snapAttrs.lang }} data-snapper-lang="{{ . }}"{{ end }}{{ with $snapAttrs.clauseBreaks }} data-snapper-clause-breaks="{{ . }}"{{ end }}{{ with $snapAttrs.lowercaseStarts }} data-snapper-lowercase-starts="{{ . }}"{{ end }}{{ with $snapAttrs.maxWidth }} data-snapper-max-width="{{ . }}"{{ end }}{{ with $snapAttrs.extraAbbr }} data-snapper-extra-abbr="{{ . }}"{{ end }}>
     <head>
         {{ partial "head.html" . }}
     </head>

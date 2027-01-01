@@ -6,6 +6,7 @@ import { once, withTimeout } from "./once.ts";
 import type { PyFile, PyIndex, PyPackageFile } from "./py-files.ts";
 import { type Piece, type Report, type StartEngine, StoppedError } from "./run-engine.ts";
 import { StatusError } from "./service.ts";
+import { trustedScriptURL } from "./trusted-types.ts";
 
 /** How long Python can take to start once its files are there, in milliseconds. */
 const PATIENCE = 120_000;
@@ -105,7 +106,7 @@ export function pyEngine(folder: string, always: readonly string[], options: PyE
     signal.throwIfAborted();
     const workerUrl = new URL(py.worker, folder).href;
     const indexUrl = new URL(`${py.folder}/`, folder).href;
-    const worker = new Worker(workerUrl, { type: "module" });
+    const worker = new Worker(trustedScriptURL(workerUrl), { type: "module" });
     let nextId = 1;
     const pending = new Map<number, Pending>();
 
