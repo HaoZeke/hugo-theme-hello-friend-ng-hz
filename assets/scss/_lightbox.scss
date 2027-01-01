@@ -172,8 +172,30 @@
       }
     }
 
+    &__viewport {
+      inline-size: 100%;
+      min-inline-size: 0;
+
+      &[tabindex="0"] {
+        max-block-size: max(8rem, calc(100dvh - 15rem));
+        overflow: auto;
+        overscroll-behavior: contain;
+
+        &:focus-visible {
+          outline: 2px solid var(--focus-ring);
+          outline-offset: -2px;
+        }
+
+        .lightbox__img {
+          max-inline-size: none;
+          max-block-size: none;
+        }
+      }
+    }
+
     &__img {
       display: block;
+      margin-inline: auto;
       max-inline-size: 100%;
       max-block-size: calc(100dvh - 11rem);
       inline-size: auto;
