@@ -6,6 +6,7 @@ import { once } from "node:events";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as pause } from "node:timers/promises";
 import { type AnyTab, type Fields, ONLY_REPORTED, type Send, addressIn, connect, pointOn, waitIn } from "./driver.ts";
 
 export interface Firefox {
@@ -25,10 +26,13 @@ const ABOUT_THE_NETWORK = /^(?:Failed to load|Loading failed|Cross-Origin Reques
  */
 const ABOUT_HALF_A_FORMULA = /^Invalid markup: Incorrect number of children for <m\w+\/> tag\.$/;
 
+/** How long Firefox has to open a tab, in milliseconds. */
+const TAB_LIMIT = 30_000;
+
 /** The size of the window in which pages open. Firefox has room for it below its bars and messages. */
 const VIEWPORT = { width: 1280, height: 600 };
 
-/** Starts Firefox for one site. FIREFOX names the program. */
+/** Starts Firefox for one site. FIREFOX names the program. The one that Playwright installs cannot open a tab here. */
 export async function startFirefox(origin: string): Promise<Firefox> {
   const profile = mkdtempSync(join(tmpdir(), "firefox-"));
   const settings = Object.entries({
@@ -69,7 +73,13 @@ export async function startFirefox(origin: string): Promise<Firefox> {
 
 async function openTab(origin: string, send: Send, listeners: Map<string, Listener>): Promise<AnyTab> {
   const { userContext } = await send("browser.createUserContext");
-  const { context } = await send("browsingContext.create", { type: "tab", userContext });
+  const { context } = await Promise.race([
+    send("browsingContext.create", { type: "tab", userContext }),
+    pause(TAB_LIMIT, undefined, { ref: false }).then(() => {
+      const program = process.env.FIREFOX ?? "firefox";
+      throw new Error(`${program} has opened no tab in ${TAB_LIMIT / 1000} s. FIREFOX can name another Firefox`);
+    }),
+  ]);
   // Without this, pages are lower while Firefox shows a message above them.
   await send("browsingContext.setViewport", { context, viewport: VIEWPORT });
   const problems: string[] = [];
