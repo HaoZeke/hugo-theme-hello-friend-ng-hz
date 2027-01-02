@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v5.2.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v5.1.1..v5.2.0) - 2027-01-02
+#### Features
+- (**check-site**) report feeds that browsers download - ([8038791](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/803879124cb35f71763371af77e959c69fb7bb39)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**feeds**) show feeds as pages without XSLT - ([2c063a0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/2c063a027797229eb42a8c50f79d88f4077f4503)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Tests
+- (**browser**) tell a picture that a page gave up from a broken one - ([7727c3c](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/7727c3cd21e4ad6af2f2706a10899994829e5e61)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v5.1.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v5.1.0..v5.1.1) - 2027-01-01
 #### Bug Fixes
 - (**images**) state the height of a picture that has only a width - ([ae0a015e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/ae0a015e0600f1810efa505d39a6bae326c7ddf8)) - [@HaoZeke](https://github.com/HaoZeke)
