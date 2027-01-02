@@ -1,6 +1,7 @@
 // Standalone blog article highlights, bookmarks, margin notes, and PKM exports,
 // reusing the reader's four-color CSS Custom Highlight and W3C Web Annotation engine.
 
+import { articleText } from "./article-text.ts";
 import { copyFor } from "./clipboard.ts";
 import { append, isPlainClick, revealIn, scrollBehavior, updateAttribute } from "./dom.ts";
 import { download } from "./download.ts";
@@ -26,7 +27,6 @@ import {
   type Part,
   partIn,
   rangeOf,
-  readText,
   reveal,
 } from "./reader/text.ts";
 import {
@@ -149,7 +149,7 @@ export function mountArticleNotes(
     source: overrides.source || baseMeta.source,
   };
   const scope = articleScopeKey(canonicalPathname(document));
-  const chapterText: ChapterText = readText(content);
+  const chapterText: ChapterText = articleText(content);
   const chapters: readonly NotedChapter[] = [
     { title: meta.title || document.title, address: meta.source },
     { title: t("readerNoLongerInText", "no longer in the text"), address: "" },
