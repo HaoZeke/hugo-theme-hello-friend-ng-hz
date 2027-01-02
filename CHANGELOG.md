@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v5.2.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v5.2.0..v5.2.1) - 2027-01-02
+#### Bug Fixes
+- (**feeds**) leave room for the focus ring on a long feed page - ([912cc2f](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/912cc2f6387619f85fd173f3e8df7ae3b1a74bb3)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v5.2.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v5.1.1..v5.2.0) - 2027-01-02
 #### Features
 - (**check-site**) report feeds that browsers download - ([8038791](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/803879124cb35f71763371af77e959c69fb7bb39)) - [@HaoZeke](https://github.com/HaoZeke)
