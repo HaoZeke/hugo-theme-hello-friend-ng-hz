@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v5.1.1](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v5.1.0..v5.1.1) - 2027-01-01
+#### Bug Fixes
+- (**images**) state the height of a picture that has only a width - ([ae0a015e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/ae0a015e0600f1810efa505d39a6bae326c7ddf8)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v5.1.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v5.0.0..v5.1.0) - 2027-01-01
 #### Bug Fixes
 - (**notes**) let readers highlight and quote what other scripts have divided - ([c569c286](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c569c286bfebe10540eb245127019944f77f114a)) - [@HaoZeke](https://github.com/HaoZeke)
