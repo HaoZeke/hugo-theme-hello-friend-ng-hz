@@ -24,6 +24,7 @@ $entry: ":is(item, entry)";
     color: var(--fg);
     font: 1rem/1.6 var(--font-sans);
     overflow-wrap: anywhere;
+    scroll-padding-block: 1.25em; // The ring around a link reaches over it.
   }
 
   // The feed itself
