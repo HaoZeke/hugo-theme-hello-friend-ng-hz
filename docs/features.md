@@ -247,7 +247,7 @@ uv pip install numpy
 - Adds a keyboard-accessible **Copy** button to every `.highlight` code block: in the header bar when there is one, otherwise beside or above the code. It never covers the code.
 - Adds a **Download** button beside **Copy** that saves the raw source of a code block using its header filename (or `<slug>-snippet.<ext>` inferred from the language).
 - Adds a **Wrap** / **Unwrap** (`aria-pressed`) toggle beside **Copy** whenever a multi-line `.code-block` overflows horizontally, announcing wrap state changes via the live region.
-- Turns Chroma line numbers into interactive line-range permalinks (`#<block-id>-L12` on click, `#<block-id>-L12-L18` on `Shift+click`), updating the URL hash, copying the permalink, highlighting the target lines on load and hash changes, and auto-opening folded code blocks that contain a targeted line.
+- With `assets/js/code-lines.ts`, turns Chroma line numbers into interactive line-range permalinks (`#<block-id>-L12` on click, `#<block-id>-L12-L18` on `Shift+click`), updating the URL hash, copying the permalink, highlighting the target lines on load and hash changes, and auto-opening folded code blocks that contain a targeted line.
 - Automatically strips Chroma line numbers from copied and downloaded text. They are also left out when a reader selects code by hand.
 - Announces status changes to screen readers via a polite `role="status"` live region and selects the code text as a fallback if clipboard access is blocked.
 - Also powers one-click copying for `.post-code` git checkout commands, `.cite-this-page` plain and BibTeX citations, and article `.heading-anchor` section permalinks (updating the URL fragment and announcing the copy without altering screen-reader link names).

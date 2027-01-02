@@ -2,6 +2,7 @@
 // selection toolbar, renders margin comment markers from W3C TextQuoteSelector anchors,
 // and coordinates bidirectional jumps with the Babbler iframe.
 
+import { articleText } from "./article-text.ts";
 import { append, scrollBehavior } from "./dom.ts";
 import { onFrameLoad, onFrameMessage, sendToFrame } from "./frames.ts";
 import { t, tn } from "./i18n.ts";
@@ -15,7 +16,6 @@ import {
   indexAt,
   type Part,
   partIn,
-  readText,
   reveal,
 } from "./reader/text.ts";
 import {
@@ -305,8 +305,11 @@ export function mountBabblerAnchors(doc: Document = document): void {
   const content = doc.querySelector<HTMLElement>(".post-content");
   if (!container || !content || container.dataset.babblerSelectionQuotes !== "true") return;
 
-  const chapterText = readText(content);
-  const letters = lettersIn(chapterText.text);
+  const chapterText = articleText(content);
+  let letters: Letters | undefined;
+  /** Most articles have no comment on a quote, so the letters are counted for the first one. */
+  const placeOf = (selector: TextQuoteSelector): ReturnType<typeof matchSelector> =>
+    matchSelector(chapterText, (letters ??= lettersIn(chapterText.text)), content, selector);
   const attachedBars = new WeakSet<HTMLElement>();
   const readyFrames = new WeakSet<HTMLIFrameElement>();
 
@@ -376,7 +379,7 @@ export function mountBabblerAnchors(doc: Document = document): void {
   };
 
   const jumpToQuote = (selector: TextQuoteSelector): void => {
-    const match = matchSelector(chapterText, letters, content, selector);
+    const match = placeOf(selector);
     if (!match) return;
     clearJumpHighlight();
     reveal(chapterText, match.from);
@@ -446,7 +449,7 @@ export function mountBabblerAnchors(doc: Document = document): void {
 
     const groups = new Map<HTMLElement, MatchedAnchor[]>();
     for (const anchor of anchors) {
-      const match = matchSelector(chapterText, letters, content, anchor.selector);
+      const match = placeOf(anchor.selector);
       if (!match) continue;
       let list = groups.get(match.block);
       if (!list) {

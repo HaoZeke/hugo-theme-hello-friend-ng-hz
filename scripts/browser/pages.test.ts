@@ -45,6 +45,12 @@ const isOnPage = (path: string): boolean =>
 const isFound = (link: string): boolean =>
   document.querySelector(`#search-results a.search-link[href$="${link}"]`) !== null;
 
+/** The buttons of listings come a moment after the page. */
+const haveButtons = (): boolean =>
+  [...document.querySelectorAll(".highlight")].every(
+    (listing) => (listing.closest(".code-block") ?? listing).querySelector(".copy-code-button") !== null,
+  );
+
 /** The start of each listing that has text under one of its buttons. */
 const coveredListings = (): string[] =>
   [...document.querySelectorAll(".copy-code-button, .code-block__button")].flatMap((button) => {
@@ -264,6 +270,7 @@ test("no Copy button lies on code, and no listing changes its size when it comes
     await tab.resize(width);
     for (const { link } of posts) {
       await tab.go(link);
+      await tab.until(haveButtons);
       assert.deepEqual(await tab.run(coveredListings), [], `${link} at ${width} px`);
       assert.deepEqual(await tab.run(unsteadySizes), [], `${link} at ${width} px`);
       count += await tab.run(() => document.querySelectorAll(".copy-code-button").length);

@@ -4,6 +4,7 @@ import { mountArticleAloud } from "./lib/article-aloud.ts";
 import { mountArticleNotes } from "./lib/article-notes.ts";
 import { mountArticleOptions } from "./lib/article-options.ts";
 import { mountArticleSync } from "./lib/article-sync.ts";
+import { whenDrawn } from "./lib/article-text.ts";
 
 const root = document.querySelector<HTMLElement>("[data-article-reading-root]");
 if (root) {
@@ -18,7 +19,9 @@ if (root) {
       .map((el) => el.textContent?.trim() ?? "")
       .filter(Boolean);
     mountArticleAloud(root, content, { title, authors });
-    const notes = mountArticleNotes(root, content, { title, authors });
-    if (notes) mountArticleSync(root, notes.scope);
+    whenDrawn(() => {
+      const notes = mountArticleNotes(root, content, { title, authors });
+      if (notes) mountArticleSync(root, notes.scope);
+    });
   }
 }
