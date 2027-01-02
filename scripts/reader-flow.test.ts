@@ -32,8 +32,11 @@ function enlarge(size = 2): void {
   find("[data-reader]").style.setProperty("--reader-size", String(size));
 }
 
-/** Waits until a move of the browser has been answered. */
-const rest = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 150));
+/** Waits until the browser has told of a move, and the flow has answered it. */
+async function rest(): Promise<void> {
+  await settle();
+  await new Promise((resolve) => setTimeout(resolve, 150));
+}
 
 test("a chapter is turned page by page, from one end to the other", (t) => {
   const { flow, text, moves } = openFlow(t, "pages", `<p>${linesOf(23)}</p>`);
@@ -688,6 +691,21 @@ test("a busy Safari scrolls to the focus after some frames, and its page stays i
   await rest();
   for (const type of ["scroll", "scrollend"]) view.dispatchEvent(new Event(type));
   assert.equal(view.scrollLeft, 2 * PAGE.width);
+  assert.equal(flow.page()?.at, 2);
+});
+
+test("the page of the focus stays in view when Safari tells of its scroll before the flow has put it right", async (t) => {
+  const { flow, text } = openFlow(t, "pages", `<p>${linesOf(13)}<a href="/">link</a></p><p>${linesOf(14)}</p>`);
+  flow.open(text, "start");
+  await settle();
+  t.mock.method(globalThis, "requestAnimationFrame", (run: FrameRequestCallback) => {
+    queueMicrotask(() => run(performance.now()));
+    return 0;
+  });
+  find("[data-reader-text] a").focus();
+  setTimeout(() => scrollView(3.2 * PAGE.width));
+  await rest();
+  assert.equal(frameOf().view.scrollLeft, 2 * PAGE.width);
   assert.equal(flow.page()?.at, 2);
 });
 
