@@ -309,8 +309,14 @@
 <script defer src="{{ $runCode.RelPermalink }}" integrity="{{ $runCode.Data.Integrity }}"{{ if $hasR }} data-webr="{{ "webr/" | relURL }}"{{ if reflect.IsSlice $packages }} data-packages="{{ delimit $packages " " }}"{{ end }}{{ end }}{{ if $hasPy }} data-pyodide="{{ "pyodide/" | relURL }}"{{ if reflect.IsSlice $pyPackages }} data-py-packages="{{ delimit $pyPackages " " }}"{{ else if and (not $hasR) (reflect.IsSlice $packages) }} data-py-packages="{{ delimit $packages " " }}"{{ end }}{{ with $pyPlotFormat }} data-py-plot-format="{{ . }}"{{ end }}{{ end }}></script>
 {{- end }}
 
-{{- /* Bundle 2 (article-defer): article-level deferred scripts deduplicated into one bundle after run-code. */ -}}
+{{- /*
+  Bundle 2 (article-defer): article-level deferred scripts deduplicated into one bundle after run-code.
+  The parts in $articleTurns take a phone a while on a long article. So each has a task of its own, and between two
+  of them the browser answers a tap. They have no document.currentScript, and come after what changes the height of
+  something.
+*/ -}}
 {{- $articleMods := slice -}}
+{{- $articleTurns := slice -}}
 
 {{- $snapperActive := partial "snapper-active.html" . -}}
 {{- $snapper := dict -}}
@@ -345,7 +351,7 @@
 {{- end -}}
 
 {{- if or (and .IsPage (or (in (partial "content-sections.html" .) .Section) (partial "post-code-data.html" .) (in .Content "heading-anchor"))) (findRE "<pre" .Content 1) -}}
-  {{- $articleMods = $articleMods | append "./copyClipboard.ts" -}}
+  {{- $articleTurns = $articleTurns | append "./copyClipboard.ts" "./code-lines.ts" -}}
 {{- end -}}
 
 {{- $ookDisabled := and (ne .Site.Params.Ookcite nil) (not (partial "integration-enabled.html" .Site.Params.Ookcite)) -}}
@@ -355,7 +361,7 @@
 
 {{- $hasBabblerAnchors := and $babblerCfg (reflect.IsMap $babblerCfg) (index $babblerCfg "enabled") (index $babblerCfg "selectionquotes") .IsPage -}}
 {{- if $hasBabblerAnchors -}}
-  {{- $articleMods = $articleMods | append "./babbler-anchors.ts" -}}
+  {{- $articleTurns = $articleTurns | append "./babbler-anchors.ts" -}}
 {{- end -}}
 
 {{- if or (.HasShortcode "code-tabs") (in .Content "data-code-tabs") -}}
@@ -384,13 +390,16 @@
 {{- end -}}
 
 {{- if partial "article-reading-active.html" . -}}
-  {{- $articleMods = $articleMods | append "./article-reading.ts" -}}
+  {{- $articleTurns = $articleTurns | append "./article-reading.ts" -}}
 {{- end -}}
 
-{{- if gt (len $articleMods) 0 -}}
+{{- if or $articleMods $articleTurns -}}
   {{- $articleLines := slice -}}
   {{- range $articleMods -}}
     {{- $articleLines = $articleLines | append (printf "import %q;" .) -}}
+  {{- end -}}
+  {{- range $articleTurns -}}
+    {{- $articleLines = $articleLines | append (printf "setTimeout(() => import(%q));" .) -}}
   {{- end -}}
   {{- $articleSrc := printf "%s\n" (delimit $articleLines "\n") -}}
   {{- $articleKey := substr (md5 $articleSrc) 0 12 -}}
