@@ -4,6 +4,17 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 5.1 to 5.2
+
+There is nothing to set. A person who opens a feed in a browser gets a page with a link to each entry again. Since version 158 of November 2026, Chrome shows a feed without one, because it no longer runs XSLT, which made the page. Firefox and Safari [plan to drop it](https://developer.chrome.com/docs/web-platform/deprecating-xslt) too.
+
+- **Your own `layouts/_default/rss.xml` or `layouts/_default/list.atom.xml`:** Copy it from the theme again, or take over three lines. Write `{{- $view := partial "feed-page.html" . }}` above the line that prints `<?xml`, `{{ $view.stylesheet }}` in place of the line with `xml-stylesheet`, and `{{ $view.script }}` right above `</rss>` or `</feed>`. Until then, Firefox still shows your RSS feed with `static/rss.xsl`, which stays in the theme for such copies.
+- **If you run `scripts/check-site.ts`:** It reports a feed that depends on XSLT, and one that names a stylesheet or a script which is not there.
+- **Your `Content-Security-Policy`:** The page needs `'self'` in `script-src` and in `style-src`.
+- **Your own translations:** The text `feedNotice` in `i18n/` is new.
+
+---
+
 ## From Version 5.0 to 5.1
 
 There is nothing to set. A phone answers sooner while the scripts of a long article start. Words after a formula can be highlighted and quoted also where MathJax draws in the browser.

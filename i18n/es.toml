@@ -782,6 +782,9 @@ other = "Canal"
 [feedFor]
 other = "Canal de {{ .Title }}"
 
+[feedNotice]
+other = "Esto es un canal. Para seguir este sitio, copia su dirección en un lector de canales como OwlRSS, NetNewsWire, Feedbin o Miniflux."
+
 [feedsFor]
 other = "Canales de {{ .Title }}"
 

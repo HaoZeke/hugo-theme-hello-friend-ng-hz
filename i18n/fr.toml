@@ -782,6 +782,9 @@ other = "Flux"
 [feedFor]
 other = "Flux pour {{ .Title }}"
 
+[feedNotice]
+other = "Ceci est un flux. Pour suivre ce site, copiez son adresse dans un lecteur de flux comme OwlRSS, NetNewsWire, Feedbin ou Miniflux."
+
 [feedsFor]
 other = "Flux pour {{ .Title }}"
 

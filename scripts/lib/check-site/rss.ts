@@ -2,11 +2,11 @@
 
 import { isDeepStrictEqual } from "node:util";
 import { linkedPath, ownPath, serverPath } from "./addresses.ts";
+import { checkFeedPage } from "./feed-page.ts";
 import type { Site } from "./site.ts";
 import type { Language } from "./sitemap.ts";
 import { contentsOf, decodeText, rawAttribute, textsOf, withoutCdata } from "./xml.ts";
 
-const STYLESHEET = /<\?xml-stylesheet\b([\s\S]*?)\?>/g;
 const CHANNEL_LINK = /<atom:link\b([^>]*)>/g;
 const ITEM = /<item\b[^>]*>([\s\S]*?)<\/item>/g;
 /** The text of an item. It can quote markup that says nothing about the item. */
@@ -36,8 +36,9 @@ export function checkRssFeeds(language: Language, site: Site): number {
 
 function checkFeed(feed: string, language: Language, site: Site): void {
   const xml = withoutCdata(site.files.read(feed));
-  const problem = stylesheetProblem(xml, feed, site);
-  if (problem) site.report(feed, problem);
+  // Without a stylesheet, a browser shows the source of a feed.
+  if (!xml.includes("<?xml-stylesheet")) site.report(feed, "missing <?xml-stylesheet?> processing instruction");
+  checkFeedPage(xml, feed, site);
   const address = ownAddress(xml.replace(ITEM, ""));
   if (address !== undefined && linkedPath(address, feed, site) !== feed) {
     site.report(feed, `wrong self link ${address}`);
@@ -45,21 +46,6 @@ function checkFeed(feed: string, language: Language, site: Site): void {
   const items = contentsOf(xml, ITEM);
   if (!items.length && language.articles.size) site.report(feed, "empty RSS feed");
   for (const item of items) checkItem(item.replace(BODY, ""), feed, language, site);
-}
-
-/** With a stylesheet, a browser shows a feed as a page. Without one, it shows the source. */
-function stylesheetProblem(xml: string, feed: string, site: Site): string | undefined {
-  const [instruction] = contentsOf(xml, STYLESHEET);
-  if (instruction === undefined) return "missing <?xml-stylesheet?> XSLT processing instruction";
-  const address = rawAttribute(instruction, "href");
-  if (rawAttribute(instruction, "type")?.toLowerCase() !== "text/xsl" || !address) {
-    return "invalid <?xml-stylesheet?> attributes";
-  }
-  const href = decodeText(address);
-  const path = linkedPath(href, feed, site);
-  if (path === null || !site.files.exists(path)) return `missing XSLT stylesheet ${href}`;
-  const isStylesheet = /<xsl:(?:stylesheet|transform)\b/.test(site.files.read(path));
-  return isStylesheet ? undefined : `invalid XSLT stylesheet ${path}`;
 }
 
 /** The address that a feed gives as its own. A reader subscribes to it, and a hub knows the feed by it. */

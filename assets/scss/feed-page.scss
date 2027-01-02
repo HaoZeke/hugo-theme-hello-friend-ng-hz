@@ -1,0 +1,121 @@
+// A feed that a person opens in a browser. js/feed-page.ts makes a page of it. Where no script runs, the browser shows
+// the elements of the feed itself, and this sheet picks the titles and addresses among them.
+
+@use "variables";
+
+$channel: ":is(channel, feed)";
+$entry: ":is(item, entry)";
+
+// A feed has no switch for dark mode, so the system decides.
+@layer tokens {
+  :root {
+    color-scheme: light dark;
+  }
+}
+
+@layer base {
+  :root {
+    box-sizing: border-box;
+    display: block;
+    max-inline-size: 47em;
+    margin-inline: auto;
+    padding: 2em 1.25em 3em;
+    background: var(--bg);
+    color: var(--fg);
+    font: 1rem/1.6 var(--font-sans);
+    overflow-wrap: anywhere;
+  }
+
+  // The feed itself
+
+  #{$channel},
+  #{$entry} {
+    > * {
+      display: none;
+    }
+  }
+
+  channel,
+  #{$channel} > :is(title, description, subtitle, item, entry),
+  #{$entry} > title,
+  item > link,
+  entry > link[rel="alternate"] {
+    display: block;
+  }
+
+  entry > link::before {
+    content: attr(href);
+  }
+
+  // The page, and what it has in common with the feed
+
+  body,
+  h1,
+  h2,
+  p,
+  ol {
+    margin: 0;
+    padding: 0;
+  }
+
+  #{$channel} > title,
+  h1 {
+    margin-block-end: 0.35rem;
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  #{$channel} > :is(description, subtitle),
+  header {
+    margin-block-end: 1.5rem;
+    border-block-end: 1px solid var(--border);
+    padding-block-end: 1.25rem;
+  }
+
+  #{$entry},
+  li {
+    border-block-end: 1px solid var(--border);
+    padding-block: 1rem;
+    list-style: none;
+  }
+
+  #{$entry} > title,
+  h2 {
+    margin-block-end: 0.3rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  #{$channel} > :is(description, subtitle),
+  #{$entry} > link,
+  p {
+    color: var(--fg-secondary);
+    font-size: 0.9rem;
+  }
+
+  .notice {
+    margin-block-end: 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--highlight);
+    padding: 0.75rem 1rem;
+  }
+
+  time + span::before,
+  span + span::before {
+    content: " · ";
+  }
+
+  a {
+    color: var(--link);
+    text-underline-offset: 0.18em;
+
+    &:focus-visible {
+      border-radius: var(--radius-sm);
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+}

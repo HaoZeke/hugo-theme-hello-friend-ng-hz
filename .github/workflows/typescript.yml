@@ -359,6 +359,9 @@ jobs:
       - name: Read articles and books without a connection
         run: SITE=exampleSite/public WITHOUT=DocSearch node --test --test-timeout=240000 scripts/browser/offline.test.ts
 
+      - name: Open the feeds
+        run: SITE=exampleSite/public WITHOUT=DocSearch node --test --test-timeout=120000 scripts/browser/feeds.test.ts
+
   online:
     name: Site that is online, in ${{ matrix.browser }}
     if: inputs.site
@@ -372,10 +375,10 @@ jobs:
             tests: scripts/browser/*.test.ts
           - browser: Firefox
             engine: firefox
-            tests: scripts/browser/reader*.test.ts
+            tests: scripts/browser/reader*.test.ts scripts/browser/feeds.test.ts
           - browser: WebKit
             engine: webkit
-            tests: scripts/browser/reader*.test.ts
+            tests: scripts/browser/reader*.test.ts scripts/browser/feeds.test.ts
     env:
       ENGINE: ${{ matrix.engine }}
       SITE: ${{ inputs.site }}

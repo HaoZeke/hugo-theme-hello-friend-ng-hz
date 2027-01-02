@@ -2,6 +2,7 @@
 
 import { isDeepStrictEqual } from "node:util";
 import { linkedPath, ownPath, serverPath } from "./addresses.ts";
+import { checkFeedPage } from "./feed-page.ts";
 import type { Site } from "./site.ts";
 import type { Language } from "./sitemap.ts";
 import { contentsOf, decodeText, rawAttribute, textsOf, withoutCdata } from "./xml.ts";
@@ -42,6 +43,7 @@ function checkFeed(feed: string, language: Language, site: Site): void {
   if (!/<feed\b[^>]*xmlns="http:\/\/www\.w3\.org\/2005\/Atom"/.test(xml)) {
     site.report(feed, "missing Atom 1.0 namespace");
   }
+  checkFeedPage(xml, feed, site);
   const head = xml.replace(ENTRY, "");
   const [feedId] = textsOf(head, ID);
   if (!feedId) site.report(feed, "missing Atom <id>");

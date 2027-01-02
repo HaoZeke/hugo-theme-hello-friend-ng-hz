@@ -94,9 +94,10 @@ for (const width of WIDTHS) {
   test(`the pages break no rule at ${width} px, with everything that is folded away on them`, async (t) => {
     const tab = await openTab(t, width);
     const lists = ["/", "/posts/", "/series/", "/tags/", "/stats/", "/packages/", "/search/", "/read/", "/404.html"];
+    const feeds = ["/index.xml", "/atom.xml"];
     // Each section can have a layout of its own.
     const firsts = rows.filter(({ section }, index) => rows.findIndex((row) => row.section === section) === index);
-    const pages = new Set([...lists, ...firsts.map(({ link }) => link), ...posts.slice(0, 5)]);
+    const pages = new Set([...lists, ...feeds, ...firsts.map(({ link }) => link), ...posts.slice(0, 5)]);
     const found: string[] = [];
     for (const page of pages) {
       await tab.go(page);
