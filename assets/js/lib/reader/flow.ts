@@ -161,6 +161,8 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   let isTouch = false;
   /** What has just got the focus, or has just been selected. The search of the browser selects what it finds. */
   let wanted: Element | Range | undefined;
+  /** Whether this is the page only because a scroll of the browser has ended near it. */
+  let isGuessed = false;
   let at = 0;
   let count = 1;
   let step = 1;
@@ -323,6 +325,7 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   };
   /** Shows a page. The place stays the same when it is there. */
   const turnTo = (page: number): void => {
+    isGuessed = false;
     show(page);
     if (!shows(place)) place = findPlace();
     onMove();
@@ -386,10 +389,12 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   /**
    * Puts the page right after Safari has scrolled to the focus. It does that from a timer, and on a busy computer
    * that moment is over before the timer has its turn. One that starts in the next frame has its turn after it.
+   * Safari can have told of the scroll by then, and another page has been guessed from it.
    */
   const outlastScroll = (part: Element): void => {
+    isGuessed = false;
     const putRight = (): void => {
-      if (stop.signal.aborted || isPulled() || !isMoved() || document.activeElement !== part) return;
+      if (stop.signal.aborted || isPulled() || !(isMoved() || isGuessed) || document.activeElement !== part) return;
       turnToElement(part);
     };
     requestAnimationFrame(() => setTimeout(putRight, 0));
@@ -418,8 +423,9 @@ export function pagedFlow({ view, text: box }: Frame, onMove: () => void): Flow 
   const settle = (): void => {
     followSelection(); // The browser can scroll to words that it has found, and tell of them only later.
     if (!isMoved() || isPulled()) return;
-    if (wanted instanceof Element) turnToElement(wanted);
-    else align();
+    if (wanted instanceof Element) return turnToElement(wanted);
+    align();
+    isGuessed = true;
   };
 
   /**

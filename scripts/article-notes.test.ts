@@ -211,6 +211,51 @@ test("the text in view is looked for only once the article has a bookmark", asyn
   assert.equal(button.getAttribute("aria-pressed"), "true");
 });
 
+test("words after a formula and in every sentence can be highlighted, although other scripts divide the text", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const page = openPage(t, ARTICLE_NOTES_MARKUP, "https://example.org/posts/ice/");
+  const openPopover = addPopovers(t);
+  const colored = addHighlights(t);
+  const highlight = async (node: Text, words: string): Promise<void> => {
+    const at = node.data.indexOf(words);
+    assert.ok(at >= 0, words);
+    mockProseSelection(node, at, at + words.length);
+    document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+    t.mock.timers.tick(50);
+    assert.equal(openPopover()?.className, "selection-quote");
+    click(find('[data-article-color="yellow"]'));
+    await settle();
+  };
+  let finish = (): void => {};
+  const promise = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  Object.assign(window, { MathJax: { startup: { promise } } });
+  const paragraph = find("#p1");
+  paragraph.textContent = String.raw`Cold ice \(H_2O\) floats gently. It expands.`;
+  find("[data-article-reading-root]").removeAttribute("data-article-sync");
+  mountSelectionQuote(document, document.body);
+  await page.run("article-reading.ts");
+
+  // MathJax leaves the words before a formula in their node, and gives those after it another one.
+  const tex = (paragraph.firstChild as Text).splitText("Cold ice ".length);
+  const after = tex.splitText(tex.data.indexOf(" floats"));
+  const drawing = document.createElement("mjx-container");
+  drawing.append(document.createElement("math"));
+  tex.replaceWith(drawing);
+  finish();
+  await settle();
+  await highlight(after, "floats gently");
+  assert.deepEqual(colored("reader-mark-yellow"), ["floats gently"]);
+
+  // So does the script that gives each sentence a line of its own.
+  const sentence = after.splitText(after.data.indexOf("It"));
+  sentence.before(document.createElement("span"));
+  await settle();
+  await highlight(sentence, "It expands");
+  assert.deepEqual(colored("reader-mark-yellow"), ["floats gently", "It expands"]);
+});
+
 test("PKM exports produce valid Obsidian Markdown, Readwise CSV, and W3C Web Annotation JSON-LD", async (t) => {
   openPage(t, ARTICLE_NOTES_MARKUP, "https://example.org/posts/ice/");
   addPopovers(t);
