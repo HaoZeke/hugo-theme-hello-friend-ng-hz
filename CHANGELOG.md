@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file. See [Conven
 [Upgrading](docs/upgrading.md) says what a site may have to change for a new version.
 
 - - -
+## [v5.1.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v5.0.0..v5.1.0) - 2027-01-01
+#### Bug Fixes
+- (**notes**) let readers highlight and quote what other scripts have divided - ([c569c286](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/c569c286bfebe10540eb245127019944f77f114a)) - [@HaoZeke](https://github.com/HaoZeke)
+- (**reader**) show the page of the focus when Safari tells of its scroll early - ([614d6a6e](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/614d6a6e98122fdf6939e829bda3e788b7346b04)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Performance
+- (**js**) give the slow parts of the article script a task of their own - ([76ebca38](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/76ebca38af585ab70728583df65f469fbc008a17)) - [@HaoZeke](https://github.com/HaoZeke)
+#### Documentation
+- (**upgrading**) say who has to load the script for links to lines - ([cfaff480](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/cfaff4805e81e3e57d4c81cf3651a3b85bdba52a)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v5.0.0](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/compare/v4.57.0..v5.0.0) - 2027-01-01
 #### Features
 - ![BREAKING](https://img.shields.io/badge/BREAKING-red) (**module**) end the module path in /v5 so that a site can name a release - ([d62ed99a](https://github.com/HaoZeke/hugo-theme-hello-friend-ng-hz/commit/d62ed99a8bb46340f2b5f2c2f974ab25769d71dd)) - [@HaoZeke](https://github.com/HaoZeke)
