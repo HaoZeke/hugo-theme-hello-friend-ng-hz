@@ -1305,10 +1305,10 @@ test("Atom 1.0 feeds are validated when present and can be required", () => {
   assert.ok(badAtom.errors.includes("/atom.xml /posts/a/: wrong Atom author"));
 
   /** What is wrong with the Atom feed when it has this stylesheet and this script for browsers. */
-  const problemsOf = (type: string, style: string, script: string): string[] => {
+  const problemsOf = (type: string, style: string, script: string, headers = ""): string[] => {
     const shown = atomFeed("/atom.xml", `${goodEntries}<script xmlns="http://www.w3.org/1999/xhtml" src="${script}"/>`);
     const instruction = `?>\n<?xml-stylesheet type="${type}" href="${style}"?>`;
-    return check({ ...withAtom, "/atom.xml": shown.replace("?>", instruction) }).errors;
+    return check({ ...withAtom, "/atom.xml": shown.replace("?>", instruction), "/_headers": headers }).errors;
   };
   assert.deepEqual(problemsOf("text/css", "/css/feed.css", "/js/feed.js"), []);
   assert.deepEqual(problemsOf("text/xsl", "/atom.xsl", "/js/feed.js"), [
@@ -1318,6 +1318,15 @@ test("Atom 1.0 feeds are validated when present and can be required", () => {
     "/atom.xml: missing stylesheet /css/other.css",
     "/atom.xml: missing script /js/other.js",
   ]);
+  const sentAs = (type: string): string[] =>
+    problemsOf("text/css", "/css/feed.css", "/js/feed.js", `/*.xml\n  Content-Type: ${type}\n`);
+  for (const type of ["application/xml", "text/xml; charset=utf-8"]) assert.deepEqual(sentAs(type), [], type);
+  const noPage = (feed: string, type: string): string =>
+    `_headers: browsers show no page for ${feed} with Content-Type: ${type}, only with application/xml`;
+  for (const type of ["application/atom+xml; charset=utf-8", "application/rss+xml", "application/xmlish"]) {
+    const feeds = ["/index.xml", "/posts/index.xml", "/atom.xml"]; // The other Atom feeds have no stylesheet.
+    assert.deepEqual(sentAs(type).sort(), feeds.map((feed) => noPage(feed, type)).sort(), type);
+  }
 });
 
 test("fediverse:creator, Highwire Press citation_*, rich JSON-LD, and single LCP image are validated", () => {

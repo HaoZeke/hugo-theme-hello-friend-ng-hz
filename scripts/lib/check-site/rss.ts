@@ -3,6 +3,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { linkedPath, ownPath, serverPath } from "./addresses.ts";
 import { checkFeedPage } from "./feed-page.ts";
+import type { Rule } from "./headers.ts";
 import type { Site } from "./site.ts";
 import type { Language } from "./sitemap.ts";
 import { contentsOf, decodeText, rawAttribute, textsOf, withoutCdata } from "./xml.ts";
@@ -16,7 +17,7 @@ const CATEGORY = /<category\b[^>]*>([\s\S]*?)<\/category>/g;
 const CREATOR = /<dc:creator>([\s\S]*?)<\/dc:creator>/g;
 
 /** Checks the feeds that a language has. Returns their number. */
-export function checkRssFeeds(language: Language, site: Site): number {
+export function checkRssFeeds(language: Language, rules: Rule[], site: Site): number {
   const { rss, sections } = site.options;
   if (rss === "skip") return 0;
   const articles = [...language.articles.keys()];
@@ -25,7 +26,7 @@ export function checkRssFeeds(language: Language, site: Site): number {
   for (const folder of folders) {
     const feed = `${folder}index.xml`;
     if (site.files.exists(feed)) {
-      checkFeed(feed, language, site);
+      checkFeed(feed, language, rules, site);
       feeds += 1;
     } else if (rss === "require" && articles.some((path) => path.startsWith(folder))) {
       site.report(feed, `missing ${feed}`);
@@ -34,11 +35,11 @@ export function checkRssFeeds(language: Language, site: Site): number {
   return feeds;
 }
 
-function checkFeed(feed: string, language: Language, site: Site): void {
+function checkFeed(feed: string, language: Language, rules: Rule[], site: Site): void {
   const xml = withoutCdata(site.files.read(feed));
   // Without a stylesheet, a browser shows the source of a feed.
   if (!xml.includes("<?xml-stylesheet")) site.report(feed, "missing <?xml-stylesheet?> processing instruction");
-  checkFeedPage(xml, feed, site);
+  checkFeedPage(xml, feed, rules, site);
   const address = ownAddress(xml.replace(ITEM, ""));
   if (address !== undefined && linkedPath(address, feed, site) !== feed) {
     site.report(feed, `wrong self link ${address}`);

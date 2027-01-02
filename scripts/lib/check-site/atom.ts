@@ -3,6 +3,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { linkedPath, ownPath, serverPath } from "./addresses.ts";
 import { checkFeedPage } from "./feed-page.ts";
+import type { Rule } from "./headers.ts";
 import type { Site } from "./site.ts";
 import type { Language } from "./sitemap.ts";
 import { contentsOf, decodeText, rawAttribute, textsOf, withoutCdata } from "./xml.ts";
@@ -20,7 +21,7 @@ const ID = /<id>([\s\S]*?)<\/id>/g;
 const RFC3339 = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 
 /** Checks the Atom feeds that a language has. Returns their number. */
-export function checkAtomFeeds(language: Language, site: Site): number {
+export function checkAtomFeeds(language: Language, rules: Rule[], site: Site): number {
   const { atom, sections } = site.options;
   if (atom === "skip") return 0;
   const articles = [...language.articles.keys()];
@@ -29,7 +30,7 @@ export function checkAtomFeeds(language: Language, site: Site): number {
   for (const folder of folders) {
     const feed = `${folder}atom.xml`;
     if (site.files.exists(feed)) {
-      checkFeed(feed, language, site);
+      checkFeed(feed, language, rules, site);
       feeds += 1;
     } else if (atom === "require" && articles.some((path) => path.startsWith(folder))) {
       site.report(feed, `missing ${feed}`);
@@ -38,12 +39,12 @@ export function checkAtomFeeds(language: Language, site: Site): number {
   return feeds;
 }
 
-function checkFeed(feed: string, language: Language, site: Site): void {
+function checkFeed(feed: string, language: Language, rules: Rule[], site: Site): void {
   const xml = withoutCdata(site.files.read(feed));
   if (!/<feed\b[^>]*xmlns="http:\/\/www\.w3\.org\/2005\/Atom"/.test(xml)) {
     site.report(feed, "missing Atom 1.0 namespace");
   }
-  checkFeedPage(xml, feed, site);
+  checkFeedPage(xml, feed, rules, site);
   const head = xml.replace(ENTRY, "");
   const [feedId] = textsOf(head, ID);
   if (!feedId) site.report(feed, "missing Atom <id>");

@@ -9,7 +9,8 @@ What to look at in your site when you move to a new version of the theme. The [c
 There is nothing to set. A person who opens a feed in a browser gets a page with a link to each entry again. Since version 158 of November 2026, Chrome shows a feed without one, because it no longer runs XSLT, which made the page. Firefox and Safari [plan to drop it](https://developer.chrome.com/docs/web-platform/deprecating-xslt) too.
 
 - **Your own `layouts/_default/rss.xml` or `layouts/_default/list.atom.xml`:** Copy it from the theme again, or take over three lines. Write `{{- $view := partial "feed-page.html" . }}` above the line that prints `<?xml`, `{{ $view.stylesheet }}` in place of the line with `xml-stylesheet`, and `{{ $view.script }}` right above `</rss>` or `</feed>`. Until then, Firefox still shows your RSS feed with `static/rss.xsl`, which stays in the theme for such copies.
-- **If you run `scripts/check-site.ts`:** It reports a feed that depends on XSLT, and one that names a stylesheet or a script which is not there.
+- **Your `_headers` file:** Take out a rule that gives a feed a `Content-Type` such as `application/atom+xml`. Firefox downloads such a feed, and Chrome shows its source. With `application/xml`, both show the page, and feed readers take it too.
+- **If you run `scripts/check-site.ts`:** It reports such a rule, a feed that depends on XSLT, and a feed whose stylesheet or script is not there.
 - **Your `Content-Security-Policy`:** The page needs `'self'` in `script-src` and in `style-src`.
 - **Your own translations:** The text `feedNotice` in `i18n/` is new.
 
