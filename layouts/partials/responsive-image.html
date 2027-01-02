@@ -9,7 +9,8 @@
     title         Optional title attribute
     class         Optional class on <img>
     id            Optional id on <img>
-    width         Optional explicit width attribute, or "100%" for a picture that fills the column
+    width         Optional explicit width attribute, or "100%" for a picture that fills the column. With a width
+                  in pixels and no height, the height comes from the shape of the picture
     height        Optional explicit height attribute
     loading       "lazy" (default; "eager" when fetchpriority="high") | "eager" | ""
     decoding      "async" (default) | "sync" | "auto" | ""
@@ -120,8 +121,15 @@
   {{- $limitsHeight := and (not $setsWidth) (findRE (printf $inStyle `(?:max|min)-(?:height|block-size)`) $style 1) -}}
   {{- /* A width of 100% says nothing about the shape, so the picture states its own size and is fluid. */ -}}
   {{- $fills := and (eq (strings.TrimSpace (printf "%v" $width)) "100%") (not (or $height $setsWidth $setsHeight)) -}}
+  {{- /* The width in pixels when it stands alone. The height then comes from the shape, so nothing moves when the picture comes. */ -}}
+  {{- $alone := 0.0 -}}
+  {{- if not (or $height $setsHeight) -}}
+    {{- with findRESubmatch `^\s*([0-9]{1,6}(?:\.[0-9]+)?)(?:px)?\s*$` (printf "%v" $width) 1 -}}
+      {{- $alone = float (index . 0 1) -}}
+    {{- end -}}
+  {{- end -}}
   {{- $size := dict -}}
-  {{- if or $fills (not (or $width $height $setsHeight)) -}}
+  {{- if or $fills $alone (not (or $width $height $setsHeight)) -}}
     {{- if and $isRaster (gt $resWidth 0) (gt $resHeight 0) -}}
       {{- $size = dict "width" $resWidth "height" $resHeight -}}
     {{- else if and $res (eq $res.MediaType.Type "image/svg+xml") -}}
@@ -130,12 +138,14 @@
       {{- $size = partial "image-size.html" $staticPath -}}
     {{- end -}}
   {{- end -}}
-  {{- $fluid := $size.fluid -}}
+  {{- $fluid := and (not $alone) $size.fluid -}}
   {{- if and $fills $size.width -}}
     {{- $fluid = true -}}
     {{- $width = "" -}}
   {{- end -}}
-  {{- if or $fluid (not $limitsHeight) -}}
+  {{- if and $alone $size.width $size.height -}}
+    {{- $height = int (math.Max 1 (math.Round (div (mul $alone $size.height) $size.width))) -}}
+  {{- else if or $fluid (not $limitsHeight) -}}
     {{- $width = or $width $size.width -}}
     {{- $height = or $height $size.height -}}
   {{- end -}}
