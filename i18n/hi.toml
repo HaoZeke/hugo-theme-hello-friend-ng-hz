@@ -782,6 +782,9 @@ other = "फ़ीड"
 [feedFor]
 other = "{{ .Title }} के लिए फ़ीड"
 
+[feedNotice]
+other = "यह एक फ़ीड है। इस साइट को फ़ॉलो करने के लिए इसका पता OwlRSS, NetNewsWire, Feedbin या Miniflux जैसे किसी फ़ीड रीडर में कॉपी करें।"
+
 [feedsFor]
 other = "{{ .Title }} के लिए फ़ीड"
 

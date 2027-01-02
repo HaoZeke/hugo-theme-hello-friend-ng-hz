@@ -1,0 +1,24 @@
+{{- /*
+  feed-page.html — the page that a person gets who opens an RSS or Atom feed in a browser. Feed readers pass over it.
+  Takes the page of the feed. Returns a map: `stylesheet` belongs above the root element of the feed, and `script` is
+  the last element in the root.
+*/ -}}
+{{- $sass := dict "targetPath" "css/feed-page.css" "outputStyle" "compressed" "transpiler" "dartsass" -}}
+{{- $style := resources.Get "scss/feed-page.scss" | css.Sass $sass | resources.Fingerprint -}}
+{{- $script := resources.Get "js/feed-page.ts" | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" -}}
+{{- $title := partial "feed-title.html" . -}}
+{{- $notice := "This is a feed. To follow this site, copy its address into a feed reader such as OwlRSS, NetNewsWire, Feedbin or Miniflux." -}}
+{{- $attributes := dict
+  "src" $script.RelPermalink
+  "integrity" $script.Data.Integrity
+  "data-title" (i18n "feedFor" (dict "Title" $title) | default (printf "Feed for %s" $title))
+  "data-notice" (i18n "feedNotice" | default $notice)
+-}}
+{{- $tag := `<script xmlns="http://www.w3.org/1999/xhtml" defer=""` -}}
+{{- range $name, $value := $attributes -}}
+  {{- $tag = printf `%s %s="%s"` $tag $name ($value | transform.XMLEscape) -}}
+{{- end -}}
+{{- return dict
+  "stylesheet" (printf `<?xml-stylesheet type="text/css" href="%s"?>` ($style.RelPermalink | transform.XMLEscape) | safeHTML)
+  "script" (printf `%s></script>` $tag | safeHTML)
+-}}

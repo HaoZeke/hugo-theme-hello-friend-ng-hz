@@ -783,6 +783,9 @@ other = "Feed"
 [feedFor]
 other = "Feed for {{ .Title }}"
 
+[feedNotice]
+other = "This is a feed. To follow this site, copy its address into a feed reader such as OwlRSS, NetNewsWire, Feedbin or Miniflux."
+
 [feedsFor]
 other = "Feeds for {{ .Title }}"
 

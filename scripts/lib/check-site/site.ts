@@ -142,8 +142,8 @@ export function checkSite(files: SiteFiles, options: Options, parser: Parser): R
     }
     result.searchEntries += checkSearchIndex(language, site);
     result.feedItems += checkJsonFeed(language, site);
-    result.rssFeeds += checkRssFeeds(language, site);
-    result.atomFeeds += checkAtomFeeds(language, site);
+    result.rssFeeds += checkRssFeeds(language, rules, site);
+    result.atomFeeds += checkAtomFeeds(language, rules, site);
     const ownFiles = opmlFilesOf(language, site);
     for (const file of ownFiles) opmlFiles.add(file);
     const ownOpds = opdsFilesOf(language, site);

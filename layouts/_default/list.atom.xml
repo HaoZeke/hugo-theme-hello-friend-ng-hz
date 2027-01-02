@@ -62,7 +62,9 @@
     {{- end }}
   {{- end }}
 {{- end }}
+{{- $view := partial "feed-page.html" . }}
 {{- printf "<?xml version=\"1.0\" encoding=\"utf-8\"?>" | safeHTML }}
+{{ $view.stylesheet }}
 <feed xmlns="http://www.w3.org/2005/Atom" xml:lang="{{ $lang }}">
   <title>{{ partial "feed-title.html" . | transform.XMLEscape | safeHTML }}</title>
   {{- with partial "feed-description.html" . }}
@@ -162,4 +164,5 @@
     {{- end }}
   </entry>
   {{- end }}
+  {{ $view.script }}
 </feed>
