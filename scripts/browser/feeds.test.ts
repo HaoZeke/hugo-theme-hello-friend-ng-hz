@@ -7,6 +7,7 @@ import { type TestContext, after, test } from "node:test";
 import { contentsOf, decodeText, rawAttribute, withoutCdata } from "../lib/check-site/xml.ts";
 import { startChrome } from "./chrome.ts";
 import { type Tab, startEngine } from "./playwright.ts";
+import { type Look, lookAtRings } from "./rings.ts";
 import { openSite, skip } from "./site.ts";
 
 const site = await openSite();
@@ -101,3 +102,16 @@ for (const path of FEEDS) {
     ]);
   });
 }
+
+test("the ring of the focus is whole all the way down the page of a feed", async (t) => {
+  const [path] = FEEDS;
+  if (!path || !(await readEntries(path)).length) return skip(t, `feed at ${path}`);
+  const tab = await openTab(t);
+  await tab.resize(390, 300); // Even a short list has to scroll here.
+  await tab.go(path);
+  await tab.press("Tab"); // After a click, there is no ring.
+  const look: Look = { most: 60, frames: ENGINE === "webkit" ? 3 : 1, leavesParts: ENGINE === "firefox" };
+  const { count, flaws } = await tab.run(lookAtRings, "body", look);
+  assert.ok(count, "nothing got the focus");
+  assert.deepEqual(flaws, []);
+});
