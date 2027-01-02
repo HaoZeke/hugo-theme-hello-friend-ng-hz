@@ -36,8 +36,9 @@
     {{- $origin = printf "%s://%s" .Value.Scheme .Value.Host }}
   {{- end }}
 {{- end }}
+{{- $view := partial "feed-page.html" . }}
 {{- printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>" | safeHTML }}
-{{- printf "\n<?xml-stylesheet type=\"text/xsl\" href=\"%s\"?>" ("rss.xsl" | relURL | transform.XMLEscape) | safeHTML }}
+{{ $view.stylesheet }}
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
   <channel>
     <title>{{ partial "feed-title.html" . | transform.XMLEscape | safeHTML }}</title>
@@ -134,4 +135,5 @@
     </item>
     {{- end }}
   </channel>
+  {{ $view.script }}
 </rss>

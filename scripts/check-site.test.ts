@@ -120,9 +120,10 @@ const FEED = {
 };
 
 const rss = (...items: string[]): string => `<?xml version="1.0" encoding="utf-8"?>
-<?xml-stylesheet type="text/xsl" href="/rss.xsl"?>
+<?xml-stylesheet type="text/css" href="/css/feed.css"?>
 <rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel>
-<link>${HOST}/</link>${items.join("")}</channel></rss>`;
+<link>${HOST}/</link>${items.join("")}</channel>
+<script xmlns="http://www.w3.org/1999/xhtml" src="/js/feed.js" defer=""></script></rss>`;
 
 const ARRAYS = `<item><link>${HOST}/posts/a/</link>
 <category>C++</category><dc:creator>Ada</dc:creator></item>`;
@@ -146,7 +147,8 @@ const SITE: Files = {
   "/feed.json": JSON.stringify(FEED),
   "/index.xml": rss(BINDINGS, ARRAYS),
   "/posts/index.xml": rss(ARRAYS),
-  "/rss.xsl": '<xsl:stylesheet version="1.0"></xsl:stylesheet>',
+  "/css/feed.css": "",
+  "/js/feed.js": "",
   "/blogroll.opml": OPML,
 };
 
@@ -861,13 +863,16 @@ test("an RSS feed has a stylesheet, its own address, and items that lead to page
   const link = `<link>${HOST}/posts/a/</link>`;
   const creator = "Ada</dc:creator></item>";
   checkChanges("/index.xml", [
-    ["<?xml-stylesheet", "<?style", "/index.xml: missing <?xml-stylesheet?> XSLT processing instruction"],
-    ["text/xsl", "text/css", attributes],
-    [' type="text/xsl"', "", attributes],
-    ["/rss.xsl", "", attributes],
-    ['type="text/xsl" href="/rss.xsl"', "href = '&#x2F;rss.xsl' type = 'TEXT/XSL'"],
-    ["/rss.xsl", "/a&amp;b.xsl", "/index.xml: missing XSLT stylesheet /a&b.xsl"],
-    ["/rss.xsl", "//other.example/a.xsl", "/index.xml: missing XSLT stylesheet //other.example/a.xsl"],
+    ["<?xml-stylesheet", "<?style", "/index.xml: missing <?xml-stylesheet?> processing instruction"],
+    ["text/css", "text/plain", attributes],
+    [' type="text/css"', "", attributes],
+    ["/css/feed.css", "", attributes],
+    ['type="text/css" href="/css/feed.css"', "href = '&#x2F;css/feed.css' type = 'TEXT/CSS'"],
+    ["text/css", "TEXT/XSL", "/index.xml: stylesheet /css/feed.css is XSLT, which Chrome does not run"],
+    ["/css/feed.css", "/a&amp;b.css", "/index.xml: missing stylesheet /a&b.css"],
+    ["/css/feed.css", "//other.example/a.css", "/index.xml: missing stylesheet //other.example/a.css"],
+    ["/js/feed.js", "/js/other.js", "/index.xml: missing script /js/other.js"],
+    ["script", "other"],
     ["<channel>", self(`${HOST}/index.xml`)],
     ["<channel>", self(`${HOST}/posts/index.xml`), `/index.xml: wrong self link ${HOST}/posts/index.xml`],
     ["<channel>", self("https://a.example/index.xml"), "/index.xml: wrong self link https://a.example/index.xml"],
@@ -886,8 +891,6 @@ test("an RSS feed has a stylesheet, its own address, and items that lead to page
     [creator, "<![CDATA[ Ada ]]></dc:creator></item>"],
     [creator, "&#65;d&#x61;</dc:creator></item>"],
   ]);
-  const invalid = "invalid XSLT stylesheet /rss.xsl";
-  checkChanges("/rss.xsl", [["<xsl:stylesheet", "<html", `/index.xml: ${invalid}`, `/posts/index.xml: ${invalid}`]]);
 
   const empty = { ...SITE, "/index.xml": rss() };
   assert.deepEqual(check(empty).errors, ["/index.xml: empty RSS feed"]);
@@ -1300,6 +1303,30 @@ test("Atom 1.0 feeds are validated when present and can be required", () => {
   assert.ok(badAtom.errors.includes("/atom.xml /posts/a/: invalid Atom entry <updated>"));
   assert.ok(badAtom.errors.includes("/atom.xml /posts/a/: missing Atom <category> for tagged article"));
   assert.ok(badAtom.errors.includes("/atom.xml /posts/a/: wrong Atom author"));
+
+  /** What is wrong with the Atom feed when it has this stylesheet and this script for browsers. */
+  const problemsOf = (type: string, style: string, script: string, headers = ""): string[] => {
+    const shown = atomFeed("/atom.xml", `${goodEntries}<script xmlns="http://www.w3.org/1999/xhtml" src="${script}"/>`);
+    const instruction = `?>\n<?xml-stylesheet type="${type}" href="${style}"?>`;
+    return check({ ...withAtom, "/atom.xml": shown.replace("?>", instruction), "/_headers": headers }).errors;
+  };
+  assert.deepEqual(problemsOf("text/css", "/css/feed.css", "/js/feed.js"), []);
+  assert.deepEqual(problemsOf("text/xsl", "/atom.xsl", "/js/feed.js"), [
+    "/atom.xml: stylesheet /atom.xsl is XSLT, which Chrome does not run",
+  ]);
+  assert.deepEqual(problemsOf("text/css", "/css/other.css", "/js/other.js"), [
+    "/atom.xml: missing stylesheet /css/other.css",
+    "/atom.xml: missing script /js/other.js",
+  ]);
+  const sentAs = (type: string): string[] =>
+    problemsOf("text/css", "/css/feed.css", "/js/feed.js", `/*.xml\n  Content-Type: ${type}\n`);
+  for (const type of ["application/xml", "text/xml; charset=utf-8"]) assert.deepEqual(sentAs(type), [], type);
+  const noPage = (feed: string, type: string): string =>
+    `_headers: browsers show no page for ${feed} with Content-Type: ${type}, only with application/xml`;
+  for (const type of ["application/atom+xml; charset=utf-8", "application/rss+xml", "application/xmlish"]) {
+    const feeds = ["/index.xml", "/posts/index.xml", "/atom.xml"]; // The other Atom feeds have no stylesheet.
+    assert.deepEqual(sentAs(type).sort(), feeds.map((feed) => noPage(feed, type)).sort(), type);
+  }
 });
 
 test("fediverse:creator, Highwire Press citation_*, rich JSON-LD, and single LCP image are validated", () => {

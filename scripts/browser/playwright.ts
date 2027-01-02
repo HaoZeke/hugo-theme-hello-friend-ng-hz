@@ -61,6 +61,11 @@ async function openTab(origin: string, browser: Browser, serviceWorkers: "allow"
   const requests: string[] = [];
   /** The files that the page still waits for. */
   const awaited = new Set<string>();
+  /** The files that did not come, for example because the test left the page before that. */
+  const givenUp = new Set<string>();
+  /** Firefox says of a picture that it is truncated when the page has given it up, and also when its file is broken. */
+  const isGivenUp = (message: string): boolean =>
+    message.includes("Image corrupt or truncated") && [...givenUp].some((address) => message.includes(`"${address}"`));
   const problems: string[] = [];
   const questions: string[] = [];
   page.on("request", (request) => {
@@ -68,10 +73,14 @@ async function openTab(origin: string, browser: Browser, serviceWorkers: "allow"
     awaited.add(request.url());
   });
   page.on("requestfinished", (request) => awaited.delete(request.url()));
-  page.on("requestfailed", (request) => awaited.delete(request.url()));
+  page.on("requestfailed", (request) => {
+    awaited.delete(request.url());
+    givenUp.add(request.url());
+  });
   page.on("pageerror", ({ message, stack }) => problems.push(`${message}\n${stack}`));
   page.on("console", (message) => {
-    if (message.type() === "error" && !isExpected(message.text())) problems.push(message.text());
+    const text = message.text();
+    if (message.type() === "error" && !isExpected(text) && !isGivenUp(text)) problems.push(text);
   });
   page.on("dialog", (dialog) => {
     questions.push(dialog.message());
