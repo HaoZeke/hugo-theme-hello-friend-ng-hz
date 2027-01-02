@@ -4,6 +4,15 @@ What to look at in your site when you move to a new version of the theme. The [c
 
 ---
 
+## From Version 5.0 to 5.1
+
+There is nothing to set. A phone answers sooner while the scripts of a long article start. Words after a formula can be highlighted and quoted also where MathJax draws in the browser.
+
+- **Your own `layouts/partials/javascript.html`:** Copy it from the theme again. The links to the lines of a listing have a script of their own now, `assets/js/code-lines.ts`, which an older copy does not load.
+- **Highlights that go over a formula:** Where MathJax draws in the browser, the list of notes can say that such a highlight is "no longer in the text". Highlight the passage again. Nothing changes on a site that [draws its formulas when it is built](features.md#formulas-from-the-build).
+
+---
+
 ## From Version 4 to 5
 
 A site that loads the theme as a [Hugo Module](../README.md#option-a-hugo-modules-recommended) has to change a path. With a Git submodule, there is nothing to set. The last two points are for sites with templates or styles of their own.
